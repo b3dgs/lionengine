@@ -109,8 +109,8 @@ final class DepthCaptureSystemTest
             final Depth depth = depths.get(asteroid);
             depth.setZ(depth.getZ() - 60.0);
         }, GAME_SLOT);
-        final DepthCaptureSystem capture = new DepthCaptureSystem(world, depths);
-        world.addSystem(capture, DepthCaptureSystem.SLOT);
+        final DepthCaptureSystem capture = new DepthCaptureSystem(world);
+        world.addSystem(capture);
 
         world.update(STEP);
 
@@ -131,7 +131,7 @@ final class DepthCaptureSystemTest
     void testCreatedDuringStep()
     {
         final long[] created = new long[1];
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new DepthCaptureSystem(world));
         world.addSystem(step ->
         {
             if (created[0] == World.NO_OBJECT)
@@ -164,11 +164,11 @@ final class DepthCaptureSystemTest
     void testExcluded()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        final DepthCaptureSystem capture = new DepthCaptureSystem(world, depths, new TraitStorage<?>[]
+        final DepthCaptureSystem capture = new DepthCaptureSystem(world, new TraitStorage<?>[]
         {
             proxies
         });
-        world.addSystem(capture, DepthCaptureSystem.SLOT);
+        world.addSystem(capture);
         final long kept = create(10.0);
         final long proxy = create(20.0);
         proxies.add(proxy);
@@ -184,27 +184,24 @@ final class DepthCaptureSystemTest
     }
 
     /**
-     * Invalid arguments are refused.
+     * Invalid arguments and a world without the types needed are refused; the system carries its slot (ADR-0463).
      */
     @Test
     void testInvalidArguments()
     {
-        final TraitStorage<?>[] none = new TraitStorage<?>[0];
-        final World other = new World();
-        final TraitStorage<Depth> foreign = other.register(Depth.TYPE);
-
-        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(null, depths));
-        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(world, null));
-        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(world, depths, null));
-        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(world, foreign, none));
-        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(world, depths, new TraitStorage<?>[]
+        final TraitStorage<?>[] needed = new TraitStorage<?>[]
         {
             depths
-        }));
-        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(world, depths, new TraitStorage<?>[]
-        {
-            null
-        }));
+        };
+        final TraitStorage<?>[] missing = new TraitStorage<?>[1];
+        final World empty = new World();
+
+        assertEquals(DepthCaptureSystem.SLOT, new DepthCaptureSystem(world).getSlot());
+        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(null));
+        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(world, needed));
+        assertThrows(IllegalArgumentException.class, () -> new DepthCaptureSystem(world, missing));
+        assertThrows(IllegalStateException.class, () -> new DepthCaptureSystem(empty));
     }
 
     /**
@@ -213,7 +210,7 @@ final class DepthCaptureSystemTest
     @Test
     void testSteadyStateAllocatesNothing()
     {
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new DepthCaptureSystem(world));
         final long first = create(0.0);
         for (int i = 1; i < OBJECTS; i++)
         {

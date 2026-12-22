@@ -39,8 +39,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * {@link Tileset#setSlope(int, double, double)}. The bottom row is rock, its top at 1 m; on it, the hill rises over the
  * cell {@code (3, 1)}, its plateau of rock covers {@code (4, 1)} and {@code (5, 1)}, its top at 2 m, and it falls over
  * {@code (6, 1)} and {@code (7, 1)}, the two halves placed with the horizontal flip. The standard
- * {@code CollisionSystem} takes the map as its solid shapes and {@code map::querySlopes} as its slopes
- * ({@code setSlopeQuery}).
+ * {@code CollisionSystem} takes the map with all its tiles, solid and slopes ({@code setTiles}).
  * </p>
  *
  * <p>

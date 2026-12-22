@@ -22,6 +22,7 @@ import java.util.List;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.Gravity;
@@ -81,6 +82,8 @@ final class DeviceHangScene
     private final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
     /** The collision. */
     private final CollisionSystem collision;
+    /** The solid boxes. */
+    private final ShapeQuery floor;
 
     /**
      * Creates the scene with the rope, the edge and the line climbed down as kinds 0, 1 and 2, without platform.
@@ -92,13 +95,13 @@ final class DeviceHangScene
     DeviceHangScene(int columns, int rows, Box... solids)
     {
         marks = new DeviceGrid(columns, rows);
-        system = new HangSystem(world, transformables, movables, collidables, jumpables, hangers, new HangKind[]
+        system = new HangSystem(world, new HangKind[]
         {
             ROPE, EDGE, LINE
         });
         system.setMarkQuery(marks);
-        system.setShapeQuery(DeviceGrid.boxes(solids));
-        system.addListener((id, event, kind, minX, maxX, y) -> events.add(id
+        system.setTiles(DeviceGrid.boxes(solids));
+        system.addHangListener((id, event, kind, minX, maxX, y) -> events.add(id
                                                                           + " "
                                                                           + event
                                                                           + " "
@@ -109,17 +112,14 @@ final class DeviceHangScene
                                                                           + maxX
                                                                           + " "
                                                                           + y));
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(system, HangSystem.SLOT);
-        collision = new CollisionSystem(world,
-                                        transformables,
-                                        collidables,
-                                        movables,
-                                        jumpables,
-                                        DeviceGrid.boxes(solids));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(system);
+        collision = new CollisionSystem(world);
+        floor = DeviceGrid.boxes(solids);
+        collision.setTiles(floor);
+        world.addSystem(collision);
     }
 
     /**
@@ -129,7 +129,7 @@ final class DeviceHangScene
      */
     void setPlatforms(Box... platforms)
     {
-        collision.setPlatformQuery(DeviceGrid.boxes(platforms));
+        collision.setTiles(new DeviceTiles(floor, DeviceGrid.boxes(platforms), null, null));
     }
 
     /**

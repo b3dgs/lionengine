@@ -60,8 +60,8 @@ final class CollisionRayCastTest
      */
     private void addCollision(double cellSize)
     {
-        collision = new CollisionSystem(world, transformables, collidables, cellSize, new TraitStorage<?>[0]);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        collision = new CollisionSystem(world, cellSize, new TraitStorage<?>[0]);
+        world.addSystem(collision);
     }
 
     /**
@@ -190,7 +190,7 @@ final class CollisionRayCastTest
         final long far = circle(5.0, 0.0, 0.5);
         final RayHit hit = new RayHit();
 
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 10.0, 0.0, Collidable.ALL_LAYERS, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 0.0, 10.0, 0.0, Collidable.ALL_LAYERS, hit));
         assertEquals(0.0, hit.getFraction());
 
         world.update(STEP);
@@ -200,14 +200,14 @@ final class CollisionRayCastTest
         assertEquals(far, collision.castRay(0.0, 0.0, 10.0, 0.0, 1, hit));
         assertEquals(0.45, hit.getFraction(), 1.0E-15);
         assertEquals(-1.0, hit.getNormalX());
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 10.0, 0.0, 4, hit));
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 4.0, 0.0, 1, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 0.0, 10.0, 0.0, 4, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 0.0, 4.0, 0.0, 1, hit));
         assertEquals(near, collision.castRay(2.0, 0.0, 1.0, 1.0, Collidable.ALL_LAYERS, hit));
         assertEquals(0.0, hit.getFraction());
         assertEquals(0.0, hit.getNormalX());
         assertEquals(0.0, hit.getNormalY());
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.5, 10.0, 0.0, 2, hit));
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(4.0, 0.5, 2.0, 0.0, 1, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 0.5, 10.0, 0.0, 2, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(4.0, 0.5, 2.0, 0.0, 1, hit));
     }
 
     /**
@@ -230,7 +230,7 @@ final class CollisionRayCastTest
 
         world.update(STEP);
 
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 10.0, 0.0, Collidable.ALL_LAYERS, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 0.0, 10.0, 0.0, Collidable.ALL_LAYERS, hit));
         assertEquals(id, collision.castRay(0.0, 10.0, 10.0, 0.0, Collidable.ALL_LAYERS, hit));
         assertEquals(0.375, hit.getFraction());
 
@@ -241,7 +241,7 @@ final class CollisionRayCastTest
 
         world.update(STEP);
 
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 10.0, 10.0, 0.0, Collidable.ALL_LAYERS, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 10.0, 10.0, 0.0, Collidable.ALL_LAYERS, hit));
     }
 
     /**
@@ -258,7 +258,7 @@ final class CollisionRayCastTest
 
         assertEquals(id, collision.castRay(0.0, 0.0, 1_000_000.0, 0.0, Collidable.ALL_LAYERS, hit));
         assertEquals(999_998.5, hit.getX(), 1.0E-6);
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 0.0, 0.0, Collidable.ALL_LAYERS, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 0.0, 0.0, 0.0, Collidable.ALL_LAYERS, hit));
         assertEquals(id, collision.castRay(999_999.0, 0.0, 0.0, 0.0, Collidable.ALL_LAYERS, hit));
         assertEquals(0.0, hit.getFraction());
     }
@@ -290,11 +290,11 @@ final class CollisionRayCastTest
      * @param dy The displacement Y.
      * @param mask The mask of the ray.
      * @param expected The hit receiving the nearest contact.
-     * @return The nearest object met, the lower ID on a tie, {@link CollisionSystem#NO_OBJECT} if none.
+     * @return The nearest object met, the lower ID on a tie, {@link World#NO_OBJECT} if none.
      */
     private long bruteForce(double x, double y, double dx, double dy, int mask, RayHit expected)
     {
-        long nearest = CollisionSystem.NO_OBJECT;
+        long nearest = World.NO_OBJECT;
         double fraction = Double.POSITIVE_INFINITY;
         final RayHit probe = new RayHit();
         final Box box = new Box();

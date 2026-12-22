@@ -139,7 +139,7 @@ final class ConvergenceTest
             clients.get(i).replica.setInterpolationDelay(0.0);
             expected.add(new HashMap<>());
         }
-        server.world.addSystem(new MovementSystem(server.world, server.transforms, server.moves), MovementSystem.SLOT);
+        server.world.addSystem(new MovementSystem(server.world));
         server.replica.setRelevanceFilter(this::isRelevant);
         for (int i = 0; i < BALLS; i++)
         {

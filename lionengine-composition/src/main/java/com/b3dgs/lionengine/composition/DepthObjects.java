@@ -256,10 +256,11 @@ public final class DepthObjects
 
     /**
      * Writes the place of every attached object into the layer: for each one that is alive with a
-     * {@link Transformable} and a {@link Depth}, the position {@code previous + (current - previous) * alpha} on the
-     * three axes and the anchor of its {@link Depth}; such an object found for the first time is shown. An object that
-     * is pending waits hidden. An object that is neither alive nor pending, or that was drawn and has lost one of the
-     * two traits, leaves the layer and the feed. Allocates nothing.
+     * {@link Transformable} and a {@link Depth}, the position of the frame ({@link Transformable#getX(double)},
+     * {@link Transformable#getY(double)}, {@link Depth#getZ(double)}) and the anchor of its {@link Depth}; such an
+     * object found for the first time is shown. An object that is pending waits hidden. An object that is neither alive
+     * nor pending, or that was drawn and has lost one of the two traits, leaves the layer and the feed. Allocates
+     * nothing.
      *
      * @param alpha The interpolation factor of the frame, from {@code 0} (the start of the last step) to {@code 1}
      *            (its end).
@@ -335,13 +336,7 @@ public final class DepthObjects
         final Transformable transformable = transformables.get(objectId);
         final Depth depth = depths.get(objectId);
         final int handle = handles[rank];
-        final double previousX = transformable.getPreviousX();
-        final double previousY = transformable.getPreviousY();
-        final double previousZ = depth.getPreviousZ();
-        layer.setPosition(handle,
-                          previousX + (transformable.getX() - previousX) * alpha,
-                          previousY + (transformable.getY() - previousY) * alpha,
-                          previousZ + (depth.getZ() - previousZ) * alpha);
+        layer.setPosition(handle, transformable.getX(alpha), transformable.getY(alpha), depth.getZ(alpha));
         layer.setAnchor(handle, depth.getAnchorX(), depth.getAnchorY());
         if (states[rank] != DRAWN)
         {

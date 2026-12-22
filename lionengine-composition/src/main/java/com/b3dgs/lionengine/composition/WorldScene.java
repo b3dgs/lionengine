@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
-import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.TileShapes;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
@@ -60,11 +60,10 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * </p>
  *
  * <p>
- * Lifecycle: {@link #enter()} hands the tile map to the collision system, if both are given, as its shape query and its
- * one-way platform query ({@link CollisionSystem#setShapeQuery(ShapeQuery)}, {@link
- * CollisionSystem#setPlatformQuery(ShapeQuery)}, ADR-0083, ADR-0090), then plays the music ({@link
- * Audio#play(LongSound)}); {@link #exit()} stops it ({@link LongSound#stop()}) and removes the queries it set, if still
- * set.
+ * Lifecycle: {@link #enter()} hands the tile map to the collision system, if both are given, with all its tiles, solid,
+ * one-way, slopes and sided cells ({@link CollisionSystem#setTiles(TileShapes)}, ADR-0083, ADR-0090, ADR-0463), then
+ * plays the music ({@link Audio#play(LongSound)}); {@link #exit()} stops it ({@link LongSound#stop()}) and removes the
+ * map from the collision system, if it still has it.
  * </p>
  *
  * <p>
@@ -107,8 +106,6 @@ public final class WorldScene implements Scene
     private final TileMap map;
     /** The collision system given the tile map, {@code null} if none. */
     private final CollisionSystem collision;
-    /** The one-way platform query of the tile map, {@code null} without collision hand-over. */
-    private final ShapeQuery platforms;
     /** The background layers, in render order. */
     private final ParallaxLayer[] background;
     /** The audio system of the music, {@code null} if no music. */
@@ -141,27 +138,10 @@ public final class WorldScene implements Scene
         music = builder.getMusic();
         step = builder.getStep();
         layers = builder.getLayers();
-        platforms = createPlatforms(map, collision);
         final TileMap tiles = map;
         final ParallaxLayer[] backdrop = background;
         final ViewRenderer game = layers;
         viewRenderer = (buffer, frame) -> renderView(buffer, frame, backdrop, tiles, game);
-    }
-
-    /**
-     * Creates the platform query of the tile map when it is handed to a collision system.
-     *
-     * @param map The tile map, {@code null} if none.
-     * @param collision The collision system, {@code null} if none.
-     * @return The query, {@code null} without hand-over.
-     */
-    private static ShapeQuery createPlatforms(TileMap map, CollisionSystem collision)
-    {
-        if (collision == null)
-        {
-            return null;
-        }
-        return map::queryPlatforms;
     }
 
     /**
@@ -222,8 +202,7 @@ public final class WorldScene implements Scene
     {
         if (collision != null)
         {
-            collision.setShapeQuery(map);
-            collision.setPlatformQuery(platforms);
+            collision.setTiles(map);
         }
         if (music != null)
         {
@@ -275,7 +254,7 @@ public final class WorldScene implements Scene
     }
 
     /**
-     * Stops the music, then removes the tile map from the collision system if it is still its query.
+     * Stops the music, then removes the tile map from the collision system if it still has it.
      */
     @Override
     public void exit()
@@ -284,16 +263,9 @@ public final class WorldScene implements Scene
         {
             music.stop();
         }
-        if (collision != null)
+        if (collision != null && collision.getTiles() == map)
         {
-            if (collision.getShapeQuery() == map)
-            {
-                collision.setShapeQuery(null);
-            }
-            if (collision.getPlatformQuery() == platforms)
-            {
-                collision.setPlatformQuery(null);
-            }
+            collision.setTiles(null);
         }
     }
 }

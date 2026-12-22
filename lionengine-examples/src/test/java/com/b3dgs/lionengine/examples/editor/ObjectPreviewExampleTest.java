@@ -184,9 +184,9 @@ final class ObjectPreviewExampleTest
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<RigidBody> bodies = world.register(RigidBody.TYPE);
         final TraitFactoryRegistry traits = new TraitFactoryRegistry(world);
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        traits.register("lionengine:collidable", collidables, Collidable.FACTORY);
-        traits.register("lionengine:rigid-body", bodies, RigidBody.FACTORY);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        traits.register(Collidable.ID, collidables, Collidable.FACTORY);
+        traits.register(RigidBody.ID, bodies, RigidBody.FACTORY);
         final JsonValue root = new JsonReader().read(Files.readAllBytes(folder.resolve(path)), path);
         final long object = ObjectDefinition.read(root, traits).create();
         world.flush();

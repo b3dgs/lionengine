@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -35,7 +34,7 @@ import com.b3dgs.lionengine.physics.Box;
  * Tests of the bodies of another system seen as solid objects by the push-out of {@link CollisionSystem}
  * ({@link SolidBodies}, REQ-DYN-005, ADR-0257, ADR-0307): movers standing on a body, carried by it, stopped by it or
  * let through when it gives way, filtered by layers and masks, the contacts reported with its ID, a mover inside the
- * box of a body left in it, a turned body met by its outline, and the refusal of a system without the tile storages.
+ * box of a body left in it, a turned body met by its outline, and the bodies set and removed.
  */
 final class SolidBodiesTest
 {
@@ -67,12 +66,7 @@ final class SolidBodiesTest
     /** The jumpables. */
     private final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
     /** The collision system. */
-    private final CollisionSystem collision = new CollisionSystem(world,
-                                                                  transformables,
-                                                                  collidables,
-                                                                  movables,
-                                                                  jumpables,
-                                                                  null);
+    private final CollisionSystem collision = new CollisionSystem(world);
     /** The body. */
     private final FakeBody body = new FakeBody(world.create());
 
@@ -81,23 +75,20 @@ final class SolidBodiesTest
      */
     SolidBodiesTest()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
         collision.setSolidBodies(body);
     }
 
     /**
-     * The bodies are set on a system created with the tile storages only, none by default.
+     * A system has no bodies by default, then those set.
      */
     @Test
-    void testSetRefusedWithoutTiles()
+    void testAccessors()
     {
-        final CollisionSystem bare = new CollisionSystem(world, transformables, collidables);
-
-        assertThrows(IllegalStateException.class, bare::getSolidBodies);
-        assertThrows(IllegalStateException.class, () -> bare.setSolidBodies(body));
+        assertNull(new CollisionSystem(world).getSolidBodies());
         assertSame(body, collision.getSolidBodies());
         collision.setSolidBodies(null);
         assertNull(collision.getSolidBodies());
@@ -118,7 +109,7 @@ final class SolidBodiesTest
 
         assertEquals(0.5 + SIZE / 2.0, transformables.get(mover).getY(), TOLERANCE);
         assertTrue(jumpables.get(mover).isGrounded());
-        assertTrue(contacts.contains(mover + " " + body.id + " " + TileSide.FLOOR), contacts::toString);
+        assertTrue(contacts.contains(mover + " " + body.id + " " + MoverSide.FLOOR), contacts::toString);
 
         collision.setSolidBodies(null);
         run(30);
@@ -371,7 +362,7 @@ final class SolidBodiesTest
         collision.addSolidContactListener(new SolidContactListener()
         {
             @Override
-            public void onSolidContact(long object, long solid, TileSide side)
+            public void onSolidContact(long object, long solid, MoverSide side)
             {
                 contacts.add(object + " " + solid + " " + side);
             }

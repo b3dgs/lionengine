@@ -25,12 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionRole;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.SolidBodies;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Tests of the attachment of a dynamics system to a collision system (REQ-DYN-005, ADR-0257): its refusals, the
@@ -101,37 +103,35 @@ final class DynamicsCouplingTest
     }
 
     /**
-     * The attachment refuses a missing argument, a collision system without the tile storages, a second attachment and
+     * The attachment refuses a missing argument, a world without movers, a second attachment and
      * an object of the world that is both a rigid body and a mover; a refused attachment attaches nothing.
      */
     @Test
     void testAttachRefused()
     {
         final Arena arena = new Arena(false);
-        final CollisionSystem bare = new CollisionSystem(arena.world, arena.transformables, arena.collidables);
-
-        final DynamicsSystem dynamics = arena.dynamics;
-        final CollisionSystem collision = arena.collision;
-        assertThrows(IllegalArgumentException.class, () -> dynamics.attach(null, arena.collidables, arena.movables));
-        assertThrows(IllegalArgumentException.class, () -> dynamics.attach(collision, null, arena.movables));
-        assertThrows(IllegalArgumentException.class, () -> dynamics.attach(collision, arena.collidables, null));
-        assertThrows(IllegalStateException.class, () -> arena.dynamics.attach(bare, arena.collidables, arena.movables));
-        assertThrows(IllegalStateException.class, bare::getSolidBodies);
+        assertThrows(IllegalArgumentException.class, () -> arena.dynamics.attach(null));
+        final World still = new World();
+        still.register(Transformable.TYPE);
+        still.register(RigidBody.TYPE);
+        still.register(Collidable.TYPE);
+        final DynamicsSystem alone = new DynamicsSystem(still);
+        final CollisionSystem bare = new CollisionSystem(still);
+        assertThrows(IllegalStateException.class, () -> alone.attach(bare));
+        assertNull(bare.getSolidBodies());
 
         final long both = arena.box(BodyType.DYNAMIC, 0.0, 3.0, 0.5, 0.5);
         arena.collidables.add(both);
         arena.movables.add(both);
         arena.world.flush();
-        assertThrows(IllegalStateException.class,
-                     () -> arena.dynamics.attach(arena.collision, arena.collidables, arena.movables));
+        assertThrows(IllegalStateException.class, () -> arena.dynamics.attach(arena.collision));
         assertNull(arena.collision.getSolidBodies());
 
         arena.movables.remove(both);
         arena.world.flush();
-        arena.dynamics.attach(arena.collision, arena.collidables, arena.movables);
+        arena.dynamics.attach(arena.collision);
         assertNotNull(arena.collision.getSolidBodies());
-        assertThrows(IllegalStateException.class,
-                     () -> arena.dynamics.attach(arena.collision, arena.collidables, arena.movables));
+        assertThrows(IllegalStateException.class, () -> arena.dynamics.attach(arena.collision));
     }
 
     /**

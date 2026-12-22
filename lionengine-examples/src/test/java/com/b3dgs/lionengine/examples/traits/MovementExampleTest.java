@@ -55,7 +55,7 @@ final class MovementExampleTest
             assertEquals(rocketX, rocket.getX(), EPSILON, "Rocket at step " + step);
             assertEquals(previous, rocket.getPreviousX(), "Previous at step " + step);
             assertEquals((previous + rocket.getX()) / 2.0,
-                         Flight.interpolateX(rocket, MovementExample.ALPHA),
+                         rocket.getX(MovementExample.ALPHA),
                          EPSILON);
             assertEquals(Flight.DRONE_VELOCITY_X * step * Flight.STEP_SECONDS, flight.getDrone().getX(), EPSILON);
             assertEquals(Flight.DRONE_VELOCITY_Y * step * Flight.STEP_SECONDS, flight.getDrone().getY(), EPSILON);

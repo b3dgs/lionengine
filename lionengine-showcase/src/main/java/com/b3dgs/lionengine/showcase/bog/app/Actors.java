@@ -201,7 +201,7 @@ final class Actors
         else
         {
             final Transformable position = board.getPosition(id);
-            base = board.isUnit(id) ? Lens.interpolate(position.getPreviousY(), position.getY(), alpha)
+            base = board.isUnit(id) ? position.getY(alpha)
                                     : position.getY();
         }
         return base;

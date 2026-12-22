@@ -69,20 +69,16 @@ final class JumpAllocationTest
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-        final JumpSystem jump = new JumpSystem(world, movables, jumpables);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        final JumpSystem jump = new JumpSystem(world);
+        world.addSystem(new TransformCaptureSystem(world));
         world.addSystem(stepSeconds -> hold(jump, jumpables), INPUT_SLOT);
-        world.addSystem(jump, JumpSystem.SLOT);
+        world.addSystem(jump);
         world.addSystem(stepSeconds -> count(jump, movables), JumpSystem.SLOT + 1);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new CollisionSystem(world,
-                                            transformables,
-                                            collidables,
-                                            movables,
-                                            jumpables,
-                                            new TileGrid(WIDTH, 8).fill(0, 0, WIDTH, 1)),
-                        CollisionSystem.SLOT);
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new TileGrid(WIDTH, 8).fill(0, 0, WIDTH, 1));
+        world.addSystem(collision);
         for (int i = 0; i < OBJECTS; i++)
         {
             final long id = world.create();

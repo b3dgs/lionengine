@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.dynamics;
 
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -35,6 +36,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class Bodies
 {
+    /** No excluded trait type. */
+    static final TraitStorage<?>[] NO_EXCLUDED = new TraitStorage<?>[0];
+
     /** Degrees of a full turn. */
     private static final double FULL_TURN = 360.0;
 
@@ -89,6 +93,28 @@ final class Bodies
         super();
         allocate(capacity);
         sorted = new long[capacity];
+    }
+
+    /**
+     * Creates the query of the bodies to gather.
+     *
+     * @param world The world.
+     * @param transformables The transformables.
+     * @param bodies The rigid bodies.
+     * @param excluded The storages of the excluded trait types.
+     * @return The query of the objects having both traits and none of the excluded ones.
+     * @throws IllegalArgumentException If the excluded set is {@code null}, contains {@code null}, one of the two
+     *             storages or a storage of another world.
+     */
+    static Query createQuery(World world,
+                             TraitStorage<Transformable> transformables,
+                             TraitStorage<RigidBody> bodies,
+                             TraitStorage<?>[] excluded)
+    {
+        return world.createQuery(new TraitStorage<?>[]
+        {
+            transformables, bodies
+        }, excluded);
     }
 
     /**

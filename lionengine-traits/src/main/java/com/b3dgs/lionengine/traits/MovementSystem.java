@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -50,20 +50,17 @@ import com.b3dgs.lionengine.ecs.World;
  * </p>
  *
  * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}. It creates one query at construction and allocates nothing per step. Runtime thread only.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it; the system is added to that world only, with {@link World#addSystem(SlottedSystem)}. It creates one
+ * query at construction and allocates nothing per step. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class MovementSystem implements GameSystem
+public final class MovementSystem implements SlottedSystem
 {
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 3000;
-
-    /** No excluded trait type. */
-    static final TraitStorage<?>[] NO_EXCLUDED = new TraitStorage<?>[0];
 
     /** The transformables. */
     private final TraitReader<Transformable> transformables;
@@ -76,14 +73,13 @@ public final class MovementSystem implements GameSystem
      * Creates the system, without excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable} and {@link
+     *             Movable}, if called during a flush, or if the world failed.
      */
-    public MovementSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Movable> movables)
+    public MovementSystem(World world)
     {
-        this(world, transformables, movables, NO_EXCLUDED);
+        this(world, Storages.NONE);
     }
 
     /**
@@ -91,61 +87,22 @@ public final class MovementSystem implements GameSystem
      * network proxies (ADR-0038).
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
      * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null},
-     *             {@code transformables} or {@code movables}, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable} and {@link
+     *             Movable}, if called during a flush, or if the world failed.
      */
-    public MovementSystem(World world,
-                          TraitStorage<Transformable> transformables,
-                          TraitStorage<Movable> movables,
-                          TraitStorage<?>[] excluded)
+    public MovementSystem(World world, TraitStorage<?>[] excluded)
     {
-        check(world, transformables, "Transformable");
-        check(world, movables, "Movable");
-        checkExcluded(excluded);
+        final TraitStorage<Transformable> transformableStorage = Storages.getRequired(world, Transformable.TYPE);
+        final TraitStorage<Movable> movableStorage = Storages.getRequired(world, Movable.TYPE);
         moved = world.createQuery(new TraitStorage<?>[]
         {
-            transformables, movables
+            transformableStorage, movableStorage
         }, excluded);
-        this.transformables = transformables.createReader(moved);
-        this.movables = movables.createReader(moved);
-    }
-
-    /**
-     * Checks the world and a storage of a standard trait.
-     *
-     * @param world The world.
-     * @param storage The storage.
-     * @param name The trait name, for the message.
-     * @throws IllegalArgumentException If the world or the storage is {@code null}.
-     */
-    static void check(World world, TraitStorage<?> storage, String name)
-    {
-        if (world == null)
-        {
-            throw new IllegalArgumentException("World is null");
-        }
-        if (storage == null)
-        {
-            throw new IllegalArgumentException(name + " storage is null");
-        }
-    }
-
-    /**
-     * Checks the excluded set.
-     *
-     * @param excluded The excluded set.
-     * @throws IllegalArgumentException If the excluded set is {@code null}.
-     */
-    static void checkExcluded(TraitStorage<?>[] excluded)
-    {
-        if (excluded == null)
-        {
-            throw new IllegalArgumentException("Excluded trait types are null");
-        }
+        transformables = transformableStorage.createReader(moved);
+        movables = movableStorage.createReader(moved);
     }
 
     /**
@@ -156,6 +113,12 @@ public final class MovementSystem implements GameSystem
     public Query getQuery()
     {
         return moved;
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**

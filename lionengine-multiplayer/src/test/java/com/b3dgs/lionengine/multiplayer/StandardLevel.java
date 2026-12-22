@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.ServerConfig;
-import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -112,7 +112,7 @@ final class StandardLevel
         server = replica;
         transforms = replica.register(StandardCodecs.TRANSFORMABLE);
         moves = replica.register(StandardCodecs.MOVABLE);
-        world.addSystem(new MovementSystem(world, transforms, moves), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         return this;
     }
 
@@ -131,7 +131,7 @@ final class StandardLevel
         {
             replica.getProxies()
         };
-        world.addSystem(new MovementSystem(world, transforms, moves, excluded), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world, excluded));
         return this;
     }
 

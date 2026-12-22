@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
@@ -98,5 +99,63 @@ final class TransformableTest
         assertEquals(height, transformable.getHeight());
         assertEquals(previousX, transformable.getPreviousX());
         assertEquals(previousY, transformable.getPreviousY());
+    }
+
+    /**
+     * A placed object is at its place at the start and at the end of the step, wherever it was.
+     */
+    @Test
+    void testPlace()
+    {
+        final Transformable transformable = new Transformable();
+        transformable.setPosition(1.0, 2.0);
+
+        transformable.place(-3.5, 4.25);
+
+        assertEquals(-3.5, transformable.getX());
+        assertEquals(4.25, transformable.getY());
+        assertEquals(-3.5, transformable.getPreviousX());
+        assertEquals(4.25, transformable.getPreviousY());
+    }
+
+    /**
+     * The position of a frame is exactly the previous one at {@code 0} and the current one at {@code 1}, and between
+     * them otherwise, for values whose difference rounds.
+     */
+    @Test
+    void testInterpolated()
+    {
+        final Transformable transformable = new Transformable();
+        transformable.place(0.1, -1.0E16);
+        transformable.setPosition(1.0E16, 0.3);
+
+        assertEquals(0.1, transformable.getX(0.0));
+        assertEquals(-1.0E16, transformable.getY(0.0));
+        assertEquals(1.0E16, transformable.getX(1.0));
+        assertEquals(0.3, transformable.getY(1.0));
+
+        transformable.place(2.0, 4.0);
+        transformable.setPosition(3.0, 0.0);
+
+        assertEquals(2.25, transformable.getX(0.25));
+        assertEquals(3.0, transformable.getY(0.25));
+    }
+
+    /**
+     * A position that is not finite is refused, and nothing is changed.
+     */
+    @Test
+    void testNotFinite()
+    {
+        final Transformable transformable = new Transformable();
+        transformable.place(1.0, 2.0);
+
+        assertThrows(IllegalArgumentException.class, () -> transformable.setPosition(Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> transformable.setPosition(0.0, Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> transformable.place(Double.NEGATIVE_INFINITY, 0.0));
+
+        assertEquals(1.0, transformable.getX());
+        assertEquals(2.0, transformable.getY());
+        assertEquals(1.0, transformable.getPreviousX());
     }
 }

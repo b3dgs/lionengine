@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
@@ -72,7 +72,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * Operations, called by the game from its actions, between steps or from a system before this one:
  * {@link #climb(long)}, {@link #descend(long)}, {@link #release(long)} and {@link #jump(long, double, double)}. A
  * release, a jump or the start of a climb down reports its event in the call. The listeners
- * ({@link #addListener(HangListener)}) are called synchronously.
+ * ({@link #addHangListener(HangListener)}) are called synchronously.
  * </p>
  *
  * <p>
@@ -93,16 +93,16 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </p>
  *
  * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}; the positions, sizes and offsets are finite. It creates one query at construction and allocates
- * nothing per step once its buffers fit the objects and the cells found; its listeners are kept in a list that grows.
- * Runtime thread only; it owns nothing to close.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it, {@link Jumpable} only if the world has it; the system is added to that world only, with {@link
+ * World#addSystem(SlottedSystem)}; the positions, sizes and offsets are finite. It creates one query at construction
+ * and allocates nothing per step once its buffers fit the objects and the cells found. Runtime thread only; it owns
+ * nothing to close.
  * </p>
  *
  * @since 11.0.0
  */
-public final class HangSystem implements GameSystem
+public final class HangSystem implements SlottedSystem
 {
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 3200;
@@ -111,8 +111,10 @@ public final class HangSystem implements GameSystem
     /** The time left, in seconds, under which a delay or a climb is over. */
     public static final double TIME_EPSILON = 1e-9;
 
-    /** The margin of the area of the cells queried around the hands, in meters. */
+    /** The margin of the area queried around the hands and of the overlap of a box that fits, in meters. */
     private static final double MARGIN = 1e-6;
+    /** The name of the listeners in the messages. */
+    private static final String LISTENER = "Hang";
     /** Half of a size. */
     private static final double HALF = 0.5;
     /** Cells and objects before the first growth. */
@@ -124,7 +126,7 @@ public final class HangSystem implements GameSystem
     private final TraitStorage<Movable> movables;
     /** The boxes. */
     private final TraitStorage<Collidable> collidables;
-    /** The grounded flags. */
+    /** The grounded flags, {@code null} if the world has none. */
     private final TraitStorage<Jumpable> jumpables;
     /** The hangers. */
     private final TraitStorage<Hanger> hangers;
@@ -136,23 +138,18 @@ public final class HangSystem implements GameSystem
     private final int climbKinds;
     /** The area queried. */
     private final Box area = new Box();
-    /** The solid shapes found by the climb check. */
-    private final Box[] fit =
-    {
-        new Box()
-    };
+    /** The solid shapes found around a box put on a line or hanging from it. */
+    private Box[] solids = createBoxes(1);
     /** The cells found by a catch. */
     private Box[] cells = createBoxes(CAPACITY);
     /** The IDs of the step, ascending. */
     private long[] ids = new long[CAPACITY];
-    /** The listeners. */
-    private HangListener[] listeners = new HangListener[CAPACITY];
-    /** Number of listeners. */
-    private int listenerCount;
+    /** The listeners, in registration order, replaced on each change. */
+    private HangListener[] listeners = new HangListener[0];
     /** The marks of the cells, {@code null} for none. */
     private MarkQuery marks;
     /** The solid shapes, {@code null} for none. */
-    private ShapeQuery shapes;
+    private ShapeQuery tiles;
     /** The index of the cell of the line found, in {@link #cells}. */
     private int foundCell;
     /** The kind of the line found, {@link Hanger#NO_KIND} for none. */
@@ -161,41 +158,48 @@ public final class HangSystem implements GameSystem
     private double foundY;
 
     /**
-     * Creates the system, without mark query, solid shapes and listener.
+     * Creates the system, without mark query, solid shapes, listener and excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @param jumpables The storage of {@link Jumpable#TYPE} in the world, whose flags a catch clears; a hanger needs
-     *            no {@link Jumpable}.
-     * @param hangers The storage of {@link Hanger#TYPE} in the world.
      * @param kinds The kinds of lines, by index, from {@code 1} to {@value #MAX_KINDS}; the array is copied.
-     * @throws IllegalArgumentException If an argument is {@code null}, the kinds are empty, more than
-     *             {@value #MAX_KINDS} or contain {@code null}, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the kinds are empty, more than
+     *             {@value #MAX_KINDS} or contain {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable},
+     *             {@link Movable}, {@link Collidable} and {@link Hanger}, if called during a flush, or if the world
+     *             failed.
      */
-    public HangSystem(World world,
-                      TraitStorage<Transformable> transformables,
-                      TraitStorage<Movable> movables,
-                      TraitStorage<Collidable> collidables,
-                      TraitStorage<Jumpable> jumpables,
-                      TraitStorage<Hanger> hangers,
-                      HangKind[] kinds)
+    public HangSystem(World world, HangKind[] kinds)
     {
-        MovementSystem.check(world, transformables, "Transformable");
-        MovementSystem.check(world, movables, "Movable");
-        MovementSystem.check(world, collidables, "Collidable");
-        MovementSystem.check(world, jumpables, "Jumpable");
-        MovementSystem.check(world, hangers, "Hanger");
+        this(world, kinds, Storages.NONE);
+    }
+
+    /**
+     * Creates the system, without mark query, solid shapes and listener, skipping the objects that carry any of the
+     * excluded trait types (REQ-STD-011, ADR-0463), for example network proxies (ADR-0038).
+     *
+     * @param world The world the system is added to.
+     * @param kinds The kinds of lines, by index, from {@code 1} to {@value #MAX_KINDS}; the array is copied.
+     * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
+     * @throws IllegalArgumentException If an argument is {@code null}, the kinds are empty, more than
+     *             {@value #MAX_KINDS} or contain {@code null}, or the excluded set contains {@code null}, a storage of
+     *             another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable},
+     *             {@link Movable}, {@link Collidable} and {@link Hanger}, if called during a flush, or if the world
+     *             failed.
+     */
+    public HangSystem(World world, HangKind[] kinds, TraitStorage<?>[] excluded)
+    {
         this.kinds = checkKinds(kinds);
         climbKinds = getClimbKinds(this.kinds);
-        query = world.createQuery(transformables, movables, collidables, hangers);
-        this.transformables = transformables;
-        this.movables = movables;
-        this.collidables = collidables;
-        this.jumpables = jumpables;
-        this.hangers = hangers;
+        transformables = Storages.getRequired(world, Transformable.TYPE);
+        movables = Storages.getRequired(world, Movable.TYPE);
+        collidables = Storages.getRequired(world, Collidable.TYPE);
+        hangers = Storages.getRequired(world, Hanger.TYPE);
+        jumpables = Storages.getOptional(world, Jumpable.TYPE);
+        query = world.createQuery(new TraitStorage<?>[]
+        {
+            transformables, movables, collidables, hangers
+        }, excluded);
     }
 
     /**
@@ -342,60 +346,46 @@ public final class HangSystem implements GameSystem
     /**
      * Returns the solid shapes checked by a climb.
      *
-     * @return The shape query, {@code null} for none.
+     * @return The shapes given to {@link #setTiles(ShapeQuery)}, {@code null} for none.
      */
-    public ShapeQuery getShapeQuery()
+    public ShapeQuery getTiles()
     {
-        return shapes;
+        return tiles;
     }
 
     /**
-     * Sets the solid shapes checked by a climb: the box standing on the line must overlap none of them. Give the
-     * same solid shapes as the {@link CollisionSystem}, for a tile map the map itself.
+     * Sets the solid shapes checked by a climb: the box standing on the line, or hanging from it, must overlap none of
+     * them. Give the same tiles as to the {@link CollisionSystem}, for a tile map the map itself; only its solid shapes
+     * are read.
      *
-     * @param shapes The shape query, {@code null} for none: every climb fits; kept.
+     * @param tiles The shapes, {@code null} for none: every climb fits; kept.
      */
-    public void setShapeQuery(ShapeQuery shapes)
+    public void setTiles(ShapeQuery tiles)
     {
-        this.shapes = shapes;
+        this.tiles = tiles;
     }
 
     /**
-     * Adds a listener of the events.
-     *
-     * @param listener The listener, not {@code null}, not added yet.
-     * @throws IllegalArgumentException If the listener is {@code null} or already added.
-     */
-    public void addListener(HangListener listener)
-    {
-        if (listener == null || indexOf(listener) >= 0)
-        {
-            throw new IllegalArgumentException("Hang listener null or already added");
-        }
-        if (listenerCount == listeners.length)
-        {
-            final HangListener[] grown = new HangListener[listeners.length * 2];
-            System.arraycopy(listeners, 0, grown, 0, listenerCount);
-            listeners = grown;
-        }
-        listeners[listenerCount] = listener;
-        listenerCount++;
-    }
-
-    /**
-     * Removes a listener of the events; nothing happens for a listener not added.
+     * Adds a listener of the events at the end of the list; it receives them from the next one, also when added by a
+     * listener.
      *
      * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
      */
-    public void removeListener(HangListener listener)
+    public void addHangListener(HangListener listener)
     {
-        final int index = indexOf(listener);
-        if (index >= 0)
-        {
-            System.arraycopy(listeners, index + 1, listeners, index, listenerCount - index - 1);
-            listenerCount--;
-            listeners[listenerCount] = null;
-        }
+        listeners = ListenerArrays.add(listeners, listener, LISTENER);
+    }
+
+    /**
+     * Removes a listener of the events; it receives none from the next one, also when removed by a listener.
+     *
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
+     */
+    public void removeHangListener(HangListener listener)
+    {
+        listeners = ListenerArrays.remove(listeners, listener, LISTENER);
     }
 
     /**
@@ -403,7 +393,7 @@ public final class HangSystem implements GameSystem
      *
      * <p>
      * Done only for a hanging object whose line is of a kind that allows climbing, when its box, with the middle of
-     * its bottom at the X of its hands on the line, overlaps no solid shape ({@link #setShapeQuery(ShapeQuery)}): it is
+     * its bottom at the X of its hands on the line, overlaps no solid shape ({@link #setTiles(ShapeQuery)}): it is
      * then climbing, its velocity set to {@code 0}. Otherwise nothing changes.
      * </p>
      *
@@ -443,7 +433,7 @@ public final class HangSystem implements GameSystem
      * within {@code 1e-6} m. Of several lines, the highest is taken, then the lowest index of kind. Its hands are to
      * end on the line at the X of the middle of the bottom of its box, kept inside the span of the line: the mirror of
      * a climb up, which ends with the middle of the bottom of the box at the X of the hands. The climb down is done
-     * when its box hanging there overlaps no solid shape ({@link #setShapeQuery(ShapeQuery)}): the object is then
+     * when its box hanging there overlaps no solid shape ({@link #setTiles(ShapeQuery)}): the object is then
      * climbing, {@link Hanger#isDescending()} {@code true}, its velocity set to {@code 0}, the kind and the line read
      * through its {@link Hanger}, and {@link HangEvent#CLIMB} is reported in the call. Otherwise, in the air, without
      * mark query, on no such line or when the box would overlap a solid shape, nothing changes.
@@ -465,9 +455,8 @@ public final class HangSystem implements GameSystem
     public boolean descend(long objectId)
     {
         final Hanger hanger = hangers.get(objectId);
-        final boolean standing = hanger.getState() == HangState.FREE
-                                 && jumpables.has(objectId)
-                                 && jumpables.get(objectId).isGrounded();
+        final Jumpable jumpable = Storages.find(jumpables, objectId);
+        final boolean standing = hanger.getState() == HangState.FREE && jumpable != null && jumpable.isGrounded();
         boolean started = false;
         if (standing && marks != null && findUnder(objectId, hanger))
         {
@@ -540,6 +529,12 @@ public final class HangSystem implements GameSystem
         return hanging;
     }
 
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
+    }
+
     /**
      * Catches the lines, holds the hangers on them and ends the climbs, in ascending ID.
      *
@@ -575,25 +570,6 @@ public final class HangSystem implements GameSystem
     }
 
     /**
-     * Returns the index of a listener.
-     *
-     * @param listener The listener.
-     * @return The index, {@code -1} if not added.
-     */
-    private int indexOf(HangListener listener)
-    {
-        int index = -1;
-        for (int i = 0; i < listenerCount && index < 0; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                index = i;
-            }
-        }
-        return index;
-    }
-
-    /**
      * Reports an event to the listeners.
      *
      * @param objectId The ID of the object.
@@ -605,9 +581,9 @@ public final class HangSystem implements GameSystem
      */
     private void report(long objectId, HangEvent event, int kind, double minX, double maxX, double y)
     {
-        for (int i = 0; i < listenerCount; i++)
+        for (final HangListener listener : listeners)
         {
-            listeners[i].onHang(objectId, event, kind, minX, maxX, y);
+            listener.onHang(objectId, event, kind, minX, maxX, y);
         }
     }
 
@@ -629,7 +605,8 @@ public final class HangSystem implements GameSystem
     }
 
     /**
-     * Tells whether a box overlaps no solid shape.
+     * Tells whether a box overlaps no solid shape by more than {@value #MARGIN} m: a box put against a shape may be
+     * beyond its side by the rounding of its bounds (ADR-0463).
      *
      * @param x The horizontal center of the box, in meters.
      * @param y The vertical center of the box, in meters.
@@ -639,13 +616,65 @@ public final class HangSystem implements GameSystem
      */
     private boolean fits(double x, double y, double width, double height)
     {
-        boolean free = true;
-        if (shapes != null)
+        return findSolids(x, y, Math.max(width - 2.0 * MARGIN, 0.0), height) == 0;
+    }
+
+    /**
+     * Finds the solid shapes that overlap a box less the margin at its top and its bottom, the buffer grown to hold
+     * them.
+     *
+     * @param x The horizontal center of the box, in meters.
+     * @param y The vertical center of the box, in meters.
+     * @param width The width of the area, in meters.
+     * @param height The height of the box, in meters.
+     * @return The number of shapes, in {@link #solids}.
+     */
+    private int findSolids(double x, double y, double width, double height)
+    {
+        int count = 0;
+        if (tiles != null)
         {
-            area.set(x, y, width, height);
-            free = shapes.query(area, fit) == 0;
+            area.set(x, y, width, Math.max(height - 2.0 * MARGIN, 0.0));
+            count = tiles.query(area, solids);
+            if (count > solids.length)
+            {
+                solids = createBoxes(Math.max(count, solids.length * 2));
+                count = tiles.query(area, solids);
+            }
         }
-        return free;
+        return count;
+    }
+
+    /**
+     * Puts an object at the end of a climb without a move, its box out of the solid shapes it fitted against: a side
+     * beyond the side of a shape by the rounding alone would make the push-out take the shape for a floor.
+     *
+     * @param transformable The position written, and the previous one.
+     * @param collidable The box.
+     * @param x The horizontal position wanted, in meters.
+     * @param y The vertical position, in meters.
+     */
+    private void place(Transformable transformable, Collidable collidable, double x, double y)
+    {
+        final double offset = collidable.getOffsetX();
+        final double half = collidable.getWidth() * HALF;
+        final double centerY = y + collidable.getOffsetY();
+        final int count = findSolids(x + offset, centerY, collidable.getWidth(), collidable.getHeight());
+        double clear = x;
+        for (int i = 0; i < count; i++)
+        {
+            final double left = solids[i].getMinX();
+            final double right = solids[i].getMaxX();
+            if (x + offset + half - left <= 2.0 * MARGIN)
+            {
+                clear = TilePushOut.below(left, offset, half);
+            }
+            else if (right - (x + offset - half) <= 2.0 * MARGIN)
+            {
+                clear = TilePushOut.above(right, offset, half);
+            }
+        }
+        transformable.place(clear, y);
     }
 
     /**
@@ -724,9 +753,8 @@ public final class HangSystem implements GameSystem
     {
         final Collidable collidable = collidables.get(id);
         final double x = transformable.getPreviousX() + hanger.getHandsX();
-        final double y = hanger.getLineY() - collidable.getOffsetY() + collidable.getHeight() * HALF;
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        final double half = collidable.getHeight() * HALF;
+        place(transformable, collidable, x, TilePushOut.above(hanger.getLineY(), collidable.getOffsetY(), half));
         final int kind = hanger.getKind();
         final double minX = hanger.getLineMinX();
         final double maxX = hanger.getLineMaxX();
@@ -747,18 +775,28 @@ public final class HangSystem implements GameSystem
         final Collidable collidable = collidables.get(id);
         final double x = hanger.getDescentX() - collidable.getOffsetX() - hanger.getHandsX();
         final double y = hanger.getLineY() - getHandsUp(collidable, hanger);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        place(transformable, collidable, x, y);
         final int kind = hanger.getKind();
         final double minX = hanger.getLineMinX();
         final double maxX = hanger.getLineMaxX();
         final double lineY = hanger.getLineY();
         hanger.hang(kind, hanger.getCellY(), hanger.getCellWidth(), minX, maxX, lineY);
-        if (jumpables.has(id))
-        {
-            jumpables.get(id).setGrounded(false);
-        }
+        clearGrounded(id);
         report(id, HangEvent.CATCH, kind, minX, maxX, lineY);
+    }
+
+    /**
+     * Clears the grounded flag of an object, if it has one.
+     *
+     * @param id The ID of the object.
+     */
+    private void clearGrounded(long id)
+    {
+        final Jumpable jumpable = Storages.find(jumpables, id);
+        if (jumpable != null)
+        {
+            jumpable.setGrounded(false);
+        }
     }
 
     /**
@@ -787,10 +825,7 @@ public final class HangSystem implements GameSystem
             hanger.hang(foundKind, cell.getY(), width, minX, maxX, foundY);
             transformable.setPosition(transformable.getX(), foundY - up);
             movable.setVelocity(0.0, 0.0);
-            if (jumpables.has(id))
-            {
-                jumpables.get(id).setGrounded(false);
-            }
+            clearGrounded(id);
             report(id, HangEvent.CATCH, foundKind, minX, maxX, foundY);
         }
     }

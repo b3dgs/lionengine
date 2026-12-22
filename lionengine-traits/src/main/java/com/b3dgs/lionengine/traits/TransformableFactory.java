@@ -78,8 +78,7 @@ final class TransformableFactory implements TraitFactory<Transformable>
         final double readHeight = HEIGHT.readDouble(parameters);
         return trait ->
         {
-            trait.setPosition(readX, readY);
-            trait.setPreviousPosition(readX, readY);
+            trait.place(readX, readY);
             trait.setSize(readWidth, readHeight);
         };
     }

@@ -102,27 +102,27 @@ import com.b3dgs.lionengine.traits.Transformable;
 public final class StandardCodecs
 {
     /** The {@link Transformable}: position, previous position and size, the positions interpolated linearly. */
-    public static final ReplicatedTrait<Transformable> TRANSFORMABLE = new ReplicatedTrait<>("lionengine:transformable",
+    public static final ReplicatedTrait<Transformable> TRANSFORMABLE = new ReplicatedTrait<>(Transformable.ID,
                                                                                              Transformable.TYPE,
                                                                                              new TransformableCodec());
     /** The {@link Movable}: velocity and maximum speed. */
-    public static final ReplicatedTrait<Movable> MOVABLE = new ReplicatedTrait<>("lionengine:movable",
+    public static final ReplicatedTrait<Movable> MOVABLE = new ReplicatedTrait<>(Movable.ID,
                                                                                  Movable.TYPE,
                                                                                  new MovableCodec());
     /** The {@link Gravity}: acceleration and terminal velocity. */
-    public static final ReplicatedTrait<Gravity> GRAVITY = new ReplicatedTrait<>("lionengine:gravity",
+    public static final ReplicatedTrait<Gravity> GRAVITY = new ReplicatedTrait<>(Gravity.ID,
                                                                                  Gravity.TYPE,
                                                                                  new GravityCodec());
     /** The {@link Jumpable}: its settings, the grounded flag and the jump held flag. */
-    public static final ReplicatedTrait<Jumpable> JUMPABLE = new ReplicatedTrait<>("lionengine:jumpable",
+    public static final ReplicatedTrait<Jumpable> JUMPABLE = new ReplicatedTrait<>(Jumpable.ID,
                                                                                    Jumpable.TYPE,
                                                                                    new JumpableCodec());
     /** The {@link Collidable}: shape, offset, layer, mask, trigger and swept flags, and role. */
-    public static final ReplicatedTrait<Collidable> COLLIDABLE = new ReplicatedTrait<>("lionengine:collidable",
+    public static final ReplicatedTrait<Collidable> COLLIDABLE = new ReplicatedTrait<>(Collidable.ID,
                                                                                        Collidable.TYPE,
                                                                                        new CollidableCodec());
     /** The {@link Lifetime}: the remaining duration. */
-    public static final ReplicatedTrait<Lifetime> LIFETIME = new ReplicatedTrait<>("lionengine:lifetime",
+    public static final ReplicatedTrait<Lifetime> LIFETIME = new ReplicatedTrait<>(Lifetime.ID,
                                                                                    Lifetime.TYPE,
                                                                                    new LifetimeCodec());
 

@@ -26,7 +26,6 @@ import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
-import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -80,12 +79,12 @@ final class Guest
         final World world = new World();
         replica = new ClientWorld(world, client, schema);
         positions = replica.register(BallTraits.POSITION);
-        final TraitStorage<Movable> velocities = replica.register(BallTraits.VELOCITY);
+        replica.register(BallTraits.VELOCITY);
         final TraitStorage<?>[] excluded =
         {
             replica.getProxies()
         };
-        world.addSystem(new MovementSystem(world, positions, velocities, excluded), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world, excluded));
         proxies = world.createQuery(replica.getReplicated());
     }
 

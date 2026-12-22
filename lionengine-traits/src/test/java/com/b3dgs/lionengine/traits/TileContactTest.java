@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 
 /**
  * Tests of the tile contacts of {@link CollisionSystem}: a wall on each side, a floor, a ceiling and its nearest cell
@@ -73,13 +74,13 @@ final class TileContactTest
      */
     TileContactTest()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, grid);
-        collision.setPlatformQuery(platforms);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        collision = new CollisionSystem(world);
+        collision.setTiles(new ComposedTiles(grid, platforms));
         collision.addTileContactListener(recorder);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
     }
 
     /**
@@ -194,7 +195,7 @@ final class TileContactTest
 
     /**
      * An object resting without gravity reports nothing; a removed listener receives nothing more; listeners are
-     * refused twice, {@code null} or unknown, and on a system without the tile storages.
+     * refused twice, {@code null} or unknown.
      */
     @Test
     void testListeners()
@@ -213,9 +214,6 @@ final class TileContactTest
         assertThrows(IllegalArgumentException.class, () -> collision.addTileContactListener(null));
         final TileContactListener other = (object, side, shape) -> contacts.add("other");
         assertThrows(IllegalArgumentException.class, () -> collision.removeTileContactListener(other));
-        final CollisionSystem plain = new CollisionSystem(world, transformables, collidables);
-        assertThrows(IllegalStateException.class, () -> plain.addTileContactListener(other));
-        assertThrows(IllegalStateException.class, () -> plain.removeTileContactListener(other));
     }
 
     /**
@@ -231,7 +229,7 @@ final class TileContactTest
         {
             count[0]++;
             kept[0] = shape;
-            if (side == TileSide.FLOOR)
+            if (side == MoverSide.FLOOR)
             {
                 movables.get(object).setVelocity(0.0, 4.0);
             }

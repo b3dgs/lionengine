@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.physics.Box;
 /**
  * Standard system {@code Projectile}: fires the {@link Projectile}s straight or aimed, ends each one on the first
  * object it hits, on a solid tile or at the end of its life, reports its end with the id of its effect, and removes it
- * (REQ-STD-025, ADR-0428).
+ * (REQ-STD-025, ADR-0428, ADR-0463).
  *
  * <p>
  * <b>Firing</b>, operations called by the game between steps or from a system, on an alive object having a
@@ -47,7 +47,9 @@ import com.b3dgs.lionengine.physics.Box;
  * </p>
  * <ol>
  * <li>{@link ProjectileEnd#HIT_OBJECT}: an enter pair of the collision of the step with another object (the pairs
- * keep the objects whose layers and masks accept each other); of several, the lowest ID;</li>
+ * keep the objects whose layers and masks accept each other), or a contact in the step with a solid, platform or
+ * pushable object or with a body of {@link SolidBodies}, which stopped it touching, without a pair; of several, the
+ * lowest ID;</li>
  * <li>{@link ProjectileEnd#HIT_TILE}: a contact with a solid tile in the step, of the push-out or of the sweep, when
  * {@link Projectile#isHittingTiles()};</li>
  * <li>{@link ProjectileEnd#EXPIRED}: its {@link Lifetime} ends in the step, its duration less the step at or under
@@ -55,19 +57,27 @@ import com.b3dgs.lionengine.physics.Box;
  * </ol>
  *
  * <p>
- * The ends are reported to the listeners ({@link #addListener(ProjectileListener)}) in ascending ID of the
- * projectiles, with the position of the projectile at its end, the object hit or {@link #NO_OBJECT} and its effect id;
- * then the projectile is removed with {@link World#remove(long)}, at the flush that ends the step. The game creates
+ * The ends are reported to the listeners ({@link #addProjectileListener(ProjectileListener)}) in ascending ID of the
+ * projectiles, with the position of the projectile at its end, the object hit or {@link World#NO_OBJECT} and its effect
+ * id; then the projectile is removed with {@link World#remove(long)}, at the flush that ends the step. The game creates
  * the effect (ADR-0428 decision 1).
  * </p>
  *
  * <p>
- * <b>With the collision</b>: the system learns the hits and the contacts of the step as a {@link CollisionListener}
- * and a {@link TileContactListener} of the collision system of the world; the game adds it as both, once
- * ({@code collision.addListener(projectiles)}, {@code collision.addTileContactListener(projectiles)}). The collision
- * reports the tile contacts of its movers only: a projectile ended by the tiles has a {@link Collidable} that is not a
- * trigger. A projectile that the tiles do not end is still stopped by them, as any mover, when the collision has the
- * solid shapes of the tiles.
+ * <b>With the collision</b>: the system learns the hits and the contacts of the step from the collision system of the
+ * world. The game registers it three times, once each, after it created both:
+ * </p>
+ * <ul>
+ * <li>{@code collision.addCollisionListener(projectiles)}: the objects it overlaps;</li>
+ * <li>{@code collision.addSolidContactListener(projectiles)}: the solid, platform and pushable objects and the bodies
+ * that stop it, without which a shot stopped by one stays against it;</li>
+ * <li>{@code collision.addTileContactListener(projectiles)}: the tiles that stop it.</li>
+ * </ul>
+ *
+ * <p>
+ * The collision reports the contacts of its movers only: a projectile ended by the tiles or by a solid object has a
+ * {@link Collidable} that is not a trigger. A projectile that the tiles do not end is still stopped by them, as any
+ * mover, when the collision has the tiles.
  * </p>
  *
  * <p>
@@ -83,23 +93,27 @@ import com.b3dgs.lionengine.physics.Box;
  * </p>
  *
  * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}. It creates one query at construction and allocates nothing per step once its buffer fits the
- * projectiles ending in one step; its listeners are kept in a list that grows. Runtime thread only; it owns nothing to
- * close.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it, {@link Gravity} and {@link Lifetime} only if the world has them; the system is added to that world
+ * only, with {@link World#addSystem(SlottedSystem)}. It creates one query at construction and allocates nothing per
+ * step once its buffer fits the projectiles ending in one step. Runtime thread only; it owns nothing to close.
  * </p>
  *
  * @since 11.0.0
  */
-public final class ProjectileSystem implements GameSystem, CollisionListener, TileContactListener
+public final class ProjectileSystem
+                                    implements
+                                    SlottedSystem,
+                                    CollisionListener,
+                                    TileContactListener,
+                                    SolidContactListener
 {
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 4500;
-    /** No object hit. */
-    public static final long NO_OBJECT = ObjectRayCaster.NO_OBJECT;
 
-    /** Ends and listeners before the first growth. */
+    /** The name of the listeners in the messages. */
+    private static final String LISTENER = "Projectile";
+    /** Ends before the first growth. */
     private static final int CAPACITY = 8;
     /** Error: an object without the traits of a projectile. */
     private static final String ERROR_NOT_PROJECTILE = "Not a projectile with a position and a velocity: ";
@@ -110,9 +124,9 @@ public final class ProjectileSystem implements GameSystem, CollisionListener, Ti
     private final TraitStorage<Transformable> transformables;
     /** The velocities. */
     private final TraitStorage<Movable> movables;
-    /** The gravities. */
+    /** The gravities, {@code null} if the world has none. */
     private final TraitStorage<Gravity> gravities;
-    /** The lifetimes. */
+    /** The lifetimes, {@code null} if the world has none. */
     private final TraitStorage<Lifetime> lifetimes;
     /** The projectiles. */
     private final TraitStorage<Projectile> projectiles;
@@ -124,44 +138,45 @@ public final class ProjectileSystem implements GameSystem, CollisionListener, Ti
     private long[] ended = new long[CAPACITY];
     /** The positions moved with the ends by the sort, unused. */
     private int[] positions = new int[CAPACITY];
-    /** The listeners. */
-    private ProjectileListener[] listeners = new ProjectileListener[CAPACITY];
-    /** Number of listeners. */
-    private int listenerCount;
+    /** The listeners, in registration order, replaced on each change. */
+    private ProjectileListener[] listeners = new ProjectileListener[0];
 
     /**
-     * Creates the system, without listener.
+     * Creates the system, without listener and excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param gravities The storage of {@link Gravity#TYPE} in the world, whose acceleration an aimed shot follows; a
-     *            projectile needs no {@link Gravity}.
-     * @param lifetimes The storage of {@link Lifetime#TYPE} in the world, whose end ends a projectile; a projectile
-     *            needs no {@link Lifetime}.
-     * @param projectiles The storage of {@link Projectile#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null}, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable},
+     *             {@link Movable} and {@link Projectile}, if called during a flush, or if the world failed.
      */
-    public ProjectileSystem(World world,
-                            TraitStorage<Transformable> transformables,
-                            TraitStorage<Movable> movables,
-                            TraitStorage<Gravity> gravities,
-                            TraitStorage<Lifetime> lifetimes,
-                            TraitStorage<Projectile> projectiles)
+    public ProjectileSystem(World world)
     {
-        MovementSystem.check(world, transformables, "Transformable");
-        MovementSystem.check(world, movables, "Movable");
-        MovementSystem.check(world, gravities, "Gravity");
-        MovementSystem.check(world, lifetimes, "Lifetime");
-        MovementSystem.check(world, projectiles, "Projectile");
+        this(world, Storages.NONE);
+    }
+
+    /**
+     * Creates the system, without listener, skipping the objects that carry any of the excluded trait types
+     * (REQ-STD-011, ADR-0463), for example network proxies (ADR-0038), whose end comes from the server.
+     *
+     * @param world The world the system is added to.
+     * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable},
+     *             {@link Movable} and {@link Projectile}, if called during a flush, or if the world failed.
+     */
+    public ProjectileSystem(World world, TraitStorage<?>[] excluded)
+    {
         this.world = world;
-        this.transformables = transformables;
-        this.movables = movables;
-        this.gravities = gravities;
-        this.lifetimes = lifetimes;
-        this.projectiles = projectiles;
-        query = world.createQuery(transformables, movables, projectiles);
+        transformables = Storages.getRequired(world, Transformable.TYPE);
+        movables = Storages.getRequired(world, Movable.TYPE);
+        projectiles = Storages.getRequired(world, Projectile.TYPE);
+        gravities = Storages.getOptional(world, Gravity.TYPE);
+        lifetimes = Storages.getOptional(world, Lifetime.TYPE);
+        query = world.createQuery(new TraitStorage<?>[]
+        {
+            transformables, movables, projectiles
+        }, excluded);
         reader = projectiles.createReader(query);
     }
 
@@ -209,9 +224,10 @@ public final class ProjectileSystem implements GameSystem, CollisionListener, Ti
         final double dx = x - transformable.getX();
         final double dy = y - transformable.getY();
         final Movable movable = movables.get(id);
-        if (projectile.isAimed() && gravities.has(id))
+        final Gravity gravity = Storages.find(gravities, id);
+        if (projectile.isAimed() && gravity != null)
         {
-            ProjectileAim.aim(movable, projectile.getSpeed(), dx, dy, gravities.get(id).getAcceleration());
+            ProjectileAim.aim(movable, projectile.getSpeed(), dx, dy, gravity.getAcceleration());
         }
         else
         {
@@ -220,41 +236,26 @@ public final class ProjectileSystem implements GameSystem, CollisionListener, Ti
     }
 
     /**
-     * Adds a listener of the ends.
+     * Adds a listener of the ends at the end of the list; it receives them from the next one, also when added by a
+     * listener.
      *
-     * @param listener The listener, not {@code null}, not added yet.
-     * @throws IllegalArgumentException If the listener is {@code null} or already added.
+     * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is {@code null} or already registered.
      */
-    public void addListener(ProjectileListener listener)
+    public void addProjectileListener(ProjectileListener listener)
     {
-        if (listener == null || indexOf(listener) >= 0)
-        {
-            throw new IllegalArgumentException("Projectile listener null or already added");
-        }
-        if (listenerCount == listeners.length)
-        {
-            final ProjectileListener[] grown = new ProjectileListener[listeners.length * 2];
-            System.arraycopy(listeners, 0, grown, 0, listenerCount);
-            listeners = grown;
-        }
-        listeners[listenerCount] = listener;
-        listenerCount++;
+        listeners = ListenerArrays.add(listeners, listener, LISTENER);
     }
 
     /**
-     * Removes a listener of the ends; nothing happens for a listener not added.
+     * Removes a listener of the ends; it receives none from the next one, also when removed by a listener.
      *
      * @param listener The listener.
+     * @throws IllegalArgumentException If the listener is not registered.
      */
-    public void removeListener(ProjectileListener listener)
+    public void removeProjectileListener(ProjectileListener listener)
     {
-        final int index = indexOf(listener);
-        if (index >= 0)
-        {
-            System.arraycopy(listeners, index + 1, listeners, index, listenerCount - index - 1);
-            listenerCount--;
-            listeners[listenerCount] = null;
-        }
+        listeners = ListenerArrays.remove(listeners, listener, LISTENER);
     }
 
     /**
@@ -278,12 +279,32 @@ public final class ProjectileSystem implements GameSystem, CollisionListener, Ti
      * @param shape The solid shape met, unused.
      */
     @Override
-    public void onTileContact(long object, TileSide side, Box shape)
+    public void onTileContact(long object, MoverSide side, Box shape)
     {
         if (projectiles.has(object))
         {
             projectiles.get(object).touch();
         }
+    }
+
+    /**
+     * Records the hit of a projectile by a solid, platform or pushable object, or a body, that stopped it; called by
+     * the collision system.
+     *
+     * @param object The object stopped.
+     * @param solid The object that stopped it.
+     * @param side The side of the object, unused: any side ends a projectile.
+     */
+    @Override
+    public void onSolidContact(long object, long solid, MoverSide side)
+    {
+        hit(object, solid);
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**
@@ -367,7 +388,8 @@ public final class ProjectileSystem implements GameSystem, CollisionListener, Ti
      */
     private boolean isExpiring(long id, double stepSeconds)
     {
-        return lifetimes.has(id) && lifetimes.get(id).getDuration() - stepSeconds <= 0.0;
+        final Lifetime lifetime = Storages.find(lifetimes, id);
+        return lifetime != null && lifetime.getDuration() - stepSeconds <= 0.0;
     }
 
     /**
@@ -386,9 +408,9 @@ public final class ProjectileSystem implements GameSystem, CollisionListener, Ti
         final double y = transformable.getY();
         final String effect = projectile.getEffect();
         projectile.clearStep();
-        for (int i = 0; i < listenerCount; i++)
+        for (final ProjectileListener listener : listeners)
         {
-            listeners[i].onEnd(id, end, x, y, other, effect);
+            listener.onEnd(id, end, x, y, other, effect);
         }
         world.remove(id);
     }
@@ -402,24 +424,5 @@ public final class ProjectileSystem implements GameSystem, CollisionListener, Ti
         System.arraycopy(ended, 0, grownEnds, 0, ended.length);
         ended = grownEnds;
         positions = new int[grownEnds.length];
-    }
-
-    /**
-     * Returns the index of a listener.
-     *
-     * @param listener The listener.
-     * @return The index, {@code -1} if not added.
-     */
-    private int indexOf(ProjectileListener listener)
-    {
-        int index = -1;
-        for (int i = 0; i < listenerCount && index < 0; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                index = i;
-            }
-        }
-        return index;
     }
 }

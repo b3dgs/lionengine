@@ -27,6 +27,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.ecs.World;
+
 /**
  * Integration tests of {@link ProjectileSystem} with the standard systems: an aimed shot under gravity reaches a fixed
  * target, a shot ends on a wall and at its life with its effect, a mask that excludes a layer passes its objects, the
@@ -112,7 +114,7 @@ final class ProjectileSystemTest
                                                      ProjectileEnd.HIT_TILE,
                                                      ProjectileScene.WALL_X - ProjectileScene.SHOT_SIZE / 2.0,
                                                      1.0,
-                                                     ProjectileSystem.NO_OBJECT,
+                                                     World.NO_OBJECT,
                                                      SPARK)),
                      scene.ends);
         assertFalse(scene.world.isAlive(shot));
@@ -262,14 +264,14 @@ final class ProjectileSystemTest
         scene.world.flush();
         assertThrows(IllegalStateException.class, () -> scene.system.aim(still, 1.0, 0.0));
 
-        assertThrows(IllegalArgumentException.class, () -> scene.system.addListener(null));
-        assertThrows(IllegalArgumentException.class, () -> scene.system.addListener(scene.recorder));
+        assertThrows(IllegalArgumentException.class, () -> scene.system.addProjectileListener(null));
+        assertThrows(IllegalArgumentException.class, () -> scene.system.addProjectileListener(scene.recorder));
         assertSame(scene.system.getQuery(), scene.system.getQuery());
         assertEquals(2, scene.system.getQuery().getCount());
     }
 
     /**
-     * Listeners are added beyond the first capacity and removed; a removed listener is no longer called; many shots
+     * A removed listener is no longer called and is not removed twice; many shots
      * ending in one step grow the buffer of the ends.
      */
     @Test
@@ -281,10 +283,10 @@ final class ProjectileSystemTest
         for (int i = 0; i < extra.length; i++)
         {
             extra[i] = (id, end, x, y, other, effect) -> calls[0]++;
-            scene.system.addListener(extra[i]);
+            scene.system.addProjectileListener(extra[i]);
         }
-        scene.system.removeListener(scene.recorder);
-        scene.system.removeListener(scene.recorder);
+        scene.system.removeProjectileListener(scene.recorder);
+        assertThrows(IllegalArgumentException.class, () -> scene.system.removeProjectileListener(scene.recorder));
         for (int i = 0; i < 20; i++)
         {
             final long shot = scene.shot(30.0, 1.0 + i, FAST);

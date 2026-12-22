@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -50,14 +50,14 @@ import com.b3dgs.lionengine.ecs.World;
  * </p>
  *
  * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}. It creates one query at construction and allocates nothing per step. Runtime thread only.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it; the system is added to that world only, with {@link World#addSystem(SlottedSystem)}. It creates one
+ * query at construction and allocates nothing per step. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class GravitySystem implements GameSystem
+public final class GravitySystem implements SlottedSystem
 {
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 2000;
@@ -73,14 +73,13 @@ public final class GravitySystem implements GameSystem
      * Creates the system, without excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param gravities The storage of {@link Gravity#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Movable} and {@link Gravity},
+     *             if called during a flush, or if the world failed.
      */
-    public GravitySystem(World world, TraitStorage<Movable> movables, TraitStorage<Gravity> gravities)
+    public GravitySystem(World world)
     {
-        this(world, movables, gravities, MovementSystem.NO_EXCLUDED);
+        this(world, Storages.NONE);
     }
 
     /**
@@ -88,27 +87,22 @@ public final class GravitySystem implements GameSystem
      * network proxies (ADR-0038).
      *
      * @param world The world the system is added to.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param gravities The storage of {@link Gravity#TYPE} in the world.
      * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null},
-     *             {@code movables} or {@code gravities}, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Movable} and {@link Gravity},
+     *             if called during a flush, or if the world failed.
      */
-    public GravitySystem(World world,
-                         TraitStorage<Movable> movables,
-                         TraitStorage<Gravity> gravities,
-                         TraitStorage<?>[] excluded)
+    public GravitySystem(World world, TraitStorage<?>[] excluded)
     {
-        MovementSystem.check(world, movables, "Movable");
-        MovementSystem.check(world, gravities, "Gravity");
-        MovementSystem.checkExcluded(excluded);
+        final TraitStorage<Movable> movableStorage = Storages.getRequired(world, Movable.TYPE);
+        final TraitStorage<Gravity> gravityStorage = Storages.getRequired(world, Gravity.TYPE);
         pulled = world.createQuery(new TraitStorage<?>[]
         {
-            movables, gravities
+            movableStorage, gravityStorage
         }, excluded);
-        this.movables = movables.createReader(pulled);
-        this.gravities = gravities.createReader(pulled);
+        movables = movableStorage.createReader(pulled);
+        gravities = gravityStorage.createReader(pulled);
     }
 
     /**
@@ -119,6 +113,12 @@ public final class GravitySystem implements GameSystem
     public Query getQuery()
     {
         return pulled;
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**

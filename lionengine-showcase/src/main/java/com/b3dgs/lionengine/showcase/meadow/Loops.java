@@ -19,11 +19,8 @@ package com.b3dgs.lionengine.showcase.meadow;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Track;
-import com.b3dgs.lionengine.traits.Collidable;
-import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.TrackRider;
 import com.b3dgs.lionengine.traits.TrackSystem;
-import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The loops of the level in the world of a life (ADR-0312): each loop is a {@link Track} of a full turn to the left,
@@ -41,20 +38,14 @@ final class Loops
     /**
      * Registers the riders in a world and adds the track system to it.
      *
-     * @param world The world.
-     * @param transformables The positions of the world.
-     * @param movables The velocities of the world.
-     * @param collidables The boxes of the world.
+     * @param world The world, with the types of the positions, the velocities and the boxes registered.
      * @return The loops, without loop yet.
      */
-    static Loops attach(World world,
-                        TraitStorage<Transformable> transformables,
-                        TraitStorage<Movable> movables,
-                        TraitStorage<Collidable> collidables)
+    static Loops attach(World world)
     {
         final TraitStorage<TrackRider> riders = world.register(TrackRider.TYPE);
-        final TrackSystem tracks = new TrackSystem(world, transformables, movables, collidables, riders);
-        world.addSystem(tracks, TrackSystem.SLOT);
+        final TrackSystem tracks = new TrackSystem(world);
+        world.addSystem(tracks);
         return new Loops(tracks, riders);
     }
 

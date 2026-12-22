@@ -110,8 +110,7 @@ public final class Jumping
     public Jumping()
     {
         final Transformable transformable = transformables.add(hero);
-        transformable.setPosition(START_X, START_Y);
-        transformable.setPreviousPosition(START_X, START_Y);
+        transformable.place(START_X, START_Y);
         transformable.setSize(SIZE, SIZE);
         movables.add(hero);
         final Gravity gravity = gravities.add(hero);
@@ -121,14 +120,15 @@ public final class Jumping
         final Jumpable jumpable = jumpables.add(hero);
         jumpable.setImpulse(IMPULSE);
         jumpable.setVariableHeight(true);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
         world.addSystem(stepSeconds -> pad(), PAD_SLOT);
-        world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
+        world.addSystem(new JumpSystem(world));
         world.addSystem(stepSeconds -> walk(), WALK_SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, new Ledge()),
-                        CollisionSystem.SLOT);
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new Ledge());
+        world.addSystem(collision);
         world.flush();
     }
 

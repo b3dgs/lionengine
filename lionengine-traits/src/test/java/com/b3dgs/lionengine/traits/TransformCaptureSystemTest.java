@@ -58,8 +58,8 @@ final class TransformCaptureSystemTest
             5.0, 6.0
         };
         world.addSystem(step -> transformables.get(walker).setPosition(teleport[0], teleport[1]), GAME_SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(new TransformCaptureSystem(world));
 
         world.update(STEP);
         TransformableTest.assertState(transformables.get(walker), 5.0, 6.0, 1.0, 1.0, 1.0, 2.0);
@@ -78,7 +78,7 @@ final class TransformCaptureSystemTest
     void testCreatedDuringStep()
     {
         final long[] created = new long[1];
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
         world.addSystem(step ->
         {
             if (created[0] == World.NO_OBJECT)
@@ -107,11 +107,11 @@ final class TransformCaptureSystemTest
     void testExcluded()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        final TransformCaptureSystem capture = new TransformCaptureSystem(world, transformables, new TraitStorage<?>[]
+        final TransformCaptureSystem capture = new TransformCaptureSystem(world, new TraitStorage<?>[]
         {
             proxies
         });
-        world.addSystem(capture, TransformCaptureSystem.SLOT);
+        world.addSystem(capture);
         final long kept = create(1.0, 1.0);
         final long proxy = create(2.0, 2.0);
         proxies.add(proxy);
@@ -127,29 +127,24 @@ final class TransformCaptureSystemTest
     }
 
     /**
-     * Invalid arguments are refused.
+     * Invalid arguments and a world without the types needed are refused; the system carries its slot (ADR-0463).
      */
     @Test
     void testInvalidArguments()
     {
-        final TraitStorage<?>[] none = new TraitStorage<?>[0];
-        final World other = new World();
-        final TraitStorage<Transformable> foreign = other.register(Transformable.TYPE);
+        final TraitStorage<?>[] needed = new TraitStorage<?>[]
+        {
+            transformables
+        };
+        final TraitStorage<?>[] missing = new TraitStorage<?>[1];
+        final World empty = new World();
 
-        assertThrows(IllegalArgumentException.class, () -> new TransformCaptureSystem(null, transformables));
+        assertEquals(TransformCaptureSystem.SLOT, new TransformCaptureSystem(world).getSlot());
+        assertThrows(IllegalArgumentException.class, () -> new TransformCaptureSystem(null));
         assertThrows(IllegalArgumentException.class, () -> new TransformCaptureSystem(world, null));
-        assertThrows(IllegalArgumentException.class, () -> new TransformCaptureSystem(world, transformables, null));
-        assertThrows(IllegalArgumentException.class, () -> new TransformCaptureSystem(world, foreign, none));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new TransformCaptureSystem(world, transformables, new TraitStorage<?>[]
-                     {
-                         transformables
-                     }));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new TransformCaptureSystem(world, transformables, new TraitStorage<?>[]
-                     {
-                         null
-                     }));
+        assertThrows(IllegalArgumentException.class, () -> new TransformCaptureSystem(world, needed));
+        assertThrows(IllegalArgumentException.class, () -> new TransformCaptureSystem(world, missing));
+        assertThrows(IllegalStateException.class, () -> new TransformCaptureSystem(empty));
     }
 
     /**

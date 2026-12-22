@@ -186,7 +186,7 @@ final class LevelWorld
     double getX(int object, double alpha)
     {
         final Transformable position = transformables.get(ids[object]);
-        return position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
+        return position.getX(alpha);
     }
 
     /**
@@ -199,7 +199,7 @@ final class LevelWorld
     double getY(int object, double alpha)
     {
         final Transformable position = transformables.get(ids[object]);
-        return position.getPreviousY() + (position.getY() - position.getPreviousY()) * alpha;
+        return position.getY(alpha);
     }
 
     /**

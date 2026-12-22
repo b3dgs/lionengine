@@ -224,17 +224,17 @@ final class StreamingScenario
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        world.register(Jumpable.TYPE);
         final TraitFactoryRegistry traits = new TraitFactoryRegistry(world);
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        traits.register("lionengine:movable", movables, Movable.FACTORY);
-        traits.register("lionengine:gravity", gravities, Gravity.FACTORY);
-        traits.register("lionengine:collidable", collidables, Collidable.FACTORY);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, null);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        traits.register(Movable.ID, movables, Movable.FACTORY);
+        traits.register(Gravity.ID, gravities, Gravity.FACTORY);
+        traits.register(Collidable.ID, collidables, Collidable.FACTORY);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        collision = new CollisionSystem(world);
+        world.addSystem(collision);
 
         final Registry<LevelObjectKind> kinds = new Registry<>();
         kinds.register(RUNNER, SCHEMA, values ->
@@ -262,7 +262,7 @@ final class StreamingScenario
         level = new LevelLoader(resources).withCheck(check).load(FIRST);
         maps = LevelMaps.create(level, group, resources);
         ids = builder.build(level);
-        collision.setShapeQuery(maps.getMap(GROUND));
+        collision.setTiles(maps.getMap(GROUND));
     }
 
     /**

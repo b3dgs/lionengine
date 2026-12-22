@@ -167,7 +167,7 @@ public final class FlockExample
             movables.add(birdIds[i]).setMaxSpeed(BIRD_SPEED);
             steerers.add(birdIds[i]).setMaxAcceleration(BIRD_ACCELERATION);
         }
-        final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+        final CollisionSystem collision = new CollisionSystem(world);
         final Query flock = world.createQuery(transformables, movables, steerers);
         world.addSystem(new Flight(transformables.createReader(flock),
                                    movables.createReader(flock),
@@ -175,8 +175,8 @@ public final class FlockExample
                                    new Room(),
                                    collision),
                         SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
         world.flush();
     }
 

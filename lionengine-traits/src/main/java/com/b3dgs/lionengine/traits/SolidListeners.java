@@ -90,7 +90,7 @@ final class SolidListeners
      * @param solid The object.
      * @param side The side of the mover that touches the object.
      */
-    void contact(long mover, long solid, TileSide side)
+    void contact(long mover, long solid, MoverSide side)
     {
         for (final SolidContactListener listener : listeners)
         {

@@ -60,9 +60,9 @@ final class FlightWorld
         super();
 
         world.reseed(seed);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new DepthCaptureSystem(world));
         world.addSystem(new FlightSystem(world, depths, lifetimes, speed, end, range), FlightSystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new LifetimeSystem(world));
     }
 
     /**
@@ -77,11 +77,9 @@ final class FlightWorld
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         final Depth depth = depths.add(id);
-        depth.setZ(z);
-        depth.setPreviousZ(z);
+        depth.place(z);
         return id;
     }
 

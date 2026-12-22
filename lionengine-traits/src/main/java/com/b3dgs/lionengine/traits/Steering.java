@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.traits;
 import com.b3dgs.lionengine.EighthTurn;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.TraitReader;
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.RayCaster;
 import com.b3dgs.lionengine.physics.RayHit;
@@ -739,7 +740,7 @@ public final class Steering
             normalY = shapeHit.getNormalY();
         }
         final long object = objects.castRay(rayX, rayY, dx, dy, mask, objectHit);
-        if (object != CollisionSystem.NO_OBJECT && objectHit.getFraction() < fraction)
+        if (object != World.NO_OBJECT && objectHit.getFraction() < fraction)
         {
             fraction = objectHit.getFraction();
             normalX = objectHit.getNormalX();

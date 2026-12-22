@@ -60,21 +60,15 @@ final class Planks
     {
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        collision = new CollisionSystem(world,
-                                        transformables,
-                                        collidables,
-                                        movables,
-                                        jumpables,
-                                        map);
-        collision.setPlatformQuery(map::queryPlatforms);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        collision = new CollisionSystem(world);
+        collision.setTiles(map);
+        world.addSystem(collision);
 
         final Transformable transformable = transformables.add(hero);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         transformable.setSize(OneWayPlatformExample.SIZE, OneWayPlatformExample.SIZE);
         movables.add(hero).setVelocity(0.0, OneWayPlatformExample.JUMP_SPEED);
         gravities.add(hero).setAcceleration(OneWayPlatformExample.GRAVITY);

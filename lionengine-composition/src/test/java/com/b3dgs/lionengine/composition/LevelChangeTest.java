@@ -151,12 +151,12 @@ final class LevelChangeTest
         inbox = new InboxSpy();
         world = new World();
         transformables = world.register(Transformable.TYPE);
-        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        world.register(Collidable.TYPE);
+        world.register(Movable.TYPE);
+        world.register(Jumpable.TYPE);
         final TraitFactoryRegistry traits = new TraitFactoryRegistry(world);
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, null);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        collision = new CollisionSystem(world);
         final Registry<LevelObjectKind> kinds = new Registry<>();
         kinds.register("game:coin", values -> this::coin);
         builder = new LevelObjects(resources, traits, kinds, world);
@@ -256,7 +256,7 @@ final class LevelChangeTest
         assertEquals(10.0, map.getOriginX());
         assertEquals(2.0, map.getOriginY());
         assertEquals(1.0, map.getTileSize());
-        assertSame(map, collision.getShapeQuery());
+        assertSame(map, collision.getTiles());
         assertNotNull(collision.getMarkQuery());
         assertEquals(1, oldMaps.getMaps().size());
         assertEquals(1, change.getReleasing());
@@ -326,7 +326,7 @@ final class LevelChangeTest
         assertEquals(3, world.getObjectCount());
         assertTrue(world.isAlive(oldIds[0]));
         assertEquals(0.0, second.getMaps().getMap("ground").getOriginX());
-        assertSame(first.getMaps().getMap("ground"), collision.getShapeQuery());
+        assertSame(first.getMaps().getMap("ground"), collision.getTiles());
         assertEquals(0, change.getReleasing());
         second.getMaps().close();
         first.getMaps().close();

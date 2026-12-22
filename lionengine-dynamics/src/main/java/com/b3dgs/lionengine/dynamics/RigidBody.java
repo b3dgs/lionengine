@@ -116,6 +116,9 @@ public final class RigidBody
         }
     };
 
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:rigid-body";
+
     /**
      * The factory of the registry id {@code lionengine:rigid-body} for object definition files (REQ-RT-007,
      * REQ-DEF-002, ADR-0137, ADR-0257): register it with the storage of {@link #TYPE} in a

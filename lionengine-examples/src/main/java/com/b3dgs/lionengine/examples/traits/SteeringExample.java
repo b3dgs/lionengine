@@ -128,7 +128,7 @@ public final class SteeringExample
         runner.movable.setMaxSpeed(RUNNER_SPEED);
         final Chase chase = new Chase(walker, hunter, runner, points);
         world.addSystem(chase, SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         world.flush();
 
         int reachedStep = 0;

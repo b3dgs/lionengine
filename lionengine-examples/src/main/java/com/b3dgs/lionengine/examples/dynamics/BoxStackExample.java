@@ -114,11 +114,11 @@ public final class BoxStackExample
     public BoxStackExample(double crateFriction)
     {
         super();
-        final DynamicsSystem dynamics = new DynamicsSystem(world, transformables, bodies);
+        final DynamicsSystem dynamics = new DynamicsSystem(world);
         final ShapeQuery ground = BoxStackExample::ground;
-        dynamics.setShapeQuery(ground);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(dynamics, DynamicsSystem.SLOT);
+        dynamics.setTiles(ground);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(dynamics);
         for (int i = 0; i < BOXES; i++)
         {
             stack[i] = create(STACK_X, HALF_SIDE + i);
@@ -218,8 +218,7 @@ public final class BoxStackExample
     {
         final long id = world.create();
         final Transformable center = transformables.add(id);
-        center.setPosition(x, y);
-        center.setPreviousPosition(x, y);
+        center.place(x, y);
         return id;
     }
 

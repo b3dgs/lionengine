@@ -24,10 +24,9 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionListener;
 import com.b3dgs.lionengine.traits.CollisionSystem;
-import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
-import com.b3dgs.lionengine.traits.TileSide;
+import com.b3dgs.lionengine.traits.MoverSide;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -85,8 +84,6 @@ public final class BulletExample
     private final TraitStorage<Movable> movables = world.register(Movable.TYPE);
     /** The collidables. */
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-    /** The jumpables, unused by the shots, needed by the push-out. */
-    private final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
     /** The swept shot. */
     private final long swept;
     /** The plain shot. */
@@ -113,15 +110,11 @@ public final class BulletExample
         plain = shot(PLAIN_Y, false);
         sweptTarget = target(SWEPT_Y);
         plainTarget = target(PLAIN_Y);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              BulletExample::queryWall);
-        collision.addListener(new CollisionListener()
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(BulletExample::queryWall);
+        collision.addCollisionListener(new CollisionListener()
         {
             @Override
             public void onEnter(long objectA, long objectB)
@@ -136,7 +129,7 @@ public final class BulletExample
             }
         });
         collision.addTileContactListener((object, side, shape) -> wall(object, side));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         world.flush();
     }
 
@@ -270,9 +263,9 @@ public final class BulletExample
      * @param object The object stopped.
      * @param side The side of the object.
      */
-    private void wall(long object, TileSide side)
+    private void wall(long object, MoverSide side)
     {
-        if (object == swept && side == TileSide.RIGHT)
+        if (object == swept && side == MoverSide.RIGHT)
         {
             wallContacts++;
         }
@@ -289,8 +282,7 @@ public final class BulletExample
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(0.0, y);
-        transformable.setPreviousPosition(0.0, y);
+        transformable.place(0.0, y);
         movables.add(id).setVelocity(SHOT_SPEED, 0.0);
         final Collidable collidable = collidables.add(id);
         collidable.setSize(SHOT_SIZE, SHOT_SIZE);
@@ -310,8 +302,7 @@ public final class BulletExample
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(TARGET_X, y);
-        transformable.setPreviousPosition(TARGET_X, y);
+        transformable.place(TARGET_X, y);
         final Collidable collidable = collidables.add(id);
         collidable.setRadius(TARGET_RADIUS);
         collidable.setLayer(TARGET_LAYER);

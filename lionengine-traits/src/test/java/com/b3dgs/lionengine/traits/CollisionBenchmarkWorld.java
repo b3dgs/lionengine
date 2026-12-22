@@ -93,10 +93,10 @@ final class CollisionBenchmarkWorld
         transformables = world.register(Transformable.TYPE);
         movables = world.register(Movable.TYPE);
         collidables = world.register(Collidable.TYPE);
-        final MovementSystem movement = new MovementSystem(world, transformables, movables);
+        final MovementSystem movement = new MovementSystem(world);
         bounced = movement.getQuery();
-        collision = new CollisionSystem(world, transformables, collidables);
-        collision.addListener(new CollisionListener()
+        collision = new CollisionSystem(world);
+        collision.addCollisionListener(new CollisionListener()
         {
             @Override
             public void onEnter(long objectA, long objectB)
@@ -110,10 +110,10 @@ final class CollisionBenchmarkWorld
                 events++;
             }
         });
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(movement, MovementSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(movement);
         world.addSystem(s -> bounce(), BOUNCE_SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
     }
 
     /**
@@ -192,7 +192,7 @@ final class CollisionBenchmarkWorld
         int met = 0;
         for (int row = 0; row < side; row++)
         {
-            if (collision.castRay(0.0, row + 0.5, side, 0.0, Collidable.ALL_LAYERS, hit) != CollisionSystem.NO_OBJECT)
+            if (collision.castRay(0.0, row + 0.5, side, 0.0, Collidable.ALL_LAYERS, hit) != World.NO_OBJECT)
             {
                 met++;
             }

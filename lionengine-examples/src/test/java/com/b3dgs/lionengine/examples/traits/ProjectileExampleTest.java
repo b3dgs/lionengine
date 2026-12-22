@@ -26,8 +26,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.traits.ProjectileEnd;
-import com.b3dgs.lionengine.traits.ProjectileSystem;
 
 /**
  * Tests of {@link ProjectileExample}.
@@ -74,7 +74,7 @@ final class ProjectileExampleTest
 
         final ProjectileExample.End straight = endOf(ends, example.getStraight());
         assertSame(ProjectileEnd.HIT_TILE, straight.end());
-        assertEquals(ProjectileSystem.NO_OBJECT, straight.other());
+        assertEquals(World.NO_OBJECT, straight.other());
         assertEquals(ProjectileExample.WALL_X - ProjectileWorld.SHOT_SIZE / 2.0, straight.x(), 1.0E-9);
         assertEquals(ProjectileExample.DUST, straight.effect());
 

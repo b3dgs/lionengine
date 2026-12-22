@@ -70,12 +70,12 @@ final class CollisionSystemTest
     void testQueryAndDefaults()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        final CollisionSystem collision = new CollisionSystem(world, transformables, collidables, new TraitStorage<?>[]
+        final CollisionSystem collision = new CollisionSystem(world, new TraitStorage<?>[]
         {
             proxies
         });
-        world.addSystem(collision, CollisionSystem.SLOT);
-        collision.addListener(listener);
+        world.addSystem(collision);
+        collision.addCollisionListener(listener);
         final long a = create(0.0, 0.0, 1.0);
         final long b = create(0.5, 0.0, 1.0);
         final long proxy = create(0.25, 0.0, 1.0);
@@ -88,7 +88,7 @@ final class CollisionSystemTest
 
         assertEquals(4000, CollisionSystem.SLOT);
         assertEquals(BroadPhase.DEFAULT_CELL_SIZE, collision.getCellSize());
-        assertEquals(2.0, new CollisionSystem(world, transformables, collidables).getCellSize());
+        assertEquals(2.0, new CollisionSystem(world).getCellSize());
         assertEquals(2, collision.getQuery().getCount());
         assertEquals(List.of(ENTER + a + " " + b), listener.take());
         assertEquals(1, collision.getPairCount());
@@ -241,17 +241,13 @@ final class CollisionSystemTest
     void testExitOnRemoval()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              1.0,
-                                                              new TraitStorage<?>[]
+        final CollisionSystem collision = new CollisionSystem(world, 1.0, new TraitStorage<?>[]
                                                               {
                                                                   proxies
                                                               });
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         final List<Boolean> alive = new ArrayList<>();
-        collision.addListener(new CollisionListener()
+        collision.addCollisionListener(new CollisionListener()
         {
             @Override
             public void onExit(long objectA, long objectB)
@@ -259,7 +255,7 @@ final class CollisionSystemTest
                 alive.add(Boolean.valueOf(world.isAlive(objectA) && world.isAlive(objectB)));
             }
         });
-        collision.addListener(listener);
+        collision.addCollisionListener(listener);
         final long a = create(0.0, 0.0, 1.0);
         final long b = create(0.5, 0.0, 1.0);
         final long c = create(0.0, 0.5, 1.0);
@@ -296,7 +292,7 @@ final class CollisionSystemTest
     void testTrigger()
     {
         addCollision(BroadPhase.DEFAULT_CELL_SIZE);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         final long zone = create(0.0, 0.0, 2.0);
         collidables.get(zone).setTrigger(true);
         final long runner = create(-3.0, 0.0, 1.0);
@@ -333,7 +329,7 @@ final class CollisionSystemTest
     void testMovingObjects(int updatesPerSecond)
     {
         final double step = 1.0 / updatesPerSecond;
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         addCollision(BroadPhase.DEFAULT_CELL_SIZE);
         final long left = create(-5.0, 0.0, 1.0);
         movables.add(left).setVelocity(2.0, 0.0);
@@ -386,7 +382,7 @@ final class CollisionSystemTest
     })
     void testAgainstBruteForce(double cellSize)
     {
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         final CollisionSystem collision = addCollision(cellSize);
         final RandomSource random = new RandomSource(0x4C49_4F4EL);
         final long[] ids = new long[150];
@@ -446,7 +442,7 @@ final class CollisionSystemTest
         final long a = create(0.0, 0.0, 1.0);
         final long b = create(0.5, 0.0, 1.0);
         final long c = create(0.0, 0.5, 1.0);
-        collision.addListener(new CollisionListener()
+        collision.addCollisionListener(new CollisionListener()
         {
             @Override
             public void onEnter(long objectA, long objectB)
@@ -454,13 +450,13 @@ final class CollisionSystemTest
                 assertEquals(3, collision.getPairCount());
                 if (objectB == b)
                 {
-                    collision.addListener(late);
+                    collision.addCollisionListener(late);
                     world.remove(b);
                     assertTrue(world.isAlive(b));
                 }
                 else if (objectA == a)
                 {
-                    collision.removeListener(late);
+                    collision.removeCollisionListener(late);
                 }
             }
         });
@@ -482,29 +478,26 @@ final class CollisionSystemTest
         final CollisionSystem collision = addCollision(BroadPhase.DEFAULT_CELL_SIZE);
         final TraitStorage<?>[] none = new TraitStorage<?>[0];
         final World other = new World();
-        final TraitStorage<Collidable> foreign = other.register(Collidable.TYPE);
+        other.register(Collidable.TYPE);
+        assertEquals(CollisionSystem.SLOT, collision.getSlot());
         final RecordingCollisionListener unknown = new RecordingCollisionListener();
 
-        assertThrows(IllegalArgumentException.class, () -> collision.addListener(null));
-        assertThrows(IllegalArgumentException.class, () -> collision.addListener(listener));
-        assertThrows(IllegalArgumentException.class, () -> collision.removeListener(unknown));
+        assertThrows(IllegalArgumentException.class, () -> collision.addCollisionListener(null));
+        assertThrows(IllegalArgumentException.class, () -> collision.addCollisionListener(listener));
+        assertThrows(IllegalArgumentException.class, () -> collision.removeCollisionListener(unknown));
         assertThrows(IllegalArgumentException.class, () -> collision.getObjectA(0));
         assertThrows(IllegalArgumentException.class, () -> collision.getObjectB(-1));
-        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(null, transformables, collidables));
-        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(world, null, collidables));
-        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(world, transformables, null));
-        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(world, transformables, collidables, null));
-        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(world, transformables, foreign, none));
+        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(null));
+        assertThrows(IllegalStateException.class, () -> new CollisionSystem(other));
+        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(world, 0.0, none));
+        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(world, Double.NaN, none));
         assertThrows(IllegalArgumentException.class,
-                     () -> new CollisionSystem(world, transformables, collidables, 0.0, none));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new CollisionSystem(world, transformables, collidables, Double.NaN, none));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new CollisionSystem(world, transformables, collidables, new TraitStorage<?>[]
+                     () -> new CollisionSystem(world, new TraitStorage<?>[]
                      {
                          collidables
                      }));
-        collision.removeListener(listener);
+        collision.removeCollisionListener(listener);
         final long a = create(0.0, 0.0, 1.0);
         create(0.0, 0.0, 1.0);
         world.update(STEP);
@@ -520,13 +513,9 @@ final class CollisionSystemTest
      */
     private CollisionSystem addCollision(double cellSize)
     {
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              cellSize,
-                                                              new TraitStorage<?>[0]);
-        world.addSystem(collision, CollisionSystem.SLOT);
-        collision.addListener(listener);
+        final CollisionSystem collision = new CollisionSystem(world, cellSize, new TraitStorage<?>[0]);
+        world.addSystem(collision);
+        collision.addCollisionListener(listener);
         return collision;
     }
 

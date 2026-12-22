@@ -24,8 +24,9 @@ import java.util.Arrays;
  * REQ-ECS-012, REQ-ECS-013, ADR-0011, ADR-0030, ADR-0034, ADR-0075).
  *
  * <p>
- * Returned by {@link World#register(TraitType)}, once per trait type and world; keep it in a field and use it for every
- * access to that trait type. Its {@link #getTypeId() type ID} is the {@code int} the world gave the type.
+ * Returned by {@link World#register(TraitType)}, once per trait type and world, and by
+ * {@link World#getStorage(TraitType)}; keep it in a field and use it for every access to that trait type. Its {@link
+ * #getTypeId() type ID} is the {@code int} the world gave the type.
  * </p>
  *
  * <p>
@@ -43,18 +44,19 @@ import java.util.Arrays;
  * <b>Accessors.</b> {@link #has(long)} and {@link #get(long)} read the state of the last flush. They take an alive
  * object: a pending object fails with {@link IllegalStateException}, a stale or never-valid ID with
  * {@link IllegalArgumentException}. Trait data may be read and changed at any time; only adding and removing traits is
- * deferred. A reference to a trait must not be kept after its removal: the instance is reset and reused. A system that
- * iterates a query reads through a {@link TraitReader} ({@link #createReader(Query)}), which makes these checks once.
+ * deferred. {@link #getStaged(long)} gives the instance waiting for the flush, also of a pending object. A reference to
+ * a trait must not be kept after its removal: the instance is reset and reused. A system that iterates a query reads
+ * through a {@link TraitReader} ({@link #createReader(Query)}), which makes these checks once.
  * </p>
  *
  * <p>
  * <b>Pooling and capacity.</b> The attached instances are packed in a dense array, in no meaningful order: a removal
  * moves the last instance into the freed position (swap-remove). Removed instances are reset with
  * {@link TraitType#reset(Object)} and kept in a pool; the storage creates {@link WorldConfig#traitCapacity()}
- * instances at registration. The dense array holds that many traits without growing; the flush doubles it when more
- * are attached, and it never shrinks; {@link #reserve(int)} grows it ahead. An addition that finds the pool empty
- * creates an instance, a warm-up cost. Once sized for the busiest step, {@link #add(long)}, {@link #remove(long)} and
- * the flush allocate nothing.
+ * instances at registration, or the capacity given ({@link World#register(TraitType, int)}). The dense array holds that
+ * many traits without growing; the flush doubles it when more are attached, and it never shrinks; {@link #reserve(int)}
+ * grows it ahead. An addition that finds the pool empty creates an instance, a warm-up cost. Once sized for the busiest
+ * step, {@link #add(long)}, {@link #remove(long)} and the flush allocate nothing.
  * </p>
  *
  * <p>
@@ -75,12 +77,18 @@ public final class TraitStorage<T>
     private final TraitType<T> type;
     /** The type ID. */
     private final int typeId;
+    /** The simple name of the class of the instances, for the messages; empty before the first instance. */
+    private String name = "";
     /** Attached instances, packed. */
     private final ArrayList<T> dense;
     /** Free instances, reset. */
     private final ArrayList<T> pool;
     /** Instances returned by {@link #add(long)} since the last flush, by staged slot. */
     private final ArrayList<T> staged;
+    /** Object ID per staged slot. */
+    private long[] stagedIds;
+    /** Staged slot plus one of the last addition per object index, {@code 0} without one since the last flush. */
+    private int[] stagedSlots;
     /** Object ID per dense position. */
     private long[] denseIds;
     /** Dense position per object index, {@link #NONE} without a trait. */
@@ -110,6 +118,8 @@ public final class TraitStorage<T>
         pool = new ArrayList<>(traitCapacity);
         staged = new ArrayList<>(traitCapacity);
         denseIds = new long[traitCapacity];
+        stagedIds = new long[traitCapacity];
+        stagedSlots = new int[objectCapacity];
         sparse = new int[objectCapacity];
         Arrays.fill(sparse, NONE);
         fillPool(traitCapacity);
@@ -139,8 +149,10 @@ public final class TraitStorage<T>
             fillPool(owned + 1);
         }
         final T trait = pool.remove(pool.size() - 1);
-        world.recordTrait(StructuralCommands.ADD_TRAIT, objectId, typeId, staged.size());
+        final int slot = staged.size();
+        world.recordTrait(StructuralCommands.ADD_TRAIT, objectId, typeId, slot);
         staged.add(trait);
+        stage(objectId, slot);
         return trait;
     }
 
@@ -161,6 +173,60 @@ public final class TraitStorage<T>
     {
         world.checkRecordable(objectId);
         world.recordTrait(StructuralCommands.REMOVE_TRAIT, objectId, typeId, 0);
+        final int index = ObjectTable.index(objectId);
+        if (index < stagedSlots.length)
+        {
+            stagedSlots[index] = 0;
+        }
+    }
+
+    /**
+     * Returns the trait of this type added to an object since the last flush, waiting for the next one: the instance
+     * the last {@link #add(long)} returned for it (ADR-0463).
+     *
+     * <p>
+     * For the traits another code added, such as {@link ObjectDefinition#create()}: a spawner places the object it
+     * just created with {@code transformables.getStaged(id)}, without a second addition, which would replace the trait
+     * of the file and lose its values. The accessors {@link #has(long)} and {@link #get(long)} keep reading the state
+     * of the last flush. The instance is attached only if its object is not removed before the flush. No allocation.
+     * </p>
+     *
+     * @param objectId The ID of an alive or pending object of the world.
+     * @return The instance the next flush attaches, to fill now; {@code null} if none was added since the last flush,
+     *         or if it was removed after ({@link #remove(long)}).
+     * @throws IllegalArgumentException If the ID is stale or never named an object of the world.
+     */
+    public T getStaged(long objectId)
+    {
+        if (!world.isAlive(objectId) && !world.isPending(objectId))
+        {
+            throw new IllegalArgumentException(World.ERROR_INVALID + objectId);
+        }
+        final int index = ObjectTable.index(objectId);
+        final int slot = index < stagedSlots.length ? stagedSlots[index] - 1 : NONE;
+        return slot == NONE ? null : staged.get(slot);
+    }
+
+    /**
+     * Records the staged slot of an object, the index grown for an object pending beyond the object capacity (a
+     * warm-up cost).
+     *
+     * @param objectId The object ID, alive or pending.
+     * @param slot The staged slot.
+     */
+    private void stage(long objectId, int slot)
+    {
+        if (slot == stagedIds.length)
+        {
+            stagedIds = Arrays.copyOf(stagedIds, slot * 2);
+        }
+        stagedIds[slot] = objectId;
+        final int index = ObjectTable.index(objectId);
+        if (index >= stagedSlots.length)
+        {
+            stagedSlots = Arrays.copyOf(stagedSlots, Math.max(index + 1, stagedSlots.length * 2));
+        }
+        stagedSlots[index] = slot + 1;
     }
 
     /**
@@ -194,7 +260,7 @@ public final class TraitStorage<T>
         final int position = sparse[world.checkAlive(objectId)];
         if (position == NONE)
         {
-            throw new IllegalStateException("Object has no trait of type " + typeId + ": " + objectId);
+            throw new IllegalStateException("Object has no trait " + getLabel() + ": " + objectId);
         }
         return dense.get(position);
     }
@@ -227,7 +293,7 @@ public final class TraitStorage<T>
         }
         if (!query.includes(typeId))
         {
-            throw new IllegalArgumentException("Query does not include trait type " + typeId);
+            throw new IllegalArgumentException("Query does not include the trait " + getLabel());
         }
         return new TraitReader<>(this, query);
     }
@@ -280,6 +346,17 @@ public final class TraitStorage<T>
     public int getTypeId()
     {
         return typeId;
+    }
+
+    /**
+     * Returns the readable name of the trait type, for the messages: the simple name of the class of its instances and
+     * its type ID (ADR-0463).
+     *
+     * @return The name, such as {@code Jumpable (type 3)}.
+     */
+    String getLabel()
+    {
+        return name + " (type " + typeId + ")";
     }
 
     /**
@@ -381,6 +458,10 @@ public final class TraitStorage<T>
             Arrays.fill(grown, old, objectCapacity, NONE);
             sparse = grown;
         }
+        if (objectCapacity > stagedSlots.length)
+        {
+            stagedSlots = Arrays.copyOf(stagedSlots, objectCapacity);
+        }
     }
 
     /**
@@ -463,6 +544,11 @@ public final class TraitStorage<T>
      */
     void endFlush()
     {
+        final int count = staged.size();
+        for (int i = 0; i < count; i++)
+        {
+            stagedSlots[ObjectTable.index(stagedIds[i])] = 0;
+        }
         staged.clear();
     }
 
@@ -510,6 +596,10 @@ public final class TraitStorage<T>
             if (trait == null)
             {
                 throw new IllegalStateException("Trait type " + typeId + " created a null instance");
+            }
+            if (name.isEmpty())
+            {
+                name = trait.getClass().getSimpleName();
             }
             pool.add(trait);
             owned++;

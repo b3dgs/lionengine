@@ -24,8 +24,8 @@ package com.b3dgs.lionengine.ecs;
  * The bits are kept in words of 64 trait types: word {@code w} holds the types {@code 64 w} to {@code 64 w + 63}, one
  * {@code long} per object index, so any number of trait types is supported. A world has as many words as its
  * registered types need; registering a type that needs one more word allocates it, outside the steps. The masks are
- * changed at the flush only; they are the seam of the queries of the next batch, which test an object against include
- * and exclude masks word by word.
+ * changed at the flush only; the {@link Query} instances read them, testing an object against include and exclude masks
+ * word by word.
  * </p>
  *
  * <p>

@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -75,15 +75,15 @@ import com.b3dgs.lionengine.ecs.World;
  * </p>
  *
  * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}. It creates one query at construction and allocates nothing per step. An object outside the query (an
- * excluded trait added) keeps its jump state unchanged. Runtime thread only.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it; the system is added to that world only, with {@link World#addSystem(SlottedSystem)}. It creates one
+ * query at construction and allocates nothing per step. An object outside the query (an excluded trait added) keeps its
+ * jump state unchanged. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class JumpSystem implements GameSystem
+public final class JumpSystem implements SlottedSystem
 {
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 1000;
@@ -99,14 +99,13 @@ public final class JumpSystem implements GameSystem
      * Creates the system, without excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param jumpables The storage of {@link Jumpable#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Movable} and {@link Jumpable},
+     *             if called during a flush, or if the world failed.
      */
-    public JumpSystem(World world, TraitStorage<Movable> movables, TraitStorage<Jumpable> jumpables)
+    public JumpSystem(World world)
     {
-        this(world, movables, jumpables, MovementSystem.NO_EXCLUDED);
+        this(world, Storages.NONE);
     }
 
     /**
@@ -114,27 +113,22 @@ public final class JumpSystem implements GameSystem
      * network proxies (ADR-0038).
      *
      * @param world The world the system is added to.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param jumpables The storage of {@link Jumpable#TYPE} in the world.
      * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null},
-     *             {@code movables} or {@code jumpables}, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Movable} and {@link Jumpable},
+     *             if called during a flush, or if the world failed.
      */
-    public JumpSystem(World world,
-                      TraitStorage<Movable> movables,
-                      TraitStorage<Jumpable> jumpables,
-                      TraitStorage<?>[] excluded)
+    public JumpSystem(World world, TraitStorage<?>[] excluded)
     {
-        MovementSystem.check(world, movables, "Movable");
-        MovementSystem.check(world, jumpables, "Jumpable");
-        MovementSystem.checkExcluded(excluded);
+        final TraitStorage<Movable> movableStorage = Storages.getRequired(world, Movable.TYPE);
+        final TraitStorage<Jumpable> jumpableStorage = Storages.getRequired(world, Jumpable.TYPE);
         jumping = world.createQuery(new TraitStorage<?>[]
         {
-            movables, jumpables
+            movableStorage, jumpableStorage
         }, excluded);
-        this.movables = movables.createReader(jumping);
-        this.jumpables = jumpables.createReader(jumping);
+        movables = movableStorage.createReader(jumping);
+        jumpables = jumpableStorage.createReader(jumping);
     }
 
     /**
@@ -145,6 +139,12 @@ public final class JumpSystem implements GameSystem
     public Query getQuery()
     {
         return jumping;
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**

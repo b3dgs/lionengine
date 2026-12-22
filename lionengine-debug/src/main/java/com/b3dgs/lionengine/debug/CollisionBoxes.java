@@ -205,8 +205,8 @@ public final class CollisionBoxes
                                 Collidable box,
                                 double alpha)
     {
-        final double x = position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
-        final double y = position.getPreviousY() + (position.getY() - position.getPreviousY()) * alpha;
+        final double x = position.getX(alpha);
+        final double y = position.getY(alpha);
         if (box.isCircle())
         {
             final double centerX = view.toScreenX(x + box.getOffsetX());

@@ -86,19 +86,15 @@ final class PushableCollisionTest
      */
     private void pipeline(ShapeQuery tiles)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              tiles);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(tiles);
         collision.addSolidContactListener(new SolidContactListener()
         {
             @Override
-            public void onSolidContact(long object, long solid, TileSide side)
+            public void onSolidContact(long object, long solid, MoverSide side)
             {
                 events.add(steps + " " + object + " " + solid + " " + side);
             }
@@ -110,7 +106,7 @@ final class PushableCollisionTest
             }
         });
         collision.addTileContactListener((object, side, shape) -> tileContacts.add(steps + " " + object + " " + side));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
     }
 
     /**
@@ -236,7 +232,7 @@ final class PushableCollisionTest
 
         run(240);
 
-        final TileSide side = direction > 0 ? TileSide.RIGHT : TileSide.LEFT;
+        final MoverSide side = direction > 0 ? MoverSide.RIGHT : MoverSide.LEFT;
         assertEquals(8.0 + direction * 6.5, x(crate), TOLERANCE);
         assertEquals(8.0 + direction * (6.0 - HALF), x(walker), TOLERANCE);
         assertEquals(0.0, movables.get(walker).getVelocityX());

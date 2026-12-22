@@ -56,7 +56,7 @@ public final class DynamicsCodecs
      * The {@link RigidBody}: type, shape, material, layer, mask, flags, angle and velocities, the angle interpolated
      * (ADR-0257). Its id is the one of the trait in the object definition files.
      */
-    public static final ReplicatedTrait<RigidBody> RIGID_BODY = new ReplicatedTrait<>("lionengine:rigid-body",
+    public static final ReplicatedTrait<RigidBody> RIGID_BODY = new ReplicatedTrait<>(RigidBody.ID,
                                                                                       RigidBody.TYPE,
                                                                                       RigidBodyCodec.INSTANCE);
 

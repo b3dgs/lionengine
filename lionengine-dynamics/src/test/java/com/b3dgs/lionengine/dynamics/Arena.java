@@ -93,17 +93,18 @@ final class Arena
         jumpables = world.register(Jumpable.TYPE);
         gravities = world.register(Gravity.TYPE);
         final TileBin tiles = new TileBin(40, 20);
-        dynamics = new DynamicsSystem(world, transformables, bodies);
-        dynamics.setShapeQuery(tiles);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, tiles);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(dynamics, DynamicsSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        dynamics = new DynamicsSystem(world);
+        dynamics.setTiles(tiles);
+        collision = new CollisionSystem(world);
+        collision.setTiles(tiles);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(dynamics);
+        world.addSystem(collision);
         if (attach)
         {
-            dynamics.attach(collision, collidables, movables);
+            dynamics.attach(collision);
         }
     }
 

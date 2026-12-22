@@ -195,7 +195,7 @@ public final class GroupMoveExample
     {
         mover = new GroupMover(world, transformables, movables, steerers, new TextMap());
         world.addSystem(mover, SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         world.flush();
         mover.order();
     }

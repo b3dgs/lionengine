@@ -59,8 +59,8 @@ final class GravityLifetimeAllocationTest
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Lifetime> lifetimes = world.register(Lifetime.TYPE);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new LifetimeSystem(world));
         final long first = world.create();
         add(movables, gravities, lifetimes, first, Double.POSITIVE_INFINITY);
         for (int i = 1; i < OBJECTS - 1; i++)

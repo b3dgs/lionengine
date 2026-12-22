@@ -133,12 +133,11 @@ public final class CameraFollowExample
                                    TraitStorage<Transformable> transformables,
                                    TraitStorage<Movable> movables)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
         final long hero = world.create();
         final Transformable transformable = transformables.add(hero);
-        transformable.setPosition(START_X, START_Y);
-        transformable.setPreviousPosition(START_X, START_Y);
+        transformable.place(START_X, START_Y);
         movables.add(hero).setVelocity(HERO_SPEED, 0.0);
         world.flush();
         return hero;
@@ -151,8 +150,7 @@ public final class CameraFollowExample
      */
     private static void teleport(Transformable hero)
     {
-        hero.setPosition(hero.getX() + TELEPORT, START_Y);
-        hero.setPreviousPosition(hero.getX(), START_Y);
+        hero.place(hero.getX() + TELEPORT, START_Y);
     }
 
     /**

@@ -109,4 +109,19 @@ final class GravityTest
         assertEquals(0.0, gravity.accelerate(-1.0, 1.0));
         assertEquals(0.0, gravity.accelerate(0.0, 1.0));
     }
+
+    /**
+     * An acceleration that is not finite is refused, and nothing is changed.
+     */
+    @Test
+    void testAccelerationNotFinite()
+    {
+        final Gravity gravity = new Gravity();
+        gravity.setAcceleration(-9.81);
+
+        assertThrows(IllegalArgumentException.class, () -> gravity.setAcceleration(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> gravity.setAcceleration(Double.POSITIVE_INFINITY));
+
+        assertEquals(-9.81, gravity.getAcceleration());
+    }
 }

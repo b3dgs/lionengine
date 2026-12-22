@@ -27,7 +27,6 @@ import com.b3dgs.lionengine.ecs.WorldConfig;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
-import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
@@ -99,15 +98,15 @@ public final class Realm implements FollowLookup
         monsters = world.register(Monster.TYPE);
         steerers = world.register(Steerer.TYPE);
         loots = world.register(Loot.TYPE);
-        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
         field = new Field(level);
         monsterQuery = world.createQuery(transformables, monsters);
         lootQuery = world.createQuery(transformables, loots);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, field),
-                        CollisionSystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(field);
+        world.addSystem(collision);
+        world.addSystem(new LifetimeSystem(world));
         soldier = addWalker(level.getStartX(), level.getStartY(), false, Tuning.MAX_HEALTH);
         world.flush();
     }
@@ -150,8 +149,7 @@ public final class Realm implements FollowLookup
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         loots.add(id).lay(item, byHand);
     }
 
@@ -170,8 +168,7 @@ public final class Realm implements FollowLookup
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
         transformable.setSize(width, Tuning.BODY_HEIGHT);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         movables.add(id);
         final Collidable collidable = collidables.add(id);
         collidable.setSize(width, Tuning.BODY_HEIGHT);

@@ -43,10 +43,10 @@ import com.b3dgs.lionengine.physics.TileSides;
  *
  * <p>
  * Read only: the probe moves nothing and changes no flag; the push-out keeps its one point (the middle of the bottom of
- * the box). The queries are read from the system at each probe, so a query set on the system is used by the next
- * probe. The solid and platform objects are not probed (the grounded flag of {@link Jumpable} tells a game it stands on
- * one). Allocates nothing per probe: the result buffers start empty and grow to {@code max(count, 2 * length)} entries
- * when a query returns more than they hold (a warm-up cost). Runtime thread only, after the step of the system.
+ * the box). The tiles are read from the system at each probe, so a map set on the system is used by the next probe. The
+ * solid and platform objects are not probed (the grounded flag of {@link Jumpable} tells a game it stands on one).
+ * Allocates nothing per probe: the result buffers start empty and grow to {@code max(count, 2 * length)} entries when a
+ * query returns more than they hold (a warm-up cost). Runtime thread only, after the step of the system.
  * </p>
  *
  * @since 11.0.0
@@ -94,9 +94,8 @@ public final class GroundProbe
     /**
      * Creates a probe over the queries of a collision system.
      *
-     * @param system The collision system, created with the tile storages, kept.
+     * @param system The collision system, kept.
      * @throws IllegalArgumentException If the system is {@code null}.
-     * @throws IllegalStateException If the system was created without the tile storages.
      */
     public GroundProbe(CollisionSystem system)
     {
@@ -106,7 +105,6 @@ public final class GroundProbe
         {
             throw new IllegalArgumentException("Collision system is null");
         }
-        system.getShapeQuery();
         this.system = system;
     }
 
@@ -175,10 +173,11 @@ public final class GroundProbe
         best = Double.NEGATIVE_INFINITY;
         kind = GroundKind.NONE;
         area.set(x, (low + high) * HALF, 2.0 * MARGIN, high - low + 2.0 * MARGIN);
-        findBoxes(system.getShapeQuery(), GroundKind.SOLID);
-        findBoxes(system.getPlatformQuery(), GroundKind.PLATFORM);
-        findSides(system.getSideQuery());
-        findSlopes(system.getSlopeQuery());
+        final TilePushOut tiles = system.getPushOut();
+        findBoxes(tiles.getShapeQuery(), GroundKind.SOLID);
+        findBoxes(tiles.getPlatformQuery(), GroundKind.PLATFORM);
+        findSides(tiles.getSides().getQuery());
+        findSlopes(tiles.getSlopeQuery());
         if (kind != GroundKind.NONE)
         {
             final MarkQuery marks = system.getMarkQuery();

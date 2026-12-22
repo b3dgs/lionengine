@@ -26,7 +26,6 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.GravitySystem;
-import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
@@ -69,12 +68,7 @@ final class DeviceProjectileScene
     /** The projectiles. */
     final TraitStorage<Projectile> projectiles = world.register(Projectile.TYPE);
     /** The system. */
-    final ProjectileSystem system = new ProjectileSystem(world,
-                                                         transformables,
-                                                         movables,
-                                                         gravities,
-                                                         lifetimes,
-                                                         projectiles);
+    final ProjectileSystem system = new ProjectileSystem(world);
     /** The ends recorded, one line each: {@code id end x y other effect}. */
     final List<String> ends = new ArrayList<>();
     /** The ends recorded, as kinds. */
@@ -82,29 +76,24 @@ final class DeviceProjectileScene
 
     /** The boxes. */
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-    /** The grounded flags. */
-    private final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
 
     /**
      * Creates the scene, its systems added, the system listening to the collision and the recorder to the system.
      */
     DeviceProjectileScene()
     {
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              DeviceGrid.boxes(new Box(WALL_X + 0.5, 10.0, 1.0, 40.0)));
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
-        world.addSystem(system, ProjectileSystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
-        collision.addListener(system);
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(DeviceGrid.boxes(new Box(WALL_X + 0.5, 10.0, 1.0, 40.0)));
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
+        world.addSystem(system);
+        world.addSystem(new LifetimeSystem(world));
+        collision.addCollisionListener(system);
+        collision.addSolidContactListener(system);
         collision.addTileContactListener(system);
-        system.addListener((id, end, x, y, other, effect) ->
+        system.addProjectileListener((id, end, x, y, other, effect) ->
         {
             kinds.add(end);
             ends.add(id + " " + end + " " + x + " " + y + " " + other + " " + effect);

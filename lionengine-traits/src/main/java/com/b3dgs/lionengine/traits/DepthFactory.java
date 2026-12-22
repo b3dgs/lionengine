@@ -70,8 +70,7 @@ final class DepthFactory implements TraitFactory<Depth>
         final double readAnchorY = ANCHOR_Y.readDouble(parameters);
         return trait ->
         {
-            trait.setZ(readZ);
-            trait.setPreviousZ(readZ);
+            trait.place(readZ);
             trait.setAnchor(readAnchorX, readAnchorY);
         };
     }

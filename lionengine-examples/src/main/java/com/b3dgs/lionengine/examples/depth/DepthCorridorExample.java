@@ -219,11 +219,9 @@ public final class DepthCorridorExample implements DepthPlay
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, 0.0);
-        transformable.setPreviousPosition(x, 0.0);
+        transformable.place(x, 0.0);
         final Depth depth = depths.add(id);
-        depth.setZ(z);
-        depth.setPreviousZ(z);
+        depth.place(z);
         depth.setAnchor(Depth.DEFAULT_ANCHOR, ANCHOR_BOTTOM);
         return id;
     }
@@ -326,8 +324,7 @@ public final class DepthCorridorExample implements DepthPlay
         for (int i = 0; i < PILLARS; i++)
         {
             final Transformable transformable = transformables.get(pillarIds[i]);
-            transformable.setPosition(side(i) * this.halfWidth, 0.0);
-            transformable.setPreviousPosition(side(i) * this.halfWidth, 0.0);
+            transformable.place(side(i) * this.halfWidth, 0.0);
         }
         write();
     }

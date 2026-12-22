@@ -156,8 +156,8 @@ final class LevelGame
     {
         super();
 
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        traits.register("lionengine:collidable", collidables, Collidable.FACTORY);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        traits.register(Collidable.ID, collidables, Collidable.FACTORY);
         kinds.register(COIN, COIN_SCHEMA, this::readCoin);
         kinds.register(FREE, values -> (x, y) -> World.NO_OBJECT);
         kinds.register(RICH, RICH_SCHEMA, values -> (x, y) -> World.NO_OBJECT);

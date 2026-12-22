@@ -17,19 +17,25 @@
 package com.b3dgs.lionengine.traits;
 
 /**
- * The side of an object that a solid shape or a one-way platform stopped during the tile push-out of
- * {@link CollisionSystem} (REQ-STD-012, ADR-0136).
+ * The side of a mover that touches what stopped, pushed or lifted it in the push-out of {@link CollisionSystem}: a
+ * tile ({@link TileContactListener}) or an object ({@link SolidContactListener}) (REQ-STD-012, REQ-STD-016, ADR-0136,
+ * ADR-0463).
+ *
+ * <p>
+ * Named from the mover, not from what it meets: a mover moving right touches the left side of a wall
+ * ({@link com.b3dgs.lionengine.physics.TileSides#LEFT}) with its {@link #RIGHT} side.
+ * </p>
  *
  * @since 11.0.0
  */
-public enum TileSide
+public enum MoverSide
 {
-    /** The left side: the object moved left into a wall. */
+    /** The left side: the mover moved left into a wall, or a wall moving right pushed it. */
     LEFT,
-    /** The right side: the object moved right into a wall. */
+    /** The right side: the mover moved right into a wall, or a wall moving left pushed it. */
     RIGHT,
-    /** The bottom: the object landed on a floor or a platform. */
+    /** The bottom: the mover landed on a floor or a platform. */
     FLOOR,
-    /** The top: the object rose into a ceiling, for example a block hit from below. */
+    /** The top: the mover rose into a ceiling, for example a block hit from below. */
     CEILING
 }

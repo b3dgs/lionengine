@@ -315,7 +315,7 @@ public final class DepthTest
         placed.setPreviousZ(300.0);
         world.flush();
         world.addSystem(step -> depths.get(rock).setZ(depths.get(rock).getZ() - 60.0 * step), 0);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new DepthCaptureSystem(world));
 
         world.update(0.5);
 
@@ -342,8 +342,8 @@ public final class DepthTest
         final World world = new World();
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<Depth> depths = world.register(Depth.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new DepthCaptureSystem(world));
         final Projection projection = new Projection(WIDTH, HEIGHT, VIEW_WIDTH);
         final DepthLayer scene = new DepthLayer(projection, 4);
         final DepthObjects objects = new DepthObjects(world, transformables, depths, scene);
@@ -485,7 +485,7 @@ public final class DepthTest
         final TraitStorage<Lifetime> lifetimes = world.register(Lifetime.TYPE);
         final Query flying = world.createQuery(depths);
         final TraitReader<Depth> moved = depths.createReader(flying);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new DepthCaptureSystem(world));
         world.addSystem(step ->
         {
             for (int i = 0; i < flying.getCount(); i++)
@@ -499,7 +499,7 @@ public final class DepthTest
                 }
             }
         }, 0);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new LifetimeSystem(world));
         final Projection projection = new Projection(WIDTH, HEIGHT, VIEW_WIDTH);
         final DepthLayer scene = new DepthLayer(projection, 4);
         scene.setDepthCue(120.0, 241.0, CommandBuffer.NO_TINT, 0.0);

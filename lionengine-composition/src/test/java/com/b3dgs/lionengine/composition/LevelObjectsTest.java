@@ -24,13 +24,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Registry;
+import com.b3dgs.lionengine.ecs.ObjectListener;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
+import com.b3dgs.lionengine.ecs.TraitListener;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
@@ -116,6 +119,44 @@ final class LevelObjectsTest
         assertEquals(List.of(Integer.valueOf(5), Integer.valueOf(1)), game.getCoins());
         assertEquals(0.5, game.getTransformables().get(ids[1]).getX());
         assertEquals(0.5, game.getTransformables().get(ids[4]).getY());
+    }
+
+    /**
+     * The listeners of the world see each object of a file at its place in the level when it gets its position, the one
+     * of its file or the one added, in the flush that creates it (ADR-0463).
+     */
+    @Test
+    void testPlacedBeforeEvents()
+    {
+        final LevelGame game = new LevelGame();
+        final Level level = game.read(LevelGame.level(CRATE, BALL));
+        final int positions = game.getTransformables().getTypeId();
+        final List<String> events = new ArrayList<>();
+        final World world = game.getWorld();
+        world.addObjectListener(new ObjectListener()
+        {
+            @Override
+            public void onCreated(long objectId)
+            {
+                events.add("created");
+            }
+        });
+        world.addTraitListener(new TraitListener()
+        {
+            @Override
+            public void onTraitAdded(long objectId, int traitTypeId)
+            {
+                if (traitTypeId == positions)
+                {
+                    final Transformable transformable = game.getTransformables().get(objectId);
+                    events.add(transformable.getX() + " " + transformable.getPreviousY());
+                }
+            }
+        });
+
+        game.createBuilder().build(level);
+
+        assertEquals(List.of("created", "2.5 1.5", "created", "3.0 1.25"), events);
     }
 
     /**
@@ -265,7 +306,7 @@ final class LevelObjectsTest
         final LevelGame game = new LevelGame();
         final World world = new World();
         final TraitFactoryRegistry boxes = new TraitFactoryRegistry(world);
-        boxes.register("lionengine:collidable", world.register(Collidable.TYPE), Collidable.FACTORY);
+        boxes.register(Collidable.ID, world.register(Collidable.TYPE), Collidable.FACTORY);
         final Registry<LevelObjectKind> kinds = game.getKinds();
         final Resources resources = game.getResources();
         final TraitFactoryRegistry traits = game.getTraits();

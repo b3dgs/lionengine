@@ -79,7 +79,7 @@ final class DynamicsBenchmarkTest
     void testStep() throws IOException
     {
         final Scene scene = new Scene();
-        scene.system.setShapeQuery(new TileBin(BIN_COLUMNS, BIN_ROWS));
+        scene.system.setTiles(new TileBin(BIN_COLUMNS, BIN_ROWS));
         final long[] ids = pile(scene);
         scene.world.flush();
         scene.system.getSettings().setSleepEnabled(false);

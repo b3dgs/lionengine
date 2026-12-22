@@ -145,7 +145,7 @@ public final class Pipeline implements CollisionListener
             throw new IllegalArgumentException("Tiles are null");
         }
         final Pipeline pipeline = new Pipeline(tiles);
-        pipeline.collision.addListener(pipeline);
+        pipeline.collision.addCollisionListener(pipeline);
         return pipeline;
     }
 
@@ -167,15 +167,16 @@ public final class Pipeline implements CollisionListener
         place(crate, CRATE_X, CRATE_Y);
         fall(crate);
         collidables.add(crate).setSize(SIZE, SIZE);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, tiles);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        collision = new CollisionSystem(world);
+        collision.setTiles(tiles);
+        world.addSystem(new TransformCaptureSystem(world));
         world.addSystem(this::pad, PAD_SLOT);
-        world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new JumpSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
         world.addSystem(stepSeconds -> sparkOnEnter(), SPARK_SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new LifetimeSystem(world));
         world.flush();
     }
 
@@ -390,8 +391,7 @@ public final class Pipeline implements CollisionListener
     private void place(long id, double x, double y)
     {
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         transformable.setSize(SIZE, SIZE);
     }
 
@@ -430,8 +430,7 @@ public final class Pipeline implements CollisionListener
             spark = world.create();
             final Transformable transformable = transformables.add(spark);
             final Transformable at = transformables.get(sensor);
-            transformable.setPosition(at.getX(), at.getY());
-            transformable.setPreviousPosition(at.getX(), at.getY());
+            transformable.place(at.getX(), at.getY());
             lifetimes.add(spark).setDuration(SPARK_SECONDS);
         }
     }

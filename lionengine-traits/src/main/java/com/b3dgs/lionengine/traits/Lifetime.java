@@ -52,6 +52,9 @@ import com.b3dgs.lionengine.ecs.TraitType;
  */
 public final class Lifetime
 {
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:lifetime";
+
     /**
      * The trait type to register in a world: creates instances that never expire, and resets them to that state on
      * removal. Shared by every world, which each register it once.

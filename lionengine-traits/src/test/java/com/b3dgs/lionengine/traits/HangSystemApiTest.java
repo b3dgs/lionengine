@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 
 /**
@@ -47,7 +46,7 @@ final class HangSystemApiTest
     };
 
     /**
-     * The kinds are copied and read back; the mark query and the shape query are kept; the slot is between the
+     * The kinds are copied and read back; the mark query and the tiles are kept; the slot is between the
      * tracks and the collision.
      */
     @Test
@@ -55,20 +54,15 @@ final class HangSystemApiTest
     {
         final HangKind[] kinds = KINDS.clone();
         final World world = new World();
-        final HangSystem system = new HangSystem(world,
-                                                 world.register(Transformable.TYPE),
-                                                 world.register(Movable.TYPE),
-                                                 world.register(Collidable.TYPE),
-                                                 world.register(Jumpable.TYPE),
-                                                 world.register(Hanger.TYPE),
-                                                 kinds);
+        registerTypes(world);
+        final HangSystem system = new HangSystem(world, kinds);
         kinds[0] = HangScene.EDGE;
 
         assertEquals(2, system.getKindCount());
         assertSame(HangScene.ROPE, system.getKind(0));
         assertSame(HangScene.EDGE, system.getKind(1));
         assertNull(system.getMarkQuery());
-        assertNull(system.getShapeQuery());
+        assertNull(system.getTiles());
         assertEquals(0, system.getQuery().getCount());
         assertTrue(HangSystem.SLOT > TrackSystem.SLOT);
         assertTrue(HangSystem.SLOT < CollisionSystem.SLOT);
@@ -76,24 +70,21 @@ final class HangSystemApiTest
         final MarkCells marks = new MarkCells(1, 1);
         final TileGrid tiles = new TileGrid(1, 1);
         system.setMarkQuery(marks);
-        system.setShapeQuery(tiles);
+        system.setTiles(tiles);
 
         assertSame(marks, system.getMarkQuery());
-        assertSame(tiles, system.getShapeQuery());
+        assertSame(tiles, system.getTiles());
     }
 
     /**
-     * Kinds that are {@code null}, empty, too many or holding {@code null}, and {@code null} storages, are refused.
+     * Kinds that are {@code null}, empty, too many or holding {@code null}, a {@code null} world and a world without
+     * the types needed are refused; {@link Jumpable} is not needed.
      */
     @Test
     void testRefused()
     {
         final World world = new World();
-        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
-        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-        final TraitStorage<Hanger> hangers = world.register(Hanger.TYPE);
+        registerTypes(world);
         final HangKind[] empty = new HangKind[0];
         final HangKind[] many = new HangKind[HangSystem.MAX_KINDS + 1];
         Arrays.fill(many, HangScene.ROPE);
@@ -104,22 +95,31 @@ final class HangSystemApiTest
 
         for (final HangKind[] kinds : List.of(empty, many, holes))
         {
-            assertThrows(IllegalArgumentException.class,
-                         () -> new HangSystem(world, transformables, movables, collidables, jumpables, hangers, kinds));
+            assertThrows(IllegalArgumentException.class, () -> new HangSystem(world, kinds));
         }
-        assertThrows(IllegalArgumentException.class,
-                     () -> new HangSystem(world, transformables, movables, collidables, jumpables, hangers, null));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new HangSystem(world, transformables, movables, collidables, null, hangers, KINDS));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new HangSystem(world, transformables, movables, collidables, jumpables, null, KINDS));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new HangSystem(null, transformables, movables, collidables, jumpables, hangers, KINDS));
+        assertThrows(IllegalArgumentException.class, () -> new HangSystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new HangSystem(world, KINDS, null));
+        assertThrows(IllegalArgumentException.class, () -> new HangSystem(null, KINDS));
+        final World empties = new World();
+        assertThrows(IllegalStateException.class, () -> new HangSystem(empties, KINDS));
+    }
+
+    /**
+     * Registers the types a hang system needs.
+     *
+     * @param world The world.
+     */
+    private static void registerTypes(World world)
+    {
+        world.register(Transformable.TYPE);
+        world.register(Movable.TYPE);
+        world.register(Collidable.TYPE);
+        world.register(Hanger.TYPE);
     }
 
     /**
      * A listener {@code null} or added twice is refused; a removed listener is no longer called, removing it again
-     * does nothing.
+     * is refused.
      */
     @Test
     void testListeners()
@@ -131,15 +131,15 @@ final class HangSystemApiTest
         final HangListener removed = (id, event, kind, minX, maxX, y) -> events.add(null);
         for (int i = 0; i < 9; i++)
         {
-            scene.system.addListener((id, event, kind, minX, maxX, y) -> events.add(event));
+            scene.system.addHangListener((id, event, kind, minX, maxX, y) -> events.add(event));
         }
-        scene.system.addListener(listener);
-        scene.system.addListener(removed);
-        scene.system.removeListener(removed);
-        scene.system.removeListener(removed);
+        scene.system.addHangListener(listener);
+        scene.system.addHangListener(removed);
+        scene.system.removeHangListener(removed);
+        assertThrows(IllegalArgumentException.class, () -> scene.system.removeHangListener(removed));
 
-        assertThrows(IllegalArgumentException.class, () -> scene.system.addListener(null));
-        assertThrows(IllegalArgumentException.class, () -> scene.system.addListener(listener));
+        assertThrows(IllegalArgumentException.class, () -> scene.system.addHangListener(null));
+        assertThrows(IllegalArgumentException.class, () -> scene.system.addHangListener(listener));
 
         final long id = scene.add(6.5, 7.5);
         scene.stepUntilHanging(id, 240);
@@ -183,5 +183,17 @@ final class HangSystemApiTest
 
         assertThrows(IllegalArgumentException.class, () -> scene.system.jump(id, velocity, 0.0));
         assertThrows(IllegalArgumentException.class, () -> scene.system.jump(id, 0.0, velocity));
+    }
+
+    /**
+     * The usual kinds have their names: a rope is moved along, a ledge is climbed, both at the top of their cells.
+     */
+    @Test
+    void testNamedKinds()
+    {
+        assertEquals(new HangKind(1, true, false, HangKind.TOP), HangKind.rope(1));
+        assertEquals(new HangKind(2, false, true, HangKind.TOP), HangKind.ledge(2));
+        assertThrows(IllegalArgumentException.class, () -> HangKind.rope(0));
+        assertThrows(IllegalArgumentException.class, () -> HangKind.ledge(0));
     }
 }

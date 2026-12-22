@@ -323,9 +323,9 @@ final class ReplicationTest
         {
             ann.replica.getProxies()
         };
-        ann.world.addSystem(new GravitySystem(ann.world, ann.moves, ann.gravities, excluded), GravitySystem.SLOT);
-        ann.world.addSystem(new MovementSystem(ann.world, ann.transforms, ann.moves, excluded), MovementSystem.SLOT);
-        server.world.addSystem(new MovementSystem(server.world, server.transforms, server.moves), MovementSystem.SLOT);
+        ann.world.addSystem(new GravitySystem(ann.world, excluded));
+        ann.world.addSystem(new MovementSystem(ann.world, excluded));
+        server.world.addSystem(new MovementSystem(server.world));
         final long local = ann.world.create();
         ann.transforms.add(local);
         ann.moves.add(local).setVelocity(60.0, 0.0);

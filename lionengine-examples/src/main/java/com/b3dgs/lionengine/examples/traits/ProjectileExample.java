@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.ProjectileEnd;
@@ -121,23 +122,15 @@ public final class ProjectileExample
         brief = range.shot(0.0, BRIEF_Y, FAST_SPEED, PUFF);
         range.gravities.add(aimed).setAcceleration(GRAVITY);
         range.lifetimes.add(brief).setDuration(SHORT_LIFE);
-        final CollisionSystem collision = new CollisionSystem(range.world,
-                                                              range.transformables,
-                                                              range.collidables,
-                                                              range.movables,
-                                                              range.jumpables,
-                                                              ProjectileExample::queryWall);
-        projectiles = new ProjectileSystem(range.world,
-                                           range.transformables,
-                                           range.movables,
-                                           range.gravities,
-                                           range.lifetimes,
-                                           range.projectiles);
-        collision.addListener(projectiles);
+        final CollisionSystem collision = new CollisionSystem(range.world);
+        collision.setTiles(ProjectileExample::queryWall);
+        projectiles = new ProjectileSystem(range.world);
+        collision.addCollisionListener(projectiles);
+        collision.addSolidContactListener(projectiles);
         collision.addTileContactListener(projectiles);
-        projectiles.addListener(this::onEnd);
-        range.world.addSystem(collision, CollisionSystem.SLOT);
-        range.world.addSystem(projectiles, ProjectileSystem.SLOT);
+        projectiles.addProjectileListener(this::onEnd);
+        range.world.addSystem(collision);
+        range.world.addSystem(projectiles);
         range.world.flush();
 
         range.projectiles.get(aimed).setAimed(true);
@@ -296,7 +289,7 @@ public final class ProjectileExample
      * @param end Why it ended.
      * @param x The horizontal position at its end, in meters.
      * @param y The vertical position at its end, in meters.
-     * @param other The object hit, {@link ProjectileSystem#NO_OBJECT} for none.
+     * @param other The object hit, {@link World#NO_OBJECT} for none.
      * @param effect The id of its effect.
      * @since 11.0.0
      */

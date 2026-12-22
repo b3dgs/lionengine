@@ -655,7 +655,7 @@ final class View
      */
     private static double x(Transformable position, double alpha)
     {
-        return interpolate(position.getPreviousX(), position.getX(), alpha);
+        return position.getX(alpha);
     }
 
     /**
@@ -667,19 +667,7 @@ final class View
      */
     private static double y(Transformable position, double alpha)
     {
-        return interpolate(position.getPreviousY(), position.getY(), alpha);
+        return position.getY(alpha);
     }
 
-    /**
-     * Interpolates between two values.
-     *
-     * @param previous The value at the start of the step.
-     * @param current The value at its end.
-     * @param alpha The presentation factor of the loop.
-     * @return The value drawn.
-     */
-    private static double interpolate(double previous, double current, double alpha)
-    {
-        return previous + (current - previous) * alpha;
-    }
 }

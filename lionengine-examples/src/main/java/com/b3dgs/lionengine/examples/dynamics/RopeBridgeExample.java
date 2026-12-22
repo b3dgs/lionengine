@@ -118,9 +118,9 @@ public final class RopeBridgeExample
     public RopeBridgeExample()
     {
         super();
-        final DynamicsSystem dynamics = new DynamicsSystem(world, transformables, bodies);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(dynamics, DynamicsSystem.SLOT);
+        final DynamicsSystem dynamics = new DynamicsSystem(world);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(dynamics);
         final double cliffX = HALF_GAP + CLIFF_HALF_SIZE;
         final double cliffY = DECK - CLIFF_HALF_SIZE;
         final long left = create(BodyType.STATIC, -cliffX, cliffY, 0.0, CLIFF_HALF_SIZE, CLIFF_HALF_SIZE);
@@ -280,8 +280,7 @@ public final class RopeBridgeExample
     {
         final long id = world.create();
         final Transformable center = transformables.add(id);
-        center.setPosition(x, y);
-        center.setPreviousPosition(x, y);
+        center.place(x, y);
         final RigidBody body = bodies.add(id);
         body.setShape(new OrientedBox(0.0, 0.0, halfWidth, halfHeight, 0.0));
         body.setType(type);

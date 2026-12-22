@@ -83,7 +83,7 @@ final class Field
         replica = new ServerWorld(world, server, schema);
         positions = replica.register(BallTraits.POSITION);
         velocities = replica.register(BallTraits.VELOCITY);
-        world.addSystem(new MovementSystem(world, positions, velocities), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         balls = world.createQuery(replica.getReplicated());
     }
 

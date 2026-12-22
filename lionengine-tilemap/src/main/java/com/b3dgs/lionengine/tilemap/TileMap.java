@@ -24,9 +24,9 @@ import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
-import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
+import com.b3dgs.lionengine.physics.TileShapes;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -141,25 +141,24 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * Collision (REQ-MAP-008, ADR-0028, ADR-0090): the map is the {@link ShapeQuery} of its solid tiles, for the
- * collision system of the standard traits, which never sees the map otherwise ({@code tilemap} does not depend on
- * {@code ecs}). A cell is solid when its tile has the property {@link TileCollision#SOLID} in the tileset
- * ({@link Tileset#setCollision(int, TileCollision)}, or the Tiled tile property {@code collision}). The world placement
- * of the map, used only by collision, puts the bottom-left corner of the cell {@code (0, 0)} at an origin in meters
- * and gives each cell a square of a tile size in meters, {@code (0, 0)} and {@link #DEFAULT_TILE_SIZE} (1 m) by default
- * ({@link #setPlacement(double, double, double)}); rendering stays in pixels. The cell {@code (tx, ty)} is the box
- * centered on {@code (originX + (tx + 0.5) * tileSize, originY + (ty + 0.5) * tileSize)} of side {@code tileSize}.
- * {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and each row
- * from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query reads
- * the cells, every change by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)},
- * {@link #destroy(int, int)} and the auto-tiling changes the collision at once, for the next query. The one-way
- * platforms (REQ-MAP-009, ADR-0132), the cells whose tile has the property {@link TileCollision#ONE_WAY}, are found
- * apart, by {@link #queryPlatforms(Box, Box[])}, with the same rules; {@code map::queryPlatforms} is the shape query of
- * the platforms of the collision system. The floor slopes (REQ-MAP-014, ADR-0240), the cells whose tile has the
- * property {@link TileCollision#SLOPE}, are found apart too, by {@link #querySlopes(Box, Slope[])}, each as its box
- * with the surface heights of its tile, swapped by the horizontal flip of the cell; {@code map::querySlopes} is the
- * {@link com.b3dgs.lionengine.physics.SlopeQuery} of the collision system. The solid and the platform queries never
- * find a slope cell.
+ * Collision (REQ-MAP-008, ADR-0028, ADR-0090): the map is the {@link TileShapes} of its solid, one-way, slope and
+ * sided cells, given whole to the collision system of the standard traits, which never sees the map otherwise ({@code
+ * tilemap} does not depend on {@code ecs}). A cell is solid when its tile has the property {@link TileCollision#SOLID}
+ * in the tileset ({@link Tileset#setCollision(int, TileCollision)}, or the Tiled tile property {@code collision}). The
+ * world placement of the map, used only by collision, puts the bottom-left corner of the cell {@code (0, 0)} at an
+ * origin in meters and gives each cell a square of a tile size in meters, {@code (0, 0)} and {@link #DEFAULT_TILE_SIZE}
+ * (1 m) by default ({@link #setPlacement(double, double, double)}); rendering stays in pixels. The cell {@code (tx,
+ * ty)} is the box centered on {@code (originX + (tx + 0.5) * tileSize, originY + (ty + 0.5) * tileSize)} of side {@code
+ * tileSize}. {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and
+ * each row from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query
+ * reads the cells, every change by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int,
+ * int)}, {@link #destroy(int, int)} and the auto-tiling changes the collision at once, for the next query. The
+ * one-way platforms (REQ-MAP-009, ADR-0132), the cells whose
+ * tile has the property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
+ * the same rules. The floor slopes (REQ-MAP-014, ADR-0240), the cells whose tile has the property {@link
+ * TileCollision#SLOPE}, are found apart too, by {@link #querySlopes(Box, Slope[])}, each as its box with the surface
+ * heights of its tile, swapped by the horizontal flip of the cell. The solid and the platform queries never find a
+ * slope cell.
  * </p>
  *
  * <p>
@@ -179,7 +178,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * @since 11.0.0
  */
-public final class TileMap implements ShapeQuery
+public final class TileMap implements TileShapes
 {
     /** Value of an empty cell, below every tile of the tileset. */
     public static final int EMPTY = -1;
@@ -983,9 +982,8 @@ public final class TileMap implements ShapeQuery
      * Finds the one-way platform cells overlapping an area (REQ-MAP-009, ADR-0132): the cells whose tile has the
      * property {@link TileCollision#ONE_WAY}, each as its full box in the world placement of the map, by the rules of
      * {@link #query(Box, Box[])}: the strict overlap test, rows from the bottom up and each row from the left, one box
-     * per cell, the area clipped to the map, nothing allocated. The method reference {@code map::queryPlatforms} is the
-     * {@link ShapeQuery} of the platforms given to the collision system of the standard traits, which decides that an
-     * object lands on a platform only when falling onto its top.
+     * per cell, the area clipped to the map, nothing allocated. The collision system of the standard traits decides
+     * that an object lands on a platform only when falling onto its top.
      *
      * @param area The queried area, in world meters, read only and not kept.
      * @param results The boxes receiving the found cells, none {@code null} up to the written count, not kept.
@@ -994,6 +992,7 @@ public final class TileMap implements ShapeQuery
      * @throws IllegalStateException If the map is closed (checked first).
      * @since 11.0.0
      */
+    @Override
     public int queryPlatforms(Box area, Box[] results)
     {
         checkOpen();
@@ -1009,9 +1008,8 @@ public final class TileMap implements ShapeQuery
      * overlaps the area by the strict test, wherever its surface is; rows from the bottom up and each row from the
      * left, one slope per cell, into the first {@code min(count, results.length)} slopes of {@code results}, the others
      * left unchanged; the area clipped to the map; nothing allocated. A slope tile drawn by an animation keeps the
-     * slope of the tile placed in the cell. The method reference {@code map::querySlopes} is the
-     * {@link com.b3dgs.lionengine.physics.SlopeQuery} given to the collision system of the standard traits, which
-     * decides how a mover meets the surface.
+     * slope of the tile placed in the cell. The collision system of the standard traits decides how a mover meets the
+     * surface.
      *
      * @param area The queried area, in world meters, read only and not kept.
      * @param results The slopes receiving the found cells, none {@code null} up to the written count, not kept.
@@ -1020,6 +1018,7 @@ public final class TileMap implements ShapeQuery
      * @throws IllegalStateException If the map is closed (checked first).
      * @since 11.0.0
      */
+    @Override
     public int querySlopes(Box area, Slope[] results)
     {
         checkOpen();
@@ -1034,9 +1033,8 @@ public final class TileMap implements ShapeQuery
      * those of {@link #query(Box, Box[])}: the strict overlap test, rows from the bottom up and each row from the left,
      * one box per cell, into the first {@code min(count, results.length)} boxes of {@code results}, the others left
      * unchanged; the area clipped to the map; nothing allocated. The solid and one-way cells are not found here: their
-     * sides are fixed, found by {@link #query(Box, Box[])} and {@link #queryPlatforms(Box, Box[])}. The method
-     * reference {@code map::querySides} is the {@link com.b3dgs.lionengine.physics.SideQuery} given to the collision
-     * system of the standard traits, which blocks a mover crossing a solid side from outside.
+     * sides are fixed, found by {@link #query(Box, Box[])} and {@link #queryPlatforms(Box, Box[])}. The collision
+     * system of the standard traits blocks a mover crossing a solid side from outside.
      *
      * @param area The queried area, in world meters, read only and not kept.
      * @param results The sided boxes receiving the found cells, none {@code null} up to the written count, not kept.
@@ -1045,6 +1043,7 @@ public final class TileMap implements ShapeQuery
      * @throws IllegalStateException If the map is closed (checked first).
      * @since 11.0.0
      */
+    @Override
     public int querySides(Box area, SidedBox[] results)
     {
         checkOpen();

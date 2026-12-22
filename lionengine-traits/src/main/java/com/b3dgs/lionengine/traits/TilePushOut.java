@@ -139,9 +139,9 @@ final class TilePushOut
     private final TraitReader<Collidable> collidables;
     /** The movables. */
     private final TraitReader<Movable> movables;
-    /** The jumpables. */
+    /** The jumpables, {@code null} without the type. */
     private final TraitStorage<Jumpable> jumpables;
-    /** The pushed objects. */
+    /** The pushed objects, {@code null} without the type {@link Movable}, as their readers. */
     private final Query pushed;
     /** The queried box. */
     private final Box box = new Box();
@@ -188,44 +188,46 @@ final class TilePushOut
     private TileContactListener[] listeners = NO_LISTENERS;
 
     /**
-     * Creates the push-out.
+     * Creates the push-out, over the storages of the world: without the type {@link Movable} registered, there is no
+     * mover and it does nothing; without {@link Jumpable}, it writes no grounded flag.
      *
-     * @param world The world.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param jumpables The storage of {@link Jumpable#TYPE} in the world.
+     * @param world The world, with the types of {@link Transformable} and {@link Collidable} registered.
      * @param excluded The storages of the excluded trait types in the world, not kept.
      * @param cellSize The cell size of the grids of the solid and platform objects, in meters, positive and finite.
-     * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null} or an
-     *             included storage, a storage belongs to another world, or the cell size is not positive and finite.
+     * @throws IllegalArgumentException If the excluded set contains {@code null}, an included storage or a storage of
+     *             another world, or the cell size is not positive and finite.
      */
-    TilePushOut(World world,
-                TraitStorage<Transformable> transformables,
-                TraitStorage<Collidable> collidables,
-                TraitStorage<Movable> movables,
-                TraitStorage<Jumpable> jumpables,
-                TraitStorage<?>[] excluded,
-                double cellSize)
+    TilePushOut(World world, TraitStorage<?>[] excluded, double cellSize)
     {
         solidPass = new SolidPass(cellSize);
-        MovementSystem.check(world, movables, "Movable");
-        MovementSystem.check(world, jumpables, "Jumpable");
-        this.jumpables = jumpables;
-        pushed = world.createQuery(new TraitStorage<?>[]
+        jumpables = Storages.getOptional(world, Jumpable.TYPE);
+        final TraitStorage<Movable> movableStorage = Storages.getOptional(world, Movable.TYPE);
+        if (movableStorage == null)
         {
-            transformables, collidables, movables
-        }, excluded);
-        this.transformables = transformables.createReader(pushed);
-        this.collidables = collidables.createReader(pushed);
-        this.movables = movables.createReader(pushed);
+            pushed = null;
+            transformables = null;
+            collidables = null;
+            movables = null;
+        }
+        else
+        {
+            final TraitStorage<Transformable> transformableStorage = world.getStorage(Transformable.TYPE);
+            final TraitStorage<Collidable> collidableStorage = world.getStorage(Collidable.TYPE);
+            pushed = world.createQuery(new TraitStorage<?>[]
+            {
+                transformableStorage, collidableStorage, movableStorage
+            }, excluded);
+            transformables = transformableStorage.createReader(pushed);
+            collidables = collidableStorage.createReader(pushed);
+            movables = movableStorage.createReader(pushed);
+        }
     }
 
     /**
      * Returns the pushed objects.
      *
      * @return The query of the objects having a {@link Transformable}, a {@link Collidable}, a {@link Movable} and no
-     *         excluded trait; the triggers among them are skipped.
+     *         excluded trait; the triggers among them are skipped. {@code null} without the type {@link Movable}.
      */
     Query getQuery()
     {
@@ -325,7 +327,8 @@ final class TilePushOut
     /**
      * Carries and pushes the movers by the moving solid and platform objects, then pushes every mover out of the solid
      * shapes and objects, lands it on the platforms and the slopes, writes its grounded flag and reports it if crushed;
-     * does nothing without shapes, platforms, slopes and solid or platform objects.
+     * does nothing without shapes, platforms, slopes and solid or platform objects, nor without movers (the system
+     * then refuses the shapes).
      *
      * @param colliding The colliding objects, among which the solid and platform objects are.
      * @param collidingTransformables The transformables of the colliding objects.
@@ -336,13 +339,14 @@ final class TilePushOut
                 TraitReader<Transformable> collidingTransformables,
                 TraitReader<Collidable> collidingCollidables)
     {
-        final boolean objects = solidPass.prepare(colliding,
-                                                  collidingTransformables,
-                                                  collidingCollidables,
-                                                  pushed,
-                                                  transformables,
-                                                  collidables,
-                                                  bodies);
+        final boolean objects = pushed != null
+                                && solidPass.prepare(colliding,
+                                                     collidingTransformables,
+                                                     collidingCollidables,
+                                                     pushed,
+                                                     transformables,
+                                                     collidables,
+                                                     bodies);
         final boolean shapes = tiles != null || platforms != null;
         if (!shapes && !slopes.isSet() && !sides.isSet() && !objects)
         {
@@ -374,8 +378,8 @@ final class TilePushOut
         final long id = pushed.getId(position);
         final Transformable transformable = transformables.get(position);
         final Movable movable = movables.get(position);
-        final boolean jumpable = jumpables.has(id);
-        groundedBefore = jumpable && jumpables.get(id).isGrounded();
+        final Jumpable jumpable = Storages.find(jumpables, id);
+        groundedBefore = jumpable != null && jumpable.isGrounded();
         referenceX = transformable.getPreviousX();
         referenceY = transformable.getPreviousY() + solidPass.getCarriedY(position);
         steepness = groundedBefore && slopes.isOn(referenceX + collidable.getOffsetX(),
@@ -397,9 +401,9 @@ final class TilePushOut
             grounded = pushY(position, id, transformable, collidable, movable);
         }
         solidPass.update(position, transformable, collidable);
-        if (jumpable)
+        if (jumpable != null)
         {
-            jumpables.get(id).setGrounded(grounded || solidPass.isLifted(position));
+            jumpable.setGrounded(grounded || solidPass.isLifted(position));
         }
         crush(position, id, transformable, collidable);
     }
@@ -512,7 +516,7 @@ final class TilePushOut
         sweep.slide(fraction, true, above(surface, collidable.getOffsetY(), collidable.getHeight() * HALF));
         movable.setVelocity(movable.getVelocityX(), Math.max(movable.getVelocityY(), 0.0));
         slopes.toBox(cell);
-        report(id, TileSide.FLOOR, cell);
+        report(id, MoverSide.FLOOR, cell);
     }
 
     /**
@@ -527,14 +531,14 @@ final class TilePushOut
      */
     private boolean hit(long id, Collidable collidable, Movable movable)
     {
-        final TileSide side = TileSweep.getSide(sweep.getHit());
+        final MoverSide side = TileSweep.getSide(sweep.getHit());
         TileSweep.stop(movable, side);
         reportSweep(id, side);
-        final boolean vertical = side == TileSide.FLOOR || side == TileSide.CEILING;
+        final boolean vertical = side == MoverSide.FLOOR || side == MoverSide.CEILING;
         final double offset = vertical ? collidable.getOffsetY() : collidable.getOffsetX();
         final double half = (vertical ? collidable.getHeight() : collidable.getWidth()) * HALF;
         sweep.slide(sweep.getHit().getFraction(), vertical, place(sweep.getShape(), side, offset, half));
-        return side == TileSide.FLOOR;
+        return side == MoverSide.FLOOR;
     }
 
     /**
@@ -543,7 +547,7 @@ final class TilePushOut
      * @param id The object.
      * @param side The side of the object stopped.
      */
-    private void reportSweep(long id, TileSide side)
+    private void reportSweep(long id, MoverSide side)
     {
         if (sweep.getObject() == SolidObjects.NONE)
         {
@@ -564,7 +568,7 @@ final class TilePushOut
      * @param half The half size of the box on that axis, in meters.
      * @return The position, the box touching the shape without overlapping it.
      */
-    private static double place(Box shape, TileSide side, double offset, double half)
+    private static double place(Box shape, MoverSide side, double offset, double half)
     {
         return switch (side)
         {
@@ -603,11 +607,11 @@ final class TilePushOut
             final double velocityX = movable.getVelocityX();
             final int count = tileCount;
             final double center = box.getY();
-            final TileSide side;
+            final MoverSide side;
             final double limit;
             if (x > previousX)
             {
-                side = TileSide.RIGHT;
+                side = MoverSide.RIGHT;
                 limit = Math.min(Math.min(lowest(count, false, Double.NEGATIVE_INFINITY),
                                           solidPass.lowest(false, Double.NEGATIVE_INFINITY)), wall);
                 transformable.setPosition(below(limit, offsetX, half), transformable.getY());
@@ -615,7 +619,7 @@ final class TilePushOut
             }
             else
             {
-                side = TileSide.LEFT;
+                side = MoverSide.LEFT;
                 limit = Math.max(Math.max(highest(count, false, Double.POSITIVE_INFINITY),
                                           solidPass.highest(false, Double.POSITIVE_INFINITY)), wall);
                 transformable.setPosition(above(limit, offsetX, half), transformable.getY());
@@ -668,7 +672,7 @@ final class TilePushOut
         }
         if (tileCount + objects == 0 && pushable != SolidObjects.NONE)
         {
-            solidPass.report(id, pushable, x > previousX ? TileSide.RIGHT : TileSide.LEFT);
+            solidPass.report(id, pushable, x > previousX ? MoverSide.RIGHT : MoverSide.LEFT);
         }
         return tileCount + objects;
     }
@@ -755,7 +759,7 @@ final class TilePushOut
         {
             final long id = solidPass.getId(entry);
             final double center = box.getY();
-            final TileSide side = right ? TileSide.RIGHT : TileSide.LEFT;
+            final MoverSide side = right ? MoverSide.RIGHT : MoverSide.LEFT;
             final double limit;
             if (right)
             {
@@ -962,7 +966,7 @@ final class TilePushOut
             if (surface > floor)
             {
                 slopes.toBox(cell);
-                report(id, TileSide.FLOOR, cell);
+                report(id, MoverSide.FLOOR, cell);
             }
             else
             {
@@ -1009,15 +1013,15 @@ final class TilePushOut
             transformable.setPosition(transformable.getX(), below(limit, offsetY, half));
             movable.setVelocity(movable.getVelocityX(), Math.min(movable.getVelocityY(), 0.0));
             final Box shape = nearest(solids, count, true, limit, center, Double.POSITIVE_INFINITY);
-            report(id, TileSide.CEILING, sides.or(shape, cell, limit));
-            solidPass.report(id, TileSide.CEILING, limit, center);
+            report(id, MoverSide.CEILING, sides.or(shape, cell, limit));
+            solidPass.report(id, MoverSide.CEILING, limit, center);
         }
         else if (landed)
         {
             transformable.setPosition(transformable.getX(), above(surface, offsetY, half));
             movable.setVelocity(movable.getVelocityX(), Math.max(movable.getVelocityY(), 0.0));
             slopes.toBox(cell);
-            report(id, TileSide.FLOOR, cell);
+            report(id, MoverSide.FLOOR, cell);
         }
         return landed;
     }
@@ -1038,8 +1042,8 @@ final class TilePushOut
     {
         final Box floor = nearest(solids, count, true, top, center, under);
         final Box platform = nearest(platformBoxes, platformCount, true, top, center, bottom);
-        report(id, TileSide.FLOOR, sides.or(closer(floor, platform, center), cell, top));
-        solidPass.report(id, TileSide.FLOOR, top, center);
+        report(id, MoverSide.FLOOR, sides.or(closer(floor, platform, center), cell, top));
+        solidPass.report(id, MoverSide.FLOOR, top, center);
     }
 
     /**
@@ -1199,7 +1203,7 @@ final class TilePushOut
      * @param side The side of the object.
      * @param shape The shape that stopped it, {@code null} to report nothing.
      */
-    private void report(long id, TileSide side, Box shape)
+    private void report(long id, MoverSide side, Box shape)
     {
         if (shape != null)
         {

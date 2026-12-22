@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -49,15 +49,14 @@ import com.b3dgs.lionengine.ecs.World;
  * </p>
  *
  * <p>
- * Preconditions: the storage is the one {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}. It creates one query at construction and allocates nothing per step while the command capacity of
- * the world fits. Runtime thread only.
+ * Preconditions: the trait type is registered in the given world before the system is created, which reads its storage
+ * from it; the system is added to that world only, with {@link World#addSystem(SlottedSystem)}. It creates one query at
+ * construction and allocates nothing per step while the command capacity of the world fits. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class LifetimeSystem implements GameSystem
+public final class LifetimeSystem implements SlottedSystem
 {
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 5000;
@@ -73,13 +72,13 @@ public final class LifetimeSystem implements GameSystem
      * Creates the system, without excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param lifetimes The storage of {@link Lifetime#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null} or the storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the type of {@link Lifetime}, if called during a
+     *             flush, or if the world failed.
      */
-    public LifetimeSystem(World world, TraitStorage<Lifetime> lifetimes)
+    public LifetimeSystem(World world)
     {
-        this(world, lifetimes, MovementSystem.NO_EXCLUDED);
+        this(world, Storages.NONE);
     }
 
     /**
@@ -87,22 +86,21 @@ public final class LifetimeSystem implements GameSystem
      * network proxies (ADR-0038), whose removal comes from the server.
      *
      * @param world The world the system is added to.
-     * @param lifetimes The storage of {@link Lifetime#TYPE} in the world.
      * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null} or
-     *             {@code lifetimes}, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the type of {@link Lifetime}, if called during a
+     *             flush, or if the world failed.
      */
-    public LifetimeSystem(World world, TraitStorage<Lifetime> lifetimes, TraitStorage<?>[] excluded)
+    public LifetimeSystem(World world, TraitStorage<?>[] excluded)
     {
-        MovementSystem.check(world, lifetimes, "Lifetime");
-        MovementSystem.checkExcluded(excluded);
+        final TraitStorage<Lifetime> lifetimeStorage = Storages.getRequired(world, Lifetime.TYPE);
         this.world = world;
         expiring = world.createQuery(new TraitStorage<?>[]
         {
-            lifetimes
+            lifetimeStorage
         }, excluded);
-        this.lifetimes = lifetimes.createReader(expiring);
+        lifetimes = lifetimeStorage.createReader(expiring);
     }
 
     /**
@@ -113,6 +111,12 @@ public final class LifetimeSystem implements GameSystem
     public Query getQuery()
     {
         return expiring;
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**

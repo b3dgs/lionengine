@@ -52,7 +52,7 @@ final class RopeLines
     {
         return new HangKind[]
         {
-            new HangKind(RopeExample.ROPE_MARK, true, false), new HangKind(RopeExample.EDGE_MARK, false, true)
+            HangKind.rope(RopeExample.ROPE_MARK), HangKind.ledge(RopeExample.EDGE_MARK)
         };
     }
 

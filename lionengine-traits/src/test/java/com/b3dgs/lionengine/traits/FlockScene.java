@@ -73,7 +73,7 @@ final class FlockScene
         steerers = world.register(Steerer.TYPE);
         collidables = world.register(Collidable.TYPE);
         flock = world.createQuery(transformables, movables, steerers);
-        final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+        final CollisionSystem collision = new CollisionSystem(world);
         final FlockSystem system = new FlockSystem(transformables.createReader(flock),
                                                    movables.createReader(flock),
                                                    steerers.createReader(flock),
@@ -81,8 +81,8 @@ final class FlockScene
                                                    collision,
                                                    grid);
         world.addSystem(system, FlockSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
     }
 
     /**

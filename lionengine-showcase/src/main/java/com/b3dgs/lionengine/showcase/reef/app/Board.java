@@ -264,8 +264,8 @@ final class Board
             final Transformable position = cast.getTransformables().get(id);
             final boolean home = cast.getHunters().get(id).getMode() == HunterMode.HOME;
             final double bob = home ? Math.sin(backdrop.getTime() * BOB_SPEED + i) * BOB : 0.0;
-            final double x = view.toScreenX(interpolate(position.getPreviousX(), position.getX(), alpha), alpha);
-            final double y = view.toScreenY(interpolate(position.getPreviousY(), position.getY(), alpha) + bob, alpha);
+            final double x = view.toScreenX(position.getX(alpha), alpha);
+            final double y = view.toScreenY(position.getY(alpha) + bob, alpha);
             drawJelly(round, id, backdrop.getFrame(i), x, y);
             final int player = cast.getPlayer(id);
             if (player != Cast.COMPUTER)
@@ -338,8 +338,8 @@ final class Board
             }
             drawCell(puffs,
                      cell,
-                     view.toScreenX(interpolate(position.getPreviousX(), position.getX(), alpha), alpha),
-                     view.toScreenY(interpolate(position.getPreviousY(), position.getY(), alpha), alpha));
+                     view.toScreenX(position.getX(alpha), alpha),
+                     view.toScreenY(position.getY(alpha), alpha));
             face(cast.getWalkers().get(id).getDirection());
         }
     }
@@ -394,16 +394,4 @@ final class Board
         return sheet.draw(commands, cell).position((float) x, (float) y).pivot(half, half);
     }
 
-    /**
-     * Interpolates between two values.
-     *
-     * @param previous The value at the start of the step.
-     * @param current The value at its end.
-     * @param alpha The presentation factor of the loop.
-     * @return The value drawn.
-     */
-    private static double interpolate(double previous, double current, double alpha)
-    {
-        return previous + (current - previous) * alpha;
-    }
 }

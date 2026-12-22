@@ -57,9 +57,9 @@ final class Scene
         world = new World(config);
         transformables = world.register(Transformable.TYPE);
         bodies = world.register(RigidBody.TYPE);
-        system = new DynamicsSystem(world, transformables, bodies);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(system, DynamicsSystem.SLOT);
+        system = new DynamicsSystem(world);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(system);
     }
 
     /**

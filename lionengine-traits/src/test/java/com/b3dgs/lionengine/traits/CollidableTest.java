@@ -260,9 +260,10 @@ final class CollidableTest
         assertEquals(2.25, box.getMinY());
         assertEquals(3.25, box.getMaxY());
 
-        transformable.setPosition(Double.NaN, 0.0);
+        transformable.setPosition(Double.MAX_VALUE, 0.0);
+        collidable.setOffset(Double.MAX_VALUE, 0.0);
         assertThrows(IllegalArgumentException.class, () -> collidable.toBox(transformable, box));
-        assertFalse(Double.isNaN(box.getX()));
+        assertTrue(Double.isFinite(box.getX()));
     }
 
     /**

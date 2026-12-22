@@ -21,7 +21,6 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
-import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
@@ -36,17 +35,7 @@ import com.b3dgs.lionengine.level.TileBlocksLoader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
-import com.b3dgs.lionengine.traits.Collidable;
-import com.b3dgs.lionengine.traits.Depth;
-import com.b3dgs.lionengine.traits.Gravity;
-import com.b3dgs.lionengine.traits.Hanger;
-import com.b3dgs.lionengine.traits.Jumpable;
-import com.b3dgs.lionengine.traits.Lifetime;
-import com.b3dgs.lionengine.traits.Movable;
-import com.b3dgs.lionengine.traits.Projectile;
-import com.b3dgs.lionengine.traits.Steerer;
-import com.b3dgs.lionengine.traits.TrackRider;
-import com.b3dgs.lionengine.traits.Transformable;
+import com.b3dgs.lionengine.traits.StandardTraits;
 
 /**
  * The extension of the engine modules, which the default launcher of the editor gives first (ADR-0334 decision 5).
@@ -55,11 +44,11 @@ import com.b3dgs.lionengine.traits.Transformable;
  * It registers:
  * </p>
  * <ul>
- * <li>the standard trait ids and their factories (ADR-0032, ADR-0137): {@code lionengine:transformable},
- * {@code lionengine:movable}, {@code lionengine:gravity}, {@code lionengine:jumpable}, {@code lionengine:collidable},
- * {@code lionengine:lifetime}, {@code lionengine:steerer}, {@code lionengine:depth}, {@code lionengine:track-rider},
- * {@code lionengine:rigid-body}, {@code lionengine:hanger} (ADR-0426) and {@code lionengine:projectile}
- * (ADR-0428);</li>
+ * <li>the standard trait ids and their factories ({@link StandardTraits}, ADR-0032, ADR-0137):
+ * {@code lionengine:transformable}, {@code lionengine:movable}, {@code lionengine:gravity},
+ * {@code lionengine:jumpable}, {@code lionengine:collidable}, {@code lionengine:lifetime}, {@code lionengine:steerer},
+ * {@code lionengine:depth}, {@code lionengine:track-rider}, {@code lionengine:hanger} (ADR-0426) and
+ * {@code lionengine:projectile} (ADR-0428), then {@code lionengine:rigid-body};</li>
  * <li>the engine formats, each checked by its engine reader: {@value ObjectDefinition#FORMAT} (over the trait
  * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT}, {@value ItemCatalog#FORMAT},
  * {@value PanelLayout#FORMAT}, {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
@@ -108,20 +97,9 @@ public final class EngineExtension implements EditorExtension
     @Override
     public void register(EditorRegistry registry)
     {
-        final World world = registry.getWorld();
         final TraitFactoryRegistry traits = registry.getTraits();
-        traits.register("lionengine:transformable", world.register(Transformable.TYPE), Transformable.FACTORY);
-        traits.register("lionengine:movable", world.register(Movable.TYPE), Movable.FACTORY);
-        traits.register("lionengine:gravity", world.register(Gravity.TYPE), Gravity.FACTORY);
-        traits.register("lionengine:jumpable", world.register(Jumpable.TYPE), Jumpable.FACTORY);
-        traits.register("lionengine:collidable", world.register(Collidable.TYPE), Collidable.FACTORY);
-        traits.register("lionengine:lifetime", world.register(Lifetime.TYPE), Lifetime.FACTORY);
-        traits.register("lionengine:steerer", world.register(Steerer.TYPE), Steerer.FACTORY);
-        traits.register("lionengine:depth", world.register(Depth.TYPE), Depth.FACTORY);
-        traits.register("lionengine:track-rider", world.register(TrackRider.TYPE), TrackRider.FACTORY);
-        traits.register("lionengine:rigid-body", world.register(RigidBody.TYPE), RigidBody.FACTORY);
-        traits.register("lionengine:hanger", world.register(Hanger.TYPE), Hanger.FACTORY);
-        traits.register("lionengine:projectile", world.register(Projectile.TYPE), Projectile.FACTORY);
+        StandardTraits.register(traits);
+        traits.register(RigidBody.ID, registry.getWorld().register(RigidBody.TYPE), RigidBody.FACTORY);
 
         registry.addFormat(ObjectDefinition.FORMAT,
                            ObjectDefinition.getSchema(),

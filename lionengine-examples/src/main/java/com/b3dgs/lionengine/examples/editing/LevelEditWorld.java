@@ -61,10 +61,10 @@ final class LevelEditWorld
     {
         super();
 
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        traits.register("lionengine:movable", world.register(Movable.TYPE), Movable.FACTORY);
-        traits.register("lionengine:gravity", world.register(Gravity.TYPE), Gravity.FACTORY);
-        traits.register("lionengine:collidable", world.register(Collidable.TYPE), Collidable.FACTORY);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        traits.register(Movable.ID, world.register(Movable.TYPE), Movable.FACTORY);
+        traits.register(Gravity.ID, world.register(Gravity.TYPE), Gravity.FACTORY);
+        traits.register(Collidable.ID, world.register(Collidable.TYPE), Collidable.FACTORY);
         final Registry<LevelObjectKind> kinds = new Registry<>();
         builder = new LevelObjects(resources, traits, kinds, world);
         check = LevelObjects.check(resources, traits, kinds);

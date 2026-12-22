@@ -139,7 +139,7 @@ public final class MultiplayerTest
         final ServerWorld replica = new ServerWorld(serverWorld, server, serverSchema);
         final TraitStorage<Transformable> positions = replica.register(POSITION);
         final TraitStorage<Movable> velocities = replica.register(VELOCITY);
-        serverWorld.addSystem(new MovementSystem(serverWorld, positions, velocities), MovementSystem.SLOT);
+        serverWorld.addSystem(new MovementSystem(serverWorld));
 
         final ReplicationSchema clientSchema = schema();
         final ClientConfig config = new ClientConfig(serverTransport.getLocalAddress(), "Ann", GAME, 1);
@@ -149,15 +149,11 @@ public final class MultiplayerTest
         final World clientWorld = new World();
         final ClientWorld proxies = new ClientWorld(clientWorld, client, clientSchema);
         final TraitStorage<Transformable> proxyPositions = proxies.register(POSITION);
-        final TraitStorage<Movable> proxyVelocities = proxies.register(VELOCITY);
-        clientWorld.addSystem(new MovementSystem(clientWorld,
-                                                 proxyPositions,
-                                                 proxyVelocities,
-                                                 new TraitStorage<?>[]
+        proxies.register(VELOCITY);
+        clientWorld.addSystem(new MovementSystem(clientWorld, new TraitStorage<?>[]
                                                  {
                                                      proxies.getProxies()
-                                                 }),
-                              MovementSystem.SLOT);
+                                                 }));
         client.connect();
 
         final long ball = replica.create(BALL, 0);

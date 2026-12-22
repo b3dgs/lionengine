@@ -161,8 +161,7 @@ final class LevelSceneObjects
         final double center = y + HEIGHT / 2.0;
         final Transformable transformable = world.getTransformables().add(lastRunner);
         transformable.setSize(WIDTH, HEIGHT);
-        transformable.setPosition(x, center);
-        transformable.setPreviousPosition(x, center);
+        transformable.place(x, center);
         world.getMovables().add(lastRunner).setVelocity(speed, 0.0);
         world.getGravities().add(lastRunner).setAcceleration(GRAVITY);
         world.getCollidables().add(lastRunner).setSize(WIDTH, HEIGHT);

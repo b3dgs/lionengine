@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.composition;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -44,7 +43,6 @@ import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.WavWriter;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
@@ -148,21 +146,8 @@ final class WorldSceneTest
     private final CommandBuffer commands = new CommandBuffer(FRAME_WIDTH, FRAME_HEIGHT, 4);
     /** World of the scene. */
     private final World world = new World();
-    /** Positions. */
-    private final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
-    /** Collision boxes. */
-    private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-    /** Velocities. */
-    private final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-    /** Jumps. */
-    private final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-    /** Collision system with the tile storages, no shape query. */
-    private final CollisionSystem collision = new CollisionSystem(world,
-                                                                  transformables,
-                                                                  collidables,
-                                                                  movables,
-                                                                  jumpables,
-                                                                  null);
+    /** Collision system, without tiles. */
+    private final CollisionSystem collision;
     /** Camera of the left view. */
     private final Camera left = camera();
     /** Camera of the right view. */
@@ -189,11 +174,15 @@ final class WorldSceneTest
     private int texture;
 
     /**
-     * Creates the test.
+     * Creates the test: the world of the scene and its collision.
      */
     WorldSceneTest()
     {
-        super();
+        world.register(Transformable.TYPE);
+        world.register(Collidable.TYPE);
+        world.register(Movable.TYPE);
+        world.register(Jumpable.TYPE);
+        collision = new CollisionSystem(world);
     }
 
     /**
@@ -450,34 +439,28 @@ final class WorldSceneTest
     }
 
     /**
-     * The tile map is the shape query and the platform query of the collision system from the entry to the exit; a
-     * query the game set meanwhile is kept.
+     * The collision system has the tile map from the entry to the exit; tiles the game set meanwhile are kept.
      */
     @Test
     void testCollisionHandOver()
     {
         final WorldScene scene = full(new ArrayList<>());
-        assertNull(collision.getShapeQuery());
+        assertNull(collision.getTiles());
 
         scene.enter();
 
-        assertSame(map, collision.getShapeQuery());
-        final ShapeQuery platforms = collision.getPlatformQuery();
-        assertNotNull(platforms);
+        assertSame(map, collision.getTiles());
 
         scene.exit();
 
-        assertNull(collision.getShapeQuery());
-        assertNull(collision.getPlatformQuery());
+        assertNull(collision.getTiles());
 
         scene.enter();
         final ShapeQuery other = (area, results) -> 0;
-        collision.setShapeQuery(other);
-        collision.setPlatformQuery(other);
+        collision.setTiles(other);
         scene.exit();
 
-        assertSame(other, collision.getShapeQuery());
-        assertSame(other, collision.getPlatformQuery());
+        assertSame(other, collision.getTiles());
     }
 
     /**
@@ -526,12 +509,12 @@ final class WorldSceneTest
 
         first.enter();
 
-        assertNull(collision.getShapeQuery());
+        assertNull(collision.getTiles());
         assertNotSame(first, builder.build());
     }
 
     /**
-     * Refusals: null parts, a layer added twice, a collision system without the tile storages.
+     * Refusals: null parts, a layer added twice, a collision system of a world where nothing moves.
      */
     @Test
     void testRefusals()
@@ -549,7 +532,10 @@ final class WorldSceneTest
         assertThrows(IllegalArgumentException.class, () -> builder.music(audio, null));
         assertThrows(IllegalArgumentException.class, () -> builder.onStep(null));
         assertThrows(IllegalArgumentException.class, () -> builder.layers(null));
-        final CollisionSystem objects = new CollisionSystem(world, transformables, collidables);
+        final World still = new World();
+        still.register(Transformable.TYPE);
+        still.register(Collidable.TYPE);
+        final CollisionSystem objects = new CollisionSystem(still);
         assertThrows(IllegalStateException.class, () -> builder.tileMap(map, objects));
     }
 

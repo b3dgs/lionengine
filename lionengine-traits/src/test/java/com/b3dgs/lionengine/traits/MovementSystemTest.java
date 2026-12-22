@@ -156,11 +156,11 @@ final class MovementSystemTest
     void testQuery()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        final MovementSystem movement = new MovementSystem(world, transformables, movables, new TraitStorage<?>[]
+        final MovementSystem movement = new MovementSystem(world, new TraitStorage<?>[]
         {
             proxies
         });
-        world.addSystem(movement, MovementSystem.SLOT);
+        world.addSystem(movement);
         final long moving = create(0.0, 0.0);
         movables.add(moving).setVelocity(60.0, 0.0);
         final long still = create(0.0, 0.0);
@@ -179,25 +179,24 @@ final class MovementSystemTest
     }
 
     /**
-     * Invalid arguments are refused.
+     * Invalid arguments and a world without the types needed are refused; the system carries its slot (ADR-0463).
      */
     @Test
     void testInvalidArguments()
     {
-        final TraitStorage<?>[] none = new TraitStorage<?>[0];
-        final World other = new World();
-        final TraitStorage<Movable> foreign = other.register(Movable.TYPE);
+        final TraitStorage<?>[] needed = new TraitStorage<?>[]
+        {
+            movables
+        };
+        final TraitStorage<?>[] missing = new TraitStorage<?>[1];
+        final World empty = new World();
 
-        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(null, transformables, movables));
-        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(world, null, movables));
-        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(world, transformables, null));
-        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(world, transformables, movables, null));
-        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(world, transformables, foreign, none));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new MovementSystem(world, transformables, movables, new TraitStorage<?>[]
-                     {
-                         movables
-                     }));
+        assertEquals(MovementSystem.SLOT, new MovementSystem(world).getSlot());
+        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(null));
+        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(world, needed));
+        assertThrows(IllegalArgumentException.class, () -> new MovementSystem(world, missing));
+        assertThrows(IllegalStateException.class, () -> new MovementSystem(empty));
     }
 
     /**
@@ -205,8 +204,8 @@ final class MovementSystemTest
      */
     private void addSystems()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
     }
 
     /**

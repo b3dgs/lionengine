@@ -166,7 +166,7 @@ final class ObjectContent
     double getX(double alpha)
     {
         final Transformable position = transformables.get(object);
-        return position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
+        return position.getX(alpha);
     }
 
     /**
@@ -178,7 +178,7 @@ final class ObjectContent
     double getY(double alpha)
     {
         final Transformable position = transformables.get(object);
-        return position.getPreviousY() + (position.getY() - position.getPreviousY()) * alpha;
+        return position.getY(alpha);
     }
 
     /**

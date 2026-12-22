@@ -40,11 +40,12 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * between two steps of the world, with a {@link AsyncState#READY} preload. In that order: the maps of the preload are
  * placed at the offset ({@link TileMap#setPlacement(double, double, double)}, the origin of the level at the offset,
  * its tile size kept); the objects of the new level are built at the offset by the {@link LevelObjects} of the game,
- * which flushes the world; the queries of the collision are set to the ground map of the new level (its shapes, its
- * one-way platforms, slopes and sides, and its marks, those of the layer or the marks of its tiles); the objects of
- * the old level still in the world are removed, and the world is flushed again. A refusal of the builder (a value, a
- * file) is raised before the world or the collision is touched: the old level stays whole. The new objects exist
- * before the old ones leave, for the length of the call only; no step of the world runs between.
+ * which flushes the world; the collision gets the ground map of the new level, with all its tiles
+ * ({@link CollisionSystem#setTiles(com.b3dgs.lionengine.physics.TileShapes)}), and its marks, those of the layer or the
+ * marks of its tiles; the objects of the old level still in the world are removed, and the world is flushed again. A
+ * refusal of the builder (a value, a file) is raised before the world or the collision is touched: the old level stays
+ * whole. The new objects exist before the old ones leave, for the length of the call only; no step of the world runs
+ * between.
  * </p>
  *
  * <p>
@@ -145,7 +146,7 @@ public final class LevelChange
      *
      * @param world The world of the objects of its levels (never {@code null}).
      * @param objects The builder of the objects of its levels, over {@code world} (never {@code null}).
-     * @param collision The collision system of the world, created with the tile storages (never {@code null}).
+     * @param collision The collision system of the world (never {@code null}).
      * @param ground The name of the tile layer that stops the objects, in every level that is changed to (never
      *            {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
@@ -256,7 +257,7 @@ public final class LevelChange
     }
 
     /**
-     * Sets the queries of the collision to the ground map of the new level.
+     * Gives the ground map of the new level to the collision, with its marks.
      *
      * @param map The ground map.
      * @param maps The maps of the level.
@@ -264,10 +265,7 @@ public final class LevelChange
     private void useMap(TileMap map, LevelMaps maps)
     {
         final TileMarks marks = maps.getMarks(ground);
-        collision.setShapeQuery(map);
-        collision.setPlatformQuery(map::queryPlatforms);
-        collision.setSlopeQuery(map::querySlopes);
-        collision.setSideQuery(map::querySides);
+        collision.setTiles(map);
         collision.setMarkQuery(marks);
     }
 

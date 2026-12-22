@@ -481,9 +481,7 @@ public final class Labor
         if (best >= 0)
         {
             final int row = best / ground.getWidth();
-            final Transformable position = board.getPosition(id);
-            position.setPosition(best % ground.getWidth() + HALF, row + HALF);
-            position.setPreviousPosition(position.getX(), position.getY());
+            board.getPosition(id).place(best % ground.getWidth() + HALF, row + HALF);
             board.getMovable(id).setVelocity(0.0, 0.0);
         }
     }

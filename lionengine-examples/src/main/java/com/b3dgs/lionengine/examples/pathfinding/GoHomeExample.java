@@ -116,7 +116,7 @@ public final class GoHomeExample
             home[0] = steering.follow(points, points.length / 2, GroupMoveExample.REACH, GroupMoveExample.SLOWING, 1.0);
             steering.apply();
         }, GroupMoveExample.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         world.flush();
         int arrived = 0;
         for (int step = 1; step <= STEPS && arrived == 0; step++)

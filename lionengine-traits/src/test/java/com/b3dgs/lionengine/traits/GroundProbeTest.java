@@ -27,15 +27,18 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.MarkGridQuery;
+import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.physics.SideListQuery;
+import com.b3dgs.lionengine.physics.SideQuery;
 import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.SlopeListQuery;
+import com.b3dgs.lionengine.physics.SlopeQuery;
 import com.b3dgs.lionengine.physics.TileSides;
 
 /**
@@ -61,23 +64,10 @@ final class GroundProbeTest
 
     /** The world. */
     private final World world = new World();
-    /** The transformables. */
-    private final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
-    /** The movables. */
-    private final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-    /** The collidables. */
-    private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-    /** The jumpables. */
-    private final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
     /** The solid tiles: a floor at columns 0 to 9 of row 0, a block at column 22 of row 2. */
     private final TileGrid solids = new TileGrid(COLUMNS, 8).fill(0, 0, 10, 1).fill(22, 2, 1, 1);
     /** The collision system. */
-    private final CollisionSystem system = new CollisionSystem(world,
-                                                               transformables,
-                                                               collidables,
-                                                               movables,
-                                                               jumpables,
-                                                               solids);
+    private final CollisionSystem system;
     /** The contact written. */
     private final GroundContact contact = new GroundContact();
 
@@ -88,13 +78,17 @@ final class GroundProbeTest
      */
     GroundProbeTest()
     {
-        super();
-        system.setPlatformQuery(new BoxListQuery(new Box(6.5, 2.5, 1.0, 1.0)));
-        system.setSideQuery(new SideListQuery(cell(20, 2, TileSides.TOP),
-                                              cell(21, 2, TileSides.LEFT),
-                                              cell(22, 2, TileSides.TOP)));
-        system.setSlopeQuery(new SlopeListQuery(new Slope(14.5, 1.5, 1.0, 1.0, 0.0, 1.0),
-                                                new Slope(16.5, 1.5, 1.0, 1.0, 1.0, -1.0)));
+        world.register(Transformable.TYPE);
+        world.register(Collidable.TYPE);
+        world.register(Movable.TYPE);
+        system = new CollisionSystem(world);
+        final ShapeQuery platforms = new BoxListQuery(new Box(6.5, 2.5, 1.0, 1.0));
+        final SideQuery sides = new SideListQuery(cell(20, 2, TileSides.TOP),
+                                                  cell(21, 2, TileSides.LEFT),
+                                                  cell(22, 2, TileSides.TOP));
+        final SlopeQuery slopes = new SlopeListQuery(new Slope(14.5, 1.5, 1.0, 1.0, 0.0, 1.0),
+                                                     new Slope(16.5, 1.5, 1.0, 1.0, 1.0, -1.0));
+        system.setTiles(new ComposedTiles(solids, platforms, slopes, sides));
         final int[] marks = new int[COLUMNS * 2];
         marks[2] = HURTS;
         marks[COLUMNS + 14] = BREAKS;
@@ -200,7 +194,7 @@ final class GroundProbeTest
         assertFoot(GroundContact.LEFT, GroundKind.SOLID, 1.0, 0);
 
         system.setMarkQuery(null);
-        system.setSlopeQuery(null);
+        system.setTiles(solids);
         probe.probe(14.5, 1.5, 0.5, 0.25, 0.25, contact);
         assertEquals(GroundContact.NONE, contact.getFeet());
         probe.probe(2.5, 1.0, 0.5, 0.25, 0.25, contact);
@@ -209,7 +203,7 @@ final class GroundProbeTest
 
     /**
      * The probe refuses a position that is not finite, a width, {@code up} or {@code down} negative or not finite, a
-     * {@code null} result and a {@code null} system or one without the tile storages, the result left unchanged; the
+     * {@code null} result and a {@code null} system, the result left unchanged; the
      * contact refuses a foot that is neither left nor right.
      */
     @Test
@@ -230,8 +224,6 @@ final class GroundProbeTest
         assertThrows(IllegalArgumentException.class, () -> probe.probe(0.0, 1.0, 1.0, 0.0, 0.0, null));
         assertEquals(GroundContact.BOTH, contact.getFeet());
         assertThrows(IllegalArgumentException.class, () -> new GroundProbe(null));
-        final CollisionSystem bare = new CollisionSystem(world, transformables, collidables);
-        assertThrows(IllegalStateException.class, () -> new GroundProbe(bare));
         assertThrows(IllegalArgumentException.class, () -> contact.isFound(GroundContact.BOTH));
         assertThrows(IllegalArgumentException.class, () -> contact.getHeight(GroundContact.NONE));
         assertThrows(IllegalArgumentException.class, () -> contact.getKind(-1));

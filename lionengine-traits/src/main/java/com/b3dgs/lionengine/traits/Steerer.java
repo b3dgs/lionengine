@@ -55,6 +55,9 @@ import com.b3dgs.lionengine.ecs.TraitType;
  */
 public final class Steerer
 {
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:steerer";
+
     /**
      * The trait type to register in a world: creates instances without acceleration limit, with a wander angle and a
      * path index of {@code 0}, and resets them to that state on removal. Shared by every world, which each register it

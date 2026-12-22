@@ -128,19 +128,23 @@ public final class WorldSceneBuilder
 
     /**
      * Sets the tile map, drawn in each view after the background, and the collision system it is handed to while the
-     * scene is in the stack: its solid tiles push the objects out and its one-way tiles carry them (ADR-0083,
-     * ADR-0090).
+     * scene is in the stack: its solid tiles push the objects out, its one-way tiles and its slopes carry them and its
+     * sided cells stop them by their sides (ADR-0083, ADR-0090, ADR-0463).
      *
      * @param map The tile map, placed at the origin (never {@code null}).
-     * @param collision The collision system of the world, created with the tile storages (never {@code null}).
+     * @param collision The collision system of the world (never {@code null}).
      * @return This builder.
      * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws IllegalStateException If the collision system was created without the tile storages.
+     * @throws IllegalStateException If the world of the collision system has not registered the type of
+     *             {@link com.b3dgs.lionengine.traits.Movable}: nothing could collide with the map.
      */
     public WorldSceneBuilder tileMap(TileMap map, CollisionSystem collision)
     {
         checkNotNull(map, TILE_MAP);
-        checkNotNull(collision, "Collision system").getShapeQuery();
+        if (checkNotNull(collision, "Collision system").getTileQuery() == null)
+        {
+            throw new IllegalStateException("Movable not registered in the world of the collision system");
+        }
         this.map = map;
         this.collision = collision;
         return this;

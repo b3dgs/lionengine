@@ -247,8 +247,8 @@ public final class PlatformGameExample
     {
         final Transformable transformable = hero.getTransformable();
         final double alpha = frame.getAlpha();
-        final double x = transformable.getPreviousX() + (transformable.getX() - transformable.getPreviousX()) * alpha;
-        final double y = transformable.getPreviousY() + (transformable.getY() - transformable.getPreviousY()) * alpha;
+        final double x = transformable.getX(alpha);
+        final double y = transformable.getY(alpha);
         final double center = y - HillsHero.HEIGHT / 2.0 + SPRITE_HALF;
         final ViewTransform transform = frame.getTransform();
         final int facing = hero.getFacing();

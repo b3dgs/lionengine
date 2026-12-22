@@ -72,10 +72,10 @@ public final class StompExample
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        world.addSystem(collision);
         final double[][] starts =
         {
             {
@@ -94,15 +94,14 @@ public final class StompExample
         {
             ids[i] = world.create();
             final Transformable transformable = transformables.add(ids[i]);
-            transformable.setPosition(starts[i][0], starts[i][1]);
-            transformable.setPreviousPosition(starts[i][0], starts[i][1]);
+            transformable.place(starts[i][0], starts[i][1]);
             movables.add(ids[i]).setVelocity(starts[i][2], starts[i][velocityY]);
             collidables.add(ids[i]).setSize(1.0, 1.0);
         }
         final long guard = ids[0];
         final long faller = ids[1];
         final ContactSide[] sides = new ContactSide[2];
-        collision.addListener(new CollisionListener()
+        collision.addCollisionListener(new CollisionListener()
         {
             @Override
             public void onEnter(long objectA, long objectB)

@@ -331,8 +331,8 @@ final class View
      */
     private void draw(Sprite sprite, Transformable position, double alpha)
     {
-        final double x = position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
-        final double y = position.getPreviousY() + (position.getY() - position.getPreviousY()) * alpha;
+        final double x = position.getX(alpha);
+        final double y = position.getY(alpha);
         sprite.setScale(zoom, zoom);
         sprite.render(commands, view.toScreenX(x, factor), view.toScreenY(y, factor));
     }

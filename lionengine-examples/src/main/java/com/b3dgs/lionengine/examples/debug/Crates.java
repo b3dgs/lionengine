@@ -151,13 +151,13 @@ final class Crates
         plank = world.create();
         transformables.add(plank).setPosition(PLANK_X, PLANK_Y);
         bodies.add(plank).setShape(new OrientedBox(0.0, 0.0, PLANK_HALF_WIDTH, PLANK_HALF_HEIGHT, 0.0));
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
         world.flush();
         for (int i = 0; i < ids.length; i++)
         {
             final Transformable position = transformables.get(ids[i]);
-            position.setPreviousPosition(position.getX(), position.getY());
+            position.place(position.getX(), position.getY());
         }
         boxes = new CollisionBoxes(world, transformables, collidables);
         outlines = new BodyOutlines(world, transformables, bodies);
@@ -206,7 +206,7 @@ final class Crates
         for (int i = 0; i < ids.length; i++)
         {
             final Transformable position = transformables.get(ids[i]);
-            final double x = position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
+            final double x = position.getX(alpha);
             final double left = view.toScreenX(x - SIDE * HALF);
             final double top = view.toScreenY(position.getY() + SIDE * HALF);
             final double side = SIDE * PIXELS_PER_METER;

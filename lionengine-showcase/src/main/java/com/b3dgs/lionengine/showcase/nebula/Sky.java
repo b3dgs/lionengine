@@ -104,11 +104,11 @@ public final class Sky
         shots = world.register(Shot.TYPE);
         foeQuery = world.createQuery(transformables, foes);
         shotQuery = world.createQuery(transformables, lifetimes);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        collision = new CollisionSystem(world, transformables, collidables);
-        world.addSystem(collision, CollisionSystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
+        collision = new CollisionSystem(world);
+        world.addSystem(collision);
+        world.addSystem(new LifetimeSystem(world));
         moth = place(Tuning.START_X, Tuning.HEIGHT / 2.0, Tuning.MOTH_WIDTH, Tuning.MOTH_HEIGHT);
         movables.add(moth);
         box(moth,
@@ -228,8 +228,7 @@ public final class Sky
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
         transformable.setSize(width, height);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         return id;
     }
 

@@ -33,7 +33,9 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
 import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.TileShapes;
 
 /**
  * Tests of the tile push-out of {@link CollisionSystem} and of the grounded flag of {@link Jumpable}: floor, wall,
@@ -77,16 +79,12 @@ final class TileCollisionTest
      */
     private CollisionSystem pipeline(ShapeQuery tiles)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              tiles);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(tiles);
+        world.addSystem(collision);
         return collision;
     }
 
@@ -188,7 +186,7 @@ final class TileCollisionTest
         assertEquals(0.0, movables.get(id).getVelocityY());
         assertTrue(jumpables.get(id).isGrounded());
         assertEquals(1, collision.getTileQuery().getCount());
-        assertSame(grid, collision.getShapeQuery());
+        assertSame(grid, collision.getTiles());
 
         run(updatesPerSecond, step);
         assertEquals(FLOOR + HALF, transformables.get(id).getY());
@@ -360,21 +358,15 @@ final class TileCollisionTest
     void testNotPushed()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              BroadPhase.DEFAULT_CELL_SIZE,
-                                                              new TraitStorage<?>[]
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world, BroadPhase.DEFAULT_CELL_SIZE, new TraitStorage<?>[]
                                                               {
                                                                   proxies
                                                               });
-        collision.setShapeQuery(grid);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        collision.setTiles(grid);
+        world.addSystem(collision);
         final long still = world.create();
         transformables.add(still).setPosition(2.5, 0.5);
         collidables.add(still).setSize(SIZE, SIZE);
@@ -402,18 +394,18 @@ final class TileCollisionTest
         final CollisionSystem collision = pipeline(null);
         final long id = jumper(2.5, FLOOR + HALF, 0.0, 0.0);
         jumpables.get(id).setGrounded(true);
-        assertNull(collision.getShapeQuery());
+        assertNull(collision.getTiles());
 
         world.update(STEP);
         assertTrue(bottom(id) < FLOOR);
         assertTrue(jumpables.get(id).isGrounded());
 
-        collision.setShapeQuery(grid);
+        collision.setTiles(grid);
         world.update(STEP);
         assertEquals(FLOOR, bottom(id));
         assertTrue(jumpables.get(id).isGrounded());
 
-        collision.setShapeQuery(null);
+        collision.setTiles(null);
         jumpables.get(id).setGrounded(false);
         world.update(STEP);
         assertTrue(bottom(id) < FLOOR);
@@ -505,39 +497,33 @@ final class TileCollisionTest
     }
 
     /**
-     * A system without the tile storages has no tile query; invalid arguments are refused.
+     * A world without {@link Movable} has no mover: its system refuses tiles; invalid arguments are refused.
      */
     @Test
     void testInvalidArguments()
     {
-        final CollisionSystem plain = new CollisionSystem(world, transformables, collidables);
-        assertThrows(IllegalStateException.class, plain::getTileQuery);
-        assertThrows(IllegalStateException.class, plain::getShapeQuery);
-        assertThrows(IllegalStateException.class, () -> plain.setShapeQuery(grid));
+        final World still = new World();
+        assertThrows(IllegalStateException.class, () -> new CollisionSystem(still));
+        still.register(Transformable.TYPE);
+        still.register(Collidable.TYPE);
+        final CollisionSystem plain = new CollisionSystem(still);
+        assertNull(plain.getTileQuery());
+        final TileShapes map = new ComposedTiles(grid, null);
+        assertThrows(IllegalStateException.class, () -> plain.setTiles(grid));
+        assertThrows(IllegalStateException.class, () -> plain.setTiles(map));
+        assertNull(plain.getTiles());
+        plain.setTiles(null);
+        still.addSystem(plain);
+        still.update(STEP);
 
+        assertThrows(IllegalArgumentException.class, () -> new CollisionSystem(null));
         assertThrows(IllegalArgumentException.class,
-                     () -> new CollisionSystem(world, transformables, collidables, null, jumpables, grid));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new CollisionSystem(world, transformables, collidables, movables, null, grid));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new CollisionSystem(world,
-                                               transformables,
-                                               collidables,
-                                               movables,
-                                               jumpables,
-                                               BroadPhase.DEFAULT_CELL_SIZE,
-                                               new TraitStorage<?>[]
+                     () -> new CollisionSystem(world, BroadPhase.DEFAULT_CELL_SIZE, new TraitStorage<?>[]
                                                {
                                                    movables
                                                }));
         assertThrows(IllegalArgumentException.class,
-                     () -> new CollisionSystem(world,
-                                               transformables,
-                                               collidables,
-                                               movables,
-                                               jumpables,
-                                               BroadPhase.DEFAULT_CELL_SIZE,
-                                               null));
+                     () -> new CollisionSystem(world, BroadPhase.DEFAULT_CELL_SIZE, null));
     }
 
     /**

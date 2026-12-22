@@ -16,14 +16,15 @@
  */
 
 /**
- * Standard traits and systems, and the steering (REQ-STD-001 to REQ-STD-011, REQ-STD-019, ADR-0011, ADR-0034, ADR-0080
- * to ADR-0085, ADR-0255).
+ * Standard traits and systems, and the steering (REQ-STD-001 to REQ-STD-025, ADR-0011, ADR-0034, ADR-0080 to
+ * ADR-0085, ADR-0255, ADR-0426, ADR-0428, ADR-0463).
  *
  * <p>
  * Traits are data only, in world units ({@code double} meters, meters per second, seconds; Y up); systems implement
- * {@link com.b3dgs.lionengine.ecs.GameSystem} and declare their slot. A game registers each trait type it uses in its
- * world with the {@code TYPE} constant of the trait, creates the systems with the storages the registration returned,
- * and adds each system with its {@code SLOT}:
+ * {@link com.b3dgs.lionengine.ecs.SlottedSystem}. A game registers each trait type it uses in its world with the
+ * {@code TYPE} constant of the trait, then creates the systems it needs over the world, which read their storages from
+ * it, and adds them: {@code world.addSystem(new MovementSystem(world));}. The object definition files name the traits
+ * by their {@code ID} constants ({@link com.b3dgs.lionengine.traits.StandardTraits}). The traits and their systems:
  * </p>
  * <ul>
  * <li>{@link com.b3dgs.lionengine.traits.Transformable} (center position, full size, previous position) and
@@ -40,8 +41,8 @@
  * flush;</li>
  * <li>{@link com.b3dgs.lionengine.traits.Collidable} (box, layer, mask, trigger flag) and
  * {@link com.b3dgs.lionengine.traits.CollisionSystem} (slot 4000), which detects the overlapping pairs, reports their
- * enter and exit events and pushes objects out of the solid tiles of a
- * {@link com.b3dgs.lionengine.physics.ShapeQuery}, writing the grounded flag of their
+ * enter and exit events and pushes the movers out of the tiles of a map
+ * ({@link com.b3dgs.lionengine.physics.TileShapes}) and of the solid objects, writing the grounded flag of their
  * {@link com.b3dgs.lionengine.traits.Jumpable};</li>
  * <li>{@link com.b3dgs.lionengine.traits.Jumpable} (impulse, grounded flag, jump held flag, coyote time, jump buffer,
  * cut factor) and {@link com.b3dgs.lionengine.traits.JumpSystem} (slot 1000), which applies the impulse with the
@@ -57,24 +58,30 @@
  * speed) and {@link com.b3dgs.lionengine.traits.TrackSystem} (slot 3100), which catches the riders on the
  * {@link com.b3dgs.lionengine.physics.Track} paths added to it, moves them along with the angle of the ground, loops,
  * walls and ceilings included, and lets them go at the ends or when too slow under a ceiling (REQ-STD-022,
- * ADR-0312).</li>
+ * ADR-0312);</li>
+ * <li>{@link com.b3dgs.lionengine.traits.Hanger} (hands, lines caught, line held) and
+ * {@link com.b3dgs.lionengine.traits.HangSystem} (slot 3200), which catches the ropes and the ledges marked on the
+ * cells, holds the hangers on them and lets them climb, jump and let go (REQ-STD-024, ADR-0426);</li>
+ * <li>{@link com.b3dgs.lionengine.traits.Projectile} (speed, aim, effect) and
+ * {@link com.b3dgs.lionengine.traits.ProjectileSystem} (slot 4500), which fires the projectiles and ends each one on
+ * the first object or tile it hits or at the end of its life (REQ-STD-025, ADR-0428).</li>
  * </ul>
  *
  * <p>
  * Pipeline: each {@code World.update(stepSeconds)} runs the systems by slot, with the constant step in seconds, then
  * flushes: the capture first, {@code Jump} (1000), {@code Gravity} (2000), {@code Movement} (3000), {@code Track}
- * (3100) when used, {@code Collision} (4000) and {@code Lifetime} (5000); game systems take the slots between them
- * (ADR-0034: input and intent below 1000, decisions that set velocities between 1000 and 2000, reactions to
- * collisions between 4000 and 5000, late bookkeeping after 5000). The structural changes recorded during the step
- * (a removal on expiry, an object created by a reaction) are applied by the flush that ends it. The systems depend on
- * no rendering, input, platform or frontend type; no trait depends on a system, and the only dependency between
- * traits, {@code Collidable} on {@code Transformable}, forms no cycle (REQ-STD-008, ADR-0085).
+ * (3100), {@code Hang} (3200), {@code Collision} (4000), {@code Projectile} (4500) and {@code Lifetime} (5000); game
+ * systems take the slots between them (ADR-0034: input and intent below 1000, decisions that set velocities between
+ * 1000 and 2000, reactions to collisions between 4000 and 5000, late bookkeeping after 5000). The structural changes
+ * recorded during the step (a removal on expiry, an object created by a reaction) are applied by the flush that ends
+ * it. The systems depend on no rendering, input, platform or frontend type; no trait depends on a system, and the only
+ * dependency between traits, {@code Collidable} on {@code Transformable}, forms no cycle (REQ-STD-008, ADR-0085).
  * </p>
  *
  * <p>
  * Model for game-defined traits (REQ-STD-007): a game writes its own traits and systems the same way, data-only trait
- * classes with a public {@code TYPE} constant and a documented reset state, systems created with the world and the
- * storages of {@code register} (and optionally excluded trait types), exposing their query with {@code getQuery()},
+ * classes with a public {@code TYPE} constant and a documented reset state, systems created with the world
+ * (and optionally excluded trait types), exposing their query with {@code getQuery()},
  * added at a slot of the game ranges and allocating nothing per step; the recipe is "Recipe: a game-defined trait and
  * system" in {@code docs/game-development-guide.md}, with the example {@code PatrolExample}.
  * </p>

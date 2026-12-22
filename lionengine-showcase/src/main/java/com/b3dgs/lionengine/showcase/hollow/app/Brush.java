@@ -188,15 +188,13 @@ final class Brush
     }
 
     /**
-     * Returns a coordinate between two steps.
+     * Returns the interpolation factor of the frame.
      *
-     * @param previous The coordinate at the previous step.
-     * @param current The coordinate at the current step.
-     * @return The coordinate shown.
+     * @return The factor between the previous and the current step, in {@code [0, 1]}.
      */
-    double interpolate(double previous, double current)
+    double getAlpha()
     {
-        return previous + (current - previous) * alpha;
+        return alpha;
     }
 
     /**

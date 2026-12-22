@@ -331,27 +331,27 @@ final class TileSweep
      * Returns the side of an object stopped by a shape, from the normal of the shape.
      *
      * @param hit The contact, its normal not {@code (0, 0)}.
-     * @return {@link TileSide#FLOOR} for a normal up, {@link TileSide#CEILING} down, {@link TileSide#RIGHT} left,
-     *         {@link TileSide#LEFT} right.
+     * @return {@link MoverSide#FLOOR} for a normal up, {@link MoverSide#CEILING} down, {@link MoverSide#RIGHT} left,
+     *         {@link MoverSide#LEFT} right.
      */
-    static TileSide getSide(RayHit hit)
+    static MoverSide getSide(RayHit hit)
     {
-        final TileSide side;
+        final MoverSide side;
         if (hit.getNormalY() > 0.0)
         {
-            side = TileSide.FLOOR;
+            side = MoverSide.FLOOR;
         }
         else if (hit.getNormalY() < 0.0)
         {
-            side = TileSide.CEILING;
+            side = MoverSide.CEILING;
         }
         else if (hit.getNormalX() < 0.0)
         {
-            side = TileSide.RIGHT;
+            side = MoverSide.RIGHT;
         }
         else
         {
-            side = TileSide.LEFT;
+            side = MoverSide.LEFT;
         }
         return side;
     }
@@ -362,7 +362,7 @@ final class TileSweep
      * @param movable The velocity.
      * @param side The side of the object stopped.
      */
-    static void stop(Movable movable, TileSide side)
+    static void stop(Movable movable, MoverSide side)
     {
         final double vx = movable.getVelocityX();
         final double vy = movable.getVelocityY();

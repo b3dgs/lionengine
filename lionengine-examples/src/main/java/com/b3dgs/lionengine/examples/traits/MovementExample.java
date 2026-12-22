@@ -65,7 +65,7 @@ public final class MovementExample
             log.log(LogLevel.INFO, "Drone x:", flight.getDrone().getX());
             log.log(LogLevel.INFO, "Drone y:", flight.getDrone().getY());
             log.log(LogLevel.INFO, "Rocket x:", flight.getRocket().getX());
-            log.log(LogLevel.INFO, "Rocket drawn x:", Flight.interpolateX(flight.getRocket(), ALPHA));
+            log.log(LogLevel.INFO, "Rocket drawn x:", flight.getRocket().getX(ALPHA));
             log.log(LogLevel.INFO, "Rocket speed:", flight.getRocketMovable().getVelocityX());
         }
         return flight;

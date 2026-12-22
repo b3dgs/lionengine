@@ -32,9 +32,9 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.ecs.CountingType;
 import com.b3dgs.lionengine.ecs.StepHarness;
 import com.b3dgs.lionengine.ecs.StepHarness.StepStatistics;
+import com.b3dgs.lionengine.ecs.TraitType;
 import com.sun.management.ThreadMXBean;
 
 /**
@@ -137,7 +137,10 @@ final class StepBenchmarkTest
               .append(format(scaling.median() / benchmark.median()))
               .append(". Budget: median ≤ 1,000 µs at 1,000 objects.\n\n")
               .append("| Memory | Bytes |\n|---|---|\n");
-        final CountingType<?>[] types = scene.getTypes();
+        final TraitType<?>[] types =
+        {
+            Transformable.TYPE, Movable.TYPE, Gravity.TYPE, Lifetime.TYPE
+        };
         final String[] names =
         {
             "Transformable", "Movable", "Gravity", "Lifetime"
@@ -154,9 +157,9 @@ final class StepBenchmarkTest
               .append(worldBytes)
               .append(" |\n")
               .append("| Collidable, per instance | ")
-              .append(format(bytesPerInstance(new CountingType<>(Collidable.TYPE))))
+              .append(format(bytesPerInstance(Collidable.TYPE)))
               .append(" |\n| Jumpable, per instance | ")
-              .append(format(bytesPerInstance(new CountingType<>(Jumpable.TYPE))))
+              .append(format(bytesPerInstance(Jumpable.TYPE)))
               .append(" |\n\n## Collision step (REQ-STD-005, ADR-0082)\n\n")
               .append("Moving squares of 0.5 m bouncing in an area of 4 m² per object, with the capture, Movement, a")
               .append(" bounce and Collision systems (default cell of 2 m); reported, not asserted.\n\n")
@@ -282,14 +285,14 @@ final class StepBenchmarkTest
      * @param type The type.
      * @return The bytes per instance.
      */
-    private static double bytesPerInstance(CountingType<?> type)
+    private static double bytesPerInstance(TraitType<?> type)
     {
         final ThreadMXBean bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         final Object[] instances = new Object[INSTANCES];
         final long before = bean.getCurrentThreadAllocatedBytes();
         for (int i = 0; i < INSTANCES; i++)
         {
-            instances[i] = type.getType().create();
+            instances[i] = type.create();
         }
         final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
         assertNotNull(instances[INSTANCES - 1]);

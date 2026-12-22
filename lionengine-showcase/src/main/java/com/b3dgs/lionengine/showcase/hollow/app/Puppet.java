@@ -122,8 +122,8 @@ final class Puppet
         final Soldier soldier = stage.getSoldier();
         final int cell = cell(animation, fighter, soldier);
         dress(stage.getBag().getEquipment(), sheet);
-        final double x = brush.interpolate(position.getPreviousX(), position.getX());
-        final double feet = brush.interpolate(position.getPreviousY(), position.getY()) - Tuning.BODY_HEIGHT * HALF;
+        final double x = position.getX(brush.getAlpha());
+        final double feet = position.getY(brush.getAlpha()) - Tuning.BODY_HEIGHT * HALF;
         final boolean dimmed = isDimmed(fighter);
         for (final int layer : layers(facing))
         {

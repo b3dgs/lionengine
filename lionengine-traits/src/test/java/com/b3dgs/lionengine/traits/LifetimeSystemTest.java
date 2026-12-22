@@ -64,7 +64,7 @@ final class LifetimeSystemTest
                 destroyed[0]++;
             }
         });
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new LifetimeSystem(world));
         final long id = world.create();
         lifetimes.add(id).setDuration(0.5);
         final long forever = world.create();
@@ -105,8 +105,8 @@ final class LifetimeSystemTest
     @Test
     void testSimultaneousExpiry()
     {
-        final LifetimeSystem system = new LifetimeSystem(world, lifetimes);
-        world.addSystem(system, LifetimeSystem.SLOT);
+        final LifetimeSystem system = new LifetimeSystem(world);
+        world.addSystem(system);
         final long[] ids = new long[5];
         for (int i = 0; i < ids.length; i++)
         {
@@ -133,11 +133,11 @@ final class LifetimeSystemTest
     void testExcluded()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        final LifetimeSystem system = new LifetimeSystem(world, lifetimes, new TraitStorage<?>[]
+        final LifetimeSystem system = new LifetimeSystem(world, new TraitStorage<?>[]
         {
             proxies
         });
-        world.addSystem(system, LifetimeSystem.SLOT);
+        world.addSystem(system);
         final long proxy = world.create();
         lifetimes.add(proxy).setDuration(0.0);
         proxies.add(proxy);
@@ -154,23 +154,24 @@ final class LifetimeSystemTest
     }
 
     /**
-     * Invalid arguments are refused.
+     * Invalid arguments and a world without the types needed are refused; the system carries its slot (ADR-0463).
      */
     @Test
     void testInvalidArguments()
     {
-        final TraitStorage<?>[] none = new TraitStorage<?>[0];
-        final World other = new World();
-        final TraitStorage<Lifetime> foreign = other.register(Lifetime.TYPE);
-
-        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(null, lifetimes));
-        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(world, null));
-        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(world, lifetimes, null));
-        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(world, foreign, none));
-        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(world, lifetimes, new TraitStorage<?>[]
+        final TraitStorage<?>[] needed = new TraitStorage<?>[]
         {
             lifetimes
-        }));
+        };
+        final TraitStorage<?>[] missing = new TraitStorage<?>[1];
+        final World empty = new World();
+
+        assertEquals(LifetimeSystem.SLOT, new LifetimeSystem(world).getSlot());
+        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(null));
+        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(world, needed));
+        assertThrows(IllegalArgumentException.class, () -> new LifetimeSystem(world, missing));
+        assertThrows(IllegalStateException.class, () -> new LifetimeSystem(empty));
     }
 
     /**

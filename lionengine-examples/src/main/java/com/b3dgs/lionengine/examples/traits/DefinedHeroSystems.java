@@ -16,19 +16,12 @@
  */
 package com.b3dgs.lionengine.examples.traits;
 
-import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
-import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
-import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.GravitySystem;
-import com.b3dgs.lionengine.traits.Jumpable;
-import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
-import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
-import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Adds the standard systems of {@link DefinedHero} at their slots: the capture, the gravity, the movement, the
@@ -47,27 +40,16 @@ final class DefinedHeroSystems
     /**
      * Adds the systems.
      *
-     * @param world The world.
-     * @param transformables The transformables.
-     * @param movables The movables.
-     * @param gravities The gravities.
-     * @param collidables The collidables.
-     * @param jumpables The jumpables.
-     * @param lifetimes The lifetimes.
+     * @param world The world, with the types of the standard traits registered.
      */
-    static void add(World world,
-                    TraitStorage<Transformable> transformables,
-                    TraitStorage<Movable> movables,
-                    TraitStorage<Gravity> gravities,
-                    TraitStorage<Collidable> collidables,
-                    TraitStorage<Jumpable> jumpables,
-                    TraitStorage<Lifetime> lifetimes)
+    static void add(World world)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, new Ground()),
-                        CollisionSystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new Ground());
+        world.addSystem(collision);
+        world.addSystem(new LifetimeSystem(world));
     }
 }

@@ -121,8 +121,8 @@ final class DepthObjectsAllocationTest
         objects = new DepthObjects(world, transformables, depths, layer);
         commands = new CommandBuffer(WIDTH, HEIGHT, OBJECTS);
         world.reserve(OBJECTS * 2);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new DepthCaptureSystem(world));
         world.addSystem(this::approach, GAME_SLOT);
         for (int i = 0; i < OBJECTS; i++)
         {

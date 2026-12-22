@@ -85,6 +85,9 @@ public final class Jumpable
     /** The default variable-height cut factor (ADR-0034). */
     public static final double DEFAULT_CUT_FACTOR = 0.5;
 
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:jumpable";
+
     /**
      * The trait type to register in a world: creates instances in the reset state and resets them to it on removal.
      * Shared by every world, which each register it once.

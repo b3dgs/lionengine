@@ -18,9 +18,6 @@ package com.b3dgs.lionengine.traits;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -35,6 +32,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.SlopeListQuery;
@@ -138,18 +136,13 @@ final class SlopeCollisionTest
      */
     private CollisionSystem pipeline(ShapeQuery tiles)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              tiles);
-        collision.setSlopeQuery(slopes);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new ComposedTiles(tiles, null, slopes, null));
         collision.addTileContactListener(recorder);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         return collision;
     }
 
@@ -613,39 +606,12 @@ final class SlopeCollisionTest
     }
 
     /**
-     * The slope query is {@code null} by default, then the one set; a system created without the tile storages
-     * refuses it.
-     */
-    @Test
-    void testAccessors()
-    {
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              solids);
-        assertNull(collision.getSlopeQuery());
-
-        collision.setSlopeQuery(slopes);
-
-        assertSame(slopes, collision.getSlopeQuery());
-
-        collision.setSlopeQuery(null);
-
-        assertNull(collision.getSlopeQuery());
-        final CollisionSystem detection = new CollisionSystem(world, transformables, collidables);
-        assertThrows(IllegalStateException.class, detection::getSlopeQuery);
-        assertThrows(IllegalStateException.class, () -> detection.setSlopeQuery(slopes));
-    }
-
-    /**
-     * Without slopes, a box under a slope cell is not lifted: the system meets the slopes only through its query.
+     * Without slopes, a box under a slope cell is not lifted: the system meets the slopes only through its tiles.
      */
     @Test
     void testWithoutSlopes()
     {
-        pipeline(solids).setSlopeQuery(null);
+        pipeline(solids).setTiles(solids);
         final long id = jumper(4.5, 4.0, SMALL, 0.0, 0.0);
 
         run(90, STEP);

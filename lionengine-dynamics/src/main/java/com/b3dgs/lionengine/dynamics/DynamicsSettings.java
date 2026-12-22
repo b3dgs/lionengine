@@ -30,8 +30,7 @@ package com.b3dgs.lionengine.dynamics;
  * of {@value #DEFAULT_SLEEP_SPIN} degrees/s; by ADR-0227, a friction of {@value #DEFAULT_TILE_FRICTION} and a
  * restitution of {@value #DEFAULT_TILE_RESTITUTION} for the solid tiles, the defaults of a {@link RigidBody}; by
  * ADR-0233, sleeping enabled; a push force of {@value #DEFAULT_PUSH_FORCE} N for the movers of a collision system
- * walking into a dynamic body ({@link DynamicsSystem#attach(com.b3dgs.lionengine.traits.CollisionSystem,
- * com.b3dgs.lionengine.ecs.TraitStorage, com.b3dgs.lionengine.ecs.TraitStorage)}).
+ * walking into a dynamic body ({@link DynamicsSystem#attach(com.b3dgs.lionengine.traits.CollisionSystem)}).
  * </p>
  *
  * <p>

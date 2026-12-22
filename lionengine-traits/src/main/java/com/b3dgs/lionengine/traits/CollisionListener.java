@@ -22,11 +22,11 @@ package com.b3dgs.lionengine.traits;
  * (REQ-STD-005, REQ-STD-010, ADR-0018, ADR-0030, ADR-0034, ADR-0082).
  *
  * <p>
- * Registered on the collision system of a world with {@link CollisionSystem#addListener(CollisionListener)}, called
- * synchronously on the runtime thread at the end of each step of the system, after the detection (ADR-0034): first
- * every exit, then every enter, each in ascending order of {@code (objectA, objectB)}, with {@code objectA < objectB};
- * the listeners in registration order for each event. Every overlapping pair whose layers and masks accept each other
- * is reported, triggers or not: object versus object is detection only (ADR-0030).
+ * Registered on the collision system of a world with {@link CollisionSystem#addCollisionListener(CollisionListener)},
+ * called synchronously on the runtime thread at the end of each step of the system, after the detection (ADR-0034):
+ * first every exit, then every enter, each in ascending order of {@code (objectA, objectB)}, with {@code objectA <
+ * objectB}; the listeners in registration order for each event. Every overlapping pair whose layers and masks accept
+ * each other is reported, triggers or not: object versus object is detection only (ADR-0030).
  * </p>
  *
  * <p>

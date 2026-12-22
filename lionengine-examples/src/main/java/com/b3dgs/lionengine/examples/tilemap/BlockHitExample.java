@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
-import com.b3dgs.lionengine.traits.TileSide;
+import com.b3dgs.lionengine.traits.MoverSide;
 
 /**
  * A block hit from below, found by a tile contact listener (REQ-STD-012, ADR-0083, ADR-0136).
@@ -106,7 +106,7 @@ public final class BlockHitExample
         };
         planks.getCollision().addTileContactListener((object, side, shape) ->
         {
-            if (side == TileSide.CEILING)
+            if (side == MoverSide.CEILING)
             {
                 hit[0] = (int) Math.floor(shape.getX());
                 hit[1] = (int) Math.floor(shape.getY());

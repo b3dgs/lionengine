@@ -246,10 +246,8 @@ public final class LevelSceneExample
         for (final long id : ids)
         {
             final Transformable transformable = world.getTransformables().get(id);
-            final double x = transformable.getPreviousX()
-                             + (transformable.getX() - transformable.getPreviousX()) * alpha;
-            final double y = transformable.getPreviousY()
-                             + (transformable.getY() - transformable.getPreviousY()) * alpha;
+            final double x = transformable.getX(alpha);
+            final double y = transformable.getY(alpha);
             final boolean runner = id == objects.getRunner();
             final Image image;
             final int left;

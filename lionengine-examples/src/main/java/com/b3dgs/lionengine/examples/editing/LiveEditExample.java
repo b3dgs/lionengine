@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.resources.StreamProvider;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.traits.Movable;
 
 /**
  * A particle file changed between two steps of a running game by its in-game editor (REQ-EDIT-004, REQ-EDIT-005,
@@ -93,7 +94,7 @@ public final class LiveEditExample
     /** Key of the object definition file of the crate. */
     public static final ResourceKey CRATE = new ResourceKey("objects/crate.json");
     /** Registry id of the movable trait. */
-    public static final String MOVABLE = "lionengine:movable";
+    public static final String MOVABLE = Movable.ID;
     /** The object definition file of the crate: a movable of a maximum speed of 6 m/s. */
     public static final String CRATE_FILE = """
         {

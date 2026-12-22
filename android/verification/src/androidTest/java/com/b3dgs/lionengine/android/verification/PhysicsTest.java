@@ -51,11 +51,11 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionListener;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.ContactSide;
+import com.b3dgs.lionengine.traits.Gravity;
+import com.b3dgs.lionengine.traits.GravitySystem;
 import com.b3dgs.lionengine.traits.GroundContact;
 import com.b3dgs.lionengine.traits.GroundKind;
 import com.b3dgs.lionengine.traits.GroundProbe;
-import com.b3dgs.lionengine.traits.Gravity;
-import com.b3dgs.lionengine.traits.GravitySystem;
 import com.b3dgs.lionengine.traits.JumpSystem;
 import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Movable;
@@ -110,7 +110,8 @@ public final class PhysicsTest
 
     /**
      * A slope is found by the strict overlap of its box, gives the height of its surface between its two end heights,
-     * and refuses heights outside {@code [-1, 2]}; a lambda is a slope query (SlopeTest, REQ-MAP-014, ADR-0240, ADR-0424).
+     * and refuses heights outside {@code [-1, 2]}; a lambda is a slope query (SlopeTest, REQ-MAP-014, ADR-0240,
+     * ADR-0424).
      */
     @Test
     public void testSlope()
@@ -269,8 +270,8 @@ public final class PhysicsTest
         final World world = new World();
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        final CollisionSystem collision = new CollisionSystem(world);
+        world.addSystem(collision);
         final long ball = world.create();
         transformables.add(ball).setPosition(3.5, 0.0);
         collidables.add(ball).setRadius(0.5);
@@ -285,14 +286,14 @@ public final class PhysicsTest
         world.flush();
         final RayHit hit = new RayHit();
 
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 6.0, 0.0, Collidable.ALL_LAYERS, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 0.0, 6.0, 0.0, Collidable.ALL_LAYERS, hit));
         world.update(1.0 / 60.0);
 
         assertEquals(0, collision.getPairCount());
         assertEquals(ball, collision.castRay(0.0, 0.0, 6.0, 0.0, Collidable.ALL_LAYERS, hit));
         assertEquals(0.5, hit.getFraction(), 0.0);
         assertEquals(-1.0, hit.getNormalX(), 0.0);
-        assertEquals(CollisionSystem.NO_OBJECT, collision.castRay(0.0, 0.0, 6.0, 0.0, 2, hit));
+        assertEquals(World.NO_OBJECT, collision.castRay(0.0, 0.0, 6.0, 0.0, 2, hit));
 
         transformables.get(box).setPosition(4.3, 0.8);
         world.update(1.0 / 60.0);
@@ -314,8 +315,8 @@ public final class PhysicsTest
             final World world = new World();
             final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
             final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-            final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
-            world.addSystem(collision, CollisionSystem.SLOT);
+            final CollisionSystem collision = new CollisionSystem(world);
+            world.addSystem(collision);
             final long a = world.create();
             transformables.add(a);
             final Collidable first = collidables.add(a);
@@ -351,12 +352,12 @@ public final class PhysicsTest
             final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
             final TraitStorage<Movable> movables = world.register(Movable.TYPE);
             final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-            final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
-            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-            world.addSystem(collision, CollisionSystem.SLOT);
+            final CollisionSystem collision = new CollisionSystem(world);
+            world.addSystem(new MovementSystem(world));
+            world.addSystem(collision);
             final List<String> events = new ArrayList<>();
             final int[] current = {0};
-            collision.addListener(new CollisionListener()
+            collision.addCollisionListener(new CollisionListener()
             {
                 @Override
                 public void onEnter(long objectA, long objectB)
@@ -488,11 +489,12 @@ public final class PhysicsTest
             final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
             final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
             final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-            world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-            world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-            world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, ground),
-                            CollisionSystem.SLOT);
+            world.addSystem(new TransformCaptureSystem(world));
+            world.addSystem(new GravitySystem(world));
+            world.addSystem(new MovementSystem(world));
+            final CollisionSystem collision = new CollisionSystem(world);
+            collision.setTiles(ground);
+            world.addSystem(collision);
             final long walker = world.create();
             final Transformable transformable = transformables.add(walker);
             transformable.setPosition(2.5, 3.0);
@@ -548,17 +550,15 @@ public final class PhysicsTest
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              boxes(new Box(8.0, 0.5, 16.0, 1.0)));
-        collision.setPlatformQuery(boxes(new Box(5.0, 3.5, 4.0, 1.0)));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new DeviceTiles(boxes(new Box(8.0, 0.5, 16.0, 1.0)),
+                                           boxes(new Box(5.0, 3.5, 4.0, 1.0)),
+                                           null,
+                                           null));
+        world.addSystem(collision);
         final double[][] starts =
         {
             {
@@ -592,7 +592,6 @@ public final class PhysicsTest
             assertEquals(4.25, transformables.get(id).getY(), 0.0);
             assertTrue(jumpables.get(id).isGrounded());
         }
-        assertTrue(collision.getPlatformQuery() != null);
     }
 
     /**
@@ -609,38 +608,15 @@ public final class PhysicsTest
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              boxes(new Box(8.0, 0.5, 16.0, 1.0),
-                                                                    new Box(5.0, 1.5, 2.0, 1.0)));
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        final ShapeQuery solids = boxes(new Box(8.0, 0.5, 16.0, 1.0), new Box(5.0, 1.5, 2.0, 1.0));
         final Slope rise = new Slope(3.5, 1.5, 1.0, 1.0, 0.0, 1.0);
         final Slope fall = new Slope(6.5, 1.5, 1.0, 1.0, 1.0, 0.0);
-        collision.setSlopeQuery((area, results) ->
-        {
-            int count = 0;
-            for (final Slope slope : new Slope[]
-            {
-                rise, fall
-            })
-            {
-                if (slope.overlaps(area))
-                {
-                    if (count < results.length)
-                    {
-                        results[count].set(slope);
-                    }
-                    count++;
-                }
-            }
-            return count;
-        });
-        world.addSystem(collision, CollisionSystem.SLOT);
+        collision.setTiles(new DeviceTiles(solids, null, slopes(rise, fall), null));
+        world.addSystem(collision);
         final double[][] starts =
         {
             {
@@ -684,7 +660,6 @@ public final class PhysicsTest
         assertEquals(1.25, walker.getY(), 1.0E-9);
         assertEquals(1.75, transformables.get(ids[1]).getY(), 1.0E-9);
         assertTrue(jumpables.get(ids[1]).isGrounded());
-        assertTrue(collision.getSlopeQuery() != null);
     }
 
     /**
@@ -701,20 +676,16 @@ public final class PhysicsTest
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              boxes(new Box(8.0, 0.5, 16.0, 1.0),
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(boxes(new Box(8.0, 0.5, 16.0, 1.0),
                                                                     new Box(4.5, 4.5, 1.0, 1.0),
                                                                     new Box(5.5, 4.5, 1.0, 1.0)));
         final List<String> contacts = new ArrayList<>();
         collision.addTileContactListener((object, side, shape) -> contacts.add(side + " " + shape.getX()));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
         transformable.setPosition(5.2, 1.25);
@@ -761,17 +732,13 @@ public final class PhysicsTest
             final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
             final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
             final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-            world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-            world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-            final CollisionSystem collision = new CollisionSystem(world,
-                                                                  transformables,
-                                                                  collidables,
-                                                                  movables,
-                                                                  jumpables,
-                                                                  boxes(new Box(8.0, 0.5, 16.0, 1.0)));
-            collision.setSideQuery(sides(new SidedBox(10.5, 1.5, 1.0, 1.0, TileSides.LEFT),
-                                         new SidedBox(5.5, 3.5, 1.0, 1.0, TileSides.BOTTOM)));
+            world.addSystem(new TransformCaptureSystem(world));
+            world.addSystem(new GravitySystem(world));
+            world.addSystem(new MovementSystem(world));
+            final CollisionSystem collision = new CollisionSystem(world);
+            final SideQuery cells = sides(new SidedBox(10.5, 1.5, 1.0, 1.0, TileSides.LEFT),
+                                          new SidedBox(5.5, 3.5, 1.0, 1.0, TileSides.BOTTOM));
+            collision.setTiles(new DeviceTiles(boxes(new Box(8.0, 0.5, 16.0, 1.0)), null, null, cells));
             final List<String> contacts = new ArrayList<>();
             collision.addTileContactListener((object, side, shape) -> contacts.add(object
                                                                                   + " "
@@ -780,7 +747,7 @@ public final class PhysicsTest
                                                                                   + shape.getX()
                                                                                   + " "
                                                                                   + shape.getY()));
-            world.addSystem(collision, CollisionSystem.SLOT);
+            world.addSystem(collision);
             final long right = walker(world, transformables, movables, gravities, collidables, jumpables, 8.0, 3.0);
             final long left = walker(world, transformables, movables, gravities, collidables, jumpables, 12.0, -3.0);
             final long jumping = walker(world, transformables, movables, gravities, collidables, jumpables, 5.5, 0.0);
@@ -809,7 +776,6 @@ public final class PhysicsTest
             assertEquals(1.25, transformables.get(falling).getY(), 1.0E-9);
             assertTrue(jumpables.get(falling).isGrounded());
             assertFalse(contacts.toString(), contacts.contains(falling + " FLOOR 5.5 3.5"));
-            assertTrue(collision.getSideQuery() != null);
         }
     }
 
@@ -839,17 +805,12 @@ public final class PhysicsTest
             final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
             final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
             final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-            world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-            world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-            final CollisionSystem collision = new CollisionSystem(world,
-                                                                  transformables,
-                                                                  collidables,
-                                                                  movables,
-                                                                  jumpables,
-                                                                  boxes(new Box(8.0, 0.5, 16.0, 1.0)));
-            collision.setSlopeQuery(slopes(hills));
-            world.addSystem(collision, CollisionSystem.SLOT);
+            world.addSystem(new TransformCaptureSystem(world));
+            world.addSystem(new GravitySystem(world));
+            world.addSystem(new MovementSystem(world));
+            final CollisionSystem collision = new CollisionSystem(world);
+            collision.setTiles(new DeviceTiles(boxes(new Box(8.0, 0.5, 16.0, 1.0)), null, slopes(hills), null));
+            world.addSystem(collision);
             final long id = walker(world, transformables, movables, gravities, collidables, jumpables, 1.0, 3.0);
 
             walk(world, transformables, movables, jumpables, hills, id, 3.0, 12.0, step);
@@ -931,19 +892,16 @@ public final class PhysicsTest
     public void testGroundProbe()
     {
         final World world = new World();
-        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
-        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              boxes(floorCells()));
-        collision.setSideQuery(sides(new SidedBox(24.5, 1.5, 1.0, 1.0, TileSides.TOP),
-                                     new SidedBox(26.5, 1.5, 1.0, 1.0, TileSides.LEFT)));
-        collision.setSlopeQuery(slopes(new Slope(20.5, 1.5, 1.0, 1.0, 0.0, 2.0)));
+        world.register(Transformable.TYPE);
+        world.register(Movable.TYPE);
+        world.register(Collidable.TYPE);
+        world.register(Jumpable.TYPE);
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new DeviceTiles(boxes(floorCells()),
+                                           null,
+                                           slopes(new Slope(20.5, 1.5, 1.0, 1.0, 0.0, 2.0)),
+                                           sides(new SidedBox(24.5, 1.5, 1.0, 1.0, TileSides.TOP),
+                                                 new SidedBox(26.5, 1.5, 1.0, 1.0, TileSides.LEFT))));
         collision.setMarkQuery(new MarkQuery()
         {
             @Override
@@ -1178,12 +1136,13 @@ public final class PhysicsTest
             final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
             final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
             final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-            world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-            world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
-            world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-            world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, ground),
-                            CollisionSystem.SLOT);
+            world.addSystem(new TransformCaptureSystem(world));
+            world.addSystem(new JumpSystem(world));
+            world.addSystem(new GravitySystem(world));
+            world.addSystem(new MovementSystem(world));
+            final CollisionSystem collision = new CollisionSystem(world);
+            collision.setTiles(ground);
+            world.addSystem(collision);
             final long id = world.create();
             final Transformable transformable = transformables.add(id);
             transformable.setPosition(2.5, 1.25);
@@ -1258,7 +1217,7 @@ public final class PhysicsTest
         final World world = new World();
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-        world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
+        world.addSystem(new JumpSystem(world));
         final long id = world.create();
         movables.add(id);
         final Jumpable jumpable = jumpables.add(id);

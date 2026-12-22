@@ -364,8 +364,8 @@ final class View
             final Transformable position = realm.getPosition(id);
             final Facing facing = fighter.getFacing();
             final Animation animation = sheet.getAnimation(fighter.getPose().getAnimation(facing));
-            final double x = brush.interpolate(position.getPreviousX(), position.getX());
-            final double y = brush.interpolate(position.getPreviousY(), position.getY());
+            final double x = position.getX(brush.getAlpha());
+            final double y = position.getY(brush.getAlpha());
             final float opacity;
             if (fighter.isDead())
             {

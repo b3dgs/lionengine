@@ -21,7 +21,6 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.GravitySystem;
-import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
@@ -53,8 +52,6 @@ final class ProjectileWorld
     final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
     /** The boxes. */
     final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-    /** The grounded flags, needed by the push-out. */
-    final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
     /** The lifetimes. */
     final TraitStorage<Lifetime> lifetimes = world.register(Lifetime.TYPE);
     /** The projectiles. */
@@ -65,10 +62,10 @@ final class ProjectileWorld
      */
     ProjectileWorld()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(new LifetimeSystem(world));
     }
 
     /**
@@ -84,8 +81,7 @@ final class ProjectileWorld
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         movables.add(id);
         final Collidable collidable = collidables.add(id);
         collidable.setSize(SHOT_SIZE, SHOT_SIZE);
@@ -110,8 +106,7 @@ final class ProjectileWorld
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         final Collidable collidable = collidables.add(id);
         collidable.setSize(size, size);
         collidable.setLayer(TARGET_LAYER);
@@ -131,8 +126,7 @@ final class ProjectileWorld
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         lifetimes.add(id).setDuration(duration);
         return id;
     }

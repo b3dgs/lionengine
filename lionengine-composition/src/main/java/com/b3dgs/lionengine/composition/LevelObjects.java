@@ -61,11 +61,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * <b>Order and atomicity.</b> Every definition and every kind of the level is read before any object is created, so a
  * refused value creates nothing. The objects are then created in the order of the level (its layers from the bottom,
- * the objects of each layer in order), the world flushed, the {@link Transformable}s of the objects of files placed and
- * added, and the world flushed again when one was added: the objects are alive and complete when the build returns,
- * and the listeners of the world see each object of a file created with the traits of its file, then its
- * {@link Transformable} added when its file has none. A kind or the world failing before the first flush, or that
- * flush refused (a build during an update), removes the objects created before it, at the next flush. The returned
+ * the objects of each layer in order), each object of a file placed as it is created, then the world is flushed once:
+ * the objects are alive and complete when the build returns, and the listeners of the world see each one at its place,
+ * with all its traits (ADR-0463). A kind or the world failing before the flush, or that flush refused (a build during
+ * an update), removes the objects created before it, at the next flush. The returned
  * ids are the objects of the game: it removes them with the world or through these ids, for example to build the
  * level again after a change (the reloader of levels).
  * </p>
@@ -182,9 +181,9 @@ public final class LevelObjects
      * Creates the objects of a level in the world.
      *
      * <p>
-     * Reads every definition and kind first, then creates the objects in the order of the level, flushes the world,
-     * places the {@link Transformable} of each object of a file, adding one when its file has none, and flushes the
-     * world again when one was added. A level without objects changes nothing.
+     * Reads every definition and kind first, then creates the objects in the order of the level, the
+     * {@link Transformable} of each object of a file placed, or added when its file has none, and flushes the world
+     * once. A level without objects changes nothing.
      * </p>
      *
      * @param level The level, read by {@link LevelReader} (never {@code null}).
@@ -238,10 +237,6 @@ public final class LevelObjects
         if (count > 0)
         {
             create(objects, definitions, made, ids, offsetX, offsetY);
-            if (place(objects, definitions, ids, offsetX, offsetY))
-            {
-                world.flush();
-            }
         }
         return ids;
     }
@@ -340,6 +335,10 @@ public final class LevelObjects
                                             offsetX,
                                             offsetY);
                 created++;
+                if (definitions[created - 1] != null)
+                {
+                    place(ids[created - 1], objects.get(created - 1), offsetX, offsetY);
+                }
             }
             world.flush();
             flushed = true;
@@ -387,44 +386,21 @@ public final class LevelObjects
     }
 
     /**
-     * Places the objects of files at the positions of the level, after the flush that created them.
+     * Places an object of a file at its position in the level: the {@link Transformable} its definition added, waiting
+     * for the flush, or a new one.
      *
-     * @param objects The objects, in the order of the level.
-     * @param definitions The definitions of the objects of files.
-     * @param ids The IDs of the objects created.
+     * @param id The ID of the object, pending.
+     * @param object The object of the level.
      * @param offsetX The horizontal offset of the level, in meters.
      * @param offsetY The vertical offset of the level, in meters.
-     * @return {@code true} if a {@link Transformable} was added, attached at the next flush.
      */
-    private boolean place(List<LevelObject> objects,
-                          ObjectDefinition[] definitions,
-                          long[] ids,
-                          double offsetX,
-                          double offsetY)
+    private void place(long id, LevelObject object, double offsetX, double offsetY)
     {
-        boolean added = false;
-        for (int i = 0; i < ids.length; i++)
+        Transformable transformable = transformables.getStaged(id);
+        if (transformable == null)
         {
-            final long id = ids[i];
-            if (definitions[i] != null && world.isAlive(id))
-            {
-                final Transformable transformable;
-                if (transformables.has(id))
-                {
-                    transformable = transformables.get(id);
-                }
-                else
-                {
-                    transformable = transformables.add(id);
-                    added = true;
-                }
-                final LevelObject object = objects.get(i);
-                final double x = object.x() + offsetX;
-                final double y = object.y() + offsetY;
-                transformable.setPosition(x, y);
-                transformable.setPreviousPosition(x, y);
-            }
+            transformable = transformables.add(id);
         }
-        return added;
+        transformable.place(object.x() + offsetX, object.y() + offsetY);
     }
 }

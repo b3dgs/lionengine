@@ -116,7 +116,7 @@ final class HeroDefinitionExampleTest
         final String text = "{\"format\": \"lionengine.object\", \"version\": 1, \"traits\": "
                             + "{\"lionengine:jumpable\": {\"impulse\": 5.0, \"grounded\": true}}}";
 
-        registry.register("lionengine:jumpable", world.register(Jumpable.TYPE), Jumpable.FACTORY);
+        registry.register(Jumpable.ID, world.register(Jumpable.TYPE), Jumpable.FACTORY);
         final JsonValue root = new JsonReader().read(text, "hero.json");
 
         final DefinitionException error = assertThrows(DefinitionException.class,

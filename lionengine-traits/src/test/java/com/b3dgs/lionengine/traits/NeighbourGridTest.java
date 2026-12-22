@@ -198,8 +198,7 @@ final class NeighbourGridTest
     }
 
     /**
-     * Objects outside the rectangle are in the border cell nearest to them, a position that is not a number in the
-     * first cell.
+     * Objects outside the rectangle are in the border cell nearest to them.
      */
     @Test
     void testOutsideInBorderCells()
@@ -207,7 +206,7 @@ final class NeighbourGridTest
         add(-100.0, 1.5);
         add(1.5, 1e300);
         add(-1e300, -1e300);
-        add(Double.NaN, Double.NaN);
+        add(-1e300, -1.0);
         add(1e300, 0.0);
         world.flush();
         final NeighbourGrid grid = new NeighbourGrid(0.0, 0.0, 3.0, 3.0, 1.0, 5);

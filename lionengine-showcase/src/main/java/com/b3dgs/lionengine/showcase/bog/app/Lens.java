@@ -140,7 +140,7 @@ final class Lens
      */
     int toViewX(Transformable position, double alpha)
     {
-        return toViewX(interpolate(position.getPreviousX(), position.getX(), alpha));
+        return toViewX(position.getX(alpha));
     }
 
     /**
@@ -152,20 +152,7 @@ final class Lens
      */
     int toViewY(Transformable position, double alpha)
     {
-        return toViewY(interpolate(position.getPreviousY(), position.getY(), alpha));
-    }
-
-    /**
-     * Returns a coordinate between two steps.
-     *
-     * @param previous The coordinate at the previous step.
-     * @param current The coordinate at the current step.
-     * @param alpha The presentation factor of the frame.
-     * @return The coordinate shown.
-     */
-    static double interpolate(double previous, double current, double alpha)
-    {
-        return previous + (current - previous) * alpha;
+        return toViewY(position.getY(alpha));
     }
 
     /**

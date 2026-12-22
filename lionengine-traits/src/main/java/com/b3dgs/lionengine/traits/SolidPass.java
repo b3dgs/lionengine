@@ -626,13 +626,13 @@ final class SolidPass
      * @param limit The bound the mover was put against, in meters.
      * @param center The center of the mover on the other axis, in meters.
      */
-    void report(long id, TileSide side, double limit, double center)
+    void report(long id, MoverSide side, double limit, double center)
     {
         if (listeners.isEmpty())
         {
             return;
         }
-        final int nearest = nearest(side == TileSide.FLOOR || side == TileSide.CEILING, limit, center);
+        final int nearest = nearest(side == MoverSide.FLOOR || side == MoverSide.CEILING, limit, center);
         if (nearest != SolidObjects.NONE)
         {
             report(id, found[nearest], side);
@@ -696,7 +696,7 @@ final class SolidPass
      * @param entry The object.
      * @param side The side of the mover that touches the object.
      */
-    void report(long id, int entry, TileSide side)
+    void report(long id, int entry, MoverSide side)
     {
         listeners.contact(id, solids.getId(entry), side);
     }
@@ -879,12 +879,12 @@ final class SolidPass
         if (SolidShift.isFirst(right, left, solids.getDisplacementX(entry)))
         {
             transformable.setPosition(TilePushOut.above(probe.getMaxX(), offset, half), transformable.getY());
-            pushed(id, position, entry, TileSide.LEFT);
+            pushed(id, position, entry, MoverSide.LEFT);
         }
         else if (left)
         {
             transformable.setPosition(TilePushOut.below(probe.getMinX(), offset, half), transformable.getY());
-            pushed(id, position, entry, TileSide.RIGHT);
+            pushed(id, position, entry, MoverSide.RIGHT);
         }
     }
 
@@ -925,12 +925,12 @@ final class SolidPass
         {
             transformable.setPosition(transformable.getX(), TilePushOut.above(solid.getMaxY(), offset, half));
             slots.setLifted(position);
-            pushed(id, position, entry, TileSide.FLOOR);
+            pushed(id, position, entry, MoverSide.FLOOR);
         }
         else if (down)
         {
             transformable.setPosition(transformable.getX(), TilePushOut.below(solid.getMinY(), offset, half));
-            pushed(id, position, entry, TileSide.CEILING);
+            pushed(id, position, entry, MoverSide.CEILING);
         }
     }
 
@@ -1076,7 +1076,7 @@ final class SolidPass
      * @param entry The object.
      * @param side The side of the mover that touches the object.
      */
-    private void pushed(long id, int position, int entry, TileSide side)
+    private void pushed(long id, int position, int entry, MoverSide side)
     {
         slots.setPusher(position, entry);
         report(id, entry, side);

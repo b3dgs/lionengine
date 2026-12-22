@@ -102,18 +102,17 @@ public final class LoopExample
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<TrackRider> riders = world.register(TrackRider.TYPE);
-        final TrackSystem tracks = new TrackSystem(world, transformables, movables, collidables, riders);
+        final TrackSystem tracks = new TrackSystem(world);
         tracks.addTrack(new Track(-RUN_UP, 0.0, 0.0).line(RUN_UP).arc(RADIUS, FULL_TURN).line(RUN_UP));
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(tracks, TrackSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(tracks);
 
         final long id = world.create();
         final double x = -RUN_UP - speed * stepSeconds / 2.0;
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, HEIGHT / 2.0);
-        transformable.setPreviousPosition(x, HEIGHT / 2.0);
+        transformable.place(x, HEIGHT / 2.0);
         movables.add(id).setVelocity(speed, 0.0);
         gravities.add(id).setAcceleration(GRAVITY);
         collidables.add(id).setSize(WIDTH, HEIGHT);

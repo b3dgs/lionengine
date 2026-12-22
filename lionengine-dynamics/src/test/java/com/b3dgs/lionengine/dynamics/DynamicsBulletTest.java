@@ -106,7 +106,7 @@ final class DynamicsBulletTest
     {
         final Scene scene = new Scene();
         scene.system.getSettings().setGravity(0.0, 0.0);
-        scene.system.setShapeQuery(new BoxListQuery(new Box(0.0, 0.5, 2 * WALL, 1.0), new Box(0.0, -0.5, 2 * WALL, 1.0)));
+        scene.system.setTiles(new BoxListQuery(new Box(0.0, 0.5, 2 * WALL, 1.0), new Box(0.0, -0.5, 2 * WALL, 1.0)));
         final long bullet = bullet(scene, 0, -5.0, 0.0);
 
         assertStopped(scene, bullet, 0.0);
@@ -144,7 +144,7 @@ final class DynamicsBulletTest
         {
             floor[i] = new Box(i + 0.5, -0.5, 1.0, 1.0);
         }
-        scene.system.setShapeQuery(new BoxListQuery(floor));
+        scene.system.setTiles(new BoxListQuery(floor));
         final long ball = scene.addCircle(BodyType.DYNAMIC, 0.5, 0.25, 0.25);
         scene.world.flush();
         scene.body(ball).setBullet(true);

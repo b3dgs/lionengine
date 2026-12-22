@@ -31,8 +31,8 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * <li>the depth ({@link #getZ()}), in meters, growing <b>away</b> from the viewer: the third coordinate of the object
  * center, beside the X (to the right) and the Y (up) of its {@link Transformable};</li>
  * <li>the previous depth ({@link #getPreviousZ()}): the depth at the start of the current step, written by
- * {@link DepthCaptureSystem} before any other system runs. Drawing shows
- * {@code previous + (depth - previous) * alpha}, with the interpolation factor {@code alpha} of the loop, as for the
+ * {@link DepthCaptureSystem} before any other system runs. Drawing shows the depth between the two,
+ * {@link #getZ(double)}, with the interpolation factor {@code alpha} of the loop, as for the
  * position of a {@link Transformable}; such a presentation value never feeds the simulation;</li>
  * <li>the anchor ({@link #getAnchorX()}, {@link #getAnchorY()}): the point of the picture of the object that is drawn
  * on its position, as fractions of that picture from its top-left corner, Y down as in an image. {@code (0.5, 0.5)},
@@ -42,8 +42,9 @@ import com.b3dgs.lionengine.ecs.TraitType;
  *
  * <p>
  * A new or reset instance is at the depth {@code 0}, its previous depth too, with the anchor at the center. A game
- * that places an object at its creation, or moves it at once to another depth, also sets the previous depth, so that
- * the frames drawn before the next capture do not slide the object from its old depth.
+ * that puts an object at its depth at its creation, or moves it at once to another one, calls {@link #place(double)},
+ * which sets the previous depth too, so that the frames drawn before the next capture do not slide the object from its
+ * old depth.
  * </p>
  *
  * <p>
@@ -63,12 +64,8 @@ import com.b3dgs.lionengine.ecs.TraitType;
  *
  * <pre>{@code
  * long asteroid = world.create();
- * Transformable transformable = transformables.add(asteroid);
- * transformable.setPosition(2.0, 1.0);                   // meters, X to the right, Y up
- * transformable.setPreviousPosition(2.0, 1.0);           // placed, not moved there: the previous place too
- * Depth depth = depths.add(asteroid);
- * depth.setZ(300.0);                                     // meters, away from the viewer
- * depth.setPreviousZ(300.0);
+ * transformables.add(asteroid).place(2.0, 1.0);          // meters, X to the right, Y up
+ * depths.add(asteroid).place(300.0);                     // meters, away from the viewer
  *
  * // in a system of the game, at each step:
  * Depth moved = depths.get(asteroid);
@@ -86,6 +83,9 @@ public final class Depth
 {
     /** Anchor of a new or reset instance on both axes: the center of the picture. */
     public static final double DEFAULT_ANCHOR = 0.5;
+
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:depth";
 
     /**
      * The trait type to register in a world: creates instances at the depth {@code 0} with the anchor at the center,
@@ -150,6 +150,30 @@ public final class Depth
     }
 
     /**
+     * Returns the depth of the center to draw in a frame, between the start and the end of the last step (ADR-0463).
+     *
+     * @param alpha The interpolation factor of the frame, in {@code [0, 1]}.
+     * @return The depth, in meters: exactly {@link #getPreviousZ()} at {@code 0} and {@link #getZ()} at {@code 1}.
+     */
+    public double getZ(double alpha)
+    {
+        return Transformable.interpolate(previousZ, z, alpha);
+    }
+
+    /**
+     * Puts the object at a depth without a move: sets the depth and the previous depth (ADR-0463). For an object just
+     * created or moved at once to another depth; {@link #setZ(double)} moves it.
+     *
+     * @param z The depth, in meters, growing away from the viewer, finite.
+     * @throws IllegalArgumentException If the depth is not finite; nothing is changed.
+     */
+    public void place(double z)
+    {
+        setZ(z);
+        capture();
+    }
+
+    /**
      * Sets the depth of the center; the previous depth is unchanged.
      *
      * @param z The depth, in meters, growing away from the viewer, finite.
@@ -171,8 +195,8 @@ public final class Depth
     }
 
     /**
-     * Sets the previous depth, overwritten by {@link DepthCaptureSystem} at the start of the next step: used when an
-     * object is placed or moved at once to another depth, together with {@link #setZ(double)}.
+     * Sets the previous depth alone, overwritten by {@link DepthCaptureSystem} at the start of the next step. To put an
+     * object at a depth, use {@link #place(double)}.
      *
      * @param previousZ The previous depth, in meters, finite.
      * @throws IllegalArgumentException If the depth is not finite; nothing is changed.

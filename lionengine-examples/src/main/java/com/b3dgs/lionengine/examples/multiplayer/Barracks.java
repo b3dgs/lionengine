@@ -116,7 +116,7 @@ final class Barracks
         positions = replica.register(StandardCodecs.TRANSFORMABLE);
         velocities = world.register(Movable.TYPE);
         world.addSystem(this::steer, STEER_SLOT);
-        world.addSystem(new MovementSystem(world, positions, velocities), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         server.addPlayerListener(new PlayerListener()
         {
             @Override
@@ -239,8 +239,7 @@ final class Barracks
                 final double x = slot * BLOCK_GAP + column;
                 final double y = row;
                 final Transformable position = positions.add(unit);
-                position.setPosition(x, y);
-                position.setPreviousPosition(x, y);
+                position.place(x, y);
                 position.setSize(UNIT_SIZE, UNIT_SIZE);
                 velocities.add(unit);
                 units[slot][i] = unit;

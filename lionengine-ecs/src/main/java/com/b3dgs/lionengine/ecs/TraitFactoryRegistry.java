@@ -224,7 +224,7 @@ public final class TraitFactoryRegistry
      *
      * @return The world whose trait storages the factories fill.
      */
-    World getWorld()
+    public World getWorld()
     {
         return world;
     }
