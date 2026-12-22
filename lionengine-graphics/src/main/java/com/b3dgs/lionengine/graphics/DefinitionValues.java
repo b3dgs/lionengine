@@ -17,41 +17,17 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Configuration;
-import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * What the readers of the definition files of the module share: the resource keys, the members of an optional group
- * and the names of an enumeration.
+ * What the readers of the definition files of the module share: the file named beside another one, the members of an
+ * optional group and the names of an enumeration.
  */
 final class DefinitionValues
 {
     /** Separator of the folders of a key. */
     private static final char SLASH = '/';
-
-    /**
-     * Reads a member that is a resource key.
-     *
-     * @param configuration The configuration of the object that holds the member.
-     * @param parameter The parameter of the member.
-     * @return The key.
-     * @throws DefinitionException If the member is missing or not a valid resource key, located at it.
-     */
-    static ResourceKey readKey(Configuration configuration, Parameter<String> parameter)
-    {
-        final String path = parameter.read(configuration);
-        try
-        {
-            return new ResourceKey(path);
-        }
-        catch (final IllegalArgumentException exception)
-        {
-            final DefinitionException error = configuration.createError(parameter.getName(), exception.getMessage());
-            error.initCause(exception);
-            throw error;
-        }
-    }
 
     /**
      * Returns the path of a file named beside another one.

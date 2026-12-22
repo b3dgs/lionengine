@@ -272,14 +272,14 @@ final class AttachmentFixture implements AutoCloseable
         List<String> leftOut;
 
         @Override
-        public void attached(SessionHello received)
+        public void onAttached(SessionHello received)
         {
             hello = received;
             lines.add("attached " + received.gameId());
         }
 
         @Override
-        public void linked(List<File> files, List<String> keys)
+        public void onLinked(List<File> files, List<String> keys)
         {
             different = files;
             leftOut = keys;
@@ -287,25 +287,25 @@ final class AttachmentFixture implements AutoCloseable
         }
 
         @Override
-        public void skipped(String key, String reason)
+        public void onSkipped(String key, String reason)
         {
             lines.add("skipped " + key + ": " + reason);
         }
 
         @Override
-        public void refused(File file, String message, boolean undone)
+        public void onRefused(File file, String message, boolean undone)
         {
             lines.add("refused " + file.getName() + " " + undone);
         }
 
         @Override
-        public void state(boolean paused, int slowdown)
+        public void onState(boolean paused, int slowdown)
         {
             lines.add("state " + paused + " " + slowdown);
         }
 
         @Override
-        public void ended(String reason)
+        public void onEnded(String reason)
         {
             lines.add("ended " + reason);
         }

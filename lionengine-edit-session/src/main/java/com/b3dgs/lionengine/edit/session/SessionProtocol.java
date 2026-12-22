@@ -46,8 +46,12 @@ public final class SessionProtocol
 {
     /** The game id of every session, whatever the game. */
     public static final String GAME_ID = "lionengine:edit-session";
-    /** The version of the protocol. */
-    public static final int VERSION = 1;
+    /**
+     * The version of the protocol, raised with each change of a message or of a text of the session: a game and an
+     * editor of two versions do not attach, the editor being refused with
+     * {@link com.b3dgs.lionengine.network.RejectReason#GAME_MISMATCH}.
+     */
+    public static final int VERSION = 2;
     /** The default port of the session, UDP and TCP, distinct from the default port of the games (19880). */
     public static final int DEFAULT_PORT = 19_890;
     /** The digits of a pairing code. */

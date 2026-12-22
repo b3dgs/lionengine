@@ -21,11 +21,11 @@ package com.b3dgs.lionengine;
  * platform and without allocation (REQ-DET-003, REQ-PERF-001, ADR-0292, ADR-0461).
  *
  * <p>
- * The angle, of any finite magnitude, is reduced to {@code [0, 45]} degrees by the symmetries of the circle before
- * {@link EighthTurn} computes the sine or the cosine: the bits of {@link StrictMath} on that range, without its own
- * reduction of a larger angle, which may allocate at each call. The quarter turns are exact: the sine of {@code 90} is
- * {@code 1} and the one of {@code 180} is zero. The rules of a game and everything that must be the same on every
- * platform use it in place of {@link Math#sin(double)} and {@link StrictMath#sin(double)}.
+ * The angle, of any finite magnitude, is brought into one turn, then into {@code [0, 45]} degrees by the symmetries of
+ * the circle, before {@link EighthTurn} computes the sine or the cosine: the bits of {@link StrictMath} on that range,
+ * without its own reduction of a larger angle, which may allocate at each call. The quarter turns are exact: the sine
+ * of {@code 90} is {@code 1} and the one of {@code 180} is zero. The rules of a game and everything that must be the
+ * same on every platform use it in place of {@link Math#sin(double)} and {@link StrictMath#sin(double)}.
  * </p>
  *
  * <p>
@@ -57,14 +57,14 @@ public final class Angles
     public static double sin(double degrees)
     {
         final double angle = reduce(degrees);
-        final int quadrant = Math.min(LAST_QUADRANT, (int) (angle / QUARTER));
+        final int quadrant = quadrant(angle);
         final double rest = angle - quadrant * QUARTER;
         return switch (quadrant)
         {
             case 0 -> sinQuarter(rest);
-            case 1 -> sinQuarter(QUARTER - rest);
+            case 1 -> cosQuarter(rest);
             case 2 -> -sinQuarter(rest);
-            default -> -sinQuarter(QUARTER - rest);
+            default -> -cosQuarter(rest);
         };
     }
 
@@ -77,7 +77,16 @@ public final class Angles
      */
     public static double cos(double degrees)
     {
-        return sin(degrees + QUARTER);
+        final double angle = reduce(degrees);
+        final int quadrant = quadrant(angle);
+        final double rest = angle - quadrant * QUARTER;
+        return switch (quadrant)
+        {
+            case 0 -> cosQuarter(rest);
+            case 1 -> -sinQuarter(rest);
+            case 2 -> -cosQuarter(rest);
+            default -> sinQuarter(rest);
+        };
     }
 
     /**
@@ -111,6 +120,17 @@ public final class Angles
     }
 
     /**
+     * Returns the quadrant of an angle.
+     *
+     * @param angle The angle, in degrees, in {@code [0, 360]}, or not a number.
+     * @return The quadrant, from {@code 0} to {@code 3}, {@code 0} for an angle that is not a number.
+     */
+    private static int quadrant(double angle)
+    {
+        return Math.min(LAST_QUADRANT, (int) (angle / QUARTER));
+    }
+
+    /**
      * Returns the sine of an angle of the first quadrant.
      *
      * @param degrees The angle, in degrees, in {@code [0, 90]}.
@@ -123,6 +143,21 @@ public final class Angles
             return EighthTurn.sin(degrees * RADIANS);
         }
         return EighthTurn.cos((QUARTER - degrees) * RADIANS);
+    }
+
+    /**
+     * Returns the cosine of an angle of the first quadrant.
+     *
+     * @param degrees The angle, in degrees, in {@code [0, 90]}.
+     * @return The cosine.
+     */
+    private static double cosQuarter(double degrees)
+    {
+        if (degrees <= EIGHTH)
+        {
+            return EighthTurn.cos(degrees * RADIANS);
+        }
+        return EighthTurn.sin((QUARTER - degrees) * RADIANS);
     }
 
     /**

@@ -64,8 +64,7 @@ final class ObjectValues
         }
         else
         {
-            final byte[] bytes = resources.readBytes(object.file(), JsonReader.DEFAULT_MAX_DOCUMENT_SIZE);
-            final JsonValue root = new JsonReader().read(bytes, object.file().path());
+            final JsonValue root = resources.readJson(object.file(), new JsonReader());
             final JsonObject traits = getObject(root, TRAITS);
             for (int i = 0; traits != null && i < traits.size(); i++)
             {

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 
@@ -64,16 +65,8 @@ final class BindingsSchema
     /** The object form of a binding: a code name and a dead zone. */
     static final Parameter<Configuration> BINDING_OBJECT = SCHEMA.object(Bindings.ACTIONS, BINDING).form();
 
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, Bindings.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(Bindings.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(Bindings.FORMAT, Bindings.VERSION);
     /** The bindings of each action, by action name. */
     static final Parameter<Map<String, List<Object>>> ACTIONS = SCHEMA.union(Bindings.ACTIONS,
                                                                              BINDING_NAME,

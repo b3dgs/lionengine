@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.level;
 import java.util.Objects;
 
 import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.RegistryIds;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -72,7 +73,7 @@ public record LevelObject(ResourceKey file, String id, String name, double x, do
         {
             throw new IllegalArgumentException("An object has a file or a registry id: " + file + ", " + id);
         }
-        if (id != null && !LevelChecks.isRegistryId(id))
+        if (id != null && !RegistryIds.isValid(id))
         {
             throw new IllegalArgumentException("Invalid registry id: " + id);
         }

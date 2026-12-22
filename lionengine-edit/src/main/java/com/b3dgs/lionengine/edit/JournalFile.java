@@ -50,8 +50,7 @@ final class JournalFile
      */
     static Journal read(Configuration file)
     {
-        JournalSchema.KIND.read(file);
-        JournalSchema.FILE_VERSION.readInt(file);
+        JournalSchema.HEADER.read(file);
         final Journal journal = new Journal();
         final List<Configuration> groups = JournalSchema.GROUPS.read(file);
         for (int i = 0; i < groups.size(); i++)

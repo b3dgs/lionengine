@@ -38,10 +38,11 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
  * The example is both callbacks of the loop. Each update counts a step in the {@link FrameStats} and moves the crates;
  * each render gives the stats the real elapsed time of the frame, writes the frame (background, crates, then the
  * outlines of {@link CollisionBoxes}, a circle for the ball, and of {@link BodyOutlines}, the oriented box of the plank
- * at its angle), resets the viewport and draws the {@link DebugOverlay} last, before the present. The
- * {@link LogConsole} is installed in front of the sink of the game's log, so the bounces the log lets through reach
- * both the console and the usual output; {@link #close()} puts the sink back. On the desktop,
- * {@link DebugOverlayDesktop} gives the overlay the allocation counter of the JDK and toggles it with {@code F3}.
+ * at its angle), resets the viewport and draws the {@link DebugOverlay} last, before the present. The game adds a line
+ * of its own to the panel, the number of bounces ({@link DebugOverlay#addLine(com.b3dgs.lionengine.debug.DebugLine)}).
+ * The {@link LogConsole} is installed in front of the sink of the game's log, so the bounces the log lets through reach
+ * both the console and the usual output; {@link #close()} puts the sink back. On the desktop, {@link
+ * DebugOverlayDesktop} gives the overlay the allocation counter of the JDK and toggles it with {@code F3}.
  * </p>
  *
  * @since 11.0.0
@@ -54,6 +55,8 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
     public static final int HEIGHT = 180;
     /** Color of the background: dark blue. */
     public static final int BACKGROUND = 0xFF203040;
+    /** Text of the line of the game in the overlay, before the number of bounces. */
+    public static final String BOUNCES = "Bounces: ";
     /** Initial capacity of the command buffer. */
     private static final int CAPACITY = 512;
 
@@ -90,6 +93,7 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
         shapes = new Shapes(backend.getTextureStore());
         overlay = new DebugOverlay(font, shapes, stats, console);
         crates = new Crates(WIDTH, HEIGHT, log);
+        overlay.addLine(line -> line.append(BOUNCES).append(crates.getBounces()));
     }
 
     /**

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
@@ -152,16 +153,8 @@ final class WaterSchema
 
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, WaterLoader.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(WaterLoader.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(WaterLoader.FORMAT, WaterLoader.VERSION);
     /** The rest line. */
     static final Parameter<Integer> LINE = SCHEMA.integer("line")
                                                  .unit(Unit.PIXELS)

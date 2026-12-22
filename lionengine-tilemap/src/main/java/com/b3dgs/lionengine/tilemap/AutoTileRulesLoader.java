@@ -147,8 +147,7 @@ public final class AutoTileRulesLoader
         {
             throw new IllegalArgumentException("Tile count not positive: " + tileCount);
         }
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return read(new Configuration(reader.read(bytes, key.path()).asObject()), tileCount);
+        return read(new Configuration(resources.readJson(key, reader).asObject()), tileCount);
     }
 
     /**
@@ -161,8 +160,7 @@ public final class AutoTileRulesLoader
      */
     static AutoTileRules read(Configuration root, int tileCount)
     {
-        AutoTileSchema.KIND.read(root);
-        final int version = AutoTileSchema.FILE_VERSION.readInt(root);
+        final int version = AutoTileSchema.HEADER.read(root);
         final AutoTileRules.Builder builder = new AutoTileRules.Builder();
         final List<String> names = new ArrayList<>();
         if (version >= VERSION_TERRAINS)

@@ -171,19 +171,19 @@ public final class FieldPath
         final JsonValue json;
         if (value instanceof Double || value instanceof Float)
         {
-            json = JsonValues.of(((Number) value).doubleValue());
+            json = JsonValue.of(((Number) value).doubleValue());
         }
         else if (value instanceof final Number number)
         {
-            json = JsonValues.of(number.longValue());
+            json = JsonValue.of(number.longValue());
         }
         else if (value instanceof final Boolean bool)
         {
-            json = JsonValues.of(bool.booleanValue());
+            json = JsonValue.of(bool.booleanValue());
         }
         else
         {
-            json = JsonValues.of(String.valueOf(value));
+            json = JsonValue.of(String.valueOf(value));
         }
         return json;
     }

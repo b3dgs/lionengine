@@ -68,11 +68,10 @@ package com.b3dgs.lionengine.camera;
  * </pre>
  *
  * <p>
- * The camera of the projection is a presentation value: the game sets it before drawing a frame, by its coordinates
- * or from a {@link Camera} with {@link #setCamera(Camera, double, double)}; the projection keeps no previous state and
- * interpolates nothing. Every refusal is an {@link IllegalArgumentException} and changes nothing. The reads check
- * nothing but what they document: for a visible point, a coordinate that is not finite gives a result that is not
- * finite, and so does a value beyond the range of {@code double}. {@code double}
+ * The camera of the projection is a presentation value: the game sets it before drawing a frame, by its coordinates;
+ * the projection keeps no previous state and interpolates nothing. Every refusal is an {@link IllegalArgumentException}
+ * and changes nothing. The reads check nothing but what they document: for a visible point, a coordinate that is not
+ * finite gives a result that is not finite, and so does a value beyond the range of {@code double}. {@code double}
  * arithmetic only, the same results on every platform; nothing allocates. Not thread-safe: runtime thread only.
  * </p>
  *
@@ -384,65 +383,6 @@ public final class Projection
         cameraX = x;
         cameraY = y;
         cameraZ = z;
-    }
-
-    /**
-     * Takes the camera of the projection from a 2D camera, for one frame: the center of its view interpolated with
-     * {@code alpha}, its shake included as in its view transform (ADR-0029), and its zoom, the scale of its view
-     * divided by {@link #getPixelsPerUnit()}. With the vanishing point at the center of the frame of that camera, a
-     * point at the reference depth is then drawn where {@link Camera#getViewTransform(double)} draws it, so that a
-     * flat scene and a scene in depth line up on that plane.
-     *
-     * <p>
-     * The camera is read during the call and not kept: call it each frame, before drawing. It replaces the zoom set
-     * with {@link #setZoom(double)} and does not move the vanishing point. Allocates nothing.
-     * </p>
-     *
-     * <p>
-     * The shake is part of the position taken, as the rendering wants: a screen position converted back with
-     * {@link #toWorldX(double, double)} or {@link #toWorldY(double, double)} then moves with the shake. To pick without
-     * it, as {@link CameraView#getPickingOffsetX(double)} does in 2D, set the camera of the projection by its
-     * coordinates with {@link #setCamera(double, double, double)}, from the center of the view without the shake.
-     * </p>
-     *
-     * @param camera The 2D camera, of the frame of the projection ({@link #setFrame(int, int, double)}).
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @param z The depth of the camera of the projection, in meters, finite.
-     * @throws IllegalArgumentException If the camera is {@code null} or of another frame size, {@code alpha} is outside
-     *             [0, 1], the depth is not finite, the center of the view of the camera is not finite, or its scale
-     *             gives a zoom that is not positive and finite; nothing is changed.
-     */
-    public void setCamera(Camera camera, double alpha, double z)
-    {
-        if (camera == null)
-        {
-            throw new IllegalArgumentException("Camera is null");
-        }
-        if (camera.getFrameWidth() != frameWidth || camera.getFrameHeight() != frameHeight)
-        {
-            throw new IllegalArgumentException("Camera of another frame: "
-                                               + camera.getFrameWidth()
-                                               + CameraMath.SEPARATOR
-                                               + camera.getFrameHeight()
-                                               + ", expected "
-                                               + frameWidth
-                                               + CameraMath.SEPARATOR
-                                               + frameHeight);
-        }
-        CameraMath.checkAlpha(alpha);
-        final double scale = camera.getFrameScale(alpha);
-        final double x = camera.getFrameCenterX(alpha, true);
-        final double y = camera.getFrameCenterY(alpha, true);
-        checkCamera(x, y, z);
-        final double cameraZoom = scale / pixelsPerUnit;
-        if (!CameraMath.isPositive(cameraZoom))
-        {
-            throw new IllegalArgumentException("Camera scale not positive and finite: " + scale);
-        }
-        cameraX = x;
-        cameraY = y;
-        cameraZ = z;
-        zoom = cameraZoom;
     }
 
     /**

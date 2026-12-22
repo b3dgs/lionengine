@@ -101,7 +101,7 @@ public final class Operation
      */
     public static Operation add(String path, long value)
     {
-        return add(path, JsonValues.of(value));
+        return add(path, JsonValue.of(value));
     }
 
     /**
@@ -114,7 +114,7 @@ public final class Operation
      */
     public static Operation add(String path, double value)
     {
-        return add(path, JsonValues.of(value));
+        return add(path, JsonValue.of(value));
     }
 
     /**
@@ -127,7 +127,7 @@ public final class Operation
      */
     public static Operation add(String path, boolean value)
     {
-        return add(path, JsonValues.of(value));
+        return add(path, JsonValue.of(value));
     }
 
     /**
@@ -141,7 +141,7 @@ public final class Operation
      */
     public static Operation add(String path, String value)
     {
-        return add(path, JsonValues.of(value));
+        return add(path, JsonValue.of(value));
     }
 
     /**
@@ -204,7 +204,7 @@ public final class Operation
      */
     public static Operation replace(String path, long value)
     {
-        return replace(path, JsonValues.of(value));
+        return replace(path, JsonValue.of(value));
     }
 
     /**
@@ -217,7 +217,7 @@ public final class Operation
      */
     public static Operation replace(String path, double value)
     {
-        return replace(path, JsonValues.of(value));
+        return replace(path, JsonValue.of(value));
     }
 
     /**
@@ -230,7 +230,7 @@ public final class Operation
      */
     public static Operation replace(String path, boolean value)
     {
-        return replace(path, JsonValues.of(value));
+        return replace(path, JsonValue.of(value));
     }
 
     /**
@@ -244,7 +244,7 @@ public final class Operation
      */
     public static Operation replace(String path, String value)
     {
-        return replace(path, JsonValues.of(value));
+        return replace(path, JsonValue.of(value));
     }
 
     /**
@@ -336,7 +336,7 @@ public final class Operation
      */
     public static Operation test(String path, long value)
     {
-        return test(path, JsonValues.of(value));
+        return test(path, JsonValue.of(value));
     }
 
     /**
@@ -349,7 +349,7 @@ public final class Operation
      */
     public static Operation test(String path, double value)
     {
-        return test(path, JsonValues.of(value));
+        return test(path, JsonValue.of(value));
     }
 
     /**
@@ -362,7 +362,7 @@ public final class Operation
      */
     public static Operation test(String path, boolean value)
     {
-        return test(path, JsonValues.of(value));
+        return test(path, JsonValue.of(value));
     }
 
     /**
@@ -376,7 +376,7 @@ public final class Operation
      */
     public static Operation test(String path, String value)
     {
-        return test(path, JsonValues.of(value));
+        return test(path, JsonValue.of(value));
     }
 
     /**

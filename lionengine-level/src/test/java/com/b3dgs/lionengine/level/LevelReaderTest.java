@@ -646,8 +646,8 @@ final class LevelReaderTest
     {
         assertSame(LevelReader.getSchema(), LevelReader.getSchema());
         assertSame(LevelSchema.SCHEMA, LevelReader.getSchema());
-        assertEquals(LevelReader.FORMAT, LevelSchema.KIND.getChoices().get(0));
-        assertEquals(LevelReader.VERSION, LevelSchema.FILE_VERSION.getMax().intValue());
+        assertEquals(LevelReader.FORMAT, LevelSchema.SCHEMA.get(0).getChoices().get(0));
+        assertEquals(LevelReader.VERSION, LevelSchema.SCHEMA.get(1).getMax());
         final ParameterBuilder<Integer> builder = LevelReader.getSchema().integer("extra").description("Extra.");
         assertThrows(IllegalStateException.class, builder::required);
     }

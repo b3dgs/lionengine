@@ -20,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.SplittableRandom;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -41,6 +43,8 @@ final class AnglesTest
     private static final double TURN = 360.0;
     /** Number of calls of the allocation test. */
     private static final int CALLS = 1000;
+    /** Number of angles of the sweep of the bits. */
+    private static final int SWEEP = 200_000;
 
     /**
      * Creates the test.
@@ -166,7 +170,37 @@ final class AnglesTest
             final double radians = degrees * (Math.PI / 180.0);
 
             assertEquals(StrictMath.sin(radians), Angles.sin(degrees), "sin " + degrees);
-            assertEquals(StrictMath.sin(radians), Angles.cos(90.0 - degrees), PERIOD, "cos " + degrees);
+            assertEquals(StrictMath.cos(radians), Angles.cos(degrees), "cos " + degrees);
+        }
+        assertEquals(StrictMath.cos(Math.PI / 4.0), Angles.cos(45.0));
+    }
+
+    /**
+     * Over the whole turn and past it, the sine and the cosine have the bits of {@link StrictMath} for the angle
+     * within an eighth of a turn that the symmetries of the circle give, counted from its nearest quarter turn.
+     */
+    @Test
+    void testBitsOfTurn()
+    {
+        final SplittableRandom random = new SplittableRandom(1L);
+        for (int i = 0; i < SWEEP; i++)
+        {
+            final double degrees = i % 2 == 0 ? i % 1441 * 0.5 - TURN : random.nextDouble(-2.0 * TURN, 2.0 * TURN);
+            final double remainder = degrees % TURN;
+            final double angle = remainder < 0.0 ? remainder + TURN : remainder;
+            final int quarter = (int) Math.min(3.0, Math.floor(angle / 90.0));
+            final double rest = angle - quarter * 90.0;
+            final double other = (90.0 - rest) * (Math.PI / 180.0);
+            final double radians = rest * (Math.PI / 180.0);
+            final double sin = rest <= 45.0 ? StrictMath.sin(radians) : StrictMath.cos(other);
+            final double cos = rest <= 45.0 ? StrictMath.cos(radians) : StrictMath.sin(other);
+            final double[] sines =
+            {
+                sin, cos, -sin, -cos
+            };
+
+            assertEquals(sines[quarter], Angles.sin(degrees), () -> "sin " + degrees);
+            assertEquals(sines[(quarter + 1) % 4], Angles.cos(degrees), () -> "cos " + degrees);
         }
     }
 

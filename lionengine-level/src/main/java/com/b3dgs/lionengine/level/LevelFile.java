@@ -68,8 +68,7 @@ final class LevelFile
                       LevelTilesets tilesets,
                       LevelLinks links)
     {
-        LevelSchema.KIND.read(file);
-        LevelSchema.FILE_VERSION.readInt(file);
+        LevelSchema.HEADER.read(file);
         final int width = LevelSchema.WIDTH.readInt(file);
         final int height = LevelSchema.HEIGHT.readInt(file);
         if ((long) width * height > TileMap.MAX_CELLS)
@@ -100,8 +99,7 @@ final class LevelFile
      */
     static LevelEmitter readEmitter(Configuration emitter)
     {
-        final String fileName = LevelSchema.EMITTER_FILE.getName();
-        final ResourceKey file = LevelErrors.key(emitter, fileName, LevelSchema.EMITTER_FILE.read(emitter));
+        final ResourceKey file = ResourceKey.read(emitter, LevelSchema.EMITTER_FILE);
         final double x = LevelSchema.EMITTER_X.readDouble(emitter);
         final double y = LevelSchema.EMITTER_Y.readDouble(emitter);
         return new LevelEmitter(file, x, y);
@@ -252,13 +250,7 @@ final class LevelFile
                 backgrounds.add(LevelErrors.key(file, backgroundsName, array.get(i)));
             }
         }
-        final String music = LevelSchema.MUSIC.read(file);
-        ResourceKey musicKey = null;
-        if (music != null)
-        {
-            musicKey = LevelErrors.key(file, LevelSchema.MUSIC.getName(), music);
-        }
-        return new LevelReferences(particles, backgrounds, musicKey);
+        return new LevelReferences(particles, backgrounds, ResourceKey.read(file, LevelSchema.MUSIC));
     }
 
     /**

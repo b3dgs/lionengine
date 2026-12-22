@@ -182,8 +182,7 @@ final class ExitLinks
     {
         try
         {
-            final byte[] bytes = resources.readBytes(target, reader.getMaxDocumentSize());
-            return entries(LevelReader.read(reader.read(bytes, target.path()), properties, null));
+            return entries(LevelReader.read(resources.readJson(target, reader), properties, null));
         }
         catch (final ResourceException | DefinitionException exception)
         {

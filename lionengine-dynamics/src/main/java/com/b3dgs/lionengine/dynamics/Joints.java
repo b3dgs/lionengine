@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.ListenerArrays;
 import com.b3dgs.lionengine.Sorts;
 import com.b3dgs.lionengine.ecs.TraitListener;
 import com.b3dgs.lionengine.ecs.TraitStorage;

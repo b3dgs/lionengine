@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.physics;
 
 import com.b3dgs.lionengine.Angles;
-import com.b3dgs.lionengine.EighthTurn;
 
 /**
  * A track in world coordinates: a path of straight lines and circular arcs joined end to end, which an object rides
@@ -36,9 +35,9 @@ import com.b3dgs.lionengine.EighthTurn;
  * </p>
  *
  * <p>
- * The point of an arc is computed from its center and the angle reached, the sine and the cosine of an angle reduced
- * by the symmetries of the circle and computed with {@link EighthTurn}: the same bits on every platform, without
- * allocation. An arc of {@code 360} degrees ends where it starts, to the rounding of its center.
+ * The point of an arc is computed from its center and the angle reached, with the sine and the cosine of
+ * {@link Angles}: the same bits on every platform, without allocation. An arc of {@code 360} degrees ends where it
+ * starts, to the rounding of its center.
  * </p>
  *
  * <p>
@@ -59,12 +58,6 @@ public final class Track
     private static final String SEPARATOR = ", ";
     /** A full turn, in degrees. */
     private static final double FULL_TURN = 360.0;
-    /** A quarter turn, in degrees. */
-    private static final double QUARTER_TURN = 90.0;
-    /** An eighth of a turn, in degrees. */
-    private static final double EIGHTH_TURN = 45.0;
-    /** The last quarter of a turn. */
-    private static final int LAST_QUARTER = 3;
     /** Radians per degree. */
     private static final double RADIANS = Math.PI / 180.0;
     /** Degrees per radian. */
@@ -131,66 +124,6 @@ public final class Track
     }
 
     /**
-     * Returns the sine or the cosine of an angle in {@code [0, 90]}, computed within an eighth of a turn.
-     *
-     * @param rest The angle, in degrees in {@code [0, 90]}.
-     * @param sine {@code true} for the sine, {@code false} for the cosine.
-     * @return The sine or the cosine.
-     */
-    private static double quarter(double rest, boolean sine)
-    {
-        final double value;
-        if (rest <= EIGHTH_TURN)
-        {
-            value = sine ? EighthTurn.sin(rest * RADIANS) : EighthTurn.cos(rest * RADIANS);
-        }
-        else
-        {
-            final double other = (QUARTER_TURN - rest) * RADIANS;
-            value = sine ? EighthTurn.cos(other) : EighthTurn.sin(other);
-        }
-        return value;
-    }
-
-    /**
-     * Returns the cosine of an angle.
-     *
-     * @param degrees The angle, in degrees in {@code [0, 360)}.
-     * @return The cosine.
-     */
-    private static double cos(double degrees)
-    {
-        final int turn = Math.min(LAST_QUARTER, (int) (degrees / QUARTER_TURN));
-        final double rest = degrees - turn * QUARTER_TURN;
-        return switch (turn)
-        {
-            case 0 -> quarter(rest, false);
-            case 1 -> -quarter(rest, true);
-            case 2 -> -quarter(rest, false);
-            default -> quarter(rest, true);
-        };
-    }
-
-    /**
-     * Returns the sine of an angle.
-     *
-     * @param degrees The angle, in degrees in {@code [0, 360)}.
-     * @return The sine.
-     */
-    private static double sin(double degrees)
-    {
-        final int turn = Math.min(LAST_QUARTER, (int) (degrees / QUARTER_TURN));
-        final double rest = degrees - turn * QUARTER_TURN;
-        return switch (turn)
-        {
-            case 0 -> quarter(rest, true);
-            case 1 -> quarter(rest, false);
-            case 2 -> -quarter(rest, true);
-            default -> -quarter(rest, false);
-        };
-    }
-
-    /**
      * Adds a straight line at the end of the track, in the direction the track ends with.
      *
      * @param length The length of the line, in meters, over {@code 0}, finite.
@@ -205,8 +138,8 @@ public final class Track
             throw new IllegalArgumentException("Track line length is not positive and finite: " + length);
         }
         final int piece = add(endX, endY, length, 0.0, 0.0);
-        endX += length * cos(endAngle);
-        endY += length * sin(endAngle);
+        endX += length * Angles.cos(endAngle);
+        endY += length * Angles.sin(endAngle);
         total += length;
         pieces[piece + START] = total - length;
         return this;
@@ -232,14 +165,14 @@ public final class Track
             throw new IllegalArgumentException("Track arc is not valid: " + radius + SEPARATOR + sweep);
         }
         final double turn = Math.signum(sweep);
-        final double centerX = endX - turn * radius * sin(endAngle);
-        final double centerY = endY + turn * radius * cos(endAngle);
+        final double centerX = endX - turn * radius * Angles.sin(endAngle);
+        final double centerY = endY + turn * radius * Angles.cos(endAngle);
         final int piece = add(centerX, centerY, arcLength, radius, turn);
         total += arcLength;
         pieces[piece + START] = total - arcLength;
         endAngle = Angles.normalize(endAngle + sweep);
-        endX = centerX + turn * radius * sin(endAngle);
-        endY = centerY - turn * radius * cos(endAngle);
+        endX = centerX + turn * radius * Angles.sin(endAngle);
+        endY = centerY - turn * radius * Angles.cos(endAngle);
         return this;
     }
 
@@ -310,11 +243,11 @@ public final class Track
         else if (pieces[piece + RADIUS] > 0.0)
         {
             final double radius = pieces[piece + RADIUS];
-            x = pieces[piece + X] + pieces[piece + TURN] * radius * sin(angle(piece, along(piece, distance)));
+            x = pieces[piece + X] + pieces[piece + TURN] * radius * Angles.sin(angle(piece, along(piece, distance)));
         }
         else
         {
-            x = pieces[piece + X] + along(piece, distance) * cos(pieces[piece + ANGLE]);
+            x = pieces[piece + X] + along(piece, distance) * Angles.cos(pieces[piece + ANGLE]);
         }
         return x;
     }
@@ -336,11 +269,11 @@ public final class Track
         else if (pieces[piece + RADIUS] > 0.0)
         {
             final double radius = pieces[piece + RADIUS];
-            y = pieces[piece + Y] - pieces[piece + TURN] * radius * cos(angle(piece, along(piece, distance)));
+            y = pieces[piece + Y] - pieces[piece + TURN] * radius * Angles.cos(angle(piece, along(piece, distance)));
         }
         else
         {
-            y = pieces[piece + Y] + along(piece, distance) * sin(pieces[piece + ANGLE]);
+            y = pieces[piece + Y] + along(piece, distance) * Angles.sin(pieces[piece + ANGLE]);
         }
         return y;
     }
@@ -370,7 +303,7 @@ public final class Track
      */
     public double getDirectionX(double distance)
     {
-        return cos(getAngle(distance));
+        return Angles.cos(getAngle(distance));
     }
 
     /**
@@ -381,7 +314,7 @@ public final class Track
      */
     public double getDirectionY(double distance)
     {
-        return sin(getAngle(distance));
+        return Angles.sin(getAngle(distance));
     }
 
     /**
@@ -435,8 +368,8 @@ public final class Track
      */
     private double crossLine(int piece, double x0, double y0, double x1, double y1)
     {
-        final double directionX = cos(pieces[piece + ANGLE]);
-        final double directionY = sin(pieces[piece + ANGLE]);
+        final double directionX = Angles.cos(pieces[piece + ANGLE]);
+        final double directionY = Angles.sin(pieces[piece + ANGLE]);
         final double side0 = (y0 - pieces[piece + Y]) * directionX - (x0 - pieces[piece + X]) * directionY;
         final double side1 = (y1 - pieces[piece + Y]) * directionX - (x1 - pieces[piece + X]) * directionY;
         double crossing = Double.POSITIVE_INFINITY;
@@ -533,7 +466,7 @@ public final class Track
         }
         else
         {
-            along = (x - pieces[piece + X]) * cos(angle) + (y - pieces[piece + Y]) * sin(angle);
+            along = (x - pieces[piece + X]) * Angles.cos(angle) + (y - pieces[piece + Y]) * Angles.sin(angle);
         }
         return pieces[piece + START] + Math.clamp(along, 0.0, pieces[piece + LENGTH]);
     }

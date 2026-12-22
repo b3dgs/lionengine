@@ -105,7 +105,6 @@ public final class PanelLayoutLoader
     public PanelLayout load(ResourceKey key)
     {
         checkNotNull(key, "Key");
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return PanelLayout.read(reader.read(bytes, key.path()));
+        return PanelLayout.read(resources.readJson(key, reader));
     }
 }

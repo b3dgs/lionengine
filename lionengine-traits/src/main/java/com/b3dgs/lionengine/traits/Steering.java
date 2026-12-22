@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.Angles;
-import com.b3dgs.lionengine.EighthTurn;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.World;
@@ -84,23 +83,14 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <p>
  * The velocity of the movable is written by {@link #apply()} only; the wander angle and the path index of the steerer
  * are changed by their behaviors. The behaviors are summed in the order of the calls, so the same world, seed and
- * calls give the same velocities on every platform ({@link EighthTurn} for the angles, within an eighth of a turn:
- * the bits of {@link StrictMath}, and it allocates nothing). Runtime thread only; nothing allocates once the buffer
- * of the caster of the avoidance fits (a warm-up cost of {@link RayCaster}).
+ * calls give the same velocities on every platform ({@link Angles} for the directions). Runtime thread only; nothing
+ * allocates once the buffer of the caster of the avoidance fits (a warm-up cost of {@link RayCaster}).
  * </p>
  *
  * @since 11.0.0
  */
 public final class Steering
 {
-    /** A quarter turn, in degrees. */
-    private static final double QUARTER_TURN = 90.0;
-    /** An eighth of a turn, in degrees. */
-    private static final double EIGHTH_TURN = 45.0;
-    /** The last quarter of a turn. */
-    private static final int LAST_QUARTER = 3;
-    /** Radians per degree. */
-    private static final double RADIANS = Math.PI / 180.0;
     /** Name of the weight in messages. */
     private static final String NAME_WEIGHT = "Weight";
     /** Name of the radius in messages. */
@@ -948,42 +938,14 @@ public final class Steering
     }
 
     /**
-     * Sets the unit vector of an angle: the quarter turns are taken exactly, and {@link EighthTurn} computes the rest
-     * within an eighth of a turn, with the bits of {@link StrictMath} on every platform and without allocation
-     * (ADR-0292).
+     * Sets the unit vector of an angle, with the same bits on every platform and without allocation ({@link Angles}).
      *
      * @param degrees The angle, in degrees in {@code [0, 360)}, counter-clockwise from {@code +X}.
      */
     private void setDirection(double degrees)
     {
-        final int quarter = Math.min(LAST_QUARTER, (int) (degrees / QUARTER_TURN));
-        final double rest = degrees - quarter * QUARTER_TURN;
-        final double cos;
-        final double sin;
-        if (rest <= EIGHTH_TURN)
-        {
-            cos = EighthTurn.cos(rest * RADIANS);
-            sin = EighthTurn.sin(rest * RADIANS);
-        }
-        else
-        {
-            cos = EighthTurn.sin((QUARTER_TURN - rest) * RADIANS);
-            sin = EighthTurn.cos((QUARTER_TURN - rest) * RADIANS);
-        }
-        directionX = switch (quarter)
-        {
-            case 0 -> cos;
-            case 1 -> -sin;
-            case 2 -> -cos;
-            default -> sin;
-        };
-        directionY = switch (quarter)
-        {
-            case 0 -> sin;
-            case 1 -> cos;
-            case 2 -> -sin;
-            default -> -cos;
-        };
+        directionX = Angles.cos(degrees);
+        directionY = Angles.sin(degrees);
     }
 
     /**

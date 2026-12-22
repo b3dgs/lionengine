@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Alternatives;
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -167,16 +168,8 @@ final class PlaytestSchema
 
     /** The schema of a script. */
     static final Schema SCHEMA = new Schema();
-    /** The format. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(Integer.valueOf(1))
-                                                         .max(Integer.valueOf(VERSION))
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(FORMAT, VERSION);
     /** The level. */
     static final Parameter<String> LEVEL = SCHEMA.resourceKey("level")
                                                  .minLength(1)

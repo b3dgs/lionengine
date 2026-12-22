@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ecs;
 
+import com.b3dgs.lionengine.ListenerArrays;
+
 /**
  * The listeners of a world and the delivery of the flush events to them (REQ-ECS-007, ADR-0018, ADR-0034, ADR-0077).
  *

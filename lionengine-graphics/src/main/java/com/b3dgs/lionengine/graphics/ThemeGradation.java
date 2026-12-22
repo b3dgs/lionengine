@@ -61,7 +61,7 @@ final class ThemeGradation
      */
     ThemeGradation(Configuration group, ThemeFiles files, int depth)
     {
-        paletteKey = DefinitionValues.readKey(group, ThemeSchema.PALETTE);
+        paletteKey = ResourceKey.read(group, ThemeSchema.PALETTE);
         palette = files.palette(paletteKey);
         band = ThemeSchema.GRADATION_BAND.readInt(group);
         stops = new ThemeStops[palette.getColorCount()];

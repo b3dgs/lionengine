@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ListenerArrays;
 import com.b3dgs.lionengine.physics.Box;
 
 /**

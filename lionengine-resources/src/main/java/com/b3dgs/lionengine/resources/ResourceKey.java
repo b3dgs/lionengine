@@ -16,6 +16,10 @@
  */
 package com.b3dgs.lionengine.resources;
 
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.Parameter;
+
 /**
  * Identifier of a resource: a logical path, the same for every origin (ADR-0005, ADR-0007, REQ-RES-005).
  *
@@ -87,6 +91,34 @@ public record ResourceKey(String path) implements Comparable<ResourceKey>
         }
         final boolean dots = size <= 2 && path.charAt(start) == DOT && path.charAt(end - 1) == DOT;
         return !dots;
+    }
+
+    /**
+     * Reads the key a member of a definition file gives.
+     *
+     * @param configuration The configuration of the object that holds the member (never {@code null}).
+     * @param parameter The parameter of the member (never {@code null}).
+     * @return The key; {@code null} if the member is absent and its parameter optional.
+     * @throws DefinitionException If the member is missing and required, or not a valid resource key, located at it.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static ResourceKey read(Configuration configuration, Parameter<String> parameter)
+    {
+        if (configuration == null || parameter == null)
+        {
+            throw new IllegalArgumentException("Configuration and parameter must not be null");
+        }
+        final String path = parameter.read(configuration);
+        try
+        {
+            return path == null ? null : new ResourceKey(path);
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            final DefinitionException error = configuration.createError(parameter.getName(), exception.getMessage());
+            error.initCause(exception);
+            throw error;
+        }
     }
 
     /**

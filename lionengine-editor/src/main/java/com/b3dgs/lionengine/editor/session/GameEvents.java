@@ -75,13 +75,13 @@ final class GameEvents implements LinkListener
     @Override
     public void onState(boolean paused, int slowdown)
     {
-        attachment.getListener().state(paused, slowdown);
+        attachment.getListener().onState(paused, slowdown);
     }
 
     @Override
     public void onInvalid(String message)
     {
-        attachment.getListener().skipped("", message);
+        attachment.getListener().onSkipped("", message);
     }
 
     @Override

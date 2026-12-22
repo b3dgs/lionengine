@@ -372,7 +372,7 @@ final class LevelScope
     {
         final String id = text(object, ID);
         Schema schema = null;
-        if (id != null && kinds.getIds().contains(id))
+        if (kinds.has(id))
         {
             schema = kinds.getSchema(id);
         }

@@ -74,7 +74,7 @@ final class BackgroundPlane
     BackgroundPlane(Configuration element)
     {
         name = BackgroundSchema.PLANE_NAME.read(element);
-        image = DefinitionValues.readKey(element, BackgroundSchema.PLANE_IMAGE);
+        image = ResourceKey.read(element, BackgroundSchema.PLANE_IMAGE);
         orientation = PerspectiveLayer.Orientation.valueOf(BackgroundSchema.ORIENTATION.read(element));
         final Configuration factor = BackgroundSchema.PLANE_FACTOR.read(element);
         factorNear = DefinitionValues.readDouble(factor, BackgroundSchema.FACTOR_NEAR);

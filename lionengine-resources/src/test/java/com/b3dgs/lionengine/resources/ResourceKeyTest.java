@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.resources;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
@@ -26,6 +27,12 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 
 /**
  * Test {@link ResourceKey} (REQ-RES-005, ADR-0007).
@@ -116,5 +123,29 @@ final class ResourceKeyTest
 
         assertEquals(List.of(capital, dash, dot), keys);
         assertEquals(0, dot.compareTo(new ResourceKey("saves/a.json")));
+    }
+
+    /**
+     * The key of a member of a definition is read through its parameter, {@code null} for an optional one that is
+     * absent; a text that is no key is refused at the member (ADR-0457).
+     */
+    @Test
+    void testRead()
+    {
+        final Schema schema = new Schema();
+        final Parameter<String> image = schema.resourceKey("image").description("Image.").required();
+        final Parameter<String> rules = schema.resourceKey("rules").description("Rules.").optional();
+        final Configuration file = new Configuration(new JsonReader().read("{\"image\": \"tiles/a.png\"}", "a.json")
+                                                                     .asObject());
+        final Configuration wrong = new Configuration(new JsonReader().read("{\"image\": \"../a.png\"}", "a.json")
+                                                                      .asObject());
+
+        assertEquals(new ResourceKey("tiles/a.png"), ResourceKey.read(file, image));
+        assertNull(ResourceKey.read(file, rules));
+        final DefinitionException error = assertThrows(DefinitionException.class,
+                                                       () -> ResourceKey.read(wrong, image));
+        assertEquals("Invalid resource key: ../a.png (a.json:1:11, $.image, image)", error.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> ResourceKey.read(null, image));
+        assertThrows(IllegalArgumentException.class, () -> ResourceKey.read(file, null));
     }
 }

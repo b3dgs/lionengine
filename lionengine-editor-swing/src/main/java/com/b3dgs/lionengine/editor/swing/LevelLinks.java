@@ -126,8 +126,7 @@ final class LevelLinks
         else
         {
             final Resources resources = workspace.getResources(file);
-            final JsonReader reader = new JsonReader();
-            root = reader.read(resources.readBytes(new ResourceKey(key), reader.getMaxDocumentSize()), key);
+            root = resources.readJson(new ResourceKey(key), new JsonReader());
         }
         return root;
     }

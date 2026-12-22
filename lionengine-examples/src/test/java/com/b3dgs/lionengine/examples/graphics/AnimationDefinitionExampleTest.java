@@ -93,5 +93,6 @@ final class AnimationDefinitionExampleTest
         assertEquals(AnimationLoop.LOOP, result.walkLoop());
         assertEquals(0.3, result.attackLast());
         assertTrue(result.idleFits());
+        assertEquals(7, result.idleCell());
     }
 }

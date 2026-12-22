@@ -24,7 +24,6 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.edit.FieldPath;
-import com.b3dgs.lionengine.edit.JsonValues;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.ui.Choice;
 import com.b3dgs.lionengine.ui.Label;
@@ -373,11 +372,11 @@ final class ParameterWidget
     {
         final JsonValue value = switch (kind)
         {
-            case SLIDER -> JsonValues.of((long) ((Slider) widget).getValue());
+            case SLIDER -> JsonValue.of((long) ((Slider) widget).getValue());
             case REAL_SLIDER -> real(min.add(step.multiply(BigDecimal.valueOf(((Slider) widget).getValue()))));
             case STEPPER -> changeStepper();
-            case TOGGLE -> JsonValues.of(((Toggle) widget).isOn());
-            case CHOICE -> JsonValues.of(parameter.getChoices().get(((Choice) widget).getIndex()));
+            case TOGGLE -> JsonValue.of(((Toggle) widget).isOn());
+            case CHOICE -> JsonValue.of(parameter.getChoices().get(((Choice) widget).getIndex()));
             default -> throw new IllegalStateException("Not editable: " + getName());
         };
         return path.change(parent, value);
@@ -531,7 +530,7 @@ final class ParameterWidget
         else
         {
             widget.setValueText(text(value));
-            changed = JsonValues.of(value.longValue());
+            changed = JsonValue.of(value.longValue());
         }
         return changed;
     }
@@ -545,6 +544,6 @@ final class ParameterWidget
     private JsonValue real(BigDecimal value)
     {
         widget.setValueText(text(value));
-        return JsonValues.of(value.doubleValue());
+        return JsonValue.of(value.doubleValue());
     }
 }

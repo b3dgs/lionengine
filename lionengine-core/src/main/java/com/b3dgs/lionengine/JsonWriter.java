@@ -158,7 +158,7 @@ public final class JsonWriter
      * @return The number of bytes.
      * @throws IllegalArgumentException If the string is too long or has a lone surrogate.
      */
-    private static int encodedLength(String text)
+    static int encodedLength(String text)
     {
         final int length = text.length();
         if (length > JsonReader.DEFAULT_MAX_STRING_LENGTH)

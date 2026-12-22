@@ -74,8 +74,7 @@ public final class WaterDefinition
      */
     WaterDefinition(Configuration file)
     {
-        WaterSchema.KIND.read(file);
-        WaterSchema.FILE_VERSION.readInt(file);
+        WaterSchema.HEADER.read(file);
         line = WaterSchema.LINE.readInt(file);
         band = WaterSchema.BAND.readInt(file);
         final Configuration tide = WaterSchema.TIDE.read(file);

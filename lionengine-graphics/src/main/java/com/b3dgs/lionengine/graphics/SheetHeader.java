@@ -68,9 +68,8 @@ record SheetHeader(ResourceKey image, SheetGrid grid, double pivotX, double pivo
      */
     private static ResourceKey readImage(Configuration configuration)
     {
-        SheetDefinition.KIND.read(configuration);
-        SheetDefinition.FILE_VERSION.readInt(configuration);
-        return DefinitionValues.readKey(configuration, SheetDefinition.IMAGE);
+        SheetDefinition.HEADER.read(configuration);
+        return ResourceKey.read(configuration, SheetDefinition.IMAGE);
     }
 
     /**

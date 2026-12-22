@@ -60,5 +60,6 @@ final class CheckpointExampleTest
         assertSame(Transition.CUT, result.exit().transition());
         assertEquals(1.5, result.caveX(), EPSILON);
         assertEquals(1.0, result.caveY(), EPSILON);
+        assertEquals(31.5, result.worldX(), EPSILON);
     }
 }

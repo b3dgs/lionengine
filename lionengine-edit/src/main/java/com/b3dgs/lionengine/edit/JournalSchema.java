@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit;
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
@@ -97,16 +98,8 @@ final class JournalSchema
 
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, Journal.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(Journal.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(Journal.FORMAT, Journal.VERSION);
     /** The groups of the journal. */
     static final Parameter<List<Configuration>> GROUPS = SCHEMA.object(GROUPS_NAME, GROUP)
                                                                .list()

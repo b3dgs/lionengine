@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.composition.GameWiring;
+import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.composition.ViewFrame;
 import com.b3dgs.lionengine.composition.WorldScene;
 import com.b3dgs.lionengine.composition.WorldSceneBuilder;
@@ -45,7 +46,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@link #createResources()}; the input adapters and the audio backend are created with {@link #getInbox()}, the
  * input adapter attached to {@link #getInput()}, the audio backend given to {@link #attachAudio(AudioBackend)}; then
  * {@link #start()}, and {@link #close()} once the loop has stopped. Keys: A and D or the arrows to run, the space bar,
- * W or up to jump. The game owns its level, images and sounds and releases them on close; the platform, the render
+ * W or up to jump, escape to quit, read at the end of each step by the {@link LoopHook} of the wiring, whatever the
+ * scene. The game owns its level, images and sounds and releases them on close; the platform, the render
  * backend and the audio backend belong to the launcher.
  * </p>
  */
@@ -132,6 +134,7 @@ public final class PlatformGameExample
         hero = new HillsHero(input, start.x(), start.y());
         camera = new HillsCamera(hero, assets.getLevel().map());
         wiring.addInput(input);
+        wiring.setLoopHook(HillsControl.createQuit(input, wiring));
     }
 
     /**

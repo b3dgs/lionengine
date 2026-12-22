@@ -125,8 +125,7 @@ final class LevelPlaces
     {
         final String name = LevelSchema.EXIT_NAME.read(exit);
         final List<Double> area = LevelSchema.EXIT_AREA.read(exit);
-        final String levelName = LevelSchema.EXIT_LEVEL.getName();
-        final ResourceKey level = LevelErrors.key(exit, levelName, LevelSchema.EXIT_LEVEL.read(exit));
+        final ResourceKey level = ResourceKey.read(exit, LevelSchema.EXIT_LEVEL);
         final String entry = LevelSchema.EXIT_ENTRY.read(exit);
         final Transition transition = Transition.valueOf(LevelSchema.TRANSITION.read(exit));
         return new LevelExit(name, readArea(exit, area), level, entry, transition);

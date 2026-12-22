@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Easing;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
@@ -166,16 +167,8 @@ final class ParticleSchema
 
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, ParticleLoader.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(ParticleLoader.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(ParticleLoader.FORMAT, ParticleLoader.VERSION);
     /** The emission rate. */
     static final Parameter<Double> RATE = SCHEMA.real("rate")
                                                 .description("Particles per second, zero for a burst.")

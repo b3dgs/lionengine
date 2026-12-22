@@ -88,6 +88,9 @@ public final class Transformable
         }
     };
 
+    /** Separator of two values in a message. */
+    private static final String SEPARATOR = ", ";
+
     /**
      * The factory of the registry id {@code lionengine:transformable} for object definition files
      * (REQ-RT-007, REQ-DEF-002, ADR-0137): register it with the storage of {@link #TYPE} in a
@@ -207,7 +210,7 @@ public final class Transformable
     {
         if (!Double.isFinite(x) || !Double.isFinite(y))
         {
-            throw new IllegalArgumentException("Position is not finite: " + x + ", " + y);
+            throw new IllegalArgumentException("Position is not finite: " + x + SEPARATOR + y);
         }
         this.x = x;
         this.y = y;
@@ -270,11 +273,16 @@ public final class Transformable
      * for a code that gives both ends of the move of a step, such as a network replica. To put an object at a place,
      * use {@link #place(double, double)}.
      *
-     * @param previousX The previous horizontal position, in meters.
-     * @param previousY The previous vertical position, in meters, Y up.
+     * @param previousX The previous horizontal position, in meters, finite.
+     * @param previousY The previous vertical position, in meters, Y up, finite.
+     * @throws IllegalArgumentException If a value is infinite or not a number; the previous position is left unchanged.
      */
     public void setPreviousPosition(double previousX, double previousY)
     {
+        if (!Double.isFinite(previousX) || !Double.isFinite(previousY))
+        {
+            throw new IllegalArgumentException("Previous position is not finite: " + previousX + SEPARATOR + previousY);
+        }
         this.previousX = previousX;
         this.previousY = previousY;
     }

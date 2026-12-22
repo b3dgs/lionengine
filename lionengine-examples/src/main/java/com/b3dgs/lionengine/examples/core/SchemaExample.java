@@ -24,6 +24,7 @@ import java.util.Map;
 import com.b3dgs.lionengine.Alternatives;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Log;
@@ -44,8 +45,9 @@ import com.b3dgs.lionengine.Unit;
  * {@link Parameter}, which gives the default of a missing member and refuses a missing required member, a wrong type,
  * a value out of range or not in the list with the file, line, column, JSON path, id and parameter; read the schema of
  * each id back from the registry ({@link Registry#getIds()}, {@link Registry#getSchema(String)}), as an editor builds
- * its fields. The file itself is read as in {@link DefinitionExample}. Headless; {@link #main(String[])} logs the
- * result.
+ * its fields. The file itself is read as in {@link DefinitionExample}, its kind and version through the header a
+ * schema declares for a format ({@link Schema#header(String, int)}, ADR-0458). Headless; {@link #main(String[])} logs
+ * the result.
  * </p>
  *
  * <p>
@@ -96,6 +98,11 @@ public final class SchemaExample
     private static final double REACH_STEP = 0.25;
     /** Description of the size of an area. */
     private static final String AREA_DESCRIPTION = "Size of the area of a cast.";
+
+    /** The members of the root of the file every format shares. */
+    private static final Schema ROOT_SCHEMA = new Schema();
+    /** The header of the file: its kind and its version. */
+    private static final FormatHeader HEADER = ROOT_SCHEMA.header(FORMAT, VERSION);
 
     /** The parameters of a sword. */
     private static final Schema SWORD_SCHEMA = new Schema();
@@ -201,7 +208,7 @@ public final class SchemaExample
     public static List<Weapon> load(Registry<Weapon> registry, byte[] utf8, String source)
     {
         final Configuration armory = new Configuration(new JsonReader().read(utf8, source).asObject());
-        armory.checkFormat(FORMAT, VERSION);
+        HEADER.read(armory);
         final JsonArray items = armory.getArray("weapons");
         final int count = items.size();
         final List<Weapon> weapons = new ArrayList<>(count);

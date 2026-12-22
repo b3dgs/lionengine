@@ -100,7 +100,7 @@ final class BackgroundParallax
     BackgroundParallax(Configuration element)
     {
         name = BackgroundSchema.PARALLAX_NAME.read(element);
-        image = DefinitionValues.readKey(element, BackgroundSchema.PARALLAX_IMAGE);
+        image = ResourceKey.read(element, BackgroundSchema.PARALLAX_IMAGE);
         final Configuration factor = BackgroundSchema.PARALLAX_FACTOR.read(element);
         follow = BackgroundSchema.FOLLOW.read(element);
         if (follow != null && factor != null && BackgroundSchema.FACTOR_X.isPresent(factor))

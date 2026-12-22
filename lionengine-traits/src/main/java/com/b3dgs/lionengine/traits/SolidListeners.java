@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ListenerArrays;
+
 /**
  * The listeners of a {@link SolidPass}, in registration order, replaced on each change so that a contact in progress
  * walks a stable array.

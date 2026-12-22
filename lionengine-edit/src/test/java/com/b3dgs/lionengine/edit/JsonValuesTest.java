@@ -16,9 +16,7 @@
  */
 package com.b3dgs.lionengine.edit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -29,7 +27,7 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
- * Tests of {@link JsonValues}: the values made from Java ones, and the comparison by content (ADR-0468).
+ * Tests of {@link JsonValues}: the comparison by content (ADR-0468).
  */
 final class JsonValuesTest
 {
@@ -42,23 +40,6 @@ final class JsonValuesTest
     private static JsonValue json(String text)
     {
         return new JsonReader().read(EditTesting.quote(text), "test.json");
-    }
-
-    /**
-     * Each value keeps its kind and content.
-     */
-    @Test
-    void testOf()
-    {
-        assertEquals(JsonValue.Kind.LONG, JsonValues.of(Long.MIN_VALUE).getKind());
-        assertEquals(Long.MIN_VALUE, JsonValues.of(Long.MIN_VALUE).asLong());
-        assertEquals(JsonValue.Kind.DOUBLE, JsonValues.of(1.0).getKind());
-        assertEquals(1.0, JsonValues.of(1.0).asDouble());
-        assertEquals(JsonValue.Kind.DOUBLE, JsonValues.of(0.1).getKind());
-        assertTrue(JsonValues.of(true).asBoolean());
-        assertEquals("a\"\n", JsonValues.of("a\"\n").asString());
-        assertThrows(IllegalArgumentException.class, () -> JsonValues.of(Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> JsonValues.of(null));
     }
 
     /**

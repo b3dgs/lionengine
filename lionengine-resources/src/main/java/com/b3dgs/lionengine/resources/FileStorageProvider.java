@@ -26,6 +26,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.RegistryIds;
+
 /**
  * Writable provider of the files under a root folder, where a game keeps its own files: settings, save slots, bindings
  * (ADR-0032, ADR-0189, REQ-SAVE-002, REQ-SAVE-003).
@@ -188,43 +190,10 @@ public final class FileStorageProvider implements ResourceProvider
      */
     private static void checkGameId(String gameId)
     {
-        if (gameId == null
-            || gameId.isEmpty()
-            || gameId.length() > MAX_GAME_ID_LENGTH
-            || !isLowerLetter(gameId.charAt(0)))
+        if (!RegistryIds.isValidName(gameId) || gameId.length() > MAX_GAME_ID_LENGTH)
         {
             throw new IllegalArgumentException(ERROR_GAME_ID + gameId);
         }
-        for (int i = 1; i < gameId.length(); i++)
-        {
-            if (!isIdCharacter(gameId.charAt(i)))
-            {
-                throw new IllegalArgumentException(ERROR_GAME_ID + gameId);
-            }
-        }
-    }
-
-    /**
-     * Tells whether a character is a lower case letter of ASCII.
-     *
-     * @param character The character.
-     * @return {@code true} for {@code a} to {@code z}.
-     */
-    private static boolean isLowerLetter(char character)
-    {
-        return character >= 'a' && character <= 'z';
-    }
-
-    /**
-     * Tells whether a character may follow the first one of a game id.
-     *
-     * @param character The character.
-     * @return {@code true} for a lower case letter, a digit, {@code _} and {@code -}.
-     */
-    private static boolean isIdCharacter(char character)
-    {
-        final boolean digit = character >= '0' && character <= '9';
-        return isLowerLetter(character) || digit || character == '_' || character == '-';
     }
 
     /**

@@ -105,7 +105,6 @@ public final class ItemCatalogLoader
     public ItemCatalog load(ResourceKey key)
     {
         checkNotNull(key, "Key");
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return ItemCatalog.read(reader.read(bytes, key.path()));
+        return ItemCatalog.read(resources.readJson(key, reader));
     }
 }

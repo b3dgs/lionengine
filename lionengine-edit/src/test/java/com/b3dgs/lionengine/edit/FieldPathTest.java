@@ -146,28 +146,28 @@ final class FieldPathTest
         final FieldPath layerX = new FieldPath("", LAYERS).element(0).member(LAYER.get(1)).member(FACTOR.get(0));
         final String layers = "{'layers': [{'name': 'sky', 'factor': {'x': 0.1}}]}";
         final String bare = "{'layers': [{'name': 'sky'}]}";
-        return Stream.of(Arguments.of(count, "{'count': 5}", JsonValues.of(7L), "replace", "/count", "7"),
-                         Arguments.of(count, "{}", JsonValues.of(7L), "add", "/count", "7"),
-                         Arguments.of(new FieldPath("", LOOP), "{}", JsonValues.of(true), "add", "/loop", "true"),
-                         Arguments.of(new FieldPath("", MODE), "{'mode': 'A'}", JsonValues.of("B"), "replace", "/mode", "'B'"),
-                         Arguments.of(factorY, "{'factor': {'y': 0.5}}", JsonValues.of(0.3), "replace", "/factor/y",
+        return Stream.of(Arguments.of(count, "{'count': 5}", JsonValue.of(7L), "replace", "/count", "7"),
+                         Arguments.of(count, "{}", JsonValue.of(7L), "add", "/count", "7"),
+                         Arguments.of(new FieldPath("", LOOP), "{}", JsonValue.of(true), "add", "/loop", "true"),
+                         Arguments.of(new FieldPath("", MODE), "{'mode': 'A'}", JsonValue.of("B"), "replace", "/mode", "'B'"),
+                         Arguments.of(factorY, "{'factor': {'y': 0.5}}", JsonValue.of(0.3), "replace", "/factor/y",
                                       "0.3"),
-                         Arguments.of(factorY, "{'factor': {'x': 0.5}}", JsonValues.of(0.3), "add", "/factor/y",
+                         Arguments.of(factorY, "{'factor': {'x': 0.5}}", JsonValue.of(0.3), "add", "/factor/y",
                                       "0.3"),
-                         Arguments.of(factorY, "{}", JsonValues.of(0.3), "add", "/factor", "{'y': 0.3}"),
-                         Arguments.of(speedMax, "{'speed': [0.5, 1.5]}", JsonValues.of(2.0), "replace",
+                         Arguments.of(factorY, "{}", JsonValue.of(0.3), "add", "/factor", "{'y': 0.3}"),
+                         Arguments.of(speedMax, "{'speed': [0.5, 1.5]}", JsonValue.of(2.0), "replace",
                                       "/speed/1", "2.0"),
-                         Arguments.of(speedMin, "{'speed': 2}", JsonValues.of(1.0), "replace", "/speed",
+                         Arguments.of(speedMin, "{'speed': 2}", JsonValue.of(1.0), "replace", "/speed",
                                       "[1.0, 2]"),
-                         Arguments.of(speedMax, "{}", JsonValues.of(4.0), "add", "/speed", "[1.0, 4.0]"),
-                         Arguments.of(gravity1, "{'gravity': [0.0, -9.8]}", JsonValues.of(-5.0), "replace",
+                         Arguments.of(speedMax, "{}", JsonValue.of(4.0), "add", "/speed", "[1.0, 4.0]"),
+                         Arguments.of(gravity1, "{'gravity': [0.0, -9.8]}", JsonValue.of(-5.0), "replace",
                                       "/gravity/1", "-5.0"),
-                         Arguments.of(gravity0, "{}", JsonValues.of(2.0), "add", "/gravity", "[2.0, -9.8]"),
-                         Arguments.of(layerX, layers, JsonValues.of(0.2), "replace", "/layers/0/factor/x", "0.2"),
-                         Arguments.of(layerY(0), layers, JsonValues.of(0.3), "add", "/layers/0/factor/y", "0.3"),
-                         Arguments.of(layerY(0), bare, JsonValues.of(0.3), "add", "/layers/0/factor",
+                         Arguments.of(gravity0, "{}", JsonValue.of(2.0), "add", "/gravity", "[2.0, -9.8]"),
+                         Arguments.of(layerX, layers, JsonValue.of(0.2), "replace", "/layers/0/factor/x", "0.2"),
+                         Arguments.of(layerY(0), layers, JsonValue.of(0.3), "add", "/layers/0/factor/y", "0.3"),
+                         Arguments.of(layerY(0), bare, JsonValue.of(0.3), "add", "/layers/0/factor",
                                       "{'y': 0.3}"),
-                         Arguments.of(layerY(1), bare, JsonValues.of(0.3), "add", "/layers/1",
+                         Arguments.of(layerY(1), bare, JsonValue.of(0.3), "add", "/layers/1",
                                       "{'factor': {'y': 0.3}}"));
     }
 
@@ -276,16 +276,16 @@ final class FieldPathTest
         assertEquals(0.2, iconX.read(root).asDouble());
 
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'add', 'path': '/factors/a~1b/y', 'value': 0.3}]")),
-                     EditTesting.text(y.change(root, JsonValues.of(0.3))));
+                     EditTesting.text(y.change(root, JsonValue.of(0.3))));
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'replace', 'path': '/scores/one', 'value': 4}]")),
-                     EditTesting.text(one.change(root, JsonValues.of(4L))));
+                     EditTesting.text(one.change(root, JsonValue.of(4L))));
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'add', 'path': '/factors', "
                                                         + "'value': {'c': {'y': 0.3}}}]")),
                      EditTesting.text(new FieldPath("", FACTORS).entry("c")
                                                                  .member(FACTOR.get(1))
-                                                                 .change(json("{}"), JsonValues.of(0.3))));
+                                                                 .change(json("{}"), JsonValue.of(0.3))));
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'replace', 'path': '/icon/x', 'value': 0.4}]")),
-                     EditTesting.text(iconX.change(root, JsonValues.of(0.4))));
+                     EditTesting.text(iconX.change(root, JsonValue.of(0.4))));
     }
 
     /**
@@ -316,7 +316,7 @@ final class FieldPathTest
     @Test
     void testChangeWithoutParent()
     {
-        final OperationGroup group = new FieldPath("", COUNT).change(null, JsonValues.of(4L));
+        final OperationGroup group = new FieldPath("", COUNT).change(null, JsonValue.of(4L));
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'add', 'path': '/count', 'value': 4}]")),
                      EditTesting.text(group));
     }

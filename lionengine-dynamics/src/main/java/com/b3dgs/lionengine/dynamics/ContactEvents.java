@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.ListenerArrays;
 import com.b3dgs.lionengine.ecs.World;
 
 /**

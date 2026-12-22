@@ -578,8 +578,7 @@ public final class LevelThemePreview implements ViewScene
      */
     private LevelThemeMaps createMaps(ResourceKey file, Resources files)
     {
-        final JsonReader reader = new JsonReader();
-        final JsonObject root = reader.read(files.readBytes(file, reader.getMaxDocumentSize()), file.path()).asObject();
+        final JsonObject root = files.readJson(file, new JsonReader()).asObject();
         final Level read = LevelReader.read(root, registry.getLevels().getProperties(), null, new TilesetLoader(files));
         return LevelThemeMaps.load(read, cache, files);
     }

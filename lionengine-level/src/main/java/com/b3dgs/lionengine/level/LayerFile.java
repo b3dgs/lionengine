@@ -98,7 +98,7 @@ final class LayerFile
         String id = null;
         if (LevelSchema.DEFINITION.read(object) == OBJECT_FILE)
         {
-            file = LevelErrors.key(object, LevelSchema.OBJECT_FILE.getName(), LevelSchema.OBJECT_FILE.read(object));
+            file = ResourceKey.read(object, LevelSchema.OBJECT_FILE);
         }
         else
         {
@@ -169,8 +169,7 @@ final class LayerFile
      */
     private static TileLayer readTiles(Configuration layer, String name, int width, int height, LevelTilesets tilesets)
     {
-        final String tilesetName = LevelSchema.TILESET.getName();
-        final ResourceKey tileset = LevelErrors.key(layer, tilesetName, LevelSchema.TILESET.read(layer));
+        final ResourceKey tileset = ResourceKey.read(layer, LevelSchema.TILESET);
         TilesetDefinition definition = null;
         if (tilesets != null)
         {
@@ -180,7 +179,8 @@ final class LayerFile
             }
             catch (final IllegalArgumentException exception)
             {
-                final DefinitionException error = layer.createError(tilesetName, exception.getMessage());
+                final DefinitionException error = layer.createError(LevelSchema.TILESET.getName(),
+                                                                    exception.getMessage());
                 error.initCause(exception);
                 throw error;
             }

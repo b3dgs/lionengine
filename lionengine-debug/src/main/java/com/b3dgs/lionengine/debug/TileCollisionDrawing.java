@@ -355,7 +355,7 @@ public final class TileCollisionDrawing
         final double maxX = view.toWorldX(frameWidth) + margin;
         final double minY = view.toWorldY(frameHeight) - margin;
         final double maxY = view.toWorldY(0.0) + margin;
-        area.set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+        area.setBounds(minX, minY, maxX, maxY);
     }
 
     /**

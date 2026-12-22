@@ -106,8 +106,7 @@ final class LevelLinks
         try
         {
             final Configuration file = new Configuration(resources.readJson(target, reader).asObject());
-            LevelSchema.KIND.read(file);
-            LevelSchema.FILE_VERSION.readInt(file);
+            LevelSchema.HEADER.read(file);
             final Set<String> names = new HashSet<>();
             final List<Configuration> layers = LevelSchema.LAYERS.read(file);
             for (int i = 0; i < layers.size(); i++)

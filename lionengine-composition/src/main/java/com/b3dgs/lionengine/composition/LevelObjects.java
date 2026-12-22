@@ -296,7 +296,7 @@ public final class LevelObjects
     private LevelObjectKind readKind(LevelObject object)
     {
         final String id = object.id();
-        if (!LevelValues.isRegistered(kinds.getIds(), id))
+        if (!kinds.has(id))
         {
             throw new DefinitionException(LevelValues.ERROR_UNKNOWN_KIND + id, id, null);
         }

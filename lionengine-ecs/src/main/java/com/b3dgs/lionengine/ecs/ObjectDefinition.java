@@ -20,6 +20,7 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
@@ -134,16 +135,8 @@ public final class ObjectDefinition
     private static final String TRAITS_DESCRIPTION = "Trait registry id to the parameter object of its factory.";
     /** The members of the root of the file. */
     private static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    private static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, FORMAT)
-                                                        .description("Kind of the file.")
-                                                        .required();
-    /** The version of the file. */
-    private static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                                 .description("Version of the file format.")
-                                                                 .min(1)
-                                                                 .max(VERSION)
-                                                                 .required();
+    /** The header of the file. */
+    private static final FormatHeader HEADER = SCHEMA.header(FORMAT, VERSION);
     /** The traits: registry id to the parameter object of its factory, whose schema the registry gives. */
     private static final Parameter<Map<String, Configuration>> TRAIT_OBJECTS = SCHEMA.registeredObject(TRAITS)
                                                                                      .map(Parameter.Type.REGISTRY_ID)
@@ -196,8 +189,7 @@ public final class ObjectDefinition
         }
         final JsonObject object = root.asObject();
         final Configuration file = new Configuration(object);
-        KIND.read(file);
-        FILE_VERSION.readInt(file);
+        HEADER.read(file);
         final Map<String, Configuration> traits = TRAIT_OBJECTS.read(file);
         final DefinedTrait[] entries = new DefinedTrait[traits.size()];
         int count = 0;

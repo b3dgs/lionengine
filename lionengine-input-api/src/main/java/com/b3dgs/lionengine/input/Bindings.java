@@ -200,8 +200,7 @@ public final class Bindings
      */
     private static Bindings read(Configuration file, List<Action> actions, JsonObject root, Bindings defaults)
     {
-        BindingsSchema.KIND.read(file);
-        BindingsSchema.FILE_VERSION.readInt(file);
+        BindingsSchema.HEADER.read(file);
         final Map<String, List<Object>> codes = BindingsSchema.ACTIONS.read(file);
         final Configuration table = file.getObject(ACTIONS);
         final BindingsBuilder builder = new BindingsBuilder();

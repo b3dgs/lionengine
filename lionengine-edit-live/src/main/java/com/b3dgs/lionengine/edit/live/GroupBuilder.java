@@ -22,7 +22,6 @@ import java.util.List;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.JsonPointer;
-import com.b3dgs.lionengine.edit.JsonValues;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 
@@ -133,7 +132,7 @@ final class GroupBuilder
      */
     void replace(JsonPointer pointer, double value)
     {
-        replace(pointer, JsonValues.of(value));
+        replace(pointer, JsonValue.of(value));
     }
 
     /**
@@ -145,7 +144,7 @@ final class GroupBuilder
      */
     void replace(JsonPointer pointer, long value)
     {
-        replace(pointer, JsonValues.of(value));
+        replace(pointer, JsonValue.of(value));
     }
 
     /**
@@ -157,7 +156,7 @@ final class GroupBuilder
      */
     void replace(JsonPointer pointer, String value)
     {
-        replace(pointer, JsonValues.of(value));
+        replace(pointer, JsonValue.of(value));
     }
 
     /**

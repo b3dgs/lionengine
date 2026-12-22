@@ -175,7 +175,7 @@ final class GameAttachmentTest
     }
 
     /**
-     * A group of a different base and no test is skipped.
+     * A group of a different base, one of whose tests fails, is skipped, the reason naming the test.
      *
      * @throws IOException If the fixture fails.
      */
@@ -189,7 +189,8 @@ final class GameAttachmentTest
             fixture.editor.post(AttachmentFixture.DUST, AttachmentFixture.drag(5L));
             fixture.pump();
 
-            assertTrue(fixture.events.lines.stream().anyMatch(line -> line.startsWith("skipped")),
+            assertTrue(fixture.events.lines.contains("skipped " + AttachmentFixture.DUST.path()
+                                                     + ": the base differs and a test failed at /drag"),
                        fixture.events.lines.toString());
         }
     }
@@ -367,12 +368,12 @@ final class GameAttachmentTest
         };
         assertDoesNotThrow(() ->
         {
-            listener.attached(null);
-            listener.linked(List.of(), List.of());
-            listener.skipped("key", "reason");
-            listener.refused(new File("file"), "message", false);
-            listener.state(false, 1);
-            listener.ended("reason");
+            listener.onAttached(null);
+            listener.onLinked(List.of(), List.of());
+            listener.onSkipped("key", "reason");
+            listener.onRefused(new File("file"), "message", false);
+            listener.onState(false, 1);
+            listener.onEnded("reason");
         });
     }
 

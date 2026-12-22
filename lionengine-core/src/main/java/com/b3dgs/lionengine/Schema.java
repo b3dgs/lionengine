@@ -93,6 +93,30 @@ public final class Schema
     }
 
     /**
+     * Declares the header of a format, the two members that every definition file of the engine starts with: the
+     * required choice {@link Configuration#FORMAT}, whose one value is the format, and the required integer
+     * {@link Configuration#VERSION}, from 1 to the highest version (ADR-0458). Declare it first in the schema of the
+     * root of a file, and read it through the header returned.
+     *
+     * @param format The kind of the files, for example {@code game.armory} (never {@code null}).
+     * @param maxVersion The highest version the reader of the format reads, from 1.
+     * @return The header, which reads the two members.
+     * @throws IllegalArgumentException If {@code format} is {@code null}, {@code maxVersion} is below 1, or a member
+     *             of the header is already declared.
+     * @throws IllegalStateException If the schema is closed.
+     */
+    public FormatHeader header(String format, int maxVersion)
+    {
+        if (format == null || maxVersion < 1)
+        {
+            throw new IllegalArgumentException("Invalid header: " + format + ' ' + maxVersion);
+        }
+        choice(Configuration.FORMAT, format).description("Kind of the file.").required();
+        integer(Configuration.VERSION).description("Version of the file format.").min(1).max(maxVersion).required();
+        return new FormatHeader(format, maxVersion);
+    }
+
+    /**
      * Starts the declaration of an {@code int} parameter: a JSON integer in the {@code int} range.
      *
      * @param name The member name, unique in this schema (never {@code null} or empty).

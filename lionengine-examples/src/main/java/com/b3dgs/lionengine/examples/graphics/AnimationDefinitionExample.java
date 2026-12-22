@@ -56,7 +56,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * keeps them as {@link Animation} values: {@link SpriteSheet#getAnimationNames()} in the order of the file,
  * {@link SpriteSheet#getAnimation(String)} by name. A game can also build an animation in code, here an idle
  * animation playing forward then backward. An animation only describes; it is played by the animator, which advances
- * it with the update step.
+ * it with the update step, or read at a time the object already has, such as its age
+ * ({@link Animation#getFrameAt(double)}).
  * </p>
  *
  * @since 11.0.0
@@ -70,6 +71,9 @@ public final class AnimationDefinitionExample
     {
         0, 7
     }, 0.5, AnimationLoop.PING_PONG);
+
+    /** Age of an object read in its idle animation, in seconds. */
+    public static final double IDLE_AGE = 0.75;
 
     /**
      * Private constructor.
@@ -97,7 +101,8 @@ public final class AnimationDefinitionExample
                                          walk.getFrameCount(),
                                          walk.getLoop(),
                                          attack.getFrameDuration(attack.getFrameCount() - 1),
-                                         IDLE.getFrame(1) < hero.getCellCount());
+                                         IDLE.getFrame(1) < hero.getCellCount(),
+                                         IDLE.getFrameAt(IDLE_AGE));
         group.release();
         return result;
     }
@@ -110,13 +115,15 @@ public final class AnimationDefinitionExample
      * @param walkLoop The loop mode of the walk.
      * @param attackLast The duration of the last frame of the attack in seconds, from its frame durations.
      * @param idleFits {@code true} if the cells of the idle animation built in code are cells of the sheet.
+     * @param idleCell The cell the idle animation shows {@value #IDLE_AGE} seconds after its start, without animator.
      * @since 11.0.0
      */
     public record Result(List<String> names,
                          int walkFrames,
                          AnimationLoop walkLoop,
                          double attackLast,
-                         boolean idleFits)
+                         boolean idleFits,
+                         int idleCell)
     {
         // Value type of the example.
     }

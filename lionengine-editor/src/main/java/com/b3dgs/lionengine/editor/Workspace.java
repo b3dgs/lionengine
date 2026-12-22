@@ -28,7 +28,9 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
+import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -426,6 +428,29 @@ public final class Workspace
         final OperationGroup recorded = journal.apply(document.getDocument(), group, merge);
         fire(WorkspaceChange.CHANGED, document.getFile());
         return recorded;
+    }
+
+    /**
+     * Applies a group made elsewhere (the game of an attached session) to the document of a file by the replay rule,
+     * through the journal of the session, as a new undo step ({@link Journal#replay(EditDocument, JournalGroup)},
+     * ADR-0468): applied when its base is the hash of the document, otherwise only if it holds a {@code test} and every
+     * test passes. A group skipped or refused changes nothing.
+     *
+     * @param file An opened data file (never {@code null}).
+     * @param group The group (never {@code null}); refused if it names another document.
+     * @return The report of the group: applied, or why not.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the file is not opened.
+     */
+    public ReplayResult.Entry replay(File file, JournalGroup group)
+    {
+        final OpenedFile document = require(file);
+        final ReplayResult.Entry entry = journal.replay(document.getDocument(), group);
+        if (entry.status() == ReplayResult.Status.APPLIED)
+        {
+            fire(WorkspaceChange.CHANGED, document.getFile());
+        }
+        return entry;
     }
 
     /**

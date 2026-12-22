@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.composition;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
@@ -67,26 +65,7 @@ final class LevelValues implements ValuesCheck
      */
     static JsonValue readRoot(Resources resources, ResourceKey key)
     {
-        final JsonReader reader = new JsonReader();
-        return reader.read(resources.readBytes(key, reader.getMaxDocumentSize()), key.path());
-    }
-
-    /**
-     * Tells whether an id is registered.
-     *
-     * @param ids The registered ids.
-     * @param id The id.
-     * @return {@code true} if registered.
-     */
-    static boolean isRegistered(List<String> ids, String id)
-    {
-        boolean found = false;
-        final int count = ids.size();
-        for (int i = 0; !found && i < count; i++)
-        {
-            found = ids.get(i).equals(id);
-        }
-        return found;
+        return resources.readJson(key, new JsonReader());
     }
 
     /** The resources of the object files. */
@@ -135,7 +114,7 @@ final class LevelValues implements ValuesCheck
     private void checkKind(LevelObject object, JsonObject source)
     {
         final String id = object.id();
-        if (!isRegistered(kinds.getIds(), id))
+        if (!kinds.has(id))
         {
             throw new DefinitionException(ERROR_UNKNOWN_KIND + id, source.get(MEMBER_ID), id, null);
         }

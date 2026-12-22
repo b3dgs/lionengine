@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.RegistryIds;
+
 /**
  * Configuration of a {@link NetworkServer} (REQ-NET-005, REQ-NET-006, REQ-NET-008, REQ-NET-011, ADR-0039 sections 4
  * to 6 and 8, ADR-0103, ADR-0109, ADR-0466).
@@ -140,7 +142,7 @@ public final class ServerConfig
      */
     static String checkGameId(String gameId)
     {
-        if (!Names.isRegistryId(gameId) || gameId.length() > MAX_GAME_ID_LENGTH)
+        if (!RegistryIds.isValid(gameId) || gameId.length() > MAX_GAME_ID_LENGTH)
         {
             throw new IllegalArgumentException(ERROR_GAME_ID + gameId);
         }

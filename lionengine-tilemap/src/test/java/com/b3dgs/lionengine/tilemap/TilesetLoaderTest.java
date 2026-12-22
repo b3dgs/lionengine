@@ -231,8 +231,8 @@ final class TilesetLoaderTest
     @ParameterizedTest
     @CsvSource(delimiter = '|', value =
     {
-        "\"lionengine.tileset\"|\"lionengine.sheet\"|Unknown value",
-        "\"version\": 1|\"version\": 2|Above the maximum 1: 2",
+        "\"lionengine.tileset\"|\"lionengine.sheet\"|Unknown format",
+        "\"version\": 1|\"version\": 2|Unsupported version 2",
         "\"image\": \"tiles/meadow.png\", |\"image\": \"../meadow.png\", |Invalid",
         "\"image\": \"tiles/meadow.png\", ||Missing value",
         "\"cellWidth\": 16|\"cellWidth\": 0|Below the minimum 1: 0",

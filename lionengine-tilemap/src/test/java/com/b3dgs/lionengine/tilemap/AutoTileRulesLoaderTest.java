@@ -164,11 +164,11 @@ final class AutoTileRulesLoaderTest
     @ParameterizedTest
     @CsvSource(delimiter = '|', value =
     {
-        "{\"format\": \"lionengine.sheet\", \"version\": 1, \"rules\": []}|Unknown value lionengine.sheet|$.format"
+        "{\"format\": \"lionengine.sheet\", \"version\": 1, \"rules\": []}|Unknown format lionengine.sheet|$.format"
         + "|format",
-        "{\"format\": \"lionengine.autotile\", \"version\": 3, \"rules\": []}|Above the maximum 2: 3|$.version"
+        "{\"format\": \"lionengine.autotile\", \"version\": 3, \"rules\": []}|Unsupported version 3|$.version"
         + "|version",
-        "{\"format\": \"lionengine.autotile\", \"version\": 0, \"rules\": []}|Below the minimum 1: 0|$.version"
+        "{\"format\": \"lionengine.autotile\", \"version\": 0, \"rules\": []}|Unsupported version 0|$.version"
         + "|version",
         "RULE{\"neighbors\": 256, \"care\": 0, \"tile\": 0}|Above the maximum 255: 256|$.rules[1].neighbors"
         + "|neighbors",

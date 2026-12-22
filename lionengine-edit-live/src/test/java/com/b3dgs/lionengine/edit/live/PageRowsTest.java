@@ -146,15 +146,15 @@ final class PageRowsTest
             """);
         final FieldPath min = rows("speed").get(0);
         assertEquals(0.5, min.read(root).asDouble(), DELTA);
-        assertOperation(Operation.Kind.REPLACE, "/speed/0", "0.6", min.write(root, JsonValues.of(0.6)));
+        assertOperation(Operation.Kind.REPLACE, "/speed/0", "0.6", min.write(root, JsonValue.of(0.6)));
         assertOperation(Operation.Kind.REPLACE,
                         "/gravity/1",
                         "-5.0",
-                        rows("gravity").get(1).write(root, JsonValues.of(-5.0)));
+                        rows("gravity").get(1).write(root, JsonValue.of(-5.0)));
 
         final FieldPath lifeMax = rows("life").get(1);
         assertEquals(2L, lifeMax.read(root).asLong());
-        assertOperation(Operation.Kind.REPLACE, "/life", "[2, 3.0]", lifeMax.write(root, JsonValues.of(3.0)));
+        assertOperation(Operation.Kind.REPLACE, "/life", "[2, 3.0]", lifeMax.write(root, JsonValue.of(3.0)));
     }
 
     /**
@@ -170,23 +170,23 @@ final class PageRowsTest
         final FieldPath speedMax = rows("speed").get(1);
         assertNull(speedMax.read(root));
         assertNull(speedMax.read(null));
-        assertOperation(Operation.Kind.ADD, "/speed", "[1.0, 4.0]", speedMax.write(root, JsonValues.of(4.0)));
+        assertOperation(Operation.Kind.ADD, "/speed", "[1.0, 4.0]", speedMax.write(root, JsonValue.of(4.0)));
         assertOperation(Operation.Kind.ADD,
                         "/gravity",
                         "[2.0, 0.0]",
-                        rows("gravity").get(0).write(root, JsonValues.of(2.0)));
+                        rows("gravity").get(0).write(root, JsonValue.of(2.0)));
         assertOperation(Operation.Kind.ADD,
                         "/size/start",
                         "[0.3, 0.25]",
-                        rows("size").get(0).write(root, JsonValues.of(0.3)));
+                        rows("size").get(0).write(root, JsonValue.of(0.3)));
         assertOperation(Operation.Kind.ADD,
                         "/opacity",
                         "{\"end\": 0.5}",
-                        rows("opacity").get(1).write(root, JsonValues.of(0.5)));
+                        rows("opacity").get(1).write(root, JsonValue.of(0.5)));
         assertOperation(Operation.Kind.ADD,
                         "/area/shape",
                         "\"CIRCLE\"",
-                        rows("area").get(0).write(json("{\"area\": {}}"), JsonValues.of("CIRCLE")));
+                        rows("area").get(0).write(json("{\"area\": {}}"), JsonValue.of("CIRCLE")));
     }
 
     /**
@@ -212,12 +212,12 @@ final class PageRowsTest
         assertOperation(Operation.Kind.REPLACE,
                         "/layers/1/factor/x",
                         "0.7",
-                        rows.get(0).write(root, JsonValues.of(0.7)));
+                        rows.get(0).write(root, JsonValue.of(0.7)));
 
         final FieldPath skyY = layers.element(0).member(GroupLists.LAYER.get(1)).member(GroupLists.FACTOR.get(1));
         assertEquals("factor.y", skyY.getName());
         assertNull(skyY.read(root));
-        assertOperation(Operation.Kind.ADD, "/layers/0/factor/y", "0.3", skyY.write(root, JsonValues.of(0.3)));
+        assertOperation(Operation.Kind.ADD, "/layers/0/factor/y", "0.3", skyY.write(root, JsonValue.of(0.3)));
 
         final JsonObject bare = json("""
             {"layers": [{"name": "sky"}]}
@@ -225,11 +225,11 @@ final class PageRowsTest
         assertOperation(Operation.Kind.ADD,
                         "/layers/0/factor",
                         "{\"y\": 0.3}",
-                        skyY.write(bare, JsonValues.of(0.3)));
+                        skyY.write(bare, JsonValue.of(0.3)));
         final FieldPath nextY = layers.element(1).member(GroupLists.LAYER.get(1)).member(GroupLists.FACTOR.get(1));
         assertOperation(Operation.Kind.ADD,
                         "/layers/1",
                         "{\"factor\": {\"y\": 0.3}}",
-                        nextY.write(bare, JsonValues.of(0.3)));
+                        nextY.write(bare, JsonValue.of(0.3)));
     }
 }

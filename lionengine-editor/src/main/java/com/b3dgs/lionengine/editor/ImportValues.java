@@ -337,7 +337,7 @@ final class ImportValues
      */
     private void readTraits(ResourceKey file, List<String> traits, List<Schema> schemas)
     {
-        final JsonValue root = reader.read(resources.readBytes(file, reader.getMaxDocumentSize()), file.path());
+        final JsonValue root = resources.readJson(file, reader);
         JsonValue members = null;
         if (root.getKind() == JsonValue.Kind.OBJECT)
         {

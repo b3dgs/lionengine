@@ -18,11 +18,13 @@ package com.b3dgs.lionengine.examples.composition;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 import java.util.List;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -190,5 +192,34 @@ final class PlatformGameExampleTest
 
         // The scene exit stopped the music.
         assertEquals(playing - 1, audio[0].getPlayingCount());
+    }
+
+    /**
+     * Escape stops the loop at the end of the step that reads it, after the scene updated.
+     */
+    @Test
+    void testQuit()
+    {
+        final HeadlessPlatform platform = new HeadlessPlatform(PlatformGameExample.WIDTH, PlatformGameExample.HEIGHT);
+        final long[] time = new long[1];
+        final PlatformGameExample game = PlatformGameExample.create(platform,
+                                                                    new RecordingBackend(),
+                                                                    PlatformGameExample.createResources(),
+                                                                    LoopConfig.DEFAULT,
+                                                                    () -> time[0],
+                                                                    new Log());
+        final DeviceEvents keys = new DeviceEvents(game.getInbox());
+        keys.attach(game.getInput());
+        game.start();
+        platform.iterate();
+        time[0] += LoopConfig.DEFAULT.stepNanos();
+        platform.iterate();
+
+        keys.press(Key.ESCAPE);
+        time[0] += LoopConfig.DEFAULT.stepNanos();
+        platform.iterate();
+
+        assertThrows(IllegalStateException.class, platform::iterate);
+        game.close();
     }
 }

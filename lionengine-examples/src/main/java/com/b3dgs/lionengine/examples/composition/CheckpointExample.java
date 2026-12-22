@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.composition.LevelOffset;
 import com.b3dgs.lionengine.composition.LevelProgress;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelExit;
@@ -54,7 +55,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@link LevelProgress} given its box at each step reports the checkpoints reached, {@code post} then {@code bridge}.
  * It walks back to {@value #BACK_X} m: crossing {@code post} again keeps {@code bridge}, the farthest, so after a loss
  * it comes back at {@code bridge}. It walks right again into the exit: the tracker reports it, and the game, not the
- * tracker, performs it: here it loads the cave and tracks the character from the entry the exit names.
+ * tracker, performs it: here it loads the cave and tracks the character from the entry the exit names. A game that
+ * keeps both levels in one world, as a streaming one does, places the cave at the right end of the road and gives the
+ * tracker that {@link LevelOffset}: the areas and the restart point are then those of the world.
  * </p>
  *
  * @since 11.0.0
@@ -156,11 +159,19 @@ public final class CheckpointExample
 
         final Level cave = new LevelLoader(resources).load(exit.level());
         final LevelProgress arrived = new LevelProgress(cave, exit.entry());
+        final LevelProgress placed = new LevelProgress(cave, exit.entry(), new LevelOffset(end, 0.0));
         log.log(LogLevel.INFO, "Checkpoints reached: " + String.join(", ", reached));
         log.log(LogLevel.INFO, "Restart after walking back:", restartX);
         log.log(LogLevel.INFO, "Exit entered: " + exit.name());
         log.log(LogLevel.INFO, "Arrived in the cave at:", arrived.getRestartX());
-        return new Result(List.copyOf(reached), order, restartX, exit, arrived.getRestartX(), arrived.getRestartY());
+        log.log(LogLevel.INFO, "In the world of the road, at:", placed.getRestartX());
+        return new Result(List.copyOf(reached),
+                          order,
+                          restartX,
+                          exit,
+                          arrived.getRestartX(),
+                          arrived.getRestartY(),
+                          placed.getRestartX());
     }
 
     /**
@@ -172,9 +183,16 @@ public final class CheckpointExample
      * @param exit The exit entered.
      * @param caveX The restart point in the cave, the entry of the exit, in meters.
      * @param caveY The restart point in the cave, in meters, Y up.
+     * @param worldX The same point in the world of the road, the cave being placed at its right end, in meters.
      * @since 11.0.0
      */
-    public record Result(List<String> reached, int order, double restartX, LevelExit exit, double caveX, double caveY)
+    public record Result(List<String> reached,
+                         int order,
+                         double restartX,
+                         LevelExit exit,
+                         double caveX,
+                         double caveY,
+                         double worldX)
     {
         // Data only
     }

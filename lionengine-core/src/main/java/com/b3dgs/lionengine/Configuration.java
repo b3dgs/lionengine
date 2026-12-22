@@ -48,8 +48,8 @@ import java.util.Map;
  * </p>
  *
  * <p>
- * Engine definition files start with {@link #FORMAT} and {@link #VERSION}, checked by
- * {@link #checkFormat(String, int)}.
+ * Engine definition files start with {@link #FORMAT} and {@link #VERSION}: a format with a schema declares and reads
+ * them through its {@link FormatHeader}, a format without one checks them with {@link #checkFormat(String, int)}.
  * </p>
  *
  * <p>

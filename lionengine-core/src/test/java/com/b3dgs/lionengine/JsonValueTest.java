@@ -95,6 +95,42 @@ final class JsonValueTest
     }
 
     /**
+     * A value made from a Java one keeps its kind and content, and is located at the start of its source (ADR-0468).
+     */
+    @Test
+    void testOf()
+    {
+        assertEquals(JsonValue.Kind.LONG, JsonValue.of(Long.MIN_VALUE).getKind());
+        assertEquals(Long.MIN_VALUE, JsonValue.of(Long.MIN_VALUE).asLong());
+        assertEquals(JsonValue.Kind.DOUBLE, JsonValue.of(1.0).getKind());
+        assertEquals(1.0, JsonValue.of(1.0).asDouble());
+        assertEquals(-0.0, JsonValue.of(-0.0).asDouble());
+        assertTrue(JsonValue.of(true).asBoolean());
+        assertEquals(JsonValue.Kind.STRING, JsonValue.of("").getKind());
+        assertEquals("a\"\n", JsonValue.of("a\"\n").asString());
+
+        final JsonValue text = JsonValue.of("text");
+        assertEquals("value:1:1 $",
+                     text.getSource() + ':' + text.getLine() + ':' + text.getColumn() + ' ' + text.getPath());
+    }
+
+    /**
+     * A value that a document cannot hold is refused.
+     */
+    @Test
+    void testOfRefused()
+    {
+        final String lone = String.valueOf((char) 0xD800);
+        final String tooLong = "a".repeat(JsonReader.DEFAULT_MAX_STRING_LENGTH + 1);
+
+        assertThrows(IllegalArgumentException.class, () -> JsonValue.of(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> JsonValue.of(Double.NEGATIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> JsonValue.of(null));
+        assertThrows(IllegalArgumentException.class, () -> JsonValue.of(lone));
+        assertThrows(IllegalArgumentException.class, () -> JsonValue.of(tooLong));
+    }
+
+    /**
      * A wrong-kind accessor fails with a message naming both kinds, located at the value.
      *
      * @param access The accessor call.

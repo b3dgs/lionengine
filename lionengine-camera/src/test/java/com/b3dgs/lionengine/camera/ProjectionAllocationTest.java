@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
- * Allocation measure of {@link Projection}: setting its camera, by coordinates or from a {@link Camera}, its settings
- * and every read allocate nothing (REQ-DEPTH-001, REQ-RT-006, ADR-0250, ADR-0251).
+ * Allocation measure of {@link Projection}: setting its camera, its settings and every read allocate nothing
+ * (REQ-DEPTH-001, REQ-RT-006, ADR-0250, ADR-0251).
  */
 final class ProjectionAllocationTest
 {
@@ -47,22 +47,19 @@ final class ProjectionAllocationTest
     }
 
     /**
-     * A frame, the camera set by coordinates and from a 2D camera in turn, with every setting and every read,
-     * allocates nothing in steady state.
+     * A frame, with the camera, every setting and every read, allocates nothing in steady state.
      */
     @Test
     void testNoAllocation()
     {
         final Projection projection = new Projection(320, 180, 20.0);
-        final Camera camera = new Camera(320, 180, 20.0);
-        camera.shake(0.25, 10.0, 3600.0);
         final int[] frame = new int[1];
 
         final long allocated = AllocationMeasure.steadyState(() ->
         {
             for (int i = 0; i < FRAMES; i++)
             {
-                frame(projection, camera, frame[0]);
+                frame(projection, frame[0]);
                 frame[0]++;
             }
         }, TOLERANCE);
@@ -75,24 +72,13 @@ final class ProjectionAllocationTest
      * Runs one frame.
      *
      * @param projection The projection.
-     * @param camera The 2D camera.
      * @param frame The index of the frame.
      */
-    private void frame(Projection projection, Camera camera, int frame)
+    private void frame(Projection projection, int frame)
     {
         final double cameraZ = frame % 500 * 0.125;
-        if (frame % 2 == 0)
-        {
-            projection.setZoom(1.0);
-            projection.setCamera(frame % 7 - 3.0, 1.5, cameraZ);
-        }
-        else
-        {
-            camera.capture();
-            camera.translate(0.01, 0.0);
-            camera.update(1.0 / 60.0);
-            projection.setCamera(camera, 0.5, cameraZ);
-        }
+        projection.setZoom(1.0 + frame % 2);
+        projection.setCamera(frame % 7 - 3.0, 1.5, cameraZ);
         projection.setVanishingPoint(160.0 + frame % 3, 90.0);
         projection.setReferenceDepth(20.0 + frame % 5);
         projection.setRange(1.0 + frame % 2, 1000.0);

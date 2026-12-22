@@ -40,8 +40,8 @@ final class AutoTileSchemaTest
         assertEquals(Integer.valueOf(0), AutoTileSchema.TILE.getMin());
         assertEquals(Integer.valueOf(0), AutoTileSchema.FIRST.getMin());
         assertEquals(AutoTileSchema.FIRST, AutoTileSchema.LAST.getNotBelow());
-        assertEquals(Integer.valueOf(1), AutoTileSchema.FILE_VERSION.getMin());
-        assertEquals(Integer.valueOf(AutoTileRulesLoader.VERSION), AutoTileSchema.FILE_VERSION.getMax());
+        assertEquals(Integer.valueOf(1), AutoTileSchema.SCHEMA.get(1).getMin());
+        assertEquals(Integer.valueOf(AutoTileRulesLoader.VERSION), AutoTileSchema.SCHEMA.get(1).getMax());
     }
 
     /**

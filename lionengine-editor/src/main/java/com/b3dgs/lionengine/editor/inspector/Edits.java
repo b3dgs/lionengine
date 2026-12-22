@@ -23,7 +23,6 @@ import java.util.List;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.FieldPath;
-import com.b3dgs.lionengine.edit.JsonValues;
 import com.b3dgs.lionengine.edit.Operation;
 
 /**
@@ -84,10 +83,10 @@ final class Edits
         return switch (box(value))
         {
             case final JsonValue json -> json;
-            case final Long integer -> JsonValues.of(integer.longValue());
-            case final Double real -> JsonValues.of(real.doubleValue());
-            case final Boolean bool -> JsonValues.of(bool.booleanValue());
-            case final Object other -> JsonValues.of(other.toString());
+            case final Long integer -> JsonValue.of(integer.longValue());
+            case final Double real -> JsonValue.of(real.doubleValue());
+            case final Boolean bool -> JsonValue.of(bool.booleanValue());
+            case final Object other -> JsonValue.of(other.toString());
         };
     }
 

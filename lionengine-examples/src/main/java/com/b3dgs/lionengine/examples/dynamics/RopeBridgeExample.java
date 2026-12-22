@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.dynamics;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.dynamics.BodyType;
 import com.b3dgs.lionengine.dynamics.DynamicsSystem;
 import com.b3dgs.lionengine.dynamics.Joint;
@@ -298,8 +299,8 @@ public final class RopeBridgeExample
      */
     private double anchorX(long id, double localX, double localY)
     {
-        final double angle = Math.toRadians(bodies.get(id).getAngle());
-        return transformables.get(id).getX() + Math.cos(angle) * localX - Math.sin(angle) * localY;
+        final double angle = bodies.get(id).getAngle();
+        return transformables.get(id).getX() + Angles.cos(angle) * localX - Angles.sin(angle) * localY;
     }
 
     /**
@@ -312,8 +313,8 @@ public final class RopeBridgeExample
      */
     private double anchorY(long id, double localX, double localY)
     {
-        final double angle = Math.toRadians(bodies.get(id).getAngle());
-        return transformables.get(id).getY() + Math.sin(angle) * localX + Math.cos(angle) * localY;
+        final double angle = bodies.get(id).getAngle();
+        return transformables.get(id).getY() + Angles.sin(angle) * localX + Angles.cos(angle) * localY;
     }
 
     /**

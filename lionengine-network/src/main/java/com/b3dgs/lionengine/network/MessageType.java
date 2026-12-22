@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.RegistryIds;
+
 /**
  * Game message type: a registry id, a delivery and a codec (REQ-NET-011, ADR-0039 section 8, ADR-0109).
  *
@@ -47,7 +49,7 @@ public record MessageType<T>(String id, Delivery delivery, MessageCodec<T> codec
      */
     public MessageType
     {
-        if (!Names.isRegistryId(id))
+        if (!RegistryIds.isValid(id))
         {
             throw new IllegalArgumentException("Message type id not a registry id namespace:name: " + id);
         }

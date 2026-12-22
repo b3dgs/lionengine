@@ -62,8 +62,7 @@ final class ParticleDefinitionFile
      */
     static ParticleDefinition read(Configuration file)
     {
-        ParticleSchema.KIND.read(file);
-        ParticleSchema.FILE_VERSION.readInt(file);
+        ParticleSchema.HEADER.read(file);
         final ParticleDefinitionBuilder builder = new ParticleDefinitionBuilder();
         readEmission(file, builder);
         readMotion(file, builder);

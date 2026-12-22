@@ -38,7 +38,7 @@ final class ProjectionExampleTest
      * last one, at twice that depth, half its size at {@code (136, 102)}; both feet are on one line through the
      * vanishing point {@code (160, 90)}; the first pillar is 96 pixels tall; a tap on its top gives back
      * {@code (-3, 3)}; once the camera is one meter before it, three pillars remain and the first is hidden on the
-     * vanishing point.
+     * vanishing point; in a frame 80 pixels wider it is drawn at the same size, 40 pixels more to the right.
      */
     @Test
     void testRun()
@@ -50,9 +50,10 @@ final class ProjectionExampleTest
         assertEquals((result.first().y() - 90.0) / (result.first().x() - 160.0),
                      (result.last().y() - 90.0) / (result.last().x() - 160.0));
         assertEquals(96.0, result.height());
-        assertEquals(ProjectionExample.PILLAR_X, result.pickedX());
-        assertEquals(ProjectionExample.PILLAR_HEIGHT, result.pickedY());
+        assertEquals(ProjectionExample.PILLAR_X, result.picked().x());
+        assertEquals(ProjectionExample.PILLAR_HEIGHT, result.picked().y());
         assertEquals(3, result.visible());
         assertEquals(new ProjectionExample.Foot(160.0, 90.0, 0.0), result.hidden());
+        assertEquals(new ProjectionExample.Foot(104.0, 138.0, 2.0), result.wide());
     }
 }

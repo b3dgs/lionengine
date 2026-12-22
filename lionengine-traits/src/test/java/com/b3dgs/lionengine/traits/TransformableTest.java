@@ -153,9 +153,13 @@ final class TransformableTest
         assertThrows(IllegalArgumentException.class, () -> transformable.setPosition(Double.NaN, 0.0));
         assertThrows(IllegalArgumentException.class, () -> transformable.setPosition(0.0, Double.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> transformable.place(Double.NEGATIVE_INFINITY, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> transformable.setPreviousPosition(Double.NaN, 3.0));
+        assertThrows(IllegalArgumentException.class,
+                     () -> transformable.setPreviousPosition(3.0, Double.NEGATIVE_INFINITY));
 
         assertEquals(1.0, transformable.getX());
         assertEquals(2.0, transformable.getY());
         assertEquals(1.0, transformable.getPreviousX());
+        assertEquals(2.0, transformable.getPreviousY());
     }
 }

@@ -60,8 +60,7 @@ final class TilesetReader
      */
     static TilesetDefinition read(Configuration root, AutoTileRulesLoader rulesLoader)
     {
-        TilesetSchema.KIND.read(root);
-        TilesetSchema.FILE_VERSION.readInt(root);
+        TilesetSchema.HEADER.read(root);
         final SheetGrid grid = new SheetGrid(TilesetSchema.CELL_WIDTH.readInt(root),
                                              TilesetSchema.CELL_HEIGHT.readInt(root),
                                              TilesetSchema.COLUMNS.readInt(root),
@@ -86,40 +85,11 @@ final class TilesetReader
             tiles.setAnimation(index, readAnimation(tile, count));
             tile.checkAllRead();
         }
-        final String path = TilesetSchema.RULES.read(root);
-        ResourceKey rulesKey = null;
-        AutoTileRules rules = AutoTileRules.NONE;
-        if (path != null)
-        {
-            rulesKey = readKey(root, TilesetSchema.RULES.getName(), path);
-            rules = rulesLoader.load(rulesKey, count);
-        }
-        final ResourceKey image = readKey(root, TilesetSchema.IMAGE.getName(), TilesetSchema.IMAGE.read(root));
+        final ResourceKey rulesKey = ResourceKey.read(root, TilesetSchema.RULES);
+        final AutoTileRules rules = rulesKey == null ? AutoTileRules.NONE : rulesLoader.load(rulesKey, count);
+        final ResourceKey image = ResourceKey.read(root, TilesetSchema.IMAGE);
         root.checkAllRead();
         return new TilesetDefinition(image, grid, tiles, rulesKey, rules, root);
-    }
-
-    /**
-     * Reads a resource key.
-     *
-     * @param object The object of the key, for the error.
-     * @param name The member of the key.
-     * @param path The path read.
-     * @return The key.
-     * @throws DefinitionException If the path is not a valid resource key.
-     */
-    private static ResourceKey readKey(Configuration object, String name, String path)
-    {
-        try
-        {
-            return new ResourceKey(path);
-        }
-        catch (final IllegalArgumentException exception)
-        {
-            final DefinitionException error = object.createError(name, exception.getMessage());
-            error.initCause(exception);
-            throw error;
-        }
     }
 
     /**

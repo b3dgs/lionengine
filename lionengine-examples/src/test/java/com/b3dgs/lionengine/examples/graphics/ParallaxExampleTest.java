@@ -83,4 +83,27 @@ final class ParallaxExampleTest
         assertEquals(170.0F, commands.getX(8));
         assertEquals(2, commands.getLayer(8));
     }
+
+    /**
+     * The first rows of the hills follow a tenth of the scroll, the next ones a quarter, the rest half of it, each band
+     * under the one before.
+     *
+     * @throws IOException If an image cannot be written.
+     */
+    @Test
+    void testBands() throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory, ParallaxExample.HILLS, 60);
+
+        final CommandBuffer commands = ParallaxExample.runBands(new Resources(memory), new RecordingBackend());
+
+        assertEquals(9, commands.size());
+        assertEquals(-30.0F, commands.getX(0));
+        assertEquals(120.0F, commands.getY(0));
+        assertEquals(-75.0F, commands.getX(3));
+        assertEquals(136.0F, commands.getY(3));
+        assertEquals(-150.0F, commands.getX(6));
+        assertEquals(152.0F, commands.getY(6));
+    }
 }

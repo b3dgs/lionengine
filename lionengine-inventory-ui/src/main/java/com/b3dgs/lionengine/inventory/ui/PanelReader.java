@@ -83,8 +83,7 @@ final class PanelReader
      */
     static PanelLayout read(Configuration file)
     {
-        PanelSchema.KIND.read(file);
-        PanelSchema.FILE_VERSION.readInt(file);
+        PanelSchema.HEADER.read(file);
         final int width = PanelSchema.WIDTH.readInt(file);
         final int height = PanelSchema.HEIGHT.readInt(file);
         final String background = PanelSchema.BACKGROUND.read(file);

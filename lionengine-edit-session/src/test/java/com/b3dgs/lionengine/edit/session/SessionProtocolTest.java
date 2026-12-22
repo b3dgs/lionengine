@@ -31,8 +31,11 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
+import com.b3dgs.lionengine.network.ClientConfig;
+import com.b3dgs.lionengine.network.ConnectionListener;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.NetworkClient;
+import com.b3dgs.lionengine.network.RejectReason;
 import com.b3dgs.lionengine.network.Transport;
 
 /**
@@ -190,6 +193,38 @@ final class SessionProtocolTest
             pump(raw);
             assertFalse(fixture.session.isAttached());
             assertEquals(ConnectionState.DISCONNECTED, raw.getState());
+        }
+    }
+
+    /**
+     * An editor of another version of the protocol is refused for its version, before its code is read (ADR-0468).
+     */
+    @Test
+    void testOtherVersion()
+    {
+        final Transport game = fixture.start();
+        final List<RejectReason> refused = new ArrayList<>();
+        final ClientConfig config = new ClientConfig(game.getLocalAddress(),
+                                                     SessionFixture.EDITOR,
+                                                     SessionProtocol.GAME_ID,
+                                                     SessionProtocol.VERSION - 1);
+        try (NetworkClient raw = new NetworkClient(config.withMessageTypes(SessionMessages.TYPES),
+                                                   fixture.network.open(0),
+                                                   fixture.time))
+        {
+            raw.addConnectionListener(new ConnectionListener()
+            {
+                @Override
+                public void onRejected(RejectReason reason, String text)
+                {
+                    refused.add(reason);
+                }
+            });
+            raw.connect();
+            pump(raw);
+
+            assertEquals(List.of(RejectReason.GAME_MISMATCH), refused);
+            assertFalse(fixture.session.isAttached());
         }
     }
 

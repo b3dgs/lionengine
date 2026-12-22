@@ -388,7 +388,7 @@ public final class Field implements PathGrid, ShapeQuery
     {
         if (at < results.length)
         {
-            results[at].set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+            results[at].setBounds(minX, minY, maxX, maxY);
         }
     }
 

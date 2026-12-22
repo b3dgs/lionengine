@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.Sorts;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.network.NetWriter;
@@ -26,7 +27,7 @@ import com.b3dgs.lionengine.network.NetWriter;
  *
  * <p>
  * Allocates nothing once its arrays fit the replicated objects (they double at a capture that needs more, a warm-up
- * cost). The objects are sorted by network id with a heapsort, in place. The {@link Replicated} traits are read by
+ * cost). The objects are sorted by network id, in place ({@link Sorts}). The {@link Replicated} traits are read by
  * position in the query, checked once by the reader instead of once per object (ADR-0157).
  * </p>
  */
@@ -34,6 +35,8 @@ final class SnapshotEncoder
 {
     /** Initial number of objects the arrays hold. */
     private static final int INITIAL_OBJECTS = 64;
+    /** The bits of a position, below the network id, in {@link #objects}. */
+    private static final int POSITION_BITS = Integer.SIZE;
 
     /** The replicated traits. */
     private final WorldTraits traits;
@@ -43,10 +46,11 @@ final class SnapshotEncoder
     private final Query query;
     /** The bytes of one trait. */
     private final NetWriter traitBytes = new NetWriter(SnapshotMessage.CAPACITY);
-    /** The network ids of the objects, sorted at each capture. */
-    private int[] networkIds = new int[INITIAL_OBJECTS];
-    /** The positions of the objects in {@link #query}, in the order of {@link #networkIds}. */
-    private int[] positions = new int[INITIAL_OBJECTS];
+    /**
+     * The network id of each object, then its position in {@link #query} in the {@value #POSITION_BITS} low bits,
+     * sorted at each capture.
+     */
+    private long[] objects = new long[INITIAL_OBJECTS];
 
     /**
      * Creates an encoder.
@@ -76,7 +80,7 @@ final class SnapshotEncoder
         into.start(tick);
         for (int i = 0; i < count; i++)
         {
-            writeObject(into, networkIds[i], positions[i]);
+            writeObject(into, (int) (objects[i] >> POSITION_BITS), (int) objects[i]);
         }
     }
 
@@ -88,18 +92,15 @@ final class SnapshotEncoder
     private int collect()
     {
         final int count = query.getCount();
-        if (count > networkIds.length)
+        if (count > objects.length)
         {
-            final int capacity = Math.max(count, networkIds.length * 2);
-            networkIds = new int[capacity];
-            positions = new int[capacity];
+            objects = new long[Math.max(count, objects.length * 2)];
         }
         for (int i = 0; i < count; i++)
         {
-            networkIds[i] = replicated.get(i).getNetworkId();
-            positions[i] = i;
+            objects[i] = (long) replicated.get(i).getNetworkId() << POSITION_BITS | i;
         }
-        sort(count);
+        Sorts.sort(objects, count);
         return count;
     }
 
@@ -132,68 +133,5 @@ final class SnapshotEncoder
                 into.addTrait(rank, traitBytes);
             }
         }
-    }
-
-    /**
-     * Sorts the first objects by ascending network id (heapsort, in place).
-     *
-     * @param count The number of objects.
-     */
-    private void sort(int count)
-    {
-        for (int i = count / 2 - 1; i >= 0; i--)
-        {
-            siftDown(i, count);
-        }
-        for (int end = count - 1; end > 0; end--)
-        {
-            swap(0, end);
-            siftDown(0, end);
-        }
-    }
-
-    /**
-     * Moves an element down the heap.
-     *
-     * @param start The index of the element.
-     * @param end The size of the heap.
-     */
-    private void siftDown(int start, int end)
-    {
-        int root = start;
-        int child = 2 * root + 1;
-        while (child < end)
-        {
-            if (child + 1 < end && networkIds[child + 1] > networkIds[child])
-            {
-                child++;
-            }
-            if (networkIds[child] > networkIds[root])
-            {
-                swap(root, child);
-                root = child;
-                child = 2 * root + 1;
-            }
-            else
-            {
-                child = end;
-            }
-        }
-    }
-
-    /**
-     * Swaps two objects.
-     *
-     * @param first The first index.
-     * @param second The second index.
-     */
-    private void swap(int first, int second)
-    {
-        final int id = networkIds[first];
-        networkIds[first] = networkIds[second];
-        networkIds[second] = id;
-        final int position = positions[first];
-        positions[first] = positions[second];
-        positions[second] = position;
     }
 }

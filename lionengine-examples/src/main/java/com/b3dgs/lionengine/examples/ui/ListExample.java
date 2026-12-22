@@ -40,7 +40,9 @@ import com.b3dgs.lionengine.ui.UiScreen;
  * row per 14 pixels moved, the drag starting beyond 4 pixels), which activates nothing, and taps the first visible row,
  * the fourth slot, which selects and loads it, then the third visible row, an empty slot, which the game refuses. Down
  * held two seconds runs to the last slot and stops there; a new press of down leaves the list for the return button,
- * which {@code confirm} activates. {@code back} on the page asks the game to close it.
+ * which {@code confirm} activates. The wheel then scrolls the list back to its top, {@value #WHEEL_ROWS} rows per notch
+ * as the game chose ({@link UiInput#setScroll(int)}), without moving the selection, and a tap loads the first slot.
+ * {@code back} on the page asks the game to close it.
  * </p>
  *
  * @since 11.0.0
@@ -66,6 +68,8 @@ public final class ListExample
     private static final double DRAG = 30.0;
     /** Steps of the drag of the finger, after its press. */
     private static final int DRAG_STEPS = 3;
+    /** Rows a notch of the wheel scrolls. */
+    private static final int WHEEL_ROWS = 3;
     /** Horizontal position of the finger. */
     private static final double FINGER_X = SaveSlotsMenu.LEFT + 20.0;
 
@@ -162,6 +166,21 @@ public final class ListExample
     }
 
     /**
+     * Turns the wheel of a mouse over the list by one notch up: a game reads the notch from its input
+     * ({@code PointerButton.WHEEL_UP}).
+     *
+     * @param screen The screen.
+     * @param input The input of the game.
+     */
+    private static void wheelUp(UiScreen screen, UiInput input)
+    {
+        input.setPointer(FINGER_X, rowY(0), true, true);
+        input.setScroll(-WHEEL_ROWS);
+        screen.update(input, STEP);
+        input.setScroll(0);
+    }
+
+    /**
      * Plays the script on the load page, draws one frame after the keys, then closes the screen and releases the font:
      * every image and texture acquired is released.
      *
@@ -193,6 +212,9 @@ public final class ListExample
             hold(screen, input, Direction.DOWN, LONG_HOLD_STEPS);
             hold(screen, input, Direction.DOWN, 0);
             confirm(screen, input);
+            wheelUp(screen, input);
+            wheelUp(screen, input);
+            tap(screen, input, 0);
             input.setBackPressed(true);
             screen.update(input, STEP);
             input.setBackPressed(false);

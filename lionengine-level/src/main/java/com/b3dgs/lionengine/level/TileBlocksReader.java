@@ -54,11 +54,8 @@ final class TileBlocksReader
      */
     static TileBlocks read(Configuration root, TilesetLoader tilesets)
     {
-        TileBlocksSchema.KIND.read(root);
-        TileBlocksSchema.FILE_VERSION.readInt(root);
-        final ResourceKey key = LevelErrors.key(root,
-                                                TileBlocksSchema.TILESET.getName(),
-                                                TileBlocksSchema.TILESET.read(root));
+        TileBlocksSchema.HEADER.read(root);
+        final ResourceKey key = ResourceKey.read(root, TileBlocksSchema.TILESET);
         final TilesetDefinition tileset = tilesets.read(key);
         final TileBlocks blocks = new TileBlocks(key);
         for (final Configuration block : TileBlocksSchema.BLOCKS.read(root))

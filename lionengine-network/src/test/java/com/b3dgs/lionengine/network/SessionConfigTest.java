@@ -18,11 +18,9 @@ package com.b3dgs.lionengine.network;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -252,9 +250,6 @@ final class SessionConfigTest
         assertNull(Names.validName(null));
         assertEquals("ann", Names.key("ANN"));
         assertEquals("i̇stanbul", Names.key("İstanbul"));
-        assertTrue(Names.isRegistryId("a-1_:b"));
-        assertFalse(Names.isRegistryId("a-1_:"));
-        assertFalse(Names.isRegistryId(null));
     }
 
     /**

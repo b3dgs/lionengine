@@ -14,35 +14,40 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.traits;
+package com.b3dgs.lionengine;
 
 import java.util.Arrays;
 
 /**
- * The listener lists of the standard systems: arrays in registration order, copied at each change, so that a delivery
- * that iterates the array it started with tolerates a listener added or removed by a callback (ADR-0463).
+ * Lists of listeners held in arrays, for a class that calls them on a path run at each step or frame (ADR-0463,
+ * REQ-PERF-001): in registration order, copied at each change. A delivery that iterates the array it started with
+ * tolerates a listener added or removed by a callback, and allocates nothing.
+ *
+ * <pre>
+ * private CollisionListener[] listeners = new CollisionListener[0];
+ * ...
+ * listeners = ListenerArrays.add(listeners, listener, "Collision");
+ * </pre>
+ *
+ * <p>
+ * Stateless; safe to use from several threads on distinct arrays.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class ListenerArrays
+public final class ListenerArrays
 {
-    /**
-     * No instance.
-     */
-    private ListenerArrays()
-    {
-        super();
-    }
-
     /**
      * Returns a list with a listener added at its end.
      *
      * @param <T> The listener type.
-     * @param listeners The list, unchanged.
+     * @param listeners The list (never {@code null}), unchanged.
      * @param listener The listener.
-     * @param name The name of the kind of listener, for the message.
+     * @param name The name of the kind of listener that starts the message of the exception.
      * @return The new list.
      * @throws IllegalArgumentException If the listener is {@code null} or already in the list, by identity.
      */
-    static <T> T[] add(T[] listeners, T listener, String name)
+    public static <T> T[] add(T[] listeners, T listener, String name)
     {
         if (listener == null || indexOf(listeners, listener) >= 0)
         {
@@ -57,13 +62,13 @@ final class ListenerArrays
      * Returns a list without a listener.
      *
      * @param <T> The listener type.
-     * @param listeners The list, unchanged.
+     * @param listeners The list (never {@code null}), unchanged.
      * @param listener The listener.
-     * @param name The name of the kind of listener, for the message.
+     * @param name The name of the kind of listener that starts the message of the exception.
      * @return The new list.
      * @throws IllegalArgumentException If the listener is not in the list, {@code null} included.
      */
-    static <T> T[] remove(T[] listeners, T listener, String name)
+    public static <T> T[] remove(T[] listeners, T listener, String name)
     {
         final int index = indexOf(listeners, listener);
         if (index < 0)
@@ -94,5 +99,13 @@ final class ListenerArrays
             }
         }
         return index;
+    }
+
+    /**
+     * Private constructor.
+     */
+    private ListenerArrays()
+    {
+        throw new UnsupportedOperationException();
     }
 }

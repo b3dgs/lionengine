@@ -36,7 +36,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -165,6 +167,44 @@ final class WorkspaceTest
         assertFalse(workspace.isChanged(dust));
         assertEquals(0, workspace.getJournal().size());
         assertFalse(document.canUndo());
+    }
+
+    /**
+     * Test the replay rule on a group made elsewhere: applied on its base, as one more group of the journal, and told
+     * to the listeners; skipped on another content without a test that passes; refused by the check of the format; an
+     * unknown file is an error (ADR-0468).
+     *
+     * @param temp The copy of the folder.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testReplay(@TempDir Path temp) throws IOException
+    {
+        final File dust = Projects.copyExamples(temp);
+        final Workspace workspace = Projects.engine(temp.toFile());
+        final EditDocument document = workspace.open(dust);
+        final Projects.Recorder changes = new Projects.Recorder();
+        workspace.addListener(changes);
+        final String key = document.getKey().path();
+        final JournalGroup group = new JournalGroup(key, 0, document.getHash(), Projects.drag(NEW_DRAG));
+
+        assertEquals(ReplayResult.Status.APPLIED, workspace.replay(dust, group).status());
+        assertEquals(1, workspace.getJournal().size());
+        assertEquals(List.of("CHANGED dust.json"), changes.getChanges());
+
+        final ReplayResult.Entry skipped = workspace.replay(dust, group);
+        assertEquals(ReplayResult.Status.SKIPPED, skipped.status());
+        assertEquals("the base differs and the group has no test", skipped.reason());
+        final ReplayResult.Entry refused = workspace.replay(dust,
+                                                            new JournalGroup(key,
+                                                                             1,
+                                                                             document.getHash(),
+                                                                             Projects.drag(NEGATIVE_DRAG)));
+        assertEquals(ReplayResult.Status.REFUSED, refused.status());
+        assertEquals(1, workspace.getJournal().size());
+        assertEquals(1, changes.getChanges().size());
+        final File other = temp.resolve("other.json").toFile();
+        assertThrows(IllegalStateException.class, () -> workspace.replay(other, group));
     }
 
     /**

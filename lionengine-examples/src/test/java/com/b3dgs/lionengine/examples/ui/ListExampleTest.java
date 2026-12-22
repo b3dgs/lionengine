@@ -45,9 +45,10 @@ final class ListExampleTest
     /**
      * The keys move the selection to the fifth slot, the list scrolling by one row, and load it; the drag of a finger
      * scrolls by two rows and activates nothing; the taps select and load the fourth slot, then select the sixth,
-     * empty; the keys run to the last slot, stop there, then leave the list for the return button. The frame has the
-     * focused fill of the list, the selection fill over its fourth visible row, its scroll bar, the rows of the slots 2
-     * to 5, the fifth in the focused color; every image and texture is released.
+     * empty; the keys run to the last slot, stop there, then leave the list for the return button; two notches of the
+     * wheel, whose mouse focuses the list, bring the first slot back under the pointer, whose tap loads it. The frame
+     * has the focused fill of the list, the selection fill over its fourth visible row, its scroll bar, the rows of the
+     * slots 2 to 5, the fifth in the focused color; every image and texture is released.
      *
      * @throws IOException If the image cannot be written.
      */
@@ -78,6 +79,9 @@ final class ListExampleTest
                              "select 7",
                              "move return",
                              "activate return",
+                             "move slots",
+                             "select 0",
+                             "load slot 1 level 3",
                              "back"),
                      events);
         assertEquals(0, cache.size());
