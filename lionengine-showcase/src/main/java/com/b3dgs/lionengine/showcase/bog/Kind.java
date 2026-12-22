@@ -370,4 +370,45 @@ enum Kind
     {
         return isHall() || this == faction.getBarracks();
     }
+
+    /**
+     * The price of a kind (ADR-0272, "Units and buildings"): its gold, its wood and the time to train it or to build
+     * it.
+     *
+     * @param gold The gold.
+     * @param wood The wood.
+     * @param seconds The time to train the unit, or the work to build the building, in seconds.
+     */
+    private record Price(int gold, int wood, double seconds)
+    {
+    }
+
+    /**
+     * The values of a kind in a fight (ADR-0272, "Units and buildings"; ADR-0286): its health, its armor, the damage of
+     * a blow or a shot, the time of an attack, its range and its sight. A blow or a shot takes
+     * {@code max(1, damage - armor)} health, the same rule for the buildings.
+     *
+     * @param health The health when whole.
+     * @param armor The armor.
+     * @param damage The damage of a blow or a shot; {@code 0} for a building.
+     * @param attack The time of an attack, in seconds; {@code 0} for a building.
+     * @param range The range, in meters between centers (to the nearest point of a footprint for a building); {@code 0}
+     *            for a building.
+     * @param sight The sight, in cells.
+     */
+    private record Arms(int health, int armor, int damage, double attack, double range, int sight)
+    {
+        /**
+         * Returns the values of a building, which does not attack.
+         *
+         * @param health The health when whole.
+         * @param armor The armor.
+         * @param sight The sight, in cells.
+         * @return The values.
+         */
+        static Arms wall(int health, int armor, int sight)
+        {
+            return new Arms(health, armor, 0, 0.0, 0.0, sight);
+        }
+    }
 }

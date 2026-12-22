@@ -402,4 +402,16 @@ final class Sight implements GameSystem
             look();
         }
     }
+
+    /**
+     * Tells whether a side has explored the middle of a mine.
+     *
+     * @param side The side, {@code 1} or {@code 2}.
+     * @param mine The mine.
+     * @return {@code true} if explored.
+     */
+    boolean isExplored(int side, Mine mine)
+    {
+        return isExplored(side, mine.getCellX() + 1, mine.getCellY() + 1);
+    }
 }

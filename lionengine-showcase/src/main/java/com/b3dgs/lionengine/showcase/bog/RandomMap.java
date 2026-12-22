@@ -33,11 +33,11 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * {@value #LAKE_MIN} to {@value #LAKE_MAX} cells grown from a cell), {@value #RIDGES_MIN} or {@value #RIDGES_MAX}
  * ridges of crags (walks of {@value #RIDGE_MIN} to {@value #RIDGE_MAX} steps, 2 cells wide), {@value #FORESTS_MIN} to
  * {@value #FORESTS_MAX} forests (blobs of {@value #FOREST_MIN} to {@value #FOREST_MAX} cells), the first of
- * {@value #START_FOREST_MIN} cells or more grown within {@value Survey#TREES_REACH} cells of the start, then the mine
- * of the start {@value Survey#MINE_NEAR} to {@value Survey#MINE_FAR} cells from its town hall and a middle mine in the
- * bottom half within {@value #MIDDLE_REACH} cells of the middle row, a clearing of {@value #MINE_CLEARING} by
+ * {@value #START_FOREST_MIN} cells or more grown within {@value MapCheck#TREES_REACH} cells of the start, then the mine
+ * of the start {@value MapCheck#MINE_NEAR} to {@value MapCheck#MINE_FAR} cells from its town hall and a middle mine in
+ * the bottom half within {@value #MIDDLE_REACH} cells of the middle row, a clearing of {@value #MINE_CLEARING} by
  * {@value #MINE_CLEARING} cells kept around each mine. The free cells no start reaches are filled with crags. A map
- * that fails the checks of {@link Survey} is made again from the next seed, {@value #ATTEMPTS} times at most.
+ * that fails the checks of {@link MapCheck} is made again from the next seed, {@value #ATTEMPTS} times at most.
  * </p>
  *
  * <p>
@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * (REQ-MAP-016, ADR-0275).
  * </p>
  */
-final class Marsh
+final class RandomMap
 {
     /** Maps made before giving up. */
     static final int ATTEMPTS = 20;
@@ -128,10 +128,10 @@ final class Marsh
         Level level = null;
         for (int attempt = 0; attempt < ATTEMPTS && level == null; attempt++)
         {
-            final Marsh marsh = new Marsh(seed + attempt);
-            if (marsh.build())
+            final RandomMap map = new RandomMap(seed + attempt);
+            if (map.build())
             {
-                level = marsh.write(layers);
+                level = map.write(layers);
             }
         }
         return level;
@@ -146,7 +146,7 @@ final class Marsh
     /** The bottom-left cells of the town halls, {@code x, y} of each side. */
     private final int[] starts = new int[Side.COUNT * 2];
     /** The mines. */
-    private final List<Spot> mines = new ArrayList<>();
+    private final List<MineSpot> mines = new ArrayList<>();
     /** The direction of the forest of the start from its town hall, in radians. */
     private double forestAngle;
 
@@ -155,7 +155,7 @@ final class Marsh
      *
      * @param seed The seed.
      */
-    private Marsh(long seed)
+    private RandomMap(long seed)
     {
         random = new RandomSource(seed);
     }
@@ -208,7 +208,7 @@ final class Marsh
         {
             fillPockets();
         }
-        return placed && survey().findProblem() == null;
+        return placed && check().findProblem() == null;
     }
 
     /**
@@ -255,7 +255,7 @@ final class Marsh
      * @param size The cells of the blob.
      * @param x The column of its first cell.
      * @param y The row of its first cell.
-     * @param near {@code true} to keep it within {@value Survey#TREES_REACH} cells of the start of side 1.
+     * @param near {@code true} to keep it within {@value MapCheck#TREES_REACH} cells of the start of side 1.
      * @return The cells of the blob, fewer than asked when it had no room.
      */
     private int grow(byte fill, int size, int x, int y, boolean near)
@@ -289,7 +289,7 @@ final class Marsh
      *
      * @param x The column.
      * @param y The row.
-     * @param near {@code true} to ask the cell within {@value Survey#TREES_REACH} cells of the start of side 1.
+     * @param near {@code true} to ask the cell within {@value MapCheck#TREES_REACH} cells of the start of side 1.
      * @return {@code true} if it may.
      */
     private boolean isOpen(int x, int y, boolean near)
@@ -299,7 +299,7 @@ final class Marsh
     }
 
     /**
-     * Tells whether the middle of a cell is within {@value Survey#TREES_REACH} cells of the town hall of side 1.
+     * Tells whether the middle of a cell is within {@value MapCheck#TREES_REACH} cells of the town hall of side 1.
      *
      * @param x The column.
      * @param y The row.
@@ -308,17 +308,17 @@ final class Marsh
     private boolean isNearStart(int x, int y)
     {
         final double middle = FOOTPRINT * HALF;
-        return Math.hypot(x + HALF - starts[0] - middle, y + HALF - starts[1] - middle) <= Survey.TREES_REACH - 1.0;
+        return Math.hypot(x + HALF - starts[0] - middle, y + HALF - starts[1] - middle) <= MapCheck.TREES_REACH - 1.0;
     }
 
     /**
-     * Grows the forest of the start: {@value #START_FOREST_MIN} cells or more within {@value Survey#TREES_REACH}
+     * Grows the forest of the start: {@value #START_FOREST_MIN} cells or more within {@value MapCheck#TREES_REACH}
      * cells of its town hall, from a cell drawn around it.
      */
     private void startForest()
     {
         forestAngle = random.nextDouble() * 2.0 * Math.PI;
-        final double distance = Survey.MINE_NEAR + random.nextDouble() * 2.0;
+        final double distance = MapCheck.MINE_NEAR + random.nextDouble() * 2.0;
         final double middle = FOOTPRINT * HALF;
         final int x = (int) Math.floor(starts[0] + middle + Math.cos(forestAngle) * distance);
         final int y = (int) Math.floor(starts[1] + middle + Math.sin(forestAngle) * distance);
@@ -349,9 +349,9 @@ final class Marsh
     }
 
     /**
-     * Places the mine of the start {@value Survey#MINE_NEAR} to {@value Survey#MINE_FAR} cells from its town hall, on
-     * the side away from its forest (within a quarter turn of the opposite direction) so that the clearing of the mine
-     * spares the forest, its footprint in the bottom half and out of the clearing of the town hall.
+     * Places the mine of the start {@value MapCheck#MINE_NEAR} to {@value MapCheck#MINE_FAR} cells from its town hall,
+     * on the side away from its forest (within a quarter turn of the opposite direction) so that the clearing of the
+     * mine spares the forest, its footprint in the bottom half and out of the clearing of the town hall.
      *
      * @return {@code true} if placed.
      */
@@ -361,11 +361,11 @@ final class Marsh
         for (int tries = 0; tries < TRIES && !placed; tries++)
         {
             final double angle = forestAngle + Math.PI + (random.nextDouble() - HALF) * Math.PI;
-            final double distance = Survey.MINE_NEAR + random.nextDouble() * (Survey.MINE_FAR - Survey.MINE_NEAR);
+            final double distance = MapCheck.MINE_NEAR + random.nextDouble() * (MapCheck.MINE_FAR - MapCheck.MINE_NEAR);
             final int x = (int) Math.round(starts[0] + Math.cos(angle) * distance);
             final int y = (int) Math.round(starts[1] + Math.sin(angle) * distance);
             final double away = Math.hypot((double) x - starts[0], (double) y - starts[1]);
-            placed = isMinePlace(x, y) && away >= Survey.MINE_NEAR && away <= Survey.MINE_FAR;
+            placed = isMinePlace(x, y) && away >= MapCheck.MINE_NEAR && away <= MapCheck.MINE_FAR;
             if (placed)
             {
                 addMine(x, y, START_GOLD);
@@ -428,8 +428,8 @@ final class Marsh
     {
         final int margin = (MINE_CLEARING - FOOTPRINT) / 2;
         keep(x - margin, y - margin, MINE_CLEARING);
-        mines.add(new Spot(x, y, gold));
-        mines.add(new Spot(SIZE - FOOTPRINT - x, SIZE - FOOTPRINT - y, gold));
+        mines.add(new MineSpot(x, y, gold));
+        mines.add(new MineSpot(SIZE - FOOTPRINT - x, SIZE - FOOTPRINT - y, gold));
     }
 
     /**
@@ -437,13 +437,13 @@ final class Marsh
      */
     private void fillPockets()
     {
-        final Survey survey = survey();
+        final MapCheck check = check();
         for (int y = 0; y < SIZE; y++)
         {
             for (int x = 0; x < SIZE; x++)
             {
                 final boolean free = cells[y * SIZE + x] == GROUND && !isFootprint(x, y);
-                if (free && !survey.isReached(1, x, y))
+                if (free && !check.isReached(1, x, y))
                 {
                     cells[y * SIZE + x] = CRAG;
                 }
@@ -465,7 +465,7 @@ final class Marsh
         {
             under = under || isIn(x, y, starts[side * 2], starts[side * 2 + 1]);
         }
-        for (final Spot mine : mines)
+        for (final MineSpot mine : mines)
         {
             under = under || isIn(x, y, mine.x(), mine.y());
         }
@@ -499,11 +499,11 @@ final class Marsh
     }
 
     /**
-     * Surveys the map as it stands.
+     * Checks the map as it stands.
      *
-     * @return The survey.
+     * @return The check.
      */
-    private Survey survey()
+    private MapCheck check()
     {
         final Ground ground = new Ground(SIZE, SIZE);
         final boolean[] trees = new boolean[SIZE * SIZE];
@@ -516,11 +516,11 @@ final class Marsh
         {
             ground.occupy(starts[side * 2], starts[side * 2 + 1], FOOTPRINT, true);
         }
-        for (final Spot mine : mines)
+        for (final MineSpot mine : mines)
         {
             ground.occupy(mine.x(), mine.y(), FOOTPRINT, true);
         }
-        return new Survey(ground, trees, starts, mines, FOOTPRINT);
+        return new MapCheck(ground, trees, starts, mines, FOOTPRINT);
     }
 
     /**

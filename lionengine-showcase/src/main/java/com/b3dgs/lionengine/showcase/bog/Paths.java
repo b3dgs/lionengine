@@ -22,6 +22,8 @@ import com.b3dgs.lionengine.pathfinding.GridMoves;
 import com.b3dgs.lionengine.pathfinding.GridPath;
 import com.b3dgs.lionengine.pathfinding.GridPathFinder;
 import com.b3dgs.lionengine.pathfinding.SearchResult;
+import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The path requests of the units (slot {@value #SLOT}), in one queue (ADR-0272, "Movement and group moves"): each step
@@ -42,6 +44,14 @@ final class Paths implements GameSystem
     static final int SLOT = 1200;
     /** The most cells the searches of a step close. */
     static final int BUDGET = 3000;
+    /** Distance to its destination within which a unit has arrived, in meters. */
+    static final double ARRIVED = 0.25;
+    /** Speed under which a unit is slow, in meters per second. */
+    static final double SLOW = 0.1;
+    /** Time a slow unit near its destination waits before it rests, in seconds. */
+    static final double CROWDED = 1.0;
+    /** Distance to its destination within which a slow unit may rest, in meters. */
+    static final double NEAR = 2.0;
     /** Requests kept at first; the queue grows beyond. */
     private static final int CAPACITY = 64;
     /** The middle of a cell. */
@@ -146,13 +156,54 @@ final class Paths implements GameSystem
     }
 
     /**
-     * Returns the number of requests waiting, the search in progress included.
+     * Tells whether a unit has arrived: no path left, at its destination, or slow near it for a while.
      *
-     * @return The count.
+     * @param id The unit.
+     * @param unit Its trait.
+     * @param stepSeconds The step, in seconds.
+     * @return {@code true} if arrived.
      */
-    int getPending()
+    boolean hasArrived(long id, Unit unit, double stepSeconds)
     {
-        return size + (searching ? 1 : 0);
+        final Transformable position = board.getPosition(id);
+        final Movable movable = board.getMovable(id);
+        final double distance = Math.hypot(unit.getDestinationX() - position.getX(),
+                                           unit.getDestinationY() - position.getY());
+        final boolean slow = Math.hypot(movable.getVelocityX(), movable.getVelocityY()) < SLOW && distance <= NEAR;
+        return unit.getCount() == 0 || distance <= ARRIVED || unit.rest(slow, stepSeconds) >= CROWDED;
+    }
+
+    /**
+     * Tells whether the next cell of the path of a unit became blocked since its path was found.
+     *
+     * @param id The unit.
+     * @param unit Its trait.
+     * @return {@code true} if blocked.
+     */
+    boolean isBlocked(long id, Unit unit)
+    {
+        boolean blocked = false;
+        if (unit.getCount() > 0 && unit.getRevision() != ground.getRevision())
+        {
+            final int index = board.getSteerer(id).getPathIndex();
+            final double[] path = unit.getPoints();
+            blocked = ground.isBlocked((int) Math.floor(path[index * 2]), (int) Math.floor(path[index * 2 + 1]));
+        }
+        return blocked;
+    }
+
+    /**
+     * Asks again for the path of a unit when its next cell became blocked since it was found.
+     *
+     * @param id The unit.
+     * @param unit Its trait.
+     */
+    void renew(long id, Unit unit)
+    {
+        if (isBlocked(id, unit))
+        {
+            request(id, unit.ask());
+        }
     }
 
     /**

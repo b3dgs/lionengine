@@ -483,7 +483,7 @@ final class Commands
      */
     private boolean isOwnHome(Board board, long id)
     {
-        return id != Selection.NONE && board.isBuilding(id) && Homes.isHome(board.getBuilding(id), side);
+        return id != Selection.NONE && board.isBuilding(id) && Fields.isHome(board.getBuilding(id), side);
     }
 
     /**

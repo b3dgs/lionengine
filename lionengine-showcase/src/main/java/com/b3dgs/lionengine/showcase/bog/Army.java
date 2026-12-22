@@ -310,9 +310,8 @@ final class Army
             final Building building = board.getBuilding(buildings.getId(i));
             if (isKnownEnemy(building))
             {
-                final double half = building.getKind().getSize() * HALF;
-                final double x = building.getCellX() + half;
-                final double y = building.getCellY() + half;
+                final double x = building.getMiddleX();
+                final double y = building.getMiddleY();
                 final double distance = Math.hypot(x - homeX, y - homeY);
                 if (distance < nearest)
                 {
@@ -336,7 +335,7 @@ final class Army
      */
     private void aimElsewhere()
     {
-        final List<Spot> mines = level.getMines();
+        final List<MineSpot> mines = level.getMines();
         if (scout == 0)
         {
             final int other = Side.COUNT + 1 - side;
@@ -346,7 +345,7 @@ final class Army
         }
         else if (scout <= mines.size())
         {
-            final Spot mine = mines.get(scout - 1);
+            final MineSpot mine = mines.get(scout - 1);
             targetX = mine.x() + Mine.SIZE * HALF;
             targetY = mine.y() + Mine.SIZE * HALF;
         }

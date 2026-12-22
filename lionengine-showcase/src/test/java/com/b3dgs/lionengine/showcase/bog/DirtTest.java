@@ -333,7 +333,7 @@ final class DirtTest
         final List<Level> levels = new ArrayList<>(List.of(maps.getCrossing(), maps.getBarrows()));
         for (final long seed : SEEDS)
         {
-            levels.add(maps.createMarsh(seed));
+            levels.add(maps.createRandom(seed));
         }
         for (final Level level : levels)
         {

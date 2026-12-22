@@ -23,8 +23,8 @@ import com.b3dgs.lionengine.camera.CameraFollow;
 /**
  * The demo of the menu (ADR-0272, "Demo", ADR-0287 decisions 10 and 11, ADR-0314): a random battle, two computer
  * players of the level of the option {@code COMPUTER}, the side of each faction drawn and a random map made from the
- * seed of the match, the fog {@code OFF}, two large armies facing each other in the middle of the map sent against
- * each other at once ({@link Battle}), the camera led by a {@link Director}; any key, click or touch goes back to the
+ * seed of the match, the fog {@code OFF}, two large armies facing each other in the middle of the map sent against each
+ * other at once ({@link DemoBattle}), the camera led by a {@link Director}; any key, click or touch goes back to the
  * menu. The next battle starts when one is over (a side lost its army, or the battle lasted its longest), or
  * {@value #NEXT} s after the end of a match.
  */
@@ -48,7 +48,7 @@ final class Demo
     /** The camera. */
     private final Director director = new Director();
     /** The battle. */
-    private final Battle battle = new Battle();
+    private final DemoBattle battle = new DemoBattle();
     /** {@code true} while the scene of a match shows a demo. */
     private boolean on;
     /** The faction of side 1 drawn. */
@@ -136,7 +136,7 @@ final class Demo
      *
      * @return The battle of the demo shown.
      */
-    Battle getBattle()
+    DemoBattle getBattle()
     {
         return battle;
     }

@@ -108,6 +108,8 @@ final class Assets
     private final Image[] images;
     /** The maps. */
     private final Maps maps;
+    /** The two layers of the fog. */
+    private final Veil veil;
     /** The particles of the world. */
     private final Effects effects;
     /** The resources, for the cache of the panel. */
@@ -140,6 +142,7 @@ final class Assets
             cache.load(TITLE), cache.load(BACKDROP), cache.load(HUD)
         };
         maps = new Maps(resources, sheets);
+        veil = Veil.create(resources, sheets);
         effects = Effects.create(resources, sprites.getSpeck());
     }
 
@@ -155,6 +158,7 @@ final class Assets
         }
         effects.release();
         maps.close();
+        veil.close();
         sprites.release();
         sheets.release();
         for (final Image image : images)
@@ -192,6 +196,16 @@ final class Assets
     Maps getMaps()
     {
         return maps;
+    }
+
+    /**
+     * Returns the two layers of the fog, reused by every match.
+     *
+     * @return The fog.
+     */
+    Veil getVeil()
+    {
+        return veil;
     }
 
     /**

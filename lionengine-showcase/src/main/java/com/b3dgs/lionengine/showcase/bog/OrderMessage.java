@@ -34,10 +34,10 @@ import com.b3dgs.lionengine.network.NetWriter;
  * {@value #NONE} for none), the kind plus one (a byte, {@code 0} for none).
  * </p>
  */
-final class Command
+final class OrderMessage
 {
     /** The message type, registered after the replication of the schema on both sides. */
-    static final MessageType<Command> TYPE = new MessageType<>("bog:order", Delivery.RELIABLE, new Codec());
+    static final MessageType<OrderMessage> TYPE = new MessageType<>("bog:order", Delivery.RELIABLE, new Codec());
     /** No object: network ids start at {@code 1}. */
     static final int NONE = 0;
     /** The most units an order names. */
@@ -71,7 +71,7 @@ final class Command
      * @param target The network id of the object it acts on, {@link #NONE} for none.
      * @param kind The kind, {@code null} for none.
      */
-    Command(OrderType type, int[] units, double x, double y, int target, Kind kind)
+    OrderMessage(OrderType type, int[] units, double x, double y, int target, Kind kind)
     {
         order = type;
         this.units = units;
@@ -176,7 +176,7 @@ final class Command
     /**
      * The codec of an order on the wire; refuses a type or a kind out of range, too many units and a point not finite.
      */
-    private static final class Codec implements MessageCodec<Command>
+    private static final class Codec implements MessageCodec<OrderMessage>
     {
         /**
          * Creates the codec.
@@ -187,7 +187,7 @@ final class Command
         }
 
         @Override
-        public void write(NetWriter writer, Command message)
+        public void write(NetWriter writer, OrderMessage message)
         {
             Codecs.writeSmall(writer, message.order.ordinal());
             writer.writeVarInt(message.units.length);
@@ -202,7 +202,7 @@ final class Command
         }
 
         @Override
-        public Command read(NetReader reader)
+        public OrderMessage read(NetReader reader)
         {
             final OrderType type = Codecs.readValue(reader, TYPES);
             final int[] units = readUnits(reader);
@@ -210,7 +210,7 @@ final class Command
             final double y = Codecs.readFinite(reader);
             final int target = reader.readVarInt();
             final int kind = Codecs.readSmall(reader, KINDS.length);
-            return new Command(type, units, x, y, target, kind == 0 ? null : KINDS[kind - 1]);
+            return new OrderMessage(type, units, x, y, target, kind == 0 ? null : KINDS[kind - 1]);
         }
     }
 }

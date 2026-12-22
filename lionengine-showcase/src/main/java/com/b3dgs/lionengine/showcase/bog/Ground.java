@@ -175,6 +175,27 @@ final class Ground implements CostGrid, ShapeQuery
     }
 
     /**
+     * Tells whether every cell of a square is free.
+     *
+     * @param x The column of its bottom-left cell.
+     * @param y The row of its bottom-left cell.
+     * @param size Its side, in cells.
+     * @return {@code true} if every cell is inside the map and passable.
+     */
+    boolean isFree(int x, int y, int size)
+    {
+        boolean free = true;
+        for (int row = y; row < y + size && free; row++)
+        {
+            for (int column = x; column < x + size && free; column++)
+            {
+                free = isPassable(column, row);
+            }
+        }
+        return free;
+    }
+
+    /**
      * Returns the goal area of a cell, reached inside.
      *
      * @param x The column, inside the map.

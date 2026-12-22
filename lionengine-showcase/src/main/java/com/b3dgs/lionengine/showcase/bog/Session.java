@@ -290,7 +290,7 @@ final class Session implements ConnectionListener, PlayerListener
         }
         else
         {
-            mirror.getReplica().update(seconds);
+            mirror.getClientWorld().update(seconds);
         }
     }
 
@@ -579,7 +579,7 @@ final class Session implements ConnectionListener, PlayerListener
     {
         if (mirror != null)
         {
-            mirror.getReplica().close();
+            mirror.getClientWorld().close();
         }
         client.close();
     }

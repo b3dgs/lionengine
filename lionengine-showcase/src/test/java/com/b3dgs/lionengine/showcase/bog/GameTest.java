@@ -302,7 +302,7 @@ final class GameTest
         harness.frames(2);
         assertEquals("CANNOT BUILD THERE", scene.getView().getHud().getMessage());
 
-        final Spot mine = match.getLevel().getMines().get(0);
+        final MineSpot mine = match.getLevel().getMines().get(0);
         final double[] gold = cell(scene, mine.x() + 1, mine.y() + 1);
         harness.tap(Key.G);
         harness.point(gold[0], gold[1]);
@@ -535,7 +535,7 @@ final class GameTest
         final Level random = scene.getMatch().getLevel();
         assertNotSame(harness.getGame().getAssets().getMaps().getCrossing(), random);
         assertNotSame(harness.getGame().getAssets().getMaps().getBarrows(), random);
-        assertNotNull(Fixtures.survey(random));
+        assertNotNull(Fixtures.check(random));
         harness.frames(Harness.SECOND);
         assertTrue(scene.getMatch().getTime() > 0.0);
     }

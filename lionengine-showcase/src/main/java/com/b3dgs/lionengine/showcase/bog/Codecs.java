@@ -409,7 +409,7 @@ final class Codecs
             final int side = readSmall(reader, Side.COUNT);
             final double x = readFinite(reader);
             final double y = readFinite(reader);
-            trait.launch(kind, side, Fight.NONE, Fight.NONE, 0);
+            trait.launch(kind, side, Board.NONE, Board.NONE, 0);
             trait.aim(x, y);
         }
     }

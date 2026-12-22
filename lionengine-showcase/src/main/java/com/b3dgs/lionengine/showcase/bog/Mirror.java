@@ -52,7 +52,7 @@ final class Mirror
     /** The session. */
     private final NetworkClient client;
     /** The client world. */
-    private final ClientWorld replica;
+    private final ClientWorld clientWorld;
     /** The objects. */
     private final Board board;
     /** The match of the view. */
@@ -63,8 +63,6 @@ final class Mirror
     private final MessageListener<Events> heard;
     /** The tiles received. */
     private final MessageListener<TileChange> tiles;
-    /** The orders sent. */
-    private int sent;
     /** The steps whose events were received. */
     private int heardSteps;
 
@@ -88,8 +86,8 @@ final class Mirror
         this.client = client;
         this.level = level;
         final Arrival arrival = new Arrival();
-        replica = attach.apply(Wire.schema(arrival));
-        board = new Board(world, Replica.of(replica));
+        clientWorld = attach.apply(Wire.schema(arrival));
+        board = new Board(world, Replica.of(clientWorld));
         arrival.bind(board.getMovables());
         match = new Match(level, start.first(), start.second(), start.setup().fog(), board, player, this::send);
         heard = (sender, events) ->
@@ -162,7 +160,7 @@ final class Mirror
         for (int i = 0; i < units.length; i++)
         {
             final int unit = networkIdOf(order.getUnit(i));
-            if (unit != Command.NONE)
+            if (unit != OrderMessage.NONE)
             {
                 units[count] = unit;
                 count++;
@@ -172,26 +170,25 @@ final class Mirror
         {
             units = Arrays.copyOf(units, count);
         }
-        client.send(Command.TYPE,
-                    new Command(order.getType(),
-                                units,
-                                order.getX(),
-                                order.getY(),
-                                networkIdOf(order.getTarget()),
-                                order.getKind()));
-        sent++;
+        client.send(OrderMessage.TYPE,
+                    new OrderMessage(order.getType(),
+                                     units,
+                                     order.getX(),
+                                     order.getY(),
+                                     networkIdOf(order.getTarget()),
+                                     order.getKind()));
     }
 
     /**
      * Returns the network id of an object of the client world.
      *
      * @param id The object.
-     * @return Its network id, {@link Command#NONE} if it is not a replicated object alive.
+     * @return Its network id, {@link OrderMessage#NONE} if it is not a replicated object alive.
      */
     int networkIdOf(long id)
     {
-        final TraitStorage<Replicated> marks = replica.getReplicated();
-        int networkId = Command.NONE;
+        final TraitStorage<Replicated> marks = clientWorld.getReplicated();
+        int networkId = OrderMessage.NONE;
         if (board.getWorld().isAlive(id) && marks.has(id))
         {
             networkId = marks.get(id).getNetworkId();
@@ -290,9 +287,9 @@ final class Mirror
      *
      * @return The client world.
      */
-    ClientWorld getReplica()
+    ClientWorld getClientWorld()
     {
-        return replica;
+        return clientWorld;
     }
 
     /**
@@ -303,16 +300,6 @@ final class Mirror
     boolean isShown()
     {
         return board.getSides().getCount() > 0;
-    }
-
-    /**
-     * Returns the orders sent.
-     *
-     * @return The count.
-     */
-    int getSent()
-    {
-        return sent;
     }
 
     /**

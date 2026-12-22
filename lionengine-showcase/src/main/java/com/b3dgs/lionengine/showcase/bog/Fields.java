@@ -34,15 +34,15 @@ import com.b3dgs.lionengine.pathfinding.GridMoves;
  * ({@link #route(CostField, double, double, double[])}).
  * </p>
  */
-final class Homes
+final class Fields
 {
     /** The most town halls a side has. */
     private static final int HALLS = 16;
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 
-    /** The field of each side. */
-    private final CostField[] fields = new CostField[Side.COUNT];
+    /** The field home of each side. */
+    private final CostField[] homes = new CostField[Side.COUNT];
     /** {@code true} for each field to compute again. */
     private final boolean[] stale = new boolean[Side.COUNT];
     /** The revision of the passability of each field. */
@@ -70,7 +70,7 @@ final class Homes
      * @param woods The trees.
      * @param sight The sight of the sides: the trees a side has explored.
      */
-    Homes(Board board, Ground ground, Woods woods, Sight sight)
+    Fields(Board board, Ground ground, Woods woods, Sight sight)
     {
         this.board = board;
         this.ground = ground;
@@ -79,7 +79,7 @@ final class Homes
         final int most = Math.max(1, woods.getCount());
         for (int side = 0; side < Side.COUNT; side++)
         {
-            fields[side] = new CostField(ground.getWidth(), ground.getHeight(), GridMoves.EIGHT, HALLS);
+            homes[side] = new CostField(ground.getWidth(), ground.getHeight(), GridMoves.EIGHT, HALLS);
             stale[side] = true;
             trees[side] = new CostField(ground.getWidth(), ground.getHeight(), GridMoves.EIGHT, most);
             treeRevisions[side] = ground.getRevision() - 1;
@@ -107,7 +107,7 @@ final class Homes
         final int index = side - 1;
         if (stale[index] || revisions[index] != ground.getRevision())
         {
-            final CostField field = fields[index];
+            final CostField field = homes[index];
             field.clearSources();
             final Query buildings = board.getBuildings();
             for (int i = 0; i < buildings.getCount(); i++)
@@ -122,7 +122,7 @@ final class Homes
             stale[index] = false;
             revisions[index] = ground.getRevision();
         }
-        return fields[index];
+        return homes[index];
     }
 
     /**

@@ -57,7 +57,7 @@ final class Referee implements TraitListener
     /** The session. */
     private final NetworkServer server;
     /** The server world. */
-    private final ServerWorld replica;
+    private final ServerWorld serverWorld;
     /** The world. */
     private final World world;
     /** The rules, created once the referee listens to the world. */
@@ -73,7 +73,7 @@ final class Referee implements TraitListener
     /** The type id of the replication marks. */
     private final int marks;
     /** The orders received. */
-    private final MessageListener<Command> orders = this::receive;
+    private final MessageListener<OrderMessage> orders = this::receive;
     /** The players leaving. */
     private final PlayerListener leaving = new PlayerListener()
     {
@@ -87,7 +87,7 @@ final class Referee implements TraitListener
             }
         }
     };
-    /** The objects of the network ids, {@link Order#NONE} for none. */
+    /** The objects of the network ids, {@link Board#NONE} for none. */
     private long[] objects = new long[IDS];
     /** {@code true} while the rules are held. */
     private boolean held = true;
@@ -100,45 +100,50 @@ final class Referee implements TraitListener
      * Creates the referee of a match, without its rules; the server world must be attached.
      *
      * @param server The session.
-     * @param replica The server world, attached to the world.
+     * @param serverWorld The server world, attached to the world.
      * @param world The world, drawing from the seed of the match.
      * @param level The map of the server, a copy of the chosen map.
      * @param start The start of the match.
      * @param players The player id of each side, side 1 first.
      */
-    private Referee(NetworkServer server, ServerWorld replica, World world, Level level, Start start, int[] players)
+    private Referee(NetworkServer server, ServerWorld serverWorld, World world, Level level, Start start, int[] players)
     {
         this.server = server;
-        this.replica = replica;
+        this.serverWorld = serverWorld;
         this.world = world;
         this.level = level;
         this.players = players.clone();
         this.start = start.tick();
-        marks = replica.getReplicated().getTypeId();
-        Arrays.fill(objects, Order.NONE);
+        marks = serverWorld.getReplicated().getTypeId();
+        Arrays.fill(objects, Board.NONE);
     }
 
     /**
      * Creates the rules of a match, held until the tick of its start, and joins them to the session.
      *
      * @param server The session.
-     * @param replica The server world, attached to the world.
+     * @param serverWorld The server world, attached to the world.
      * @param world The world, drawing from the seed of the match.
      * @param level The map of the server, a copy of the chosen map.
      * @param start The start of the match.
      * @param players The player id of each side, side 1 first.
      * @return The rules.
      */
-    static Referee open(NetworkServer server, ServerWorld replica, World world, Level level, Start start, int[] players)
+    static Referee open(NetworkServer server,
+                        ServerWorld serverWorld,
+                        World world,
+                        Level level,
+                        Start start,
+                        int[] players)
     {
-        final Referee referee = new Referee(server, replica, world, level, start, players);
+        final Referee referee = new Referee(server, serverWorld, world, level, start, players);
         world.addTraitListener(referee);
         referee.match = new Match(level,
                                   start.first(),
                                   start.second(),
                                   start.setup().fog(),
                                   world,
-                                  Replica.of(replica));
+                                  Replica.of(serverWorld));
         referee.join();
         return referee;
     }
@@ -172,7 +177,7 @@ final class Referee implements TraitListener
                                                                                                x,
                                                                                                y,
                                                                                                tile)));
-        server.addMessageListener(Command.TYPE, orders);
+        server.addMessageListener(OrderMessage.TYPE, orders);
         server.addPlayerListener(leaving);
     }
 
@@ -181,7 +186,7 @@ final class Referee implements TraitListener
      */
     void update()
     {
-        if (held && replica.getTick() >= start)
+        if (held && serverWorld.getTick() >= start)
         {
             held = false;
             match.getBoard().hold(false);
@@ -214,7 +219,7 @@ final class Referee implements TraitListener
      * @param playerId The sender.
      * @param command The order on the wire.
      */
-    private void receive(int playerId, Command command)
+    private void receive(int playerId, OrderMessage command)
     {
         final int side = sideOf(playerId);
         if (side > 0)
@@ -225,7 +230,7 @@ final class Referee implements TraitListener
             for (int i = 0; i < units.length; i++)
             {
                 final long unit = objectOf(command.getUnit(i));
-                if (unit != Order.NONE)
+                if (unit != Board.NONE)
                 {
                     units[count] = unit;
                     count++;
@@ -268,11 +273,11 @@ final class Referee implements TraitListener
      * Returns the object of a network id.
      *
      * @param networkId The network id.
-     * @return The object, {@link Order#NONE} if none is known.
+     * @return The object, {@link Board#NONE} if none is known.
      */
     long objectOf(int networkId)
     {
-        long object = Order.NONE;
+        long object = Board.NONE;
         if (networkId > 0 && networkId < objects.length)
         {
             object = objects[networkId];
@@ -288,7 +293,7 @@ final class Referee implements TraitListener
      */
     int networkIdOf(long objectId)
     {
-        return replica.getReplicated().get(objectId).getNetworkId();
+        return serverWorld.getReplicated().get(objectId).getNetworkId();
     }
 
     /**
@@ -336,7 +341,7 @@ final class Referee implements TraitListener
      */
     void close()
     {
-        server.removeMessageListener(Command.TYPE, orders);
+        server.removeMessageListener(OrderMessage.TYPE, orders);
         server.removePlayerListener(leaving);
         world.removeTraitListener(this);
         level.getMap(Level.GROUND_LAYER).setTileChangedListener(null);
@@ -348,12 +353,12 @@ final class Referee implements TraitListener
     {
         if (traitTypeId == marks)
         {
-            final int networkId = replica.getReplicated().get(objectId).getNetworkId();
+            final int networkId = serverWorld.getReplicated().get(objectId).getNetworkId();
             if (networkId >= objects.length)
             {
                 final int length = objects.length;
                 objects = Arrays.copyOf(objects, Math.max(networkId + 1, length * 2));
-                Arrays.fill(objects, length, objects.length, Order.NONE);
+                Arrays.fill(objects, length, objects.length, Board.NONE);
             }
             objects[networkId] = objectId;
         }
@@ -364,7 +369,7 @@ final class Referee implements TraitListener
     {
         if (traitTypeId == marks)
         {
-            objects[replica.getReplicated().get(objectId).getNetworkId()] = Order.NONE;
+            objects[serverWorld.getReplicated().get(objectId).getNetworkId()] = Board.NONE;
         }
     }
 }

@@ -96,7 +96,7 @@ final class NetworkTest
     private static long hall(Match match, int side)
     {
         final Query buildings = match.getBoard().getBuildings();
-        long found = Order.NONE;
+        long found = Board.NONE;
         for (int i = 0; i < buildings.getCount(); i++)
         {
             if (match.getBoard().getBuilding(buildings.getId(i)).getSide() == side)
@@ -168,14 +168,14 @@ final class NetworkTest
                 assertEquals(1, rules.getSide(side).getCount(Side.TRAINED));
                 assertEquals(Match.WORKERS + 1, Duel.units(rules, side).length);
             }
-            final Woods woods = rules.getRealm().getWoods();
-            assertTrue(woods.getStanding() < woods.getCount(), "No tree felled");
+            final int standing = Fixtures.countTrees(rules);
+            assertTrue(standing < rules.getRealm().getWoods().getCount(), "No tree felled");
             for (final Session player : players)
             {
                 final Level shown = player.getMirror().getMatch().getLevel();
                 assertTrue(same(rules.getLevel(), shown, Level.FOREST_LAYER));
                 assertTrue(same(rules.getLevel(), shown, Level.GROUND_LAYER));
-                assertEquals(woods.getStanding(), player.getMirror().getMatch().getRealm().getWoods().getStanding());
+                assertEquals(standing, Fixtures.countTrees(player.getMirror().getMatch()));
             }
             return new Run(duel.getHostStats(),
                            duel.getGuestStats(),

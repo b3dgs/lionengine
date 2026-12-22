@@ -232,7 +232,7 @@ final class Duel implements AutoCloseable
         final Mirror mirror = view.getMirror();
         if (mirror != null && mirror.isShown())
         {
-            final double tick = mirror.getReplica().getPresentationTick();
+            final double tick = mirror.getClientWorld().getPresentationTick();
             final Map<Integer, Shown> server = history.get(Integer.valueOf((int) Math.floor(tick)));
             stats.lag(host.getHosting().getServerTick() - 1 - tick);
             final boolean captured = Math.floorMod((int) tick, view.getClient().getSnapshotInterval()) == 0;

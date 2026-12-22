@@ -32,8 +32,6 @@ import java.util.Arrays;
  */
 final class Order
 {
-    /** No object. */
-    static final long NONE = -1L;
     /** No unit. */
     private static final long[] NO_UNITS = new long[0];
 
@@ -47,7 +45,7 @@ final class Order
     private final double x;
     /** The vertical coordinate of its point, in meters. */
     private final double y;
-    /** The object it acts on, {@link #NONE} if none. */
+    /** The object it acts on, {@link Board#NONE} if none. */
     private final long target;
     /** The kind to build or to train, {@code null} if none. */
     private final Kind kind;
@@ -63,7 +61,7 @@ final class Order
      */
     Order(OrderType type, int side, long[] units, double x, double y)
     {
-        this(type, side, units.clone(), x, y, NONE, null);
+        this(type, side, units.clone(), x, y, Board.NONE, null);
     }
 
     /**
@@ -74,7 +72,7 @@ final class Order
      * @param units The units it names, owned by the order.
      * @param x The horizontal coordinate of its point, in meters, or its slot.
      * @param y The vertical coordinate of its point, in meters.
-     * @param target The object it acts on, {@link #NONE} if none.
+     * @param target The object it acts on, {@link Board#NONE} if none.
      * @param kind The kind to build or to train, {@code null} if none.
      */
     private Order(OrderType type, int side, long[] units, double x, double y, long target, Kind kind)
@@ -117,7 +115,7 @@ final class Order
      */
     static Order group(OrderType type, int side, long[] units, int count, double x, double y)
     {
-        return new Order(type, side, Arrays.copyOf(units, count), x, y, NONE, null);
+        return new Order(type, side, Arrays.copyOf(units, count), x, y, Board.NONE, null);
     }
 
     /**
@@ -148,7 +146,7 @@ final class Order
      */
     static Order build(int side, long[] units, Kind kind, int x, int y)
     {
-        return new Order(OrderType.BUILD, side, units.clone(), x, y, NONE, kind);
+        return new Order(OrderType.BUILD, side, units.clone(), x, y, Board.NONE, kind);
     }
 
     /**
@@ -159,7 +157,7 @@ final class Order
      */
     static Order surrender(int side)
     {
-        return new Order(OrderType.SURRENDER, side, NO_UNITS, 0.0, 0.0, NONE, null);
+        return new Order(OrderType.SURRENDER, side, NO_UNITS, 0.0, 0.0, Board.NONE, null);
     }
 
     /**
@@ -188,7 +186,7 @@ final class Order
      * @param units The units it names, owned by the order.
      * @param x The horizontal coordinate, in meters, or the slot of {@code CANCEL_TRAIN}.
      * @param y The vertical coordinate, in meters.
-     * @param target The object it acts on, {@link #NONE} for none.
+     * @param target The object it acts on, {@link Board#NONE} for none.
      * @param kind The kind to build or to train, {@code null} for none.
      * @return The order.
      */
@@ -261,7 +259,7 @@ final class Order
     /**
      * Returns the object it acts on.
      *
-     * @return The object, {@link #NONE} if none.
+     * @return The object, {@link Board#NONE} if none.
      */
     long getTarget()
     {

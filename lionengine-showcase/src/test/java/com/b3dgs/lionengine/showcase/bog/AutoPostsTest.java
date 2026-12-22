@@ -71,7 +71,7 @@ final class AutoPostsTest
         for (final long unit : units)
         {
             final Fight fight = board.getUnit(unit).getFight();
-            posted &= fight.getTarget() == target && fight.getPost() != Posts.NONE;
+            posted &= fight.getTarget() == target && fight.getPost() != Fight.NO_POST;
         }
         return posted;
     }

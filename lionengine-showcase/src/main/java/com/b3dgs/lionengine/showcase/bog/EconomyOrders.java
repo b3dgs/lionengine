@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.pathfinding.GoalReach;
  * complete building of the side that trains, and a point inside the map.
  * </p>
  */
-final class Works
+final class EconomyOrders
 {
     /** The whole price, in percent. */
     private static final int WHOLE = 100;
@@ -53,7 +53,7 @@ final class Works
      * @param minds The minds.
      * @param labor The work of the workers.
      */
-    Works(Realm realm, Minds minds, Labor labor)
+    EconomyOrders(Realm realm, Minds minds, Labor labor)
     {
         this.realm = realm;
         this.minds = minds;
@@ -112,19 +112,21 @@ final class Works
         final int y = order.getCellY();
         final Sight sight = realm.getSight();
         final boolean valid;
-        if (mine == Order.NONE)
+        if (mine == Board.NONE)
         {
             valid = realm.getWoods().isTree(x, y) && sight.isExplored(order.getSide(), x, y);
         }
         else
         {
-            valid = board.isMine(mine) && !board.getMine(mine).isCaved() && isExplored(order.getSide(), mine);
+            valid = board.isMine(mine)
+                    && !board.getMine(mine).isCaved()
+                    && sight.isExplored(order.getSide(), board.getMine(mine));
         }
         for (int i = 0; i < order.getCount() && valid; i++)
         {
             final long id = order.getUnit(i);
             final Mind mind;
-            if (mine == Order.NONE)
+            if (mine == Board.NONE)
             {
                 mind = labor.sendToTree(id, y * Level.SIZE + x);
             }
@@ -135,19 +137,6 @@ final class Works
             minds.request(id, mind);
         }
         return valid;
-    }
-
-    /**
-     * Tells whether a side has explored the middle of a mine.
-     *
-     * @param side The side.
-     * @param mine The mine.
-     * @return {@code true} if explored.
-     */
-    private boolean isExplored(int side, long mine)
-    {
-        final Mine trait = realm.getBoard().getMine(mine);
-        return realm.getSight().isExplored(side, trait.getCellX() + 1, trait.getCellY() + 1);
     }
 
     /**
@@ -175,7 +164,7 @@ final class Works
     {
         final long site = order.getTarget();
         boolean applied = false;
-        if (site != Order.NONE)
+        if (site != Board.NONE)
         {
             applied = labor.isSite(site) && realm.getBoard().getBuilding(site).getSide() == order.getSide();
             for (int i = 0; i < order.getCount() && applied; i++)
@@ -345,7 +334,7 @@ final class Works
     {
         final Board board = realm.getBoard();
         final long id = order.getTarget();
-        final boolean building = id != Order.NONE && board.isBuilding(id);
+        final boolean building = id != Board.NONE && board.isBuilding(id);
         return building
                && board.getBuilding(id).getSide() == order.getSide()
                && board.getBuilding(id).getStage() != Building.GONE;

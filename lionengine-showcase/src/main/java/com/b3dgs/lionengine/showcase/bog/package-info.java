@@ -23,5 +23,21 @@
  * searches in one queue (ADR-0274, ADR-0278), their steering kept apart over a neighbour grid (ADR-0279); the game
  * hides the system cursor and draws its own (ADR-0277). The menu, the settings, the texts in six languages and the
  * sounds share the helpers of the showcase.
+ *
+ * <p>
+ * The rules run headless and never read the view. To read them, start from {@code Match}, which lists the systems of a
+ * step by slot, then:
+ * </p>
+ * <ol>
+ * <li>the world: {@code Realm}, {@code Board}, {@code Kind} and {@code Faction}, {@code Unit} with its {@code Chore}
+ * and its {@code Fight}, {@code Building};</li>
+ * <li>the orders: {@code Order}, {@code Orders}, {@code EconomyOrders};</li>
+ * <li>the units: {@code Minds}, then {@code Labor}, {@code Fights} and {@code Posts}, {@code Paths} and
+ * {@code Steer};</li>
+ * <li>what follows their decisions: {@code Combat}, {@code Economy}, {@code Sight}, {@code Ending};</li>
+ * <li>the computer player: {@code Rival}, {@code Phases}, {@code Census}, {@code Army}, {@code Placer};</li>
+ * <li>the network play: {@code Wire}, {@code Referee} (the host), {@code Mirror} (the view of a player);</li>
+ * <li>the maps: {@code Maps}, {@code RandomMap}, {@code MapCheck}.</li>
+ * </ol>
  */
 package com.b3dgs.lionengine.showcase.bog;

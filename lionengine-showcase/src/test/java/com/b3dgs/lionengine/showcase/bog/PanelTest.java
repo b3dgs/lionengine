@@ -535,7 +535,7 @@ final class PanelTest
         assertEquals("CARRIES 7 WOOD", card.getDetail().toString());
 
         scene.getSelection().clear();
-        final Spot spot = match.getLevel().getMines().get(0);
+        final MineSpot spot = match.getLevel().getMines().get(0);
         final Lens lens = scene.getView().getLens();
         harness.click(PointerButton.LEFT,
                       Lens.X + lens.toViewX(spot.x() + 1.5) + 0.5,

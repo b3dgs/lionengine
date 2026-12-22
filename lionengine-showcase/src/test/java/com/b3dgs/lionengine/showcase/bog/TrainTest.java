@@ -187,7 +187,7 @@ final class TrainTest
         assertEquals(Mind.MOVE, match.getMind(unit));
         assertTrue(rules.until(() -> match.getMind(unit) == Mind.IDLE, Rules.LONG));
         final Transformable position = match.getBoard().getPosition(unit);
-        assertEquals(rallyX, position.getX(), Minds.ARRIVED);
-        assertEquals(rallyY, position.getY(), Minds.ARRIVED);
+        assertEquals(rallyX, position.getX(), Paths.ARRIVED);
+        assertEquals(rallyY, position.getY(), Paths.ARRIVED);
     }
 }

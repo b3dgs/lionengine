@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.ecs.Query;
  * side fell, or after {@value #LONGEST} s: the demo then starts the next one. No allocation by step but the orders.
  * </p>
  */
-final class Battle
+final class DemoBattle
 {
     /** Least units of an army. */
     static final int LEAST = 30;
@@ -78,12 +78,6 @@ final class Battle
     static final double PRESS = 3.0;
     /** Most soldiers of a side sent by an attack-move. */
     private static final int CAPACITY = 256;
-    /** Values kept for each side in the fronts: its front, then its direction. */
-    private static final int STRIDE = 4;
-    /** Rank of the horizontal coordinate of the direction of a side in the fronts. */
-    private static final int DIRECTION_X = 2;
-    /** Rank of the vertical coordinate of the direction of a side in the fronts. */
-    private static final int DIRECTION_Y = 3;
     /** Rings of cells searched around a place. */
     private static final int RINGS = 12;
     /** Distance of the buildings searched around a town hall, in cells. */
@@ -103,8 +97,14 @@ final class Battle
     private final RandomSource random = new RandomSource(0L);
     /** The cells holding a unit placed. */
     private final boolean[] taken = new boolean[SIZE * SIZE];
-    /** The front of the army of each side, {@code x, y} by side, then the direction toward its town hall. */
-    private final double[] fronts = new double[Side.COUNT * STRIDE];
+    /** The horizontal coordinate of the front of the army of each side, in meters. */
+    private final double[] frontX = new double[Side.COUNT];
+    /** The vertical coordinate of the front of the army of each side, in meters. */
+    private final double[] frontY = new double[Side.COUNT];
+    /** The horizontal part of the direction from the middle of the map toward the town hall of each side. */
+    private final double[] towardX = new double[Side.COUNT];
+    /** The vertical part of the direction from the middle of the map toward the town hall of each side. */
+    private final double[] towardY = new double[Side.COUNT];
     /** Units of the army of each side, as placed. */
     private final int[] armies = new int[Side.COUNT];
     /** The soldiers of an attack-move. */
@@ -119,7 +119,7 @@ final class Battle
     /**
      * Creates a battle, not set up.
      */
-    Battle()
+    DemoBattle()
     {
         super();
     }
@@ -249,16 +249,7 @@ final class Battle
      */
     private static boolean canBuild(Match match, Kind kind, int side, int x, int y)
     {
-        final int size = kind.getSize();
-        boolean free = true;
-        for (int row = y - 1; row <= y + size && free; row++)
-        {
-            for (int column = x - 1; column <= x + size && free; column++)
-            {
-                free = match.getGround().isPassable(column, row);
-            }
-        }
-        return free && match.canBuild(kind, side, x, y);
+        return match.getGround().isFree(x - 1, y - 1, kind.getSize() + 2) && match.canBuild(kind, side, x, y);
     }
 
     /**
@@ -273,19 +264,19 @@ final class Battle
         final double toX = level.getStartX(side) + half - MIDDLE;
         final double toY = level.getStartY(side) + half - MIDDLE;
         final double length = Math.hypot(toX, toY);
-        final int at = (side - 1) * STRIDE;
+        final int index = side - 1;
         if (length > 0.0)
         {
-            fronts[at + DIRECTION_X] = toX / length;
-            fronts[at + DIRECTION_Y] = toY / length;
+            towardX[index] = toX / length;
+            towardY[index] = toY / length;
         }
         else
         {
-            fronts[at + DIRECTION_X] = side == 1 ? -1.0 : 1.0;
-            fronts[at + DIRECTION_Y] = 0.0;
+            towardX[index] = side == 1 ? -1.0 : 1.0;
+            towardY[index] = 0.0;
         }
-        fronts[at] = MIDDLE + fronts[at + DIRECTION_X] * FRONT;
-        fronts[at + 1] = MIDDLE + fronts[at + DIRECTION_Y] * FRONT;
+        frontX[index] = MIDDLE + towardX[index] * FRONT;
+        frontY[index] = MIDDLE + towardY[index] * FRONT;
     }
 
     /**
@@ -298,9 +289,9 @@ final class Battle
      */
     private long[] place(Match match, Kind[] army, int side)
     {
-        final int at = (side - 1) * STRIDE;
-        final double dirX = fronts[at + DIRECTION_X];
-        final double dirY = fronts[at + DIRECTION_Y];
+        final int index = side - 1;
+        final double dirX = towardX[index];
+        final double dirY = towardY[index];
         final long[] ids = new long[army.length];
         int count = 0;
         for (int i = 0; i < army.length; i++)
@@ -308,8 +299,8 @@ final class Battle
             final int row = i / ROW;
             final double depth = row * SPACE;
             final double across = (i % ROW - (ROW - 1) / 2.0) * SPACE;
-            final double x = fronts[at] + dirX * depth - dirY * across;
-            final double y = fronts[at + 1] + dirY * depth + dirX * across;
+            final double x = frontX[index] + dirX * depth - dirY * across;
+            final double y = frontY[index] + dirY * depth + dirX * across;
             final int cell = nearest(match.getGround(), x, y);
             if (cell >= 0)
             {
@@ -525,7 +516,7 @@ final class Battle
      */
     double getFrontX(int side)
     {
-        return fronts[(side - 1) * STRIDE];
+        return frontX[side - 1];
     }
 
     /**
@@ -536,16 +527,7 @@ final class Battle
      */
     double getFrontY(int side)
     {
-        return fronts[(side - 1) * STRIDE + 1];
+        return frontY[side - 1];
     }
 
-    /**
-     * Returns the time of the battle.
-     *
-     * @return The time, in seconds.
-     */
-    double getTime()
-    {
-        return time;
-    }
 }

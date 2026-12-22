@@ -110,8 +110,8 @@ final class Rival
     private int waveSize;
     /** Time of the match before which the next attack does not start, in seconds. */
     private double waveTime;
-    /** The worker sent to see the mine of a second town hall, {@link Order#NONE} for none. */
-    private long scout = Order.NONE;
+    /** The worker sent to see the mine of a second town hall, {@link Board#NONE} for none. */
+    private long scout = Board.NONE;
     /** Decisions taken. */
     private int decisions;
     /** Orders given. */
@@ -288,11 +288,11 @@ final class Rival
     private void expand()
     {
         saving = false;
-        final long own = findMine(homeX, homeY, Order.NONE);
+        final long own = findMine(homeX, homeY);
         if (isExpanding(own))
         {
             final long middle = findMiddle(own);
-            if (middle != Order.NONE)
+            if (middle != Board.NONE)
             {
                 settle(board.getMine(middle));
             }
@@ -303,12 +303,12 @@ final class Rival
      * Tells whether a second town hall is due: its level builds one, it has one complete town hall and no other, and
      * its own mine has less gold than its level allows, or none.
      *
-     * @param own Its own mine, {@link Order#NONE} for none.
+     * @param own Its own mine, {@link Board#NONE} for none.
      * @return {@code true} if due.
      */
     private boolean isExpanding(long own)
     {
-        final boolean low = own == Order.NONE || board.getMine(own).getGold() < skill.getExpansion();
+        final boolean low = own == Board.NONE || board.getMine(own).getGold() < skill.getExpansion();
         final boolean single = census.getAllHalls() == 1 && census.getHallCount() == 1;
         return skill.getExpansion() > 0 && !planned && single && low;
     }
@@ -323,7 +323,7 @@ final class Rival
     {
         final int x = mine.getCellX() + 1;
         final int y = mine.getCellY() + 1;
-        if (!realm.getSight().isExplored(side.getNumber(), x, y))
+        if (!realm.getSight().isExplored(side.getNumber(), mine))
         {
             see(x + HALF, y + HALF);
         }
@@ -341,23 +341,21 @@ final class Rival
      * Finds the mine of a second town hall: the mine nearest its home but its own, where the map has one (a player
      * knows the map), not explored yet or explored with gold.
      *
-     * @param own Its own mine, {@link Order#NONE} for none.
-     * @return The mine, {@link Order#NONE} for none.
+     * @param own Its own mine, {@link Board#NONE} for none.
+     * @return The mine, {@link Board#NONE} for none.
      */
     private long findMiddle(long own)
     {
-        long found = Order.NONE;
+        long found = Board.NONE;
         double nearest = Double.MAX_VALUE;
         final Query mines = board.getMines();
         for (int i = 0; i < mines.getCount(); i++)
         {
             final long id = mines.getId(i);
             final Mine mine = board.getMine(id);
-            final boolean explored = realm.getSight().isExplored(side.getNumber(),
-                                                                 mine.getCellX() + 1,
-                                                                 mine.getCellY() + 1);
+            final boolean explored = realm.getSight().isExplored(side.getNumber(), mine);
             final boolean open = !explored || !mine.isCaved();
-            final double distance = distanceToMine(id, homeX, homeY);
+            final double distance = distance(id, homeX, homeY);
             if (id != own && open && distance < nearest)
             {
                 nearest = distance;
@@ -375,14 +373,14 @@ final class Rival
      */
     private void see(double x, double y)
     {
-        final boolean walking = scout != Order.NONE
+        final boolean walking = scout != Board.NONE
                                 && board.isUnit(scout)
                                 && !board.getUnit(scout).isDead()
                                 && census.isWalking(scout);
         if (!walking)
         {
             scout = chooseWorker(x, y);
-            if (scout != Order.NONE)
+            if (scout != Board.NONE)
             {
                 chosen[0] = scout;
                 give(Order.group(OrderType.MOVE, side.getNumber(), chosen, 1, x, y));
@@ -400,27 +398,27 @@ final class Rival
         final int total = census.getGold() + census.getWood() + census.getIdleCount();
         final int woods = total * WOOD_SHARE / 100;
         final int tree = findTree();
-        final long mine = findMine(Order.NONE);
+        final long mine = findMine();
         int toWood = 0;
         int toGold = 0;
         for (int i = 0; i < census.getIdleCount(); i++)
         {
-            final boolean wooded = census.getWood() + toWood < woods || mine == Order.NONE;
+            final boolean wooded = census.getWood() + toWood < woods || mine == Board.NONE;
             if (wooded && tree >= 0)
             {
                 toWood++;
             }
-            else if (mine != Order.NONE)
+            else if (mine != Board.NONE)
             {
                 toGold++;
             }
         }
-        sendIdle(toWood, tree, Order.NONE);
+        sendIdle(toWood, tree, Board.NONE);
         sendIdle(toGold, -1, mine);
-        if (mine == Order.NONE && census.getHallCount() > 0)
+        if (mine == Board.NONE && census.getHallCount() > 0)
         {
-            final long unseen = findMiddle(Order.NONE);
-            if (unseen != Order.NONE)
+            final long unseen = findMiddle(Board.NONE);
+            if (unseen != Board.NONE)
             {
                 final Mine trait = board.getMine(unseen);
                 see(trait.getCellX() + 1 + HALF, trait.getCellY() + 1 + HALF);
@@ -433,7 +431,7 @@ final class Rival
      *
      * @param count The workers to send.
      * @param tree The cell of the tree, {@code -1} for a mine.
-     * @param mine The mine, {@link Order#NONE} for a tree.
+     * @param mine The mine, {@link Board#NONE} for a tree.
      */
     private void sendIdle(int count, int tree, long mine)
     {
@@ -443,9 +441,9 @@ final class Rival
             {
                 chosen[i] = census.getIdle(0);
                 census.takeIdle(0);
-                census.addGatherer(mine != Order.NONE);
+                census.addGatherer(mine != Board.NONE);
             }
-            if (mine == Order.NONE)
+            if (mine == Board.NONE)
             {
                 final int column = tree % Level.SIZE;
                 final int row = tree / Level.SIZE;
@@ -505,8 +503,8 @@ final class Rival
      */
     private void placeAround(Kind kind, int middleX, int middleY)
     {
-        final long mine = findMine(homeX, homeY, Order.NONE);
-        if (mine == Order.NONE)
+        final long mine = findMine(homeX, homeY);
+        if (mine == Board.NONE)
         {
             placer.clearLane();
         }
@@ -535,7 +533,7 @@ final class Rival
     {
         final double half = kind.getSize() * HALF;
         final long worker = chooseWorker(x + half, y + half);
-        if (worker != Order.NONE)
+        if (worker != Board.NONE)
         {
             planned = true;
             spend(kind);
@@ -553,7 +551,7 @@ final class Rival
      *
      * @param x The horizontal coordinate of the point, in meters.
      * @param y The vertical coordinate of the point, in meters.
-     * @return The worker, {@link Order#NONE} for none.
+     * @return The worker, {@link Board#NONE} for none.
      */
     private long chooseWorker(double x, double y)
     {
@@ -568,7 +566,7 @@ final class Rival
                 best = i;
             }
         }
-        long worker = Order.NONE;
+        long worker = Board.NONE;
         if (best >= 0)
         {
             worker = census.getIdle(best);
@@ -590,7 +588,7 @@ final class Rival
     }
 
     /**
-     * Returns the distance from a unit to a point.
+     * Returns the distance from a unit or a mine to a point.
      *
      * @param id The unit.
      * @param x The horizontal coordinate of the point, in meters.
@@ -606,21 +604,19 @@ final class Rival
     /**
      * Finds the mine to gather: the one with gold its side explored nearest one of its complete town halls.
      *
-     * @param except A mine not to choose, {@link Order#NONE} for none.
-     * @return The mine, {@link Order#NONE} for none.
+     * @return The mine, {@link Board#NONE} for none.
      */
-    private long findMine(long except)
+    private long findMine()
     {
-        long found = Order.NONE;
+        long found = Board.NONE;
         double nearest = Double.MAX_VALUE;
         for (int i = 0; i < census.getHallCount(); i++)
         {
             final Building hall = board.getBuilding(census.getHall(i));
-            final double half = hall.getKind().getSize() * HALF;
-            final long mine = findMine(hall.getCellX() + half, hall.getCellY() + half, except);
-            if (mine != Order.NONE)
+            final long mine = findMine(hall.getMiddleX(), hall.getMiddleY());
+            if (mine != Board.NONE)
             {
-                final double distance = distanceToMine(mine, hall.getCellX() + half, hall.getCellY() + half);
+                final double distance = distance(mine, hall.getMiddleX(), hall.getMiddleY());
                 if (distance < nearest)
                 {
                     nearest = distance;
@@ -636,44 +632,26 @@ final class Rival
      *
      * @param x The horizontal coordinate of the point, in meters.
      * @param y The vertical coordinate of the point, in meters.
-     * @param except A mine not to choose, {@link Order#NONE} for none.
-     * @return The mine, {@link Order#NONE} for none.
+     * @return The mine, {@link Board#NONE} for none.
      */
-    private long findMine(double x, double y, long except)
+    private long findMine(double x, double y)
     {
-        long found = Order.NONE;
+        long found = Board.NONE;
         double nearest = Double.MAX_VALUE;
         final Query mines = board.getMines();
         for (int i = 0; i < mines.getCount(); i++)
         {
             final long id = mines.getId(i);
             final Mine mine = board.getMine(id);
-            final boolean explored = realm.getSight().isExplored(side.getNumber(),
-                                                                 mine.getCellX() + 1,
-                                                                 mine.getCellY() + 1);
-            final double distance = distanceToMine(id, x, y);
-            if (id != except && !mine.isCaved() && explored && distance < nearest)
+            final boolean explored = realm.getSight().isExplored(side.getNumber(), mine);
+            final double distance = distance(id, x, y);
+            if (!mine.isCaved() && explored && distance < nearest)
             {
                 nearest = distance;
                 found = id;
             }
         }
         return found;
-    }
-
-    /**
-     * Returns the distance from the middle of a mine to a point.
-     *
-     * @param id The mine.
-     * @param x The horizontal coordinate of the point, in meters.
-     * @param y The vertical coordinate of the point, in meters.
-     * @return The distance, in meters.
-     */
-    private double distanceToMine(long id, double x, double y)
-    {
-        final Mine mine = board.getMine(id);
-        final double half = Mine.SIZE * HALF;
-        return Math.hypot(mine.getCellX() + half - x, mine.getCellY() + half - y);
     }
 
     /**
@@ -846,16 +824,6 @@ final class Rival
     Phase getPhase()
     {
         return track.getState();
-    }
-
-    /**
-     * Returns its level.
-     *
-     * @return The level.
-     */
-    Skill getSkill()
-    {
-        return skill;
     }
 
     /**

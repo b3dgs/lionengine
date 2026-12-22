@@ -81,7 +81,7 @@ final class Labor
     /** The trees. */
     private final Woods woods;
     /** The fields. */
-    private final Homes homes;
+    private final Fields fields;
     /** The sites. */
     private final Sites sites;
     /** The state of the match. */
@@ -106,7 +106,7 @@ final class Labor
         board = realm.getBoard();
         ground = realm.getGround();
         woods = realm.getWoods();
-        homes = realm.getHomes();
+        fields = realm.getFields();
         sites = realm.getSites();
         points = new double[ground.getWidth() * ground.getHeight() * 2];
     }
@@ -174,7 +174,7 @@ final class Labor
         Mind mind = Mind.IDLE;
         if (chore.getAmount() > 0)
         {
-            chore.aimObject(Chore.NO_TARGET);
+            chore.aimObject(Board.NONE);
             mind = goHome(id, unit);
             chore.setReturning();
         }
@@ -288,9 +288,9 @@ final class Labor
         {
             mind = unit.getChore().useTry() > 0 ? nearestTree(id, unit) : rest(unit);
         }
-        else if (isBlocked(id, unit))
+        else
         {
-            paths.request(id, unit.ask());
+            paths.renew(id, unit);
         }
         return mind;
     }
@@ -326,8 +326,8 @@ final class Labor
     private Mind nearestTree(long id, Unit unit)
     {
         final Transformable position = board.getPosition(id);
-        final CostField field = homes.getTrees(unit.getSide());
-        final int goal = homes.goal(field, position.getX(), position.getY());
+        final CostField field = fields.getTrees(unit.getSide());
+        final int goal = fields.goal(field, position.getX(), position.getY());
         final int tree = goal < 0 ? -1 : findTree(goal);
         Mind mind = Mind.IDLE;
         if (tree < 0)
@@ -338,7 +338,7 @@ final class Labor
         {
             final Chore chore = unit.getChore();
             chore.aimTree(tree, chore.getTries());
-            follow(id, unit, homes.route(field, position.getX(), position.getY(), points));
+            follow(id, unit, fields.route(field, position.getX(), position.getY(), points));
             mind = Mind.GATHER;
         }
         return mind;
@@ -416,16 +416,15 @@ final class Labor
             unit.stop();
             unit.getChore().startWork(Chore.INSIDE, Chore.NONE);
             mine.enter(true);
-            final double half = Mine.SIZE * HALF;
-            realm.getEvents().add(Events.ENTERED, unit.getSide(), mine.getCellX() + half, mine.getCellY() + half);
+            realm.getEvents().add(Events.ENTERED, unit.getSide(), mine.getMiddleX(), mine.getMiddleY());
         }
         else if (isStuck(id, unit, stepSeconds))
         {
             mind = rest(unit);
         }
-        else if (isBlocked(id, unit))
+        else
         {
-            paths.request(id, unit.ask());
+            paths.renew(id, unit);
         }
         return mind;
     }
@@ -476,7 +475,7 @@ final class Labor
     {
         mine.enter(false);
         unit.getChore().stand();
-        final int best = exit(mine, homes.getHome(unit.getSide()));
+        final int best = exit(mine, fields.getHome(unit.getSide()));
         if (best >= 0)
         {
             final int row = best / ground.getWidth();
@@ -525,9 +524,8 @@ final class Labor
      */
     private void cave(Mine mine, int side)
     {
-        final double half = Mine.SIZE * HALF;
-        final double x = mine.getCellX() + half;
-        final double y = mine.getCellY() + half;
+        final double x = mine.getMiddleX();
+        final double y = mine.getMiddleY();
         realm.getEvents().add(Events.CAVED, side, x, y);
         told[0] = side == 1;
         told[1] = side == 2;
@@ -568,7 +566,7 @@ final class Labor
         {
             mind = goBack(id, unit);
         }
-        else if (home != Chore.NO_TARGET)
+        else if (home != Board.NONE)
         {
             drop(unit, board.getBuilding(home));
             mind = goBack(id, unit);
@@ -577,7 +575,7 @@ final class Labor
         {
             mind = chore.useTry() > 0 ? route(id, unit) : rest(unit);
         }
-        else if (isBlocked(id, unit))
+        else if (paths.isBlocked(id, unit))
         {
             mind = route(id, unit);
         }
@@ -589,17 +587,17 @@ final class Labor
      *
      * @param id The worker.
      * @param side Its side.
-     * @return The town hall, {@link Chore#NO_TARGET} if none.
+     * @return The town hall, {@link Board#NONE} if none.
      */
     private long findHome(long id, int side)
     {
         final Transformable position = board.getPosition(id);
         final Query buildings = board.getBuildings();
-        long home = Chore.NO_TARGET;
-        for (int i = 0; i < buildings.getCount() && home == Chore.NO_TARGET; i++)
+        long home = Board.NONE;
+        for (int i = 0; i < buildings.getCount() && home == Board.NONE; i++)
         {
             final Building building = board.getBuilding(buildings.getId(i));
-            if (Homes.isHome(building, side)
+            if (Fields.isHome(building, side)
                 && isBeside(position, building.getCellX(), building.getCellY(), building.getKind().getSize()))
             {
                 home = buildings.getId(i);
@@ -627,12 +625,11 @@ final class Labor
         {
             side.addWood(chore.getAmount());
         }
-        final double half = home.getKind().getSize() * HALF;
         realm.getEvents()
              .add(gold ? Events.GOLD_DROPPED : Events.WOOD_DROPPED,
                   unit.getSide(),
-                  home.getCellX() + half,
-                  home.getCellY() + half);
+                  home.getMiddleX(),
+                  home.getMiddleY());
         chore.drop();
     }
 
@@ -694,8 +691,8 @@ final class Labor
     private Mind route(long id, Unit unit)
     {
         final Transformable position = board.getPosition(id);
-        final CostField field = homes.getHome(unit.getSide());
-        final int count = homes.route(field, position.getX(), position.getY(), points);
+        final CostField field = fields.getHome(unit.getSide());
+        final int count = fields.route(field, position.getX(), position.getY(), points);
         final Mind mind;
         if (count < 0)
         {
@@ -754,9 +751,9 @@ final class Labor
             {
                 mind = rest(unit);
             }
-            else if (isBlocked(id, unit))
+            else
             {
-                paths.request(id, unit.ask());
+                paths.renew(id, unit);
             }
         }
         else if (building.getStage() == Building.SITE && chore.advance(stepSeconds) >= HAMMER)
@@ -775,7 +772,7 @@ final class Labor
      */
     boolean isSite(long id)
     {
-        final boolean building = id != Chore.NO_TARGET && board.isBuilding(id);
+        final boolean building = id != Board.NONE && board.isBuilding(id);
         final int stage = building ? board.getBuilding(id).getStage() : Building.GONE;
         return stage == Building.PLANNED || stage == Building.SITE;
     }
@@ -863,35 +860,6 @@ final class Labor
      */
     private boolean isStuck(long id, Unit unit, double stepSeconds)
     {
-        boolean stuck = false;
-        if (!unit.isWaiting())
-        {
-            final Transformable position = board.getPosition(id);
-            final double distance = Math.hypot(unit.getDestinationX() - position.getX(),
-                                               unit.getDestinationY() - position.getY());
-            final double speed = Math.hypot(board.getMovable(id).getVelocityX(), board.getMovable(id).getVelocityY());
-            final boolean slow = speed < Minds.SLOW && distance <= Minds.NEAR;
-            stuck = unit.getCount() == 0 || distance <= Minds.ARRIVED || unit.rest(slow, stepSeconds) >= Minds.CROWDED;
-        }
-        return stuck;
-    }
-
-    /**
-     * Tells whether the next cell of the path of a worker became blocked since its path was found.
-     *
-     * @param id The worker.
-     * @param unit Its trait.
-     * @return {@code true} if blocked.
-     */
-    private boolean isBlocked(long id, Unit unit)
-    {
-        boolean blocked = false;
-        if (unit.getCount() > 0 && unit.getRevision() != ground.getRevision())
-        {
-            final int index = board.getSteerer(id).getPathIndex();
-            final double[] path = unit.getPoints();
-            blocked = ground.isBlocked((int) Math.floor(path[index * 2]), (int) Math.floor(path[index * 2 + 1]));
-        }
-        return blocked;
+        return !unit.isWaiting() && paths.hasArrived(id, unit, stepSeconds);
     }
 }

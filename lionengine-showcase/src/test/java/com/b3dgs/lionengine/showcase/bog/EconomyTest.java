@@ -240,7 +240,7 @@ final class EconomyTest
     @Test
     void testExhausted()
     {
-        rules = new Rules(List.of(new Spot(12, 11, Labor.LOAD)));
+        rules = new Rules(List.of(new MineSpot(12, 11, Labor.LOAD)));
         final Match match = rules.getMatch();
         final long[] workers = rules.workers(1);
         final long mine = rules.mine(13.5, 12.5);
@@ -288,17 +288,17 @@ final class EconomyTest
         }
         final int hallX = found % Level.SIZE;
         final int hallY = found / Level.SIZE;
-        final Homes homes = match.getRealm().getHomes();
+        final Fields fields = match.getRealm().getFields();
         final int cellX = hallX + size + 1;
         final int cellY = hallY + 1;
-        final double before = homes.getHome(1).getCost(cellX, cellY);
+        final double before = fields.getHome(1).getCost(cellX, cellY);
         match.give(Order.build(1, rules.workers(1), Kind.GREAT_HUT, hallX, hallY));
         assertTrue(rules.until(() -> !rules.seen(Events.BUILT).isEmpty(), Rules.LONG));
-        final CostField field = homes.getHome(1);
+        final CostField field = fields.getHome(1);
         final double after = field.getCost(cellX, cellY);
         assertTrue(after < before, () -> before + " to " + after);
         assertEquals(1.0, after, 1.0E-9);
-        final int goal = homes.goal(field, cellX + 0.5, cellY + 0.5);
+        final int goal = fields.goal(field, cellX + 0.5, cellY + 0.5);
         assertTrue(Sites.overlaps(goal % Level.SIZE, goal / Level.SIZE, 1, hallX - 1, hallY - 1, size + 2));
     }
 }

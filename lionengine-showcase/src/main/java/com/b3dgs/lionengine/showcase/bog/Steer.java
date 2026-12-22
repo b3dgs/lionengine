@@ -126,7 +126,7 @@ final class Steer implements GameSystem
      */
     private static boolean isHolding(Fight fight)
     {
-        return fight.isStriking() && fight.getPost() != Posts.NONE && fight.isOrdered();
+        return fight.isStriking() && fight.getPost() != Fight.NO_POST && fight.isOrdered();
     }
 
     /**

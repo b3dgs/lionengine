@@ -44,14 +44,14 @@ import com.b3dgs.lionengine.runtime.Scene;
  * The same scene shows the demo of the menu ({@link Demo}, ADR-0287, ADR-0314): a random battle of two computer
  * players, the faction of each side drawn, a random map, the fog off, the resources of both sides on the top bar, no
  * command, no message, the camera led by the {@link Director} from the middle of the battle; any key, click or touch
- * goes back to the menu; the next battle starts once one is over ({@link Battle}), or {@value Demo#NEXT} s after the
- * end of a match, under the banner of the winning faction.
+ * goes back to the menu; the next battle starts once one is over ({@link DemoBattle}), or {@value Demo#NEXT} s after
+ * the end of a match, under the banner of the winning faction.
  * </p>
  */
 final class PlayScene implements Scene
 {
     /** The side of the player. */
-    static final int PLAYER = 1;
+    static final int PLAYER = Match.PLAYER;
     /** The side of the computer. */
     static final int COMPUTER = 2;
     /** The line of the banner when the opponent left. */
@@ -178,13 +178,13 @@ final class PlayScene implements Scene
         banner.hide();
         view.getHud().clear();
         view.getEffects().clear();
-        view.open(match, game.getAssets().getMaps().getVeil(), game.getTextures());
+        view.open(match, game.getAssets().getVeil(), game.getTextures());
         panel.open(faction);
         panel.setDemo(shown);
         panel.show(match, selection);
         if (shown)
         {
-            final Battle battle = demo.getBattle();
+            final DemoBattle battle = demo.getBattle();
             scroll.center((battle.getFrontX(1) + battle.getFrontX(2)) / 2.0,
                           (battle.getFrontY(1) + battle.getFrontY(2)) / 2.0);
         }

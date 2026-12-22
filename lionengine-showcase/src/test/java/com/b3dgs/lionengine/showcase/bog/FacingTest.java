@@ -29,10 +29,10 @@ import org.junit.jupiter.api.Test;
  */
 final class FacingTest
 {
-    /** Sides drawn in the order of the rows of a sheet. */
-    private static final String[] DRAWN =
+    /** The rank of the side drawn of each facing, in their order: down, down-side, side, up-side, up. */
+    private static final int[] DRAWN =
     {
-        "down", "downside", "side", "upside", "up"
+        2, 3, 4, 3, 2, 1, 0, 1
     };
 
     /**
@@ -62,7 +62,7 @@ final class FacingTest
     {
         for (final Facing facing : Facing.values())
         {
-            assertEquals(DRAWN[facing.getView()], facing.getDrawn(), facing::name);
+            assertEquals(DRAWN[facing.ordinal()], facing.getView(), facing::name);
             assertTrue(facing.getView() >= 0 && facing.getView() < Facing.DRAWN);
         }
         assertTrue(Facing.LEFT.isMirrored());

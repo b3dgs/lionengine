@@ -701,7 +701,7 @@ final class TouchGameTest
         assertTrue(scene.isNetworked());
         final long unit = Duel.units(scene.getMatch(), 2)[0];
         final int networkId = joined.getMirror().networkIdOf(unit);
-        final long shown = hosting.getMirror().getReplica().findObject(networkId);
+        final long shown = hosting.getMirror().getClientWorld().findObject(networkId);
         final double startX = hostScene.getMatch().getBoard().getPosition(shown).getX();
         final double[] at = place(scene, unit);
         tap(at);

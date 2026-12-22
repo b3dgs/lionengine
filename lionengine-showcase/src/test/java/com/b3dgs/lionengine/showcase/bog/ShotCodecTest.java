@@ -40,14 +40,14 @@ final class ShotCodecTest extends TraitCodecContract<Shot>
     @Override
     protected void setSample(Shot trait, int index)
     {
-        trait.launch(index == 0 ? Kind.GOBLIN_SLINGER : Kind.SKELETON_ARCHER, index + 1, Fight.NONE, Fight.NONE, 0);
+        trait.launch(index == 0 ? Kind.GOBLIN_SLINGER : Kind.SKELETON_ARCHER, index + 1, Board.NONE, Board.NONE, 0);
         trait.aim(3.5 + index, 7.25 - index);
     }
 
     @Override
     protected void setMoved(Shot from, Shot to)
     {
-        to.launch(from.getKind(), from.getSide(), Fight.NONE, Fight.NONE, 0);
+        to.launch(from.getKind(), from.getSide(), Board.NONE, Board.NONE, 0);
         to.aim(from.getAimX(), from.getAimY());
     }
 
