@@ -389,19 +389,19 @@
             <artifactId>lionengine-level</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- REQ-EDIT-007, ADR-0343: the edit document example (examples.edit). -->
+        <!-- REQ-EDIT-007, ADR-0343: the edit document example (examples.editing). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-edit</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- REQ-EDIT-004, ADR-0349: the in-game editor (examples.edit.LiveEditExample). -->
+        <!-- REQ-EDIT-004, ADR-0349: the in-game editor (examples.editing.LiveEditExample). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-edit-live</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0402: the session of the desktop editor attached to a running game (examples.edit). -->
+        <!-- ADR-0402: the session of the desktop editor attached to a running game (examples.editing). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-edit-session</artifactId>
