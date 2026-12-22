@@ -123,7 +123,7 @@ final class RoundTripTest
         final Resources resources = new Resources(new FileProvider(new File(EXAMPLES, "main/resources/"
                                                                                        + "com/b3dgs/lionengine/examples")));
         final ResourceKey palette = new ResourceKey("raster/tiles-palette.png");
-        final RasterPalette sources = RasterPaletteLoader.load(resources, palette);
+        final RasterPalette sources = new RasterPaletteLoader(resources).load(palette);
         final ResourceKey key = new ResourceKey("raster/theme/generated.json");
 
         for (final int depth : new int[]
@@ -139,8 +139,9 @@ final class RoundTripTest
 
             final StreamProvider served = new StreamProvider();
             served.register(key, () -> new ByteArrayInputStream(generated));
-            final ThemeDefinition definition = ThemeLoader.load(new Resources(served, new FileProvider(
-                    new File(EXAMPLES, "main/resources/com/b3dgs/lionengine/examples"))), key);
+            final File examples = new File(EXAMPLES, "main/resources/com/b3dgs/lionengine/examples");
+            final Resources generatedFirst = new Resources(served, new FileProvider(examples));
+            final ThemeDefinition definition = new ThemeLoader(generatedFirst).load(key);
             assertEquals(depth, definition.getColorDepth());
             assertEquals(palette, definition.getPaletteKey());
         }

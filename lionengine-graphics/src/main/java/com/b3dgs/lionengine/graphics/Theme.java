@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.graphics;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
  * The theme of a level, built from a {@link ThemeDefinition} (REQ-RASTER-006, ADR-0439, features/themes.md): its sky,
@@ -37,13 +36,13 @@ import com.b3dgs.lionengine.resources.ResourceException;
  *
  * <p>
  * The theme owns its background (and its images), its water, the line palette of its gradation and the texture of
- * its sky; {@link #close()} releases them. Drawing, applying, tinting and advancing allocate nothing once the buffer
+ * its sky; {@link #close()} releases them. Drawing, applying, tinting and updating allocate nothing once the buffer
  * fits the frame. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class Theme implements AutoCloseable
+public final class Theme implements ThemeView
 {
     /** Render layer of the sky: under every other layer. */
     public static final int SKY_LAYER = Integer.MIN_VALUE;
@@ -114,13 +113,13 @@ public final class Theme implements AutoCloseable
     private final TextureStore textures;
     /** Number of lines of the frame. */
     private final int lines;
-    /** The shapes drawing the sky, in its layer. */
+    /** The shapes drawing the sky and the water. */
     private final Shapes shapes;
     /** The bands of the sky, {@code null} for none. */
     private final SkyBands sky;
     /** The background, {@code null} for none. */
     private final Background background;
-    /** The water, {@code null} for none. */
+    /** The water, drawn with the shapes of the theme, {@code null} for none. */
     private final Water water;
     /** The line palette of the gradation, {@code null} for none. */
     private final LinePalette linePalette;
@@ -133,7 +132,8 @@ public final class Theme implements AutoCloseable
 
     /**
      * Creates a theme: loads the images of its background through the image cache, and creates the texture of its
-     * sky and the line palette of its gradation in the texture store.
+     * sky and the line palette of its gradation in the texture store. If the theme cannot be built, whatever the
+     * failure, everything created so far is released.
      *
      * @param definition The definition (never {@code null}).
      * @param cache The image cache of the game, on the thread that owns it (never {@code null}).
@@ -142,9 +142,12 @@ public final class Theme implements AutoCloseable
      *            program of the tiles and of the water.
      * @throws IllegalArgumentException If an argument is {@code null} or {@code lines} is not positive.
      * @throws com.b3dgs.lionengine.resources.ResourceException If an image of the background is missing or cannot be
-     *             read; nothing is kept loaded then.
+     *             read.
+     * @throws ImageDecodingException If an image of the background cannot be decoded.
+     * @throws IllegalStateException If called on another thread than the owner of the cache, or an image of the
+     *             background would exceed the limit of the cache.
      * @throws UnsupportedOperationException If the theme has a gradation and the texture store holds no raster
-     *             resource; nothing is kept then.
+     *             resource.
      */
     public Theme(ThemeDefinition definition, ImageCache cache, TextureStore textures, int lines)
     {
@@ -157,20 +160,23 @@ public final class Theme implements AutoCloseable
         this.lines = lines;
         sky = SkyBands.of(definition, lines);
         tints = createTints(definition.getTints());
-        water = definition.getWater() == null ? null : new Water(definition.getWater(), lines);
         shapes = new Shapes(textures);
-        shapes.layer(SKY_LAYER);
+        water = definition.getWater() == null ? null : new Water(definition.getWater(), lines, shapes);
         Background loaded = null;
         LinePalette created = null;
+        boolean built = false;
         try
         {
             loaded = definition.getBackground() == null ? null : new Background(definition.getBackground(), cache);
             created = createLinePalette(definition, textures, lines);
+            built = true;
         }
-        catch (final ResourceException | UnsupportedOperationException | IllegalArgumentException exception)
+        finally
         {
-            release(loaded);
-            throw exception;
+            if (!built)
+            {
+                release(loaded);
+            }
         }
         background = loaded;
         linePalette = created;
@@ -236,13 +242,14 @@ public final class Theme implements AutoCloseable
      * @throws IllegalArgumentException If the time is negative or not finite.
      * @throws IllegalStateException If the theme is closed.
      */
-    public void advance(double seconds)
+    @Override
+    public void update(double seconds)
     {
         checkOpen();
         checkSeconds(seconds);
         if (background != null)
         {
-            background.advance(seconds);
+            background.update(seconds);
         }
         time += seconds;
     }
@@ -258,6 +265,7 @@ public final class Theme implements AutoCloseable
      * @throws IllegalArgumentException If the commands are {@code null}, a scroll is not finite or a size not positive.
      * @throws IllegalStateException If the theme is closed.
      */
+    @Override
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
         checkOpen();
@@ -279,6 +287,7 @@ public final class Theme implements AutoCloseable
      * @throws IllegalArgumentException If the program is {@code null}.
      * @throws IllegalStateException If the theme is closed.
      */
+    @Override
     public void apply(LineProgram program, int cameraY)
     {
         checkOpen();
@@ -298,6 +307,7 @@ public final class Theme implements AutoCloseable
      *         {@link ColorTransform#NONE} for a group the theme does not list.
      * @throws IllegalStateException If the theme is closed.
      */
+    @Override
     public ColorTransform getTint(String group)
     {
         checkOpen();
@@ -312,6 +322,7 @@ public final class Theme implements AutoCloseable
      * @return The line palette, owned by the theme; {@code null} if the theme has no gradation.
      * @throws IllegalStateException If the theme is closed.
      */
+    @Override
     public LinePalette getLinePalette()
     {
         checkOpen();
@@ -324,6 +335,7 @@ public final class Theme implements AutoCloseable
      * @return The water, owned by the theme; {@code null} if the theme has no water.
      * @throws IllegalStateException If the theme is closed.
      */
+    @Override
     public Water getWater()
     {
         checkOpen();
@@ -345,8 +357,9 @@ public final class Theme implements AutoCloseable
     /**
      * Returns the time advanced: the time to resolve the water with.
      *
-     * @return The sum of the times given to {@link #advance(double)}, in seconds.
+     * @return The sum of the times given to {@link #update(double)}, in seconds.
      */
+    @Override
     public double getTime()
     {
         return time;
@@ -377,6 +390,7 @@ public final class Theme implements AutoCloseable
      *
      * @return {@code true} once {@link #close()} was called.
      */
+    @Override
     public boolean isClosed()
     {
         return closed;
@@ -428,7 +442,7 @@ public final class Theme implements AutoCloseable
     }
 
     /**
-     * Returns the shapes drawing the sky, in its layer.
+     * Returns the shapes drawing the sky and the water.
      *
      * @return The shapes.
      */

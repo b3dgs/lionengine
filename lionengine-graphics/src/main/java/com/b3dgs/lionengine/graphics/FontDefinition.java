@@ -83,8 +83,6 @@ final class FontDefinition implements SheetContent
     private static final String SECOND = "second";
     /** Key of the amount of a kerning pair. */
     private static final String AMOUNT = "amount";
-    /** Separator of the path and of the folders of a key. */
-    private static final char SLASH = '/';
     /** Separator of the path of an error. */
     private static final char DOT = '.';
     /** The space, which the file must list. */
@@ -342,11 +340,9 @@ final class FontDefinition implements SheetContent
         {
             throw line.error(FILE, ERROR_FILE);
         }
-        final int folder = key.path().lastIndexOf(SLASH);
-        final String path = folder < 0 ? file : key.path().substring(0, folder + 1) + file;
         try
         {
-            image = new ResourceKey(path);
+            image = new ResourceKey(DefinitionValues.beside(key, file));
         }
         catch (final IllegalArgumentException exception)
         {

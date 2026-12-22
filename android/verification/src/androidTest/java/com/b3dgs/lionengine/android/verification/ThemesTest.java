@@ -236,7 +236,7 @@ public final class ThemesTest
     private ThemeDefinition define(ResourceKey key, String members) throws IOException
     {
         write(key, "{\"format\": \"lionengine.theme\", \"version\": 1" + (members.isEmpty() ? "" : ", " + members) + "}");
-        return ThemeLoader.load(resources, key);
+        return new ThemeLoader(resources).load(key);
     }
 
     /**
@@ -345,7 +345,7 @@ public final class ThemesTest
     {
         write(FIRST, "{\"format\": \"lionengine.theme\", \"version\": 1, " + members + "}");
         final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> ThemeLoader.load(resources, FIRST));
+                                                       () -> new ThemeLoader(resources).load(FIRST));
         assertEquals(error.getMessage(), path, error.getPath());
     }
 
@@ -483,11 +483,11 @@ public final class ThemesTest
         fade.start(2.0);
         assertTrue(fade.isRunning());
         assertEquals(0, fade.getStep());
-        fade.advance(0.5);
+        fade.update(0.5);
         assertEquals(1, fade.getStep());
-        fade.advance(0.4);
+        fade.update(0.4);
         assertEquals(2, fade.getStep());
-        fade.advance(5.0);
+        fade.update(5.0);
         assertEquals(4, fade.getStep());
         assertFalse(fade.isRunning());
         assertEquals(5.9, first.getTime(), 1.0e-9);
@@ -551,7 +551,7 @@ public final class ThemesTest
         final int horizon = 0xC8E0F0;
         final int bright = 0xFFF0C0;
         final int darkness = 0x101040;
-        final RasterPalette palette = RasterPaletteLoader.load(resources, PALETTE);
+        final RasterPalette palette = new RasterPaletteLoader(resources).load(PALETTE);
         final byte[] first = new ThemeGenerator(top, horizon, bright, darkness, 0.75, 8).generate(PALETTE,
                                                                                                      palette,
                                                                                                      120,
@@ -576,7 +576,7 @@ public final class ThemesTest
                           new ThemeGenerator(top, horizon, bright, darkness).generate(PALETTE, palette, 120, 320));
 
         write(FIRST, new ThemeGenerator(top, horizon, bright, darkness, 1.0, 8).generate(PALETTE, palette, 120, 320));
-        final ThemeDefinition definition = ThemeLoader.load(resources, FIRST);
+        final ThemeDefinition definition = new ThemeLoader(resources).load(FIRST);
         assertEquals(8, definition.getColorDepth());
         assertEquals(PALETTE, definition.getPaletteKey());
         final Theme theme = new Theme(definition, cache, textures, HEIGHT);

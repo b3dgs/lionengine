@@ -357,16 +357,8 @@ public final class ImageCache
         {
             throw new IllegalStateException(ERROR_CACHED + key + SEPARATOR + discriminator);
         }
-        final long bytes = bytes(pixels.getWidth(), pixels.getHeight());
-        reserve(key, bytes, 0L);
-        final ImageEntry entry = new ImageEntry(this,
-                                                imageKey,
-                                                pixels.getWidth(),
-                                                pixels.getHeight(),
-                                                pixels.copyPixels());
-        entries.put(imageKey, entry);
-        usedBytes += bytes;
-        return entry.acquire();
+        reserve(key, bytes(pixels.getWidth(), pixels.getHeight()), 0L);
+        return store(imageKey, pixels.getWidth(), pixels.getHeight(), pixels.copyPixels());
     }
 
     /**
@@ -651,22 +643,17 @@ public final class ImageCache
             throw new IllegalStateException(ERROR_NOT_CACHED + key + SEPARATOR + DECODED);
         }
         final PixelBuffer pixels = decode(key);
-        if (entry.isPacked())
+        final int width = pixels.getWidth();
+        final int height = pixels.getHeight();
+        if (!entry.isPacked())
         {
-            if (pixels.getWidth() != entry.getWidth() || pixels.getHeight() != entry.getHeight())
-            {
-                throw new IllegalStateException(ERROR_PACKED_SIZE + key);
-            }
-            entry.replace(pixels.getWidth(), pixels.getHeight(), pixels.array());
+            reserve(key, bytes(width, height), entry.getBytes());
         }
-        else
+        else if (width != entry.getWidth() || height != entry.getHeight())
         {
-            final long bytes = bytes(pixels.getWidth(), pixels.getHeight());
-            final long previous = entry.getBytes();
-            reserve(key, bytes, previous);
-            entry.replace(pixels.getWidth(), pixels.getHeight(), pixels.array());
-            usedBytes += bytes - previous;
+            throw new IllegalStateException(ERROR_PACKED_SIZE + key);
         }
+        entry.replace(width, height, pixels.array());
     }
 
     /**
@@ -713,15 +700,13 @@ public final class ImageCache
     }
 
     /**
-     * Removes an entry whose last handle was released.
+     * Removes an entry whose last handle was released; its page counts its bytes.
      *
      * @param key The key of the entry.
-     * @param bytes The bytes held by its pixels.
      */
-    void remove(ImageKey key, long bytes)
+    void remove(ImageKey key)
     {
         entries.remove(key);
-        usedBytes -= bytes;
     }
 
     /**
@@ -738,7 +723,7 @@ public final class ImageCache
     }
 
     /**
-     * Counts the bytes of an atlas page entering memory.
+     * Counts the bytes of a page entering memory.
      *
      * @param bytes The bytes of its pixels, reserved before.
      */
@@ -748,7 +733,7 @@ public final class ImageCache
     }
 
     /**
-     * Frees the bytes of an atlas page whose last image left the cache.
+     * Frees the bytes of a page whose last image left the cache.
      *
      * @param bytes The bytes of its pixels.
      */
@@ -758,7 +743,7 @@ public final class ImageCache
     }
 
     /**
-     * Caches a packed entry, whose bytes are counted by its page.
+     * Caches an entry, whose bytes are counted by its page.
      *
      * @param entry The entry.
      * @return A new handle on it.
@@ -767,6 +752,20 @@ public final class ImageCache
     {
         entries.put(entry.getKey(), entry);
         return entry.acquire();
+    }
+
+    /**
+     * Caches an image with its own texture, the only one of its page.
+     *
+     * @param imageKey The key of the image, not cached.
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     * @param argb The pixels, their bytes reserved, owned by the cache from now on.
+     * @return A new handle on it.
+     */
+    private Image store(ImageKey imageKey, int width, int height, int[] argb)
+    {
+        return store(ImageEntry.create(this, imageKey, width, height, argb));
     }
 
     /**
@@ -819,16 +818,13 @@ public final class ImageCache
     {
         thread.check();
         final ImageKey imageKey = new ImageKey(key, DECODED);
-        ImageEntry entry = entries.get(imageKey);
-        if (entry == null)
+        final ImageEntry entry = entries.get(imageKey);
+        if (entry != null)
         {
-            final long bytes = bytes(pixels.getWidth(), pixels.getHeight());
-            reserve(key, bytes, 0L);
-            entry = new ImageEntry(this, imageKey, pixels.getWidth(), pixels.getHeight(), pixels.array());
-            entries.put(imageKey, entry);
-            usedBytes += bytes;
+            return entry.acquire();
         }
-        return entry.acquire();
+        reserve(key, bytes(pixels.getWidth(), pixels.getHeight()), 0L);
+        return store(imageKey, pixels.getWidth(), pixels.getHeight(), pixels.array());
     }
 
     /**
@@ -842,17 +838,13 @@ public final class ImageCache
      */
     private Image insertBaked(ImageKey imageKey, PixelBuffer pixels, ColorTransform transform)
     {
-        final long bytes = bytes(pixels.getWidth(), pixels.getHeight());
-        reserve(imageKey.key(), bytes, 0L);
+        reserve(imageKey.key(), bytes(pixels.getWidth(), pixels.getHeight()), 0L);
         final int[] argb = pixels.array();
         for (int i = 0; i < argb.length; i++)
         {
             argb[i] = transform.apply(argb[i]);
         }
-        final ImageEntry entry = new ImageEntry(this, imageKey, pixels.getWidth(), pixels.getHeight(), argb);
-        entries.put(imageKey, entry);
-        usedBytes += bytes;
-        return entry.acquire();
+        return store(imageKey, pixels.getWidth(), pixels.getHeight(), argb);
     }
 
     /**

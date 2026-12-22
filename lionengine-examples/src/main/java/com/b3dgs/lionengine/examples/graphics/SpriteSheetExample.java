@@ -102,18 +102,8 @@ public final class SpriteSheetExample
         final SheetGroup map = scene.acquire();
 
         final SpriteSheet tiles = map.get(TILES);
-        commands.add(tiles.getImage().getTexture(),
-                     tiles.getCellX(TILE),
-                     tiles.getCellY(TILE),
-                     tiles.getCellWidth(),
-                     tiles.getCellHeight());
-        commands.add(hero.getImage().getTexture(),
-                     hero.getCellX(HERO_FRAME),
-                     hero.getCellY(HERO_FRAME),
-                     hero.getCellWidth(),
-                     hero.getCellHeight())
-                .position(HERO_X, HERO_Y)
-                .layer(1);
+        tiles.draw(commands, TILE);
+        hero.draw(commands, HERO_FRAME).position(HERO_X, HERO_Y).layer(1);
         final int cachedInScene = cache.size();
 
         scene.release();

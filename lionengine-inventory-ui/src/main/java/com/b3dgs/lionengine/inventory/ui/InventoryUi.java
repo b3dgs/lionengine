@@ -23,6 +23,7 @@ import java.util.List;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
@@ -170,6 +171,8 @@ public final class InventoryUi
     private final PointerTarget target = new PointerTarget();
     /** The text of a count, reused. */
     private final StringBuilder count = new StringBuilder(COUNT_CAPACITY);
+    /** The style of a count: right-aligned, in the colors of the glyphs. */
+    private final TextStyle countStyle = new TextStyle().align(TextAlign.RIGHT);
     /** The tooltip. */
     private final Tooltip tooltip = new Tooltip();
     /** The describer of the tooltip. */
@@ -767,14 +770,12 @@ public final class InventoryUi
         {
             final BitmapFont font = style.getFont();
             final int scale = style.getScale();
-            final int previous = font.getLayer();
-            font.setLayer(layer);
+            countStyle.scale(scale).layer(layer);
             count.setLength(0);
             count.append(item.getCount());
             final int right = left + width;
             final int countTop = top + height - font.getLineHeight() * scale;
-            font.draw(commands, count, right, countTop, TextAlign.RIGHT, scale, CommandBuffer.NO_TINT);
-            font.setLayer(previous);
+            font.draw(commands, count, right, countTop, countStyle);
         }
     }
 }

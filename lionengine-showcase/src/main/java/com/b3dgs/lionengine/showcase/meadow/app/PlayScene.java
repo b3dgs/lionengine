@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
-import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -226,7 +225,7 @@ final class PlayScene implements Scene
         if ((events & Stage.EVENT_HURT) != 0)
         {
             camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
-            flash.start(WHITE, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+            flash.flash(WHITE, SHAKE_TIME, FLASH_ALPHA);
         }
         if ((events & Stage.EVENT_DIE) != 0)
         {
@@ -239,7 +238,7 @@ final class PlayScene implements Scene
         }
         if ((events & Stage.EVENT_OVER) != 0)
         {
-            flash.start(WHITE, GAME_OVER_FLASH, 1.0, 0.0, FlashCurve.LINEAR);
+            flash.flash(WHITE, GAME_OVER_FLASH, 1.0);
         }
         if (stage.getActors() == followed)
         {
@@ -275,7 +274,7 @@ final class PlayScene implements Scene
         final Raster raster = game.getRaster();
         raster.resolve(levelLines - camera.getPixelY(alpha) - Game.HEIGHT, backdrop.getTime());
         view.render(stage, camera, alpha);
-        raster.renderWater(game.getCommands(), game.getAssets().getWhite());
+        raster.renderWater(game.getCommands());
         hud.render(stage, paused, game.getMyMeadow().getLost());
         if (!game.getControls().isGamepadConnected())
         {

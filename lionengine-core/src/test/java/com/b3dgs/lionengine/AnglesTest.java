@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.graphics;
+package com.b3dgs.lionengine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -25,13 +25,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.b3dgs.lionengine.AllocationMeasure;
-
 /**
- * Tests of {@link ParticleAngles}: the agreement with the {@link Math} functions, the exact quarter turns, the period
- * of a turn and no allocation (REQ-DET-003, ADR-0211).
+ * Tests of {@link Angles}: the agreement with the {@link Math} functions and the bits of {@link StrictMath}, the exact
+ * quarter turns, the period of a turn, the reduction to one turn and no allocation (REQ-DET-003, ADR-0292, ADR-0461).
  */
-final class ParticleAnglesTest
+final class AnglesTest
 {
     /** Tolerance against {@link Math}. */
     private static final double EPSILON = 1.0e-15;
@@ -47,7 +45,7 @@ final class ParticleAnglesTest
     /**
      * Creates the test.
      */
-    ParticleAnglesTest()
+    AnglesTest()
     {
         super();
     }
@@ -63,8 +61,8 @@ final class ParticleAnglesTest
             final double radians = Math.toRadians(degrees);
             final double tolerance = Math.abs(degrees) <= TURN ? EPSILON : FAR_EPSILON;
 
-            assertEquals(Math.sin(radians), ParticleAngles.sin(degrees), tolerance, "sin " + degrees);
-            assertEquals(Math.cos(radians), ParticleAngles.cos(degrees), tolerance, "cos " + degrees);
+            assertEquals(Math.sin(radians), Angles.sin(degrees), tolerance, "sin " + degrees);
+            assertEquals(Math.cos(radians), Angles.cos(degrees), tolerance, "cos " + degrees);
         }
     }
 
@@ -82,8 +80,8 @@ final class ParticleAnglesTest
     })
     void testExact(double degrees, double sin, double cos)
     {
-        assertEquals(sin, ParticleAngles.sin(degrees), EPSILON);
-        assertEquals(cos, ParticleAngles.cos(degrees), EPSILON);
+        assertEquals(sin, Angles.sin(degrees), EPSILON);
+        assertEquals(cos, Angles.cos(degrees), EPSILON);
     }
 
     /**
@@ -98,8 +96,8 @@ final class ParticleAnglesTest
     })
     void testPeriod(double degrees)
     {
-        assertEquals(ParticleAngles.sin(degrees), ParticleAngles.sin(degrees + TURN), PERIOD);
-        assertEquals(ParticleAngles.cos(degrees), ParticleAngles.cos(degrees + TURN), PERIOD);
+        assertEquals(Angles.sin(degrees), Angles.sin(degrees + TURN), PERIOD);
+        assertEquals(Angles.cos(degrees), Angles.cos(degrees + TURN), PERIOD);
     }
 
     /**
@@ -114,8 +112,9 @@ final class ParticleAnglesTest
     })
     void testNotFinite(double degrees)
     {
-        assertThrows(IllegalArgumentException.class, () -> ParticleAngles.sin(degrees));
-        assertThrows(IllegalArgumentException.class, () -> ParticleAngles.cos(degrees));
+        assertThrows(IllegalArgumentException.class, () -> Angles.sin(degrees));
+        assertThrows(IllegalArgumentException.class, () -> Angles.cos(degrees));
+        assertThrows(IllegalArgumentException.class, () -> Angles.normalize(degrees));
     }
 
     /**
@@ -130,8 +129,8 @@ final class ParticleAnglesTest
     })
     void testExtremes(double degrees)
     {
-        assertTrue(Math.abs(ParticleAngles.sin(degrees)) <= 1.0);
-        assertTrue(Math.abs(ParticleAngles.cos(degrees)) <= 1.0);
+        assertTrue(Math.abs(Angles.sin(degrees)) <= 1.0);
+        assertTrue(Math.abs(Angles.cos(degrees)) <= 1.0);
     }
 
     /**
@@ -148,11 +147,66 @@ final class ParticleAnglesTest
             for (int i = 0; i < CALLS; i++)
             {
                 final double degrees = i * 0.72;
-                total += ParticleAngles.sin(degrees) + ParticleAngles.cos(degrees);
+                total += Angles.sin(degrees) + Angles.cos(degrees);
             }
             sum[0] = total;
         }, 1024L);
 
         assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Within an eighth of a turn the bits are those of {@link StrictMath}.
+     */
+    @Test
+    void testBits()
+    {
+        for (double degrees = 0.0; degrees <= 45.0; degrees += 0.01)
+        {
+            final double radians = degrees * (Math.PI / 180.0);
+
+            assertEquals(StrictMath.sin(radians), Angles.sin(degrees), "sin " + degrees);
+            assertEquals(StrictMath.sin(radians), Angles.cos(90.0 - degrees), PERIOD, "cos " + degrees);
+        }
+    }
+
+    /**
+     * An angle is brought to one turn, its end excluded, exactly when it has the bits for it.
+     *
+     * @param degrees The angle.
+     * @param expected The angle in one turn.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "0, 0", "-0.0, 0", "359.5, 359.5", "360, 0", "-360, 0", "725.5, 5.5", "-90, 270", "-725.5, 354.5", "-1e-20, 0"
+    })
+    void testNormalize(double degrees, double expected)
+    {
+        assertEquals(expected, Angles.normalize(degrees));
+    }
+
+    /**
+     * Nothing is allocated either once the process computed the sine of a large angle (ADR-0292).
+     */
+    @Test
+    void testNoAllocationAfterLargeAngles()
+    {
+        final double large = LargeAngles.compute();
+        final double[] sum = new double[1];
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            double total = 0.0;
+            for (int i = 0; i < CALLS; i++)
+            {
+                final double degrees = i * 7.2 - 3600.0;
+                total += Angles.sin(degrees) + Angles.cos(degrees) + Angles.normalize(degrees);
+            }
+            sum[0] = total;
+        }, 1024L);
+
+        assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
+        assertTrue(Double.isFinite(large + sum[0]));
     }
 }

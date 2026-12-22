@@ -174,7 +174,7 @@ public final class Game extends ShowcaseGame
         particles = new Particles(resources, assets.getSpeck());
         sounds = Sounds.create(resources);
         items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
-        setFont(assets.getFont());
+        setFont(assets.getFont(), Assets.TEXT_LAYER);
         cursor = Cursor.create(platform);
     }
 

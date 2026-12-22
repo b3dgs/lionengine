@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.nebula.app;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -99,17 +99,17 @@ final class Particles
      */
     private Particles(Resources resources, TextureStore textures)
     {
-        sparksEmitter = new ParticleEmitter(ParticleLoader.load(resources, SPARKS),
+        sparksEmitter = new ParticleEmitter(new ParticleLoader(resources).load(SPARKS),
                                             SPARKS_CAPACITY,
                                             new RandomSource(SPARKS_SEED),
                                             textures);
         sparksEmitter.setLayer(Layers.HITS);
-        trailEmitter = new ParticleEmitter(ParticleLoader.load(resources, TRAIL),
+        trailEmitter = new ParticleEmitter(new ParticleLoader(resources).load(TRAIL),
                                            TRAIL_CAPACITY,
                                            new RandomSource(TRAIL_SEED),
                                            textures);
         trailEmitter.setLayer(Layers.FOES);
-        debrisEmitter = new ParticleEmitter(ParticleLoader.load(resources, DEBRIS),
+        debrisEmitter = new ParticleEmitter(new ParticleLoader(resources).load(DEBRIS),
                                             DEBRIS_CAPACITY,
                                             new RandomSource(DEBRIS_SEED),
                                             textures);
@@ -202,14 +202,14 @@ final class Particles
      * Adds every particle to the render commands.
      *
      * @param commands The render commands of the frame.
-     * @param transform The view transform of the frame.
+     * @param view The view of the camera.
      * @param alpha The interpolation between the last two steps.
      */
-    void render(CommandBuffer commands, ViewTransform transform, double alpha)
+    void render(CommandBuffer commands, CameraView view, double alpha)
     {
-        trailEmitter.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
-        debrisEmitter.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
-        sparksEmitter.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
+        trailEmitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
+        debrisEmitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
+        sparksEmitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
     }
 
     /**

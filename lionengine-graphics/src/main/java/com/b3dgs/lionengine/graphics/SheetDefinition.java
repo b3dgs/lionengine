@@ -31,11 +31,24 @@ import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Content of a sprite sheet definition file, read and checked by {@link SheetLoader}, and the check of the image of
- * the sheet once loaded: the grid must fit and every animation frame must be a cell (ADR-0032, ADR-0033,
- * REQ-SHEET-003).
+ * Content of a sprite sheet definition file, read and checked by {@link SheetLoader}: the key of its image, its grid,
+ * its pivot, its animations and its templates (ADR-0032, ADR-0033, ADR-0461, REQ-SHEET-003).
+ *
+ * <p>
+ * It is read without the image by {@link SheetLoader#read(ResourceKey)}, for code that needs the data of a sheet and
+ * draws nothing: the rules of a game that read the duration of an attack, a tool, a play without display. The columns
+ * and rows the file leaves out stay {@link SheetGrid#DERIVED}, and nothing says yet that the grid fits the image nor
+ * that every frame is a cell: {@link #check(int, int)} does, with the size of the image, as
+ * {@link SheetLoader#load(SheetGroup, ResourceKey)} does when it loads it.
+ * </p>
+ *
+ * <p>
+ * Immutable: the maps are unmodifiable.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class SheetDefinition implements SheetContent
+public final class SheetDefinition implements SheetContent
 {
     /** The parameters of the file. */
     static final Schema SCHEMA = new Schema();
@@ -179,7 +192,7 @@ final class SheetDefinition implements SheetContent
      *
      * @return The resource key of the image.
      */
-    ResourceKey getImage()
+    public ResourceKey getImage()
     {
         return header.image();
     }
@@ -187,9 +200,9 @@ final class SheetDefinition implements SheetContent
     /**
      * Returns the grid.
      *
-     * @return The grid.
+     * @return The grid, its columns and its rows {@link SheetGrid#DERIVED} when the file leaves them out.
      */
-    SheetGrid getGrid()
+    public SheetGrid getGrid()
     {
         return header.grid();
     }
@@ -199,7 +212,7 @@ final class SheetDefinition implements SheetContent
      *
      * @return The pivot in pixels from the left edge of a cell.
      */
-    double getPivotX()
+    public double getPivotX()
     {
         return header.pivotX();
     }
@@ -209,17 +222,27 @@ final class SheetDefinition implements SheetContent
      *
      * @return The pivot in pixels from the top edge of a cell.
      */
-    double getPivotY()
+    public double getPivotY()
     {
         return header.pivotY();
     }
 
+    /**
+     * Returns the animations.
+     *
+     * @return The animations by name, in the order of the file, unmodifiable; empty if none.
+     */
     @Override
     public Map<String, Animation> getAnimations()
     {
         return sheetAnimations;
     }
 
+    /**
+     * Returns the templates.
+     *
+     * @return The color mappings by name, in the order of the file, unmodifiable; empty if none.
+     */
     @Override
     public Map<String, ColorMapping> getTemplates()
     {
@@ -227,27 +250,20 @@ final class SheetDefinition implements SheetContent
     }
 
     /**
-     * {@inheritDoc}
+     * Checks the definition against the size of its image: the grid must fit and every animation frame must be a cell.
      *
-     * <p>
-     * The grid must fit and every animation frame must be a cell.
-     * </p>
+     * @param width The width of the image, in pixels.
+     * @param height The height of the image, in pixels.
+     * @throws DefinitionException If the grid does not fit in the image or a frame is not a cell, located at the faulty
+     *             field.
      */
     @Override
     public void check(int width, int height)
     {
         final SheetGrid grid = header.grid();
-        final int columns = SpriteSheet.count(width,
-                                              grid.cellWidth(),
-                                              grid.columns(),
-                                              grid.margin(),
-                                              grid.spacing());
+        final int columns = SheetCells.countColumns(grid, width);
         checkFits(columns, grid.columns(), COLUMNS.getName(), CELL_WIDTH.getName(), width);
-        final int rows = SpriteSheet.count(height,
-                                           grid.cellHeight(),
-                                           grid.rows(),
-                                           grid.margin(),
-                                           grid.spacing());
+        final int rows = SheetCells.countRows(grid, height);
         checkFits(rows, grid.rows(), ROWS.getName(), CELL_HEIGHT.getName(), height);
         final int cells = columns * rows;
         final int count = frames.size();

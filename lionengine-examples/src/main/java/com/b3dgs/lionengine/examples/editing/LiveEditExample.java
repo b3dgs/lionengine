@@ -119,10 +119,7 @@ public final class LiveEditExample
     /** Advance of a character of the font, in pixels. */
     public static final int ADVANCE = 6;
     /** Edit format of the particle files: checked by the engine's particle reader, through the resources. */
-    public static final EditFormat PARTICLES = new EditFormat(ParticleLoader.FORMAT,
-                                                              ParticleLoader.getSchema(),
-                                                              (root, resources, key) -> ParticleLoader.load(resources,
-                                                                                                            key));
+    public static final EditFormat PARTICLES = EditDocumentExample.PARTICLES;
 
     /**
      * Private constructor.

@@ -251,7 +251,7 @@ final class ThemeLoaderTest
         files.put(ThemeFixture.FIRST, ThemeFixture.file(members));
 
         final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> ThemeLoader.load(files.resources, ThemeFixture.FIRST));
+                                                       () -> new ThemeLoader(files.resources).load(ThemeFixture.FIRST));
 
         assertEquals(ThemeFixture.FIRST.path(), error.getSource(), error.getMessage());
         assertEquals(path, error.getPath(), error.getMessage());
@@ -274,7 +274,7 @@ final class ThemeLoaderTest
             """));
 
         final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> ThemeLoader.load(files.resources, ThemeFixture.FIRST));
+                                                       () -> new ThemeLoader(files.resources).load(ThemeFixture.FIRST));
 
         assertEquals(3, error.getLine());
         assertTrue(error.getMessage().contains(ThemeStops.ERROR_ORDER + 5), error.getMessage());
@@ -289,15 +289,16 @@ final class ThemeLoaderTest
     {
         files.put(ThemeFixture.FIRST, ThemeFixture.file("\"background\": \"theme/none.json\""));
         final ResourceException missing = assertThrows(ResourceException.class,
-                                                       () -> ThemeLoader.load(files.resources, ThemeFixture.FIRST));
+                                                       () -> new ThemeLoader(files.resources).load(ThemeFixture.FIRST));
         assertEquals(new ResourceKey("theme/none.json"), missing.getKey());
 
         files.put(ThemeFixture.FIRST, ThemeFixture.file("\"gradation\": {\"palette\": \"theme/none.png\"}"));
-        assertThrows(ResourceException.class, () -> ThemeLoader.load(files.resources, ThemeFixture.FIRST));
+        assertThrows(ResourceException.class, () -> new ThemeLoader(files.resources).load(ThemeFixture.FIRST));
 
         files.put(ThemeFixture.FIRST, ThemeFixture.file("\"water\": \"theme/hills.json\""));
+        final ThemeLoader loader = new ThemeLoader(files.resources);
         final DefinitionException invalid = assertThrows(DefinitionException.class,
-                                                         () -> ThemeLoader.load(files.resources, ThemeFixture.FIRST));
+                                                         () -> loader.load(ThemeFixture.FIRST));
         assertEquals(ThemeFixture.HILLS.path(), invalid.getSource());
     }
 
@@ -311,12 +312,13 @@ final class ThemeLoaderTest
         assertSame(ThemeSchema.SCHEMA, ThemeLoader.getSchema());
         assertEquals("lionengine.theme", ThemeLoader.FORMAT);
         final ResourceKey key = ThemeFixture.FIRST;
-        assertThrows(ResourceException.class, () -> ThemeLoader.load(files.resources, key));
-        assertThrows(IllegalArgumentException.class, () -> ThemeLoader.load(null, key));
-        assertThrows(IllegalArgumentException.class, () -> ThemeLoader.load(files.resources, null));
-        assertThrows(IllegalArgumentException.class, () -> ThemeLoader.load(files.resources, key, null));
+        assertThrows(ResourceException.class, () -> new ThemeLoader(files.resources).load(key));
+        assertThrows(IllegalArgumentException.class, () -> new ThemeLoader(null));
+        final ThemeLoader loader = new ThemeLoader(files.resources);
+        assertThrows(IllegalArgumentException.class, () -> loader.load(null));
+        assertThrows(IllegalArgumentException.class, () -> new ThemeLoader(files.resources, null));
         files.put(key, ThemeFixture.file(FULL));
         final JsonReader small = new JsonReader(16, JsonReader.DEFAULT_MAX_DEPTH, JsonReader.DEFAULT_MAX_STRING_LENGTH);
-        assertThrows(DefinitionException.class, () -> ThemeLoader.load(files.resources, key, small));
+        assertThrows(DefinitionException.class, () -> new ThemeLoader(files.resources, small).load(key));
     }
 }

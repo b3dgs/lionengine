@@ -146,7 +146,6 @@ final class DebugOverlayTest
             stats.frame(0.01);
             stats.frame(0.05);
             final DebugOverlay overlay = new DebugOverlay(fixture.getFont(), fixture.getShapes(), stats, null);
-            fixture.getFont().setLayer(5);
             final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
             final RecordingBackend backend = fixture.getBackend();
 
@@ -154,7 +153,6 @@ final class DebugOverlayTest
             backend.present(commands);
             final List<RecordedCommand> frame = backend.getLastFrame();
 
-            assertEquals(5, fixture.getFont().getLayer());
             assertTrue(frame.stream().allMatch(command -> command.getLayer() == DebugOverlay.DEFAULT_LAYER));
             final RecordedCommand panel = frame.get(0);
             assertEquals(DebugOverlay.BACKGROUND, panel.getTint());

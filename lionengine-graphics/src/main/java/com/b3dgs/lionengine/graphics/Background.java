@@ -48,12 +48,12 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * set at the horizontal scroll of the last render ({@link PerspectiveLayer#setScale(double, double, double)},
  * {@link PerspectiveLayer#setFactor(double, double, double)}, ADR-0297), {@code 0} before the first one; a parallax
  * layer has no such method and goes at once to the place of its new factor at that scroll. The drift accumulated is
- * kept; a new drift speed applies from the next {@link #advance(double)}. Another number of layers, another name or
+ * kept; a new drift speed applies from the next {@link #update(double)}. Another number of layers, another name or
  * another image is refused and changes nothing: an image is loaded only when the background is built.
  * </p>
  *
  * <p>
- * Lifecycle and threads: built on the thread that owns the image cache, advanced, rendered and given a new
+ * Lifecycle and threads: built on the thread that owns the image cache, updated, rendered and given a new
  * definition on the runtime thread, never during a render; closed by the code that built it, before the cache, which
  * releases its images. Every method but {@link #close()} and {@link #isClosed()} throws
  * {@link IllegalStateException} once closed. Rendering adds commands only and allocates nothing once the buffer fits
@@ -136,7 +136,7 @@ public final class Background implements AutoCloseable
      * @throws IllegalArgumentException If the time is negative or not finite; nothing is advanced.
      * @throws IllegalStateException If the background is closed.
      */
-    public void advance(double seconds)
+    public void update(double seconds)
     {
         checkOpen();
         if (!Double.isFinite(seconds) || seconds < 0.0)
@@ -146,12 +146,12 @@ public final class Background implements AutoCloseable
         final int parallaxCount = parallax.size();
         for (int i = 0; i < parallaxCount; i++)
         {
-            parallax.get(i).advance(seconds);
+            parallax.get(i).update(seconds);
         }
         final int planeCount = planes.size();
         for (int i = 0; i < planeCount; i++)
         {
-            planes.get(i).advance(seconds);
+            planes.get(i).update(seconds);
         }
     }
 
@@ -286,13 +286,13 @@ public final class Background implements AutoCloseable
     }
 
     /**
-     * Returns a plane by its name, for the game and its tests, such as the values of its rows at the last render. The
-     * plane stays owned by the background: a value of the definition set on it directly is replaced by the next
-     * definition, and its width and vanishing point at the next render.
+     * Returns a perspective layer by its name, for the game and its tests, such as the values of its rows at the last
+     * render. The layer stays owned by the background: a value of the definition set on it directly is replaced by the
+     * next definition, and its width and vanishing point at the next render.
      *
-     * @param name The name of the plane in the file.
-     * @return The plane.
-     * @throws IllegalArgumentException If no plane has the name.
+     * @param name The name of the layer in the file.
+     * @return The layer.
+     * @throws IllegalArgumentException If no perspective layer has the name.
      * @throws IllegalStateException If the background is closed.
      */
     public PerspectiveLayer getPerspective(String name)
@@ -301,7 +301,7 @@ public final class Background implements AutoCloseable
         final int index = definition.indexOfPlane(name);
         if (index < 0)
         {
-            throw new IllegalArgumentException("No plane named " + name);
+            throw new IllegalArgumentException("No perspective layer named " + name);
         }
         return planes.get(index);
     }

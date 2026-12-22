@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.examples.ui;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.NineSlice;
 import com.b3dgs.lionengine.ui.UiTheme;
@@ -85,6 +87,17 @@ final class MenuDemoThemes
         final int border = DIALOG_BORDER;
         final NineSlice dialog = new NineSlice(DIALOG, border, border, border, border);
         return createTheme(font).withImage(WidgetState.DISABLED, dialog);
+    }
+
+    /**
+     * Creates the style of the texts drawn outside the menus: centered, in the colors of the font.
+     *
+     * @param layer The layer of the texts.
+     * @return The style.
+     */
+    static TextStyle createTextStyle(int layer)
+    {
+        return new TextStyle().align(TextAlign.CENTER).layer(layer);
     }
 
     /**

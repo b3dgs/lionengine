@@ -68,7 +68,7 @@ public final class ThemeGenerateExample
         // #region theme-generate
         final ThemeGenerator generator = new ThemeGenerator(SKY_TOP, SKY_HORIZON, LIGHT, SHADE, CONTRAST, DEPTH);
         return generator.generate(PALETTE,
-                                  RasterPaletteLoader.load(resources, PALETTE),
+                                  new RasterPaletteLoader(resources).load(PALETTE),
                                   ThemeFadeExample.HEIGHT,
                                   RasterTiles.HEIGHT);
         // #endregion theme-generate

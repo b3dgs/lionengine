@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PerspectiveLayer;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -781,14 +781,13 @@ final class PerspectiveFloorExampleTest
         final int lineStep = font.font().getLineHeight() * PerspectiveFloorExample.TEXT_SCALE;
         for (int line = 0; line < lines.length; line++)
         {
+            final int top = PerspectiveFloorExample.MOUNTAINS_TOP + PerspectiveFloorExample.TEXT_MARGIN;
             font.font()
                 .draw(expected,
                       lines[line],
                       PerspectiveFloorExample.TEXT_MARGIN,
-                      PerspectiveFloorExample.MOUNTAINS_TOP + PerspectiveFloorExample.TEXT_MARGIN + line * lineStep,
-                      TextAlign.LEFT,
-                      PerspectiveFloorExample.TEXT_SCALE,
-                      CommandBuffer.NO_TINT);
+                      top + line * lineStep,
+                      new TextStyle().scale(PerspectiveFloorExample.TEXT_SCALE).layer(PerspectiveFloorExample.TEXT_LAYER));
         }
         backend.present(expected);
         final List<RecordedCommand> drawn = backend.getLastFrame();

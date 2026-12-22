@@ -65,7 +65,7 @@ final class WorkspaceTest
      */
     private static double readDrag(Path folder)
     {
-        return ParticleLoader.load(new Resources(new FileProvider(folder.toFile())), new ResourceKey(Projects.DUST))
+        return new ParticleLoader(new Resources(new FileProvider(folder.toFile()))).load(new ResourceKey(Projects.DUST))
                              .getDrag();
     }
 

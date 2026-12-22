@@ -145,11 +145,12 @@ final class Particles
         {
             splashes, splashes, splashes, fires, fires, new RandomSource(RAIN_SEED), new RandomSource(DUST_SEED)
         };
+        final ParticleLoader loader = new ParticleLoader(resources);
         emitters = new ParticleEmitter[FILES.length];
         for (int i = 0; i < emitters.length; i++)
         {
             final ResourceKey file = new ResourceKey("particles/" + FILES[i] + ".json");
-            emitters[i] = new ParticleEmitter(ParticleLoader.load(resources, file), CAPACITIES[i], sources[i], speck);
+            emitters[i] = new ParticleEmitter(loader.load(file), CAPACITIES[i], sources[i], speck);
             emitters[i].setLayer(View.EFFECT_LAYER);
         }
         emitters[DUST].setLayer(View.THING_LAYER);

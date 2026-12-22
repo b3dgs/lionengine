@@ -80,7 +80,7 @@ public final class RasterHero
         super();
 
         image = cache.load(RasterArt.HERO_IMAGE);
-        final RasterPalette colors = RasterPaletteLoader.load(resources, RasterArt.HERO_PALETTE);
+        final RasterPalette colors = new RasterPaletteLoader(resources).load(RasterArt.HERO_PALETTE);
         indexMap = cache.bakeIndexMap(image, colors);
         palette = new LinePalette(textures, colors, RasterEffectsExample.HEIGHT);
         program = new LineProgram(RasterEffectsExample.HEIGHT);

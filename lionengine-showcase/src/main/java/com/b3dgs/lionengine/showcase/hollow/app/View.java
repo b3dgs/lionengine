@@ -377,7 +377,7 @@ final class View
             }
             brush.draw(sheet,
                        assets.getMonsterImage(kind),
-                       Brush.frame(animation, fighter.getPoseTime()),
+                       animation.getFrameAt(fighter.getPoseTime()),
                        x,
                        y - Tuning.BODY_HEIGHT * HALF)
                  .scale(facing.isMirrored() ? -1.0F : 1.0F, 1.0F)
@@ -400,7 +400,7 @@ final class View
         final SpriteSheet sheet = assets.getLoot();
         final SpriteSheet effects = assets.getEffects();
         final Animation glint = effects.getAnimation(GLINT);
-        final double glintTime = glint.getFrameCount() * glint.getFrameDuration(0);
+        final double glintTime = glint.getDuration();
         final Query query = realm.getLootQuery();
         for (int i = 0; i < query.getCount(); i++)
         {
@@ -418,7 +418,7 @@ final class View
             final double phase = (age + i * GLINT_SHIFT) % GLINT_PERIOD;
             if (phase < glintTime)
             {
-                brush.drawCentered(effects, Brush.frame(glint, phase), x, y).layer(ACTOR_LAYER);
+                brush.drawCentered(effects, glint.getFrameAt(phase), x, y).layer(ACTOR_LAYER);
             }
         }
     }
@@ -460,7 +460,7 @@ final class View
             if (effects.isActive(i))
             {
                 final Animation animation = sheet.getAnimation(EFFECTS[effects.getType(i)]);
-                brush.drawCentered(sheet, Brush.frame(animation, effects.getAge(i)), effects.getX(i), effects.getY(i))
+                brush.drawCentered(sheet, animation.getFrameAt(effects.getAge(i)), effects.getX(i), effects.getY(i))
                      .rotation((float) effects.getAngle(i))
                      .layer(EFFECT_LAYER);
             }

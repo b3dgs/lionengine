@@ -19,13 +19,12 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 import java.util.List;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Effects;
@@ -131,6 +130,8 @@ final class View
     private final Raster raster;
     /** Dust of the fox and sparkles of the coins. */
     private final Particles particles;
+    /** Presentation factor of the frame drawn. */
+    private double factor;
 
     /**
      * Creates the drawing.
@@ -157,7 +158,8 @@ final class View
      */
     void render(Stage stage, Camera camera, double alpha)
     {
-        final ViewTransform view = camera.getViewTransform(alpha);
+        final CameraView view = camera.getView();
+        factor = alpha;
         final int left = camera.getPixelX(alpha);
         assets.getMap().render(commands, left, camera.getPixelY(alpha), Game.WIDTH, Game.HEIGHT);
         renderBump(stage, view);
@@ -179,7 +181,7 @@ final class View
      * @param stage The stage.
      * @param view The view of the frame.
      */
-    private void renderBump(Stage stage, ViewTransform view)
+    private void renderBump(Stage stage, CameraView view)
     {
         final int tile = stage.getBumpTile();
         if (tile >= 0)
@@ -201,7 +203,7 @@ final class View
      * @param left The left edge of the view, in pixels from the start of the level: the columns in view are read
      *            from it, without a view rectangle created each frame.
      */
-    private void renderCoins(Stage stage, ViewTransform view, int left)
+    private void renderCoins(Stage stage, CameraView view, int left)
     {
         final Level level = stage.getLevel();
         final int first = Math.max(0, Math.floorDiv(left, Assets.CELL));
@@ -226,7 +228,7 @@ final class View
      * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderItems(Stage stage, ViewTransform view, double alpha)
+    private void renderItems(Stage stage, CameraView view, double alpha)
     {
         final Actors actors = stage.getActors();
         final Query query = actors.getItemQuery();
@@ -239,9 +241,9 @@ final class View
             if (actors.getItems().get(id).isGoal())
             {
                 final SpriteSheet den = assets.getDen();
-                Draw.cell(commands, den, stage.getState() == StageState.CLEARED ? 1 : 0)
-                    .position((float) (view.toScreenX(x) - den.getCellWidth() / 2.0),
-                              (float) (view.toScreenY(bottom) - den.getCellHeight()))
+                den.draw(commands, stage.getState() == StageState.CLEARED ? 1 : 0)
+                    .position((float) (view.toScreenX(x, factor) - den.getCellWidth() / 2.0),
+                              (float) (view.toScreenY(bottom, factor) - den.getCellHeight()))
                     .layer(TILE_LAYER);
             }
             else
@@ -259,7 +261,7 @@ final class View
      * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderProps(Stage stage, ViewTransform view, double alpha)
+    private void renderProps(Stage stage, CameraView view, double alpha)
     {
         final Actors actors = stage.getActors();
         final Query query = actors.getPropQuery();
@@ -291,7 +293,7 @@ final class View
      * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderBodies(Stage stage, ViewTransform view, double alpha)
+    private void renderBodies(Stage stage, CameraView view, double alpha)
     {
         final Physics physics = stage.getActors().getPhysics();
         final Query query = physics.getQuery();
@@ -302,8 +304,8 @@ final class View
             final RigidBody body = physics.getBodies().get(id);
             if (body.getConvexShape() instanceof final OrientedBox box)
             {
-                final float x = (float) view.toScreenX(x(position, alpha));
-                final float y = (float) view.toScreenY(y(position, alpha));
+                final float x = (float) view.toScreenX(x(position, alpha), factor);
+                final float y = (float) view.toScreenY(y(position, alpha), factor);
                 final double angle = body.getAngle();
                 if (Double.compare(box.getHalfWidth(), box.getHalfHeight()) == 0)
                 {
@@ -330,12 +332,12 @@ final class View
         final SpriteSheet sheet = assets.getTiles();
         final float pivot = (float) (sheet.getCellWidth() / 2.0);
         final float scale = (float) (2.0 * half);
-        Draw.cell(commands, sheet, Tiles.CRATE)
-            .position(x, y)
-            .pivot(pivot, pivot)
-            .scale(scale, scale)
-            .rotation(angle)
-            .layer(ITEM_LAYER);
+        sheet.draw(commands, Tiles.CRATE)
+             .position(x, y)
+             .pivot(pivot, pivot)
+             .scale(scale, scale)
+             .rotation(angle)
+             .layer(ITEM_LAYER);
         raster.color(commands);
     }
 
@@ -386,10 +388,10 @@ final class View
      * @param width The width, in meters.
      * @param thickness The height, in meters.
      */
-    private void renderSlab(int tile, ViewTransform view, double x, double y, double width, double thickness)
+    private void renderSlab(int tile, CameraView view, double x, double y, double width, double thickness)
     {
         final SpriteSheet sheet = assets.getTiles();
-        final double top = view.toScreenY(y + thickness / 2.0);
+        final double top = view.toScreenY(y + thickness / 2.0, factor);
         final int pixels = (int) Math.round(thickness * sheet.getCellHeight());
         final int count = (int) Math.ceil(width);
         for (int i = 0; i < count; i++)
@@ -400,7 +402,7 @@ final class View
                          sheet.getCellY(tile),
                          (int) Math.min(sheet.getCellWidth(), Math.round((width - i) * sheet.getCellWidth())),
                          pixels)
-                    .position((float) view.toScreenX(left), (float) top)
+                    .position((float) view.toScreenX(left, factor), (float) top)
                     .layer(ITEM_LAYER);
             raster.color(commands);
         }
@@ -413,7 +415,7 @@ final class View
      * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderMonsters(Stage stage, ViewTransform view, double alpha)
+    private void renderMonsters(Stage stage, CameraView view, double alpha)
     {
         final Actors actors = stage.getActors();
         final Query query = actors.getMonsterQuery();
@@ -450,7 +452,7 @@ final class View
      * @param view The view of the frame.
      * @param front {@code true} for the front, {@code false} for the back.
      */
-    private void renderLoops(Stage stage, ViewTransform view, boolean front)
+    private void renderLoops(Stage stage, CameraView view, boolean front)
     {
         final SpriteSheet sheet = assets.getLoop();
         final int cell = front ? 1 : 0;
@@ -458,10 +460,10 @@ final class View
         for (int i = 0; i < loops.size(); i++)
         {
             final Level.Loop loop = loops.get(i);
-            Draw.cell(commands, sheet, cell)
-                .position((float) (view.toScreenX(loop.x()) - sheet.getCellWidth() / 2.0),
-                          (float) (view.toScreenY(loop.y()) - sheet.getCellHeight()))
-                .layer(front ? HERO_LAYER : TILE_LAYER);
+            sheet.draw(commands, cell)
+                 .position((float) (view.toScreenX(loop.x(), factor) - sheet.getCellWidth() / 2.0),
+                           (float) (view.toScreenY(loop.y(), factor) - sheet.getCellHeight()))
+                 .layer(front ? HERO_LAYER : TILE_LAYER);
         }
     }
 
@@ -473,7 +475,7 @@ final class View
      * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderHero(Stage stage, ViewTransform view, double alpha)
+    private void renderHero(Stage stage, CameraView view, double alpha)
     {
         final Actors actors = stage.getActors();
         final long id = actors.getHero();
@@ -552,7 +554,7 @@ final class View
      * @param stage The stage.
      * @param view The view of the frame.
      */
-    private void renderEffects(Stage stage, ViewTransform view)
+    private void renderEffects(Stage stage, CameraView view)
     {
         final Effects effects = stage.getEffects();
         for (int i = 0; i < Effects.COUNT; i++)
@@ -571,7 +573,7 @@ final class View
      * @param index The effect, playing.
      * @param view The view of the frame.
      */
-    private void renderEffect(Effects effects, int index, ViewTransform view)
+    private void renderEffect(Effects effects, int index, CameraView view)
     {
         final double progress = effects.getProgress(index);
         final double x = effects.getX(index);
@@ -580,8 +582,8 @@ final class View
         {
             case Effects.SPLASH -> drawSplash(x, progress, view);
             case Effects.POINTS -> text.drawNumber(effects.getValue(index),
-                                                   view.toScreenX(x),
-                                                   view.toScreenY(y + progress * POINTS_RISE),
+                                                   view.toScreenX(x, factor),
+                                                   view.toScreenY(y + progress * POINTS_RISE, factor),
                                                    1,
                                                    Hud.WHITE);
             default -> drawPop(effects.getType(index) == Effects.COIN, progress, view, x, y);
@@ -597,7 +599,7 @@ final class View
      * @param x The horizontal center, in meters.
      * @param y The vertical position, in meters.
      */
-    private void drawPop(boolean coin, double progress, ViewTransform view, double x, double y)
+    private void drawPop(boolean coin, double progress, CameraView view, double x, double y)
     {
         final int frame = Math.min(FRAMES - 1, (int) (progress * FRAMES));
         final double rise = coin ? Math.sin(progress * Math.PI) * COIN_RISE : -0.5;
@@ -613,17 +615,17 @@ final class View
      * @param progress The progress of the splash, from {@code 0} to {@code 1}.
      * @param view The view of the frame.
      */
-    private void drawSplash(double x, double progress, ViewTransform view)
+    private void drawSplash(double x, double progress, CameraView view)
     {
         final int line = raster.getWaterLine();
         if (line < Game.HEIGHT)
         {
             final SpriteSheet sheet = assets.getItems();
             final int cell = SPLASH_ROW * FRAMES + Math.min(FRAMES - 1, (int) (progress * FRAMES));
-            Draw.cell(commands, sheet, cell)
-                .position((float) (view.toScreenX(x) - sheet.getCellWidth() / 2.0),
-                          (float) (line - (double) sheet.getCellHeight()))
-                .layer(EFFECT_LAYER);
+            sheet.draw(commands, cell)
+                 .position((float) (view.toScreenX(x, factor) - sheet.getCellWidth() / 2.0),
+                           (float) (line - (double) sheet.getCellHeight()))
+                 .layer(EFFECT_LAYER);
         }
     }
 
@@ -636,12 +638,12 @@ final class View
      * @param x The horizontal center, in meters.
      * @param bottom The bottom, in meters.
      */
-    private void drawCell(SpriteSheet sheet, int cell, ViewTransform view, double x, double bottom)
+    private void drawCell(SpriteSheet sheet, int cell, CameraView view, double x, double bottom)
     {
         final float half = (float) (sheet.getCellWidth() / 2.0);
-        Draw.cell(commands, sheet, cell)
-            .position((float) view.toScreenX(x), (float) (view.toScreenY(bottom) - half))
-            .pivot(half, half);
+        sheet.draw(commands, cell)
+             .position((float) view.toScreenX(x, factor), (float) (view.toScreenY(bottom, factor) - half))
+             .pivot(half, half);
     }
 
     /**

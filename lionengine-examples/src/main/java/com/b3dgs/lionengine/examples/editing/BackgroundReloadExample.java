@@ -100,7 +100,7 @@ public final class BackgroundReloadExample
         // #region background-reload
         final EditFormat format = new EditFormat(BackgroundLoader.FORMAT,
                                                  BackgroundLoader.getSchema(),
-                                                 (root, res, key) -> BackgroundLoader.load(res, key));
+                                                 (root, res, key) -> BackgroundReloadGame.load(res, key));
         final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
                                                  loop.getInbox(),
                                                  resources,

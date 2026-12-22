@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.PerspectiveLayer;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * The scene is the constructor and two calls per frame. The constructor makes a {@link PerspectiveLayer} over the
  * floor image, another over the image of the clouds with {@link PerspectiveLayer.Orientation#CEILING} and
  * {@link PerspectiveLayer#setDrift(double)}, and a {@link ParallaxLayer} of mountains. A step is
- * {@link #update(InputState, double)}: it moves the scroll, {@link PerspectiveLayer#advance(double)} moves the drift
+ * {@link #update(InputState, double)}: it moves the scroll, {@link PerspectiveLayer#update(double)} moves the drift
  * of the clouds, and the keys change the values. A frame is {@link #render(CommandBuffer, double)}: each layer is
  * rendered once, in the order the render layers of the constants give, then the values are drawn.
  * </p>
@@ -130,6 +130,8 @@ public final class PerspectiveFloorExample
     private final ParallaxLayer mountains;
     /** The font of the values, owned by the caller. */
     private final BitmapFont font;
+    /** The style of the text. */
+    private final TextStyle textStyle = new TextStyle().scale(TEXT_SCALE).layer(TEXT_LAYER);
     /** Height of a line of text, in pixels. */
     private final int lineStep;
     /** Scroll at the end of the last step, in pixels. */
@@ -166,7 +168,6 @@ public final class PerspectiveFloorExample
         mountains.setRepeat(true, false);
         mountains.setLayer(MOUNTAINS_LAYER);
         this.font = font;
-        font.setLayer(TEXT_LAYER);
         lineStep = font.getLineHeight() * TEXT_SCALE;
         apply();
     }
@@ -251,7 +252,7 @@ public final class PerspectiveFloorExample
         final double direction = FloorKeys.axis(input, FloorKeys.LEFT, FloorKeys.RIGHT);
         final double speed = Double.compare(direction, 0.0) == 0 ? AUTO_SPEED : direction * SCROLL_SPEED;
         scroll += speed * stepSeconds;
-        ceiling.advance(stepSeconds);
+        ceiling.update(stepSeconds);
         if (values.update(input, stepSeconds))
         {
             apply();
@@ -287,13 +288,7 @@ public final class PerspectiveFloorExample
     private void write(CommandBuffer commands, CharSequence text, int line)
     {
         final int y = MOUNTAINS_TOP + TEXT_MARGIN + line * lineStep;
-        font.draw(commands,
-                  text,
-                  TEXT_MARGIN,
-                  y,
-                  TextAlign.LEFT,
-                  TEXT_SCALE,
-                  CommandBuffer.NO_TINT);
+        font.draw(commands, text, TEXT_MARGIN, y, textStyle);
     }
 
     /**

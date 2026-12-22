@@ -27,6 +27,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordedLineTable;
@@ -176,17 +177,23 @@ final class RasterFingerprintTest
     }
 
     /**
-     * Describes every field of a command.
+     * Describes every field of a command. The water draws a white pixel, where it stretched the white image of the
+     * game when the checksums were recorded: the pixel is described as that image stretched to the same rectangle.
      *
-     * @param command The command.
+     * @param command The command, a rectangle of the water.
      * @return The description.
      */
-    private static String describe(RecordedCommand command)
+    private String describe(RecordedCommand command)
     {
-        return command.getTexture() + " " + command.getSourceX() + " " + command.getSourceY() + " "
-               + command.getSourceWidth() + " " + command.getSourceHeight() + " "
+        assertEquals(1, renderer.getTextureWidth(command.getTexture()));
+        assertEquals(1, renderer.getTextureHeight(command.getTexture()));
+        final Image white = assets.getWhite();
+        final float scaleX = (float) ((double) command.getScaleX() / white.getWidth());
+        final float scaleY = (float) ((double) command.getScaleY() / white.getHeight());
+        return white.getTexture() + " " + white.getTextureX() + " " + white.getTextureY() + " "
+               + white.getWidth() + " " + white.getHeight() + " "
                + Float.floatToIntBits(command.getX()) + " " + Float.floatToIntBits(command.getY()) + " "
-               + Float.floatToIntBits(command.getScaleX()) + " " + Float.floatToIntBits(command.getScaleY()) + " "
+               + Float.floatToIntBits(scaleX) + " " + Float.floatToIntBits(scaleY) + " "
                + Float.floatToIntBits(command.getRotation()) + " " + command.getTint() + " "
                + Float.floatToIntBits(command.getAlpha()) + " " + command.getLayer() + " " + command.getBlend() + " "
                + command.getIndexMap() + " " + command.getLinePalette();
@@ -207,7 +214,7 @@ final class RasterFingerprintTest
             {
                 commands.clear();
                 raster.resolve(camera, time);
-                raster.renderWater(commands, assets.getWhite());
+                raster.renderWater(commands);
                 renderer.present(commands);
                 final CRC32 crc = new CRC32();
                 fold(crc);

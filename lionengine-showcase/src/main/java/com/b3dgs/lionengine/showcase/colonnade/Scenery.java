@@ -66,24 +66,22 @@ final class Scenery
         backdrop = new Sprite(art.get(Art.BACKDROP));
         backdrop.setPivot(0.0, 0.0);
         backdrop.setLayer(BACKDROP_LAYER);
-        ridge = mountains(art.get(Art.RIDGE), projection, RIDGE_DEPTH, RIDGE_LAYER);
-        hills = mountains(art.get(Art.HILLS), projection, HILLS_DEPTH, HILLS_LAYER);
+        ridge = mountains(art.get(Art.RIDGE), projection, RIDGE_LAYER);
+        hills = mountains(art.get(Art.HILLS), projection, HILLS_LAYER);
     }
 
     /**
-     * Creates a line of mountains standing on the ground at its distance.
+     * Creates a line of mountains standing on the ground.
      *
      * @param image The image, repeated side by side.
      * @param projection The projection.
-     * @param depth The distance, in meters.
      * @param layer The render layer.
      * @return The parallax layer.
      */
-    private static ParallaxLayer mountains(Image image, Projection projection, double depth, int layer)
+    private static ParallaxLayer mountains(Image image, Projection projection, int layer)
     {
         final ParallaxLayer mountains = new ParallaxLayer(image);
         mountains.setOffset(0.0, projection.getVanishingY() - image.getHeight());
-        mountains.setDepth(depth);
         mountains.setLayer(layer);
         return mountains;
     }
@@ -97,7 +95,7 @@ final class Scenery
     void render(CommandBuffer commands, Projection projection)
     {
         backdrop.render(commands);
-        ridge.render(commands, projection);
-        hills.render(commands, projection);
+        ridge.render(commands, projection, RIDGE_DEPTH);
+        hills.render(commands, projection, HILLS_DEPTH);
     }
 }

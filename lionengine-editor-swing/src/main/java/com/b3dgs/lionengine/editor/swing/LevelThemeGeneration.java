@@ -144,7 +144,7 @@ final class LevelThemeGeneration
                                                                 Double.parseDouble(answers[CONTRAST_INDEX].strip()),
                                                                 Integer.parseInt(answers[DEPTH_INDEX]));
             final ResourceKey key = new ResourceKey(answers[PALETTE_INDEX].strip());
-            final RasterPalette sources = RasterPaletteLoader.load(resources, key);
+            final RasterPalette sources = new RasterPaletteLoader(resources).load(key);
             final int sky = Integer.parseInt(answers[SKY_LINES_INDEX].strip());
             final int level = Integer.parseInt(answers[LEVEL_LINES_INDEX].strip());
             group = merge(document, generator.generate(key, sources, sky, level));

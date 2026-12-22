@@ -25,14 +25,12 @@ import com.b3dgs.lionengine.LargeAngles;
 
 /**
  * Allocation measure of the sines of {@code graphics} in a process that computed the sines of large angles before
- * (REQ-RASTER-003, REQ-PERF-001, ADR-0292): {@link ParticleAngles}, which the particles read, and
+ * (REQ-RASTER-003, REQ-PERF-001, ADR-0292):
  * {@link LineScroll#wave(int, int, double, double, double, int)}. Run alone, the class fails with sines that call
  * {@link StrictMath}.
  */
 final class SineAllocationTest
 {
-    /** Measured calls of a round of angles. */
-    private static final int CALLS = 10_000;
     /** Lines of the wave. */
     private static final int LINES = 90;
     /** Waves of a round. */
@@ -46,31 +44,6 @@ final class SineAllocationTest
     SineAllocationTest()
     {
         super();
-    }
-
-    /**
-     * The sines and the cosines of angles in degrees allocate nothing in steady state after
-     * {@link LargeAngles#compute()}.
-     */
-    @Test
-    void testAnglesAfterLargeAngles()
-    {
-        final double large = LargeAngles.compute();
-        final double[] total = new double[1];
-
-        final long allocated = AllocationMeasure.steadyState(() ->
-        {
-            double sum = 0.0;
-            for (int i = 0; i < CALLS; i++)
-            {
-                final double degrees = i * 0.72 - 3600.0;
-                sum += ParticleAngles.sin(degrees) + ParticleAngles.cos(degrees);
-            }
-            total[0] = sum;
-        }, ALLOCATION_TOLERANCE);
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(Double.isFinite(large + total[0]));
     }
 
     /**

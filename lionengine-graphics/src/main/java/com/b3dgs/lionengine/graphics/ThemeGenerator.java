@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.graphics;
 
-import java.util.Locale;
-
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -63,8 +61,6 @@ public final class ThemeGenerator
     private static final String COLOR = "color";
     /** Member of a group and of a color: its stops. */
     private static final String STOPS = "stops";
-    /** Format of a color in a file. */
-    private static final String COLOR_FORMAT = "#%06X";
 
     /**
      * Checks that a value is positive.
@@ -82,17 +78,6 @@ public final class ThemeGenerator
     }
 
     /**
-     * Writes a color as a file does.
-     *
-     * @param rgb The color, {@code 0xRRGGBB}.
-     * @return The text, {@code #RRGGBB}.
-     */
-    private static String format(int rgb)
-    {
-        return String.format(Locale.ROOT, COLOR_FORMAT, Integer.valueOf(rgb & ThemeColors.RGB));
-    }
-
-    /**
      * Writes the stops of a gradient of two colors.
      *
      * @param json The writer, inside an object.
@@ -103,8 +88,8 @@ public final class ThemeGenerator
     private static void writeStops(JsonWriter json, int last, int first, int second)
     {
         json.name(STOPS).beginArray();
-        json.beginObject().name(LINE).value(0L).name(COLOR).value(format(first)).endObject();
-        json.beginObject().name(LINE).value(last).name(COLOR).value(format(second)).endObject();
+        json.beginObject().name(LINE).value(0L).name(COLOR).value(Argb.toText(first, Argb.RGB_DIGITS)).endObject();
+        json.beginObject().name(LINE).value(last).name(COLOR).value(Argb.toText(second, Argb.RGB_DIGITS)).endObject();
         json.endArray();
     }
 
@@ -229,7 +214,7 @@ public final class ThemeGenerator
         final int top = ThemeColors.quantize(ThemeColors.mix(source & ThemeColors.RGB, light, part, WHOLE), colorDepth);
         final int bottom = ThemeColors.quantize(ThemeColors.mix(source & ThemeColors.RGB, shade, part, WHOLE),
                                                 colorDepth);
-        json.beginObject().name("source").value(format(source));
+        json.beginObject().name("source").value(Argb.toText(source, Argb.RGB_DIGITS));
         writeStops(json, levelLines, top, bottom);
         json.endObject();
     }

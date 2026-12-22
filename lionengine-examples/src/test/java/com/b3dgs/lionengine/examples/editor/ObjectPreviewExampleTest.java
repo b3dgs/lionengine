@@ -52,7 +52,6 @@ import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -307,7 +306,7 @@ final class ObjectPreviewExampleTest
             final Resources resources = new Resources(new FileProvider(folder.toFile()));
             group = new SheetGroup(new ImageCache(resources, backend.getTextureStore()));
             final SpriteSheet sheet = new SheetLoader(resources).load(group, new ResourceKey(SheetPreviewExample.HERO));
-            sprite = new AnimatedSprite(new Sprite(sheet));
+            sprite = new AnimatedSprite(sheet);
             sprite.play(sheet.getAnimation(ObjectPreviewExample.WALK));
         }
 

@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.examples.camera;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.camera.ViewRectangle;
-import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -41,10 +40,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * One update step captures the camera position, then translates it by {@link #SCROLL} meters to the right. The frame
  * that follows comes half-way to the next step ({@code alpha = 0.5}), so it shows the camera 0.75 m to the right: the
  * render code clears the buffer, passes the camera's whole-pixel rectangle to {@link TileMap#render}, and converts the
- * hero position, standing on the ground at {@code (12, 1.5)}, with the scale and the offsets of the frame read as
- * primitives from its {@link CameraView}. A tap on the hero converts back to the same world point with the
- * {@link ViewTransform} of the frame. Then a zoom of 8 is requested: the camera clamps it to 4, the end of its default
- * range, and the view becomes four times as small. Nothing in the render code sees the camera.
+ * hero position, standing on the ground at {@code (12, 1.5)}, to the screen with its {@link CameraView}. A tap on the
+ * hero converts back to the same world point with the picking conversions of the same view. Then a zoom of 8 is
+ * requested: the camera clamps it to 4, the end of its default range, and the view becomes four times as small.
  * </p>
  *
  * @since 11.0.0
@@ -114,13 +112,13 @@ public final class CameraExample
                                camera.getPixelY(ALPHA),
                                camera.getFrameWidth(),
                                camera.getFrameHeight());
-        // Drawing: the primitive reads of the view allocate nothing (screen Y goes down).
+        // Drawing: the conversions of the view allocate nothing (screen Y goes down).
         final CameraView frame = camera.getView();
-        final double scale = frame.getScale(ALPHA);
-        final double heroScreenX = HERO_X * scale + frame.getOffsetX(ALPHA);
-        final double heroScreenY = frame.getOffsetY(ALPHA) - HERO_Y * scale;
-        // Picking: the value of the view converts both ways.
-        final ViewTransform view = camera.getViewTransform(ALPHA);
+        final double heroScreenX = frame.toScreenX(HERO_X, ALPHA);
+        final double heroScreenY = frame.toScreenY(HERO_Y, ALPHA);
+        // Picking: back to the world, the shake of the camera ignored.
+        final double pickedX = frame.toPickingX(heroScreenX, ALPHA);
+        final double pickedY = frame.toPickingY(heroScreenY, ALPHA);
 
         // Next update step: the zoom request is clamped to the range.
         camera.capture();
@@ -130,8 +128,8 @@ public final class CameraExample
                                          commands.getX(0),
                                          heroScreenX,
                                          heroScreenY,
-                                         view.toWorldX(heroScreenX),
-                                         view.toWorldY(heroScreenY),
+                                         pickedX,
+                                         pickedY,
                                          camera.getViewRectangle(0.0));
         ground.close();
         return result;

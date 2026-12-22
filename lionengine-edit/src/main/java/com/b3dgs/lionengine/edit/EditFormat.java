@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.Schema;
  * <pre>
  * new EditFormat(ParticleLoader.FORMAT,
  *                ParticleLoader.getSchema(),
- *                (root, resources, key) -&gt; ParticleLoader.load(resources, key));
+ *                (root, resources, key) -&gt; new ParticleLoader(resources).load(key));
  * </pre>
  *
  * <p>

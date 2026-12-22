@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -114,6 +114,8 @@ public final class MenuDemoScene implements Scene
     private SheetGroup sheets;
     /** The font. */
     private BitmapFont font;
+    /** The style of the text. */
+    private final TextStyle textStyle = MenuDemoThemes.createTextStyle(TEXT_LAYER);
     /** The backdrop image, acquired while the scene is active. */
     private Image backdrop;
     /** The screen of the menus. */
@@ -258,28 +260,25 @@ public final class MenuDemoScene implements Scene
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         final float left = (float) -scroll;
-        commands.add(backdrop.getTexture(), 0, 0, WIDTH, HEIGHT).position(left, 0.0F).layer(0);
+        backdrop.draw(commands, 0, 0, WIDTH, HEIGHT).position(left, 0.0F).layer(0);
         if (scroll > 0.0)
         {
             final float right = (float) (WIDTH - scroll);
-            commands.add(backdrop.getTexture(), 0, 0, WIDTH, HEIGHT).position(right, 0.0F).layer(0);
+            backdrop.draw(commands, 0, 0, WIDTH, HEIGHT).position(right, 0.0F).layer(0);
         }
-        final int previous = font.getLayer();
-        font.setLayer(TEXT_LAYER);
         if (mode == Mode.MENUS)
         {
             menus.render(commands, MENU_LAYER);
         }
         else
         {
-            font.draw(commands, HINT, CENTER_X, HINT_Y, TextAlign.CENTER, 1, CommandBuffer.NO_TINT);
+            font.draw(commands, HINT, CENTER_X, HINT_Y, textStyle);
         }
         if (mode == Mode.PAUSED)
         {
             dialog.render(commands, DIALOG_LAYER);
-            font.draw(commands, PAUSED, CENTER_X, PAUSED_Y, TextAlign.CENTER, 1, CommandBuffer.NO_TINT);
+            font.draw(commands, PAUSED, CENTER_X, PAUSED_Y, textStyle);
         }
-        font.setLayer(previous);
     }
 
     @Override

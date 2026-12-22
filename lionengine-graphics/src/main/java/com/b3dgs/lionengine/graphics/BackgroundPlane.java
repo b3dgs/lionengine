@@ -74,18 +74,14 @@ final class BackgroundPlane
     BackgroundPlane(Configuration element)
     {
         name = BackgroundSchema.PLANE_NAME.read(element);
-        image = BackgroundParallax.readImage(element, BackgroundSchema.PLANE_IMAGE);
+        image = DefinitionValues.readKey(element, BackgroundSchema.PLANE_IMAGE);
         orientation = PerspectiveLayer.Orientation.valueOf(BackgroundSchema.ORIENTATION.read(element));
         final Configuration factor = BackgroundSchema.PLANE_FACTOR.read(element);
-        factorNear = factor == null ? BackgroundSchema.FACTOR_NEAR.getDefault().doubleValue()
-                                    : BackgroundSchema.FACTOR_NEAR.readDouble(factor);
-        factorY = factor == null ? BackgroundSchema.PLANE_FACTOR_Y.getDefault().doubleValue()
-                                 : BackgroundSchema.PLANE_FACTOR_Y.readDouble(factor);
+        factorNear = DefinitionValues.readDouble(factor, BackgroundSchema.FACTOR_NEAR);
+        factorY = DefinitionValues.readDouble(factor, BackgroundSchema.PLANE_FACTOR_Y);
         final Configuration scale = BackgroundSchema.SCALE.read(element);
-        scaleFar = scale == null ? BackgroundSchema.SCALE_FAR.getDefault().doubleValue()
-                                 : BackgroundSchema.SCALE_FAR.readDouble(scale);
-        scaleNear = scale == null ? BackgroundSchema.SCALE_NEAR.getDefault().doubleValue()
-                                  : BackgroundSchema.SCALE_NEAR.readDouble(scale);
+        scaleFar = DefinitionValues.readDouble(scale, BackgroundSchema.SCALE_FAR);
+        scaleNear = DefinitionValues.readDouble(scale, BackgroundSchema.SCALE_NEAR);
         x = BackgroundSchema.PLANE_X.readDouble(element);
         y = BackgroundSchema.PLANE_Y.readDouble(element);
         fromHorizon = BackgroundSchema.HORIZON.equals(BackgroundSchema.PLANE_ANCHOR.read(element));

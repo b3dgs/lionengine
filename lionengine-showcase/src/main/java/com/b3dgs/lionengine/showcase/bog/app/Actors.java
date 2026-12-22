@@ -18,11 +18,9 @@ package com.b3dgs.lionengine.showcase.bog.app;
 
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.Animation;
-import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.bog.Board;
 import com.b3dgs.lionengine.showcase.bog.Body;
 import com.b3dgs.lionengine.showcase.bog.Building;
@@ -286,7 +284,7 @@ final class Actors
     {
         final int left = lens.toViewX(cellX);
         final int top = lens.toViewY(cellY) - sheet.getCellHeight();
-        Sprites.draw(commands, sheet, image, cell).position((float) left, (float) top).layer(Paint.ACTOR_LAYER);
+        sheet.draw(commands, cell, image).position((float) left, (float) top).layer(Paint.ACTOR_LAYER);
     }
 
     /**
@@ -300,7 +298,16 @@ final class Actors
     {
         final int pose = Poses.of(unit);
         final Animation animation = animations[unit.getKind().ordinal()][pose][unit.getFacing().getView()];
-        final int cell = pose == Poses.ATTACK ? strike(animation, unit) : frame(animation, unit.getPoseTime());
+        final int cell;
+        if (pose == Poses.ATTACK)
+        {
+            // The frames of the blow spread over the time of the attack of the unit.
+            cell = animation.getFrameAtProgress(unit.getFight().getTime() / unit.getKind().getAttackTime());
+        }
+        else
+        {
+            cell = animation.getFrameAt(unit.getPoseTime());
+        }
         final int x = lens.toViewX(position, alpha);
         final int y = lens.toViewY(position, alpha);
         renderFigure(unit.getKind(), unit.getSide(), unit.getFacing(), cell, x, y);
@@ -315,9 +322,8 @@ final class Actors
     private void renderBody(Body body, Transformable position)
     {
         final Animation death = deaths[body.getKind().ordinal()];
-        final double dying = death.getFrameCount() * death.getFrameDuration(0);
-        final int cell = body.getTime() < dying ? frame(death, body.getTime())
-                                                : bodies[body.getKind().ordinal()].getFrame(0);
+        final int cell = body.getTime() < death.getDuration() ? death.getFrameAt(body.getTime())
+                                                              : bodies[body.getKind().ordinal()].getFrame(0);
         final int x = lens.toViewX(position.getX());
         final int y = lens.toViewY(position.getY());
         renderFigure(body.getKind(), body.getSide(), body.getFacing(), cell, x, y);
@@ -336,7 +342,7 @@ final class Actors
     private void renderFigure(Kind kind, int side, Facing facing, int cell, int x, int y)
     {
         final SpriteSheet sheet = sprites.getUnit(kind);
-        Sprites.draw(commands, sheet, sprites.getUnitImage(kind, side), cell)
+        sheet.draw(commands, cell, sprites.getUnitImage(kind, side))
                .position((float) x, (float) y)
                .pivot((float) sheet.getPivotX(), (float) sheet.getPivotY())
                .scale(facing.isMirrored() ? -1.0F : 1.0F, 1.0F)
@@ -381,39 +387,10 @@ final class Actors
     private CommandBuffer renderShot(int cell, int x, int y)
     {
         final SpriteSheet sheet = sprites.getShots();
-        return Draw.cell(commands, sheet, cell)
-                   .position((float) x, (float) y)
-                   .pivot((float) sheet.getPivotX(), (float) sheet.getPivotY())
-                   .layer(Paint.ACTOR_LAYER);
-    }
-
-    /**
-     * Returns the cell an animation shows after a time.
-     *
-     * @param animation The animation.
-     * @param time The time since its start, in seconds.
-     * @return The cell: an animation that does not loop keeps its last one.
-     */
-    private static int frame(Animation animation, double time)
-    {
-        final int frames = animation.getFrameCount();
-        final int index = (int) (Math.max(0.0, time) / animation.getFrameDuration(0));
-        final boolean loop = animation.getLoop() == AnimationLoop.LOOP;
-        return animation.getFrame(loop ? index % frames : Math.min(index, frames - 1));
-    }
-
-    /**
-     * Returns the cell of the attack of a unit: its frames spread over its attack time.
-     *
-     * @param animation The attack of the unit.
-     * @param unit The unit, attacking.
-     * @return The cell.
-     */
-    private static int strike(Animation animation, Unit unit)
-    {
-        final int frames = animation.getFrameCount();
-        final double part = unit.getFight().getTime() / unit.getKind().getAttackTime();
-        return animation.getFrame(Math.min(frames - 1, (int) (part * frames)));
+        return sheet.draw(commands, cell)
+                    .position((float) x, (float) y)
+                    .pivot((float) sheet.getPivotX(), (float) sheet.getPivotY())
+                    .layer(Paint.ACTOR_LAYER);
     }
 
     /**

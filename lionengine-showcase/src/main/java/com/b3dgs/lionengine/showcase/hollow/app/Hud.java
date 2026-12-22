@@ -316,7 +316,7 @@ final class Hud
      */
     private void icon(int cell, int x, int y)
     {
-        Draw.cell(commands, assets.getIcons(), cell).position((float) x, (float) y).layer(LAYER);
+        assets.getIcons().draw(commands, cell).position((float) x, (float) y).layer(LAYER);
     }
 
     /**
@@ -328,7 +328,7 @@ final class Hud
      */
     private void gauge(int y, double part, int color)
     {
-        Draw.image(commands, assets.getGauge()).position(GAUGE_X, (float) y).layer(LAYER);
+        assets.getGauge().draw(commands).position(GAUGE_X, (float) y).layer(LAYER);
         bar(INSIDE_X, y + BORDER, GAUGE_WIDTH * Math.clamp(part, 0.0, 1.0), GAUGE_HEIGHT, color);
     }
 

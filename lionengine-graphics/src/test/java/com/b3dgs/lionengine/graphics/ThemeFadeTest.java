@@ -256,16 +256,16 @@ final class ThemeFadeTest
 
         assertTrue(fade.isRunning());
         assertEquals(0, fade.getStep());
-        fade.advance(0.5);
+        fade.update(0.5);
         assertEquals(1, fade.getStep());
-        fade.advance(0.4);
+        fade.update(0.4);
         assertEquals(2, fade.getStep());
-        fade.advance(5.0);
+        fade.update(5.0);
         assertEquals(4, fade.getStep());
         assertFalse(fade.isRunning());
         assertEquals(5.9, first.getTime(), 1.0e-9);
         assertEquals(5.9, second.getTime(), 1.0e-9);
-        fade.advance(1.0);
+        fade.update(1.0);
         assertEquals(4, fade.getStep());
     }
 
@@ -302,7 +302,7 @@ final class ThemeFadeTest
     void testWater()
     {
         create(FIRST, SECOND);
-        fade.advance(1.0);
+        fade.update(1.0);
 
         fade.follow(0.0, 4.0, 1.0);
         assertSame(first.getWater(), fade.getWater());
@@ -398,7 +398,7 @@ final class ThemeFadeTest
         assertThrows(IllegalArgumentException.class, () -> fade.follow(1.0, 1.0, 0.0));
         assertThrows(IllegalArgumentException.class, () -> fade.follow(Double.NaN, 1.0, 0.0));
         assertThrows(IllegalArgumentException.class, () -> fade.follow(0.0, 1.0, Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> fade.advance(-1.0));
+        assertThrows(IllegalArgumentException.class, () -> fade.update(-1.0));
         assertThrows(IllegalArgumentException.class, () -> fade.apply(null, 0));
         fade.close();
         fade.close();
@@ -442,7 +442,7 @@ final class ThemeFadeTest
             for (int i = 0; i < ITERATIONS; i++)
             {
                 fade.follow(0.0, 100.0, i % 101);
-                fade.advance(0.01);
+                fade.update(0.01);
                 commands.clear();
                 fade.render(commands, i, 0.0, ThemeFixture.WIDTH, ThemeFixture.HEIGHT);
                 fade.apply(program, i % 32);
@@ -453,5 +453,37 @@ final class ThemeFadeTest
         }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
+    }
+
+    /**
+     * A game keeps one view, the fade then the second theme alone: the same calls draw, tint and advance both, and
+     * closing the fade leaves the theme open.
+     */
+    @Test
+    void testView()
+    {
+        final String sky = "\"sky\": {\"band\": 48, \"stops\": [{\"line\": 0, \"color\": \"#%s\"}]}";
+        try (Theme from = files.create(ThemeFixture.FIRST, sky.formatted("000000"));
+             Theme to = files.create(ThemeFixture.SECOND, sky.formatted("FFFFFF")))
+        {
+            final ThemeFade changing = new ThemeFade(from, to);
+            changing.start(1.0);
+            ThemeView view = changing;
+            view.update(1.0);
+            view.render(files.commands, 0.0, 0.0, ThemeFixture.WIDTH, ThemeFixture.HEIGHT);
+            assertEquals(0xFFFFFFFF, files.present().get(0).getTint());
+            assertEquals(1.0, view.getTime());
+            assertSame(ColorTransform.NONE, view.getTint("any"));
+
+            view.close();
+            assertTrue(view.isClosed());
+            view = to;
+            assertFalse(view.isClosed());
+            files.commands.clear();
+            view.update(0.5);
+            view.render(files.commands, 0.0, 0.0, ThemeFixture.WIDTH, ThemeFixture.HEIGHT);
+            assertEquals(0xFFFFFFFF, files.present().get(0).getTint());
+            assertEquals(1.5, view.getTime());
+        }
     }
 }

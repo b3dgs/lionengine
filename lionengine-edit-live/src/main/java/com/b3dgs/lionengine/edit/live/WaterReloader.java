@@ -149,8 +149,8 @@ public final class WaterReloader implements LiveReloader
         final List<Water> list = waters.get(document.getKey());
         if (list != null && !list.isEmpty())
         {
-            final WaterDefinition definition = WaterLoader.load(DocumentProvider.serve(document, resources),
-                                                                document.getKey());
+            final WaterLoader loader = new WaterLoader(DocumentProvider.serve(document, resources));
+            final WaterDefinition definition = loader.load(document.getKey());
             int open = 0;
             for (int i = 0; i < list.size(); i++)
             {

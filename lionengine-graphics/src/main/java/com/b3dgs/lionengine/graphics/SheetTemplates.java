@@ -36,33 +36,6 @@ import com.b3dgs.lionengine.DefinitionException;
  */
 final class SheetTemplates
 {
-    /** Length of a color without alpha, {@code #RRGGBB}. */
-    private static final int RGB_LENGTH = 7;
-    /** Radix of the color digits. */
-    private static final int HEXADECIMAL = 16;
-    /** Alpha of a color written without alpha: opaque. */
-    private static final int OPAQUE = 0xFF000000;
-
-    /**
-     * Returns the color of a text already checked by the color key of its map.
-     *
-     * @param text The text, {@code #RRGGBB} or {@code #AARRGGBB}.
-     * @return The color, packed {@code 0xAARRGGBB}; opaque for {@code #RRGGBB}.
-     */
-    static int parseColor(String text)
-    {
-        final int value = (int) Long.parseLong(text.substring(1), HEXADECIMAL);
-        final int color;
-        if (text.length() == RGB_LENGTH)
-        {
-            color = OPAQUE | value;
-        }
-        else
-        {
-            color = value;
-        }
-        return color;
-    }
 
     /**
      * Reads and checks the templates of a definition, if any.
@@ -80,7 +53,7 @@ final class SheetTemplates
             ColorMapping mapping = ColorMapping.NONE;
             for (final Map.Entry<String, Integer> color : template.getValue().entrySet())
             {
-                mapping = mapping.with(parseColor(color.getKey()), color.getValue().intValue());
+                mapping = mapping.with(Argb.parse(color.getKey()), color.getValue().intValue());
             }
             result.put(template.getKey(), mapping);
         }

@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Set;
 
 import com.b3dgs.lionengine.ThreadConfinement;
-import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -504,8 +503,7 @@ public final class UiScreen implements AutoCloseable
     /**
      * Adds the render commands of the top page, as described in the class documentation: fills and icons on
      * {@code layer}, texts on {@code layer + 1}, the tooltip box on {@code layer + 2} and its text on
-     * {@code layer + 3}. The layer of the font is restored afterwards. Allocates nothing once the image of each icon
-     * was acquired.
+     * {@code layer + 3}. Allocates nothing once the image of each icon was acquired.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param layer The layer of the fills; the texts go to the layer above.
@@ -524,18 +522,8 @@ public final class UiScreen implements AutoCloseable
         final Page page = getPage();
         if (page != null)
         {
-            final BitmapFont font = theme.getFont();
-            final int previous = font.getLayer();
-            font.setLayer(layer + 1);
-            try
-            {
-                renderWidgets(commands, page, layer);
-                tooltips.render(commands, theme, shapes, images, page, layer);
-            }
-            finally
-            {
-                font.setLayer(previous);
-            }
+            renderWidgets(commands, page, layer);
+            tooltips.render(commands, theme, shapes, images, page, layer);
         }
     }
 

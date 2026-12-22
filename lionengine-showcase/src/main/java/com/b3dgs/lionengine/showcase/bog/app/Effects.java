@@ -123,7 +123,7 @@ final class Effects
         final ParticleEmitter[] emitters = new ParticleEmitter[FILES.length];
         for (int i = 0; i < FILES.length; i++)
         {
-            emitters[i] = new ParticleEmitter(ParticleLoader.load(resources, new ResourceKey(FILES[i])),
+            emitters[i] = new ParticleEmitter(new ParticleLoader(resources).load(new ResourceKey(FILES[i])),
                                               CAPACITY,
                                               new RandomSource(SEED + i),
                                               speck);

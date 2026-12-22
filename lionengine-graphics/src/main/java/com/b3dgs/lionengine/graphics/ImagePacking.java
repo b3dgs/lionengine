@@ -151,7 +151,7 @@ final class ImagePacking
         }
         final AtlasPacker packer = new AtlasPacker(widths, heights, pageSize);
         reserve(packer);
-        final AtlasPage[] pages = createPages(packer);
+        final ImagePage[] pages = createPages(packer);
         final Image[] images = new Image[decoded.length];
         for (int i = 0; i < decoded.length; i++)
         {
@@ -203,7 +203,7 @@ final class ImagePacking
      * @param packer The layout.
      * @return The pages, in their order.
      */
-    private AtlasPage[] createPages(AtlasPacker packer)
+    private ImagePage[] createPages(AtlasPacker packer)
     {
         final int count = packer.getPageCount();
         final int[][] pixels = new int[count][];
@@ -217,7 +217,7 @@ final class ImagePacking
             {
                 final int index = packed[i];
                 final int page = packer.getPage(index);
-                AtlasPage.draw(pixels[page],
+                ImagePage.draw(pixels[page],
                                packer.getPageWidth(page),
                                packer.getLeft(index) + BORDER,
                                packer.getTop(index) + BORDER,
@@ -225,11 +225,11 @@ final class ImagePacking
                                decoded[i].getWidth());
             }
         }
-        final AtlasPage[] pages = new AtlasPage[count];
+        final ImagePage[] pages = new ImagePage[count];
         for (int page = 0; page < count; page++)
         {
-            pages[page] = new AtlasPage(cache, packer.getPageWidth(page), packer.getPageHeight(page), pixels[page]);
-            cache.claim(pages[page].getBytes());
+            final int width = packer.getPageWidth(page);
+            pages[page] = new ImagePage(cache, width, packer.getPageHeight(page), pixels[page], true);
         }
         return pages;
     }
@@ -242,7 +242,7 @@ final class ImagePacking
      * @param pages The pages.
      * @return A new handle on the image.
      */
-    private Image cache(int i, AtlasPacker packer, AtlasPage[] pages)
+    private Image cache(int i, AtlasPacker packer, ImagePage[] pages)
     {
         final ResourceKey key = keys.get(i);
         final Image image;

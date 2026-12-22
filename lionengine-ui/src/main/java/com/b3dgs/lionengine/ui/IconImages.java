@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -46,6 +47,8 @@ final class IconImages implements AutoCloseable
     private final List<ResourceKey> keys = new ArrayList<>();
     /** The images acquired, at the index of their key. */
     private final List<Image> images = new ArrayList<>();
+    /** The style of the key hints. */
+    private final TextStyle style = new TextStyle().align(TextAlign.RIGHT);
 
     /**
      * Creates the images of a screen, none acquired.
@@ -60,7 +63,7 @@ final class IconImages implements AutoCloseable
     }
 
     /**
-     * Draws the icon of an image button on the layer of the fills, and its key hint on the layer of the font.
+     * Draws the icon of an image button on the layer of the fills, and its key hint on the layer above.
      *
      * @param commands The command buffer.
      * @param button The button.
@@ -80,14 +83,10 @@ final class IconImages implements AutoCloseable
             final Image image = acquire(icon);
             final int left = button.getX() + Math.floorDiv(button.getWidth() - icon.width() * scale, 2);
             final int top = button.getY() + Math.floorDiv(button.getHeight() - icon.height() * scale, 2);
-            commands.add(image.getTexture(),
-                         image.getTextureX() + icon.x(),
-                         image.getTextureY() + icon.y(),
-                         icon.width(),
-                         icon.height())
-                    .position((float) left, (float) top)
-                    .scale((float) scale, (float) scale)
-                    .layer(layer);
+            image.draw(commands, icon.x(), icon.y(), icon.width(), icon.height())
+                 .position((float) left, (float) top)
+                 .scale((float) scale, (float) scale)
+                 .layer(layer);
             if (state == WidgetState.DISABLED)
             {
                 commands.tint(theme.getDisabledIconTint());
@@ -100,7 +99,8 @@ final class IconImages implements AutoCloseable
             final int padding = theme.getPadding();
             final int right = button.getX() + button.getWidth() - padding;
             final int top = button.getY() + button.getHeight() - padding - font.getLineHeight() * scale;
-            font.draw(commands, hint, right, top, TextAlign.RIGHT, scale, theme.getHintColor());
+            style.scale(scale).tint(theme.getHintColor()).layer(layer + 1);
+            font.draw(commands, hint, right, top, style);
         }
     }
 

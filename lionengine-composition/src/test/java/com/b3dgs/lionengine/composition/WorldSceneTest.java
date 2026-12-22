@@ -324,7 +324,7 @@ final class WorldSceneTest
         final ParallaxLayer reference = new ParallaxLayer(skyImage);
         reference.setFactor(0.0, 0.0);
         reference.setDrift(DRIFT, 0.0);
-        reference.advance(STEP * 2);
+        reference.update(STEP * 2);
 
         scene.update(STEP);
         scene.update(STEP);

@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The definition of a theme of a level, read from a theme file by
- * {@link ThemeLoader#load(com.b3dgs.lionengine.resources.Resources, ResourceKey)} (REQ-RASTER-006, ADR-0439): the
+ * {@link ThemeLoader#load(ResourceKey)} (REQ-RASTER-006, ADR-0439): the
  * colors of its sky line by line, the colors of its tiles by level line, a tint per group of drawn objects, and the
  * background file and the water file it names, read with it.
  *
@@ -99,7 +99,7 @@ public final class ThemeDefinition
         ResourceKey key = null;
         if (parameter.isPresent(file))
         {
-            key = BackgroundParallax.readImage(file, parameter);
+            key = DefinitionValues.readKey(file, parameter);
         }
         return key;
     }

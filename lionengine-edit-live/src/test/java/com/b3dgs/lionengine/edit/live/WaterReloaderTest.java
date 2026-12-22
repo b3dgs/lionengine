@@ -35,12 +35,10 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.Water;
 import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -93,10 +91,8 @@ final class WaterReloaderTest
     private FakeResourceProvider files;
     /** The resources of the game. */
     private Resources resources;
-    /** The image cache. */
-    private ImageCache cache;
-    /** The white image. */
-    private Image white;
+    /** The shapes the water draws with. */
+    private Shapes shapes;
     /** The editor. */
     private LiveEditor editor;
     /** The reloader. */
@@ -111,14 +107,12 @@ final class WaterReloaderTest
     void prepare()
     {
         files = new FakeResourceProvider(false);
-        files.put(new ResourceKey("white.png"), PngWriter.rgba(2, 2, new int[] {-1, -1, -1, -1}).write());
         files.put(SEA, LiveTesting.bytes(SEA_FILE));
         resources = new Resources(files);
-        cache = new ImageCache(resources, new RecordingBackend());
-        white = cache.load(new ResourceKey("white.png"));
+        shapes = new Shapes(new RecordingBackend());
         final EditFormat format = new EditFormat(WaterLoader.FORMAT,
                                                  WaterLoader.getSchema(),
-                                                 (root, res, key) -> WaterLoader.load(res, key));
+                                                 (root, res, key) -> new WaterLoader(res).load(key));
         editor = new LiveEditor(EditProfile.DEVELOPMENT,
                                 inbox,
                                 resources,
@@ -127,7 +121,7 @@ final class WaterReloaderTest
                                 new Log());
         reloader = new WaterReloader(resources);
         editor.register(WaterLoader.FORMAT, reloader);
-        water = new Water(WaterLoader.load(resources, SEA), HEIGHT);
+        water = new Water(new WaterLoader(resources).load(SEA), HEIGHT, shapes);
         reloader.add(SEA, water);
     }
 
@@ -138,7 +132,7 @@ final class WaterReloaderTest
     void release()
     {
         water.close();
-        white.release();
+        shapes.close();
     }
 
     /**
@@ -200,7 +194,7 @@ final class WaterReloaderTest
         assertTrue(post(Operation.replace(TINT, 0.5)));
         water.resolve(HEIGHT - 10, 0.0);
         commands.clear();
-        water.render(commands, white, WIDTH);
+        water.render(commands, WIDTH);
         assertEquals(0.5F, commands.getAlpha(0), 0.0F);
         assertEquals(0, editor.getRefusalCount());
     }
@@ -211,7 +205,7 @@ final class WaterReloaderTest
     @Test
     void testRefusedChangesNone()
     {
-        final Water other = new Water(WaterLoader.load(resources, SEA), HEIGHT);
+        final Water other = new Water(new WaterLoader(resources).load(SEA), HEIGHT, shapes);
         reloader.add(SEA, other);
 
         assertTrue(post(Operation.replace(LINE, -1)));
@@ -230,7 +224,7 @@ final class WaterReloaderTest
     @Test
     void testClosedSkipped()
     {
-        final Water closed = new Water(WaterLoader.load(resources, SEA), HEIGHT);
+        final Water closed = new Water(new WaterLoader(resources).load(SEA), HEIGHT, shapes);
         reloader.add(SEA, closed);
         closed.close();
 
@@ -274,7 +268,7 @@ final class WaterReloaderTest
     void testReaderRefusal()
     {
         files.put(SEA, LiveTesting.bytes(SEA_FILE.replace("\"line\": 100", "\"line\": -1")));
-        assertThrows(DefinitionException.class, () -> WaterLoader.load(resources, SEA));
+        assertThrows(DefinitionException.class, () -> new WaterLoader(resources).load(SEA));
     }
 
     /**
@@ -290,7 +284,7 @@ final class WaterReloaderTest
             {
                 water.resolve(HEIGHT - 10, i * 0.01);
                 commands.clear();
-                water.render(commands, white, WIDTH);
+                water.render(commands, WIDTH);
             }
         }, TOLERANCE);
         assertTrue(allocated < TOLERANCE, "Allocated " + allocated + " bytes");

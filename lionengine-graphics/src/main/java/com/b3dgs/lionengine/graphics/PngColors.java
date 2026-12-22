@@ -46,10 +46,6 @@ final class PngColors
     private static final int BLUE = 2;
     /** Index of the alpha sample of an RGBA pixel. */
     private static final int ALPHA = 3;
-    /** Shift of the alpha in a packed pixel. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Shift of the red in a packed pixel. */
-    private static final int RED_SHIFT = 16;
     /** Bits in a byte, also the shift of the green in a packed pixel. */
     private static final int BYTE_BITS = 8;
     /** Mask of the bit index in a byte. */
@@ -62,8 +58,6 @@ final class PngColors
     private static final int SAMPLE_SHIFT = 16;
     /** Mask of a byte. */
     private static final int BYTE_MASK = 0xFF;
-    /** Opaque alpha in a packed pixel. */
-    private static final int OPAQUE = 0xFF000000;
     /** Error message of an invalid palette. */
     private static final String ERROR_PALETTE = "PNG palette (PLTE) invalid";
     /** Error message of an invalid transparency. */
@@ -84,7 +78,7 @@ final class PngColors
      */
     private static int argb(int alpha, int red, int green, int blue)
     {
-        return (alpha << ALPHA_SHIFT) | (red << RED_SHIFT) | (green << BYTE_BITS) | blue;
+        return (alpha << Argb.ALPHA_SHIFT) | (red << Argb.RED_SHIFT) | (green << BYTE_BITS) | blue;
     }
 
     /** Color type. */
@@ -264,7 +258,7 @@ final class PngColors
         chunks.readFully(data, length);
         for (int i = 0; i < length; i++)
         {
-            palette[i] = (palette[i] & ~OPAQUE) | ((data[i] & BYTE_MASK) << ALPHA_SHIFT);
+            palette[i] = (palette[i] & ~Argb.OPAQUE) | ((data[i] & BYTE_MASK) << Argb.ALPHA_SHIFT);
         }
     }
 

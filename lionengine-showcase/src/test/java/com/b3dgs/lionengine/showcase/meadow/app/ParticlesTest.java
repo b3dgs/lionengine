@@ -23,7 +23,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -223,7 +224,7 @@ final class ParticlesTest
         }
         assertEquals(0, sparkles.getEmitter().getCount());
 
-        final ParticleDefinition definition = ParticleLoader.load(resources, Sparkles.FILE);
+        final ParticleDefinition definition = new ParticleLoader(resources).load(Sparkles.FILE);
         assertTrue(definition.getLife().max() < 0.5);
         assertEquals(3, definition.getLastFrame());
         assertEquals(View.EFFECT_LAYER, sparkles.getEmitter().getLayer());
@@ -238,7 +239,7 @@ final class ParticlesTest
         final Dust dust = particles.getDust();
         final Sparkles sparkles = particles.getSparkles();
         final CommandBuffer commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, 1024);
-        final ViewTransform view = new ViewTransform(Assets.CELL, -100.0, 400.0);
+        final CameraView view = new Camera(Game.WIDTH, Game.HEIGHT, (double) Game.WIDTH / Assets.CELL).getView();
         final int[] count = new int[1];
         place(10.0, GROUND);
         final Runnable round = () ->

@@ -313,7 +313,7 @@ public final class PerspectiveLayer
      * @param seconds The elapsed time, in seconds, finite and at least {@code 0}.
      * @throws IllegalArgumentException If the time is negative or not finite.
      */
-    public void advance(double seconds)
+    public void update(double seconds)
     {
         if (!Double.isFinite(seconds) || seconds < 0.0)
         {
@@ -417,11 +417,11 @@ public final class PerspectiveLayer
                       (int) Math.floor(first * LineTable.ONE),
                       (int) Math.min(step, Integer.MAX_VALUE));
         }
-        commands.add(image.getTexture(), image.getTextureX(), image.getTextureY(), texels, rows)
-                .position((float) Math.floor(offsetX), (float) Math.floor(offsetY + scrollY * factorY))
-                .layer(layer)
-                .alpha(alpha)
-                .lines(table, planeWidth, WrapMode.REPEAT);
+        image.draw(commands)
+             .position((float) Math.floor(offsetX), (float) Math.floor(offsetY + scrollY * factorY))
+             .layer(layer)
+             .alpha(alpha)
+             .lines(table, planeWidth, WrapMode.REPEAT);
     }
 
     /**

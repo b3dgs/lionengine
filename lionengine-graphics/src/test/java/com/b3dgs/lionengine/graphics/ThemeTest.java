@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 
 /**
@@ -263,8 +264,8 @@ final class ThemeTest
         final int linePalette = theme.getLinePalette().getHandle();
         final Water water = theme.getWater();
 
-        theme.advance(0.5);
-        theme.advance(0.25);
+        theme.update(0.5);
+        theme.update(0.25);
 
         assertEquals(0.75, theme.getTime());
         assertEquals(200, water.getSurface());
@@ -283,7 +284,7 @@ final class ThemeTest
         assertEquals(0, files.cache.size());
         final CommandBuffer commands = files.commands;
         assertThrows(IllegalStateException.class, () -> theme.render(commands, 0.0, 0.0, 1, 1));
-        assertThrows(IllegalStateException.class, () -> theme.advance(1.0));
+        assertThrows(IllegalStateException.class, () -> theme.update(1.0));
         assertThrows(IllegalStateException.class, () -> theme.getTint("a"));
         assertThrows(IllegalStateException.class, theme::getLinePalette);
     }
@@ -303,6 +304,40 @@ final class ThemeTest
         assertThrows(ResourceException.class,
                      () -> new Theme(definition, files.cache, files.backend, ThemeFixture.HEIGHT));
         assertEquals(0, files.cache.size());
+        assertFalse(files.backend.isAlive(1));
+    }
+
+    /**
+     * A background whose image is corrupt fails the theme with the error of its decoder, and neither the texture of
+     * the sky nor an image stays loaded.
+     */
+    @Test
+    void testCorruptImage()
+    {
+        files.provider.put(new ResourceKey("theme/hills.png"), new byte[]
+        {
+            1, 2, 3
+        });
+        final ThemeDefinition definition = files.define(ThemeFixture.FIRST, "\"background\": \"theme/hills.json\"");
+
+        assertThrows(ImageDecodingException.class,
+                     () -> new Theme(definition, files.cache, files.backend, ThemeFixture.HEIGHT));
+        assertEquals(0, files.cache.size());
+        assertFalse(files.backend.isAlive(1));
+    }
+
+    /**
+     * A background whose image exceeds the limit of the cache fails the theme, and the texture of the sky is released.
+     */
+    @Test
+    void testCacheLimit()
+    {
+        final ThemeDefinition definition = files.define(ThemeFixture.FIRST, "\"background\": \"theme/hills.json\"");
+        final ImageCache small = new ImageCache(files.resources, files.backend, 1L);
+
+        assertThrows(IllegalStateException.class,
+                     () -> new Theme(definition, small, files.backend, ThemeFixture.HEIGHT));
+        assertEquals(0, small.size());
         assertFalse(files.backend.isAlive(1));
     }
 
@@ -327,8 +362,8 @@ final class ThemeTest
         assertThrows(IllegalArgumentException.class, () -> theme.render(commands, 0.0, Double.NaN, 1, 1));
         assertThrows(IllegalArgumentException.class, () -> theme.render(commands, 0.0, 0.0, 0, 1));
         assertThrows(IllegalArgumentException.class, () -> theme.render(commands, 0.0, 0.0, 1, 0));
-        assertThrows(IllegalArgumentException.class, () -> theme.advance(-1.0));
-        assertThrows(IllegalArgumentException.class, () -> theme.advance(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> theme.update(-1.0));
+        assertThrows(IllegalArgumentException.class, () -> theme.update(Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> theme.apply(null, 0));
     }
 }

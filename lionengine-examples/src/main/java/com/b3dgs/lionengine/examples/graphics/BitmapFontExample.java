@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -97,14 +98,14 @@ public final class BitmapFontExample
         final BitmapFont font = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(CELL, CELL)),
                                                CHARACTERS,
                                                ADVANCE);
-        font.setLayer(LAYER);
+        final TextStyle style = new TextStyle().layer(LAYER);
         final StringBuilder score = new StringBuilder(8);
 
-        font.draw(commands, TITLE, WIDTH / 2.0, TITLE_Y, TextAlign.CENTER, TITLE_SCALE, GOLD);
-        font.draw(commands, LABEL, MARGIN, MARGIN, TextAlign.LEFT, 1, WHITE);
+        font.draw(commands, TITLE, WIDTH / 2.0, TITLE_Y, style.align(TextAlign.CENTER).scale(TITLE_SCALE).tint(GOLD));
+        font.draw(commands, LABEL, MARGIN, MARGIN, style.align(TextAlign.LEFT).scale(1).tint(WHITE));
         score.setLength(0);
         score.append(SCORE);
-        font.draw(commands, score, (double) WIDTH - MARGIN, MARGIN, TextAlign.RIGHT, 2, WHITE);
+        font.draw(commands, score, (double) WIDTH - MARGIN, MARGIN, style.align(TextAlign.RIGHT).scale(2));
 
         final int titleWidth = font.getWidth(TITLE, TITLE_SCALE);
         sheets.release();

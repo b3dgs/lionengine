@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.ui;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 
@@ -46,6 +47,8 @@ final class WidgetPainter implements AutoCloseable
     private final ThemeImages images;
     /** The images of the icons drawn. */
     private final IconImages icons;
+    /** The style of the texts, at the scale of the theme on the layer above the fills. */
+    private final TextStyle style = new TextStyle();
 
     /**
      * Creates the painter of a screen.
@@ -74,14 +77,16 @@ final class WidgetPainter implements AutoCloseable
      */
     void draw(CommandBuffer commands, Widget widget, WidgetState state)
     {
-        final boolean imaged = images.draw(commands, state, widget, shapes.getLayer());
+        final int layer = shapes.getLayer();
+        style.scale(theme.getScale()).layer(layer + 1);
+        final boolean imaged = images.draw(commands, state, widget, layer);
         if (!imaged || !images.hasOwn(state))
         {
             fill(commands, widget, widget.getY(), widget.getHeight(), theme.getFillColor(state));
         }
         switch (widget)
         {
-            case final ImageButton button -> icons.draw(commands, button, state, theme, shapes.getLayer());
+            case final ImageButton button -> icons.draw(commands, button, state, theme, layer);
             case final ListBox list -> renderList(commands, list, state);
             case final Gauge gauge -> renderGauge(commands, gauge, state);
             case final Stepper stepper -> renderStepper(commands, stepper, state);
@@ -138,7 +143,8 @@ final class WidgetPainter implements AutoCloseable
         final int scale = theme.getScale();
         final int center = gauge.getX() + Math.floorDiv(gauge.getWidth(), 2);
         final int top = gauge.getY() + Math.floorDiv(gauge.getHeight() - font.getLineHeight() * scale, 2);
-        font.draw(commands, gauge.getLabel(), center, top, TextAlign.CENTER, scale, theme.getTextColor(state));
+        style.align(TextAlign.CENTER).tint(theme.getTextColor(state));
+        font.draw(commands, gauge.getLabel(), center, top, style);
     }
 
     /**
@@ -165,12 +171,12 @@ final class WidgetPainter implements AutoCloseable
         renderPart(commands, stepper, plusX, Stepper.PLUS, pressed, state);
         final BitmapFont font = theme.getFont();
         final int scale = theme.getScale();
-        final int color = theme.getTextColor(state);
         final int top = stepper.getY() + Math.floorDiv(stepper.getHeight() - font.getLineHeight() * scale, 2);
         final int center = Math.floorDiv(minusX + partWidth + plusX, 2);
         final double labelX = (double) stepper.getX() + theme.getPadding();
-        font.draw(commands, stepper.getLabel(), labelX, top, TextAlign.LEFT, scale, color);
-        font.draw(commands, stepper.getValueText(), center, top, TextAlign.CENTER, scale, color);
+        style.tint(theme.getTextColor(state));
+        font.draw(commands, stepper.getLabel(), labelX, top, style.align(TextAlign.LEFT));
+        font.draw(commands, stepper.getValueText(), center, top, style.align(TextAlign.CENTER));
     }
 
     /**
@@ -251,7 +257,6 @@ final class WidgetPainter implements AutoCloseable
         final BitmapFont font = theme.getFont();
         final int scale = theme.getScale();
         final int padding = theme.getPadding();
-        final int color = theme.getTextColor(state);
         final int top = y + Math.floorDiv(height - font.getLineHeight() * scale, 2);
         final int left = x + padding;
         final int right = x + width - padding;
@@ -260,16 +265,17 @@ final class WidgetPainter implements AutoCloseable
             renderSlider(commands, slider, top);
         }
         final CharSequence value = widget.getValueText();
-        font.draw(commands, widget.getLabel(), left, top, TextAlign.LEFT, scale, color);
-        font.draw(commands, value, right, top, TextAlign.RIGHT, scale, color);
+        style.tint(theme.getTextColor(state));
+        font.draw(commands, widget.getLabel(), left, top, style.align(TextAlign.LEFT));
+        font.draw(commands, value, right, top, style.align(TextAlign.RIGHT));
         if (theme.hasMarkers() && widget.hasValueMarkers() && isHighlighted(state))
         {
             final int gap = MARKER_GAP * scale;
             final int before = right - font.getWidth(value, scale) - gap;
             final int after = right + gap;
-            final int marker = theme.getMarkerColor();
-            font.draw(commands, MARKER_BEFORE, before, top, TextAlign.RIGHT, scale, marker);
-            font.draw(commands, MARKER_AFTER, after, top, TextAlign.LEFT, scale, marker);
+            style.tint(theme.getMarkerColor());
+            font.draw(commands, MARKER_BEFORE, before, top, style.align(TextAlign.RIGHT));
+            font.draw(commands, MARKER_AFTER, after, top, style.align(TextAlign.LEFT));
         }
     }
 
@@ -292,6 +298,7 @@ final class WidgetPainter implements AutoCloseable
         final int left = list.getX() + theme.getPadding();
         final int offset = Math.floorDiv(rowHeight - font.getLineHeight() * scale, 2);
         final int rowColor = getRowColor(state);
+        style.align(TextAlign.LEFT);
         for (int rank = 0; rank < shown; rank++)
         {
             final int index = first + rank;
@@ -303,7 +310,7 @@ final class WidgetPainter implements AutoCloseable
                 color = theme.getTextColor(state);
             }
             final int textTop = top + offset;
-            font.draw(commands, list.getRowText(index), left, textTop, TextAlign.LEFT, scale, color);
+            font.draw(commands, list.getRowText(index), left, textTop, style.tint(color));
         }
     }
 

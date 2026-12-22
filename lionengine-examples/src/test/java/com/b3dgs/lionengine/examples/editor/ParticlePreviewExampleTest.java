@@ -263,7 +263,7 @@ final class ParticlePreviewExampleTest
 
         preview(folder, ParticlePreviewExample.DUST, editor, false);
         final Resources resources = new Resources(new FileProvider(folder.toFile()));
-        game(ParticleLoader.load(resources, new ResourceKey(ParticlePreviewExample.DUST)), game, false);
+        game(new ParticleLoader(resources).load(new ResourceKey(ParticlePreviewExample.DUST)), game, false);
 
         final List<String> expected = describe(game);
         assertEquals(STEPS, game.getFrameCount());

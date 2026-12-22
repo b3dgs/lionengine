@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -283,7 +283,7 @@ final class LevelMarkersDrawingTest
             for (int i = 0; i < texts.length; i++)
             {
                 fixture.getFont()
-                       .draw(buffer, texts[i], positions[i][0], positions[i][1], TextAlign.LEFT, 1, color);
+                       .draw(buffer, texts[i], positions[i][0], positions[i][1], new TextStyle().tint(color));
             }
         });
         assertEquals(expected, EntrySignatures.of(frame, color));

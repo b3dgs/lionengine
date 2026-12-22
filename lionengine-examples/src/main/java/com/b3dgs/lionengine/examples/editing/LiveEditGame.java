@@ -67,7 +67,7 @@ final class LiveEditGame implements UpdateCallback, RenderCallback, AutoCloseabl
     LiveEditGame(Resources resources, TextureStore textures)
     {
         reloader = new ParticleReloader(resources);
-        emitter = new ParticleEmitter(ParticleLoader.load(resources, LiveEditExample.DUST),
+        emitter = new ParticleEmitter(new ParticleLoader(resources).load(LiveEditExample.DUST),
                                       CAPACITY,
                                       new RandomSource(SEED),
                                       textures);

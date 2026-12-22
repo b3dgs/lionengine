@@ -252,10 +252,11 @@ public final class PlatformGameExample
         final double center = y - HillsHero.HEIGHT / 2.0 + SPRITE_HALF;
         final ViewTransform transform = frame.getTransform();
         final int facing = hero.getFacing();
-        commands.add(assets.getHero().getTexture(), 0, 0, SPRITE, SPRITE)
-                .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
-                .pivot(PIVOT, PIVOT)
-                .scale((float) facing, 1.0F);
+        assets.getHero()
+              .draw(commands, 0, 0, SPRITE, SPRITE)
+              .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
+              .pivot(PIVOT, PIVOT)
+              .scale((float) facing, 1.0F);
     }
 
     /**

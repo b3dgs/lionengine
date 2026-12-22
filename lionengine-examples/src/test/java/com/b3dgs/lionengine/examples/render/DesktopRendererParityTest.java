@@ -890,7 +890,7 @@ final class DesktopRendererParityTest
             commands.add(sky, 0, 0, 2, 2).scale(FLOOR_WIDTH / 2.0F, FLOOR_HEIGHT / 2.0F);
             ceiling.setScale(values[0], values[1]);
             ceiling.setFactor(values[2], 1.0);
-            ceiling.advance(0.125);
+            ceiling.update(0.125);
             ceiling.render(commands, values[3], 0.0, FLOOR_WIDTH, FLOOR_HEIGHT);
             floor.setScale(values[0], values[1]);
             floor.setFactor(values[2], 1.0);

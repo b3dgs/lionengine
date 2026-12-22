@@ -47,7 +47,6 @@ import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelEmitter;
@@ -149,11 +148,11 @@ final class LevelGame
         maps = LevelMaps.create(level, group, resources);
         for (final ResourceKey key : level.references().backgrounds())
         {
-            backgrounds.add(new Background(BackgroundLoader.load(resources, key), cache));
+            backgrounds.add(new Background(new BackgroundLoader(resources).load(key), cache));
         }
         for (final LevelEmitter particles : level.references().particles())
         {
-            final ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(resources, particles.file()),
+            final ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(particles.file()),
                                                                 ParticlePreview.CAPACITY,
                                                                 new RandomSource(ParticlePreview.SEED),
                                                                 textures);
@@ -165,7 +164,7 @@ final class LevelGame
         objects = build(resources);
         for (final LevelObject object : ((ObjectLayer) level.layers().get(LevelPreviewExample.THINGS)).objects())
         {
-            final AnimatedSprite sprite = new AnimatedSprite(new Sprite(sheet));
+            final AnimatedSprite sprite = new AnimatedSprite(sheet);
             final boolean crate = object.file() != null;
             sprite.play(sheet.getAnimation(crate ? ObjectPreviewExample.WALK : LevelPreviewExample.COIN_ANIMATION));
             sprites.add(sprite);
@@ -279,7 +278,7 @@ final class LevelGame
         }
         for (final Background background : backgrounds)
         {
-            background.advance(seconds);
+            background.update(seconds);
         }
         for (final ParticleEmitter emitter : emitters)
         {

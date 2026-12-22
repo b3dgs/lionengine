@@ -77,8 +77,7 @@ final class GameTextTest
                                                            new SheetGrid(CELL, CELL));
         commands = new CommandBuffer(WIDTH, HEIGHT, 64);
         final BitmapFont bitmap = new BitmapFont(font, CHARACTERS, ADVANCE);
-        bitmap.setLayer(LAYER);
-        text = new GameText(bitmap, commands);
+        text = new GameText(bitmap, LAYER, commands);
     }
 
     /**

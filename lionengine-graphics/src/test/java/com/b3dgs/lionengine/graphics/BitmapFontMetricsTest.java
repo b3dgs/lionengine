@@ -162,13 +162,12 @@ final class BitmapFontMetricsTest
 
     /**
      * Each glyph is drawn from its rectangle at its offset from the pen, kerning included, scaled, tinted, on the layer
-     * of the font; the space is not drawn.
+     * of the style; the space is not drawn.
      */
     @Test
     void testDraw()
     {
-        font.setLayer(3);
-        font.draw(commands, "AV o", 10.0, 20.0, TextAlign.LEFT, 2, TINT);
+        font.draw(commands, "AV o", 10.0, 20.0, new TextStyle().scale(2).tint(TINT).layer(3));
 
         assertEquals(3, commands.size());
         assertEquals(0, commands.getSourceX(0));
@@ -195,7 +194,7 @@ final class BitmapFontMetricsTest
     @Test
     void testOffsetAndEmptyGlyph()
     {
-        font.draw(commands, "Ai-A", 0.0, 0.0, TextAlign.LEFT, 1, TINT);
+        font.draw(commands, "Ai-A", 0.0, 0.0, new TextStyle().tint(TINT));
 
         assertEquals(3, commands.size());
         assertEquals(5.0F, commands.getX(1));
@@ -208,8 +207,8 @@ final class BitmapFontMetricsTest
     @Test
     void testAlign()
     {
-        font.draw(commands, "AV", 100.0, 0.0, TextAlign.CENTER, 1, TINT);
-        font.draw(commands, "AV", 100.0, 0.0, TextAlign.RIGHT, 1, TINT);
+        font.draw(commands, "AV", 100.0, 0.0, new TextStyle().align(TextAlign.CENTER).tint(TINT));
+        font.draw(commands, "AV", 100.0, 0.0, new TextStyle().align(TextAlign.RIGHT).tint(TINT));
 
         assertEquals(95.0F, commands.getX(0));
         assertEquals(89.0F, commands.getX(2));
@@ -221,7 +220,7 @@ final class BitmapFontMetricsTest
     @Test
     void testKerningAndFallbacks()
     {
-        font.draw(commands, "aV", 0.0, 0.0, TextAlign.LEFT, 1, TINT);
+        font.draw(commands, "aV", 0.0, 0.0, new TextStyle().tint(TINT));
         assertEquals(5.0F, commands.getX(1));
 
         final BitmapFont noQuestion = new BitmapFont(sheet, LINE_HEIGHT, " AV", new int[]
@@ -232,7 +231,7 @@ final class BitmapFontMetricsTest
             'A', 'V', -1
         });
         commands.clear();
-        noQuestion.draw(commands, "AzV", 0.0, 0.0, TextAlign.LEFT, 1, TINT);
+        noQuestion.draw(commands, "AzV", 0.0, 0.0, new TextStyle().tint(TINT));
 
         assertEquals(15, noQuestion.getWidth("AzV", 1));
         assertEquals(2, commands.size());
@@ -247,7 +246,7 @@ final class BitmapFontMetricsTest
     void testSupplementaryCharacter()
     {
         final String text = "A" + supplementary() + "V";
-        font.draw(commands, text, 0.0, 0.0, TextAlign.LEFT, 1, TINT);
+        font.draw(commands, text, 0.0, 0.0, new TextStyle().tint(TINT));
 
         assertEquals(17, font.getWidth(text, 1));
         assertEquals(3, commands.size());
@@ -357,6 +356,7 @@ final class BitmapFontMetricsTest
     @Test
     void testSteadyStateAllocatesNothing()
     {
+        final TextStyle style = new TextStyle().align(TextAlign.CENTER).scale(2).tint(TINT);
         final StringBuilder text = new StringBuilder(16);
         final long allocated = AllocationMeasure.steadyState(() ->
         {
@@ -365,7 +365,7 @@ final class BitmapFontMetricsTest
                 commands.clear();
                 text.setLength(0);
                 text.append("AVTo ").append(i);
-                font.draw(commands, text, 0.0, 0.0, TextAlign.CENTER, 2, TINT);
+                font.draw(commands, text, 0.0, 0.0, style);
             }
         }, ALLOCATION_TOLERANCE);
 

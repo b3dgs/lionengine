@@ -218,48 +218,6 @@ final class WaterSchema
     }
 
     /**
-     * Reads an integer member of a group, the default of its parameter when the group is absent.
-     *
-     * @param group The configuration of the group, {@code null} if absent.
-     * @param parameter The parameter of the member.
-     * @return The value.
-     */
-    static int readInt(Configuration group, Parameter<Integer> parameter)
-    {
-        final int value;
-        if (group == null)
-        {
-            value = parameter.getDefault().intValue();
-        }
-        else
-        {
-            value = parameter.readInt(group);
-        }
-        return value;
-    }
-
-    /**
-     * Reads a real member of a group, the default of its parameter when the group is absent.
-     *
-     * @param group The configuration of the group, {@code null} if absent.
-     * @param parameter The parameter of the member.
-     * @return The value.
-     */
-    static double readDouble(Configuration group, Parameter<Double> parameter)
-    {
-        final double value;
-        if (group == null)
-        {
-            value = parameter.getDefault().doubleValue();
-        }
-        else
-        {
-            value = parameter.readDouble(group);
-        }
-        return value;
-    }
-
-    /**
      * Private constructor.
      */
     private WaterSchema()

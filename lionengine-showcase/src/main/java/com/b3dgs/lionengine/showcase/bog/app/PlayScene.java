@@ -119,7 +119,6 @@ final class PlayScene implements Scene
         reactions = Reactions.create(view, game.getSounds(), game.getStrings());
         pause = new Pause(game);
         panel = new Panel(game.getAssets(), game.getStrings(), game.getTextures());
-        demo.attach(camera);
     }
 
     /**

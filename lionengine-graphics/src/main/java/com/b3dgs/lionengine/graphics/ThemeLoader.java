@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -81,44 +80,55 @@ public final class ThemeLoader
         return ThemeSchema.SCHEMA;
     }
 
+    /** The resources of the files. */
+    private final Resources resources;
+    /** The JSON reader, with its limits. */
+    private final JsonReader reader;
+
     /**
-     * Loads a definition with the default limits of the JSON reader (ADR-0032).
+     * Creates a loader with the default limits of the JSON reader (ADR-0032).
      *
-     * @param resources The resources the definition and the files it names are read from (never {@code null}).
-     * @param key The resource key of the theme file (never {@code null}).
-     * @return The definition.
-     * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws ResourceException If the file or a file it names is missing ({@code MISSING}) or cannot be read
-     *             ({@code INACCESSIBLE}).
-     * @throws DefinitionException If the file or a file it names is not valid: JSON, format, version, an unknown,
-     *             wrongly typed or refused field, or a rule between members.
+     * @param resources The resources the definitions and the files they name are read from (never {@code null}).
+     * @throws IllegalArgumentException If the resources are {@code null}.
      */
-    public static ThemeDefinition load(Resources resources, ResourceKey key)
+    public ThemeLoader(Resources resources)
     {
-        return load(resources, key, new JsonReader());
+        this(resources, new JsonReader());
     }
 
     /**
-     * Loads a definition with a JSON reader of chosen limits, also used for the background and the water files.
+     * Creates a loader with a JSON reader of chosen limits.
      *
-     * @param resources The resources the definition and the files it names are read from (never {@code null}).
-     * @param key The resource key of the theme file (never {@code null}).
-     * @param reader The JSON reader (never {@code null}).
-     * @return The definition.
+     * @param resources The resources the definitions and the files they name are read from (never {@code null}).
+     * @param reader The JSON reader, also used for the background and the water files (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public ThemeLoader(Resources resources, JsonReader reader)
+    {
+        super();
+
+        ImageCache.checkNotNull(resources, "Resources");
+        ImageCache.checkNotNull(reader, "Reader");
+        this.resources = resources;
+        this.reader = reader;
+    }
+
+    /**
+     * Loads a definition from its file.
+     *
+     * @param key The resource key of the theme file (never {@code null}).
+     * @return The definition.
+     * @throws IllegalArgumentException If the key is {@code null}.
      * @throws ResourceException If the file or a file it names is missing ({@code MISSING}) or cannot be read
      *             ({@code INACCESSIBLE}).
      * @throws DefinitionException If the file or a file it names is not valid: JSON, format, version, an unknown,
      *             wrongly typed or refused field, or a rule between members.
      */
-    public static ThemeDefinition load(Resources resources, ResourceKey key, JsonReader reader)
+    public ThemeDefinition load(ResourceKey key)
     {
-        ImageCache.checkNotNull(resources, "Resources");
         ImageCache.checkNotNull(key, "Key");
-        ImageCache.checkNotNull(reader, "Reader");
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final JsonObject root = reader.read(bytes, key.path()).asObject();
-        return read(new Configuration(root), new ThemeResources(resources, reader));
+        final Configuration file = new Configuration(resources.readJson(key, reader).asObject());
+        return read(file, new ThemeResources(resources, reader));
     }
 
     /**
@@ -136,13 +146,5 @@ public final class ThemeLoader
         final ThemeDefinition definition = new ThemeDefinition(file, files);
         file.checkAllRead();
         return definition;
-    }
-
-    /**
-     * Private constructor.
-     */
-    private ThemeLoader()
-    {
-        throw new UnsupportedOperationException();
     }
 }

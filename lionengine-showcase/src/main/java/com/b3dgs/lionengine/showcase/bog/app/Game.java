@@ -210,7 +210,7 @@ public final class Game extends ShowcaseGame
         sounds = new Soundboard(resources);
         pointer = new Pointer(platform);
         controls.setKeyboard(platform.getCapability(HardwareKeyboard.class));
-        setFont(assets.getFont());
+        setFont(assets.getFont(), Paint.TEXT_LAYER);
     }
 
     @Override

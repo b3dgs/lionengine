@@ -32,12 +32,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * The whole scene is the constructor: a {@link Projection}, a {@link DepthLayer} and one
- * {@link DepthLayer#add(Sprite, double, double, double)} per pillar, with its world position in meters (X to the
- * right, Y up, Z away from the viewer), and {@link ParallaxLayer#setDepth(double)} for the mountains. A frame is
- * {@link #render(CommandBuffer, double, double, double)}: the camera is set, the mountains then the pillars are
- * drawn. The game computes no screen position, no scale and no draw order: the depth layer places each pillar with
- * its bottom center on its world point, scales it, hides those behind the camera or outside the frame and draws the
- * farthest first.
+ * {@link DepthLayer#add(Sprite, double, double, double)} per pillar, with its world position in meters (X to the right,
+ * Y up, Z away from the viewer), and a {@link ParallaxLayer} for the mountains. A frame is
+ * {@link #render(CommandBuffer, double, double, double)}: the camera is set, the mountains, at their distance, then the
+ * pillars are drawn. The game computes no screen position, no scale and no draw order: the depth layer places each
+ * pillar with its bottom center on its world point, scales it, hides those behind the camera or outside the frame and
+ * draws the farthest first.
  * </p>
  *
  * <p>
@@ -119,7 +119,6 @@ public final class DepthSceneExample
         scene.setLayer(SCENE_LAYER);
         background = new ParallaxLayer(mountainsImage);
         background.setOffset(0.0, MOUNTAINS_TOP);
-        background.setDepth(MOUNTAINS_DEPTH);
         background.setLayer(BACKGROUND_LAYER);
     }
 
@@ -135,7 +134,7 @@ public final class DepthSceneExample
     public void render(CommandBuffer commands, double cameraX, double cameraY, double cameraZ)
     {
         projection.setCamera(cameraX, cameraY, cameraZ);
-        background.render(commands, projection);
+        background.render(commands, projection, MOUNTAINS_DEPTH);
         scene.render(commands);
     }
 

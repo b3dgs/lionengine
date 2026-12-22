@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * Threads: any thread; the loader keeps no state and returns an immutable palette.
+ * Threads: any thread; the loader keeps its resources only and returns an immutable palette.
  * </p>
  *
  * @since 11.0.0
@@ -45,22 +45,37 @@ public final class RasterPaletteLoader
     /** Separator of the key of a file and the message of its decoder. */
     private static final String COLON = ": ";
 
+    /** The resources of the files. */
+    private final Resources resources;
+
+    /**
+     * Creates a loader.
+     *
+     * @param resources The resources the images are read from (never {@code null}).
+     * @throws IllegalArgumentException If the resources are {@code null}.
+     */
+    public RasterPaletteLoader(Resources resources)
+    {
+        super();
+
+        ImageCache.checkNotNull(resources, "Resources");
+        this.resources = resources;
+    }
+
     /**
      * Loads a palette from its image.
      *
-     * @param resources The resources the image is read from (never {@code null}).
      * @param key The resource key of the palette image, a PNG file (never {@code null}).
      * @return The palette.
-     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalArgumentException If the key is {@code null}.
      * @throws ResourceException If the file is missing ({@code MISSING}) or cannot be read ({@code INACCESSIBLE}).
      * @throws ImageDecodingException If the file is not a valid PNG image; the message starts with the key.
      * @throws DefinitionException If the image is not a palette: wider than {@link RasterPalette#MAX_COLORS} pixels,
      *             lower than two rows, with a pixel that is not opaque or a source color given twice; it gives the key
      *             of the file, the row of the mistake as its line and its column, both from {@code 1}, and no path.
      */
-    public static RasterPalette load(Resources resources, ResourceKey key)
+    public RasterPalette load(ResourceKey key)
     {
-        ImageCache.checkNotNull(resources, "Resources");
         ImageCache.checkNotNull(key, "Key");
         final PixelBuffer pixels;
         try (InputStream input = resources.open(key))
@@ -76,13 +91,5 @@ public final class RasterPaletteLoader
             throw new ImageDecodingException(key + COLON + exception.getMessage(), exception);
         }
         return RasterPalette.read(pixels, key.path());
-    }
-
-    /**
-     * Private constructor.
-     */
-    private RasterPaletteLoader()
-    {
-        throw new AssertionError();
     }
 }

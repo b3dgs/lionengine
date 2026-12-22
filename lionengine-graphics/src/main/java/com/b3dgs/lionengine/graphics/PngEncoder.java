@@ -71,12 +71,6 @@ public final class PngEncoder
     private static final int BYTE_MASK = 0xFF;
     /** Alpha of an opaque pixel, in the top byte. */
     private static final int OPAQUE = 0xFF;
-    /** Shift of the alpha channel. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Shift of the red channel. */
-    private static final int RED_SHIFT = 16;
-    /** Shift of the green channel. */
-    private static final int GREEN_SHIFT = 8;
     /** Filter type None. */
     private static final int FILTER_NONE = 0;
     /** The eight bytes of the PNG signature. */
@@ -116,7 +110,7 @@ public final class PngEncoder
     {
         for (int i = 0; i < argb.length; i++)
         {
-            if (argb[i] >>> ALPHA_SHIFT != OPAQUE)
+            if (argb[i] >>> Argb.ALPHA_SHIFT != OPAQUE)
             {
                 return false;
             }
@@ -153,9 +147,9 @@ public final class PngEncoder
      */
     private static void writeInt(OutputStream output, int value) throws IOException
     {
-        output.write(value >>> ALPHA_SHIFT);
-        output.write(value >>> RED_SHIFT & BYTE_MASK);
-        output.write(value >>> GREEN_SHIFT & BYTE_MASK);
+        output.write(value >>> Argb.ALPHA_SHIFT);
+        output.write(value >>> Argb.RED_SHIFT & BYTE_MASK);
+        output.write(value >>> Argb.GREEN_SHIFT & BYTE_MASK);
         output.write(value & BYTE_MASK);
     }
 
@@ -175,13 +169,13 @@ public final class PngEncoder
         for (int x = 0; x < width; x++)
         {
             final int pixel = argb[offset + x];
-            row[index] = (byte) (pixel >>> RED_SHIFT);
-            row[index + 1] = (byte) (pixel >>> GREEN_SHIFT);
+            row[index] = (byte) (pixel >>> Argb.RED_SHIFT);
+            row[index + 1] = (byte) (pixel >>> Argb.GREEN_SHIFT);
             row[index + 2] = (byte) pixel;
             index += RGB_BYTES;
             if (alpha)
             {
-                row[index] = (byte) (pixel >>> ALPHA_SHIFT);
+                row[index] = (byte) (pixel >>> Argb.ALPHA_SHIFT);
                 index++;
             }
         }
@@ -215,9 +209,9 @@ public final class PngEncoder
      */
     private static void putInt(byte[] data, int offset, int value)
     {
-        data[offset] = (byte) (value >>> ALPHA_SHIFT);
-        data[offset + 1] = (byte) (value >>> RED_SHIFT);
-        data[offset + 2] = (byte) (value >>> GREEN_SHIFT);
+        data[offset] = (byte) (value >>> Argb.ALPHA_SHIFT);
+        data[offset + 1] = (byte) (value >>> Argb.RED_SHIFT);
+        data[offset + 2] = (byte) (value >>> Argb.GREEN_SHIFT);
         data[offset + RGB_BYTES] = (byte) value;
     }
 

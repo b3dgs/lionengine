@@ -97,7 +97,7 @@ final class Effects
     private static ParticleEmitter load(Resources resources, ResourceKey file, int layer, RandomSource random,
                                         TextureStore textures)
     {
-        final ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(resources, file),
+        final ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(file),
                                                             CAPACITY,
                                                             random,
                                                             textures);

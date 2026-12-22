@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * alignment of each line ({@link TextAlign#LEFT} by default), the vertical alignment of the lines together
  * ({@link VerticalAlign#TOP} by default), the line spacing (extra pixels between two lines at scale {@code 1},
  * {@code 0} by default), the scale (a whole factor, {@code 1} by default) and the tint ({@link CommandBuffer#NO_TINT}
- * by default); the commands go to the layer of the font. The line capacity is fixed at construction: the box allocates
- * its line arrays then, and nothing afterwards.
+ * by default) and the layer of the commands ({@code 0} by default). The line capacity is fixed at construction: the box
+ * allocates its line arrays then, and nothing afterwards.
  * </p>
  *
  * <p>
@@ -78,8 +78,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 public final class TextBox
 {
-    /** Default scale. */
-    private static final int DEFAULT_SCALE = 1;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
 
@@ -130,10 +128,8 @@ public final class TextBox
     private VerticalAlign verticalAlign = VerticalAlign.TOP;
     /** The extra pixels between two lines, at scale {@code 1}. */
     private int spacing;
-    /** The scale, a whole factor. */
-    private int scale = DEFAULT_SCALE;
-    /** The tint, packed {@code 0xAARRGGBB}. */
-    private int tint = CommandBuffer.NO_TINT;
+    /** The scale, the tint and the layer of the lines, each drawn from its left edge. */
+    private final TextStyle style = new TextStyle();
     /** The width of the widest line of the last layout, times its scale. */
     private int textWidth;
     /** The height of the lines of the last layout. */
@@ -222,8 +218,7 @@ public final class TextBox
      */
     public void setScale(int scale)
     {
-        checkPositive(scale, "Scale");
-        this.scale = scale;
+        style.scale(scale);
     }
 
     /**
@@ -233,7 +228,17 @@ public final class TextBox
      */
     public void setTint(int tint)
     {
-        this.tint = tint;
+        style.tint(tint);
+    }
+
+    /**
+     * Sets the layer of the commands.
+     *
+     * @param layer The layer; entries are presented by ascending layer, then submission order.
+     */
+    public void setLayer(int layer)
+    {
+        style.layer(layer);
     }
 
     /**
@@ -250,7 +255,7 @@ public final class TextBox
     }
 
     /**
-     * Lays out a text from an index and draws it: one render command per drawn glyph, on the layer of the font.
+     * Lays out a text from an index and draws it: one render command per drawn glyph, on the layer of the box.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param text The text (never {@code null}); read, not copied.
@@ -282,10 +287,10 @@ public final class TextBox
         };
         for (int i = 0; i < lines.getCount(); i++)
         {
-            final int left = getLeft(lines.getWidth(i) * scale);
+            final int left = getLeft(getLineWidth(i));
             final int lineTop = top + i * pitch;
             range.set(text, lines.getStart(i), lines.getStop(i));
-            font.draw(commands, range, x + left, y + lineTop, TextAlign.LEFT, scale, tint);
+            font.draw(commands, range, x + left, y + lineTop, style);
         }
         range.clear();
     }
@@ -363,7 +368,7 @@ public final class TextBox
      */
     int getLineWidth(int line)
     {
-        return lines.getWidth(line) * scale;
+        return lines.getWidth(line) * style.getScale();
     }
 
     /**
@@ -405,6 +410,7 @@ public final class TextBox
      */
     private void layout(CharSequence text, int start)
     {
+        final int scale = style.getScale();
         final int spaced = spacing * scale;
         pitch = (font.getLineHeight() + spacing) * scale;
         final int fit = (height + spaced) / pitch;

@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.composition.ViewFrame;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -139,6 +140,10 @@ public final class LevelView
     private final Sprite den;
     /** The font. */
     private final BitmapFont font;
+    /** The style of the counter. */
+    private final TextStyle counterStyle = new TextStyle().scale(COUNTER_SCALE);
+    /** The style of the message. */
+    private final TextStyle messageStyle = new TextStyle().align(TextAlign.CENTER).scale(MESSAGE_SCALE).tint(GOLD);
     /** The counter, written again at each frame without allocating. */
     private final StringBuilder counter = new StringBuilder(COUNTER_LENGTH);
 
@@ -287,10 +292,10 @@ public final class LevelView
         coin.render(commands, COUNTER_COIN, COUNTER_COIN);
         counter.setLength(0);
         counter.append(coins.getCount()).append(OF).append(coins.size());
-        font.draw(commands, counter, COUNTER_X, COUNTER_Y, TextAlign.LEFT, COUNTER_SCALE, CommandBuffer.NO_TINT);
+        font.draw(commands, counter, COUNTER_X, COUNTER_Y, counterStyle);
         if (level.isCleared())
         {
-            font.draw(commands, CLEARED, frame.getWidth() / 2.0, MESSAGE_Y, TextAlign.CENTER, MESSAGE_SCALE, GOLD);
+            font.draw(commands, CLEARED, frame.getWidth() / 2.0, MESSAGE_Y, messageStyle);
         }
     }
     // #endregion view-counter

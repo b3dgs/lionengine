@@ -142,7 +142,7 @@ final class Backdrop
         shift += (target - shift) * Math.min(1.0, PITCH_RATE * stepSeconds);
         for (final PerspectiveLayer layer : clouds)
         {
-            layer.advance(stepSeconds);
+            layer.update(stepSeconds);
         }
     }
 

@@ -78,7 +78,7 @@ final class LiveTesting
     /** Edit format of the particle files. */
     static final EditFormat PARTICLES = new EditFormat(ParticleLoader.FORMAT,
                                                        ParticleLoader.getSchema(),
-                                                       (root, resources, key) -> ParticleLoader.load(resources, key));
+                                                       (root, res, key) -> new ParticleLoader(res).load(key));
     /** Pointer of the rate. */
     static final String RATE = "/rate";
     /** Pointer of the speed. */

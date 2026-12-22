@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -56,6 +57,17 @@ public record DepthFont(SheetGroup sheets, BitmapFont font)
         final Resources resources = new Resources(new ClassPathProvider(DepthFont.class.getClassLoader(), ROOT));
         final SheetGroup sheets = new SheetGroup(new ImageCache(resources, textures));
         return new DepthFont(sheets, new FontLoader(resources).load(sheets, FONT_KEY));
+    }
+
+    /**
+     * Creates the style of the values drawn over a scene: from their left edge, in the colors of the font.
+     *
+     * @param layer The layer of the text.
+     * @return The style.
+     */
+    static TextStyle createStyle(int layer)
+    {
+        return new TextStyle().layer(layer);
     }
 
     /**

@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.showcase.bog.app;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.bog.Faction;
 import com.b3dgs.lionengine.showcase.bog.Match;
@@ -274,7 +273,7 @@ final class Panel implements UiListener
     void render(CommandBuffer buffer)
     {
         frame.render(buffer, Paint.FRAME_LAYER);
-        Draw.image(buffer, assets.getHud()).position(0.0F, 0.0F).layer(Paint.FRAME_LAYER);
+        assets.getHud().draw(buffer).position(0.0F, 0.0F).layer(Paint.FRAME_LAYER);
         cardScreen.render(buffer, CARD_LAYER);
         deckScreen.render(buffer, DECK_LAYER);
     }

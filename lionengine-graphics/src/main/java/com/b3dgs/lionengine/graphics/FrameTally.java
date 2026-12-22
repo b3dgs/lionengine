@@ -22,12 +22,6 @@ package com.b3dgs.lionengine.graphics;
  */
 final class FrameTally
 {
-    /** The position of alpha, in bits. */
-    static final int ALPHA_SHIFT = 24;
-    /** The position of red, in bits. */
-    static final int RED_SHIFT = 16;
-    /** The position of green, in bits. */
-    static final int GREEN_SHIFT = 8;
     /** The mask of a channel. */
     private static final int CHANNEL = 0xFF;
 
@@ -83,9 +77,9 @@ final class FrameTally
      */
     void largest(int a, int b)
     {
-        alpha = Math.max(alpha, channel(a, b, ALPHA_SHIFT));
-        red = Math.max(red, channel(a, b, RED_SHIFT));
-        green = Math.max(green, channel(a, b, GREEN_SHIFT));
+        alpha = Math.max(alpha, channel(a, b, Argb.ALPHA_SHIFT));
+        red = Math.max(red, channel(a, b, Argb.RED_SHIFT));
+        green = Math.max(green, channel(a, b, Argb.GREEN_SHIFT));
         blue = Math.max(blue, channel(a, b, 0));
     }
 

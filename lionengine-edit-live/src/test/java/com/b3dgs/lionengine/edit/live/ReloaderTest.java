@@ -100,11 +100,11 @@ final class ReloaderTest
         final RecordingBackend backend = new RecordingBackend();
         final ParticleReloader reloader = new ParticleReloader(resources);
         editor.register(ParticleLoader.FORMAT, reloader);
-        try (ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(resources, LiveTesting.DUST),
+        try (ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(LiveTesting.DUST),
                                                            CAPACITY,
                                                            new RandomSource(1L),
                                                            backend);
-             ParticleEmitter other = new ParticleEmitter(ParticleLoader.load(resources, LiveTesting.DUST),
+             ParticleEmitter other = new ParticleEmitter(new ParticleLoader(resources).load(LiveTesting.DUST),
                                                          CAPACITY,
                                                          new RandomSource(2L),
                                                          backend))
@@ -141,7 +141,7 @@ final class ReloaderTest
         final RecordingBackend backend = new RecordingBackend();
         final ParticleReloader reloader = new ParticleReloader(resources);
         editor.register(ParticleLoader.FORMAT, reloader);
-        try (ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(resources, LiveTesting.DUST),
+        try (ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(LiveTesting.DUST),
                                                            CAPACITY,
                                                            new RandomSource(1L),
                                                            backend))
@@ -170,7 +170,7 @@ final class ReloaderTest
         final RecordingBackend backend = new RecordingBackend();
         final ParticleReloader reloader = new ParticleReloader(resources);
         assertThrows(IllegalArgumentException.class, () -> new ParticleReloader(null));
-        try (ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(resources, LiveTesting.DUST),
+        try (ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(LiveTesting.DUST),
                                                            CAPACITY,
                                                            new RandomSource(1L),
                                                            backend))

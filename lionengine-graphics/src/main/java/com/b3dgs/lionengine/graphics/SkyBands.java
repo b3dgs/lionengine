@@ -51,7 +51,7 @@ final class SkyBands
             for (int i = 0; i < count; i++)
             {
                 final int rgb = sky.getColor(i * sky.getBand(), definition.getHorizon(), definition.getColorDepth());
-                bands.colors[i] = ThemeColors.OPAQUE | rgb;
+                bands.colors[i] = Argb.OPAQUE | rgb;
             }
         }
         return bands;
@@ -144,25 +144,25 @@ final class SkyBands
             final int argb;
             if (hasFirst && hasSecond)
             {
-                argb = ThemeColors.OPAQUE | ThemeColors.quantize(ThemeColors.mix(a, b, step, steps), depth);
+                argb = Argb.OPAQUE | ThemeColors.quantize(ThemeColors.mix(a, b, step, steps), depth);
             }
             else if (hasFirst)
             {
-                argb = weigh((long) steps - step, steps) << ThemeColors.ALPHA_SHIFT | a;
+                argb = weigh((long) steps - step, steps) << Argb.ALPHA_SHIFT | a;
             }
             else
             {
-                argb = weigh(step, steps) << ThemeColors.ALPHA_SHIFT | b;
+                argb = weigh(step, steps) << Argb.ALPHA_SHIFT | b;
             }
             colors[step * count + index] = argb;
         }
     }
 
     /**
-     * Draws the bands of a row.
+     * Draws the bands of a row in the layer of the sky.
      *
      * @param commands The render commands of the frame.
-     * @param shapes The shapes drawing the rectangles, in their layer.
+     * @param shapes The shapes drawing the rectangles, whose layer is set to the one of the sky.
      * @param row The row, in {@code [0, getRowCount())}.
      * @param width The width of the frame, in pixels.
      * @param height The height of the frame, in pixels.
@@ -170,12 +170,13 @@ final class SkyBands
     void render(CommandBuffer commands, Shapes shapes, int row, int width, int height)
     {
         final int offset = row * count;
+        shapes.layer(Theme.SKY_LAYER);
         for (int i = 0; i < count && (long) i * band < height; i++)
         {
             final int top = i * band;
             final int bottom = i == count - 1 ? height : Math.min(height, top + band);
             final int argb = colors[offset + i];
-            if (argb >>> ThemeColors.ALPHA_SHIFT != 0)
+            if (argb >>> Argb.ALPHA_SHIFT != 0)
             {
                 final int rowsHeight = bottom - top;
                 shapes.color(argb).fillRectangle(commands, 0.0F, (float) top, (float) width, (float) rowsHeight);

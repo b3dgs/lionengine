@@ -276,9 +276,10 @@ final class BackgroundSchema
                                                      .required();
     /** The image of a plane. */
     static final Parameter<String> PLANE_IMAGE = PLANE.resourceKey(IMAGE).description(IMAGE_TEXT).required();
+    /** The names of the orientations of a plane. */
+    private static final String[] ORIENTATIONS = DefinitionValues.names(PerspectiveLayer.Orientation.values());
     /** The orientation of a plane. */
-    static final Parameter<String> ORIENTATION = PLANE.choice("orientation",
-                                                             names(PerspectiveLayer.Orientation.values()))
+    static final Parameter<String> ORIENTATION = PLANE.choice("orientation", ORIENTATIONS)
                                                       .description("Side of the view: a floor or a ceiling.")
                                                       .defaultValue(PerspectiveLayer.Orientation.FLOOR.name());
     /** The factors of a plane. */
@@ -377,22 +378,6 @@ final class BackgroundSchema
     static
     {
         SCHEMA.close();
-    }
-
-    /**
-     * Gives the names of the values of an enumeration.
-     *
-     * @param values The values.
-     * @return The names, in order.
-     */
-    private static String[] names(Enum<?>[] values)
-    {
-        final String[] names = new String[values.length];
-        for (int i = 0; i < values.length; i++)
-        {
-            names[i] = values[i].name();
-        }
-        return names;
     }
 
     /**

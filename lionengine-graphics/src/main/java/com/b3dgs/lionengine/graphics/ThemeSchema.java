@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.Unit;
 
 /**
  * The parameters of a theme file, declared once: names, types, units, ranges, steps and defaults, read through them by
- * {@link ThemeDefinitionFile} (REQ-RASTER-006, REQ-DEF-002, ADR-0331, ADR-0439).
+ * {@link ThemeDefinition} (REQ-RASTER-006, REQ-DEF-002, ADR-0331, ADR-0439).
  *
  * <p>
  * The defaults are those of features/themes.md: a color depth of {@code 8} bits, fades of {@code 16} steps, sky bands

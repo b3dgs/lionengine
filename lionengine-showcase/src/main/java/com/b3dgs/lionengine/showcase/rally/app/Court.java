@@ -20,11 +20,9 @@ import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Animator;
-import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.rally.Settings;
 import com.b3dgs.lionengine.showcase.rally.Tuning;
 
@@ -170,7 +168,7 @@ final class Court
     void impact(double amplitude, double duration, int color)
     {
         camera.shake(amplitude, SHAKE_FREQUENCY, duration);
-        assets.getFlash().start(color & RGB, duration, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+        assets.getFlash().flash(color & RGB, duration, FLASH_ALPHA);
     }
 
     /**
@@ -231,8 +229,8 @@ final class Court
     {
         shakeX = -(camera.getPixelX(alpha) + CENTER_X);
         shakeY = camera.getPixelY(alpha) + CENTER_Y;
-        Draw.image(commands, assets.getBackground()).layer(BACKGROUND_LAYER);
-        Draw.cell(commands, assets.getGrid(), grid.getFrame()).position(0.0F, HORIZON).layer(BACKGROUND_LAYER);
+        assets.getBackground().draw(commands).layer(BACKGROUND_LAYER);
+        assets.getGrid().draw(commands, grid.getFrame()).position(0.0F, HORIZON).layer(BACKGROUND_LAYER);
     }
 
     /**
@@ -243,7 +241,7 @@ final class Court
     void drawCourt(int layer)
     {
         final Image image = assets.getCourt();
-        Draw.image(commands, image);
+        image.draw(commands);
         place(image.getWidth(), image.getHeight(), HALF_LENGTH, Tuning.CENTER).layer(layer);
     }
 
@@ -295,7 +293,7 @@ final class Court
                           double opacity,
                           int layer)
     {
-        Draw.cell(commands, sheet, glow.getFrame());
+        sheet.draw(commands, glow.getFrame());
         place(sheet.getCellWidth(), sheet.getCellHeight(), x, y).scale(1.0F, (float) stretch)
                                                                 .tint(color)
                                                                 .alpha((float) opacity)

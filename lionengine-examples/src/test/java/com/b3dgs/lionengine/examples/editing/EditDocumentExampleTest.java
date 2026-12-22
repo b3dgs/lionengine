@@ -167,7 +167,7 @@ final class EditDocumentExampleTest
             output.write(EditDocumentExample.edit(file()).toBytes());
         }
 
-        final ParticleDefinition dust = ParticleLoader.load(new Resources(memory), EditDocumentExample.DUST);
+        final ParticleDefinition dust = new ParticleLoader(new Resources(memory)).load(EditDocumentExample.DUST);
 
         assertEquals(EditDocumentExample.NEW_DRAG, (long) dust.getDrag());
         assertEquals(new ParticleRange(0.5, 1.5), dust.getSpeed());

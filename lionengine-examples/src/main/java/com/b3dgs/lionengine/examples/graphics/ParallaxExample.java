@@ -105,7 +105,7 @@ public final class ParallaxExample
         hills.setOffset(0.0, HILLS_TOP);
         hills.setLayer(2);
 
-        clouds.advance(SECONDS);
+        clouds.update(SECONDS);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
         mountains.render(commands, SCROLL, 0.0, WIDTH, HEIGHT);
         clouds.render(commands, SCROLL, 0.0, WIDTH, HEIGHT);

@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.showcase.reef.app;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 
 /**
  * The animated underwater background of every scene: the deep water and its reef, light beams swaying from the
@@ -139,23 +138,23 @@ final class Backdrop
     void render()
     {
         final Image background = assets.getBackground();
-        Draw.image(commands, background).layer(Layers.BACKGROUND);
+        background.draw(commands).layer(Layers.BACKGROUND);
         final SpriteSheet bubbles = assets.getBubbles();
         for (int i = 0; i < BUBBLES; i++)
         {
             final double speed = (double) SLOWEST + i * SPEEDS % OFFSET;
             final double rise = (time * speed + i * OFFSET) % BUBBLE_TRAVEL;
             final double x = i * SPREAD % Game.WIDTH + Math.sin(time * 2.0 + i) * WOBBLE;
-            Draw.cell(commands, bubbles, i % 2)
-                .position((float) x, (float) ((double) Game.HEIGHT + bubbles.getCellHeight() - rise))
-                .layer(Layers.BUBBLES);
+            bubbles.draw(commands, i % 2)
+                   .position((float) x, (float) ((double) Game.HEIGHT + bubbles.getCellHeight() - rise))
+                   .layer(Layers.BUBBLES);
         }
         final Image ray = assets.getRay();
         for (int i = 0; i < RAYS.length; i++)
         {
             final double angle = RAY_ANGLE + Math.sin(time * 0.3 + i) * RAY_SWAY;
             final double alpha = RAY_ALPHA + Math.sin(time * 0.7 + i * 1.3) * RAY_PULSE;
-            Draw.image(commands, ray)
+            ray.draw(commands)
                 .position((float) RAYS[i], 0.0F)
                 .pivot((float) (ray.getWidth() / 2.0), 0.0F)
                 .scale(RAY_WIDTH, 1.0F)
@@ -194,11 +193,11 @@ final class Backdrop
     private void drawCell(SpriteSheet sheet, int cell, double x, float mirror, int tint)
     {
         final double half = sheet.getCellWidth() / 2.0;
-        Draw.cell(commands, sheet, cell)
-            .position((float) (x + half), (float) (PARADE_Y + half))
-            .pivot((float) half, (float) half)
-            .scale(mirror, 1.0F)
-            .tint(tint)
-            .layer(Layers.EATERS);
+        sheet.draw(commands, cell)
+             .position((float) (x + half), (float) (PARADE_Y + half))
+             .pivot((float) half, (float) half)
+             .scale(mirror, 1.0F)
+             .tint(tint)
+             .layer(Layers.EATERS);
     }
 }

@@ -46,9 +46,9 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * Each drawn glyph adds one entry to the command buffer: the texture of the sheet image, the source rectangle of the
- * glyph, the position of its top-left corner, the scale, the tint and the layer of the font ({@link #setLayer(int)},
- * {@code 0} by default); a glyph of zero width or height adds none. The position of a text is its top edge and,
- * depending on its {@link TextAlign}, its left edge, its center or its right edge, in pixels of the logical frame
+ * glyph, the position of its top-left corner, and the scale, the tint and the layer of the {@link TextStyle} given; a
+ * glyph of zero width or height adds none. The position of a text is its top edge and, depending on the
+ * {@link TextAlign} of the style, its left edge, its center or its right edge, in pixels of the logical frame
  * relative to the viewport, Y down; the glyph at pen position {@code pen} is drawn at
  * {@code (left + (pen + offsetX) * scale, top + offsetY * scale)}, every offset a whole number of pixels. A
  * {@link CharSequence} is read, never copied: a game writes numbers into a reused {@link StringBuilder} and draws it,
@@ -56,8 +56,9 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * </p>
  *
  * <p>
- * The font holds no image and releases nothing: the sheet stays owned by its acquirer, and once it is released the font
- * can no longer be drawn. Runtime thread only (ADR-0018).
+ * The font never changes, so any number of drawers share it (ADR-0461). It holds no image and releases nothing: the
+ * sheet stays owned by its acquirer, and once it is released the font can no longer be drawn. Runtime thread only
+ * (ADR-0018).
  * </p>
  *
  * @since 11.0.0
@@ -69,9 +70,9 @@ public final class BitmapFont
 
     /** Number of metrics of a glyph. */
     static final int GLYPH_METRICS = 7;
-    /** Metric: left edge of the source rectangle. */
+    /** Metric: left edge of the source rectangle, in the image. */
     static final int X = 0;
-    /** Metric: top edge of the source rectangle. */
+    /** Metric: top edge of the source rectangle, in the image. */
     static final int Y = 1;
     /** Metric: width of the source rectangle. */
     static final int WIDTH = 2;
@@ -107,7 +108,7 @@ public final class BitmapFont
      * @param scale The scale.
      * @throws IllegalArgumentException If not positive.
      */
-    private static void checkScale(int scale)
+    static void checkScale(int scale)
     {
         if (scale < 1)
         {
@@ -168,33 +169,18 @@ public final class BitmapFont
      */
     private static int[] createGridMetrics(SpriteSheet sheet, int count, int advance)
     {
+        final Image image = sheet.getImage();
         final int[] metrics = new int[count * GLYPH_METRICS];
         for (int glyph = 0; glyph < count; glyph++)
         {
             final int base = glyph * GLYPH_METRICS;
-            metrics[base + X] = sheet.getCellX(glyph);
-            metrics[base + Y] = sheet.getCellY(glyph);
+            metrics[base + X] = sheet.getCellX(glyph) - image.getTextureX();
+            metrics[base + Y] = sheet.getCellY(glyph) - image.getTextureY();
             metrics[base + WIDTH] = sheet.getCellWidth();
             metrics[base + HEIGHT] = sheet.getCellHeight();
             metrics[base + ADVANCE] = advance;
         }
         return metrics;
-    }
-
-    /**
-     * Moves the rectangles of the glyphs from the image to its texture, for an image packed in an atlas (ADR-0228).
-     *
-     * @param metrics The metrics, {@link #GLYPH_METRICS} values per glyph, their rectangles in the image.
-     * @param originX The left edge of the image in its texture.
-     * @param originY The top edge of the image in its texture.
-     */
-    private static void moveToTexture(int[] metrics, int originX, int originY)
-    {
-        for (int base = 0; base < metrics.length; base += GLYPH_METRICS)
-        {
-            metrics[base + X] += originX;
-            metrics[base + Y] += originY;
-        }
     }
 
     /**
@@ -230,8 +216,6 @@ public final class BitmapFont
     private final int missing;
     /** The advance of a character without glyph. */
     private final int spaceAdvance;
-    /** The layer of the commands. */
-    private int layer;
 
     /**
      * Creates a monospaced font over the cells of a grid sheet.
@@ -305,7 +289,6 @@ public final class BitmapFont
         this.metrics = metrics.clone();
         final Image image = sheet.getImage();
         checkMetrics(characters, image);
-        moveToTexture(this.metrics, image.getTextureX(), image.getTextureY());
         final int space = find(SPACE);
         if (space == NO_GLYPH)
         {
@@ -559,26 +542,6 @@ public final class BitmapFont
     }
 
     /**
-     * Returns the layer of the commands.
-     *
-     * @return The layer.
-     */
-    public int getLayer()
-    {
-        return layer;
-    }
-
-    /**
-     * Sets the layer of the commands of the next texts drawn.
-     *
-     * @param layer The layer; entries are presented by ascending layer, then submission order.
-     */
-    public void setLayer(int layer)
-    {
-        this.layer = layer;
-    }
-
-    /**
      * Draws a text: one render command per drawn glyph.
      *
      * @param commands The command buffer of the frame (never {@code null}).
@@ -586,34 +549,27 @@ public final class BitmapFont
      * @param x The left edge, the center or the right edge of the text, depending on the alignment, in logical-frame
      *            pixels relative to the viewport (finite).
      * @param y The top edge of the text, in logical-frame pixels relative to the viewport, Y down (finite).
-     * @param align The alignment (never {@code null}).
-     * @param scale The scale, a whole factor so the pixels stay sharp (positive).
-     * @param tint The tint, packed {@code 0xAARRGGBB}, {@link CommandBuffer#NO_TINT} for the colors of the glyphs.
+     * @param style The alignment, the scale, the tint and the layer of the text (never {@code null}); read, not kept.
      * @throws IllegalArgumentException If an argument is invalid; nothing is added then.
      * @throws IllegalStateException If the sheet image is released; nothing is added then.
      */
-    public void draw(CommandBuffer commands,
-                     CharSequence text,
-                     double x,
-                     double y,
-                     TextAlign align,
-                     int scale,
-                     int tint)
+    public void draw(CommandBuffer commands, CharSequence text, double x, double y, TextStyle style)
     {
         ImageCache.checkNotNull(commands, "Commands");
-        ImageCache.checkNotNull(align, "Align");
+        ImageCache.checkNotNull(style, "Style");
         if (!Double.isFinite(x) || !Double.isFinite(y))
         {
             throw new IllegalArgumentException("Position not finite: " + x + ", " + y);
         }
+        final int scale = style.getScale();
         final int width = getWidth(text, scale);
-        final double left = switch (align)
+        final double left = switch (style.getAlign())
         {
             case LEFT -> x;
             case CENTER -> x - Math.floorDiv(width, 2);
             case RIGHT -> x - width;
         };
-        final int texture = sheet.getImage().getTexture();
+        final Image image = sheet.getImage();
         int pen = 0;
         int previous = NO_GLYPH;
         int i = 0;
@@ -625,7 +581,7 @@ public final class BitmapFont
             if (character != SPACE && glyph != NO_GLYPH)
             {
                 final int offset = (pen + metrics[glyph * GLYPH_METRICS + OFFSET_X]) * scale;
-                addGlyph(commands, texture, glyph, left + offset, y, scale, tint);
+                addGlyph(commands, image, glyph, left + offset, y, style);
             }
             pen += getGlyphAdvance(glyph);
             previous = glyph;
@@ -637,32 +593,26 @@ public final class BitmapFont
      * Adds the command of a glyph, if its rectangle is not empty.
      *
      * @param commands The command buffer.
-     * @param texture The texture of the image.
+     * @param image The image of the glyphs.
      * @param glyph The glyph.
      * @param left The left edge of the glyph, offset included.
      * @param top The top edge of the line.
-     * @param scale The scale.
-     * @param tint The tint.
+     * @param style The style of the text.
      */
-    private void addGlyph(CommandBuffer commands,
-                          int texture,
-                          int glyph,
-                          double left,
-                          double top,
-                          int scale,
-                          int tint)
+    private void addGlyph(CommandBuffer commands, Image image, int glyph, double left, double top, TextStyle style)
     {
         final int base = glyph * GLYPH_METRICS;
         final int width = metrics[base + WIDTH];
         final int height = metrics[base + HEIGHT];
         if (width > 0 && height > 0)
         {
+            final int scale = style.getScale();
             final double glyphTop = top + metrics[base + OFFSET_Y] * scale;
-            commands.add(texture, metrics[base + X], metrics[base + Y], width, height)
-                    .position((float) left, (float) glyphTop)
-                    .scale((float) scale, (float) scale)
-                    .tint(tint)
-                    .layer(layer);
+            image.draw(commands, metrics[base + X], metrics[base + Y], width, height)
+                 .position((float) left, (float) glyphTop)
+                 .scale((float) scale, (float) scale)
+                 .tint(style.getTint())
+                 .layer(style.getLayer());
         }
     }
 }

@@ -20,7 +20,6 @@ import java.util.List;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
@@ -269,10 +268,10 @@ final class MenuScene extends ShowcaseMenu<Game>
         final Game game = getGame();
         final CommandBuffer commands = game.getCommands();
         final Assets assets = game.getAssets();
-        Draw.image(commands, assets.getBackdrop()).position(0.0F, 0.0F).layer(BACK_LAYER);
+        assets.getBackdrop().draw(commands).position(0.0F, 0.0F).layer(BACK_LAYER);
         final Image title = assets.getTitle();
         final int left = (Game.WIDTH - title.getWidth()) / 2;
-        Draw.image(commands, title).position((float) left, TITLE_Y).layer(TITLE_LAYER);
+        title.draw(commands).position((float) left, TITLE_Y).layer(TITLE_LAYER);
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
         final GameStrings strings = game.getStrings();

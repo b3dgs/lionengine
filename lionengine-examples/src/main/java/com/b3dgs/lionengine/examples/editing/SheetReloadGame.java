@@ -25,7 +25,6 @@ import com.b3dgs.lionengine.edit.live.SheetReloader;
 import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
@@ -70,7 +69,7 @@ final class SheetReloadGame implements UpdateCallback, RenderCallback, AutoClose
     {
         group = SheetReloadExample.Sheets.create(resources, textures);
         sheet = new SheetLoader(resources).load(group, SheetReloadExample.HERO);
-        hero = new AnimatedSprite(new Sprite(sheet));
+        hero = new AnimatedSprite(sheet);
         hero.play(sheet.getAnimation(SheetReloadExample.WALK));
         reloader = new SheetReloader(resources);
         reloader.add(SheetReloadExample.HERO, sheet, hero);

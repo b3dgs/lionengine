@@ -82,12 +82,41 @@ final class SpriteSheetTest
     }
 
     /**
+     * Creates a grid sheet without animation nor template, its pivot at the corner of its cells.
+     *
+     * @param image The image.
+     * @param grid The grid.
+     * @return The sheet.
+     */
+    private static SpriteSheet create(Image image, SheetGrid grid)
+    {
+        return create(image, grid, Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    /**
+     * Creates a grid sheet, its pivot at the corner of its cells.
+     *
+     * @param image The image.
+     * @param grid The grid.
+     * @param animations The animations.
+     * @param templates The templates.
+     * @return The sheet.
+     */
+    private static SpriteSheet create(Image image,
+                                      SheetGrid grid,
+                                      Map<String, Animation> animations,
+                                      Map<String, ColorMapping> templates)
+    {
+        return new SpriteSheet(ID, image, SheetCells.of(ID, image, grid), 0.0, 0.0, animations, templates);
+    }
+
+    /**
      * A sheet added in code has no animation; an unknown or {@code null} animation name is refused.
      */
     @Test
     void testNoAnimation()
     {
-        final SpriteSheet sheet = new SpriteSheet(ID, image(16, 16), new SheetGrid(16, 16), 0.0, 0.0);
+        final SpriteSheet sheet = create(image(16, 16), new SheetGrid(16, 16));
 
         assertTrue(sheet.getAnimationNames().isEmpty());
         assertFalse(sheet.hasAnimation("walk"));
@@ -112,13 +141,10 @@ final class SpriteSheetTest
         {
             2, 3
         }, 0.2, AnimationLoop.ONCE));
-        final SpriteSheet sheet = new SpriteSheet(ID,
-                                                  image(64, 16),
-                                                  new SheetGrid(16, 16),
-                                                  0.0,
-                                                  0.0,
-                                                  Collections.unmodifiableMap(animations),
-                                                  Collections.emptyMap());
+        final SpriteSheet sheet = create(image(64, 16),
+                                         new SheetGrid(16, 16),
+                                         Collections.unmodifiableMap(animations),
+                                         Collections.emptyMap());
 
         assertEquals(List.of("walk", "die"), sheet.getAnimationNames());
         assertTrue(sheet.hasAnimation("die"));
@@ -133,7 +159,7 @@ final class SpriteSheetTest
     @Test
     void testNoTemplate()
     {
-        final SpriteSheet sheet = new SpriteSheet(ID, image(16, 16), new SheetGrid(16, 16), 0.0, 0.0);
+        final SpriteSheet sheet = create(image(16, 16), new SheetGrid(16, 16));
 
         assertTrue(sheet.getTemplateNames().isEmpty());
         assertFalse(sheet.hasTemplate("red"));
@@ -152,13 +178,10 @@ final class SpriteSheetTest
         final Map<String, ColorMapping> templates = new LinkedHashMap<>();
         templates.put("red", ColorMapping.NONE.with(0xFFFF00FF, 0xFFFF0000));
         templates.put("blue", ColorMapping.NONE.with(0xFFFF00FF, 0xFF0000FF));
-        final SpriteSheet sheet = new SpriteSheet(ID,
-                                                  image(16, 16),
-                                                  new SheetGrid(16, 16),
-                                                  0.0,
-                                                  0.0,
-                                                  Collections.emptyMap(),
-                                                  Collections.unmodifiableMap(templates));
+        final SpriteSheet sheet = create(image(16, 16),
+                                         new SheetGrid(16, 16),
+                                         Collections.emptyMap(),
+                                         Collections.unmodifiableMap(templates));
 
         assertEquals(List.of("red", "blue"), sheet.getTemplateNames());
         assertTrue(sheet.hasTemplate("blue"));
@@ -174,7 +197,7 @@ final class SpriteSheetTest
     void testPlainGrid()
     {
         final Image image = image(64, 32);
-        final SpriteSheet sheet = new SpriteSheet(ID, image, new SheetGrid(16, 16), 0.0, 0.0);
+        final SpriteSheet sheet = create(image, new SheetGrid(16, 16));
 
         assertSame(ID, sheet.getId());
         assertSame(image, sheet.getImage());
@@ -211,7 +234,7 @@ final class SpriteSheetTest
     void testMarginAndSpacing(int width, int height, int columns, int rows)
     {
         final SheetGrid grid = new SheetGrid(10, 8, 0, 0, 2, 3);
-        final SpriteSheet sheet = new SpriteSheet(ID, image(width, height), grid, 0.0, 0.0);
+        final SpriteSheet sheet = create(image(width, height), grid);
 
         assertEquals(2, sheet.getMargin());
         assertEquals(3, sheet.getSpacing());
@@ -229,7 +252,7 @@ final class SpriteSheetTest
     @Test
     void testGivenCounts()
     {
-        final SpriteSheet sheet = new SpriteSheet(ID, image(64, 32), new SheetGrid(16, 16, 2, 1, 0, 0), 0.0, 0.0);
+        final SpriteSheet sheet = create(image(64, 32), new SheetGrid(16, 16, 2, 1, 0, 0));
 
         assertEquals(2, sheet.getColumns());
         assertEquals(1, sheet.getRows());
@@ -257,7 +280,7 @@ final class SpriteSheetTest
         final SheetGrid grid = new SheetGrid(16, 16, columns, rows, margin, spacing);
 
         final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                                                                () -> new SpriteSheet(ID, image, grid, 0.0, 0.0));
+                                                                () -> create(image, grid));
         assertTrue(exception.getMessage().contains(ID.path()), exception.getMessage());
     }
 
@@ -273,7 +296,7 @@ final class SpriteSheetTest
     })
     void testIndexOutside(int index)
     {
-        final SpriteSheet sheet = new SpriteSheet(ID, image(64, 32), new SheetGrid(16, 16), 0.0, 0.0);
+        final SpriteSheet sheet = create(image(64, 32), new SheetGrid(16, 16));
 
         assertThrows(IndexOutOfBoundsException.class, () -> sheet.getCellX(index));
         assertThrows(IndexOutOfBoundsException.class, () -> sheet.getCellY(index));
@@ -303,7 +326,7 @@ final class SpriteSheetTest
     @Test
     void testLookupAllocatesNothing()
     {
-        final SpriteSheet sheet = new SpriteSheet(ID, image(64, 32), new SheetGrid(16, 16), 0.0, 0.0);
+        final SpriteSheet sheet = create(image(64, 32), new SheetGrid(16, 16));
         final int[] sum = new int[1];
 
         final long allocated = AllocationMeasure.steadyState(() -> sum[0] = lookupAll(sheet), ALLOCATION_TOLERANCE);

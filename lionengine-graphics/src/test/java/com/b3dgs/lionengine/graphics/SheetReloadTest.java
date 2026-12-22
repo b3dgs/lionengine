@@ -176,7 +176,7 @@ final class SheetReloadTest
     @Test
     void testAnimatedSpriteReplace()
     {
-        final AnimatedSprite hero = new AnimatedSprite(new Sprite(sheet));
+        final AnimatedSprite hero = new AnimatedSprite(sheet);
         hero.play(sheet.getAnimation("walk"));
         hero.update(STEP);
         assertEquals(1, hero.getSprite().getFrame());
@@ -193,7 +193,7 @@ final class SheetReloadTest
         }, STEP, AnimationLoop.LOOP);
         assertThrows(IllegalArgumentException.class, () -> hero.replace(outside));
         assertEquals(6, hero.getSprite().getFrame());
-        final AnimatedSprite fresh = new AnimatedSprite(new Sprite(sheet));
+        final AnimatedSprite fresh = new AnimatedSprite(sheet);
         final Animation walk = sheet.getAnimation("walk");
         assertThrows(IllegalStateException.class, () -> fresh.replace(walk));
     }
@@ -204,7 +204,7 @@ final class SheetReloadTest
     @Test
     void testDurationFollowedWithoutAllocation()
     {
-        final AnimatedSprite hero = new AnimatedSprite(new Sprite(sheet));
+        final AnimatedSprite hero = new AnimatedSprite(sheet);
         hero.play(sheet.getAnimation("walk"));
         hero.update(STEP);
         assertEquals(1, hero.getSprite().getFrame());

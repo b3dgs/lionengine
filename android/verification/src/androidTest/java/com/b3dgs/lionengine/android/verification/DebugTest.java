@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -207,7 +207,7 @@ public final class DebugTest
         {
             for (int i = 0; i < texts.length; i++)
             {
-                fixture.font.draw(buffer, texts[i], positions[i][0], positions[i][1], TextAlign.LEFT, 1, color);
+                fixture.font.draw(buffer, texts[i], positions[i][0], positions[i][1], new TextStyle().tint(color));
             }
         });
     }

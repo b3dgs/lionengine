@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 /**
  * A window over a part of a text, read in place: a {@link TextBox} draws each of its lines through it with
- * {@link BitmapFont#draw(com.b3dgs.lionengine.render.CommandBuffer, CharSequence, double, double, TextAlign, int, int)}
+ * {@link BitmapFont#draw(com.b3dgs.lionengine.render.CommandBuffer, CharSequence, double, double, TextStyle)}
  * without copying the text. Created once per box and reused, so drawing allocates nothing.
  */
 final class TextRange implements CharSequence

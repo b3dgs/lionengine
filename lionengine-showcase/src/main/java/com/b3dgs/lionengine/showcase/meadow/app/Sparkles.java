@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -56,7 +56,7 @@ final class Sparkles
      */
     static Sparkles create(Resources resources, SpriteSheet frames)
     {
-        final ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(resources, FILE),
+        final ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(FILE),
                                                             CAPACITY,
                                                             new RandomSource(SEED),
                                                             frames);
@@ -108,9 +108,9 @@ final class Sparkles
      * @param view The view of the frame.
      * @param alpha The interpolation between the last two steps.
      */
-    void render(CommandBuffer commands, ViewTransform view, double alpha)
+    void render(CommandBuffer commands, CameraView view, double alpha)
     {
-        emitter.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
+        emitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
     }
 
     /**

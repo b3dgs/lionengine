@@ -27,11 +27,11 @@ package com.b3dgs.lionengine.camera;
  * </p>
  *
  * <p>
- * Conversions, in pixels of the logical frame, Y down on screen and Y up in the world:
- * {@code screenX = worldX * getScale(alpha) + getOffsetX(alpha)} and
- * {@code screenY = getOffsetY(alpha) - worldY * getScale(alpha)}. The offsets include the shake, as the rendering
- * wants; {@link #getPickingOffsetX(double)} and {@link #getPickingOffsetY(double)} ignore it, as picking wants
- * ({@code worldX = (screenX - offsetX) / scale}, {@code worldY = (offsetY - screenY) / scale}).
+ * Conversions, in pixels of the logical frame, Y down on screen and Y up in the world (ADR-0461): a frame is drawn at
+ * {@link #toScreenX(double, double)} and {@link #toScreenY(double, double)}, shake included, and
+ * {@link #toWorldX(double, double)} and {@link #toWorldY(double, double)} are their inverse: what a pixel shows. A
+ * pointer aims with {@link #toPickingX(double, double)} and {@link #toPickingY(double, double)}, which ignore the shake
+ * so that the aim does not jitter with it (REQ-CAM-007, ADR-0029).
  * </p>
  *
  * <p>
@@ -192,5 +192,90 @@ public final class CameraView
     {
         CameraMath.checkAlpha(alpha);
         return camera.getFrameHeight() / camera.getFrameScale(alpha);
+    }
+
+    /**
+     * Converts a horizontal world coordinate to the screen, shake included,
+     * {@link ViewTransform#toScreenX(double)} of {@link Camera#getViewTransform(double)}.
+     *
+     * @param worldX The horizontal world coordinate, in meters.
+     * @param alpha The presentation factor of the loop, in [0, 1].
+     * @return The horizontal screen coordinate, in pixels of the logical frame.
+     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     */
+    public double toScreenX(double worldX, double alpha)
+    {
+        return worldX * getScale(alpha) + getOffsetX(alpha);
+    }
+
+    /**
+     * Converts a vertical world coordinate, Y up, to the screen, Y down, shake included,
+     * {@link ViewTransform#toScreenY(double)} of {@link Camera#getViewTransform(double)}.
+     *
+     * @param worldY The vertical world coordinate, in meters, Y up.
+     * @param alpha The presentation factor of the loop, in [0, 1].
+     * @return The vertical screen coordinate, in pixels of the logical frame from the top, Y down.
+     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     */
+    public double toScreenY(double worldY, double alpha)
+    {
+        return getOffsetY(alpha) - worldY * getScale(alpha);
+    }
+
+    /**
+     * Converts a horizontal screen coordinate to the world, shake included: the point the frame shows there.
+     *
+     * @param screenX The horizontal screen coordinate, in pixels of the logical frame.
+     * @param alpha The presentation factor of the loop, in [0, 1].
+     * @return The horizontal world coordinate, in meters.
+     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @see #toPickingX(double, double)
+     */
+    public double toWorldX(double screenX, double alpha)
+    {
+        return (screenX - getOffsetX(alpha)) / getScale(alpha);
+    }
+
+    /**
+     * Converts a vertical screen coordinate, Y down, to the world, Y up, shake included: the point the frame shows
+     * there.
+     *
+     * @param screenY The vertical screen coordinate, in pixels of the logical frame from the top, Y down.
+     * @param alpha The presentation factor of the loop, in [0, 1].
+     * @return The vertical world coordinate, in meters, Y up.
+     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @see #toPickingY(double, double)
+     */
+    public double toWorldY(double screenY, double alpha)
+    {
+        return (getOffsetY(alpha) - screenY) / getScale(alpha);
+    }
+
+    /**
+     * Converts the horizontal screen coordinate of a pointer to the world, shake ignored, so that the aim does not
+     * jitter while the camera shakes. Without a shake, the same as {@link #toWorldX(double, double)}.
+     *
+     * @param screenX The horizontal screen coordinate, in pixels of the logical frame.
+     * @param alpha The presentation factor of the loop, in [0, 1].
+     * @return The horizontal world coordinate, in meters.
+     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     */
+    public double toPickingX(double screenX, double alpha)
+    {
+        return (screenX - getPickingOffsetX(alpha)) / getScale(alpha);
+    }
+
+    /**
+     * Converts the vertical screen coordinate of a pointer, Y down, to the world, Y up, shake ignored, so that the aim
+     * does not jitter while the camera shakes. Without a shake, the same as {@link #toWorldY(double, double)}.
+     *
+     * @param screenY The vertical screen coordinate, in pixels of the logical frame from the top, Y down.
+     * @param alpha The presentation factor of the loop, in [0, 1].
+     * @return The vertical world coordinate, in meters, Y up.
+     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     */
+    public double toPickingY(double screenY, double alpha)
+    {
+        return (getPickingOffsetY(alpha) - screenY) / getScale(alpha);
     }
 }

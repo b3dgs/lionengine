@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -41,7 +42,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * A packed image ({@link ImageCache#pack(java.util.List)}, ADR-0228) is a region of the texture of an atlas page: its
  * size and pixels are its own, its texture is the one of the page and its source rectangle in a render command starts
  * at {@link #getTextureX()} and {@link #getTextureY()}, which are {@code 0} for an image with its own texture. Code
- * that draws an image directly adds them; the drawers of the engine do.
+ * that draws an image without a {@link Sprite} calls {@link #draw(CommandBuffer)} or
+ * {@link #draw(CommandBuffer, int, int, int, int)}, which add them (ADR-0461); the two getters are for tools and for
+ * what reads the texture itself.
  * </p>
  *
  * <p>
@@ -55,6 +58,23 @@ public final class Image
 {
     /** Error message of a released handle. */
     private static final String ERROR_RELEASED = "Image released: ";
+    /** Name of the render commands, for the messages. */
+    private static final String NAME_COMMANDS = "Commands";
+    /** Separator of the values in the messages. */
+    private static final String SEPARATOR = ", ";
+
+    /**
+     * Tells whether a range of pixels is not empty and lies inside an axis of the image.
+     *
+     * @param start The first pixel.
+     * @param length The number of pixels.
+     * @param size The size of the image along the axis, in pixels.
+     * @return {@code true} if it does.
+     */
+    private static boolean isInside(int start, int length, int size)
+    {
+        return start >= 0 && length > 0 && length <= size - start;
+    }
 
     /** The shared image. */
     private final ImageEntry entry;
@@ -185,6 +205,60 @@ public final class Image
     {
         checkAlive();
         return entry.getTextureY();
+    }
+
+    /**
+     * Adds a render entry drawing the whole image from its texture, packed or not, with the default values of an
+     * entry: at the position {@code (0, 0)}, unscaled, opaque, in the layer {@code 0}. Allocates nothing.
+     *
+     * @param commands The render commands of the frame (never {@code null}).
+     * @return The commands given, to set the other fields of the entry.
+     * @throws IllegalArgumentException If the commands are {@code null}.
+     * @throws IllegalStateException If the handle is released; nothing is added then.
+     */
+    public CommandBuffer draw(CommandBuffer commands)
+    {
+        checkAlive();
+        ImageCache.checkNotNull(commands, NAME_COMMANDS);
+        return commands.add(entry.getTexture(),
+                            entry.getTextureX(),
+                            entry.getTextureY(),
+                            entry.getWidth(),
+                            entry.getHeight());
+    }
+
+    /**
+     * Adds a render entry drawing a rectangle of the image from its texture, packed or not, with the default values of
+     * an entry: at the position {@code (0, 0)}, unscaled, opaque, in the layer {@code 0}. Allocates nothing.
+     *
+     * @param commands The render commands of the frame (never {@code null}).
+     * @param x The left edge of the rectangle, in pixels of the image, from {@code 0}.
+     * @param y The top edge of the rectangle, in pixels of the image, from {@code 0}.
+     * @param width The width of the rectangle, in pixels (positive).
+     * @param height The height of the rectangle, in pixels (positive).
+     * @return The commands given, to set the other fields of the entry.
+     * @throws IllegalArgumentException If the commands are {@code null}, or the rectangle is empty or not inside the
+     *             image; nothing is added then.
+     * @throws IllegalStateException If the handle is released; nothing is added then.
+     */
+    public CommandBuffer draw(CommandBuffer commands, int x, int y, int width, int height)
+    {
+        checkAlive();
+        ImageCache.checkNotNull(commands, NAME_COMMANDS);
+        if (!isInside(x, width, entry.getWidth()) || !isInside(y, height, entry.getHeight()))
+        {
+            throw new IllegalArgumentException("Rectangle outside the image "
+                                               + getKey()
+                                               + ": "
+                                               + x
+                                               + SEPARATOR
+                                               + y
+                                               + SEPARATOR
+                                               + width
+                                               + SEPARATOR
+                                               + height);
+        }
+        return commands.add(entry.getTexture(), entry.getTextureX() + x, entry.getTextureY() + y, width, height);
     }
 
     /**

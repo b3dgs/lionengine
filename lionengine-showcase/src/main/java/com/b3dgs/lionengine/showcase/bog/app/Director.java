@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.bog.app;
 
-import com.b3dgs.lionengine.camera.FollowLookup;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.showcase.bog.Board;
 import com.b3dgs.lionengine.showcase.bog.Events;
@@ -27,15 +26,13 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The camera of a demo (ADR-0272, "Demo", ADR-0287 decision 11): once a second it chooses its point, the mean position
  * of the blows and shots of the last {@value #WINDOW} s if any, else the middle of the larger army; the camera follows
- * that point ({@link com.b3dgs.lionengine.camera.CameraFollow} with this lookup, a time constant of
+ * that point ({@link com.b3dgs.lionengine.camera.CameraFollow#setTarget(double, double)}, a time constant of
  * {@value #SMOOTHING} s), the point changing only when the new one is more than {@value #MOVE} m away and
  * {@value #STAY} s have passed since its last change. Reads only the world and the events of the steps, the view's
  * side of the rules; no allocation.
  */
-final class Director implements FollowLookup
+final class Director
 {
-    /** The key the camera follows: the point of the director, not an object. */
-    static final long KEY = 1L;
     /** Time constant of the follow, in seconds. */
     static final double SMOOTHING = 0.5;
     /** Time between two choices of the point, in seconds. */
@@ -252,14 +249,6 @@ final class Director implements FollowLookup
             candidateY = y / count;
         }
         return count > 0;
-    }
-
-    @Override
-    public boolean locate(long key, double[] position)
-    {
-        position[0] = pointX;
-        position[1] = pointY;
-        return chosen;
     }
 
     /**

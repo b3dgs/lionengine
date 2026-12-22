@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.examples.camera;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
-import com.b3dgs.lionengine.camera.FollowLookup;
 import com.b3dgs.lionengine.camera.ViewRectangle;
 
 /**
@@ -58,8 +57,6 @@ public final class CameraBoundsExample
     /** Time constant of the camera smoothing, in seconds. */
     public static final double TIME_CONSTANT = 0.1;
 
-    /** Key of the hero. */
-    private static final long HERO = 1L;
     /** Initial horizontal position of the hero, in meters. */
     private static final double START_X = 4.0;
     /** Vertical position of the hero center, in meters. */
@@ -98,17 +95,7 @@ public final class CameraBoundsExample
      */
     public static Result run()
     {
-        final double[] hero =
-        {
-            START_X, START_Y
-        };
-        final FollowLookup lookup = (key, position) ->
-        {
-            position[0] = hero[0];
-            position[1] = hero[1];
-            return key == HERO;
-        };
-        final Camera camera = createCamera(lookup);
+        final Camera camera = createCamera(START_X, START_Y);
         camera.snap();
         final double startX = camera.getX();
         final double startY = camera.getY();
@@ -118,7 +105,7 @@ public final class CameraBoundsExample
         for (int step = 1; step <= STEPS; step++)
         {
             camera.capture();
-            hero[0] = Math.min(START_X + HERO_SPEED * step * STEP_SECONDS, WALL_X);
+            camera.getFollow().setTarget(Math.min(START_X + HERO_SPEED * step * STEP_SECONDS, WALL_X), START_Y);
             camera.update(STEP_SECONDS);
             if (Double.compare(camera.getX(), startX) == 0 && stillSteps == step - 1)
             {
@@ -136,19 +123,19 @@ public final class CameraBoundsExample
     /**
      * Creates the camera inside the level, following the hero with a dead zone, a look-ahead offset and smoothing.
      *
-     * @param lookup The lookup of the hero.
+     * @param heroX The horizontal position of the hero, in meters.
+     * @param heroY The vertical position of the hero, in meters, Y up.
      * @return The camera.
      */
-    private static Camera createCamera(FollowLookup lookup)
+    private static Camera createCamera(double heroX, double heroY)
     {
         final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH);
         camera.setBounds(0.0, 0.0, LEVEL_WIDTH, LEVEL_HEIGHT);
         final CameraFollow follow = camera.getFollow();
-        follow.setLookup(lookup);
         follow.setDeadZone(DEAD_ZONE_WIDTH, DEAD_ZONE_HEIGHT);
         follow.setOffset(LOOK_AHEAD, 0.0);
         follow.setTimeConstant(TIME_CONSTANT);
-        follow.start(HERO);
+        follow.setTarget(heroX, heroY);
         return camera;
     }
     // #endregion camera-bounds

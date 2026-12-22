@@ -266,9 +266,9 @@ public final class LevelSceneExample
                 left = CRATE;
                 center = y;
             }
-            commands.add(image.getTexture(), left, 0, SPRITE, SPRITE)
-                    .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
-                    .pivot(PIVOT, PIVOT);
+            image.draw(commands, left, 0, SPRITE, SPRITE)
+                 .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
+                 .pivot(PIVOT, PIVOT);
         }
     }
 }

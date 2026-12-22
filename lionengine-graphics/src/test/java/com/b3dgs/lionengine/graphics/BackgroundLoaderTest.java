@@ -222,7 +222,7 @@ final class BackgroundLoaderTest
     private DefinitionException assertDefinitionError()
     {
         final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> BackgroundLoader.load(resources, KEY));
+                                                       () -> new BackgroundLoader(resources).load(KEY));
         assertEquals(0, provider.getUnclosed());
         assertEquals(KEY.path(), error.getSource());
         return error;
@@ -248,7 +248,7 @@ final class BackgroundLoaderTest
             }
             """);
 
-        final BackgroundDefinition definition = BackgroundLoader.load(resources, KEY);
+        final BackgroundDefinition definition = new BackgroundLoader(resources).load(KEY);
 
         assertEquals(200, definition.getHorizon());
         assertEquals(1, definition.getParallaxCount());
@@ -291,7 +291,7 @@ final class BackgroundLoaderTest
             }
             """);
 
-        final BackgroundPlane clouds = BackgroundLoader.load(resources, KEY).getPlane(0);
+        final BackgroundPlane clouds = new BackgroundLoader(resources).load(KEY).getPlane(0);
 
         assertEquals("clouds", clouds.name);
         assertEquals(new ResourceKey("images/clouds.png"), clouds.image);
@@ -320,13 +320,13 @@ final class BackgroundLoaderTest
     void testDefaults()
     {
         define(file(null));
-        final BackgroundDefinition empty = BackgroundLoader.load(resources, KEY);
+        final BackgroundDefinition empty = new BackgroundLoader(resources).load(KEY);
         assertEquals(0, empty.getHorizon());
         assertEquals(0, empty.getParallaxCount());
         assertEquals(0, empty.getPerspectiveCount());
 
         define(file("\"parallax\": [" + LAYER + "}], \"perspective\": [" + PLANE + "}]"));
-        final BackgroundDefinition definition = BackgroundLoader.load(resources, KEY);
+        final BackgroundDefinition definition = new BackgroundLoader(resources).load(KEY);
         final BackgroundParallax sky = definition.getParallax(0);
         final String layer = describe(sky.factorX, sky.factorY, sky.follow, sky.x, sky.y, sky.fromHorizon);
         assertEquals("1.0 1.0 null 0.0 0.0 false", layer);
@@ -340,7 +340,7 @@ final class BackgroundLoaderTest
         assertEquals("false 0 0", describe(plain.hasVanishing, plain.width, plain.layer));
 
         define(layer("\"factor\": {}, \"drift\": {}, \"repeat\": {}"));
-        final BackgroundParallax groups = BackgroundLoader.load(resources, KEY).getParallax(0);
+        final BackgroundParallax groups = new BackgroundLoader(resources).load(KEY).getParallax(0);
         assertEquals("1.0 1.0 0.0 0.0 true false",
                      describe(groups.factorX,
                               groups.factorY,
@@ -401,7 +401,7 @@ final class BackgroundLoaderTest
             }
             """);
 
-        final BackgroundDefinition definition = BackgroundLoader.load(resources, KEY);
+        final BackgroundDefinition definition = new BackgroundLoader(resources).load(KEY);
 
         assertEquals(216, definition.getHorizon());
         assertEquals(4, definition.getParallaxCount());
@@ -425,7 +425,7 @@ final class BackgroundLoaderTest
     {
         define(file("\"parallax\": [" + LAYER + ", \"follow\": \"plain\", \"factor\": {\"y\": 0.5}}],"
                     + " \"perspective\": [" + PLANE + ", \"scale\": {\"far\": 1, \"near\": 4}}]"));
-        final BackgroundDefinition definition = BackgroundLoader.load(resources, KEY);
+        final BackgroundDefinition definition = new BackgroundLoader(resources).load(KEY);
         assertEquals("plain", definition.getParallax(0).follow);
         assertEquals(0.5, definition.getParallax(0).factorY, TOLERANCE);
         assertEquals(0.25, definition.getPlane(0).getFarFactor(), TOLERANCE);
@@ -505,14 +505,14 @@ final class BackgroundLoaderTest
     @Test
     void testArguments()
     {
-        assertThrows(ResourceException.class, () -> BackgroundLoader.load(resources, KEY));
-        assertThrows(IllegalArgumentException.class, () -> BackgroundLoader.load(null, KEY));
-        assertThrows(IllegalArgumentException.class, () -> BackgroundLoader.load(resources, null));
-        final JsonReader reader = null;
-        assertThrows(IllegalArgumentException.class, () -> BackgroundLoader.load(resources, KEY, reader));
+        assertThrows(ResourceException.class, () -> new BackgroundLoader(resources).load(KEY));
+        assertThrows(IllegalArgumentException.class, () -> new BackgroundLoader(null));
+        final BackgroundLoader loader = new BackgroundLoader(resources);
+        assertThrows(IllegalArgumentException.class, () -> loader.load(null));
+        assertThrows(IllegalArgumentException.class, () -> new BackgroundLoader(resources, null));
 
         define(file(null));
-        assertNotNull(BackgroundLoader.load(resources, KEY, new JsonReader()));
+        assertNotNull(new BackgroundLoader(resources, new JsonReader()).load(KEY));
         assertEquals(0, provider.getUnclosed());
     }
 

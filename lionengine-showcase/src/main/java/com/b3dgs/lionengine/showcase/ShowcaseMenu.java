@@ -339,7 +339,7 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     /**
      * Draws the options of the page shown.
      *
-     * @param layer The layer of the fills of the options, under their texts on the layer of the font.
+     * @param layer The layer of the fills of the options, under their texts on the layer above.
      */
     protected final void drawOptions(int layer)
     {

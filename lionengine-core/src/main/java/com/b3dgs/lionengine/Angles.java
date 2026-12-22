@@ -14,21 +14,27 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.graphics;
-
-import com.b3dgs.lionengine.EighthTurn;
+package com.b3dgs.lionengine;
 
 /**
- * Sines and cosines of angles in degrees, the same bits on every platform and without allocation (REQ-DET-003,
- * ADR-0211, ADR-0292).
+ * Sine, cosine and reduction of angles in degrees, the unit of the angles of the engine, with the same bits on every
+ * platform and without allocation (REQ-DET-003, REQ-PERF-001, ADR-0292, ADR-0461).
  *
  * <p>
- * The angle is reduced to {@code [0, 45]} degrees in its octant, exactly, before {@link EighthTurn} computes the sine
- * or the cosine: the bits of {@link StrictMath} on that range, without its reduction of a larger angle, which may
- * allocate (the same rule as {@link com.b3dgs.lionengine.Easing#SINE_IN_OUT}).
+ * The angle, of any finite magnitude, is reduced to {@code [0, 45]} degrees by the symmetries of the circle before
+ * {@link EighthTurn} computes the sine or the cosine: the bits of {@link StrictMath} on that range, without its own
+ * reduction of a larger angle, which may allocate at each call. The quarter turns are exact: the sine of {@code 90} is
+ * {@code 1} and the one of {@code 180} is zero. The rules of a game and everything that must be the same on every
+ * platform use it in place of {@link Math#sin(double)} and {@link StrictMath#sin(double)}.
  * </p>
+ *
+ * <p>
+ * Stateless and thread-safe.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class ParticleAngles
+public final class Angles
 {
     /** Degrees of a turn. */
     private static final double TURN = 360.0;
@@ -42,19 +48,15 @@ final class ParticleAngles
     private static final int LAST_QUADRANT = 3;
 
     /**
-     * Returns the sine of an angle.
+     * Returns the sine of an angle. Allocates nothing.
      *
      * @param degrees The angle, in degrees, finite.
-     * @return The sine.
+     * @return The sine, in {@code [-1, 1]}.
      * @throws IllegalArgumentException If the angle is infinite or not a number.
      */
-    static double sin(double degrees)
+    public static double sin(double degrees)
     {
-        double angle = degrees % TURN;
-        if (angle < 0.0)
-        {
-            angle += TURN;
-        }
+        final double angle = reduce(degrees);
         final int quadrant = Math.min(LAST_QUADRANT, (int) (angle / QUARTER));
         final double rest = angle - quadrant * QUARTER;
         return switch (quadrant)
@@ -67,15 +69,45 @@ final class ParticleAngles
     }
 
     /**
-     * Returns the cosine of an angle.
+     * Returns the cosine of an angle. Allocates nothing.
      *
      * @param degrees The angle, in degrees, finite.
-     * @return The cosine.
+     * @return The cosine, in {@code [-1, 1]}.
      * @throws IllegalArgumentException If the angle is infinite or not a number.
      */
-    static double cos(double degrees)
+    public static double cos(double degrees)
     {
         return sin(degrees + QUARTER);
+    }
+
+    /**
+     * Returns the angle of the same direction in one turn. Allocates nothing.
+     *
+     * @param degrees The angle, in degrees, finite.
+     * @return The angle, in degrees, in {@code [0, 360)}.
+     * @throws IllegalArgumentException If the angle is infinite or not a number.
+     */
+    public static double normalize(double degrees)
+    {
+        if (!Double.isFinite(degrees))
+        {
+            throw new IllegalArgumentException("Angle not finite: " + degrees);
+        }
+        final double angle = reduce(degrees);
+        // An angle just under zero, a tiny negative one, rounds to the whole turn; a negative zero is zero.
+        return angle > 0.0 && angle < TURN ? angle : 0.0;
+    }
+
+    /**
+     * Returns the angle of the same direction in one turn, its end included.
+     *
+     * @param degrees The angle, in degrees.
+     * @return The angle, in {@code [0, 360]}, a zero keeping its sign; not a number for an angle that is not finite.
+     */
+    private static double reduce(double degrees)
+    {
+        final double angle = degrees % TURN;
+        return angle < 0.0 ? angle + TURN : angle;
     }
 
     /**
@@ -96,7 +128,7 @@ final class ParticleAngles
     /**
      * Private constructor.
      */
-    private ParticleAngles()
+    private Angles()
     {
         throw new UnsupportedOperationException();
     }

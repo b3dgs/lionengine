@@ -44,8 +44,6 @@ public final class FrameComparison
     private static final int DIFFERENT = 0xFFFF0000;
     /** The pixel drawn for a masked pixel. */
     private static final int MASKED = 0xFF0000FF;
-    /** The opaque alpha. */
-    private static final int OPAQUE = 0xFF000000;
     /** The name of the frame in messages. */
     private static final String FRAME = "Frame";
     /** Separator of two sizes in a message. */
@@ -133,11 +131,11 @@ public final class FrameComparison
      */
     private static int dim(int pixel)
     {
-        final int red = pixel >>> FrameTally.RED_SHIFT & CHANNEL;
-        final int green = pixel >>> FrameTally.GREEN_SHIFT & CHANNEL;
+        final int red = pixel >>> Argb.RED_SHIFT & CHANNEL;
+        final int green = pixel >>> Argb.GREEN_SHIFT & CHANNEL;
         final int blue = pixel & CHANNEL;
         final int grey = (red * 299 + green * 587 + blue * 114) / 4000;
-        return OPAQUE | grey << FrameTally.RED_SHIFT | grey << FrameTally.GREEN_SHIFT | grey;
+        return Argb.OPAQUE | grey << Argb.RED_SHIFT | grey << Argb.GREEN_SHIFT | grey;
     }
 
     /** The tolerance of red. */
@@ -270,7 +268,7 @@ public final class FrameComparison
         final int[] hidden = mask == null ? null : mask.array();
         for (int i = 0; i < out.length; i++)
         {
-            if (hidden != null && hidden[i] >>> FrameTally.ALPHA_SHIFT == 0)
+            if (hidden != null && hidden[i] >>> Argb.ALPHA_SHIFT == 0)
             {
                 out[i] = MASKED;
             }
@@ -345,9 +343,9 @@ public final class FrameComparison
      */
     private boolean differs(int a, int b)
     {
-        return FrameTally.channel(a, b, FrameTally.ALPHA_SHIFT) > alpha
-               || FrameTally.channel(a, b, FrameTally.RED_SHIFT) > red
-               || FrameTally.channel(a, b, FrameTally.GREEN_SHIFT) > green
+        return FrameTally.channel(a, b, Argb.ALPHA_SHIFT) > alpha
+               || FrameTally.channel(a, b, Argb.RED_SHIFT) > red
+               || FrameTally.channel(a, b, Argb.GREEN_SHIFT) > green
                || FrameTally.channel(a, b, 0) > blue;
     }
 
@@ -368,7 +366,7 @@ public final class FrameComparison
         final FrameTally tally = new FrameTally();
         for (int i = 0; i < ref.length; i++)
         {
-            if (hidden != null && hidden[i] >>> FrameTally.ALPHA_SHIFT == 0)
+            if (hidden != null && hidden[i] >>> Argb.ALPHA_SHIFT == 0)
             {
                 tally.masked++;
             }

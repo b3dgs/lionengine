@@ -212,7 +212,7 @@ final class Hud
      */
     private void drawIcon(int icon, int x)
     {
-        Draw.cell(commands, assets.getIcons(), icon).position((float) x, ICON_Y).layer(ICON_LAYER);
+        assets.getIcons().draw(commands, icon).position((float) x, ICON_Y).layer(ICON_LAYER);
     }
 
     /**

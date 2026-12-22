@@ -84,8 +84,8 @@ final class BitmapFontTest
     }
 
     /**
-     * Listed characters take their cell, a lower-case one its upper-case form, a missing one {@code ?}; a space is never
-     * drawn.
+     * Listed characters take their cell, a lower-case one its upper-case form, a missing one {@code ?}; a space is
+     * never drawn.
      */
     @Test
     void testGlyphs()
@@ -113,7 +113,7 @@ final class BitmapFontTest
         final BitmapFont digits = new BitmapFont(font.getSheet(), "0123", ADVANCE);
 
         assertEquals(BitmapFont.NO_GLYPH, digits.getGlyph('A'));
-        digits.draw(commands, "1A2", 0.0, 0.0, TextAlign.LEFT, 1, TINT);
+        digits.draw(commands, "1A2", 0.0, 0.0, new TextStyle().tint(TINT));
 
         assertEquals(2, commands.size());
         assertEquals(12.0F, commands.getX(1));
@@ -131,16 +131,14 @@ final class BitmapFontTest
     }
 
     /**
-     * Each drawn character adds one command from its cell, at its advance, scaled, tinted, on the layer of the font;
+     * Each drawn character adds one command from its cell, at its advance, scaled, tinted, on the layer of the style;
      * spaces only advance.
      */
     @Test
     void testDraw()
     {
-        font.setLayer(7);
-        font.draw(commands, "AB C", 10.0, 20.0, TextAlign.LEFT, 2, TINT);
+        font.draw(commands, "AB C", 10.0, 20.0, new TextStyle().scale(2).tint(TINT).layer(7));
 
-        assertEquals(7, font.getLayer());
         assertEquals(3, commands.size());
         assertEquals(8, commands.getSourceX(0));
         assertEquals(0, commands.getSourceY(0));
@@ -164,9 +162,9 @@ final class BitmapFontTest
     @Test
     void testAlign()
     {
-        font.draw(commands, "ABC", 100.0, 0.0, TextAlign.CENTER, 1, TINT);
-        font.draw(commands, "ABC", 100.0, 0.0, TextAlign.RIGHT, 1, TINT);
-        font.draw(commands, "ABC", 100.0, 0.0, TextAlign.LEFT, 1, TINT);
+        font.draw(commands, "ABC", 100.0, 0.0, new TextStyle().align(TextAlign.CENTER).tint(TINT));
+        font.draw(commands, "ABC", 100.0, 0.0, new TextStyle().align(TextAlign.RIGHT).tint(TINT));
+        font.draw(commands, "ABC", 100.0, 0.0, new TextStyle().tint(TINT));
 
         assertEquals(91.0F, commands.getX(0));
         assertEquals(82.0F, commands.getX(3));
@@ -189,13 +187,13 @@ final class BitmapFontTest
         assertThrows(IllegalArgumentException.class, () -> font.getWidth(null, 1));
         assertThrows(IllegalArgumentException.class, () -> font.getWidth("A", 0));
         assertThrows(IllegalArgumentException.class,
-                     () -> font.draw(null, "A", 0.0, 0.0, TextAlign.LEFT, 1, TINT));
+                     () -> font.draw(null, "A", 0.0, 0.0, new TextStyle().tint(TINT)));
         assertThrows(IllegalArgumentException.class,
-                     () -> font.draw(commands, "A", 0.0, 0.0, null, 1, TINT));
+                     () -> font.draw(commands, "A", 0.0, 0.0, null));
         assertThrows(IllegalArgumentException.class,
-                     () -> font.draw(commands, "A", Double.NaN, 0.0, TextAlign.LEFT, 1, TINT));
+                     () -> font.draw(commands, "A", Double.NaN, 0.0, new TextStyle().tint(TINT)));
         assertThrows(IllegalArgumentException.class,
-                     () -> font.draw(commands, "A", 0.0, Double.POSITIVE_INFINITY, TextAlign.LEFT, 1, TINT));
+                     () -> font.draw(commands, "A", 0.0, Double.POSITIVE_INFINITY, new TextStyle().tint(TINT)));
         assertEquals(0, commands.size());
     }
 
@@ -210,7 +208,7 @@ final class BitmapFontTest
         other.release();
 
         assertThrows(IllegalStateException.class,
-                     () -> released.draw(commands, "A", 0.0, 0.0, TextAlign.LEFT, 1, TINT));
+                     () -> released.draw(commands, "A", 0.0, 0.0, new TextStyle().tint(TINT)));
     }
 
     /**
@@ -219,6 +217,7 @@ final class BitmapFontTest
     @Test
     void testSteadyStateAllocatesNothing()
     {
+        final TextStyle style = new TextStyle().align(TextAlign.CENTER).scale(2).tint(TINT);
         final StringBuilder text = new StringBuilder(16);
         final long allocated = AllocationMeasure.steadyState(() ->
         {
@@ -227,7 +226,7 @@ final class BitmapFontTest
                 commands.clear();
                 text.setLength(0);
                 text.append("AB").append(i);
-                font.draw(commands, text, 0.0, 0.0, TextAlign.CENTER, 2, TINT);
+                font.draw(commands, text, 0.0, 0.0, style);
             }
         }, ALLOCATION_TOLERANCE);
 

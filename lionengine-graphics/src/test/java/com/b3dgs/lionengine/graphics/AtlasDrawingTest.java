@@ -166,7 +166,7 @@ final class AtlasDrawingTest
             final Sprite cell = new Sprite(drawing.sheet);
             cell.setFrame(6);
             cell.render(drawing.commands, 30.0, 40.0);
-            final AnimatedSprite animated = new AnimatedSprite(new Sprite(drawing.sheet));
+            final AnimatedSprite animated = new AnimatedSprite(drawing.sheet);
             animated.play(new Animation(new int[]
             {
                 1, 3, 2
@@ -217,9 +217,9 @@ final class AtlasDrawingTest
         for (final Drawing drawing : List.of(plain, packed))
         {
             final BitmapFont grid = new BitmapFont(drawing.sheet, CHARACTERS, 4);
-            grid.draw(drawing.commands, "HAD", 0.0, 0.0, TextAlign.LEFT, 1, CommandBuffer.NO_TINT);
+            grid.draw(drawing.commands, "HAD", 0.0, 0.0, new TextStyle());
             final BitmapFont proportional = new BitmapFont(drawing.sheet, 6, PROPORTIONAL, METRICS, new int[0]);
-            proportional.draw(drawing.commands, "BA B", 0.0, 10.0, TextAlign.LEFT, 2, CommandBuffer.NO_TINT);
+            proportional.draw(drawing.commands, "BA B", 0.0, 10.0, new TextStyle().scale(2));
         }
 
         assertSameDrawing(plain, packed);

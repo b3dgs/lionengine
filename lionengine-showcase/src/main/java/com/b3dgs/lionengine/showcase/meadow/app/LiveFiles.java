@@ -34,11 +34,9 @@ import com.b3dgs.lionengine.edit.live.LiveReloader;
 import com.b3dgs.lionengine.edit.live.ObjectReloader;
 import com.b3dgs.lionengine.edit.live.ParticleReloader;
 import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.Water;
-import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -111,18 +109,7 @@ final class LiveFiles implements LiveReloader
      */
     List<EditFormat> getFormats()
     {
-        return List.of(new EditFormat(ParticleLoader.FORMAT,
-                                      ParticleLoader.getSchema(),
-                                      (root, files, key) -> ParticleLoader.load(files, key)),
-                       new EditFormat(BackgroundLoader.FORMAT,
-                                      BackgroundLoader.getSchema(),
-                                      (root, files, key) -> BackgroundLoader.load(files, key)),
-                       new EditFormat(WaterLoader.FORMAT,
-                                      WaterLoader.getSchema(),
-                                      (root, files, key) -> WaterLoader.load(files, key)),
-                       new EditFormat(ObjectDefinition.FORMAT,
-                                      ObjectDefinition.getSchema(),
-                                      (root, files, key) -> ObjectDefinition.read(root, registry)));
+        return LiveFormats.create(registry);
     }
 
     /**

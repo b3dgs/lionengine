@@ -145,8 +145,8 @@ public final class ParticleReloader implements LiveReloader
         final List<ParticleEmitter> list = emitters.get(document.getKey());
         if (list != null && !list.isEmpty())
         {
-            final ParticleDefinition definition = ParticleLoader.load(DocumentProvider.serve(document, resources),
-                                                                      document.getKey());
+            final ParticleLoader loader = new ParticleLoader(DocumentProvider.serve(document, resources));
+            final ParticleDefinition definition = loader.load(document.getKey());
             checkFrames(list, definition, document.getKey());
             for (int i = 0; i < list.size(); i++)
             {

@@ -976,13 +976,11 @@ final class GameTest
         final RecordingBackend backend = new RecordingBackend();
         final Game second = Game.create(platform(backend), backend, () -> now[0], new Log());
         final int texture = second.getAssets().getWhite().getTexture();
-        final int font = second.getAssets().getFont().getLayer();
 
         second.run();
 
         assertNull(second.getScenes().getActive());
         assertFalse(backend.isAlive(texture));
-        assertEquals(Assets.TEXT_LAYER, font);
     }
 
     /**
@@ -1037,8 +1035,8 @@ final class GameTest
     }
 
     /**
-     * A click takes an item of the backpack and another one puts it down, its middle at the pointer, in another cell; a click on an empty cell does
-     * nothing; closing the backpack puts back what the pointer holds.
+     * A click takes an item of the backpack and another one puts it down, its middle at the pointer, in another cell; a
+     * click on an empty cell does nothing; closing the backpack puts back what the pointer holds.
      */
     @Test
     void testMoveItem()
@@ -1926,7 +1924,8 @@ final class GameTest
     }
 
     /**
-     * A tree in leaf fades to half clear while the soldier stands behind it, and back to whole while the soldier is before it.
+     * A tree in leaf fades to half clear while the soldier stands behind it, and back to whole while the soldier is
+     * before it.
      */
     @Test
     void testTreeClear()

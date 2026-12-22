@@ -120,7 +120,7 @@ final class Projects
      */
     static double readDrag(Path folder)
     {
-        return ParticleLoader.load(new Resources(new FileProvider(folder.toFile())), new ResourceKey(DUST))
+        return new ParticleLoader(new Resources(new FileProvider(folder.toFile()))).load(new ResourceKey(DUST))
                              .getDrag();
     }
 

@@ -21,7 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -55,8 +55,8 @@ import com.b3dgs.lionengine.render.Shapes;
  * <p>
  * The coordinates of the level are meters from its origin, Y up, which the {@link ViewTransform} of a camera turns
  * into pixels of the logical frame; the origin of the level is the origin of the world. The lines and fills are entries
- * of the {@link Shapes} given, with its line width, layer and blend mode, and the names of the font, put on the layer
- * of the shapes while drawing. The markers are read from the level when the drawing is created (a level is immutable)
+ * of the {@link Shapes} given, with its line width, layer and blend mode, and the names of the font, on the layer of
+ * the shapes. The markers are read from the level when the drawing is created (a level is immutable)
  * and their texts built then, so a family off adds no command and reads nothing, every family off makes
  * {@link #draw(CommandBuffer, ViewTransform)} return at once, and drawing allocates nothing. Runtime thread only;
  * nothing is owned and nothing is closed.
@@ -124,6 +124,8 @@ public final class LevelMarkersDrawing
     private final Shapes shapes;
     /** The font of the names. */
     private final BitmapFont font;
+    /** The style of the names. */
+    private final TextStyle style = new TextStyle();
     /** The families drawn. */
     private int families = ALL;
     /** Color of the areas. */
@@ -283,13 +285,11 @@ public final class LevelMarkersDrawing
         final int before = commands.size();
         if (families != 0)
         {
-            final int previousLayer = font.getLayer();
-            font.setLayer(shapes.getLayer());
+            style.tint(namesColor).layer(shapes.getLayer());
             drawShapes(commands, view);
             drawEntries(commands, view);
             drawCheckpoints(commands, view);
             drawExits(commands, view);
-            font.setLayer(previousLayer);
         }
         return commands.size() - before;
     }
@@ -560,7 +560,7 @@ public final class LevelMarkersDrawing
     {
         if ((families & NAMES) != 0)
         {
-            font.draw(commands, text, x + NAME_OFFSET, y + NAME_OFFSET, TextAlign.LEFT, 1, namesColor);
+            font.draw(commands, text, x + NAME_OFFSET, y + NAME_OFFSET, style);
         }
     }
 }

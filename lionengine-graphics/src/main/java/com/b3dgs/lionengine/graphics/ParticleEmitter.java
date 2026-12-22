@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -53,7 +54,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * Drawing: {@link #render(CommandBuffer, double, double, double, double)} adds one entry per particle, the oldest
  * first, on the layer of the emitter and with the blend mode of the definition; a particle of size or opacity
- * {@code 0} adds none. The position and the rotation are interpolated between the last two updates with the alpha of
+ * {@code 0} adds none. The position and the rotation are interpolated between the last two updates with the factor of
  * the loop; the size, the color and the opacity go from their start to their end value along the curve of the
  * definition, over the age divided by the life. The world is converted to the logical frame with the view transform
  * values of the frame: {@code screenX = x * scale + offsetX}, {@code screenY = offsetY - y * scale}, the scale in
@@ -72,8 +73,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
- * Runtime thread only (ADR-0018). Every method throws {@link IllegalStateException} once the emitter is closed, but
- * {@link #close()}.
+ * Runtime thread only (ADR-0018). Once the emitter is closed, every method that emits, changes or draws throws
+ * {@link IllegalStateException}; the getters still answer, with no particle left, and {@link #close()} does nothing.
  * </p>
  *
  * @since 11.0.0
@@ -100,16 +101,6 @@ public final class ParticleEmitter implements AutoCloseable
     private static final String NOT_FINITE = " not finite: ";
     /** Separator of the values of a message. */
     private static final String SEPARATOR = ", ";
-    /** Number of values of a frame in {@link #frames}: left, top, width, height, offset x, offset y. */
-    private static final int STRIDE = 6;
-    /** Index of the width of a frame in its values. */
-    private static final int WIDTH = 2;
-    /** Index of the height of a frame in its values. */
-    private static final int HEIGHT = 3;
-    /** Index of the horizontal offset of a frame in its values. */
-    private static final int OFFSET_X = 4;
-    /** Index of the vertical offset of a frame in its values. */
-    private static final int OFFSET_Y = 5;
 
     /**
      * Checks that a value is not {@code null}.
@@ -133,7 +124,7 @@ public final class ParticleEmitter implements AutoCloseable
      * @param sheet The sheet, {@code null} for the white pixel.
      * @param first The first frame of the definition.
      * @param count The number of frames from the first one.
-     * @return The values of the frames, {@link #STRIDE} by frame from the first one.
+     * @return The values of the frames, {@link SheetCells#STRIDE} by frame from the first one.
      */
     private static int[] createFrames(SpriteSheet sheet, int first, int count)
     {
@@ -147,18 +138,7 @@ public final class ParticleEmitter implements AutoCloseable
         }
         else
         {
-            frames = new int[count * STRIDE];
-            for (int i = 0; i < count; i++)
-            {
-                final int cell = first + i;
-                final int base = i * STRIDE;
-                frames[base] = sheet.getCellX(cell);
-                frames[base + 1] = sheet.getCellY(cell);
-                frames[base + WIDTH] = sheet.getCellWidth(cell);
-                frames[base + HEIGHT] = sheet.getCellHeight(cell);
-                frames[base + OFFSET_X] = sheet.getCellOffsetX(cell);
-                frames[base + OFFSET_Y] = sheet.getCellOffsetY(cell);
-            }
+            frames = sheet.copyCells(first, count);
         }
         return frames;
     }
@@ -205,7 +185,7 @@ public final class ParticleEmitter implements AutoCloseable
     private final int frameWidth;
     /** Height of a frame, in pixels. */
     private final int frameHeight;
-    /** Source rectangles and offsets of the frames, {@link #STRIDE} values by frame from the first one. */
+    /** Source rectangles and offsets of the frames, {@link SheetCells#STRIDE} values by frame from the first one. */
     private final int[] frames;
     /** Number of frames, from the first one. */
     private final int frameCount;
@@ -540,13 +520,14 @@ public final class ParticleEmitter implements AutoCloseable
      * @param scale The pixels of the logical frame per meter, zoom included, positive and finite.
      * @param offsetX The horizontal screen position of the world origin, in pixels, finite.
      * @param offsetY The vertical screen position of the world origin, in pixels from the top, finite.
-     * @param alpha The interpolation between the last two updates, in {@code [0, 1]}: {@code 0} draws the particles
-     *            where they were before the last update, {@code 1} where it left them.
+     * @param factor The presentation factor of the loop: the interpolation between the last two updates, in
+     *            {@code [0, 1]}: {@code 0} draws the particles where they were before the last update, {@code 1} where
+     *            it left them.
      * @throws IllegalArgumentException If the buffer is {@code null}, the scale is not positive and finite, an offset
-     *             is not finite or the alpha is not in {@code [0, 1]}.
+     *             is not finite or the factor is not in {@code [0, 1]}.
      * @throws IllegalStateException If the emitter is closed, or its sheet is released; nothing is added then.
      */
-    public void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double alpha)
+    public void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor)
     {
         checkOpen();
         checkNotNull(commands, "Commands");
@@ -558,14 +539,14 @@ public final class ParticleEmitter implements AutoCloseable
         {
             throw new IllegalArgumentException("Offset" + NOT_FINITE + offsetX + SEPARATOR + offsetY);
         }
-        if (!(alpha >= 0.0 && alpha <= 1.0))
+        if (!(factor >= 0.0 && factor <= 1.0))
         {
-            throw new IllegalArgumentException("Alpha not in [0, 1]: " + alpha);
+            throw new IllegalArgumentException("Presentation factor not in [0, 1]: " + factor);
         }
         final int texture = sheet == null ? pixel : sheet.getImage().getTexture();
         for (int i = 0; i < pool.count; i++)
         {
-            draw(commands, texture, i, scale, offsetX, offsetY, alpha);
+            draw(commands, texture, i, scale, offsetX, offsetY, factor);
         }
     }
 
@@ -611,8 +592,8 @@ public final class ParticleEmitter implements AutoCloseable
         place(i);
         final double angle = definition.getDirection() + definition.getSpread() * (random.nextDouble() - HALF);
         final double speed = definition.getSpeed().draw(random);
-        pool.velocityXs[i] = ParticleAngles.cos(angle) * speed;
-        pool.velocityYs[i] = ParticleAngles.sin(angle) * speed;
+        pool.velocityXs[i] = Angles.cos(angle) * speed;
+        pool.velocityYs[i] = Angles.sin(angle) * speed;
         pool.ages[i] = 0.0;
         pool.lives[i] = definition.getLife().draw(random);
         pool.sizeStarts[i] = definition.getSizeStart().draw(random);
@@ -669,8 +650,8 @@ public final class ParticleEmitter implements AutoCloseable
     {
         final double radius = Math.sqrt(random.nextDouble()) * HALF;
         final double angle = random.nextDouble() * TURN;
-        pool.xs[i] = x + ParticleAngles.cos(angle) * radius * width;
-        pool.ys[i] = y + ParticleAngles.sin(angle) * radius * height;
+        pool.xs[i] = x + Angles.cos(angle) * radius * width;
+        pool.ys[i] = y + Angles.sin(angle) * radius * height;
     }
 
     /**
@@ -682,7 +663,7 @@ public final class ParticleEmitter implements AutoCloseable
      * @param scale The pixels per meter.
      * @param offsetX The horizontal screen position of the world origin.
      * @param offsetY The vertical screen position of the world origin.
-     * @param alpha The interpolation.
+     * @param factor The interpolation between the last two updates.
      */
     private void draw(CommandBuffer commands,
                       int texture,
@@ -690,7 +671,7 @@ public final class ParticleEmitter implements AutoCloseable
                       double scale,
                       double offsetX,
                       double offsetY,
-                      double alpha)
+                      double factor)
     {
         final double life = pool.ages[i] / pool.lives[i];
         final double eased = definition.getEasing().apply(life);
@@ -698,19 +679,19 @@ public final class ParticleEmitter implements AutoCloseable
         final double opacity = Math.clamp(lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased),
                                           0.0,
                                           1.0);
-        final int base = frameOf(i, life) * STRIDE;
-        final int width = frames[base + WIDTH];
-        final int height = frames[base + HEIGHT];
+        final int base = frameOf(i, life) * SheetCells.STRIDE;
+        final int width = frames[base + SheetCells.WIDTH];
+        final int height = frames[base + SheetCells.HEIGHT];
         if (size > 0.0 && opacity > 0.0 && width > 0 && height > 0)
         {
-            final double factor = size * scale / frameWidth;
-            commands.add(texture, frames[base], frames[base + 1], width, height)
-                    .position((float) (offsetX + lerp(pool.previousXs[i], pool.xs[i], alpha) * scale),
-                              (float) (offsetY - lerp(pool.previousYs[i], pool.ys[i], alpha) * scale))
-                    .scale((float) factor, (float) factor)
-                    .rotation((float) lerp(pool.previousRotations[i], pool.rotations[i], alpha))
-                    .pivot((float) (frameWidth * HALF - frames[base + OFFSET_X]),
-                           (float) (frameHeight * HALF - frames[base + OFFSET_Y]))
+            final double spriteScale = size * scale / frameWidth;
+            commands.add(texture, frames[base + SheetCells.LEFT], frames[base + SheetCells.TOP], width, height)
+                    .position((float) (offsetX + lerp(pool.previousXs[i], pool.xs[i], factor) * scale),
+                              (float) (offsetY - lerp(pool.previousYs[i], pool.ys[i], factor) * scale))
+                    .scale((float) spriteScale, (float) spriteScale)
+                    .rotation((float) lerp(pool.previousRotations[i], pool.rotations[i], factor))
+                    .pivot((float) (frameWidth * HALF - frames[base + SheetCells.OFFSET_X]),
+                           (float) (frameHeight * HALF - frames[base + SheetCells.OFFSET_Y]))
                     .tint(colorOf(eased))
                     .alpha((float) opacity)
                     .layer(layer)

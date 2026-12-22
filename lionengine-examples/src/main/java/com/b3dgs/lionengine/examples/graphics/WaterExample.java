@@ -16,14 +16,13 @@
  */
 package com.b3dgs.lionengine.examples.graphics;
 
-import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.LineProgram;
-import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.Water;
 import com.b3dgs.lionengine.graphics.WaterDefinition;
 import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -51,22 +50,22 @@ import com.b3dgs.lionengine.resources.Resources;
  * </pre>
  *
  * <p>
- * The level is {@value #LEVEL_LINES} lines high and the camera shows its bottom, the level line
- * {@value #CAMERA_LINE} at the top of the {@value #WIDTH} by {@value #HEIGHT} frame: the surface at rest, the level
- * line {@code 400}, is the frame line {@code 280}, and the tide moves it by {@code 3} lines every {@code 4} seconds. A
- * step is {@link #update(double)}: the time of the water goes on. A frame is {@link #render(CommandBuffer)}: the water
- * is resolved at the camera line and the time, written into the line program of the frame, {@value #BANDS} bands of
- * the rows {@value #FIRST_ROW} to {@value #DEEP_ROW} from the surface and the row {@value #DEEP_ROW} under them, then
- * drawn after the layer {@code 1} of the game: the stage of the ripple, the tint over the frame from the surface down
- * and the surface line, from a white image of one pixel. A game gives the program to the line palettes of its tiles
- * and of its sprites, as {@code RasterEffectsExample} does; here the test reads its rows.
+ * The level is {@value #LEVEL_LINES} lines high and the camera shows its bottom, the level line {@value #CAMERA_LINE}
+ * at the top of the {@value #WIDTH} by {@value #HEIGHT} frame: the surface at rest, the level line {@code 400}, is the
+ * frame line {@code 280}, and the tide moves it by {@code 3} lines every {@code 4} seconds. A step is
+ * {@link #update(double)}: the time of the water goes on. A frame is {@link #render(CommandBuffer)}: the water is
+ * resolved at the camera line and the time, written into the line program of the frame, {@value #BANDS} bands of the
+ * rows {@value #FIRST_ROW} to {@value #DEEP_ROW} from the surface and the row {@value #DEEP_ROW} under them, then drawn
+ * after the layer {@code 1} of the game: the stage of the ripple, the tint over the frame from the surface down and the
+ * surface line, with the {@link Shapes} of the example. A game gives the program to the line palettes of its tiles and
+ * of its sprites, as {@code RasterEffectsExample} does; here the test reads its rows.
  * </p>
  *
  * <p>
  * {@link #raise()} reads {@code graphics/water/pond-raised.json}, the same water at rest on the level line
  * {@code 360}, and gives it to the water, as the live reloader of a file changed in the editor does: the next frame
- * draws the surface {@code 40} lines higher. Headless: the caller owns the resources and the image cache, and gives the
- * command buffer; {@link #close()} releases the white image and closes the water.
+ * draws the surface {@code 40} lines higher. Headless: the caller owns the resources and the texture store, and gives
+ * the command buffer; {@link #close()} closes the water, then its shapes.
  * </p>
  *
  * @since 11.0.0
@@ -91,27 +90,11 @@ public final class WaterExample implements AutoCloseable
     public static final int BANDS = 4;
     /** Row of the palette of the deepest water, under the last band: the row of the last band. */
     public static final int DEEP_ROW = FIRST_ROW + BANDS - 1;
-    /** Discriminator of the white image, derived from the key of the water file. */
-    private static final String DISCRIMINATOR = "white";
-    /** Color of the white image. */
-    private static final int WHITE_COLOR = 0xFFFFFFFF;
-
-    /**
-     * Creates the white image of one pixel.
-     *
-     * @return The pixels.
-     */
-    private static PixelBuffer white()
-    {
-        final PixelBuffer pixels = new PixelBuffer(1, 1);
-        pixels.setPixel(0, 0, WHITE_COLOR);
-        return pixels;
-    }
 
     /** The resources of the files. */
     private final Resources resources;
-    /** The white image, tinted by the water. */
-    private final Image white;
+    /** The shapes the water draws with. */
+    private final Shapes shapes;
     /** The line program of the frame. */
     private final LineProgram program = new LineProgram(HEIGHT);
     /** The water. */
@@ -120,22 +103,22 @@ public final class WaterExample implements AutoCloseable
     private double time;
 
     /**
-     * Creates the example: reads the water file, builds the water and its white image.
+     * Creates the example: reads the water file, builds the water and the shapes it draws with.
      *
      * @param resources The resources of the files, the folder of the examples (never {@code null}).
-     * @param cache The image cache of the game, on the thread that owns it (never {@code null}).
+     * @param textures The texture store of the render backend (never {@code null}).
      * @throws com.b3dgs.lionengine.DefinitionException If the file is invalid.
      */
-    public WaterExample(Resources resources, ImageCache cache)
+    public WaterExample(Resources resources, TextureStore textures)
     {
         super();
 
         this.resources = resources;
+        shapes = new Shapes(textures);
         // #region water-load
-        final WaterDefinition pond = WaterLoader.load(resources, POND);
-        water = new Water(pond, HEIGHT);
+        final WaterDefinition pond = new WaterLoader(resources).load(POND);
+        water = new Water(pond, HEIGHT, shapes);
         // #endregion water-load
-        white = cache.add(POND, DISCRIMINATOR, white());
     }
 
     /**
@@ -160,7 +143,7 @@ public final class WaterExample implements AutoCloseable
         program.clear();
         program.setCameraY(CAMERA_LINE);
         water.apply(program, DEEP_ROW, FIRST_ROW, BANDS);
-        water.render(commands, white, WIDTH);
+        water.render(commands, WIDTH);
         // #endregion water-frame
     }
 
@@ -172,7 +155,7 @@ public final class WaterExample implements AutoCloseable
     public void raise()
     {
         // #region water-definition
-        final WaterDefinition raised = WaterLoader.load(resources, RAISED);
+        final WaterDefinition raised = new WaterLoader(resources).load(RAISED);
         water.setDefinition(raised);
         // #endregion water-definition
     }
@@ -208,7 +191,7 @@ public final class WaterExample implements AutoCloseable
     }
 
     /**
-     * Closes the water and releases the white image. Idempotent.
+     * Closes the water, then its shapes. Idempotent.
      */
     @Override
     public void close()
@@ -216,7 +199,7 @@ public final class WaterExample implements AutoCloseable
         if (!water.isClosed())
         {
             water.close();
-            white.release();
+            shapes.close();
         }
     }
 }

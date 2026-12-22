@@ -19,17 +19,17 @@ package com.b3dgs.lionengine.graphics;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Page of an atlas: the pixels and the texture shared by the images packed in it, each one bordered by one pixel
- * repeating its edges (ADR-0228 decisions 3, 10 and 11).
+ * Pixels and texture of cached images: the page of an atlas, shared by the images packed in it, each one bordered by
+ * one pixel repeating its edges (ADR-0228 decisions 3, 10 and 11), or the page of one image that fills it.
  *
  * <p>
  * The pixels are never modified after creation; the texture store shares them read-only (ADR-0047). The page counts
- * its images still cached; the last one to leave the cache releases the texture and frees the bytes of the page. A
- * development reload of an image of the page replaces the pixels and the texture together, with new ones. Runtime
- * thread only, checked by the cache.
+ * its bytes in the cache and its images still cached; the last one to leave the cache releases the texture and frees
+ * the bytes. A development reload of an image of the page replaces the pixels and the texture together, with new ones.
+ * Runtime thread only, checked by the cache.
  * </p>
  */
-final class AtlasPage
+final class ImagePage
 {
     /**
      * Draws an image and its border of repeated edge pixels into the pixels of a page.
@@ -58,10 +58,12 @@ final class AtlasPage
     private final ImageCache cache;
     /** The texture store. */
     private final TextureStore textures;
+    /** {@code true} for the page of an atlas, {@code false} for the page of one image. */
+    private final boolean atlas;
     /** Width in pixels. */
-    private final int width;
+    private int width;
     /** Height in pixels. */
-    private final int height;
+    private int height;
     /** The pixels, packed {@code 0xAARRGGBB}, row-major; {@code null} once the page left memory. */
     private int[] argb;
     /** The texture of the pixels. */
@@ -70,14 +72,15 @@ final class AtlasPage
     private int images;
 
     /**
-     * Creates a page and its texture.
+     * Creates a page and its texture, and counts its bytes in the cache, which reserved them.
      *
      * @param cache The cache holding its images.
      * @param width The width in pixels.
      * @param height The height in pixels.
      * @param argb The pixels, owned by the page from now on and never modified.
+     * @param atlas {@code true} for the page of an atlas, {@code false} for the page of one image.
      */
-    AtlasPage(ImageCache cache, int width, int height, int[] argb)
+    ImagePage(ImageCache cache, int width, int height, int[] argb, boolean atlas)
     {
         super();
 
@@ -86,7 +89,9 @@ final class AtlasPage
         this.width = width;
         this.height = height;
         this.argb = argb;
+        this.atlas = atlas;
         texture = textures.create(width, height, argb);
+        cache.claim(getBytes());
     }
 
     /**
@@ -128,6 +133,36 @@ final class AtlasPage
         textures.release(texture);
         argb = copy;
         texture = newTexture;
+    }
+
+    /**
+     * Replaces the whole page of one image, whose size may change, for a development reload: creates the new texture,
+     * then releases the previous one.
+     *
+     * @param newWidth The new width in pixels.
+     * @param newHeight The new height in pixels.
+     * @param newArgb The new pixels, owned by the page from now on and never modified.
+     */
+    void replace(int newWidth, int newHeight, int[] newArgb)
+    {
+        final int newTexture = textures.create(newWidth, newHeight, newArgb);
+        textures.release(texture);
+        cache.free(getBytes());
+        width = newWidth;
+        height = newHeight;
+        argb = newArgb;
+        texture = newTexture;
+        cache.claim(getBytes());
+    }
+
+    /**
+     * Tells whether the page is the one of an atlas.
+     *
+     * @return {@code true} for the page of an atlas, {@code false} for the page of one image.
+     */
+    boolean isAtlas()
+    {
+        return atlas;
     }
 
     /**

@@ -28,11 +28,11 @@ import org.junit.jupiter.api.Test;
 import com.sun.management.ThreadMXBean;
 
 /**
- * Allocation measure of {@link Camera}, {@link CameraView} and {@link ViewTransform}: the capture, the translations, the zoom, the scale,
- * the pixel rectangle, the primitive reads of the view, the conversions, the follow with its smoothing, the snap, the
- * zoom animation, the shake, the bounds clamp, the dead zone and the follow offset allocate nothing (REQ-CAM-001,
- * REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-010, ADR-0091, ADR-0092,
- * ADR-0093, ADR-0094, ADR-0095, ADR-0156).
+ * Allocation measure of {@link Camera}, {@link CameraView} and {@link ViewTransform}: the capture, the translations,
+ * the zoom, the scale, the pixel rectangle, the primitive reads of the view, the conversions, the follow with its
+ * smoothing, the snap, the zoom animation, the shake, the bounds clamp, the dead zone and the follow offset allocate
+ * nothing (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-010,
+ * ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0156).
  *
  * <p>
  * Each measure follows a warm-up in rounds of {@value #STEPS} steps, repeated until a round allocates nothing (at most
@@ -293,7 +293,13 @@ final class CameraAllocationTest
                             + frame.getLeft(0.5)
                             + frame.getBottom(0.5)
                             + frame.getWidth(0.5)
-                            + frame.getHeight(0.5);
+                            + frame.getHeight(0.5)
+                            + frame.toScreenX(screenX, 0.5)
+                            + frame.toScreenY(screenY, 0.5)
+                            + frame.toWorldX(screenX, 0.5)
+                            + frame.toWorldY(screenY, 0.5)
+                            + frame.toPickingX(screenX, 0.5)
+                            + frame.toPickingY(screenY, 0.5);
         return camera.getPixelX(0.5) + (long) camera.getPixelY(0.5)
                + (long) camera.getPixelsPerMeter()
                + (long) picked

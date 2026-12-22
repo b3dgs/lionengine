@@ -51,7 +51,7 @@ final class ParticleSchema
     /** The members of the {@code area} group. */
     static final Schema AREA = new Schema();
     /** The shape of the area. */
-    static final Parameter<String> SHAPE = AREA.choice("shape", names(ParticleArea.values()))
+    static final Parameter<String> SHAPE = AREA.choice("shape", DefinitionValues.names(ParticleArea.values()))
                                                .description("Shape of the emission area.")
                                                .defaultValue(ParticleArea.POINT.name());
     /** The width of the area. */
@@ -160,7 +160,7 @@ final class ParticleSchema
                                                  .notBelow(FIRST)
                                                  .defaultValue(0);
     /** The frame choice. */
-    static final Parameter<String> CHOICE = FRAMES.choice("choice", names(ParticleFrames.values()))
+    static final Parameter<String> CHOICE = FRAMES.choice("choice", DefinitionValues.names(ParticleFrames.values()))
                                                   .description("How a particle gets its frame.")
                                                   .defaultValue(ParticleFrames.RANDOM.name());
 
@@ -239,7 +239,7 @@ final class ParticleSchema
                                                                 .description("Opacity at birth and at death.")
                                                                 .optional();
     /** The easing. */
-    static final Parameter<String> EASING = SCHEMA.choice("easing", names(Easing.values()))
+    static final Parameter<String> EASING = SCHEMA.choice("easing", DefinitionValues.names(Easing.values()))
                                                   .description("Curve of the change from birth to death.")
                                                   .defaultValue(Easing.LINEAR.name());
     /** The rotation. */
@@ -253,7 +253,7 @@ final class ParticleSchema
                                                                .description("Frames of the image sheet.")
                                                                .optional();
     /** The blend mode. */
-    static final Parameter<String> BLEND = SCHEMA.choice("blend", names(BlendMode.values()))
+    static final Parameter<String> BLEND = SCHEMA.choice("blend", DefinitionValues.names(BlendMode.values()))
                                                  .description("How a particle is blended with the picture.")
                                                  .defaultValue(BlendMode.NORMAL.name());
 
@@ -285,22 +285,6 @@ final class ParticleSchema
     private static List<Double> twice(double value)
     {
         return List.of(Double.valueOf(value), Double.valueOf(value));
-    }
-
-    /**
-     * Gives the names of the values of an enumeration.
-     *
-     * @param values The values.
-     * @return The names, in order.
-     */
-    private static String[] names(Enum<?>[] values)
-    {
-        final String[] names = new String[values.length];
-        for (int i = 0; i < values.length; i++)
-        {
-            names[i] = values[i].name();
-        }
-        return names;
     }
 
     /**

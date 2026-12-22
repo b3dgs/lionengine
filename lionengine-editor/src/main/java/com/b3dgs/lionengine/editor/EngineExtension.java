@@ -24,7 +24,6 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
-import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.ThemeLoader;
@@ -129,18 +128,18 @@ public final class EngineExtension implements EditorExtension
                            file -> ObjectDefinition.read(file.root(), traits));
         registry.addFormat(ParticleLoader.FORMAT,
                            ParticleLoader.getSchema(),
-                           file -> ParticleLoader.load(file.resources(), file.key()));
+                           SceneryReaders::readParticles);
         registry.addFormat(ItemCatalog.FORMAT, ItemCatalog.getSchema(), file -> ItemCatalog.read(file.root()));
         registry.addFormat(PanelLayout.FORMAT, PanelLayout.getSchema(), file -> PanelLayout.read(file.root()));
         registry.addFormat(StringTable.FORMAT, file -> StringTable.read(file.root()));
         registry.addFormat(SheetLoader.FORMAT, SheetLoader.getSchema(), SheetReader.sheets());
         registry.addFormat(BackgroundLoader.FORMAT,
                            BackgroundLoader.getSchema(),
-                           file -> BackgroundLoader.load(file.resources(), file.key()));
+                           SceneryReaders::readBackground);
         registry.addFormat(WaterLoader.FORMAT,
                            WaterLoader.getSchema(),
-                           file -> WaterLoader.load(file.resources(), file.key()));
-        registry.addFormat(ThemeLoader.FORMAT, ThemeLoader.getSchema(), EngineExtension::readTheme);
+                           SceneryReaders::readWater);
+        registry.addFormat(ThemeLoader.FORMAT, ThemeLoader.getSchema(), SceneryReaders::readTheme);
         registry.addFormat(Bindings.FORMAT,
                            Bindings.getSchema(),
                            file -> Bindings.read(file.root(), registry.getActions()));
@@ -168,31 +167,6 @@ public final class EngineExtension implements EditorExtension
         catch (final ResourceException exception)
         {
             throw KeyErrors.of(file.root(), exception);
-        }
-    }
-
-    /**
-     * Reads a theme file with the files it names, from the resource root of the file.
-     *
-     * @param file The data file.
-     * @throws DefinitionException If the file or a file it names is not valid, a file it names is missing (located at
-     *             the member that names it) or its palette image cannot be decoded.
-     */
-    private static void readTheme(DataFile file)
-    {
-        try
-        {
-            ThemeLoader.load(file.resources(), file.key());
-        }
-        catch (final ResourceException exception)
-        {
-            throw KeyErrors.of(file.root(), exception);
-        }
-        catch (final ImageDecodingException exception)
-        {
-            final DefinitionException error = new DefinitionException(exception.getMessage(), file.root(), null, null);
-            error.initCause(exception);
-            throw error;
         }
     }
 }

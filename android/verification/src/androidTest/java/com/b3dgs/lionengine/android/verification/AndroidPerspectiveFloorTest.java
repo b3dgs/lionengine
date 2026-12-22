@@ -594,7 +594,7 @@ public final class AndroidPerspectiveFloorTest
             }
             for (final double step : DRIFT_STEPS)
             {
-                ceiling.advance(step);
+                ceiling.update(step);
             }
             ceiling.render(commands, scroll, 0.0, WIDTH, HEIGHT);
             mountains.render(commands, scroll, 0.0, WIDTH, HEIGHT);

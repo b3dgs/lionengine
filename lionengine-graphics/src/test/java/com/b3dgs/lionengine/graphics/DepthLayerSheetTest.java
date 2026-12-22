@@ -348,7 +348,7 @@ final class DepthLayerSheetTest
     @Test
     void testAnimatedSprite()
     {
-        final AnimatedSprite hero = new AnimatedSprite(new Sprite(grid));
+        final AnimatedSprite hero = new AnimatedSprite(grid);
         hero.play(WALK);
         layer.add(hero.getSprite(), 0.0, 0.0, 20.0);
 

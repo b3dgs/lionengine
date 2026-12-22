@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.Theme;
 import com.b3dgs.lionengine.graphics.ThemeFade;
 import com.b3dgs.lionengine.graphics.ThemeLoader;
+import com.b3dgs.lionengine.graphics.ThemeView;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -229,7 +230,7 @@ public final class LevelThemePreview implements ViewScene
             if (file != null)
             {
                 next = createMaps(file, files);
-                next.bind(cache, built.getLinePalette());
+                next.bind(cache, built.getView().getLinePalette());
             }
             if (maps != null)
             {
@@ -295,14 +296,7 @@ public final class LevelThemePreview implements ViewScene
     public void update(double stepSeconds)
     {
         checkOpen();
-        if (built.getFade() == null)
-        {
-            built.getTheme().advance(stepSeconds);
-        }
-        else
-        {
-            built.getFade().advance(stepSeconds);
-        }
+        built.getView().update(stepSeconds);
         if (maps != null)
         {
             maps.update(stepSeconds);
@@ -314,17 +308,10 @@ public final class LevelThemePreview implements ViewScene
     {
         checkOpen();
         final int bottom = maps == null ? 0 : maps.getHeight() - cameraLine - height;
-        final LinePalette palette = built.getLinePalette();
-        if (built.getFade() == null)
-        {
-            built.getTheme().render(buffer, cameraX, bottom, width, height);
-            built.getTheme().apply(program, cameraLine);
-        }
-        else
-        {
-            built.getFade().render(buffer, cameraX, bottom, width, height);
-            built.getFade().apply(program, cameraLine);
-        }
+        final ThemeView view = built.getView();
+        final LinePalette palette = view.getLinePalette();
+        view.render(buffer, cameraX, bottom, width, height);
+        view.apply(program, cameraLine);
         if (palette != null)
         {
             palette.resolve(program);
@@ -559,7 +546,7 @@ public final class LevelThemePreview implements ViewScene
         {
             try
             {
-                maps.bind(cache, created.getLinePalette());
+                maps.bind(cache, created.getView().getLinePalette());
             }
             catch (final IllegalStateException | IllegalArgumentException cause)
             {

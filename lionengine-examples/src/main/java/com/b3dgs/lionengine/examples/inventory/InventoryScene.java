@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.examples.inventory;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Inventory;
@@ -111,6 +111,8 @@ public final class InventoryScene implements Scene
     private final CommandBuffer commands;
     /** Text of the thrown items, reused. */
     private final StringBuilder text = new StringBuilder(TEXT_CAPACITY);
+    /** Style of the text: the default one, from its left edge in the colors of the font. */
+    private final TextStyle textStyle = new TextStyle();
     /** Sheets of the font, acquired while the scene is active. */
     private SheetGroup sheets;
     /** The backpack. */
@@ -262,7 +264,7 @@ public final class InventoryScene implements Scene
         text.setLength(0);
         text.append(THROWN).append(actions.getCount());
         final BitmapFont font = ui.getStyle().getFont();
-        font.draw(commands, text, TEXT_X, TEXT_Y, TextAlign.LEFT, 1, CommandBuffer.NO_TINT);
+        font.draw(commands, text, TEXT_X, TEXT_Y, textStyle);
     }
 
     /**

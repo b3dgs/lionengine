@@ -48,7 +48,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * </pre>
  *
  * <p>
- * {@link ParticleLoader#load(Resources, ResourceKey)} reads it through {@link Resources} and returns the definition,
+ * {@link ParticleLoader#load(ResourceKey)} reads it through {@link Resources} and returns the definition,
  * which a game gives to as many emitters as it needs. A mistake in the file is a {@link DefinitionException} naming
  * the file, the line, the column and the JSON path of the faulty value, and the field.
  * </p>
@@ -79,12 +79,12 @@ public final class ParticleLoaderExample
     public static Result run(Resources resources)
     {
         // #region particle-load
-        final ParticleDefinition sparks = ParticleLoader.load(resources, SPARKS);
+        final ParticleDefinition sparks = new ParticleLoader(resources).load(SPARKS);
         // #endregion particle-load
         DefinitionException error = null;
         try
         {
-            ParticleLoader.load(resources, BROKEN);
+            new ParticleLoader(resources).load(BROKEN);
         }
         catch (final DefinitionException exception)
         {

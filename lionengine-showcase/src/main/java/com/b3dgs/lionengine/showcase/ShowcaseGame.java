@@ -124,11 +124,12 @@ public abstract class ShowcaseGame implements Showcase
     /**
      * Sets the font of the text of the game, once its images are loaded.
      *
-     * @param font The font, with the layer of the text.
+     * @param font The font.
+     * @param layer The layer of the text.
      */
-    protected final void setFont(BitmapFont font)
+    protected final void setFont(BitmapFont font, int layer)
     {
-        text = new GameText(font, wiring.getCommands());
+        text = new GameText(font, layer, wiring.getCommands());
     }
 
     /**

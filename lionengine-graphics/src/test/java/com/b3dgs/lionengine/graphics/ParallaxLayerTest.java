@@ -151,12 +151,12 @@ final class ParallaxLayerTest
     void testDrift()
     {
         layer.setDrift(-20.0, 0.0);
-        layer.advance(2.5);
+        layer.update(2.5);
         layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
         assertEquals("-50 50 150 250", xs());
 
         commands.clear();
-        layer.advance(5.0);
+        layer.update(5.0);
         layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
         assertEquals("-50 50 150 250", xs());
     }
@@ -190,8 +190,8 @@ final class ParallaxLayerTest
         assertThrows(IllegalArgumentException.class, () -> layer.setFactor(Double.NaN, 0.0));
         assertThrows(IllegalArgumentException.class, () -> layer.setOffset(0.0, Double.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> layer.setDrift(Double.NaN, 0.0));
-        assertThrows(IllegalArgumentException.class, () -> layer.advance(-1.0));
-        assertThrows(IllegalArgumentException.class, () -> layer.advance(Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> layer.update(-1.0));
+        assertThrows(IllegalArgumentException.class, () -> layer.update(Double.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> layer.render(null, 0.0, 0.0, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> layer.render(commands, Double.NaN, 0.0, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> layer.render(commands, 0.0, 0.0, 0, HEIGHT));
@@ -210,11 +210,63 @@ final class ParallaxLayerTest
             for (int i = 0; i < 1000; i++)
             {
                 commands.clear();
-                layer.advance(0.016);
+                layer.update(0.016);
                 layer.render(commands, i, 0.0, WIDTH, HEIGHT);
             }
         }, 1024L);
 
         assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Bands set in code cut the image from its top, each following its own part of the horizontal scroll, the rows
+     * under them the factor of the layer; the arrays given are copied, and no band gives the whole image back.
+     */
+    @Test
+    void testBands()
+    {
+        final int[] lines = {10, 5};
+        final double[] factors = {0.0, 1.0};
+        layer.setRepeat(false, false);
+        layer.setFactor(0.5, 0.0);
+        layer.setBands(lines, factors);
+        lines[0] = 20;
+        factors[0] = 2.0;
+
+        layer.render(commands, 40.0, 0.0, WIDTH, HEIGHT);
+
+        assertEquals("0 -40 -20", xs());
+        assertEquals(10, commands.getSourceHeight(0));
+        assertEquals(10, commands.getSourceY(1));
+        assertEquals(5, commands.getSourceHeight(1));
+        assertEquals(15.0F, commands.getY(2));
+        assertEquals(25, commands.getSourceHeight(2));
+
+        commands.clear();
+        layer.setBands(new int[0], new double[0]);
+        layer.render(commands, 40.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("-20", xs());
+        assertEquals(40, commands.getSourceHeight(0));
+    }
+
+    /**
+     * Bands that are not valid are refused and change nothing.
+     */
+    @Test
+    void testBandsRefused()
+    {
+        final int[] line = {10};
+        final double[] factor = {0.0};
+        layer.setRepeat(false, false);
+        layer.setBands(line, factor);
+
+        assertThrows(IllegalArgumentException.class, () -> layer.setBands(null, factor));
+        assertThrows(IllegalArgumentException.class, () -> layer.setBands(line, null));
+        assertThrows(IllegalArgumentException.class, () -> layer.setBands(new int[2], factor));
+        assertThrows(IllegalArgumentException.class, () -> layer.setBands(new int[1], factor));
+        assertThrows(IllegalArgumentException.class, () -> layer.setBands(line, new double[] {Double.NaN}));
+
+        layer.render(commands, 40.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("0 -40", xs());
     }
 }

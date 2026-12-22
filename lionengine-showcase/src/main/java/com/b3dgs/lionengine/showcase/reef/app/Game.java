@@ -135,7 +135,7 @@ public final class Game extends ShowcaseGame
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = Sounds.create(resources);
-        setFont(assets.getFont());
+        setFont(assets.getFont(), Layers.TEXT);
         backdrop = new Backdrop(assets, getCommands());
     }
 

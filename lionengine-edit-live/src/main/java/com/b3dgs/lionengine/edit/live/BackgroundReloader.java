@@ -152,8 +152,8 @@ public final class BackgroundReloader implements LiveReloader
         final List<Background> list = backgrounds.get(document.getKey());
         if (list != null && !list.isEmpty())
         {
-            final BackgroundDefinition definition = BackgroundLoader.load(DocumentProvider.serve(document, resources),
-                                                                          document.getKey());
+            final BackgroundLoader loader = new BackgroundLoader(DocumentProvider.serve(document, resources));
+            final BackgroundDefinition definition = loader.load(document.getKey());
             final int open = checkAll(list, definition);
             for (int i = 0; i < list.size(); i++)
             {

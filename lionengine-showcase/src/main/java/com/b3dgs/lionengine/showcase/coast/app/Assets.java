@@ -155,7 +155,6 @@ final class Assets
         trafficSheet = loader.load(sheets, TRAFFIC);
         hudSheet = loader.load(sheets, HUD);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
-        bitmapFont.setLayer(TEXT_LAYER);
         for (int stage = 0; stage < STAGES; stage++)
         {
             scenery[stage] = cache.load(new ResourceKey(SKY + NAMES[stage] + EXTENSION));

@@ -930,4 +930,85 @@ final class ProjectionTest
         assertEquals(0x4062C00000000000L, Double.doubleToLongBits(first.toScreenX(-2.5, 80.0)));
         assertEquals(0x4059000000000000L, Double.doubleToLongBits(first.toScreenY(-2.5, 80.0)));
     }
+
+    /**
+     * A new frame gives the pixels per unit and the center of the frame, and keeps what is of the world: the reference
+     * depth, the limits, the zoom and the camera.
+     */
+    @Test
+    void testFrame()
+    {
+        final Projection projection = new Projection(320, 180, 20.0);
+        projection.setCamera(1.0, 2.0, 3.0);
+        projection.setZoom(1.5);
+
+        projection.setFrame(160, 200, 10.0);
+
+        assertEquals(160, projection.getFrameWidth());
+        assertEquals(200, projection.getFrameHeight());
+        assertEquals(10.0, projection.getViewWidth());
+        assertEquals(16.0, projection.getPixelsPerUnit());
+        assertEquals(80.0, projection.getVanishingX());
+        assertEquals(100.0, projection.getVanishingY());
+        assertEquals(20.0, projection.getReferenceDepth());
+        assertEquals(1.25, projection.getNear());
+        assertEquals(1280.0, projection.getFar());
+        assertEquals(1.5, projection.getZoom());
+        assertEquals(1.0, projection.getCameraX());
+        assertEquals(80.0, projection.toScreenX(1.0, 23.0));
+    }
+
+    /**
+     * A vanishing point the game set stays where it is in a new frame.
+     */
+    @Test
+    void testFrameVanishing()
+    {
+        final Projection projection = new Projection(320, 180, 20.0);
+        projection.setVanishingPoint(160.0, 60.0);
+
+        projection.setFrame(640, 360, 40.0);
+
+        assertEquals(160.0, projection.getVanishingX());
+        assertEquals(60.0, projection.getVanishingY());
+    }
+
+    /**
+     * A frame the constructor refuses is refused and changes nothing.
+     */
+    @Test
+    void testFrameRefused()
+    {
+        final Projection projection = new Projection(320, 180, 20.0);
+
+        assertThrows(IllegalArgumentException.class, () -> projection.setFrame(0, 180, 20.0));
+        assertThrows(IllegalArgumentException.class, () -> projection.setFrame(320, 0, 20.0));
+        assertThrows(IllegalArgumentException.class, () -> projection.setFrame(320, 180, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> projection.setFrame(320, 180, Double.MIN_VALUE));
+        assertEquals(320, projection.getFrameWidth());
+        assertEquals(16.0, projection.getPixelsPerUnit());
+    }
+
+    /**
+     * A camera of another frame is refused and changes nothing, until the projection takes that frame.
+     */
+    @Test
+    void testCameraOfAnotherFrame()
+    {
+        final Projection projection = new Projection(320, 180, 20.0);
+        final Camera camera = new Camera(320, 180, 20.0);
+        camera.setPosition(4.0, 5.0);
+        projection.setCamera(camera, 1.0, 0.0);
+        assertEquals(4.0, projection.getCameraX());
+
+        camera.setFrameSize(160, 180);
+        camera.setPosition(6.0, 5.0);
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, 1.0, 0.0));
+        assertEquals(4.0, projection.getCameraX());
+
+        projection.setFrame(160, 180, camera.getViewWidth());
+        projection.setCamera(camera, 1.0, 0.0);
+        assertEquals(6.0, projection.getCameraX());
+        assertEquals(80.0, projection.toScreenX(6.0, 20.0));
+    }
 }

@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.resources.StreamProvider;
  *
  * <p>
  * A {@link StreamProvider} placed first serves the bytes; every other key is looked up in the resources of the game,
- * read only. A reader that loads its file through the resources ({@code ParticleLoader.load(resources, key)}) so
+ * read only. A reader that loads its file through the resources ({@code new ParticleLoader(resources).load(key)}) so
  * reads the changed content, and the files it refers to from the game.
  * </p>
  */

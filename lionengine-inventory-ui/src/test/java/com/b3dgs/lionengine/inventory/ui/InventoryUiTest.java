@@ -67,8 +67,6 @@ final class InventoryUiTest
     private static final int WIDTH = 320;
     /** Height of the frame. */
     private static final int HEIGHT = 180;
-    /** Layer of the font before the screen draws. */
-    private static final int FONT_LAYER = 9;
     /** Left edge of the backpack panel. */
     private static final int PANEL_X = 72;
     /** Top edge of the backpack panel. */
@@ -170,7 +168,6 @@ final class InventoryUiTest
                                          new SheetGrid(ReferencePanel.GLYPH, ReferencePanel.GLYPH)),
                               ReferencePanel.DIGITS,
                               ReferencePanel.ADVANCE);
-        font.setLayer(FONT_LAYER);
         style = new UiStyle(font);
         commands = new CommandBuffer(WIDTH, HEIGHT, 8);
         panel = new InventoryPanel(ReferencePanel.layout(), style, ReferencePanel.DEFINITIONS, cache);
@@ -825,7 +822,7 @@ final class InventoryUiTest
 
     /**
      * The highlight of free cells in the accept color and the held stack under the pointer with its count, on the
-     * layer above the panel; the layer of the font restored.
+     * layer above the panel.
      */
     @Test
     void testRenderHeld()
@@ -856,7 +853,6 @@ final class InventoryUiTest
         {
             9 * glyph, 0, glyph, glyph
         }, right - ReferencePanel.ADVANCE, iconTop);
-        assertEquals(FONT_LAYER, font.getLayer());
     }
 
     /**

@@ -70,18 +70,7 @@ record SheetHeader(ResourceKey image, SheetGrid grid, double pivotX, double pivo
     {
         SheetDefinition.KIND.read(configuration);
         SheetDefinition.FILE_VERSION.readInt(configuration);
-        final String path = SheetDefinition.IMAGE.read(configuration);
-        try
-        {
-            return new ResourceKey(path);
-        }
-        catch (final IllegalArgumentException exception)
-        {
-            final DefinitionException error = configuration.createError(SheetDefinition.IMAGE.getName(),
-                                                                        exception.getMessage());
-            error.initCause(exception);
-            throw error;
-        }
+        return DefinitionValues.readKey(configuration, SheetDefinition.IMAGE);
     }
 
     /**

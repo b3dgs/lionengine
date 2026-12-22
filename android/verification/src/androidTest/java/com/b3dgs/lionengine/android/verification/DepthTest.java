@@ -242,12 +242,10 @@ public final class DepthTest
         scene.add(new Sprite(rock), 0.0, 10.0, 400.0);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 8);
 
-        assertEquals(0.0, mountains.getDepth(), EXACT);
-        assertThrows(IllegalStateException.class, () -> mountains.render(commands, projection));
+        assertThrows(IllegalArgumentException.class, () -> mountains.render(commands, projection, 0.0));
 
-        mountains.setDepth(400.0);
         projection.setCamera(0.0, CAMERA_HEIGHT, 0.0);
-        mountains.render(commands, projection);
+        mountains.render(commands, projection, 400.0);
         scene.render(commands);
 
         // Two copies cover the frame; the top at floor(30 + 1.5 * 0.05 * 16) = 31. The rock at 160.
@@ -259,7 +257,7 @@ public final class DepthTest
 
         commands.clear();
         projection.setCamera(5.5, CAMERA_HEIGHT, 0.0);
-        mountains.render(commands, projection);
+        mountains.render(commands, projection, 400.0);
         scene.render(commands);
 
         // 5.5 * 0.05 * 16 = 4.4 pixels to the left: the layer at floor(-4.4) = -5 with a third copy, the rock at
@@ -272,7 +270,7 @@ public final class DepthTest
 
         commands.clear();
         projection.setCamera(5.5, CAMERA_HEIGHT, 100.0);
-        mountains.render(commands, projection);
+        mountains.render(commands, projection, 400.0);
 
         assertEquals(-5.0F, commands.getX(0), 0.0F);
         ridge.release();

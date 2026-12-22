@@ -17,14 +17,20 @@
 package com.b3dgs.lionengine.camera;
 
 /**
- * The follow of a {@link Camera}: the object it follows, the smoothing, the snap distance, the dead zone and the follow
- * offset (REQ-CAM-004, REQ-CAM-005, REQ-CAM-010, ADR-0029, ADR-0034, ADR-0092, ADR-0095).
+ * The follow of a {@link Camera}: the object or the point it follows, the smoothing, the snap distance, the dead zone
+ * and the follow offset (REQ-CAM-004, REQ-CAM-005, REQ-CAM-010, ADR-0029, ADR-0034, ADR-0092, ADR-0095).
  *
  * <p>
  * Each camera owns one, reached by {@link Camera#getFollow()}; it is created with the camera and never replaced. The
  * game sets a {@link FollowLookup} once ({@link #setLookup(FollowLookup)}), then follows an object by its key, the ECS
  * object ID ({@link #start(long)}); the camera samples the target in {@link Camera#update(double)}, at the end of each
  * update step, after the world's systems and flush, and moves its center towards it.
+ * </p>
+ *
+ * <p>
+ * A game that has the position at hand needs neither lookup nor key: it gives the point to follow at each update step,
+ * before {@link Camera#update(double)}, with {@link #setTarget(double, double)} (ADR-0461). The last call of
+ * {@link #start(long)}, {@link #setTarget(double, double)} and {@link #stop()} decides what is followed.
  * </p>
  *
  * <p>
@@ -71,15 +77,19 @@ public final class CameraFollow
     /** Default follow offset on each axis, in meters: none (ADR-0034). */
     public static final double DEFAULT_OFFSET = 0.0;
 
+    /** Error message of a target that is not finite. */
+    private static final String ERROR_TARGET = "Follow target not finite: ";
     /** Half of a size. */
     private static final double HALF = 0.5;
 
-    /** Position of the followed object, written by the lookup: horizontal then vertical, in meters. */
+    /** Position followed, written by the lookup or given by the game: horizontal then vertical, in meters. */
     private final double[] target = new double[FollowLookup.POSITION_LENGTH];
     /** Lookup of the followed object, {@code null} until set. */
     private FollowLookup lookup;
-    /** Key of the followed object, {@link #NO_TARGET} when the camera does not follow. */
+    /** Key of the followed object, {@link #NO_TARGET} when the camera follows none. */
     private long key;
+    /** {@code true} while the camera follows the point given by the game. */
+    private boolean pointed;
     /** Time constant of the smoothing, in seconds, {@code 0} for rigid. */
     private double timeConstant = DEFAULT_TIME_CONSTANT;
     /** Snap distance, in meters, positive, infinite when off. */
@@ -185,6 +195,29 @@ public final class CameraFollow
             throw new IllegalStateException("No follow lookup set");
         }
         this.key = key;
+        pointed = false;
+    }
+
+    /**
+     * Follows a point, without lookup: from the next {@link Camera#update(double)}, the center moves towards it plus
+     * the offset, as it does towards the position of an object. The point is kept until the next call: call it at each
+     * update step while the point moves. It ends the follow of an object; the camera does not move now. Allocates
+     * nothing.
+     *
+     * @param x The horizontal coordinate of the point, in meters, finite.
+     * @param y The vertical coordinate of the point, in meters, Y up, finite.
+     * @throws IllegalArgumentException If a coordinate is not finite; the follow is left unchanged.
+     */
+    public void setTarget(double x, double y)
+    {
+        if (!Double.isFinite(x) || !Double.isFinite(y))
+        {
+            throw new IllegalArgumentException(ERROR_TARGET + x + CameraMath.SEPARATOR + y);
+        }
+        target[0] = x;
+        target[1] = y;
+        key = NO_TARGET;
+        pointed = true;
     }
 
     /**
@@ -193,22 +226,24 @@ public final class CameraFollow
     public void stop()
     {
         key = NO_TARGET;
+        pointed = false;
     }
 
     /**
-     * Tells whether the camera follows an object. It stops following when the lookup reports the object absent.
+     * Tells whether the camera follows an object or a point. It stops following when the lookup reports the object
+     * absent.
      *
-     * @return {@code true} if it follows an object.
+     * @return {@code true} if it follows an object or a point.
      */
     public boolean isActive()
     {
-        return key != NO_TARGET;
+        return pointed || key != NO_TARGET;
     }
 
     /**
      * Returns the key of the followed object.
      *
-     * @return The key, {@link #NO_TARGET} if the camera does not follow.
+     * @return The key, {@link #NO_TARGET} if the camera does not follow an object.
      */
     public long getKey()
     {
@@ -348,22 +383,22 @@ public final class CameraFollow
     }
 
     /**
-     * Samples the followed object and computes the followed point, its position plus the offset; stops the follow if
-     * the lookup reports it absent.
+     * Samples the followed object, or takes the point given by the game, and computes the followed point, its position
+     * plus the offset; stops the follow if the lookup reports the object absent.
      *
-     * @return {@code true} if the camera follows an object and the point was computed.
+     * @return {@code true} if the camera follows an object or a point and the followed point was computed.
      * @throws IllegalStateException If the lookup writes a position that is not finite.
      */
     boolean locate()
     {
-        final boolean found = key != NO_TARGET && lookup.locate(key, target);
+        final boolean found = pointed || key != NO_TARGET && lookup.locate(key, target);
         if (!found)
         {
             key = NO_TARGET;
         }
         else if (!Double.isFinite(target[0]) || !Double.isFinite(target[1]))
         {
-            throw new IllegalStateException("Follow target not finite: "
+            throw new IllegalStateException(ERROR_TARGET
                                             + target[0]
                                             + CameraMath.SEPARATOR
                                             + target[1]);
@@ -406,7 +441,7 @@ public final class CameraFollow
      * @param viewWidth The width of the view of the step, in meters.
      * @param viewHeight The height of the view of the step, in meters.
      * @param stepSeconds The duration of the step, in seconds, positive and finite.
-     * @return {@code true} if the camera follows an object and the center was computed.
+     * @return {@code true} if the camera follows an object or a point and the center was computed.
      * @throws IllegalStateException If the lookup writes a position that is not finite.
      */
     boolean step(double x, double y, double viewWidth, double viewHeight, double stepSeconds)

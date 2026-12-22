@@ -131,7 +131,7 @@ final class ThemeFixture
     ThemeDefinition define(ResourceKey key, String members)
     {
         put(key, file(members));
-        return ThemeLoader.load(resources, key);
+        return new ThemeLoader(resources).load(key);
     }
 
     /**

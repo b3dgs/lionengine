@@ -242,15 +242,11 @@ public final class TouchButtons
                 final float y = (float) top[button];
                 final float scaleX = (float) (width[button] / white.getWidth());
                 final float scaleY = (float) (height[button] / white.getHeight());
-                commands.add(white.getTexture(),
-                             white.getTextureX(),
-                             white.getTextureY(),
-                             white.getWidth(),
-                             white.getHeight())
-                        .position(x, y)
-                        .scale(scaleX, scaleY)
-                        .alpha(down[button] ? HELD : RELEASED)
-                        .layer(layer);
+                white.draw(commands)
+                     .position(x, y)
+                     .scale(scaleX, scaleY)
+                     .alpha(down[button] ? HELD : RELEASED)
+                     .layer(layer);
                 final double centerX = left[button] + width[button] / 2.0;
                 final double centerY = top[button] + (height[button] - LABEL_HEIGHT) / 2.0;
                 text.drawCentered(labels[button], centerX, centerY, 1, LABEL);

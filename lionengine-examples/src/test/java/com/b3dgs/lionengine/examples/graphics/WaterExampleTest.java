@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.examples.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -28,7 +27,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.examples.floor.FloorArt;
-import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.Water;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -42,7 +40,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Runs {@link WaterExample} on the files packaged with the examples, through a recording backend: the surface of the
  * file moved by its tide at two times, the bands of the line program from it, the tint, the surface line and the
- * ripple after the layer of the file, the surface raised by the new definition, and the white image released
+ * ripple after the layer of the file, the surface raised by the new definition, and the texture of its shapes released
  * (REQ-DOC-001, REQ-EDIT-002, REQ-RASTER-003, REQ-RASTER-004, ADR-0357).
  */
 final class WaterExampleTest
@@ -72,8 +70,6 @@ final class WaterExampleTest
     private final RecordingBackend backend = new RecordingBackend();
     /** The commands. */
     private final CommandBuffer commands = new CommandBuffer(WaterExample.WIDTH, WaterExample.HEIGHT, 16);
-    /** The image cache. */
-    private ImageCache cache;
     /** The example. */
     private WaterExample example;
 
@@ -93,8 +89,7 @@ final class WaterExampleTest
     {
         final Resources resources = new Resources(new ClassPathProvider(WaterExample.class.getClassLoader(),
                                                                         FloorArt.ROOT));
-        cache = new ImageCache(resources, backend);
-        example = new WaterExample(resources, cache);
+        example = new WaterExample(resources, backend);
     }
 
     /**
@@ -238,20 +233,18 @@ final class WaterExampleTest
     }
 
     /**
-     * The close releases the white image and closes the water, once.
+     * The close closes the water and releases the texture of its shapes, once.
      */
     @Test
     void testClose()
     {
         final int texture = present().get(0).getTexture();
         assertTrue(backend.isAlive(texture));
-        assertNotEquals(0, cache.size());
 
         example.close();
         example.close();
 
         assertTrue(example.getWater().isClosed());
-        assertEquals(0, cache.size());
         assertFalse(backend.isAlive(texture));
     }
 }

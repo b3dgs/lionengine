@@ -31,8 +31,11 @@ import java.util.Arrays;
  * </p>
  *
  * <p>
- * An animation describes; it does not play: time advances in the animator, from the update step only (REQ-ANIM-002,
- * REQ-ANIM-003). An animation built in code is not bound to a sheet: its frames are checked against the cells of a
+ * An animation describes; it does not play: time advances in the {@link Animator}, from the update step only
+ * (REQ-ANIM-002, REQ-ANIM-003). An object that already has a time or a progress of its own, such as an effect with an
+ * age or a blow with a duration, needs no animator: {@link #getFrameAt(double)} and
+ * {@link #getFrameAtProgress(double)} give the cell to show, without state and without allocation (ADR-0461). An
+ * animation built in code is not bound to a sheet: its frames are checked against the cells of a
  * sheet when it is played on a sprite; an animation read from a definition was checked against its sheet.
  * </p>
  *
@@ -154,12 +157,34 @@ public final class Animation
         return mode;
     }
 
+    /**
+     * Tells whether every frame lasts the same.
+     *
+     * @param durations The durations.
+     * @return {@code true} if they are equal.
+     */
+    private static boolean isEven(double[] durations)
+    {
+        boolean result = true;
+        for (final double value : durations)
+        {
+            result &= Double.compare(value, durations[0]) == 0;
+        }
+        return result;
+    }
+
     /** The frames, cell indices. */
     private final int[] frames;
     /** The duration of each frame in seconds. */
     private final double[] durations;
     /** The loop mode. */
     private final AnimationLoop loop;
+    /** Whether every frame lasts the same: the frame of a time is then found by a division. */
+    private final boolean even;
+    /** Number of frames shown by a pass: the frames, and the ones shown again on the way back of a ping-pong. */
+    private final int shown;
+    /** The duration of a pass, in seconds. */
+    private final double duration;
 
     /**
      * Creates an animation whose frames all last the same duration.
@@ -178,6 +203,9 @@ public final class Animation
         this.frames = copyFrames(frames);
         durations = fill(this.frames.length, frameDuration);
         this.loop = checkLoop(loop);
+        even = true;
+        shown = countShown();
+        duration = sumDurations();
     }
 
     /**
@@ -198,6 +226,9 @@ public final class Animation
         this.frames = copyFrames(frames);
         durations = copyDurations(this.frames.length, frameDurations);
         this.loop = checkLoop(loop);
+        even = isEven(durations);
+        shown = countShown();
+        duration = sumDurations();
     }
 
     /**
@@ -244,6 +275,156 @@ public final class Animation
     public AnimationLoop getLoop()
     {
         return loop;
+    }
+
+    /**
+     * Returns the duration of a pass, from the first frame until the animation ends ({@link AnimationLoop#ONCE}) or
+     * starts again: the sum of the frame durations, plus, for {@link AnimationLoop#PING_PONG}, those of the frames
+     * between the two ends, shown again on the way back.
+     *
+     * @return The duration in seconds, positive.
+     */
+    public double getDuration()
+    {
+        return duration;
+    }
+
+    /**
+     * Returns the cell shown at a time since the start, for every loop mode, as an {@link Animator} updated to that
+     * time shows it: a frame is shown from its start included to its end excluded. Allocates nothing.
+     *
+     * @param seconds The time since the start, in seconds, finite; before {@code 0}, the first frame.
+     * @return The cell index in the sheet; the last frame once an {@link AnimationLoop#ONCE} animation ended.
+     * @throws IllegalArgumentException If the time is not finite.
+     */
+    public int getFrameAt(double seconds)
+    {
+        if (!Double.isFinite(seconds))
+        {
+            throw new IllegalArgumentException("Time not finite: " + seconds);
+        }
+        final double time = Math.max(0.0, seconds);
+        final int rank;
+        if (loop == AnimationLoop.ONCE)
+        {
+            rank = getRank(time);
+        }
+        else if (even)
+        {
+            rank = (int) ((long) (time / durations[0]) % shown);
+        }
+        else
+        {
+            rank = getRank(time % duration);
+        }
+        return getShownFrame(rank);
+    }
+
+    /**
+     * Returns the cell shown at a part of a pass ({@link #getDuration()}): the frames spread over an action whose
+     * duration is not the one of the animation, such as the time of an attack. Allocates nothing.
+     *
+     * @param progress The part done, {@code 0} at the start, {@code 1} at the end; clamped to {@code [0, 1]}.
+     * @return The cell index in the sheet; at {@code 1}, the last frame of the pass, whatever the loop mode.
+     * @throws IllegalArgumentException If the progress is not a number.
+     */
+    public int getFrameAtProgress(double progress)
+    {
+        if (Double.isNaN(progress))
+        {
+            throw new IllegalArgumentException("Progress not a number");
+        }
+        final double part = Math.clamp(progress, 0.0, 1.0);
+        final int rank;
+        if (even)
+        {
+            rank = Math.min((int) (part * shown), shown - 1);
+        }
+        else
+        {
+            rank = getRank(part * duration);
+        }
+        return getShownFrame(rank);
+    }
+
+    /**
+     * Counts the frames shown by a pass.
+     *
+     * @return The number of frames, those between the two ends counted twice for a ping-pong.
+     */
+    private int countShown()
+    {
+        final int count = frames.length;
+        return loop == AnimationLoop.PING_PONG && count > 1 ? 2 * count - 2 : count;
+    }
+
+    /**
+     * Returns the duration of a pass.
+     *
+     * @return The duration, in seconds.
+     */
+    private double sumDurations()
+    {
+        double sum = 0.0;
+        if (even)
+        {
+            sum = shown * durations[0];
+        }
+        else
+        {
+            for (int i = 0; i < shown; i++)
+            {
+                sum += durations[getIndex(i)];
+            }
+        }
+        return sum;
+    }
+
+    /**
+     * Returns the rank in a pass of the frame shown at a time of the pass.
+     *
+     * @param time The time since the start of the pass, in seconds, zero or positive.
+     * @return The rank, in {@code [0, shown)}, the last one after the end of the pass.
+     */
+    private int getRank(double time)
+    {
+        int rank = 0;
+        if (even)
+        {
+            rank = (int) Math.min((long) (time / durations[0]), shown - 1L);
+        }
+        else
+        {
+            double rest = time - durations[0];
+            while (rest >= 0.0 && rank < shown - 1)
+            {
+                rank++;
+                rest -= durations[getIndex(rank)];
+            }
+        }
+        return rank;
+    }
+
+    /**
+     * Returns the index of the frame of a rank in a pass.
+     *
+     * @param rank The rank, in {@code [0, shown)}.
+     * @return The index of the frame, counted back after the last one for a ping-pong.
+     */
+    private int getIndex(int rank)
+    {
+        return rank < frames.length ? rank : shown - rank;
+    }
+
+    /**
+     * Returns the cell of a rank in a pass.
+     *
+     * @param rank The rank, in {@code [0, shown)}.
+     * @return The cell index in the sheet.
+     */
+    private int getShownFrame(int rank)
+    {
+        return frames[getIndex(rank)];
     }
 
     /**

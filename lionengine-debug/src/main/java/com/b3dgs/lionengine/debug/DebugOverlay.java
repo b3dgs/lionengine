@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.debug;
 
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -51,10 +51,10 @@ import com.b3dgs.lionengine.render.Shapes;
  * </ol>
  *
  * <p>
- * Everything is drawn on {@link #getLayer()} ({@link #DEFAULT_LAYER}, above the game), the panel first: the font keeps
- * its own layer, and the style of the shapes (color, line width, layer, blend mode) is left as the overlay set it. The
- * logical frame is then scaled and filtered with the rest of the frame. A hidden overlay draws nothing. The game
- * chooses when to show it, for example on a key of its development builds: the engine binds no key.
+ * Everything is drawn on {@link #getLayer()} ({@link #DEFAULT_LAYER}, above the game), the panel first: the style of
+ * the shapes (color, line width, layer, blend mode) is left as the overlay set it. The logical frame is then scaled and
+ * filtered with the rest of the frame. A hidden overlay draws nothing. The game chooses when to show it, for example
+ * on a key of its development builds: the engine binds no key.
  * </p>
  *
  * <p>
@@ -126,6 +126,8 @@ public final class DebugOverlay
 
     /** Font of the text. */
     private final BitmapFont font;
+    /** The style of the text. */
+    private final TextStyle style = new TextStyle();
     /** Shapes of the panel and the graph. */
     private final Shapes shapes;
     /** Frame statistics shown. */
@@ -340,16 +342,7 @@ public final class DebugOverlay
             final int panelWidth = width + PADDING + PADDING;
             shapes.layer(layer).blend(BlendMode.NORMAL).width(1.0F).color(BACKGROUND);
             shapes.fillRectangle(commands, (float) x, (float) y, (float) panelWidth, (float) height);
-            final int previous = font.getLayer();
-            font.setLayer(layer);
-            try
-            {
-                drawText(commands, lines, lineHeight);
-            }
-            finally
-            {
-                font.setLayer(previous);
-            }
+            drawText(commands, lines, lineHeight);
             final int graphTop = y + statsHeight;
             drawGraph(commands, bars, graphTop);
         }
@@ -462,15 +455,16 @@ public final class DebugOverlay
     {
         final int left = x + PADDING;
         int top = y + PADDING;
+        style.tint(TEXT).layer(layer);
         for (int i = 0; i < STAT_LINES; i++)
         {
-            font.draw(commands, statLines[i], left, top, TextAlign.LEFT, 1, TEXT);
+            font.draw(commands, statLines[i], left, top, style);
             top += lineHeight;
         }
         top += PADDING + GRAPH_HEIGHT + PADDING;
         for (int i = 0; i < lines; i++)
         {
-            font.draw(commands, consoleLines[i], left, top, TextAlign.LEFT, 1, color(consoleLevels[i]));
+            font.draw(commands, consoleLines[i], left, top, style.tint(color(consoleLevels[i])));
             top += lineHeight;
         }
     }

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -58,8 +57,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * A member missing from a group keeps its default too. Any other field is an error. Every error is a
  * {@link DefinitionException} giving the key of the file, the line, the column and the JSON path of the faulty value
  * and the field; a value out of range (a negative size, an opacity above one) is refused by the parameter of its
- * member, which locates the error there. Threads: any thread; the loader keeps no state and returns an immutable
- * definition.
+ * member, which locates the error there. Threads: any thread; the loader keeps its resources only and returns an
+ * immutable definition.
  * </p>
  *
  * @since 11.0.0
@@ -87,49 +86,52 @@ public final class ParticleLoader
         return ParticleSchema.SCHEMA;
     }
 
+    /** The resources of the files. */
+    private final Resources resources;
+    /** The JSON reader, with its limits. */
+    private final JsonReader reader;
+
     /**
-     * Loads a definition with the default limits of the JSON reader (ADR-0032).
+     * Creates a loader with the default limits of the JSON reader (ADR-0032).
      *
-     * @param resources The resources the definition is read from (never {@code null}).
-     * @param key The resource key of the definition file (never {@code null}).
-     * @return The definition.
-     * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws ResourceException If the file is missing ({@code MISSING}) or cannot be read ({@code INACCESSIBLE}).
-     * @throws DefinitionException If the file is not valid: JSON, format, version, or an unknown, wrongly typed or
-     *             refused field.
+     * @param resources The resources the definitions are read from (never {@code null}).
+     * @throws IllegalArgumentException If the resources are {@code null}.
      */
-    public static ParticleDefinition load(Resources resources, ResourceKey key)
+    public ParticleLoader(Resources resources)
     {
-        return load(resources, key, new JsonReader());
+        this(resources, new JsonReader());
     }
 
     /**
-     * Loads a definition with a JSON reader of chosen limits.
+     * Creates a loader with a JSON reader of chosen limits.
      *
-     * @param resources The resources the definition is read from (never {@code null}).
-     * @param key The resource key of the definition file (never {@code null}).
+     * @param resources The resources the definitions are read from (never {@code null}).
      * @param reader The JSON reader (never {@code null}).
-     * @return The definition.
      * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public ParticleLoader(Resources resources, JsonReader reader)
+    {
+        super();
+
+        ImageCache.checkNotNull(resources, "Resources");
+        ImageCache.checkNotNull(reader, "Reader");
+        this.resources = resources;
+        this.reader = reader;
+    }
+
+    /**
+     * Loads a definition from its file.
+     *
+     * @param key The resource key of the definition file (never {@code null}).
+     * @return The definition.
+     * @throws IllegalArgumentException If the key is {@code null}.
      * @throws ResourceException If the file is missing ({@code MISSING}) or cannot be read ({@code INACCESSIBLE}).
      * @throws DefinitionException If the file is not valid: JSON, format, version, or an unknown, wrongly typed or
      *             refused field.
      */
-    public static ParticleDefinition load(Resources resources, ResourceKey key, JsonReader reader)
+    public ParticleDefinition load(ResourceKey key)
     {
-        ImageCache.checkNotNull(resources, "Resources");
         ImageCache.checkNotNull(key, "Key");
-        ImageCache.checkNotNull(reader, "Reader");
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final JsonObject root = reader.read(bytes, key.path()).asObject();
-        return ParticleDefinitionFile.read(root);
-    }
-
-    /**
-     * Private constructor.
-     */
-    private ParticleLoader()
-    {
-        throw new UnsupportedOperationException();
+        return ParticleDefinitionFile.read(resources.readJson(key, reader).asObject());
     }
 }

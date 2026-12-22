@@ -215,8 +215,8 @@ final class RasterEffectsExampleTest
         final RecordingBackend backend = new RecordingBackend();
         final Resources resources = RasterArt.createResources();
         final RasterEffectsExample scene = scene(resources, backend);
-        final RasterPalette tiles = RasterPaletteLoader.load(resources, RasterArt.TILES_PALETTE);
-        final RasterPalette hero = RasterPaletteLoader.load(resources, RasterArt.HERO_PALETTE);
+        final RasterPalette tiles = new RasterPaletteLoader(resources).load(RasterArt.TILES_PALETTE);
+        final RasterPalette hero = new RasterPaletteLoader(resources).load(RasterArt.HERO_PALETTE);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
         final int[] tileColors = backend.getLineColors(scene.getTiles().getPalette().getHandle());
         final int[] heroColors = backend.getLineColors(scene.getHero().getPalette().getHandle());
@@ -434,7 +434,7 @@ final class RasterEffectsExampleTest
         final AwtRenderBackend backend = awt();
         final Resources resources = RasterArt.createResources();
         final RasterEffectsExample scene = scene(resources, backend.getTextureStore());
-        final RasterPalette hero = RasterPaletteLoader.load(resources, RasterArt.HERO_PALETTE);
+        final RasterPalette hero = new RasterPaletteLoader(resources).load(RasterArt.HERO_PALETTE);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
 
         final int[] first = frame(scene, backend, commands);

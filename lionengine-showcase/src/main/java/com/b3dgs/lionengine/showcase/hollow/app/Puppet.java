@@ -206,7 +206,7 @@ final class Puppet
         }
         else
         {
-            cell = Brush.frame(animation, fighter.getPoseTime());
+            cell = animation.getFrameAt(fighter.getPoseTime());
         }
         return cell;
     }

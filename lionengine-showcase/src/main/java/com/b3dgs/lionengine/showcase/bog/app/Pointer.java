@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 
 /**
  * The cursor of the game (ADR-0272, "Cursor"; REQ-PLATFORM-004, ADR-0277): where the platform offers the hidden system
@@ -263,7 +262,7 @@ final class Pointer
         {
             final int left = (int) Math.floor(x) - HOT_X[shape];
             final int top = (int) Math.floor(y) - HOT_Y[shape];
-            Draw.cell(commands, sheet, shape).position((float) left, (float) top).layer(LAYER);
+            sheet.draw(commands, shape).position((float) left, (float) top).layer(LAYER);
         }
     }
 }
