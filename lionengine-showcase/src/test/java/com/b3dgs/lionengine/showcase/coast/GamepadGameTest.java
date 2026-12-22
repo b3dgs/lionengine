@@ -164,9 +164,9 @@ final class GamepadGameTest
         frames(1);
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         tap(second, GamepadButton.DPAD_DOWN);
-        assertEquals(MenuEntry.PLAY, menu.getChosen());
+        assertEquals(Options.PLAY, menu.getSelected());
         tap(first, GamepadButton.DPAD_DOWN);
-        assertEquals(MenuEntry.OPTIONS, menu.getChosen());
+        assertEquals(Options.OPTIONS, menu.getSelected());
         tap(first, GamepadButton.DPAD_UP);
 
         tap(first, GamepadButton.A);

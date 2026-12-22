@@ -16,33 +16,31 @@
  */
 package com.b3dgs.lionengine.showcase.coast;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuLayout;
-import com.b3dgs.lionengine.showcase.MenuUi;
-import com.b3dgs.lionengine.ui.Page;
-import com.b3dgs.lionengine.ui.UiListener;
-import com.b3dgs.lionengine.ui.UiScreen;
-import com.b3dgs.lionengine.ui.Widget;
+import com.b3dgs.lionengine.showcase.MenuLook;
+import com.b3dgs.lionengine.showcase.MenuOption;
+import com.b3dgs.lionengine.showcase.ShowcaseMenu;
+import com.b3dgs.lionengine.showcase.StandardOptions;
 
 /**
  * The menu: the title and one page of options over the road rolling by itself ({@link Attract}), the best score under
- * the title once there is one, and the help lines (ADR-0454).
+ * the title once there is one, and the help lines ({@link ShowcaseMenu}, ADR-0454).
  *
  * <p>
  * Main page: the difficulty, then, after one empty row, play, the options and quit. Options page: the display and its
  * resolution, the CRT where the platform offers it, the music and effects volumes, the rumble, the language and the way
- * back. They are the widgets of a {@code ui} screen ({@link MenuPage}): the arrows or the pad choose an option and
- * change its value, a held arrow repeats, {@code ENTER} or the button {@code A} activates it, {@code ESCAPE} goes back
- * from the options page or quits from the main page; the pointer or the finger chooses the option under it and a click
- * or a tap activates it. The resolution is dimmed and skipped in a full window. Display and volume changes apply at
- * once. A veil lies under the options and another under the help lines, so that they read over the moving road.
+ * back. The resolution is dimmed and skipped in a full window. Display and volume changes apply at once. A veil lies
+ * under the options and another under the help lines, so that they read over the moving road.
  * </p>
  */
-final class MenuScene implements Scene, UiListener
+final class MenuScene extends ShowcaseMenu<Game>
 {
     /** Copper of the roadster, first part of the title. */
     static final int COPPER = 0xFFE8894A;
@@ -54,7 +52,15 @@ final class MenuScene implements Scene, UiListener
     static final int SAND = 0xFFF2D9A0;
     /** Violet of the dusk: an option that does not apply. */
     static final int DUSK = 0xFF8A6FB8;
+    /** Options page. */
+    static final int OPTIONS = 1;
+    /** Where the options are put. */
+    static final MenuLayout LAYOUT = new MenuLayout(2, 110, 24, 160, 480);
+    /** The options of each page, in their order on screen. */
+    static final List<List<MenuOption<Game>>> PAGES = pages();
 
+    /** Rank of the play option on the main page, the one chosen when the menu is entered. */
+    private static final int PLAY_ROW = 1;
     /** Heading under the title. */
     private static final String HEADING = "page.main";
     /** Heading under the title on the options page. */
@@ -97,19 +103,53 @@ final class MenuScene implements Scene, UiListener
     private static final float FRAME_ALPHA = 0.72F;
     /** Layer of the veils, over the road and under the fills of the options. */
     private static final int FRAME_LAYER = Assets.TEXT_LAYER - 2;
-    /** The frame behind the best score, the heading and the options. */
-    private static final MenuFrame FRAME = MenuFrame.create(new MenuLayout(MenuPage.SCALE,
-                                                                           MenuPage.FIRST_Y,
-                                                                           MenuPage.ROW,
-                                                                           MenuPage.LABEL_X,
-                                                                           MenuPage.VALUE_X),
-                                                            BEST_Y,
-                                                            HELP_Y,
-                                                            FRAME_COLOR,
-                                                            FRAME_ALPHA,
-                                                            FRAME_LAYER);
     /** Capacity of the buffer of the best score. */
     private static final int CAPACITY = 32;
+
+    /**
+     * Lists the options of both pages, in their order on screen.
+     *
+     * @return The options of each page.
+     */
+    private static List<List<MenuOption<Game>>> pages()
+    {
+        final MenuOption<Game> play = MenuOption.action("option.play", Game::showMatch);
+        final MenuOption<Game> crt = MenuOption.value("option.crt",
+                                                      g -> g.getDisplay().getCrtLabel(g.getStrings()),
+                                                      (g, step) -> g.getDisplay().toggleCrt());
+        return List.of(List.of(MenuOption.value("option.difficulty",
+                                                g -> g.getStrings().getChoice(g.getSettings().getDifficulty()),
+                                                (g, step) -> g.getSettings().cycleDifficulty(step)),
+                               play.withGap(),
+                               MenuOption.page("option.options", OPTIONS),
+                               MenuOption.action("option.quit", Game::quit)),
+                       List.of(StandardOptions.display(),
+                               StandardOptions.resolution(),
+                               crt.offeredWhen(g -> g.getDisplay().hasCrt()),
+                               MenuOption.value("option.music",
+                                                g -> Settings.label(g.getSettings().getMusic()),
+                                                (g, step) ->
+                                                {
+                                                    g.getSettings().changeMusic(step);
+                                                    g.applyVolumes();
+                                                }),
+                               MenuOption.value("option.effects",
+                                                g -> Settings.label(g.getSettings().getEffects()),
+                                                (g, step) ->
+                                                {
+                                                    g.getSettings().changeEffects(step);
+                                                    g.applyVolumes();
+                                                }),
+                               MenuOption.value("option.rumble",
+                                                g -> g.getStrings().get(g.getSettings().getRumbleKey()),
+                                                (g, step) ->
+                                                {
+                                                    g.getSettings().toggleRumble();
+                                                    g.applyRumble();
+                                                }),
+                               StandardOptions.language(),
+                               StandardOptions.back()));
+    }
 
     /**
      * Creates the menu.
@@ -122,16 +162,10 @@ final class MenuScene implements Scene, UiListener
         return new MenuScene(game);
     }
 
-    /** The game. */
-    private final Game game;
-    /** The input of the screen. */
-    private final MenuUi pad;
     /** Line of the best score. */
     private final StringBuilder bestLine = new StringBuilder(CAPACITY);
-    /** The screen of the options, created when the menu is entered, on the runtime thread, closed with the scene. */
-    private UiScreen screen;
-    /** The widgets of the options. */
-    private MenuPage options;
+    /** The revision of the texts of the line of the best score. */
+    private int revision;
 
     /**
      * Creates the menu.
@@ -140,31 +174,19 @@ final class MenuScene implements Scene, UiListener
      */
     private MenuScene(Game game)
     {
-        super();
-
-        this.game = game;
-        pad = new MenuUi(game.getControls().getInput(),
-                         new MenuActions(Controls.UP,
-                                         Controls.DOWN,
-                                         Controls.LEFT,
-                                         Controls.RIGHT,
-                                         Controls.CONFIRM,
-                                         Controls.BACK,
-                                         Controls.CLICK));
-    }
-
-    @Override
-    public void enter()
-    {
-        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), MenuPage.SCALE, SAND, DUSK, COPPER),
-                              game.getAssets().getCache(),
-                              game.getTextures());
-        options = new MenuPage(game, screen);
-        screen.setListener(this);
-        options.openMain();
-        options.refresh();
-        writeBest();
-        game.saveSettings();
+        super(game,
+              game.getControls().getInput(),
+              new MenuActions(Controls.UP,
+                              Controls.DOWN,
+                              Controls.LEFT,
+                              Controls.RIGHT,
+                              Controls.CONFIRM,
+                              Controls.BACK,
+                              Controls.CLICK),
+              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, SAND, DUSK, COPPER),
+              MenuFrame.create(LAYOUT, BEST_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
+              PAGES,
+              PLAY_ROW);
     }
 
     /**
@@ -172,75 +194,43 @@ final class MenuScene implements Scene, UiListener
      */
     private void writeBest()
     {
+        final GameStrings strings = getGame().getStrings();
         bestLine.setLength(0);
-        game.getStrings().append(bestLine, BEST, String.valueOf(game.getBest()));
+        strings.append(bestLine, BEST, String.valueOf(getGame().getBest()));
+        revision = strings.getRevision();
+    }
+
+    @Override
+    protected void play(Cue cue)
+    {
+        getGame().getSounds().playMenu();
+    }
+
+    /**
+     * Opens the main page; the best score of the run just ended is written to the settings file at once.
+     */
+    @Override
+    public void enter()
+    {
+        super.enter();
+        writeBest();
+        getGame().saveSettings();
     }
 
     @Override
     public void update(double stepSeconds)
     {
-        game.getAttract().update(stepSeconds);
-        options.refresh();
-        pad.update(screen, stepSeconds);
-    }
-
-    @Override
-    public void onFocused(Widget widget)
-    {
-        game.getSounds().playMenu();
-    }
-
-    @Override
-    public void onActivated(Widget widget)
-    {
-        game.getSounds().playMenu();
-        final MenuEntry entry = options.getEntry(widget);
-        if (entry == MenuEntry.PLAY)
-        {
-            game.showMatch();
-        }
-        else if (entry == MenuEntry.OPTIONS)
-        {
-            options.openOptions();
-        }
-        else if (entry == MenuEntry.BACK)
-        {
-            options.back();
-        }
-        else if (entry == MenuEntry.QUIT)
-        {
-            game.quit();
-        }
-    }
-
-    @Override
-    public void onChanged(Widget widget)
-    {
-        game.getSounds().playMenu();
-        if (options.change(widget) == MenuEntry.LANGUAGE)
-        {
-            writeBest();
-        }
-    }
-
-    @Override
-    public void onBack(Page page)
-    {
-        if (options.isMain())
-        {
-            game.quit();
-        }
-        else
-        {
-            options.back();
-        }
+        getGame().getAttract().update(stepSeconds);
+        super.update(stepSeconds);
     }
 
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
+        final Game game = getGame();
         game.getAttract().render(alpha);
         final GameText text = game.getText();
+        final GameStrings strings = game.getStrings();
         final double center = Game.WIDTH / 2.0;
         text.drawTitle(TITLE_START,
                        TITLE_END,
@@ -252,12 +242,15 @@ final class MenuScene implements Scene, UiListener
         text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, COPPER, TEAL);
         if (isBestShown())
         {
+            if (revision != strings.getRevision())
+            {
+                writeBest();
+            }
             text.drawCentered(bestLine, center, BEST_Y, 1, SAND);
         }
-        final String heading = options.isMain() ? HEADING : HEADING_OPTIONS;
-        text.drawCentered(game.getStrings().get(heading), center, HEADING_Y, 1, WHITE);
-        FRAME.draw(game.getCommands(), game.getAssets().getWhite(), options.getBottom());
-        screen.render(game.getCommands(), MENU_LAYER);
+        text.drawCentered(strings.get(isMain() ? HEADING : HEADING_OPTIONS), center, HEADING_Y, 1, WHITE);
+        drawFrame(game.getAssets().getWhite());
+        drawOptions(MENU_LAYER);
         renderHelp(text, center);
     }
 
@@ -270,16 +263,17 @@ final class MenuScene implements Scene, UiListener
      */
     private void renderHelp(GameText text, double center)
     {
-        final boolean touch = game.getControls().isTouch();
-        final boolean main = options.isMain();
+        final GameStrings strings = getGame().getStrings();
+        final boolean touch = getGame().getControls().isTouch();
+        final boolean main = isMain();
         final boolean drive = main && !touch;
         renderVeil((drive ? DRIVE_Y : HELP_Y) - VEIL_MARGIN);
         if (drive)
         {
-            text.drawCentered(game.getStrings().get(DRIVE), center, DRIVE_Y, 1, SAND);
+            text.drawCentered(strings.get(DRIVE), center, DRIVE_Y, 1, SAND);
         }
         final String keys = main ? HELP : HELP_OPTIONS;
-        text.drawCentered(game.getStrings().get(touch ? HELP_TOUCH : keys), center, HELP_Y, 1, SAND);
+        text.drawCentered(strings.get(touch ? HELP_TOUCH : keys), center, HELP_Y, 1, SAND);
     }
 
     /**
@@ -289,8 +283,8 @@ final class MenuScene implements Scene, UiListener
      */
     private void renderVeil(int top)
     {
-        final Image white = game.getAssets().getWhite();
-        game.getCommands()
+        final Image white = getGame().getAssets().getWhite();
+        getGame().getCommands()
             .add(white.getTexture(), white.getTextureX(), white.getTextureY(), white.getWidth(), white.getHeight())
             .position(0.0F, (float) top)
             .scale((float) ((double) Game.WIDTH / white.getWidth()),
@@ -300,22 +294,6 @@ final class MenuScene implements Scene, UiListener
             .layer(FRAME_LAYER);
     }
 
-    @Override
-    public void exit()
-    {
-        game.saveSettings();
-    }
-
-    @Override
-    public void dispose()
-    {
-        if (screen != null)
-        {
-            screen.close();
-            screen = null;
-        }
-    }
-
     /**
      * Tells whether the best score is drawn: on the main page, once a run gave one.
      *
@@ -323,108 +301,16 @@ final class MenuScene implements Scene, UiListener
      */
     boolean isBestShown()
     {
-        return options.isMain() && game.getBest() > 0;
+        return isMain() && getGame().getBest() > 0;
     }
 
     /**
-     * Returns the option chosen, for the tests.
+     * Tells whether the main page is shown.
      *
-     * @return The option.
-     */
-    MenuEntry getChosen()
-    {
-        return options.getChosen();
-    }
-
-    /**
-     * Returns the number of options shown, for the tests.
-     *
-     * @return The number of options on screen.
-     */
-    int size()
-    {
-        return options.size();
-    }
-
-    /**
-     * Tells whether the main page is shown, for the tests.
-     *
-     * @return {@code true} for the main page, {@code false} for the options page.
+     * @return {@code true} on the main page, {@code false} on the options page.
      */
     boolean isMain()
     {
-        return options.isMain();
-    }
-
-    /**
-     * Tells whether an option is shown on its page, for the tests.
-     *
-     * @param entry The option.
-     * @return {@code false} for the CRT on a platform without it.
-     */
-    boolean isShown(MenuEntry entry)
-    {
-        return options.get(entry).isVisible();
-    }
-
-    /**
-     * Returns the label of an option, whatever the page, for the tests.
-     *
-     * @param entry The option.
-     * @return The label, in the language of the player.
-     */
-    String getLabel(MenuEntry entry)
-    {
-        return options.get(entry).getLabel().toString();
-    }
-
-    /**
-     * Returns the value of an option, whatever the page, for the tests.
-     *
-     * @param entry The option.
-     * @return The value, empty for an option that only acts.
-     */
-    String getValue(MenuEntry entry)
-    {
-        return options.get(entry).getValueText().toString();
-    }
-
-    /**
-     * Tells whether an option can be chosen, whatever the page, for the tests.
-     *
-     * @param entry The option.
-     * @return {@code true} if it is not dimmed.
-     */
-    boolean isActive(MenuEntry entry)
-    {
-        return options.get(entry).isEnabled();
-    }
-
-    /**
-     * Returns the vertical bounds of an option, whatever the page, for the tests.
-     *
-     * @param entry The option.
-     * @return The top and the bottom of its widget, in pixels.
-     */
-    int[] getBounds(MenuEntry entry)
-    {
-        final Widget widget = options.get(entry);
-        return new int[]
-        {
-            widget.getY(), widget.getY() + widget.getHeight()
-        };
-    }
-
-    /**
-     * Returns the vertical edges of the frame of the page shown, for the tests.
-     *
-     * @return The top and the bottom edges, in pixels.
-     */
-    int[] getFrame()
-    {
-        return new int[]
-        {
-            FRAME.getTop(), FRAME.getBottom(options.getBottom())
-        };
+        return getPage() == MAIN;
     }
 }

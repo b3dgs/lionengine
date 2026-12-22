@@ -118,23 +118,23 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Sets the music volume, as the player chose it.
+     * Changes the music volume, wrapping around.
      *
-     * @param value The volume, from {@code 0} to {@link #MAX_VOLUME}.
+     * @param step {@code 1} for louder, {@code -1} for quieter.
      */
-    void setMusic(int value)
+    void changeMusic(int step)
     {
-        music = value;
+        music = Math.floorMod(music + step, MAX_VOLUME + 1);
     }
 
     /**
-     * Sets the effects volume, as the player chose it.
+     * Changes the effects volume, wrapping around.
      *
-     * @param value The volume, from {@code 0} to {@link #MAX_VOLUME}.
+     * @param step {@code 1} for louder, {@code -1} for quieter.
      */
-    void setEffects(int value)
+    void changeEffects(int step)
     {
-        effects = value;
+        effects = Math.floorMod(effects + step, MAX_VOLUME + 1);
     }
 
     /**
@@ -153,6 +153,16 @@ final class Settings implements SettingsContent
     boolean isRumble()
     {
         return rumble;
+    }
+
+    /**
+     * Returns the key of the text of the rumble option (ADR-0204).
+     *
+     * @return {@value DisplayOptions#KEY_ON} or {@value DisplayOptions#KEY_OFF}.
+     */
+    String getRumbleKey()
+    {
+        return rumble ? DisplayOptions.KEY_ON : DisplayOptions.KEY_OFF;
     }
 
     /**

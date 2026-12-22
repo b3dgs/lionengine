@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -154,26 +155,26 @@ final class SettingsSaveTest
      *
      * @param entry The entry.
      */
-    private void choose(MenuEntry entry)
+    private void choose(MenuOption<Game> entry)
     {
         final MenuScene menu = getMenu();
-        if (menu.isMain() != entry.isMain())
+        if (menu.isMain() != Options.isMain(entry))
         {
-            if (entry.isMain())
+            if (Options.isMain(entry))
             {
                 tap(Key.ESCAPE);
             }
             else
             {
-                choose(MenuEntry.OPTIONS);
+                choose(Options.OPTIONS);
                 tap(Key.ENTER);
             }
         }
-        for (int i = 0; i < MAX_ROWS && menu.getChosen() != entry; i++)
+        for (int i = 0; i < MAX_ROWS && menu.getSelected() != entry; i++)
         {
             tap(Key.DOWN);
         }
-        assertEquals(entry, menu.getChosen());
+        assertEquals(entry, menu.getSelected());
     }
 
     /**
@@ -224,26 +225,29 @@ final class SettingsSaveTest
     }
 
     /**
-     * The options, the display and the CRT changed in the menu are written when the run starts, and found by the
-     * next start.
+     * The options, the display and the CRT changed in the menu are written when their page is left, as in the other
+     * games, and found by the next start.
      */
     @Test
     void testOptionsComeBack()
     {
         start();
-        choose(MenuEntry.DIFFICULTY);
+        choose(Options.DIFFICULTY);
         tap(Key.RIGHT);
-        choose(MenuEntry.MUSIC);
+        assertEquals(0, saves.getWrites(NAME));
+        choose(Options.MUSIC);
+        assertEquals(1, saves.getWrites(NAME));
         tap(Key.LEFT);
         game.getDisplay().cycleResolution(1);
         game.getDisplay().toggleCrt();
         game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, 1);
-        assertEquals(0, saves.getWrites(NAME));
+        assertEquals(1, saves.getWrites(NAME));
 
-        choose(MenuEntry.PLAY);
+        choose(Options.PLAY);
+        assertEquals(2, saves.getWrites(NAME));
         tap(Key.ENTER);
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
-        assertEquals(1, saves.getWrites(NAME));
+        assertEquals(2, saves.getWrites(NAME));
         stop();
         final int warnings = saves.getWarnings();
 
@@ -254,7 +258,7 @@ final class SettingsSaveTest
         assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertTrue(game.getDisplay().isCrtOn());
         assertEquals("40%", game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));
-        assertEquals(1, saves.getWrites(NAME));
+        assertEquals(2, saves.getWrites(NAME));
     }
 
     /**
@@ -285,13 +289,13 @@ final class SettingsSaveTest
     void testNothingDuringPlay()
     {
         start();
-        choose(MenuEntry.DIFFICULTY);
+        choose(Options.DIFFICULTY);
         tap(Key.RIGHT);
         deliver(PlatformEvent.Kind.BACKGROUND);
         deliver(PlatformEvent.Kind.FOREGROUND);
         assertEquals(1, saves.getWrites(NAME));
 
-        choose(MenuEntry.PLAY);
+        choose(Options.PLAY);
         tap(Key.ENTER);
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
         frames(PLAY_FRAMES);
@@ -302,17 +306,17 @@ final class SettingsSaveTest
     }
 
     /**
-     * Starting a run after a change writes the file as the menu ends.
+     * Starting a run after a change writes the file once, as the options page is left.
      */
     @Test
     void testChangeBeforePlay()
     {
         start();
-        choose(MenuEntry.EFFECTS);
+        choose(Options.EFFECTS);
         tap(Key.RIGHT);
         assertEquals(0, saves.getWrites(NAME));
 
-        choose(MenuEntry.PLAY);
+        choose(Options.PLAY);
         tap(Key.ENTER);
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
         assertEquals(1, saves.getWrites(NAME));
@@ -331,7 +335,7 @@ final class SettingsSaveTest
     void testBestComesBack()
     {
         start();
-        choose(MenuEntry.PLAY);
+        choose(Options.PLAY);
         tap(Key.ENTER);
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
         game.keepBest(BEST);

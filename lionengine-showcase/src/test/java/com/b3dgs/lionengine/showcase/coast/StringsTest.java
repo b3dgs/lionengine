@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.Language;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -145,14 +146,13 @@ final class StringsTest
     void testTexts()
     {
         final GameStrings strings = game.getStrings();
-        final MenuScene menu = menu();
         for (final Language language : Language.values())
         {
             strings.setLanguage(language);
-            for (final MenuEntry entry : MenuEntry.values())
+            for (final MenuOption<Game> entry : Options.all())
             {
-                assertFalse(menu.getLabel(entry).isEmpty(), language + " " + entry);
-                menu.getValue(entry);
+                assertFalse(entry.getLabel(game).isEmpty(), language + " " + entry.label());
+                entry.getValue(game);
             }
             for (final String key : TEXTS)
             {
@@ -177,7 +177,8 @@ final class StringsTest
     {
         final GameStrings strings = game.getStrings();
         final GameText text = game.getText();
-        final int row = MenuPage.VALUE_X - MenuPage.LABEL_X - text.width("< ", MenuPage.SCALE) * 2;
+        final int scale = MenuScene.LAYOUT.scale();
+        final int row = MenuScene.LAYOUT.valueX() - MenuScene.LAYOUT.labelX() - text.width("< ", scale) * 2;
         for (final Language language : Language.values())
         {
             strings.setLanguage(language);
@@ -187,10 +188,10 @@ final class StringsTest
             }
             assertTrue(text.width(strings.get("touch.brake"), 1) <= BUTTON_WIDTH, language.name());
             assertTrue(text.width(strings.get("touch.turbo"), 1) <= BUTTON_WIDTH, language.name());
-            final int label = text.width(strings.get(MenuEntry.DIFFICULTY.getKey()), MenuPage.SCALE);
+            final int label = text.width(Options.DIFFICULTY.getLabel(game), scale);
             for (final Difficulty difficulty : Difficulty.values())
             {
-                assertTrue(label + text.width(strings.getChoice(difficulty), MenuPage.SCALE) <= row,
+                assertTrue(label + text.width(strings.getChoice(difficulty), scale) <= row,
                            language + " " + difficulty);
             }
         }
@@ -203,22 +204,22 @@ final class StringsTest
     void testLanguage()
     {
         assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
-        assertEquals("PLAY", menu().getLabel(MenuEntry.PLAY));
+        assertEquals("PLAY", Options.PLAY.getLabel(game));
         tap(Key.DOWN);
         tap(Key.ENTER);
         assertFalse(menu().isMain());
-        while (menu().getChosen() != MenuEntry.LANGUAGE)
+        while (menu().getSelected() != Options.LANGUAGE)
         {
             tap(Key.DOWN);
         }
         tap(Key.RIGHT);
         assertEquals(Language.FRENCH, game.getStrings().getLanguage());
-        assertEquals("JOUER", menu().getLabel(MenuEntry.PLAY));
-        assertEquals("DIFFICULT" + (char) 0xC9, menu().getLabel(MenuEntry.DIFFICULTY));
-        assertEquals("OPTIONS", menu().getLabel(MenuEntry.OPTIONS));
+        assertEquals("JOUER", Options.PLAY.getLabel(game));
+        assertEquals("DIFFICULT" + (char) 0xC9, Options.DIFFICULTY.getLabel(game));
+        assertEquals("OPTIONS", Options.OPTIONS.getLabel(game));
         tap(Key.LEFT);
         tap(Key.LEFT);
         assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
-        assertEquals("DIFFICOLT" + (char) 0xC0, menu().getLabel(MenuEntry.DIFFICULTY));
+        assertEquals("DIFFICOLT" + (char) 0xC0, Options.DIFFICULTY.getLabel(game));
     }
 }
