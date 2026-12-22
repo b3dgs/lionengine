@@ -157,7 +157,7 @@ final class PlaytestValues
   void flag(String probe, boolean value)
   void text(String probe, String value)
   double getNumber(String probe)
-  boolean getFlag(String probe)
+  boolean isTrue(String probe)
   String getText(String probe)
 record Problem(File file, int line, int column, String path, String id, String parameter, String message)
 record ProjectFile(File file, String format, Problem problem)

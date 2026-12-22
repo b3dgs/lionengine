@@ -74,7 +74,8 @@ interface FocusListener
 final class FramePacer
   static final int DEFAULT_REFRESH_RATE
   static final int BACKGROUND_RATE
-  static long getPeriod(DisplayMode mode, int maxFrameRate, boolean background)
+  static long getPeriod(DisplayMode mode, int maxFrameRate)
+  static long getBackgroundPeriod(DisplayMode mode, int maxFrameRate)
   static boolean isCapped(DisplayMode mode, int maxFrameRate)
   static void waitUntil(long deadline)
 interface HardwareKeyboard

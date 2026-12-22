@@ -279,7 +279,7 @@ final class TilesetLoader
   TilesetLoader(Resources resources, JsonReader reader)
   TilesetDefinition read(ResourceKey key)
   TilesetDefinition load(SheetGroup group, ResourceKey key)
-  void load(SheetGroup group, ResourceKey key, TilesetDefinition definition)
+  static void load(SheetGroup group, ResourceKey key, TilesetDefinition definition)
 final class TilesetWriter
   TilesetWriter()
   byte[] write(TilesetDefinition definition)
