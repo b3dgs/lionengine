@@ -36,17 +36,19 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * builder of the objects of the level ({@link com.b3dgs.lionengine.composition.LevelObjects}) reads the values of each
  * monster through the factory of its id and creates it through the {@link Spawner} of the life; the editors read the
  * ids and the schemas, and offer the definitions of {@link #createDefinitions()} to place.
+ *
+ * @since 11.0.0
  */
-final class LevelKinds
+public final class LevelKinds
 {
     /** Registry id of a monster. */
-    static final String MONSTER = "foxhop:monster";
+    public static final String MONSTER = "foxhop:monster";
     /** Value of the kind of a monster. */
-    static final String KIND = "kind";
+    public static final String KIND = "kind";
     /** Key of the label of the kind of a monster, a value a player changes in their meadow (player-editor.md). */
     static final String KIND_LABEL = "level.monster.kind";
     /** The spawner of the editor and of the check of the values, which never creates an object. */
-    static final Spawner NOT_BUILT = LevelKinds::notBuilt;
+    public static final Spawner NOT_BUILT = LevelKinds::notBuilt;
 
     /** Definition files of the rigid bodies the level may place, {@code levels/<name>.json}. */
     private static final String[] BODIES =
@@ -73,7 +75,7 @@ final class LevelKinds
      * @param spawner The creator of the monsters in the world of the builder.
      * @return The object kinds, by registry id.
      */
-    static Registry<LevelObjectKind> create(Spawner spawner)
+    public static Registry<LevelObjectKind> create(Spawner spawner)
     {
         final Registry<LevelObjectKind> kinds = new Registry<>();
         kinds.register(MONSTER, MONSTER_SCHEMA, values -> readMonster(values, spawner));
@@ -99,7 +101,7 @@ final class LevelKinds
      *
      * @return The definitions, placed at the point chosen.
      */
-    static List<LevelObject> createDefinitions()
+    public static List<LevelObject> createDefinitions()
     {
         final List<LevelObject> definitions = new ArrayList<>();
         for (final Kind kind : Kind.values())
@@ -170,9 +172,11 @@ final class LevelKinds
 
     /**
      * The creator of the monsters of a life, in its world.
+     *
+     * @since 11.0.0
      */
     @FunctionalInterface
-    interface Spawner
+    public interface Spawner
     {
         /**
          * Creates a monster, at the next flush.

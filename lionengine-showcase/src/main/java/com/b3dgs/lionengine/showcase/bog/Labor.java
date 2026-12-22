@@ -51,11 +51,13 @@ import com.b3dgs.lionengine.traits.Transformable;
  * A worker is beside its target within {@value #REACH} m of the footprint. A path that ends away from a tree or a home
  * is tried again at most {@value #TRIES} times; a worker that cannot reach its target waits.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Labor
+public final class Labor
 {
     /** The most a worker carries. */
-    static final int LOAD = 10;
+    public static final int LOAD = 10;
     /** Time between two strokes on a tree, in seconds. */
     static final double STROKE = 0.48;
     /** Time a worker stays in a mine, in seconds. */

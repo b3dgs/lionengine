@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.showcase.editor;
 
 import com.b3dgs.lionengine.editor.PlaytestRun;
 import com.b3dgs.lionengine.input.ActionFrame;
-import com.b3dgs.lionengine.showcase.meadow.ScriptedPlay;
+import com.b3dgs.lionengine.showcase.meadow.app.ScriptedPlay;
 
 /**
  * A run of Fox Hop's meadow, the play given by its playtest hook {@link FoxHopPlaytest} (ADR-0422): each step gives

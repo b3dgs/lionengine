@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
  * grass everywhere, the town halls at {@code (2, 2)} and {@code (59, 59)} with their four workers, no mine; the events
  * of its steps kept.
  */
-final class Arena implements AutoCloseable
+public final class Arena implements AutoCloseable
 {
     /** The field. */
     private final Skirmish skirmish = new Skirmish();
@@ -41,7 +41,7 @@ final class Arena implements AutoCloseable
      *
      * @param fog The fog.
      */
-    Arena(Fog fog)
+    public Arena(Fog fog)
     {
         match = skirmish.open(fog);
     }
@@ -51,7 +51,7 @@ final class Arena implements AutoCloseable
      *
      * @return The match.
      */
-    Match getMatch()
+    public Match getMatch()
     {
         return match;
     }
@@ -61,7 +61,7 @@ final class Arena implements AutoCloseable
      *
      * @return The fixtures.
      */
-    Fixtures getFixtures()
+    public Fixtures getFixtures()
     {
         return skirmish.getFixtures();
     }
@@ -75,7 +75,7 @@ final class Arena implements AutoCloseable
      * @param y The vertical coordinate of its feet, in meters.
      * @return Its id.
      */
-    long unit(Kind kind, int side, double x, double y)
+    public long unit(Kind kind, int side, double x, double y)
     {
         final long id = match.addUnit(kind, side, x, y);
         match.getBoard().flush();
@@ -91,7 +91,7 @@ final class Arena implements AutoCloseable
      * @param y The row of its bottom-left cell.
      * @return Its id.
      */
-    long building(Kind kind, int side, int x, int y)
+    public long building(Kind kind, int side, int x, int y)
     {
         final long id = match.getBoard().addBuilding(kind, side, x, y);
         match.getGround().occupy(x, y, kind.getSize(), true);
@@ -108,7 +108,7 @@ final class Arena implements AutoCloseable
      * @param x The horizontal coordinate of its point, in meters.
      * @param y The vertical coordinate of its point, in meters.
      */
-    void order(OrderType type, int side, long[] units, double x, double y)
+    public void order(OrderType type, int side, long[] units, double x, double y)
     {
         match.give(new Order(type, side, units, x, y));
     }
@@ -120,7 +120,7 @@ final class Arena implements AutoCloseable
      * @param units Its units.
      * @param target Its target.
      */
-    void attack(int side, long[] units, long target)
+    public void attack(int side, long[] units, long target)
     {
         match.give(Order.toward(OrderType.ATTACK, side, units, target));
     }
@@ -128,7 +128,7 @@ final class Arena implements AutoCloseable
     /**
      * Runs a step, its events kept.
      */
-    void step()
+    public void step()
     {
         match.update(Fixtures.STEP);
         step++;
@@ -144,7 +144,7 @@ final class Arena implements AutoCloseable
      *
      * @param count The steps.
      */
-    void run(int count)
+    public void run(int count)
     {
         for (int i = 0; i < count; i++)
         {
@@ -159,7 +159,7 @@ final class Arena implements AutoCloseable
      * @param most The most steps.
      * @return {@code true} if it held.
      */
-    boolean until(BooleanSupplier condition, int most)
+    public boolean until(BooleanSupplier condition, int most)
     {
         boolean held = condition.getAsBoolean();
         for (int i = 0; i < most && !held; i++)
@@ -176,7 +176,7 @@ final class Arena implements AutoCloseable
      * @param kind The kind.
      * @return The events.
      */
-    List<Rules.Seen> seen(int kind)
+    public List<Rules.Seen> seen(int kind)
     {
         final List<Rules.Seen> found = new ArrayList<>();
         for (final Rules.Seen event : seen)

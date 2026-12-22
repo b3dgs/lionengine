@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.showcase.bog;
 /**
  * The maps a match is played on (ADR-0272, "Map and layers"): the two drawn by the asset script, or a random one made
  * from a seed.
+ *
+ * @since 11.0.0
  */
-enum MapChoice
+public enum MapChoice
 {
     /** Mire Crossing. */
     CROSSING("map.crossing"),
@@ -50,7 +52,7 @@ enum MapChoice
      *
      * @return The key, such as {@code map.crossing}.
      */
-    String getKey()
+    public String getKey()
     {
         return key;
     }
@@ -61,7 +63,7 @@ enum MapChoice
      * @param step The direction, {@code -1} or {@code 1}.
      * @return The choice.
      */
-    MapChoice next(int step)
+    public MapChoice next(int step)
     {
         return VALUES[Math.floorMod(ordinal() + step, VALUES.length)];
     }

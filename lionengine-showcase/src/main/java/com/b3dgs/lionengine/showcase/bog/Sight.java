@@ -34,15 +34,17 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@link Fog#EXPLORED} a side sees what it has explored; with {@link Fog#FULL} only what it sees now. The view draws
  * the shroud and the veil from the cells and their revision.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Sight implements GameSystem
+public final class Sight implements GameSystem
 {
     /** Slot of the system: after the economy, before the end of the match. */
     static final int SLOT = 4700;
     /** Steps between two updates. */
-    static final int PERIOD = 6;
+    public static final int PERIOD = 6;
     /** Sight of a site, in cells. */
-    static final int SITE_SIGHT = 2;
+    public static final int SITE_SIGHT = 2;
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 
@@ -96,7 +98,7 @@ final class Sight implements GameSystem
      *
      * @return The option.
      */
-    Fog getFog()
+    public Fog getFog()
     {
         return fog;
     }
@@ -265,7 +267,7 @@ final class Sight implements GameSystem
      * @param y The row.
      * @return {@code true} if seen; {@code false} outside the map.
      */
-    boolean sees(int side, int x, int y)
+    public boolean sees(int side, int x, int y)
     {
         final boolean seen;
         if (!isInside(x, y))
@@ -291,7 +293,7 @@ final class Sight implements GameSystem
      * @param y The vertical coordinate, in meters.
      * @return {@code true} if seen.
      */
-    boolean sees(int side, double x, double y)
+    public boolean sees(int side, double x, double y)
     {
         return sees(side, (int) Math.floor(x), (int) Math.floor(y));
     }
@@ -304,7 +306,7 @@ final class Sight implements GameSystem
      * @param y The row.
      * @return {@code true} if explored; {@code false} outside the map.
      */
-    boolean isExplored(int side, int x, int y)
+    public boolean isExplored(int side, int x, int y)
     {
         return isInside(x, y) && (fog == Fog.OFF || explored[side - 1][y * size + x]);
     }
@@ -318,7 +320,7 @@ final class Sight implements GameSystem
      * @param across The side of the square, in cells.
      * @return {@code true} if every cell is explored.
      */
-    boolean isExplored(int side, int x, int y, int across)
+    public boolean isExplored(int side, int x, int y, int across)
     {
         boolean known = true;
         for (int row = y; row < y + across && known; row++)
@@ -339,7 +341,7 @@ final class Sight implements GameSystem
      * @param building The building, standing.
      * @return {@code true} if known.
      */
-    boolean knows(int side, Building building)
+    public boolean knows(int side, Building building)
     {
         final boolean known;
         if (fog == Fog.OFF || building.getSide() == side)
@@ -365,7 +367,7 @@ final class Sight implements GameSystem
      * @param y The row.
      * @return {@code true} if one of its units or buildings sees it.
      */
-    boolean isVisible(int side, int x, int y)
+    public boolean isVisible(int side, int x, int y)
     {
         return isInside(x, y) && visible[side - 1][y * size + x];
     }
@@ -376,7 +378,7 @@ final class Sight implements GameSystem
      * @param side The side.
      * @return The count.
      */
-    int getRevision(int side)
+    public int getRevision(int side)
     {
         return revisions[side - 1];
     }
@@ -410,7 +412,7 @@ final class Sight implements GameSystem
      * @param mine The mine.
      * @return {@code true} if explored.
      */
-    boolean isExplored(int side, Mine mine)
+    public boolean isExplored(int side, Mine mine)
     {
         return isExplored(side, mine.getCellX() + 1, mine.getCellY() + 1);
     }

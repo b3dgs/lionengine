@@ -72,7 +72,7 @@ cd lionengine && mvn -B -q install -DskipTests
 ```
 
 ```bash
-mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.FoxHop
+mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.app.FoxHop
 ```
 
 A fox hops through a meadow. Swap the class to try the rest of the showcase, all in package `com.b3dgs.lionengine.showcase`:

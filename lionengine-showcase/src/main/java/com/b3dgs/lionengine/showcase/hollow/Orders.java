@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.showcase.hollow;
 /**
  * What the player asks of the soldier in a step: where to walk, whether to run, whether to swing and at what, whether
  * to raise the shield.
+ *
+ * @since 11.0.0
  */
-final class Orders
+public final class Orders
 {
     /** Horizontal move asked, from {@code -1} (left) to {@code 1} (right). */
     private double moveX;
@@ -40,7 +42,7 @@ final class Orders
     /**
      * Creates orders asking nothing.
      */
-    Orders()
+    public Orders()
     {
         super();
     }
@@ -52,7 +54,7 @@ final class Orders
      * @param y The vertical move, from {@code -1} (down) to {@code 1} (up).
      * @param running {@code true} to run.
      */
-    void move(double x, double y, boolean running)
+    public void move(double x, double y, boolean running)
     {
         moveX = x;
         moveY = y;
@@ -66,7 +68,7 @@ final class Orders
      * @param x The horizontal coordinate of the place aimed at, in meters.
      * @param y The vertical coordinate of the place aimed at, in meters.
      */
-    void aim(boolean swinging, double x, double y)
+    public void aim(boolean swinging, double x, double y)
     {
         swing = swinging;
         aimX = x;
@@ -78,7 +80,7 @@ final class Orders
      *
      * @param raised {@code true} to raise the shield.
      */
-    void guard(boolean raised)
+    public void guard(boolean raised)
     {
         guard = raised;
     }

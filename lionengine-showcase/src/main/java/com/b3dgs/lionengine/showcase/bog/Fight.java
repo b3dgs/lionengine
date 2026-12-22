@@ -21,8 +21,10 @@ package com.b3dgs.lionengine.showcase.bog;
  * it (no chase limit) or the unit took it itself (chased up to twice its sight from where the chase started), the point
  * of an attack-move, and the attack in progress and its time. The rules write it; the view reads only whether an attack
  * runs and its time, for the pose.
+ *
+ * @since 11.0.0
  */
-final class Fight
+public final class Fight
 {
     /** No post around the target. */
     static final int NO_POST = -1;
@@ -83,7 +85,7 @@ final class Fight
     /**
      * Forgets everything: no target, no attack, no attacker.
      */
-    void reset()
+    public void reset()
     {
         drop();
         advancing = false;
@@ -294,7 +296,7 @@ final class Fight
      *
      * @return The target, {@link Board#NONE} if none.
      */
-    long getTarget()
+    public long getTarget()
     {
         return target;
     }
@@ -314,7 +316,7 @@ final class Fight
      *
      * @return {@code true} during an attack-move.
      */
-    boolean isAdvancing()
+    public boolean isAdvancing()
     {
         return advancing;
     }
@@ -364,7 +366,7 @@ final class Fight
      *
      * @return {@code true} if striking.
      */
-    boolean isStriking()
+    public boolean isStriking()
     {
         return striking;
     }
@@ -384,7 +386,7 @@ final class Fight
      *
      * @return The time, in seconds.
      */
-    double getTime()
+    public double getTime()
     {
         return time;
     }

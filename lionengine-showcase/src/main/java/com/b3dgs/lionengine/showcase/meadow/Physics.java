@@ -45,11 +45,13 @@ import com.b3dgs.lionengine.traits.Transformable;
  * layer, do not meet them. A body under {@link Tuning#PIT_DEPTH}, fallen into a pit, is removed in the slot
  * {@value #SLOT}. Created with its world, for each life.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Physics
+public final class Physics
 {
     /** Registry id of the rigid bodies in the definition files. */
-    static final String RIGID_BODY = "lionengine:rigid-body";
+    public static final String RIGID_BODY = "lionengine:rigid-body";
     /** Registry id of the positions, which the builder of the objects of the level places. */
     static final String TRANSFORMABLE = "lionengine:transformable";
     /** Slot of the removal of the bodies fallen into a pit, right after the dynamics. */
@@ -87,7 +89,7 @@ final class Physics
      * @param resources The resources of the definition files.
      * @return The check.
      */
-    static ValuesCheck check(Resources resources)
+    public static ValuesCheck check(Resources resources)
     {
         final World world = new World();
         final TraitFactoryRegistry traits = createRegistry(world,
@@ -151,7 +153,7 @@ final class Physics
      *
      * @param ids The IDs of the monsters and the bodies, in the order of {@link Level#getObjects()}.
      */
-    void setLevelIds(long[] ids)
+    public void setLevelIds(long[] ids)
     {
         levelIds = ids.clone();
     }
@@ -161,7 +163,7 @@ final class Physics
      *
      * @return A copy of the IDs, the monsters and the bodies, in the order of {@link Level#getObjects()}.
      */
-    long[] getLevelIds()
+    public long[] getLevelIds()
     {
         return levelIds.clone();
     }
@@ -187,7 +189,7 @@ final class Physics
      *
      * @return The storage.
      */
-    TraitStorage<RigidBody> getBodies()
+    public TraitStorage<RigidBody> getBodies()
     {
         return bodies;
     }
@@ -197,7 +199,7 @@ final class Physics
      *
      * @return The registry of the world, with the position and the rigid body.
      */
-    TraitFactoryRegistry getRegistry()
+    public TraitFactoryRegistry getRegistry()
     {
         return registry;
     }
@@ -207,7 +209,7 @@ final class Physics
      *
      * @return The query.
      */
-    Query getQuery()
+    public Query getQuery()
     {
         return dynamics.getQuery();
     }

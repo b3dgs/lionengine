@@ -46,8 +46,10 @@ import com.b3dgs.lionengine.traits.Movable;
  * <li>Its fog is its own: its sight runs on the proxies, at its slot.</li>
  * <li>An order given goes to the server as {@code bog:order}, its objects named by their network ids.</li>
  * </ul>
+ *
+ * @since 11.0.0
  */
-final class Mirror
+public final class Mirror
 {
     /** The session. */
     private final NetworkClient client;
@@ -109,7 +111,7 @@ final class Mirror
      * @param player The side of the player.
      * @return The view.
      */
-    static Mirror open(NetworkClient client,
+    public static Mirror open(NetworkClient client,
                        World world,
                        Function<ReplicationSchema, ClientWorld> attach,
                        Level level,
@@ -185,7 +187,7 @@ final class Mirror
      * @param id The object.
      * @return Its network id, {@link OrderMessage#NONE} if it is not a replicated object alive.
      */
-    int networkIdOf(long id)
+    public int networkIdOf(long id)
     {
         final TraitStorage<Replicated> marks = clientWorld.getReplicated();
         int networkId = OrderMessage.NONE;
@@ -199,7 +201,7 @@ final class Mirror
     /**
      * Starts a step: the events of the previous step cleared, before the update of the client world.
      */
-    void before()
+    public void before()
     {
         match.getEvents().clear();
     }
@@ -207,7 +209,7 @@ final class Mirror
     /**
      * Ends a step, after the update of the client world: the sides, the time, the footprints, the end.
      */
-    void after()
+    public void after()
     {
         final Realm realm = match.getRealm();
         final Query replicated = board.getSides();
@@ -264,7 +266,7 @@ final class Mirror
     /**
      * Ends the match for the player, its opponent gone with the server: the player wins.
      */
-    void win()
+    public void win()
     {
         if (match.getResult() == Realm.PLAYING)
         {
@@ -277,7 +279,7 @@ final class Mirror
      *
      * @return The match.
      */
-    Match getMatch()
+    public Match getMatch()
     {
         return match;
     }
@@ -287,7 +289,7 @@ final class Mirror
      *
      * @return The client world.
      */
-    ClientWorld getClientWorld()
+    public ClientWorld getClientWorld()
     {
         return clientWorld;
     }
@@ -297,7 +299,7 @@ final class Mirror
      *
      * @return {@code true} once the objects of the server are shown.
      */
-    boolean isShown()
+    public boolean isShown()
     {
         return board.getSides().getCount() > 0;
     }
@@ -307,7 +309,7 @@ final class Mirror
      *
      * @return The count.
      */
-    int getHeard()
+    public int getHeard()
     {
         return heardSteps;
     }
@@ -315,7 +317,7 @@ final class Mirror
     /**
      * Stops listening to the server; the client world is closed by its owner.
      */
-    void close()
+    public void close()
     {
         client.removeMessageListener(Events.TYPE, heard);
         client.removeMessageListener(TileChange.TYPE, tiles);

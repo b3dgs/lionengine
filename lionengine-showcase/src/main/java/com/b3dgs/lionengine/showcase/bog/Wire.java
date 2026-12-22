@@ -36,17 +36,19 @@ import com.b3dgs.lionengine.network.ServerConfig;
  * after the schema in this order: {@code bog:order}, {@code bog:tile}, {@code bog:events}, {@code bog:setup},
  * {@code bog:start}.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Wire
+public final class Wire
 {
     /** The game id. */
     static final String GAME = "showcase:bog";
     /** The version of the game on the wire. */
     static final int VERSION = 1;
     /** The players of a match. */
-    static final int PLAYERS = Side.COUNT;
+    public static final int PLAYERS = Side.COUNT;
     /** The ticks between the start of a match and the first step of its rules: 0.5 s. */
-    static final int START_DELAY = 30;
+    public static final int START_DELAY = 30;
     /** The object type of a unit. */
     static final String UNIT = "bog:unit";
     /** The object type of a building. */
@@ -70,7 +72,7 @@ final class Wire
      *
      * @return The schema.
      */
-    static ReplicationSchema schema()
+    public static ReplicationSchema schema()
     {
         return schema(NONE);
     }
@@ -81,7 +83,7 @@ final class Wire
      * @param units The factory of a unit, that adds the traits of its side.
      * @return The schema.
      */
-    static ReplicationSchema schema(ReplicatedTypeFactory units)
+    public static ReplicationSchema schema(ReplicatedTypeFactory units)
     {
         return new ReplicationSchemaBuilder().addTrait(StandardCodecs.TRANSFORMABLE)
                                              .addTrait(Codecs.UNIT)
@@ -105,7 +107,7 @@ final class Wire
      * @param name The name of the server: the name of the host's player.
      * @return The configuration: the game, its version, {@value #PLAYERS} players, the schema and the messages.
      */
-    static ServerConfig server(String name)
+    public static ServerConfig server(String name)
     {
         return schema().configure(new ServerConfig(name, GAME, VERSION).withMaxPlayers(PLAYERS),
                                   OrderMessage.TYPE,
@@ -122,7 +124,7 @@ final class Wire
      * @param name The name of the player.
      * @return The configuration: the game, its version, the schema and the messages.
      */
-    static ClientConfig client(NetAddress server, String name)
+    public static ClientConfig client(NetAddress server, String name)
     {
         return schema().configure(new ClientConfig(server, name, GAME, VERSION),
                                   OrderMessage.TYPE,

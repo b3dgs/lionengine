@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 /**
  * What stands in the hollow beside the tiles: each is an object of the map, drawn among the walkers by its foot.
+ *
+ * @since 11.0.0
  */
-enum PropKind
+public enum PropKind
 {
     /** A tree in leaf: only its trunk stops the walkers, who pass behind its top. */
     TREE("tree", true),
@@ -81,7 +83,7 @@ enum PropKind
      *
      * @return {@code true} for the trees and the barrels.
      */
-    boolean isStanding()
+    public boolean isStanding()
     {
         return standing;
     }

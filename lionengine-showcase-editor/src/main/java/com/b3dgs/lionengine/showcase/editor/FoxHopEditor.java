@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.showcase.meadow.Game;
+import com.b3dgs.lionengine.showcase.meadow.app.Game;
 
 /**
  * The editor launcher of Fox Hop (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor with

@@ -23,8 +23,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * the rules reads it any more, and a body of its own takes its place, its kind, side and facing, for
  * {@value #DURATION} s: its death drawn first, then the body. Its position is its
  * {@link com.b3dgs.lionengine.traits.Transformable}.
+ *
+ * @since 11.0.0
  */
-final class Body
+public final class Body
 {
     /** Type of the trait. */
     static final TraitType<Body> TYPE = new TraitType<>()
@@ -94,7 +96,7 @@ final class Body
      *
      * @return The kind.
      */
-    Kind getKind()
+    public Kind getKind()
     {
         return kind;
     }
@@ -104,7 +106,7 @@ final class Body
      *
      * @return {@code 1} or {@code 2}.
      */
-    int getSide()
+    public int getSide()
     {
         return side;
     }
@@ -114,7 +116,7 @@ final class Body
      *
      * @return The facing.
      */
-    Facing getFacing()
+    public Facing getFacing()
     {
         return facing;
     }
@@ -124,7 +126,7 @@ final class Body
      *
      * @return The time, in seconds.
      */
-    double getTime()
+    public double getTime()
     {
         return time;
     }

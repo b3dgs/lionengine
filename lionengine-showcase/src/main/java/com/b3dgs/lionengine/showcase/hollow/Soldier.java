@@ -41,8 +41,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * the front of the raised shield (within 90 degrees of the side it is raised toward) is weakened, and blocked if the
  * shield was raised at most {@value Tuning#PARRY_WINDOW} s before it lands: a parry ({@link #block(double, double)}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Soldier
+public final class Soldier
 {
     /** Shortest move or aim that counts, in meters. */
     private static final double NEAR = 0.01;
@@ -87,7 +89,7 @@ final class Soldier
     /**
      * Creates a rested soldier.
      */
-    Soldier()
+    public Soldier()
     {
         super();
     }
@@ -95,7 +97,7 @@ final class Soldier
     /**
      * Rests the soldier for a new hunt.
      */
-    void reset()
+    public void reset()
     {
         endurance = Tuning.MAX_ENDURANCE;
         exhausted = false;
@@ -126,7 +128,7 @@ final class Soldier
      * @return The events: {@link Events#SWING}, {@link Events#TIRED}, {@link Events#REFUSE} for a bow or a crossbow
      *         without ammunition.
      */
-    int update(Realm realm, Arm arm, Orders orders, double seconds)
+    public int update(Realm realm, Arm arm, Orders orders, double seconds)
     {
         final long id = realm.getSoldier();
         final Fighter fighter = realm.getFighter(id);
@@ -159,7 +161,7 @@ final class Soldier
      * @param realm The objects.
      * @param seconds The step, in seconds.
      */
-    void stand(Realm realm, double seconds)
+    public void stand(Realm realm, double seconds)
     {
         final long id = realm.getSoldier();
         final Fighter fighter = realm.getFighter(id);
@@ -391,7 +393,7 @@ final class Soldier
      *
      * @param amount The endurance given, kept under {@value Tuning#MAX_ENDURANCE}.
      */
-    void refresh(double amount)
+    public void refresh(double amount)
     {
         endurance = Math.min(Tuning.MAX_ENDURANCE, endurance + amount);
         if (endurance >= Tuning.RECOVERED)
@@ -405,7 +407,7 @@ final class Soldier
      *
      * @return {@code true} if the blow of a swing landed, which is then forgotten.
      */
-    boolean takeBlow()
+    public boolean takeBlow()
     {
         final boolean struck = blow;
         blow = false;
@@ -421,7 +423,7 @@ final class Soldier
      *         comes from its front at most {@value Tuning#PARRY_WINDOW} s after the raise, {@link Block#GUARDED}
      *         otherwise; a blow from the place of the soldier comes from the front.
      */
-    Block block(double fromX, double fromY)
+    public Block block(double fromX, double fromY)
     {
         Block result = Block.OPEN;
         final double length = Math.hypot(fromX, fromY);
@@ -438,7 +440,7 @@ final class Soldier
      *
      * @return {@code true} while raised.
      */
-    boolean isGuarding()
+    public boolean isGuarding()
     {
         return raised;
     }
@@ -448,7 +450,7 @@ final class Soldier
      *
      * @return The part, the side being of length one.
      */
-    double getGuardX()
+    public double getGuardX()
     {
         return guardX;
     }
@@ -458,7 +460,7 @@ final class Soldier
      *
      * @return The part, the side being of length one.
      */
-    double getGuardY()
+    public double getGuardY()
     {
         return guardY;
     }
@@ -468,7 +470,7 @@ final class Soldier
      *
      * @return The endurance, from {@code 0} to {@value Tuning#MAX_ENDURANCE}.
      */
-    double getEndurance()
+    public double getEndurance()
     {
         return endurance;
     }
@@ -478,7 +480,7 @@ final class Soldier
      *
      * @return {@code true} while it can neither run nor swing.
      */
-    boolean isExhausted()
+    public boolean isExhausted()
     {
         return exhausted;
     }
@@ -488,7 +490,7 @@ final class Soldier
      *
      * @return {@code true} while it runs.
      */
-    boolean isRunning()
+    public boolean isRunning()
     {
         return running;
     }
@@ -498,7 +500,7 @@ final class Soldier
      *
      * @return {@code true} during a swing.
      */
-    boolean isSwinging()
+    public boolean isSwinging()
     {
         return swing > 0.0;
     }
@@ -508,7 +510,7 @@ final class Soldier
      *
      * @return The part of the swing done, from {@code 0} at its start to {@code 1}; {@code 0} when not swinging.
      */
-    double getSwingPart()
+    public double getSwingPart()
     {
         return swing > 0.0 ? Math.clamp((span - swing) / span, 0.0, 1.0) : 0.0;
     }
@@ -519,7 +521,7 @@ final class Soldier
      * @return The part of the reload done, from {@code 0} right after a shot to {@code 1} once the weapon can shoot
      *         again; {@code 1} for a weapon that does not reload.
      */
-    double getLoading()
+    public double getLoading()
     {
         return loading > 0.0 && wait > 0.0 ? 1.0 - wait / loading : 1.0;
     }
@@ -529,7 +531,7 @@ final class Soldier
      *
      * @return The part, the aim being of length one.
      */
-    double getAimX()
+    public double getAimX()
     {
         return aimX;
     }
@@ -539,15 +541,17 @@ final class Soldier
      *
      * @return The part, the aim being of length one.
      */
-    double getAimY()
+    public double getAimY()
     {
         return aimY;
     }
 
     /**
      * What the shield does to a blow.
+     *
+     * @since 11.0.0
      */
-    enum Block
+    public enum Block
     {
         /** Nothing: the shield is lowered, or the blow comes from behind it. */
         OPEN,

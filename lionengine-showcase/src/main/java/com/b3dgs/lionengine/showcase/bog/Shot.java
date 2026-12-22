@@ -23,8 +23,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * the side and the unit that shot it, its target and its damage. It flies at the speed of its kind to its target,
  * following it while it lives, and always hits it; at a target gone, it falls where the target was. Its position is
  * its {@link com.b3dgs.lionengine.traits.Transformable}, half a meter above the ground in the drawing.
+ *
+ * @since 11.0.0
  */
-final class Shot
+public final class Shot
 {
     /** Type of the trait. */
     static final TraitType<Shot> TYPE = new TraitType<>()
@@ -115,7 +117,7 @@ final class Shot
      *
      * @return {@code true} for an arrow.
      */
-    boolean isArrow()
+    public boolean isArrow()
     {
         return kind.getFaction() == Faction.SKELETONS;
     }
@@ -175,7 +177,7 @@ final class Shot
      *
      * @return The coordinate, in meters.
      */
-    double getAimX()
+    public double getAimX()
     {
         return aimX;
     }
@@ -185,7 +187,7 @@ final class Shot
      *
      * @return The coordinate, in meters.
      */
-    double getAimY()
+    public double getAimY()
     {
         return aimY;
     }

@@ -36,11 +36,13 @@ import com.b3dgs.lionengine.traits.Transformable;
  * living monsters, circles of {@value Tuning#SHOT_RADIUS} m around their feet, {@value #HEAVY_MARGIN} m more for a
  * heavy one, the first of the query on a tie. Allocates nothing once the buffer of the caster fits.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class ShotPath
+public final class ShotPath
 {
     /** Distance under which an arrow strikes a barrel, in meters. */
-    static final double BARREL_REACH = 0.35;
+    public static final double BARREL_REACH = 0.35;
     /** What the width of a heavy monster adds to the distance under which an arrow strikes it, in meters. */
     static final double HEAVY_MARGIN = 0.2;
 

@@ -33,15 +33,17 @@ import com.b3dgs.lionengine.network.NetWriter;
  * (varints), the point as two exact {@code double} values (finite), the network id of the object it acts on (a varint,
  * {@value #NONE} for none), the kind plus one (a byte, {@code 0} for none).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class OrderMessage
+public final class OrderMessage
 {
     /** The message type, registered after the replication of the schema on both sides. */
-    static final MessageType<OrderMessage> TYPE = new MessageType<>("bog:order", Delivery.RELIABLE, new Codec());
+    public static final MessageType<OrderMessage> TYPE = new MessageType<>("bog:order", Delivery.RELIABLE, new Codec());
     /** No object: network ids start at {@code 1}. */
-    static final int NONE = 0;
+    public static final int NONE = 0;
     /** The most units an order names. */
-    static final int MAX_UNITS = 256;
+    public static final int MAX_UNITS = 256;
 
     /** The types, by ordinal. */
     private static final OrderType[] TYPES = OrderType.values();
@@ -71,7 +73,7 @@ final class OrderMessage
      * @param target The network id of the object it acts on, {@link #NONE} for none.
      * @param kind The kind, {@code null} for none.
      */
-    OrderMessage(OrderType type, int[] units, double x, double y, int target, Kind kind)
+    public OrderMessage(OrderType type, int[] units, double x, double y, int target, Kind kind)
     {
         order = type;
         this.units = units;
@@ -86,7 +88,7 @@ final class OrderMessage
      *
      * @return The type.
      */
-    OrderType getType()
+    public OrderType getType()
     {
         return order;
     }
@@ -96,7 +98,7 @@ final class OrderMessage
      *
      * @return The count.
      */
-    int getCount()
+    public int getCount()
     {
         return units.length;
     }
@@ -107,7 +109,7 @@ final class OrderMessage
      * @param index The index.
      * @return The network id.
      */
-    int getUnit(int index)
+    public int getUnit(int index)
     {
         return units[index];
     }
@@ -117,7 +119,7 @@ final class OrderMessage
      *
      * @return The coordinate, in meters, or the slot.
      */
-    double getX()
+    public double getX()
     {
         return x;
     }
@@ -127,7 +129,7 @@ final class OrderMessage
      *
      * @return The coordinate, in meters.
      */
-    double getY()
+    public double getY()
     {
         return y;
     }
@@ -137,7 +139,7 @@ final class OrderMessage
      *
      * @return The network id, {@link #NONE} for none.
      */
-    int getTarget()
+    public int getTarget()
     {
         return target;
     }
@@ -147,7 +149,7 @@ final class OrderMessage
      *
      * @return The kind, {@code null} for none.
      */
-    Kind getKind()
+    public Kind getKind()
     {
         return kind;
     }

@@ -37,11 +37,13 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * {@link #castBarrel(double, double, double, double, double, RayHit)}. The props keep the order of the level, from the
  * farthest to the nearest, which is the order they are drawn in.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Field implements PathGrid, ShapeQuery
+public final class Field implements PathGrid, ShapeQuery
 {
     /** Distance of the foot of a prop under the middle of its cell, in meters: where it is drawn from and sorted by. */
-    static final double FOOT = 0.2;
+    public static final double FOOT = 0.2;
     /** Width of the box of a trunk, in meters. */
     private static final double TRUNK_WIDTH = 0.36;
     /** Height of the box of a trunk, in meters. */
@@ -83,7 +85,7 @@ final class Field implements PathGrid, ShapeQuery
      *
      * @param level The level.
      */
-    Field(Level level)
+    public Field(Level level)
     {
         things = level.getThings();
         width = level.getWidth();
@@ -145,7 +147,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param y The row, any value.
      * @return {@code true} if the cell is in the map and open.
      */
-    boolean isFree(int x, int y)
+    public boolean isFree(int x, int y)
     {
         final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
         return inside && passable[y * width + x];
@@ -280,7 +282,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param results The boxes receiving the shapes, row by row from the bottom.
      * @return The number of shapes overlapping the area, possibly greater than {@code results.length}.
      */
-    int queryWalls(Box area, Box[] results)
+    public int queryWalls(Box area, Box[] results)
     {
         final int firstX = (int) Math.floor(area.getMinX());
         final int lastX = (int) Math.floor(area.getMaxX());
@@ -402,7 +404,7 @@ final class Field implements PathGrid, ShapeQuery
      * @return The barrel, as a prop, the first one met (on a tie, the first one row by row from the bottom); a negative
      *         value if the ray meets none.
      */
-    int castBarrel(double x, double y, double dx, double dy, double reach, RayHit hit)
+    public int castBarrel(double x, double y, double dx, double dy, double reach, RayHit hit)
     {
         final int firstX = Math.max(0, (int) Math.floor(Math.min(x, x + dx) - reach));
         final int lastX = Math.min(width - 1, (int) Math.floor(Math.max(x, x + dx) + reach));
@@ -454,7 +456,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param reach The farthest a barrel may be, in meters.
      * @return The barrel, as a prop; a negative value if none is that near.
      */
-    int getBarrel(double x, double y, double reach)
+    public int getBarrel(double x, double y, double reach)
     {
         final int span = (int) Math.ceil(reach);
         final int column = (int) Math.floor(x);
@@ -484,7 +486,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param damage The damage of the blow.
      * @return {@code true} if the barrel breaks: its cell opens, and nothing stops there anymore.
      */
-    boolean strike(int index, int damage)
+    public boolean strike(int index, int damage)
     {
         final boolean standing = props[index].kind() == PropKind.BARREL && healths[index] > 0;
         boolean broken = false;
@@ -509,7 +511,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param y The vertical position, in meters.
      * @return {@code true} if who stands there burns.
      */
-    boolean burns(double x, double y)
+    public boolean burns(double x, double y)
     {
         return isFireNear(x, y, Tuning.FIRE_RADIUS);
     }
@@ -522,7 +524,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param distance The farthest the fire may be, in meters.
      * @return {@code true} if a fire is that near.
      */
-    boolean isFireNear(double x, double y, double distance)
+    public boolean isFireNear(double x, double y, double distance)
     {
         boolean near = false;
         for (int i = 0; i < fires.length && !near; i++)
@@ -537,7 +539,7 @@ final class Field implements PathGrid, ShapeQuery
      *
      * @return The count, the broken barrels included.
      */
-    int getCount()
+    public int getCount()
     {
         return props.length;
     }
@@ -548,7 +550,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param index The prop.
      * @return The kind.
      */
-    PropKind getKind(int index)
+    public PropKind getKind(int index)
     {
         return props[index].kind();
     }
@@ -559,7 +561,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param index The prop.
      * @return The middle of its cell, in meters.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return props[index].x();
     }
@@ -570,7 +572,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param index The prop.
      * @return The middle of its cell, in meters.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return props[index].y();
     }
@@ -581,7 +583,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param index The prop.
      * @return {@code true} for a barrel once broken.
      */
-    boolean isBroken(int index)
+    public boolean isBroken(int index)
     {
         return healths[index] <= 0;
     }

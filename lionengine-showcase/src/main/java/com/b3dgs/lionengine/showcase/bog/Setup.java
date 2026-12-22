@@ -34,11 +34,12 @@ import com.b3dgs.lionengine.network.NetWriter;
  * @param map The map.
  * @param seed The seed of the match and of the random map.
  * @param fog The fog.
+ * @since 11.0.0
  */
-record Setup(MapChoice map, long seed, Fog fog)
+public record Setup(MapChoice map, long seed, Fog fog)
 {
     /** The message type, registered after the replication of the schema on both sides. */
-    static final MessageType<Setup> TYPE = new MessageType<>("bog:setup", Delivery.RELIABLE, new Codec());
+    public static final MessageType<Setup> TYPE = new MessageType<>("bog:setup", Delivery.RELIABLE, new Codec());
 
     /** The maps, by ordinal. */
     private static final MapChoice[] MAPS = MapChoice.values();

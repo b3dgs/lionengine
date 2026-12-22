@@ -25,61 +25,63 @@ package com.b3dgs.lionengine.showcase.hollow;
  * striking far away or a monster dying out of sight makes no sound. What the soldier does, and the ambience, are
  * always told.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Events
+public final class Events
 {
     /** A hunt started. */
-    static final int START = 1;
+    public static final int START = 1;
     /** The soldier swung its weapon. */
-    static final int SWING = 1 << 1;
+    public static final int SWING = 1 << 1;
     /** A monster was struck. */
-    static final int HIT = 1 << 2;
+    public static final int HIT = 1 << 2;
     /** The soldier was struck. */
-    static final int HURT = 1 << 3;
+    public static final int HURT = 1 << 3;
     /** A monster was slain. */
-    static final int SLAIN = 1 << 4;
+    public static final int SLAIN = 1 << 4;
     /** An item fell on the ground. */
-    static final int DROP = 1 << 5;
+    public static final int DROP = 1 << 5;
     /** An item was picked up. */
-    static final int PICKUP = 1 << 6;
+    public static final int PICKUP = 1 << 6;
     /** Gold was picked up. */
-    static final int GOLD = 1 << 7;
+    public static final int GOLD = 1 << 7;
     /** An item was put on, taken off or sorted. */
-    static final int EQUIP = 1 << 8;
+    public static final int EQUIP = 1 << 8;
     /** A flask was drunk. */
-    static final int DRINK = 1 << 9;
+    public static final int DRINK = 1 << 9;
     /** The backpack was opened. */
-    static final int OPEN = 1 << 10;
+    public static final int OPEN = 1 << 10;
     /** The backpack was closed. */
-    static final int CLOSE = 1 << 11;
+    public static final int CLOSE = 1 << 11;
     /** The soldier ran out of breath. */
-    static final int TIRED = 1 << 12;
+    public static final int TIRED = 1 << 12;
     /** Something could not be done: no room, nothing to heal. */
-    static final int REFUSE = 1 << 13;
+    public static final int REFUSE = 1 << 13;
     /** A monster saw the soldier. */
-    static final int GROWL = 1 << 14;
+    public static final int GROWL = 1 << 14;
     /** The hollow is cleansed. */
-    static final int VICTORY = 1 << 15;
+    public static final int VICTORY = 1 << 15;
     /** The soldier fell. */
-    static final int DEFEAT = 1 << 16;
+    public static final int DEFEAT = 1 << 16;
     /** An arrow or a bolt left the weapon. */
-    static final int SHOOT = 1 << 17;
+    public static final int SHOOT = 1 << 17;
     /** A barrel was broken. */
-    static final int BREAK = 1 << 18;
+    public static final int BREAK = 1 << 18;
     /** The soldier burnt in a fire. */
-    static final int BURN = 1 << 19;
+    public static final int BURN = 1 << 19;
     /** Ambience: the rain falls. */
-    static final int RAIN = 1 << 20;
+    public static final int RAIN = 1 << 20;
     /** Ambience: the thunder of a lightning. */
-    static final int THUNDER = 1 << 21;
+    public static final int THUNDER = 1 << 21;
     /** Ambience: the wind blows. */
-    static final int WIND = 1 << 22;
+    public static final int WIND = 1 << 22;
     /** Ambience: a fire crackles near the soldier. */
-    static final int FIRE = 1 << 23;
+    public static final int FIRE = 1 << 23;
     /** The raised shield parried a blow. */
-    static final int PARRY = 1 << 24;
+    public static final int PARRY = 1 << 24;
     /** The events of the ambience, which sound beside the events of the hunt. */
-    static final int AMBIENCE = RAIN | THUNDER | WIND | FIRE;
+    public static final int AMBIENCE = RAIN | THUNDER | WIND | FIRE;
 
     /**
      * Tells whether what happens at a place is heard: within {@value Tuning#HEARD_X} m across and
@@ -89,7 +91,7 @@ final class Events
      * @param dy The vertical distance from the soldier to the place, in meters.
      * @return {@code true} if heard.
      */
-    static boolean isHeard(double dx, double dy)
+    public static boolean isHeard(double dx, double dy)
     {
         return Math.abs(dx) <= Tuning.HEARD_X && Math.abs(dy) <= Tuning.HEARD_Y;
     }

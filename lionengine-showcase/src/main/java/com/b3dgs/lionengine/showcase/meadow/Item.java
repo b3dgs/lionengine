@@ -20,8 +20,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
  * Game trait of what the fox picks up by touching it: a heart out of a bonus block, or the den that ends the level.
+ *
+ * @since 11.0.0
  */
-final class Item
+public final class Item
 {
     /** Type of the trait. */
     static final TraitType<Item> TYPE = new TraitType<>()
@@ -55,7 +57,7 @@ final class Item
      *
      * @return {@code true} for the den, {@code false} for a heart.
      */
-    boolean isGoal()
+    public boolean isGoal()
     {
         return goal;
     }

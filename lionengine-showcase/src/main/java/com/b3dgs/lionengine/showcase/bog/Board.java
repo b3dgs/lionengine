@@ -54,17 +54,19 @@ import com.b3dgs.lionengine.traits.Transformable;
  * board of the view of a player in network play runs none: its objects are the proxies of the snapshots. The server
  * holds every system of its board until the tick the match starts at ({@link #hold(boolean)}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Board
+public final class Board
 {
     /** Radius of the body of a unit against the blocked cells, in meters. */
     static final double RADIUS = 0.3;
     /** Maximum acceleration of a unit, in meters per second squared. */
     static final double ACCELERATION = 12.0;
     /** No object, where an id is expected. */
-    static final long NONE = -1L;
+    public static final long NONE = -1L;
     /** Objects a match holds at first; the world grows beyond. */
-    static final int CAPACITY = 256;
+    public static final int CAPACITY = 256;
     /** Half of a size. */
     private static final double HALF = 0.5;
 
@@ -144,7 +146,7 @@ final class Board
      * @param seed The seed of its random source.
      * @return The world.
      */
-    static World create(long seed)
+    public static World create(long seed)
     {
         return new World(new WorldConfig(CAPACITY, CAPACITY, seed));
     }
@@ -304,7 +306,7 @@ final class Board
      * @param y The row of the bottom-left cell of its footprint.
      * @return Its id.
      */
-    long addBuilding(Kind kind, int side, int x, int y)
+    public long addBuilding(Kind kind, int side, int x, int y)
     {
         final long id = world.create();
         final double half = kind.getSize() * HALF;
@@ -407,7 +409,7 @@ final class Board
     /**
      * Adds the objects created since the last flush to the queries.
      */
-    void flush()
+    public void flush()
     {
         world.flush();
     }
@@ -418,7 +420,7 @@ final class Board
      * @param id The object.
      * @return {@code true} if it lives and is a unit.
      */
-    boolean isUnit(long id)
+    public boolean isUnit(long id)
     {
         return world.isAlive(id) && units.has(id);
     }
@@ -429,7 +431,7 @@ final class Board
      * @param id The object.
      * @return {@code true} if it lives and is a mine.
      */
-    boolean isMine(long id)
+    public boolean isMine(long id)
     {
         return world.isAlive(id) && mines.has(id);
     }
@@ -440,7 +442,7 @@ final class Board
      * @param id The object.
      * @return {@code true} if it lives and is a building.
      */
-    boolean isBuilding(long id)
+    public boolean isBuilding(long id)
     {
         return world.isAlive(id) && buildings.has(id);
     }
@@ -451,7 +453,7 @@ final class Board
      * @param id The object.
      * @return {@code true} if it lives and is a body.
      */
-    boolean isBody(long id)
+    public boolean isBody(long id)
     {
         return world.isAlive(id) && bodies.has(id);
     }
@@ -461,7 +463,7 @@ final class Board
      *
      * @return The world.
      */
-    World getWorld()
+    public World getWorld()
     {
         return world;
     }
@@ -471,7 +473,7 @@ final class Board
      *
      * @return The query.
      */
-    Query getUnits()
+    public Query getUnits()
     {
         return unitQuery;
     }
@@ -481,7 +483,7 @@ final class Board
      *
      * @return The query.
      */
-    Query getBuildings()
+    public Query getBuildings()
     {
         return buildingQuery;
     }
@@ -491,7 +493,7 @@ final class Board
      *
      * @return The query.
      */
-    Query getMines()
+    public Query getMines()
     {
         return mineQuery;
     }
@@ -501,7 +503,7 @@ final class Board
      *
      * @return The query.
      */
-    Query getShots()
+    public Query getShots()
     {
         return shotQuery;
     }
@@ -511,7 +513,7 @@ final class Board
      *
      * @return The query.
      */
-    Query getBodies()
+    public Query getBodies()
     {
         return bodyQuery;
     }
@@ -522,7 +524,7 @@ final class Board
      * @param id The shot.
      * @return Its trait.
      */
-    Shot getShot(long id)
+    public Shot getShot(long id)
     {
         return shots.get(id);
     }
@@ -533,7 +535,7 @@ final class Board
      * @param id The body.
      * @return Its trait.
      */
-    Body getBody(long id)
+    public Body getBody(long id)
     {
         return bodies.get(id);
     }
@@ -544,7 +546,7 @@ final class Board
      * @param id The object.
      * @return Its position.
      */
-    Transformable getPosition(long id)
+    public Transformable getPosition(long id)
     {
         return transformables.get(id);
     }
@@ -587,7 +589,7 @@ final class Board
      * @param id The unit.
      * @return Its trait.
      */
-    Unit getUnit(long id)
+    public Unit getUnit(long id)
     {
         return units.get(id);
     }
@@ -598,7 +600,7 @@ final class Board
      * @param id The building.
      * @return Its trait.
      */
-    Building getBuilding(long id)
+    public Building getBuilding(long id)
     {
         return buildings.get(id);
     }
@@ -609,7 +611,7 @@ final class Board
      * @param id The mine.
      * @return Its trait.
      */
-    Mine getMine(long id)
+    public Mine getMine(long id)
     {
         return mines.get(id);
     }
@@ -651,7 +653,7 @@ final class Board
      * @param id The target, a unit or a building.
      * @return Its side.
      */
-    int getSideOf(long id)
+    public int getSideOf(long id)
     {
         return isUnit(id) ? getUnit(id).getSide() : getBuilding(id).getSide();
     }

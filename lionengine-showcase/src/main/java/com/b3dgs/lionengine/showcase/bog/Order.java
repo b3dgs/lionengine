@@ -29,8 +29,10 @@ import java.util.Arrays;
  * {@code RALLY}), the kind to build or to train ({@code BUILD}, {@code TRAIN}); the slot of {@code CANCEL_TRAIN} is
  * its horizontal coordinate. A {@code GATHER} without an object names the cell of a tree by its point.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Order
+public final class Order
 {
     /** No unit. */
     private static final long[] NO_UNITS = new long[0];
@@ -59,7 +61,7 @@ final class Order
      * @param x The horizontal coordinate of its point, in meters ({@code 0} if it has none).
      * @param y The vertical coordinate of its point, in meters ({@code 0} if it has none).
      */
-    Order(OrderType type, int side, long[] units, double x, double y)
+    public Order(OrderType type, int side, long[] units, double x, double y)
     {
         this(type, side, units.clone(), x, y, Board.NONE, null);
     }
@@ -96,7 +98,7 @@ final class Order
      * @param target The object.
      * @return The order.
      */
-    static Order toward(OrderType type, int side, long[] units, long target)
+    public static Order toward(OrderType type, int side, long[] units, long target)
     {
         return new Order(type, side, units.clone(), 0.0, 0.0, target, null);
     }
@@ -144,7 +146,7 @@ final class Order
      * @param y The row of the bottom-left cell of the footprint.
      * @return The order.
      */
-    static Order build(int side, long[] units, Kind kind, int x, int y)
+    public static Order build(int side, long[] units, Kind kind, int x, int y)
     {
         return new Order(OrderType.BUILD, side, units.clone(), x, y, Board.NONE, kind);
     }
@@ -155,7 +157,7 @@ final class Order
      * @param side The side that gives up.
      * @return The order.
      */
-    static Order surrender(int side)
+    public static Order surrender(int side)
     {
         return new Order(OrderType.SURRENDER, side, NO_UNITS, 0.0, 0.0, Board.NONE, null);
     }
@@ -172,7 +174,7 @@ final class Order
      * @param y The vertical coordinate of the point, in meters.
      * @return The order.
      */
-    static Order of(OrderType type, int side, long building, Kind kind, double x, double y)
+    public static Order of(OrderType type, int side, long building, Kind kind, double x, double y)
     {
         return new Order(type, side, NO_UNITS, x, y, building, kind);
     }

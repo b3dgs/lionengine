@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.meadow;
 
 /**
  * The kinds of monsters: two walkers under gravity and two flyers that do not fall.
+ *
+ * @since 11.0.0
  */
-enum Kind
+public enum Kind
 {
     /** A hedgehog: walks slowly and turns back at walls and at the edge of the ground. */
     HEDGEHOG(true, Tuning.HEDGEHOG_SPEED),
@@ -37,7 +39,7 @@ enum Kind
      * @return The kind.
      * @throws IllegalArgumentException If the name is no kind.
      */
-    static Kind of(String name)
+    public static Kind of(String name)
     {
         for (final Kind kind : values())
         {
@@ -71,7 +73,7 @@ enum Kind
      *
      * @return {@code true} for a walker, {@code false} for a flyer.
      */
-    boolean isWalker()
+    public boolean isWalker()
     {
         return walker;
     }
@@ -81,7 +83,7 @@ enum Kind
      *
      * @return The speed, in meters per second.
      */
-    double getSpeed()
+    public double getSpeed()
     {
         return speed;
     }

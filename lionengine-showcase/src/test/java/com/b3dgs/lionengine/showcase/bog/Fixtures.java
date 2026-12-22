@@ -25,10 +25,10 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * The maps of the game loaded headless, as the assets load them, for the tests of the rules.
  */
-final class Fixtures implements AutoCloseable
+public final class Fixtures implements AutoCloseable
 {
     /** A step of the rules, in seconds. */
-    static final double STEP = 1.0 / 60.0;
+    public static final double STEP = 1.0 / 60.0;
 
     /** The resources of the game. */
     private final Resources resources = PackagedResources.create(Maps.class);
@@ -40,7 +40,7 @@ final class Fixtures implements AutoCloseable
     /**
      * Loads the maps.
      */
-    Fixtures()
+    public Fixtures()
     {
         super();
     }
@@ -50,7 +50,7 @@ final class Fixtures implements AutoCloseable
      *
      * @return The resources.
      */
-    Resources getResources()
+    public Resources getResources()
     {
         return resources;
     }
@@ -60,7 +60,7 @@ final class Fixtures implements AutoCloseable
      *
      * @return The sheet group.
      */
-    SheetGroup getGroup()
+    public SheetGroup getGroup()
     {
         return group;
     }
@@ -70,7 +70,7 @@ final class Fixtures implements AutoCloseable
      *
      * @return The maps.
      */
-    Maps getMaps()
+    public Maps getMaps()
     {
         return maps;
     }
@@ -121,7 +121,7 @@ final class Fixtures implements AutoCloseable
      * @param match The match.
      * @return The count.
      */
-    static int countTrees(Match match)
+    public static int countTrees(Match match)
     {
         int count = 0;
         for (int cell = 0; cell < Level.SIZE * Level.SIZE; cell++)
@@ -137,7 +137,7 @@ final class Fixtures implements AutoCloseable
      * @param level The level.
      * @return The checks.
      */
-    static MapCheck check(Level level)
+    public static MapCheck check(Level level)
     {
         return new MapCheck(ground(level),
                             trees(level),

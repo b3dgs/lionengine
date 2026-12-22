@@ -37,11 +37,12 @@ import com.b3dgs.lionengine.network.NetWriter;
  * @param second The faction of side 2.
  * @param tick The tick of the session the rules start at.
  * @param epoch The world epoch of the server world.
+ * @since 11.0.0
  */
-record Start(Setup setup, Faction first, Faction second, int tick, int epoch)
+public record Start(Setup setup, Faction first, Faction second, int tick, int epoch)
 {
     /** The message type, registered after the replication of the schema on both sides. */
-    static final MessageType<Start> TYPE = new MessageType<>("bog:start", Delivery.RELIABLE, new Codec());
+    public static final MessageType<Start> TYPE = new MessageType<>("bog:start", Delivery.RELIABLE, new Codec());
 
     /** The factions, by ordinal. */
     private static final Faction[] FACTIONS = Faction.values();
@@ -52,7 +53,7 @@ record Start(Setup setup, Faction first, Faction second, int tick, int epoch)
      * @param side The side, {@code 1} or {@code 2}.
      * @return Its faction.
      */
-    Faction getFaction(int side)
+    public Faction getFaction(int side)
     {
         return side == 1 ? first : second;
     }

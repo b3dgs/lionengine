@@ -29,11 +29,13 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * of the state machine, applied at the next update of the minds; {@link #getMind()} tells it at once, so that the
  * rules read the mind the monster is about to have.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Monster
+public final class Monster
 {
     /** Type of the trait. */
-    static final TraitType<Monster> TYPE = new TraitType<>()
+    public static final TraitType<Monster> TYPE = new TraitType<>()
     {
         @Override
         public Monster create()
@@ -73,7 +75,7 @@ final class Monster
     /**
      * Creates a resting skeleton.
      */
-    Monster()
+    public Monster()
     {
         super();
     }
@@ -84,7 +86,7 @@ final class Monster
      * @param appeared Its kind.
      * @param rest The time it rests before its first walk, in seconds.
      */
-    void spawn(Kind appeared, double rest)
+    public void spawn(Kind appeared, double rest)
     {
         track.clear();
         kind = appeared;
@@ -104,7 +106,7 @@ final class Monster
      * @param next The mind.
      * @throws IllegalStateException If the mind does not follow the current one.
      */
-    void ask(Mind next)
+    public void ask(Mind next)
     {
         if (track.isStarted())
         {
@@ -122,7 +124,7 @@ final class Monster
      *
      * @param seconds The time, in seconds from the entry of the mind.
      */
-    void setDuration(double seconds)
+    public void setDuration(double seconds)
     {
         duration = seconds;
     }
@@ -133,7 +135,7 @@ final class Monster
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
      */
-    void aim(double x, double y)
+    public void aim(double x, double y)
     {
         targetX = x;
         targetY = y;
@@ -142,7 +144,7 @@ final class Monster
     /**
      * Readies the blow of a new strike.
      */
-    void ready()
+    public void ready()
     {
         dealt = false;
     }
@@ -152,7 +154,7 @@ final class Monster
      *
      * @param landed {@code true} if the soldier is in reach, {@code false} if the blow misses.
      */
-    void deal(boolean landed)
+    public void deal(boolean landed)
     {
         if (!dealt)
         {
@@ -166,7 +168,7 @@ final class Monster
      *
      * @return {@code true} if a blow landed, which is then forgotten.
      */
-    boolean takeBlow()
+    public boolean takeBlow()
     {
         final boolean landed = blow;
         blow = false;
@@ -179,7 +181,7 @@ final class Monster
      *
      * @param loot {@code true} if it drops something.
      */
-    void die(boolean loot)
+    public void die(boolean loot)
     {
         ask(Mind.DEAD);
         blow = false;
@@ -192,7 +194,7 @@ final class Monster
      * @param seconds The step, in seconds.
      * @return {@code true} in the step it reaches the ground, once.
      */
-    boolean fall(double seconds)
+    public boolean fall(double seconds)
     {
         boolean landed = false;
         if (drop >= 0.0)
@@ -212,7 +214,7 @@ final class Monster
      *
      * @return The kind.
      */
-    Kind getKind()
+    public Kind getKind()
     {
         return kind;
     }
@@ -222,7 +224,7 @@ final class Monster
      *
      * @return The track, started by the minds at their first update of the monster.
      */
-    StateTrack<Mind> getTrack()
+    public StateTrack<Mind> getTrack()
     {
         return track;
     }
@@ -232,7 +234,7 @@ final class Monster
      *
      * @return The mind.
      */
-    Mind getInitial()
+    public Mind getInitial()
     {
         return initial;
     }
@@ -242,7 +244,7 @@ final class Monster
      *
      * @return The mind.
      */
-    Mind getMind()
+    public Mind getMind()
     {
         final Mind mind;
         if (!track.isStarted())
@@ -265,7 +267,7 @@ final class Monster
      *
      * @return The time, in seconds.
      */
-    double getDuration()
+    public double getDuration()
     {
         return duration;
     }
@@ -275,7 +277,7 @@ final class Monster
      *
      * @return The coordinate, in meters.
      */
-    double getTargetX()
+    public double getTargetX()
     {
         return targetX;
     }
@@ -285,7 +287,7 @@ final class Monster
      *
      * @return The coordinate, in meters.
      */
-    double getTargetY()
+    public double getTargetY()
     {
         return targetY;
     }

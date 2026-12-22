@@ -30,11 +30,13 @@ import com.b3dgs.lionengine.inventory.Item;
  * of every entry are multiplied by the share of the loot the player chose, in percent, and capped at a hundred
  * (ADR-0188).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Drops
+public final class Drops
 {
     /** Most items one monster leaves. */
-    static final int MOST = 3;
+    public static final int MOST = 3;
 
     /** Odds are in a hundred. */
     private static final int PERCENT = 100;
@@ -120,7 +122,7 @@ final class Drops
      * @param rate The share of the loot, in percent: {@code 100} keeps the odds of the tables.
      * @return The count of items written.
      */
-    static int roll(Kind kind, RandomSource random, Bag bag, Item[] items, int rate)
+    public static int roll(Kind kind, RandomSource random, Bag bag, Item[] items, int rate)
     {
         return roll(table(kind), random, bag, items, rate);
     }
@@ -134,7 +136,7 @@ final class Drops
      * @param rate The share of the loot, in percent: {@code 100} keeps the odds of the table.
      * @return The count of items written.
      */
-    static int rollBarrel(RandomSource random, Bag bag, Item[] items, int rate)
+    public static int rollBarrel(RandomSource random, Bag bag, Item[] items, int rate)
     {
         return roll(BARREL, random, bag, items, rate);
     }

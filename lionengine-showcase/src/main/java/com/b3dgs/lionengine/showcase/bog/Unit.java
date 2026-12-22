@@ -30,8 +30,10 @@ import com.b3dgs.lionengine.pathfinding.GoalArea;
  * The points of a path are kept in an array that grows when a longer path comes, so the moves allocate nothing once
  * the longest path of a match was met. A unit waits in place while its path is searched ({@link #isWaiting()}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Unit
+public final class Unit
 {
     /** Type of the trait. */
     static final TraitType<Unit> TYPE = new TraitType<>()
@@ -106,7 +108,7 @@ final class Unit
     /**
      * Creates a unit trait in its reset state.
      */
-    Unit()
+    public Unit()
     {
         super();
     }
@@ -117,7 +119,7 @@ final class Unit
      * @param kind The kind.
      * @param side The side, {@code 1} or {@code 2}.
      */
-    void spawn(Kind kind, int side)
+    public void spawn(Kind kind, int side)
     {
         this.kind = kind;
         this.side = side;
@@ -304,7 +306,7 @@ final class Unit
      * @param face The side it faces.
      * @param stepSeconds The step, in seconds.
      */
-    void show(boolean walk, Facing face, double stepSeconds)
+    public void show(boolean walk, Facing face, double stepSeconds)
     {
         if (walk != walking || chore.getAction() != shown)
         {
@@ -347,7 +349,7 @@ final class Unit
      *
      * @return The kind.
      */
-    Kind getKind()
+    public Kind getKind()
     {
         return kind;
     }
@@ -357,7 +359,7 @@ final class Unit
      *
      * @return {@code 1} or {@code 2}.
      */
-    int getSide()
+    public int getSide()
     {
         return side;
     }
@@ -367,7 +369,7 @@ final class Unit
      *
      * @return The health.
      */
-    int getHealth()
+    public int getHealth()
     {
         return health;
     }
@@ -377,7 +379,7 @@ final class Unit
      *
      * @return The facing.
      */
-    Facing getFacing()
+    public Facing getFacing()
     {
         return facing;
     }
@@ -387,7 +389,7 @@ final class Unit
      *
      * @return {@code true} while it walks.
      */
-    boolean isWalking()
+    public boolean isWalking()
     {
         return walking;
     }
@@ -397,7 +399,7 @@ final class Unit
      *
      * @return The time, in seconds.
      */
-    double getPoseTime()
+    public double getPoseTime()
     {
         return poseTime;
     }
@@ -407,7 +409,7 @@ final class Unit
      *
      * @return The coordinate, in meters.
      */
-    double getDestinationX()
+    public double getDestinationX()
     {
         return destinationX;
     }
@@ -417,7 +419,7 @@ final class Unit
      *
      * @return The coordinate, in meters.
      */
-    double getDestinationY()
+    public double getDestinationY()
     {
         return destinationY;
     }
@@ -507,7 +509,7 @@ final class Unit
      *
      * @return The fight.
      */
-    Fight getFight()
+    public Fight getFight()
     {
         return fight;
     }
@@ -518,7 +520,7 @@ final class Unit
      * @param amount The health taken, positive.
      * @return The health left, {@code 0} or less when dead.
      */
-    int hurt(int amount)
+    public int hurt(int amount)
     {
         health -= amount;
         return health;
@@ -529,7 +531,7 @@ final class Unit
      *
      * @return {@code true} if dead.
      */
-    boolean isDead()
+    public boolean isDead()
     {
         return health <= 0;
     }
@@ -539,7 +541,7 @@ final class Unit
      *
      * @return Its chore.
      */
-    Chore getChore()
+    public Chore getChore()
     {
         return chore;
     }

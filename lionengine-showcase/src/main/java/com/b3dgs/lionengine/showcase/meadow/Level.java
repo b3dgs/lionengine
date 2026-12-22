@@ -64,13 +64,15 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * {@link #follow follows} the level the editor holds, objects, shapes and cells, and takes the level of the file back
  * when the editor closes.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Level
+public final class Level
 {
     /** The level of the game. */
-    static final ResourceKey MEADOW = new ResourceKey("levels/meadow.json");
+    public static final ResourceKey MEADOW = new ResourceKey("levels/meadow.json");
     /** Its tile layer. */
-    static final String TILES = "tiles";
+    public static final String TILES = "tiles";
 
     /**
      * Loads the level of the game, its values checked by the builder of its objects (level-format.md decision 9).
@@ -79,7 +81,7 @@ final class Level
      * @param group The sheet group receiving the tileset.
      * @return The level.
      */
-    static Level load(Resources resources, SheetGroup group)
+    public static Level load(Resources resources, SheetGroup group)
     {
         final com.b3dgs.lionengine.level.Level level = LevelReader.load(resources,
                                                                         MEADOW,
@@ -114,7 +116,7 @@ final class Level
      * @throws IllegalArgumentException If the start or the den is missing or given twice, or a shape of the game
      *             neither a point nor a rectangle.
      */
-    Level(com.b3dgs.lionengine.level.Level level, TileMap map, Resources resources)
+    public Level(com.b3dgs.lionengine.level.Level level, TileMap map, Resources resources)
     {
         this.resources = resources;
         this.map = map;
@@ -136,7 +138,7 @@ final class Level
     /**
      * Puts the cells of the map back as designed, with their orientations.
      */
-    void restore()
+    public void restore()
     {
         for (int y = 0; y < height; y++)
         {
@@ -166,7 +168,7 @@ final class Level
      * @throws IllegalArgumentException If the size differs, the tile layer is missing, the start or the den is missing
      *             or given twice, or a shape of the game neither a point nor a rectangle.
      */
-    void follow(com.b3dgs.lionengine.level.Level level)
+    public void follow(com.b3dgs.lionengine.level.Level level)
     {
         final TileLayer layer = findTiles(level);
         if (layer == null || level.width() != width || level.height() != height)
@@ -209,7 +211,7 @@ final class Level
      *
      * @return The level read from the file, or the last one {@link #follow(com.b3dgs.lionengine.level.Level)} took.
      */
-    com.b3dgs.lionengine.level.Level getModel()
+    public com.b3dgs.lionengine.level.Level getModel()
     {
         return content.getModel();
     }
@@ -219,7 +221,7 @@ final class Level
      *
      * @return The tile map, changed during a life.
      */
-    TileMap getMap()
+    public TileMap getMap()
     {
         return map;
     }
@@ -229,7 +231,7 @@ final class Level
      *
      * @return The width, in tiles.
      */
-    int getWidth()
+    public int getWidth()
     {
         return width;
     }
@@ -239,7 +241,7 @@ final class Level
      *
      * @return The height, in tiles.
      */
-    int getHeight()
+    public int getHeight()
     {
         return height;
     }
@@ -251,7 +253,7 @@ final class Level
      * @param y The row from the bottom, any value.
      * @return The tile, {@link TileMap#EMPTY} outside the level.
      */
-    int getTile(int x, int y)
+    public int getTile(int x, int y)
     {
         return isInside(x, y) ? cells[y * width + x] : TileMap.EMPTY;
     }
@@ -263,7 +265,7 @@ final class Level
      * @param y The row from the bottom, any value.
      * @return {@code true} if its tile is {@code solid}; {@code false} outside the level.
      */
-    boolean isSolid(int x, int y)
+    public boolean isSolid(int x, int y)
     {
         return getCollision(x, y) == TileCollision.SOLID;
     }
@@ -275,7 +277,7 @@ final class Level
      * @param y The row from the bottom, any value.
      * @return {@code true} if its tile is {@code solid}, {@code one-way} or {@code slope}.
      */
-    boolean isGround(int x, int y)
+    public boolean isGround(int x, int y)
     {
         return getCollision(x, y) != TileCollision.EMPTY;
     }
@@ -287,7 +289,7 @@ final class Level
      * @param y The row from the bottom, any value.
      * @return {@code true} if its tile is {@code slope}; {@code false} outside the level.
      */
-    boolean isSlope(int x, int y)
+    public boolean isSlope(int x, int y)
     {
         return getCollision(x, y) == TileCollision.SLOPE;
     }
@@ -312,7 +314,7 @@ final class Level
      * @param y The row, inside the level.
      * @return {@code true} for a coin.
      */
-    boolean hasCoin(int x, int y)
+    public boolean hasCoin(int x, int y)
     {
         return content.hasCoin(y * width + x);
     }
@@ -324,7 +326,7 @@ final class Level
      * @param y The row, any value.
      * @return {@code true} for a heart, {@code false} for a coin or outside the level.
      */
-    boolean isHeart(int x, int y)
+    public boolean isHeart(int x, int y)
     {
         return isInside(x, y) && content.hasHeart(y * width + x);
     }
@@ -346,7 +348,7 @@ final class Level
      *
      * @return The moving planks, the lifts and the crates, in the order of the map; unmodifiable.
      */
-    List<Placement> getPlacements()
+    public List<Placement> getPlacements()
     {
         return content.getPlacements();
     }
@@ -356,7 +358,7 @@ final class Level
      *
      * @return The loops, in the order of the map; unmodifiable, the same list at each call.
      */
-    List<Loop> getLoops()
+    public List<Loop> getLoops()
     {
         return content.getLoops();
     }
@@ -367,7 +369,7 @@ final class Level
      * @return The monsters and the rigid bodies, in the order of the level, the order of the IDs of a build;
      *         unmodifiable.
      */
-    List<LevelObject> getObjects()
+    public List<LevelObject> getObjects()
     {
         return content.getObjects();
     }
@@ -381,7 +383,7 @@ final class Level
      * @param kinds The object kinds of the level, creating in that world.
      * @return The IDs of the objects created, alive, in the order of {@link #getObjects()}.
      */
-    long[] build(World world, TraitFactoryRegistry traits, Registry<LevelObjectKind> kinds)
+    public long[] build(World world, TraitFactoryRegistry traits, Registry<LevelObjectKind> kinds)
     {
         return build(content.getModel(), world, traits, kinds);
     }
@@ -396,7 +398,7 @@ final class Level
      * @param kinds The object kinds of the level, creating in that world.
      * @return The IDs of the objects created, alive, in the order of the objects of {@code other}.
      */
-    long[] build(com.b3dgs.lionengine.level.Level other,
+    public long[] build(com.b3dgs.lionengine.level.Level other,
                  World world,
                  TraitFactoryRegistry traits,
                  Registry<LevelObjectKind> kinds)
@@ -409,7 +411,7 @@ final class Level
      *
      * @return The point, in tiles.
      */
-    Area getStart()
+    public Area getStart()
     {
         return content.getStart();
     }
@@ -419,7 +421,7 @@ final class Level
      *
      * @return The rectangle, in tiles.
      */
-    Area getDen()
+    public Area getDen()
     {
         return content.getDen();
     }
@@ -431,8 +433,9 @@ final class Level
      * @param y The bottom, or the point, in meters.
      * @param width The width, in meters, {@code 0} for a point.
      * @param height The height, in meters, {@code 0} for a point.
+     * @since 11.0.0
      */
-    record Area(double x, double y, double width, double height)
+    public record Area(double x, double y, double width, double height)
     {
         /** Index of the width of a rectangle in its coordinates. */
         private static final int INDEX_WIDTH = 2;
@@ -467,7 +470,7 @@ final class Level
          *
          * @return The center, in meters.
          */
-        double getCenterX()
+        public double getCenterX()
         {
             return x + width / 2.0;
         }
@@ -504,8 +507,9 @@ final class Level
      * @param x The horizontal coordinate of its bottom, the start and the end of its track, in meters.
      * @param y The vertical coordinate of its bottom, the top of the ground under it, in meters.
      * @param radius The radius of the circle of its track, in meters.
+     * @since 11.0.0
      */
-    record Loop(double x, double y, double radius)
+    public record Loop(double x, double y, double radius)
     {
         // Value type of the level.
     }

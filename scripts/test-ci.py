@@ -137,13 +137,13 @@ class SelectionTest(unittest.TestCase):
         required, excluded = MAVEN["selection"](ROOT, plan, True)
         self.assertIn(("render-awt", "com.b3dgs.lionengine.render.awt.AwtLinesTest"), required)
         self.assertIn(("render-awt", "com.b3dgs.lionengine.render.awt.AwtFrameAllocationTest"), required)
-        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.meadow.GameTest"), required)
-        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.bog.LaunchTest"), required)
+        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.meadow.app.GameTest"), required)
+        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.bog.app.LaunchTest"), required)
         self.assertIn("com/b3dgs/lionengine/showcase/bog/BalanceTest.java", excluded)
         self.assertNotIn("com/b3dgs/lionengine/showcase/ShowcaseStringsTest.java", excluded)
         self.assertTrue(any(module == "showcase-editor" for module, _ in required))
         headless, _ = MAVEN["selection"](ROOT, plan, False)
-        self.assertNotIn(("showcase", "com.b3dgs.lionengine.showcase.bog.LaunchTest"), headless)
+        self.assertNotIn(("showcase", "com.b3dgs.lionengine.showcase.bog.app.LaunchTest"), headless)
         window = ("examples", "com.b3dgs.lionengine.examples.input.InputLwjglTest")
         self.assertNotIn(window, headless)
         self.assertIn(window, required)
@@ -299,7 +299,7 @@ class PackageCheckTest(unittest.TestCase):
             app = Path(image, "FoxHop", "lib", "app")
             app.mkdir(parents=True)
             with zipfile.ZipFile(app / "lionengine-showcase.jar", "w") as jar:
-                jar.writestr("com/b3dgs/lionengine/showcase/meadow/FoxHop.class", b"")
+                jar.writestr("com/b3dgs/lionengine/showcase/meadow/app/FoxHop.class", b"")
             with zipfile.ZipFile(app / "other.jar", "w") as jar:
                 for entry in entries:
                     jar.writestr(entry, b"")

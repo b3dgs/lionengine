@@ -22,19 +22,21 @@ import java.util.Arrays;
  * The short effects of the stage, drawn only: a coin rising out of a block, the points of a stomp, the mark of a hit
  * and the splash on the water. A fixed pool, so the game allocates nothing while it plays; the oldest effect is
  * replaced when the pool is full.
+ *
+ * @since 11.0.0
  */
-final class Effects
+public final class Effects
 {
     /** A coin rising out of a block. */
-    static final int COIN = 0;
+    public static final int COIN = 0;
     /** Points rising over a stomp. */
-    static final int POINTS = 1;
+    public static final int POINTS = 1;
     /** The mark of a hit. */
     static final int MARK = 2;
     /** A splash where something enters the water. */
-    static final int SPLASH = 3;
+    public static final int SPLASH = 3;
     /** Size of the pool. */
-    static final int COUNT = 16;
+    public static final int COUNT = 16;
     /** Duration of each type. */
     private static final double[] DURATIONS =
     {
@@ -96,7 +98,7 @@ final class Effects
     /**
      * Removes every effect.
      */
-    void clear()
+    public void clear()
     {
         Arrays.fill(times, 0.0);
     }
@@ -107,7 +109,7 @@ final class Effects
      * @param index The effect.
      * @return From {@code 0} at its start to {@code 1} at its end; {@code 1} for a free one.
      */
-    double getProgress(int index)
+    public double getProgress(int index)
     {
         return 1.0 - times[index] / DURATIONS[types[index]];
     }
@@ -118,7 +120,7 @@ final class Effects
      * @param index The effect.
      * @return {@code true} while playing.
      */
-    boolean isActive(int index)
+    public boolean isActive(int index)
     {
         return times[index] > 0.0;
     }
@@ -129,7 +131,7 @@ final class Effects
      * @param index The effect.
      * @return The type.
      */
-    int getType(int index)
+    public int getType(int index)
     {
         return types[index];
     }
@@ -140,7 +142,7 @@ final class Effects
      * @param index The effect.
      * @return The position, in meters.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return xs[index];
     }
@@ -151,7 +153,7 @@ final class Effects
      * @param index The effect.
      * @return The position, in meters.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return ys[index];
     }
@@ -162,7 +164,7 @@ final class Effects
      * @param index The effect.
      * @return The points.
      */
-    int getValue(int index)
+    public int getValue(int index)
     {
         return values[index];
     }

@@ -44,11 +44,13 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * bottom-left cell of its town hall) and a {@value #TYPE_MINE} object for each mine (property {@value #GOLD}, the
  * bottom-left cell of its footprint).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Level
+public final class Level
 {
     /** Width and height of a map, in cells. */
-    static final int SIZE = 64;
+    public static final int SIZE = 64;
     /** Name of the layer of the ground. */
     static final String GROUND = "ground";
     /** Name of the layer of the water. */
@@ -58,15 +60,15 @@ final class Level
     /** Name of the layer of the forest. */
     static final String FOREST = "forest";
     /** The names of the layers, in the order they are drawn. */
-    static final List<String> NAMES = List.of(GROUND, WATER, MOUNTAINS, FOREST);
+    public static final List<String> NAMES = List.of(GROUND, WATER, MOUNTAINS, FOREST);
     /** Index of the layer of the ground. */
-    static final int GROUND_LAYER = 0;
+    public static final int GROUND_LAYER = 0;
     /** Index of the layer of the water. */
-    static final int WATER_LAYER = 1;
+    public static final int WATER_LAYER = 1;
     /** Index of the layer of the crags. */
-    static final int MOUNTAINS_LAYER = 2;
+    public static final int MOUNTAINS_LAYER = 2;
     /** Index of the layer of the forest. */
-    static final int FOREST_LAYER = 3;
+    public static final int FOREST_LAYER = 3;
     /** First tile of the grass, in 4 variants. */
     static final int GRASS = 0;
     /** First tile of the mud, in 4 variants. */
@@ -74,7 +76,7 @@ final class Level
     /** First tile of the moss, in 2 variants. */
     static final int MOSS = 10;
     /** Number of shapes of a layer that is auto-tiled. */
-    static final int SHAPES = 47;
+    public static final int SHAPES = 47;
     /** Tiles between two frames of the water in its tileset: one per shape. */
     static final int FRAME_SLOTS = SHAPES;
     /** Type of the object of a start. */
@@ -237,7 +239,7 @@ final class Level
      *
      * @param seconds The step, in seconds.
      */
-    void update(double seconds)
+    public void update(double seconds)
     {
         maps.get(WATER_LAYER).update(seconds);
     }
@@ -265,7 +267,7 @@ final class Level
      * @param layer The index of the layer, from {@link #GROUND_LAYER} to {@link #FOREST_LAYER}.
      * @return The tile map of the layer.
      */
-    TileMap getMap(int layer)
+    public TileMap getMap(int layer)
     {
         return maps.get(layer);
     }
@@ -276,7 +278,7 @@ final class Level
      * @param side The side, {@code 1} or {@code 2}.
      * @return The column.
      */
-    int getStartX(int side)
+    public int getStartX(int side)
     {
         return starts[(side - 1) * 2];
     }
@@ -287,7 +289,7 @@ final class Level
      * @param side The side, {@code 1} or {@code 2}.
      * @return The row.
      */
-    int getStartY(int side)
+    public int getStartY(int side)
     {
         return starts[(side - 1) * 2 + 1];
     }
@@ -297,7 +299,7 @@ final class Level
      *
      * @return The mines, unmodifiable.
      */
-    List<MineSpot> getMines()
+    public List<MineSpot> getMines()
     {
         return mines;
     }

@@ -22,8 +22,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
 /**
  * Game trait of the fox: what the player asks this step, where it faces, and the times of its hit, written by the
  * stage and read by the {@link HeroSystem}.
+ *
+ * @since 11.0.0
  */
-final class Hero
+public final class Hero
 {
     /** Type of the trait. */
     static final TraitType<Hero> TYPE = new TraitType<>()
@@ -107,7 +109,7 @@ final class Hero
      *
      * @return {@code -1} left, {@code 1} right.
      */
-    int getFacing()
+    public int getFacing()
     {
         return facing;
     }
@@ -127,7 +129,7 @@ final class Hero
      *
      * @return The time, in seconds.
      */
-    double getKnock()
+    public double getKnock()
     {
         return knock.getRemaining();
     }
@@ -137,7 +139,7 @@ final class Hero
      *
      * @return The time, in seconds.
      */
-    double getSafe()
+    public double getSafe()
     {
         return safe.getRemaining();
     }
@@ -170,7 +172,7 @@ final class Hero
      *
      * @return The count.
      */
-    int getChain()
+    public int getChain()
     {
         return chain;
     }

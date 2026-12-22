@@ -44,15 +44,17 @@ import com.b3dgs.lionengine.traits.Transformable;
  * A hunt takes place in the level drawn for the game or in one made by {@link Wilds}, and its loot is as plentiful as
  * the player chose (ADR-0188).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Stage
+public final class Stage
 {
     /** Key of the notice of a full bag. */
-    static final String NO_ROOM = "notice.no_room";
+    public static final String NO_ROOM = "notice.no_room";
     /** Key of the notice of an item picked up: its name is {@code {0}}. */
-    static final String GAINED = "notice.gained";
+    public static final String GAINED = "notice.gained";
     /** Key of the notice of a weapon with nothing to shoot: the name of the ammunition is {@code {0}}. */
-    static final String NO_AMMO = "notice.no_ammo";
+    public static final String NO_AMMO = "notice.no_ammo";
     /** Time a notice stays, in seconds. */
     private static final double NOTICE_TIME = 1.6;
     /** Shortest toss that has a direction, in meters. */
@@ -106,7 +108,7 @@ final class Stage
      * @param catalog The catalog of the items.
      * @param seed The seed of the first hunt; each following hunt uses the next one.
      */
-    Stage(Level level, ItemCatalog catalog, long seed)
+    public Stage(Level level, ItemCatalog catalog, long seed)
     {
         this.level = level;
         this.catalog = catalog;
@@ -120,7 +122,7 @@ final class Stage
      *
      * @param foes The monsters to slay.
      */
-    void start(int foes)
+    public void start(int foes)
     {
         start(level, foes, share);
     }
@@ -132,7 +134,7 @@ final class Stage
      * @param foes The monsters to slay.
      * @param rate The share of the loot, in percent: {@code 100} keeps the odds of the tables of {@link Drops}.
      */
-    void start(Level hollow, int foes, int rate)
+    public void start(Level hollow, int foes, int rate)
     {
         level = hollow;
         share = rate;
@@ -166,7 +168,7 @@ final class Stage
      *
      * @param seconds The step, in seconds.
      */
-    void update(double seconds)
+    public void update(double seconds)
     {
         battle.getSplashes().clear();
         phaseTime += seconds;
@@ -312,7 +314,7 @@ final class Stage
      *
      * @param item The item, {@code null} for none.
      */
-    void use(Item item)
+    public void use(Item item)
     {
         if (item != null && !isOver())
         {
@@ -361,7 +363,7 @@ final class Stage
      * @param towardX The horizontal coordinate of the place thrown toward, in meters.
      * @param towardY The vertical coordinate of the place thrown toward, in meters.
      */
-    void toss(Item item, double towardX, double towardY)
+    public void toss(Item item, double towardX, double towardY)
     {
         final Transformable position = realm.getPosition(realm.getSoldier());
         final double dx = towardX - position.getX();
@@ -388,7 +390,7 @@ final class Stage
      *
      * @return The {@link Events} flags raised since the last call.
      */
-    int takeEvents()
+    public int takeEvents()
     {
         final int taken = events;
         events = 0;
@@ -400,7 +402,7 @@ final class Stage
      *
      * @return The orders.
      */
-    Orders getOrders()
+    public Orders getOrders()
     {
         return orders;
     }
@@ -410,7 +412,7 @@ final class Stage
      *
      * @return The phase.
      */
-    Phase getPhase()
+    public Phase getPhase()
     {
         return phase;
     }
@@ -420,7 +422,7 @@ final class Stage
      *
      * @return The time, in seconds.
      */
-    double getPhaseTime()
+    public double getPhaseTime()
     {
         return phaseTime;
     }
@@ -430,7 +432,7 @@ final class Stage
      *
      * @return {@code true} within {@value Tuning#FIRE_HEARD} m of a fire.
      */
-    boolean isFireNear()
+    public boolean isFireNear()
     {
         return battle.isFireNear();
     }
@@ -440,7 +442,7 @@ final class Stage
      *
      * @return {@code true} once cleansed or fallen.
      */
-    boolean isOver()
+    public boolean isOver()
     {
         return phase == Phase.CLEANSED || phase == Phase.FALLEN;
     }
@@ -450,7 +452,7 @@ final class Stage
      *
      * @return The time, in seconds.
      */
-    double getTime()
+    public double getTime()
     {
         return time;
     }
@@ -460,7 +462,7 @@ final class Stage
      *
      * @return The count.
      */
-    int getKills()
+    public int getKills()
     {
         return battle.getKills();
     }
@@ -470,7 +472,7 @@ final class Stage
      *
      * @return The count.
      */
-    int getTarget()
+    public int getTarget()
     {
         return battle.getTarget();
     }
@@ -480,7 +482,7 @@ final class Stage
      *
      * @return The count, as of the last step.
      */
-    int getAlive()
+    public int getAlive()
     {
         return battle.getAlive();
     }
@@ -490,7 +492,7 @@ final class Stage
      *
      * @return The objects; other ones after {@link #start(int)}.
      */
-    Realm getRealm()
+    public Realm getRealm()
     {
         return realm;
     }
@@ -500,7 +502,7 @@ final class Stage
      *
      * @return The level.
      */
-    Level getLevel()
+    public Level getLevel()
     {
         return level;
     }
@@ -510,7 +512,7 @@ final class Stage
      *
      * @return The pool.
      */
-    Shots getShots()
+    public Shots getShots()
     {
         return battle.getShots();
     }
@@ -520,7 +522,7 @@ final class Stage
      *
      * @return The time, in seconds, hunts and waits together: it never goes back.
      */
-    double getClock()
+    public double getClock()
     {
         return clock;
     }
@@ -530,7 +532,7 @@ final class Stage
      *
      * @return The bag; another one after {@link #start(int)}.
      */
-    Bag getBag()
+    public Bag getBag()
     {
         return bag;
     }
@@ -540,7 +542,7 @@ final class Stage
      *
      * @return The soldier.
      */
-    Soldier getSoldier()
+    public Soldier getSoldier()
     {
         return soldier;
     }
@@ -550,7 +552,7 @@ final class Stage
      *
      * @return The splashes.
      */
-    Splashes getSplashes()
+    public Splashes getSplashes()
     {
         return battle.getSplashes();
     }
@@ -560,7 +562,7 @@ final class Stage
      *
      * @return The effects.
      */
-    Effects getEffects()
+    public Effects getEffects()
     {
         return effects;
     }
@@ -570,7 +572,7 @@ final class Stage
      *
      * @return {@link #GAINED}, {@link #NO_ROOM} or {@link #NO_AMMO}; empty for no notice.
      */
-    String getNoticeKey()
+    public String getNoticeKey()
     {
         return noticeTime > 0.0 ? noticeKey : "";
     }
@@ -580,7 +582,7 @@ final class Stage
      *
      * @return The definition of the item, {@code null} for a notice that names none.
      */
-    ItemDefinition getNoticeItem()
+    public ItemDefinition getNoticeItem()
     {
         return noticeItem;
     }

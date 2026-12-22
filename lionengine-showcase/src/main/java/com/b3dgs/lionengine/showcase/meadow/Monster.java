@@ -21,8 +21,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
 /**
  * Game trait of a monster: its kind, the direction it goes, the center of its flight, and whether it was defeated,
  * read and written by the {@link MonsterSystem}.
+ *
+ * @since 11.0.0
  */
-final class Monster
+public final class Monster
 {
     /** Type of the trait. */
     static final TraitType<Monster> TYPE = new TraitType<>()
@@ -88,7 +90,7 @@ final class Monster
      *
      * @return The kind.
      */
-    Kind getKind()
+    public Kind getKind()
     {
         return kind;
     }
@@ -98,7 +100,7 @@ final class Monster
      *
      * @return {@code -1} left or down, {@code 1} right or up.
      */
-    int getDirection()
+    public int getDirection()
     {
         return direction;
     }
@@ -106,7 +108,7 @@ final class Monster
     /**
      * Turns back.
      */
-    void turn()
+    public void turn()
     {
         direction = -direction;
     }
@@ -116,7 +118,7 @@ final class Monster
      *
      * @return The center, in meters.
      */
-    double getOriginX()
+    public double getOriginX()
     {
         return originX;
     }
@@ -148,7 +150,7 @@ final class Monster
      *
      * @return {@code true} once stomped.
      */
-    boolean isDefeated()
+    public boolean isDefeated()
     {
         return defeated;
     }

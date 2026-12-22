@@ -35,8 +35,10 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * ({@link ShapeQuery}): one solid box of one meter per blocked cell, and the cells around the map, so that a unit
  * never leaves it. A change of a footprint moves its revision on, which tells the units their paths may be blocked.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Ground implements CostGrid, ShapeQuery
+public final class Ground implements CostGrid, ShapeQuery
 {
     /** Cost of a free cell. */
     static final double FREE = 1.0;
@@ -138,7 +140,7 @@ final class Ground implements CostGrid, ShapeQuery
      * @param size The side, in cells.
      * @param add {@code true} to add it, {@code false} to remove it.
      */
-    void occupy(int x, int y, int size, boolean add)
+    public void occupy(int x, int y, int size, boolean add)
     {
         for (int row = Math.max(0, y); row < Math.min(height, y + size); row++)
         {

@@ -48,8 +48,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * standard systems in their slots: the capture of the positions, the minds of the monsters (added by the rules, at
  * {@value MonsterSystem#SLOT}), the movement, the collision and the lifetimes that remove the slain.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Realm implements FollowLookup
+public final class Realm implements FollowLookup
 {
     /** The world. */
     private final World world;
@@ -84,7 +86,7 @@ final class Realm implements FollowLookup
      * @param level The level: its solid tiles, the trunks of its trees and its barrels stop the walkers.
      * @param seed The seed of the random source of the world.
      */
-    Realm(Level level, long seed)
+    public Realm(Level level, long seed)
     {
         world = new World(new WorldConfig(WorldConfig.DEFAULT_OBJECT_CAPACITY,
                                           WorldConfig.DEFAULT_TRAIT_CAPACITY,
@@ -129,7 +131,7 @@ final class Realm implements FollowLookup
      * @param y The vertical coordinate of its feet, in meters.
      * @param rest The time it rests before its first walk, in seconds.
      */
-    void addMonster(Kind kind, double x, double y, double rest)
+    public void addMonster(Kind kind, double x, double y, double rest)
     {
         final long id = addWalker(x, y, kind.isHeavy(), kind.getHealth());
         monsters.add(id).spawn(kind, rest);
@@ -144,7 +146,7 @@ final class Realm implements FollowLookup
      * @param y The vertical coordinate, in meters.
      * @param byHand {@code true} if the soldier left it there.
      */
-    void addLoot(Item item, double x, double y, boolean byHand)
+    public void addLoot(Item item, double x, double y, boolean byHand)
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
@@ -185,7 +187,7 @@ final class Realm implements FollowLookup
      *
      * @param id The monster.
      */
-    void bury(long id)
+    public void bury(long id)
     {
         movables.get(id).setVelocity(0.0, 0.0);
         lifetimes.add(id).setDuration(Tuning.CORPSE_TIME);
@@ -196,7 +198,7 @@ final class Realm implements FollowLookup
      *
      * @param id The object.
      */
-    void remove(long id)
+    public void remove(long id)
     {
         world.remove(id);
     }
@@ -206,7 +208,7 @@ final class Realm implements FollowLookup
      *
      * @param seconds The step, in seconds.
      */
-    void update(double seconds)
+    public void update(double seconds)
     {
         world.update(seconds);
     }
@@ -238,7 +240,7 @@ final class Realm implements FollowLookup
      *
      * @return The cells and the props, as the hunt left them.
      */
-    Field getField()
+    public Field getField()
     {
         return field;
     }
@@ -248,7 +250,7 @@ final class Realm implements FollowLookup
      *
      * @return Its id.
      */
-    long getSoldier()
+    public long getSoldier()
     {
         return soldier;
     }
@@ -259,7 +261,7 @@ final class Realm implements FollowLookup
      * @param id The object.
      * @return Its position.
      */
-    Transformable getPosition(long id)
+    public Transformable getPosition(long id)
     {
         return transformables.get(id);
     }
@@ -270,7 +272,7 @@ final class Realm implements FollowLookup
      * @param id The walker.
      * @return Its velocity.
      */
-    Movable getMotion(long id)
+    public Movable getMotion(long id)
     {
         return movables.get(id);
     }
@@ -281,7 +283,7 @@ final class Realm implements FollowLookup
      * @param id The walker.
      * @return Its fighter.
      */
-    Fighter getFighter(long id)
+    public Fighter getFighter(long id)
     {
         return fighters.get(id);
     }
@@ -292,7 +294,7 @@ final class Realm implements FollowLookup
      * @param id The monster.
      * @return Its trait.
      */
-    Monster getMonster(long id)
+    public Monster getMonster(long id)
     {
         return monsters.get(id);
     }
@@ -332,7 +334,7 @@ final class Realm implements FollowLookup
      * @param id The object.
      * @return Its trait.
      */
-    Loot getLoot(long id)
+    public Loot getLoot(long id)
     {
         return loots.get(id);
     }
@@ -342,7 +344,7 @@ final class Realm implements FollowLookup
      *
      * @return The monsters, the slain ones lying included, in their creation order.
      */
-    Query getMonsterQuery()
+    public Query getMonsterQuery()
     {
         return monsterQuery;
     }
@@ -352,7 +354,7 @@ final class Realm implements FollowLookup
      *
      * @return The items.
      */
-    Query getLootQuery()
+    public Query getLootQuery()
     {
         return lootQuery;
     }

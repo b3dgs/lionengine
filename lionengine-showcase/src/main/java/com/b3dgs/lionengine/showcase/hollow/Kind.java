@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 /**
  * The monsters of the hollow.
+ *
+ * @since 11.0.0
  */
-enum Kind
+public enum Kind
 {
     /** A skeleton: slow, sturdy, it roams far. */
     SKELETON("skeleton", 30, 10, 1.9, true),
@@ -85,7 +87,7 @@ enum Kind
      *
      * @return The knight for the skeletons, the brute for the goblins.
      */
-    Kind getElite()
+    public Kind getElite()
     {
         final Kind stronger;
         if (this == TROLL)
@@ -134,7 +136,7 @@ enum Kind
      *
      * @return The duration, in seconds.
      */
-    double getStrikeTime()
+    public double getStrikeTime()
     {
         return isHeavy() ? Tuning.HEAVY_TIME : Tuning.STRIKE_TIME;
     }
@@ -154,7 +156,7 @@ enum Kind
      *
      * @return The rest, in seconds.
      */
-    double getRecover()
+    public double getRecover()
     {
         return isHeavy() ? Tuning.HEAVY_RECOVER : Tuning.RECOVER_TIME;
     }
@@ -174,7 +176,7 @@ enum Kind
      *
      * @return The health of a monster of this kind when it appears.
      */
-    int getHealth()
+    public int getHealth()
     {
         return health;
     }
@@ -184,7 +186,7 @@ enum Kind
      *
      * @return The damage of a blow, before the armor.
      */
-    int getDamage()
+    public int getDamage()
     {
         return damage;
     }
@@ -204,7 +206,7 @@ enum Kind
      *
      * @return {@code true} for a skeleton or a knight, {@code false} for a goblin or a brute.
      */
-    boolean isBony()
+    public boolean isBony()
     {
         return bony;
     }

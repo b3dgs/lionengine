@@ -21,8 +21,10 @@ import com.b3dgs.lionengine.traits.CollisionRole;
 /**
  * The kinds of props of the level, objects the fox stands on, rides or pushes with the collision roles of the engine
  * (ADR-0210): a moving plank, a lift and a crate.
+ *
+ * @since 11.0.0
  */
-enum PropKind
+public enum PropKind
 {
     /** A plank going left and right over a pit: a one-way platform that carries its rider. */
     PLANK("plank", CollisionRole.PLATFORM, Tuning.PLANK_SPEED, Tuning.PLANK_WIDTH, Tuning.PLANK_THICKNESS),
@@ -37,7 +39,7 @@ enum PropKind
      * @param name The name of its shapes in the level: {@code plank}, {@code lift} or {@code crate}.
      * @return The kind, {@code null} if the name is no kind.
      */
-    static PropKind of(String name)
+    public static PropKind of(String name)
     {
         for (final PropKind kind : values())
         {

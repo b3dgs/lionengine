@@ -53,13 +53,15 @@ import com.b3dgs.lionengine.traits.Transformable;
  * otherwise, at least {@code 1}; parried, it takes nothing, neither stops nor throws the soldier back, and strikes a
  * spark from the shield ({@link #damage(int, int, Soldier.Block)}, {@link Soldier#block(double, double)}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Battle
+public final class Battle
 {
     /** Distance under which a monster is struck whatever the aim, in meters. */
     private static final double CLOSE = 0.6;
     /** Height of the middle of a body above its feet, in meters: where the pointer aims and an arrow flies. */
-    static final double CHEST = 0.45;
+    public static final double CHEST = 0.45;
     /** Distance of an arrow from the soldier when it leaves the weapon, in meters. */
     private static final double MUZZLE = 0.4;
     /** Distance of the trail of a swing from the soldier, in meters. */
@@ -122,7 +124,7 @@ final class Battle
      * @param target The monsters to slay.
      * @param loot The share of the loot, in percent: {@code 100} keeps the odds of the tables of {@link Drops}.
      */
-    Battle(Level level, Realm realm, Bag bag, Effects effects, int target, int loot)
+    public Battle(Level level, Realm realm, Bag bag, Effects effects, int target, int loot)
     {
         this.level = level;
         this.realm = realm;
@@ -139,7 +141,7 @@ final class Battle
      *
      * @return The splashes.
      */
-    Splashes getSplashes()
+    public Splashes getSplashes()
     {
         return splashes;
     }
@@ -154,7 +156,7 @@ final class Battle
      *         {@link Events#VICTORY}, {@link Events#DEFEAT}, {@link Events#SHOOT}, {@link Events#BREAK},
      *         {@link Events#BURN} and {@link Events#FIRE}.
      */
-    int update(Soldier soldier, double seconds)
+    public int update(Soldier soldier, double seconds)
     {
         events = 0;
         if (soldier.takeBlow())
@@ -403,7 +405,7 @@ final class Battle
      * @return The health taken: {@code blow x 12 / (12 + armor)}, times {@value Tuning#GUARD_KEEP} when guarded, at
      *         least {@code 1}; {@code 0} when parried.
      */
-    static int damage(int blow, int armor, Soldier.Block block)
+    public static int damage(int blow, int armor, Soldier.Block block)
     {
         double kept = Tuning.ARMOR_HALF / (Tuning.ARMOR_HALF + armor);
         if (block == Soldier.Block.GUARDED)
@@ -590,7 +592,7 @@ final class Battle
      *
      * @return The count.
      */
-    int getKills()
+    public int getKills()
     {
         return kills;
     }
@@ -600,7 +602,7 @@ final class Battle
      *
      * @return The count.
      */
-    int getTarget()
+    public int getTarget()
     {
         return target;
     }
@@ -610,7 +612,7 @@ final class Battle
      *
      * @return The count, as of the last step.
      */
-    int getAlive()
+    public int getAlive()
     {
         return alive;
     }
@@ -620,7 +622,7 @@ final class Battle
      *
      * @return {@code true} once as many monsters were slain as the hunt asked for.
      */
-    boolean isCleansed()
+    public boolean isCleansed()
     {
         return cleansed;
     }
@@ -630,7 +632,7 @@ final class Battle
      *
      * @return The pool.
      */
-    Shots getShots()
+    public Shots getShots()
     {
         return shots;
     }

@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.edit.session.SessionWay;
 import com.b3dgs.lionengine.network.NetworkException;
 import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
-import com.b3dgs.lionengine.showcase.meadow.EditorAttach;
+import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
 /**
  * The session of the desktop editor attached to Fox Hop on a device, in an application built with the Gradle property

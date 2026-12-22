@@ -25,8 +25,10 @@ import com.b3dgs.lionengine.pathfinding.GoalReach;
  * of its footprint of {@value #SIZE} by {@value #SIZE} cells, which blocks the paths, and the workers inside
  * (ADR-0272, "Economy"): a mine with workers inside is drawn lit; a mine with no gold left has caved in, drawn caved,
  * and keeps its footprint.
+ *
+ * @since 11.0.0
  */
-final class Mine
+public final class Mine
 {
     /** Type of the trait. */
     static final TraitType<Mine> TYPE = new TraitType<>()
@@ -45,7 +47,7 @@ final class Mine
     };
 
     /** Side of the footprint, in cells. */
-    static final int SIZE = 3;
+    public static final int SIZE = 3;
     /** Half of a size. */
     private static final double HALF = 0.5;
 
@@ -63,7 +65,7 @@ final class Mine
     /**
      * Creates a mine trait in its reset state.
      */
-    Mine()
+    public Mine()
     {
         super();
     }
@@ -75,7 +77,7 @@ final class Mine
      * @param y The row of the bottom-left cell of its footprint.
      * @param amount The gold in it.
      */
-    void open(int x, int y, int amount)
+    public void open(int x, int y, int amount)
     {
         cellX = x;
         cellY = y;
@@ -110,7 +112,7 @@ final class Mine
      *
      * @param in {@code true} for a worker going in, {@code false} for one coming out.
      */
-    void enter(boolean in)
+    public void enter(boolean in)
     {
         inside += in ? 1 : -1;
     }
@@ -121,7 +123,7 @@ final class Mine
      * @param most The most gold taken.
      * @return The gold taken, what was left when less.
      */
-    int take(int most)
+    public int take(int most)
     {
         final int taken = Math.min(most, gold);
         gold -= taken;
@@ -133,7 +135,7 @@ final class Mine
      *
      * @return {@code true} if caved.
      */
-    boolean isCaved()
+    public boolean isCaved()
     {
         return gold == 0;
     }
@@ -143,7 +145,7 @@ final class Mine
      *
      * @return The count.
      */
-    int getInside()
+    public int getInside()
     {
         return inside;
     }
@@ -163,7 +165,7 @@ final class Mine
      *
      * @return The gold.
      */
-    int getGold()
+    public int getGold()
     {
         return gold;
     }
@@ -173,7 +175,7 @@ final class Mine
      *
      * @return The column.
      */
-    int getCellX()
+    public int getCellX()
     {
         return cellX;
     }
@@ -183,7 +185,7 @@ final class Mine
      *
      * @return The row.
      */
-    int getCellY()
+    public int getCellY()
     {
         return cellY;
     }

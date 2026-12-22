@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.showcase.hollow.Game;
+import com.b3dgs.lionengine.showcase.hollow.app.Game;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**

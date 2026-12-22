@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.showcase.meadow.Game;
+import com.b3dgs.lionengine.showcase.PackagedResources;
+import com.b3dgs.lionengine.showcase.meadow.app.Game;
 
 /**
  * Tests the game data the editor launchers give for the object tab (REQ-EDIT-012, object-editors.md batch 8, decisions
@@ -142,7 +143,8 @@ final class ShowcaseGameDataTest
     void testFoxHopLevelScale() throws IOException
     {
         final JsonValue tileset;
-        try (InputStream stream = Game.class.getResourceAsStream("levels/meadow-tiles.json"))
+        final String folder = '/' + PackagedResources.folder(Game.class);
+        try (InputStream stream = Game.class.getResourceAsStream(folder + "/levels/meadow-tiles.json"))
         {
             tileset = new JsonReader().read(stream.readAllBytes(), "levels/meadow-tiles.json");
         }

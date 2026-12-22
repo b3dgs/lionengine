@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.meadow;
 
 /**
  * The states of a stage.
+ *
+ * @since 11.0.0
  */
-enum StageState
+public enum StageState
 {
     /** The pause before a life starts; nothing moves. */
     READY,

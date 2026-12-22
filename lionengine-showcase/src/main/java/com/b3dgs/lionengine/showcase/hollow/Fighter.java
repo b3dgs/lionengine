@@ -29,8 +29,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * back for {@value Tuning#STUN_TIME} s, the throw fading as the time runs out; the soldier is then safe for a while
  * ({@link #protect(double)}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Fighter
+public final class Fighter
 {
     /** Type of the trait. */
     static final TraitType<Fighter> TYPE = new TraitType<>()
@@ -84,7 +86,7 @@ final class Fighter
      *
      * @param health Its health.
      */
-    void spawn(int health)
+    public void spawn(int health)
     {
         this.health = health;
         maxHealth = health;
@@ -115,7 +117,7 @@ final class Fighter
      *
      * @param seconds The step, in seconds.
      */
-    void tick(double seconds)
+    public void tick(double seconds)
     {
         poseTime += seconds;
         stun.update(seconds);
@@ -166,7 +168,7 @@ final class Fighter
      * @param pushY The vertical speed of the throw, in meters per second.
      * @return {@code true} if the blow landed.
      */
-    boolean strike(int damage, double pushX, double pushY)
+    public boolean strike(int damage, double pushX, double pushY)
     {
         final boolean landed = health > 0 && !safe.isRunning();
         if (landed)
@@ -213,7 +215,7 @@ final class Fighter
     /**
      * Slays the fighter at once, whatever protects it.
      */
-    void slay()
+    public void slay()
     {
         health = 0;
         stun.stop();
@@ -225,7 +227,7 @@ final class Fighter
      *
      * @param seconds The time without damage.
      */
-    void protect(double seconds)
+    public void protect(double seconds)
     {
         if (seconds > 0.0)
         {
@@ -242,7 +244,7 @@ final class Fighter
      *
      * @param amount The health given, kept under the health when whole.
      */
-    void heal(int amount)
+    public void heal(int amount)
     {
         health = Math.min(maxHealth, health + amount);
     }
@@ -252,7 +254,7 @@ final class Fighter
      *
      * @return The health, {@code 0} when dead.
      */
-    int getHealth()
+    public int getHealth()
     {
         return health;
     }
@@ -262,7 +264,7 @@ final class Fighter
      *
      * @return The health the fighter appeared with.
      */
-    int getMaxHealth()
+    public int getMaxHealth()
     {
         return maxHealth;
     }
@@ -272,7 +274,7 @@ final class Fighter
      *
      * @return {@code true} once its health is {@code 0}.
      */
-    boolean isDead()
+    public boolean isDead()
     {
         return health <= 0;
     }
@@ -282,7 +284,7 @@ final class Fighter
      *
      * @return {@code true} while it cannot act.
      */
-    boolean isStunned()
+    public boolean isStunned()
     {
         return stun.isRunning();
     }
@@ -292,7 +294,7 @@ final class Fighter
      *
      * @return {@code true} while no blow lands.
      */
-    boolean isSafe()
+    public boolean isSafe()
     {
         return safe.isRunning();
     }
@@ -302,7 +304,7 @@ final class Fighter
      *
      * @return {@code true} while it shows the blow.
      */
-    boolean isStruck()
+    public boolean isStruck()
     {
         return struck.isRunning();
     }
@@ -312,7 +314,7 @@ final class Fighter
      *
      * @return The time, in seconds.
      */
-    double getSafe()
+    public double getSafe()
     {
         return safe.getRemaining();
     }
@@ -322,7 +324,7 @@ final class Fighter
      *
      * @return The speed, in meters per second, fading to {@code 0} as the throw ends.
      */
-    double getKnockX()
+    public double getKnockX()
     {
         return knockX * stun.getRemaining() / Tuning.STUN_TIME;
     }
@@ -332,7 +334,7 @@ final class Fighter
      *
      * @return The speed, in meters per second, fading to {@code 0} as the throw ends.
      */
-    double getKnockY()
+    public double getKnockY()
     {
         return knockY * stun.getRemaining() / Tuning.STUN_TIME;
     }
@@ -342,7 +344,7 @@ final class Fighter
      *
      * @return What the fighter is doing.
      */
-    Pose getPose()
+    public Pose getPose()
     {
         return pose;
     }
@@ -352,7 +354,7 @@ final class Fighter
      *
      * @return The time, in seconds.
      */
-    double getPoseTime()
+    public double getPoseTime()
     {
         return poseTime;
     }
@@ -362,7 +364,7 @@ final class Fighter
      *
      * @return The side.
      */
-    Facing getFacing()
+    public Facing getFacing()
     {
         return facing;
     }

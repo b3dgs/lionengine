@@ -19,11 +19,13 @@ package com.b3dgs.lionengine.showcase.hollow;
 /**
  * The arrows and the bolts in flight: a fixed pool, the oldest replaced when it is full, so a shot allocates nothing.
  * Each flies straight on the ground plane until it meets something or its range ends; the fight moves them.
+ *
+ * @since 11.0.0
  */
-final class Shots
+public final class Shots
 {
     /** Size of the pool. */
-    static final int COUNT = 16;
+    public static final int COUNT = 16;
 
     /** Horizontal position of each shot, in meters. */
     private final double[] xs = new double[COUNT];
@@ -108,7 +110,7 @@ final class Shots
      * @param index The shot.
      * @return {@code true} if it flies.
      */
-    boolean isActive(int index)
+    public boolean isActive(int index)
     {
         return active[index];
     }
@@ -119,7 +121,7 @@ final class Shots
      * @param index The shot.
      * @return The position, in meters.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return xs[index];
     }
@@ -130,7 +132,7 @@ final class Shots
      * @param index The shot.
      * @return The position, in meters.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return ys[index];
     }
@@ -141,7 +143,7 @@ final class Shots
      * @param index The shot.
      * @return The part, the direction being of length one.
      */
-    double getDirectionX(int index)
+    public double getDirectionX(int index)
     {
         return dxs[index];
     }
@@ -152,7 +154,7 @@ final class Shots
      * @param index The shot.
      * @return The part, the direction being of length one.
      */
-    double getDirectionY(int index)
+    public double getDirectionY(int index)
     {
         return dys[index];
     }
@@ -174,7 +176,7 @@ final class Shots
      * @param index The shot.
      * @return The damage.
      */
-    int getDamage(int index)
+    public int getDamage(int index)
     {
         return damages[index];
     }
@@ -185,7 +187,7 @@ final class Shots
      * @param index The shot.
      * @return {@code true} for a bolt, {@code false} for an arrow.
      */
-    boolean isBolt(int index)
+    public boolean isBolt(int index)
     {
         return bolts[index];
     }

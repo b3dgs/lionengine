@@ -25,21 +25,23 @@ package com.b3dgs.lionengine.showcase.bog;
  * strokes on a site) or inside it ({@link #INSIDE}: a mine). The rules write it; the view reads only the load, the
  * action and whether the unit is hidden.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Chore
+public final class Chore
 {
     /** Phase: on the way to the target. */
     static final int APPROACH = 0;
     /** Phase: working beside the target. */
-    static final int WORK = 1;
+    public static final int WORK = 1;
     /** Phase: inside a mine. */
-    static final int INSIDE = 2;
+    public static final int INSIDE = 2;
     /** Action shown: none (idle or walking). */
-    static final int NONE = 0;
+    public static final int NONE = 0;
     /** Action shown: striking a tree. */
-    static final int STRIKE = 1;
+    public static final int STRIKE = 1;
     /** Action shown: hammering a site. */
-    static final int BUILD = 2;
+    public static final int BUILD = 2;
     /** No cell. */
     static final int NO_CELL = -1;
 
@@ -149,7 +151,7 @@ final class Chore
      * @param working The phase, {@link #WORK} or {@link #INSIDE}.
      * @param shown The action shown.
      */
-    void startWork(int working, int shown)
+    public void startWork(int working, int shown)
     {
         phase = working;
         time = 0.0;
@@ -185,7 +187,7 @@ final class Chore
      * @param carried What is carried.
      * @param added How much is added.
      */
-    void carry(Load carried, int added)
+    public void carry(Load carried, int added)
     {
         load = added > 0 || amount > 0 ? carried : Load.NONE;
         amount += added;
@@ -194,7 +196,7 @@ final class Chore
     /**
      * Empties the load.
      */
-    void drop()
+    public void drop()
     {
         load = Load.NONE;
         amount = 0;
@@ -254,7 +256,7 @@ final class Chore
      *
      * @return The load.
      */
-    Load getLoad()
+    public Load getLoad()
     {
         return load;
     }
@@ -264,7 +266,7 @@ final class Chore
      *
      * @return The amount.
      */
-    int getAmount()
+    public int getAmount()
     {
         return amount;
     }
@@ -284,7 +286,7 @@ final class Chore
      *
      * @return The cell, {@link #NO_CELL} if none.
      */
-    int getCell()
+    public int getCell()
     {
         return cell;
     }
@@ -304,7 +306,7 @@ final class Chore
      *
      * @return {@link #NONE}, {@link #STRIKE} or {@link #BUILD}.
      */
-    int getAction()
+    public int getAction()
     {
         return action;
     }
@@ -314,7 +316,7 @@ final class Chore
      *
      * @return {@code true} if hidden.
      */
-    boolean isHidden()
+    public boolean isHidden()
     {
         return hidden;
     }

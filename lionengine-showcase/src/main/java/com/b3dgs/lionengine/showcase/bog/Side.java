@@ -34,8 +34,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * copies the sides of its match into them at each step with the time of the match ({@link #copy(Side, double)}), and
  * the view of each player copies them back into the sides of its client match (ADR-0288).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Side
+public final class Side
 {
     /** The trait type of a replicated side. */
     static final TraitType<Side> TYPE = new TraitType<>()
@@ -54,29 +56,29 @@ final class Side
     };
 
     /** Gold of a side at the start. */
-    static final int START_GOLD = 500;
+    public static final int START_GOLD = 500;
     /** Wood of a side at the start. */
-    static final int START_WOOD = 300;
+    public static final int START_WOOD = 300;
     /** Number of sides of a match. */
-    static final int COUNT = 2;
+    public static final int COUNT = 2;
     /** The most food a side is provided. */
     static final int FOOD_CAP = 80;
     /** Statistic: the units trained. */
-    static final int TRAINED = 0;
+    public static final int TRAINED = 0;
     /** Statistic: the units lost. */
-    static final int LOST = 1;
+    public static final int LOST = 1;
     /** Statistic: the units of another side slain. */
-    static final int SLAIN = 2;
+    public static final int SLAIN = 2;
     /** Statistic: the buildings built. */
-    static final int BUILT = 3;
+    public static final int BUILT = 3;
     /** Statistic: the buildings lost. */
-    static final int RAZED = 4;
+    public static final int RAZED = 4;
     /** Statistic: the gold gathered. */
-    static final int GOLD_GATHERED = 5;
+    public static final int GOLD_GATHERED = 5;
     /** Statistic: the wood gathered. */
-    static final int WOOD_GATHERED = 6;
+    public static final int WOOD_GATHERED = 6;
     /** Number of statistics. */
-    static final int STATISTICS = 7;
+    public static final int STATISTICS = 7;
 
     /**
      * Returns the side opposed to a side.
@@ -84,7 +86,7 @@ final class Side
      * @param side The side, {@code 1} or {@code 2}.
      * @return The other side.
      */
-    static int other(int side)
+    public static int other(int side)
     {
         return COUNT + 1 - side;
     }
@@ -244,7 +246,7 @@ final class Side
      *
      * @param amount The gold, positive.
      */
-    void addGold(int amount)
+    public void addGold(int amount)
     {
         gold += amount;
         counts[GOLD_GATHERED] += amount;
@@ -255,7 +257,7 @@ final class Side
      *
      * @param amount The wood, positive.
      */
-    void addWood(int amount)
+    public void addWood(int amount)
     {
         wood += amount;
         counts[WOOD_GATHERED] += amount;
@@ -289,7 +291,7 @@ final class Side
      * @param statistic The statistic, {@link #TRAINED} to {@link #WOOD_GATHERED}.
      * @return Its value.
      */
-    int getCount(int statistic)
+    public int getCount(int statistic)
     {
         return counts[statistic];
     }
@@ -325,7 +327,7 @@ final class Side
      *
      * @return {@code true} if defeated.
      */
-    boolean isDefeated()
+    public boolean isDefeated()
     {
         return defeated;
     }
@@ -344,7 +346,7 @@ final class Side
      * @param kind The kind.
      * @return {@link Events#NOT_ENOUGH_GOLD}, {@link Events#NOT_ENOUGH_WOOD}, or {@code 0} if affordable.
      */
-    int getShort(Kind kind)
+    public int getShort(Kind kind)
     {
         final int lack;
         if (gold < kind.getGold())
@@ -373,7 +375,7 @@ final class Side
      *
      * @return The faction.
      */
-    Faction getFaction()
+    public Faction getFaction()
     {
         return faction;
     }
@@ -383,7 +385,7 @@ final class Side
      *
      * @return The gold.
      */
-    int getGold()
+    public int getGold()
     {
         return gold;
     }
@@ -393,7 +395,7 @@ final class Side
      *
      * @return The wood.
      */
-    int getWood()
+    public int getWood()
     {
         return wood;
     }
@@ -403,7 +405,7 @@ final class Side
      *
      * @return The units alive and the trainings started.
      */
-    int getFoodUsed()
+    public int getFoodUsed()
     {
         return foodUsed;
     }
@@ -413,7 +415,7 @@ final class Side
      *
      * @return The food of the complete town halls and farms, at most {@value #FOOD_CAP}.
      */
-    int getFoodProvided()
+    public int getFoodProvided()
     {
         return foodProvided;
     }

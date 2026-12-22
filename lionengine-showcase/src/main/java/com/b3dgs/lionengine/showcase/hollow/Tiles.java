@@ -19,85 +19,87 @@ package com.b3dgs.lionengine.showcase.hollow;
 /**
  * The tiles of the tileset the game names: the indices are those the asset script gives them
  * ({@code generate-hollow-assets.py}), so both change together.
+ *
+ * @since 11.0.0
  */
-final class Tiles
+public final class Tiles
 {
     /** First of the grass tiles. */
-    static final int GRASS = 0;
+    public static final int GRASS = 0;
     /** Board floor. */
-    static final int PLANKS = 4;
+    public static final int PLANKS = 4;
     /** Old paving. */
-    static final int COBBLE = 6;
+    public static final int COBBLE = 6;
     /** First of the dirt tiles: the mask of its sides that join the grass is added. */
-    static final int DIRT = 8;
+    public static final int DIRT = 8;
     /** First of the ash tiles: the mask of its sides that join the grass is added. */
-    static final int ASH = 24;
+    public static final int ASH = 24;
     /** A rock. */
-    static final int ROCK = 42;
+    public static final int ROCK = 42;
     /** Smaller rocks. */
-    static final int STONES = 43;
+    public static final int STONES = 43;
     /** A thorn bush. */
-    static final int BUSH = 44;
+    public static final int BUSH = 44;
     /** A stump. */
-    static final int STUMP = 45;
+    public static final int STUMP = 45;
     /** A grave. */
-    static final int GRAVE = 46;
+    public static final int GRAVE = 46;
     /** A cross. */
-    static final int CROSS = 47;
+    public static final int CROSS = 47;
     /** The face of a wall. */
-    static final int WALL = 48;
+    public static final int WALL = 48;
     /** A pillar. */
-    static final int PILLAR = 50;
+    public static final int PILLAR = 50;
     /** Rubble. */
-    static final int RUBBLE = 53;
+    public static final int RUBBLE = 53;
     /** Old bones. */
-    static final int BONES = 54;
+    public static final int BONES = 54;
     /** The remains of a campfire. */
-    static final int CAMPFIRE = 60;
+    public static final int CAMPFIRE = 60;
     /** The face of a cliff. */
-    static final int CLIFF = 61;
+    public static final int CLIFF = 61;
     /**
      * The top of a cliff; placed mirrored left to right (the orientation {@code FLIP_HORIZONTAL}) on every other cell,
      * the tile after it left empty (ADR-0268).
      */
-    static final int CLIFF_TOP = 62;
+    public static final int CLIFF_TOP = 62;
     /** A peak, drawn over the walkers behind a cliff. */
     static final int PEAK = 66;
     /** The top of a wall. */
-    static final int WALL_TOP = 67;
+    public static final int WALL_TOP = 67;
     /** The upper edge of a wall, drawn over the walkers behind it. */
-    static final int WALL_TOP_EDGE = 68;
+    public static final int WALL_TOP_EDGE = 68;
     /**
      * First of the water tiles: the mask of its sides where the bank lies is added. Each shimmers: an animated tile of
      * four frames of 0.3 s, its first frame itself, the others in the last six rows of the tileset (ADR-0268).
      */
-    static final int WATER = 72;
+    public static final int WATER = 72;
     /**
      * First of the grass tiles with a detail (tall tufts, pebbles, flowers, fallen leaves, moss, clover, mushrooms, a
      * twig), mixed with the plain grass so that a large lawn does not look tiled (ADR-0313).
      */
-    static final int GRASS_DETAILS = 144;
+    public static final int GRASS_DETAILS = 144;
     /** Count of grass tiles with a detail. */
-    static final int GRASS_DETAIL_COUNT = 8;
+    public static final int GRASS_DETAIL_COUNT = 8;
     /** First of the grass tiles of the bleak lands, dry in patches (ADR-0313). */
-    static final int BLEAK_GRASSES = 152;
+    public static final int BLEAK_GRASSES = 152;
     /** First of the inner dirt tiles mixed with the plain one (ADR-0313). */
-    static final int DIRT_VARIANTS = 156;
+    public static final int DIRT_VARIANTS = 156;
     /** First of the inner ash tiles mixed with the plain one (ADR-0313). */
-    static final int ASH_VARIANTS = 160;
+    public static final int ASH_VARIANTS = 160;
     /** Count of variants of the bleak grass, of the dirt and of the ash. */
-    static final int VARIANT_COUNT = 4;
+    public static final int VARIANT_COUNT = 4;
     /** First of the worn pavings mixed with the old paving (ADR-0313). */
-    static final int COBBLE_VARIANTS = 164;
+    public static final int COBBLE_VARIANTS = 164;
     /** Count of worn pavings. */
     static final int COBBLE_VARIANT_COUNT = 2;
     /** A board floor without its broken board, mixed with the plain one (ADR-0313). */
-    static final int PLANKS_VARIANT = 166;
+    public static final int PLANKS_VARIANT = 166;
     /**
      * First of the upright parts of the low props, the tile without the shadow it drops on the ground: a rock, small
      * stones, a bush, a stump, a grave, a cross, then old bones ({@link #getUpright(int)}, ADR-0313).
      */
-    static final int UPRIGHT = 168;
+    public static final int UPRIGHT = 168;
     /** Place of the old bones among the upright parts. */
     private static final int UPRIGHT_BONES = 6;
     /** Width of the base of the tile rock, in meters. */
@@ -129,7 +131,7 @@ final class Tiles
      * @return The width, in meters: {@code 1} for the cell whole, less for a rock, small stones, a bush, a stump, a
      *         grave or a cross.
      */
-    static double getFootprintWidth(int tile)
+    public static double getFootprintWidth(int tile)
     {
         return switch (tile)
         {
@@ -149,7 +151,7 @@ final class Tiles
      * @return The height, in meters: {@code 1} for the cell whole, less for a rock, small stones, a bush, a stump, a
      *         grave or a cross.
      */
-    static double getFootprintHeight(int tile)
+    public static double getFootprintHeight(int tile)
     {
         return switch (tile)
         {
@@ -171,7 +173,7 @@ final class Tiles
      * @return The tile of its upright part, for a rock, small stones, a bush, a stump, a grave, a cross and old bones;
      *         a negative value for any other tile, which keeps under the walkers.
      */
-    static int getUpright(int tile)
+    public static int getUpright(int tile)
     {
         return switch (tile)
         {
@@ -188,7 +190,7 @@ final class Tiles
      * @param tile The tile.
      * @return {@code true} if an arrow stops there.
      */
-    static boolean isTall(int tile)
+    public static boolean isTall(int tile)
     {
         final boolean wall = tile == WALL || tile == WALL_TOP || tile == PILLAR;
         final boolean cliff = tile == CLIFF || tile == CLIFF_TOP;

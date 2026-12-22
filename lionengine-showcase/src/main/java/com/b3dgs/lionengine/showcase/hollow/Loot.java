@@ -26,11 +26,13 @@ import com.b3dgs.lionengine.inventory.Item;
  * An item the soldier left there (thrown out of its backpack, or found with no room for it) is not picked up again
  * until the soldier walked away from it, so that it does not come back at once.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Loot
+public final class Loot
 {
     /** Type of the trait. */
-    static final TraitType<Loot> TYPE = new TraitType<>()
+    public static final TraitType<Loot> TYPE = new TraitType<>()
     {
         @Override
         public Loot create()
@@ -57,7 +59,7 @@ final class Loot
     /**
      * Creates an empty trait.
      */
-    Loot()
+    public Loot()
     {
         super();
     }
@@ -68,7 +70,7 @@ final class Loot
      * @param laid The item, in no inventory and no slot.
      * @param byHand {@code true} if the soldier left it there.
      */
-    void lay(Item laid, boolean byHand)
+    public void lay(Item laid, boolean byHand)
     {
         item = laid;
         left = byHand;
@@ -80,7 +82,7 @@ final class Loot
      *
      * @param seconds The step, in seconds.
      */
-    void tick(double seconds)
+    public void tick(double seconds)
     {
         age += seconds;
     }
@@ -90,7 +92,7 @@ final class Loot
      *
      * @param byHand {@code true} to keep it on the ground until the soldier walks away.
      */
-    void setLeft(boolean byHand)
+    public void setLeft(boolean byHand)
     {
         left = byHand;
     }
@@ -100,7 +102,7 @@ final class Loot
      *
      * @return {@code true} while it is not to be picked up.
      */
-    boolean isLeft()
+    public boolean isLeft()
     {
         return left;
     }
@@ -110,7 +112,7 @@ final class Loot
      *
      * @return The item.
      */
-    Item getItem()
+    public Item getItem()
     {
         return item;
     }
@@ -120,7 +122,7 @@ final class Loot
      *
      * @return The time, in seconds.
      */
-    double getAge()
+    public double getAge()
     {
         return age;
     }

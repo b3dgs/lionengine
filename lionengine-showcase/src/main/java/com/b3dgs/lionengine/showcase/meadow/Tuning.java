@@ -25,27 +25,29 @@ package com.b3dgs.lionengine.showcase.meadow;
  * durations seconds. With the jump speed and the gravity below, a jump rises {@code 17² / (2 * 42)}, about 3.4 m, and
  * crosses about 6 m at full speed: the level never asks more than 3 m up or 4 tiles across.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Tuning
+public final class Tuning
 {
     /** Width of the box of the fox. */
-    static final double HERO_WIDTH = 0.7;
+    public static final double HERO_WIDTH = 0.7;
     /** Height of the box of the fox. */
-    static final double HERO_HEIGHT = 0.9;
+    public static final double HERO_HEIGHT = 0.9;
     /** Top running speed. */
-    static final double RUN_SPEED = 7.5;
+    public static final double RUN_SPEED = 7.5;
     /** Acceleration on the ground. */
-    static final double GROUND_ACCELERATION = 45.0;
+    public static final double GROUND_ACCELERATION = 45.0;
     /** Acceleration in the air. */
-    static final double AIR_ACCELERATION = 28.0;
+    public static final double AIR_ACCELERATION = 28.0;
     /** Slowing down on the ground without a key. */
     static final double FRICTION = 55.0;
     /** Vertical speed of a jump: a short press is cut to {@link #JUMP_CUT} of it. */
-    static final double JUMP_SPEED = 17.0;
+    public static final double JUMP_SPEED = 17.0;
     /** Part of the vertical speed kept when the jump key is released while rising. */
     static final double JUMP_CUT = 0.4;
     /** Gravity, pulling down. */
-    static final double GRAVITY = -42.0;
+    public static final double GRAVITY = -42.0;
     /** Fastest fall: 0.3 m per step at 60 steps per second, under half of the smallest box. */
     static final double TERMINAL_SPEED = 18.0;
     /**
@@ -66,7 +68,7 @@ final class Tuning
     /** Time without control after a hit. */
     static final double KNOCK_TIME = 0.3;
     /** Time without damage after a hit: the fox blinks. */
-    static final double SAFE_TIME = 1.6;
+    public static final double SAFE_TIME = 1.6;
     /** Margin of a stomp: the bottom of the fox may be this far under the top of the monster at the previous step. */
     static final double STOMP_MARGIN = 0.25;
     /** Vertical speed of the fox leaving the level when it loses a life. */
@@ -76,7 +78,7 @@ final class Tuning
      * level: the line 440 of 480. The game derives it from the file; this is the default of the stage before it does,
      * and the value a test checks the file against.
      */
-    static final double WATER_HEIGHT = 1.25;
+    public static final double WATER_HEIGHT = 1.25;
     /** Height under which the fox fell into a pit. */
     static final double PIT_DEPTH = -1.5;
     /** Height under which a monster or a crate fell out of the level: it is removed. */
@@ -101,7 +103,7 @@ final class Tuning
     /** Speed of a bee. */
     static final double BEE_SPEED = 2.5;
     /** Distance of a bee from its spawn, on each side. */
-    static final double BEE_RANGE = 3.0;
+    public static final double BEE_RANGE = 3.0;
     /** Bob of a bee, up and down. */
     static final double BEE_BOB = 0.35;
     /** Frequency of the bob of a bee, in radians per second. */
@@ -109,9 +111,9 @@ final class Tuning
     /** Speed of a bat. */
     static final double BAT_SPEED = 3.0;
     /** Distance of a bat from its spawn, up and down. */
-    static final double BAT_RANGE = 2.5;
+    public static final double BAT_RANGE = 2.5;
     /** Time a stomped walker stays flat before it is removed. */
-    static final double SQUASH_TIME = 0.5;
+    public static final double SQUASH_TIME = 0.5;
     /** Speed of a defeated flyer, thrown up before it falls. */
     static final double FALL_LIFT = 4.0;
     /** Time a defeated flyer falls before it is removed. */
@@ -130,35 +132,35 @@ final class Tuning
     static final double CRATE_SIZE = 1.0;
 
     /** Health by default: the hits the fox takes before it loses a life. */
-    static final int DEFAULT_HEALTH = 3;
+    public static final int DEFAULT_HEALTH = 3;
     /** Largest health. */
-    static final int MAX_HEALTH = 5;
+    public static final int MAX_HEALTH = 5;
     /** Lives by default. */
-    static final int DEFAULT_LIVES = 3;
+    public static final int DEFAULT_LIVES = 3;
     /** Largest number of lives. */
-    static final int MAX_LIVES = 9;
+    public static final int MAX_LIVES = 9;
     /** Coins for an extra life. */
-    static final int COINS_PER_LIFE = 40;
+    public static final int COINS_PER_LIFE = 40;
 
     /** Points of a coin. */
-    static final int COIN_POINTS = 10;
+    public static final int COIN_POINTS = 10;
     /** Points of the first monster stomped before landing, doubled for each next one. */
-    static final int STOMP_POINTS = 100;
+    public static final int STOMP_POINTS = 100;
     /** Most points of a stomp. */
     static final int MAX_STOMP_POINTS = 800;
     /** Points of a heart. */
     static final int HEART_POINTS = 200;
     /** Points of reaching the den. */
-    static final int GOAL_POINTS = 1000;
+    public static final int GOAL_POINTS = 1000;
     /** Points per health left at the den. */
-    static final int HEALTH_POINTS = 100;
+    public static final int HEALTH_POINTS = 100;
 
     /** Time of the "ready" pause at the start of a life. */
-    static final double READY_TIME = 1.5;
+    public static final double READY_TIME = 1.5;
     /** Time from the loss of a life to the next start. */
-    static final double DEATH_TIME = 2.2;
+    public static final double DEATH_TIME = 2.2;
     /** Time the fox walks into its den. */
-    static final double GOAL_TIME = 1.2;
+    public static final double GOAL_TIME = 1.2;
     /** Time of the bump of a block. */
     static final double BUMP_TIME = 0.18;
     /** Time a coin out of a block rises, drawn. */
