@@ -87,6 +87,38 @@ final class TileBlocksReader
         final List<String> rows = TileBlocksSchema.ROWS.read(block);
         final int width = TileRows.count(rows.get(0));
         checkCounts(block, TileBlocksSchema.ROWS, rows, width);
+        final int[] values = readValues(block, rows, key, tileset);
+        final int[] marks = readMarks(block, width);
+        TileBlock result = new TileBlock(name, width, rows.size(), values, marks);
+        final Configuration sides = TileBlocksSchema.SIDES_OF.read(block);
+        if (sides != null)
+        {
+            result = readSide(result, sides, TileBlocksSchema.LEFT, TileSides.LEFT);
+            result = readSide(result, sides, TileBlocksSchema.RIGHT, TileSides.RIGHT);
+            result = readSide(result, sides, TileBlocksSchema.TOP, TileSides.TOP);
+            result = readSide(result, sides, TileBlocksSchema.BOTTOM, TileSides.BOTTOM);
+            sides.checkAllRead();
+        }
+        block.checkAllRead();
+        return result;
+    }
+
+    /**
+     * Reads the values of the tiles of a block.
+     *
+     * @param block The object of the block.
+     * @param rows The rows of the block, of one tile count.
+     * @param key The key of the tileset of the blocks.
+     * @param tileset The tileset of the blocks.
+     * @return The values, row by row.
+     * @throws DefinitionException If a row is not valid.
+     */
+    private static int[] readValues(Configuration block,
+                                    List<String> rows,
+                                    ResourceKey key,
+                                    TilesetDefinition tileset)
+    {
+        final int width = TileRows.count(rows.get(0));
         final int[] values = new int[width * rows.size()];
         for (int ty = 0; ty < rows.size(); ty++)
         {
@@ -104,19 +136,7 @@ final class TileBlocksReader
         {
             values[i] = TileClasses.valueOf(TileRows.tileOf(values[i]), TileRows.orientationOf(values[i]));
         }
-        final int[] marks = readMarks(block, width);
-        TileBlock result = new TileBlock(name, width, rows.size(), values, marks);
-        final Configuration sides = TileBlocksSchema.SIDES_OF.read(block);
-        if (sides != null)
-        {
-            result = readSide(result, sides, TileBlocksSchema.LEFT, TileSides.LEFT);
-            result = readSide(result, sides, TileBlocksSchema.RIGHT, TileSides.RIGHT);
-            result = readSide(result, sides, TileBlocksSchema.TOP, TileSides.TOP);
-            result = readSide(result, sides, TileBlocksSchema.BOTTOM, TileSides.BOTTOM);
-            sides.checkAllRead();
-        }
-        block.checkAllRead();
-        return result;
+        return values;
     }
 
     /**

@@ -197,13 +197,7 @@ public final class GameSession implements AutoCloseable
         boolean ready = false;
         try
         {
-            final NetworkServer created = new NetworkServer(SessionProtocol.serverConfig(config.name()),
-                                                            transports.get(0),
-                                                            time);
-            for (int i = 1; i < transports.size(); i++)
-            {
-                created.addTransport(transports.get(i));
-            }
+            final NetworkServer created = openServer(transports);
             ready = true;
             return created;
         }
@@ -214,6 +208,24 @@ public final class GameSession implements AutoCloseable
                 close(transports.get(i));
             }
         }
+    }
+
+    /**
+     * Opens the server on the transports, which stay open if one is refused.
+     *
+     * @param transports The transports, at least one.
+     * @return The server.
+     */
+    private NetworkServer openServer(List<Transport> transports)
+    {
+        final NetworkServer created = new NetworkServer(SessionProtocol.serverConfig(config.name()),
+                                                        transports.get(0),
+                                                        time);
+        for (int i = 1; i < transports.size(); i++)
+        {
+            created.addTransport(transports.get(i));
+        }
+        return created;
     }
 
     /**

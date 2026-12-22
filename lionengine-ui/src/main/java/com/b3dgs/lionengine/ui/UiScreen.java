@@ -224,8 +224,6 @@ public final class UiScreen implements AutoCloseable
     private final ThemeImages images;
     /** The canvas the widgets draw on, which holds the images of the icons, released at the close. */
     private final WidgetCanvas canvas;
-    /** The tooltip. */
-    private final TooltipTracker tooltips = new TooltipTracker();
     /** The pages of the stack, the top last. */
     private final List<Page> stack = new ArrayList<>();
     /** The widget that opened each page of the stack, {@code null} for a page the game opened. */
@@ -234,18 +232,14 @@ public final class UiScreen implements AutoCloseable
     private final Set<String> ids = new HashSet<>();
     /** The repeat of the held directions. */
     private final DirectionRepeat repeat = new DirectionRepeat(DEFAULT_REPEAT_DELAY, DEFAULT_REPEAT_INTERVAL);
+    /** The pointer. */
+    private final PointerGesture pointer = new PointerGesture(repeat);
+    /** The tooltip of the pointer. */
+    private final TooltipTracker tooltips = pointer.getTooltips();
     /** The check of the runtime thread. */
     private final ThreadConfinement confinement = new ThreadConfinement("UiScreen");
     /** The listener. */
     private UiListener listener = NO_LISTENER;
-    /** The widget captured by a press, {@code null} for none. */
-    private Widget captured;
-    /** {@code true} while the pointer is over the captured widget: it is drawn pressed. */
-    private boolean capturedOver;
-    /** {@code true} while the gesture of a capture ended before its release goes on, until the release. */
-    private boolean holding;
-    /** The widget a hovering pointer was over at the previous update, {@code null} for none. */
-    private Widget hovered;
     /** {@code true} while the focus is drawn: after a direction, {@code confirm} or a hover, not after a touch. */
     private boolean focusShown = true;
     /** {@code true} once closed. */
@@ -505,8 +499,8 @@ public final class UiScreen implements AutoCloseable
         confinement.check();
         final int moves = repeat.update(input, seconds);
         validateFocus();
-        validateCapture();
-        final boolean taken = updatePointer(input, seconds);
+        pointer.validate(this);
+        final boolean taken = pointer.update(this, input, seconds);
         applyShortcuts(input);
         final Direction direction = repeat.getActive();
         if (direction != null && moves > 0)
@@ -524,9 +518,9 @@ public final class UiScreen implements AutoCloseable
             back();
         }
         validateFocus();
-        validateCapture();
+        pointer.validate(this);
         tooltips.validate(getPage());
-        return taken || isGesture();
+        return taken || pointer.isActive();
     }
 
     /**
@@ -583,10 +577,8 @@ public final class UiScreen implements AutoCloseable
             shapes.close();
             images.close();
             canvas.release();
-            tooltips.hide();
+            pointer.close();
             closed = true;
-            captured = null;
-            capturedOver = false;
         }
     }
 
@@ -597,7 +589,7 @@ public final class UiScreen implements AutoCloseable
      */
     Widget getCaptured()
     {
-        return captured;
+        return pointer.getCaptured();
     }
 
     /**
@@ -608,6 +600,26 @@ public final class UiScreen implements AutoCloseable
     boolean isFocusShown()
     {
         return focusShown;
+    }
+
+    /**
+     * Sets whether the focus is drawn.
+     *
+     * @param shown {@code true} to draw it.
+     */
+    void setFocusShown(boolean shown)
+    {
+        focusShown = shown;
+    }
+
+    /**
+     * Checks whether the screen is closed.
+     *
+     * @return {@code true} once closed.
+     */
+    boolean isClosed()
+    {
+        return closed;
     }
 
     /**
@@ -689,6 +701,16 @@ public final class UiScreen implements AutoCloseable
     void changed(Widget widget)
     {
         widget.notifyChange(listener);
+    }
+
+    /**
+     * Tells the listener that the player moved the focus to a widget.
+     *
+     * @param widget The widget.
+     */
+    void focused(Widget widget)
+    {
+        listener.onFocused(widget);
     }
 
     /**
@@ -871,45 +893,9 @@ public final class UiScreen implements AutoCloseable
         final boolean moved = page.move(direction);
         if (moved)
         {
-            listener.onFocused(page.getFocus());
+            focused(page.getFocus());
         }
         return moved;
-    }
-
-    /**
-     * Checks whether a gesture of the screen is in progress: a widget captured, or a capture ended before its release.
-     *
-     * @return {@code true} while the primary button of a press the screen took is held.
-     */
-    private boolean isGesture()
-    {
-        return captured != null || holding;
-    }
-
-    /**
-     * Ends the capture of a widget that is no longer focusable or no longer on the top page, without activation; its
-     * gesture goes on until the release.
-     */
-    private void validateCapture()
-    {
-        if (captured != null && !isCapturable(captured))
-        {
-            captured = null;
-            capturedOver = false;
-            holding = true;
-        }
-    }
-
-    /**
-     * Tells whether a widget can be captured, or stay so.
-     *
-     * @param widget The widget.
-     * @return {@code true} if the screen is open and the widget is focusable and on the top page.
-     */
-    private boolean isCapturable(Widget widget)
-    {
-        final Page page = getPage();
-        return !closed && page != null && widget.isFocusable() && widget.getPage() == page;
     }
 
     /**
@@ -931,268 +917,6 @@ public final class UiScreen implements AutoCloseable
                     widget.activate(this);
                 }
             }
-        }
-    }
-
-    /**
-     * Handles the pointer of a step: the hover, the press, the tooltip, the release, then the end of the gesture.
-     *
-     * @param input The input of the step.
-     * @param seconds The duration of the step.
-     * @return {@code true} if the pointer was over a visible widget of the top page or its frame at the start of the
-     *         step, or a gesture was in progress at its start.
-     */
-    private boolean updatePointer(UiInput input, double seconds)
-    {
-        final Page page = getPage();
-        final Widget over = findWidget(page, input);
-        final boolean taken = over != null || isGesture() || isOverFrame(page, input);
-        final boolean hover = input.isPointerHover();
-        hover(over, hover);
-        scroll(over, input);
-        if (!closed && input.isPrimaryPressed())
-        {
-            press(over, hover, input);
-        }
-        drag(input, seconds);
-        followTooltip(over, input, seconds);
-        if (!closed && input.isPrimaryReleased())
-        {
-            release(over, input);
-        }
-        if (!input.isPrimaryHeld())
-        {
-            captured = null;
-            holding = false;
-        }
-        capturedOver = captured != null && captured == over;
-        return taken;
-    }
-
-    /**
-     * Returns the widget under the pointer of a step.
-     *
-     * @param page The top page, {@code null} for none.
-     * @param input The input of the step.
-     * @return The visible widget of the page under it, {@code null} for none or a position not read.
-     */
-    private Widget findWidget(Page page, UiInput input)
-    {
-        Widget over = null;
-        if (page != null && isPointerRead(input))
-        {
-            over = page.getWidgetAt(input.getPointerX(), input.getPointerY());
-        }
-        return over;
-    }
-
-    /**
-     * Tells whether the pointer is over the frame of the top page.
-     *
-     * @param page The top page, {@code null} for none.
-     * @param input The input of the step.
-     * @return {@code true} if it is, inside the frame of the game.
-     */
-    private static boolean isOverFrame(Page page, UiInput input)
-    {
-        final boolean inside = page != null && input.isPointerInside();
-        return inside && page.isInFrame(input.getPointerX(), input.getPointerY());
-    }
-
-    /**
-     * Scrolls the widget under the pointer by the wheel, unless a widget is pressed.
-     *
-     * @param over The widget under the pointer, {@code null} for none.
-     * @param input The input of the step.
-     */
-    private void scroll(Widget over, UiInput input)
-    {
-        final int rows = input.getScroll();
-        if (rows != 0 && over != null && captured == null && isCapturable(over))
-        {
-            over.scroll(rows);
-        }
-    }
-
-    /**
-     * Tells whether the position of the pointer is read in a step: while it is inside the frame, and at the release of
-     * a press, the one the screen holds or the one of the same step, since a finger lifted is outside the frame from
-     * then, its position being the last one it touched. A mouse released off the frame is over no widget by its
-     * position.
-     *
-     * @param input The input of the step.
-     * @return {@code true} if a widget may be under the pointer.
-     */
-    private boolean isPointerRead(UiInput input)
-    {
-        final boolean lifted = input.isPrimaryReleased() && (captured != null || input.isPrimaryPressed());
-        return lifted || input.isPointerInside();
-    }
-
-    /**
-     * Follows the pointer for the tooltip, and ends the capture of a press whose long press shows its tooltip: its
-     * release activates nothing, its gesture staying the screen's until then.
-     *
-     * @param over The widget under the pointer at the start of the step, {@code null} for none.
-     * @param input The input of the step.
-     * @param seconds The duration of the step.
-     */
-    private void followTooltip(Widget over, UiInput input, double seconds)
-    {
-        if (!closed && tooltips.update(over, input, seconds) && captured != null)
-        {
-            captured = null;
-            holding = true;
-        }
-    }
-
-    /**
-     * Gives the focus to the focusable widget a hovering pointer enters, unless a widget is captured, and tells the
-     * listener when the focus changes.
-     *
-     * @param over The widget under the pointer, {@code null} for none.
-     * @param hover {@code true} if the pointer hovers.
-     */
-    private void hover(Widget over, boolean hover)
-    {
-        Widget entered = null;
-        if (hover)
-        {
-            entered = over;
-        }
-        if (entered != hovered)
-        {
-            hovered = entered;
-            if (captured == null && entered != null && entered.isFocusable())
-            {
-                enter(entered);
-            }
-        }
-    }
-
-    /**
-     * Shows the focus and gives it to the focusable widget a hovering pointer entered, telling the listener when it
-     * changes.
-     *
-     * @param entered The widget entered.
-     */
-    private void enter(Widget entered)
-    {
-        focusShown = true;
-        final Page page = entered.getPage();
-        if (page.getFocus() != entered)
-        {
-            page.setFocus(entered);
-            listener.onFocused(entered);
-        }
-    }
-
-    /**
-     * Handles a press: hides the focus without hover, then captures a focusable widget of the top page under the
-     * pointer and gives it the focus.
-     *
-     * @param over The widget under the pointer at the start of the step, {@code null} for none.
-     * @param hover {@code true} if the pointer hovers.
-     * @param input The input of the step.
-     */
-    private void press(Widget over, boolean hover, UiInput input)
-    {
-        captured = null;
-        holding = false;
-        if (!hover)
-        {
-            focusShown = false;
-        }
-        if (over != null && isCapturable(over))
-        {
-            captured = over;
-            over.getPage().setFocus(over);
-            over.pressAt(input.getPointerX(), input.getPointerY());
-        }
-    }
-
-    /**
-     * Sets the value of the captured widget at the pointer while the primary button is pressed, held or released in
-     * this step and the pointer read, makes the moves of its held press, and tells the listener of each
-     * change.
-     *
-     * @param input The input of the step.
-     * @param seconds The duration of the step.
-     */
-    private void drag(UiInput input, double seconds)
-    {
-        final Widget target = captured;
-        if (!closed && target != null && isDragging(input))
-        {
-            final double px = input.getPointerX();
-            final double py = input.getPointerY();
-            if (target.drag(px, py, theme))
-            {
-                changed(target);
-            }
-            final int moves = countHold(input, seconds);
-            for (int i = 0; i < moves && !closed && target.hold(px, py); i++)
-            {
-                changed(target);
-            }
-        }
-    }
-
-    /**
-     * Counts the moves of the held press of the captured widget in a step: one at the press, then one at the repeat
-     * delay and at each repeat interval after it, none in the step of the release.
-     *
-     * @param input The input of the step.
-     * @param seconds The duration of the step.
-     * @return The number of moves.
-     */
-    private int countHold(UiInput input, double seconds)
-    {
-        final int moves;
-        if (input.isPrimaryPressed())
-        {
-            repeat.startPress();
-            moves = 1;
-        }
-        else if (input.isPrimaryReleased())
-        {
-            moves = 0;
-        }
-        else
-        {
-            moves = repeat.updatePress(seconds);
-        }
-        return moves;
-    }
-
-    /**
-     * Tells whether the pointer of a step drags the captured widget: the primary button pressed or held with the
-     * pointer inside the frame, or released, a finger lifted being outside the frame.
-     *
-     * @param input The input of the step.
-     * @return {@code true} if the captured widget follows the pointer in this step.
-     */
-    private static boolean isDragging(UiInput input)
-    {
-        final boolean down = input.isPrimaryPressed() || input.isPrimaryHeld();
-        return input.isPrimaryReleased() || down && input.isPointerInside();
-    }
-
-    /**
-     * Handles a release: ends the gesture and releases the captured widget when the pointer is over it, which
-     * activates it.
-     *
-     * @param over The widget under the pointer at the start of the step, {@code null} for none.
-     * @param input The input of the step.
-     */
-    private void release(Widget over, UiInput input)
-    {
-        final Widget target = captured;
-        captured = null;
-        holding = false;
-        if (target != null && target == over)
-        {
-            target.releaseAt(this, input.getPointerX(), input.getPointerY());
         }
     }
 
@@ -1231,26 +955,23 @@ public final class UiScreen implements AutoCloseable
     /**
      * Returns the state of a widget of a page drawn.
      *
-     * @param page The page, the top one or one under an overlay, whose focus is not shown.
      * @param widget The widget.
+     * @param top {@code true} on the top page, {@code false} under an overlay.
+     * @param focus The widget whose focus is shown, {@code null} for none.
      * @return The state that selects its colors.
      */
-    private WidgetState getState(Page page, Widget widget)
+    private WidgetState getState(Widget widget, boolean top, Widget focus)
     {
         final WidgetState state;
         if (!widget.isEnabled())
         {
             state = WidgetState.DISABLED;
         }
-        else if (page != getPage())
-        {
-            state = WidgetState.NORMAL;
-        }
-        else if (capturedOver && widget == captured)
+        else if (top && pointer.isPressed(widget))
         {
             state = WidgetState.PRESSED;
         }
-        else if (focusShown && widget == page.getFocus())
+        else if (widget == focus)
         {
             state = WidgetState.FOCUSED;
         }
@@ -1265,13 +986,15 @@ public final class UiScreen implements AutoCloseable
      * Adds the frame of a page, then its visible widgets, in order.
      *
      * @param commands The command buffer.
-     * @param page The page.
+     * @param page The page, the top one or one under an overlay, whose focus is not shown.
      * @param layer The layer of the fills; the font is on the layer above.
      */
     private void renderPage(CommandBuffer commands, Page page, int layer)
     {
         final List<Widget> widgets = page.getWidgets();
         final int count = widgets.size();
+        final boolean top = page == getPage();
+        final Widget focus = top && focusShown ? page.getFocus() : null;
         canvas.begin(commands, layer);
         page.drawFrame(canvas);
         for (int i = 0; i < count; i++)
@@ -1279,7 +1002,7 @@ public final class UiScreen implements AutoCloseable
             final Widget widget = widgets.get(i);
             if (widget.isVisible())
             {
-                canvas.draw(widget, getState(page, widget));
+                canvas.draw(widget, getState(widget, top, focus));
             }
         }
     }

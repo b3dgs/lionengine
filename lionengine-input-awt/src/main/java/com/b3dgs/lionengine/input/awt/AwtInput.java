@@ -90,11 +90,12 @@ public final class AwtInput extends AdapterDevice
         {
             throw new IllegalArgumentException("Platform must not be null");
         }
-        if (!platform.hasCapability(AwtSurface.class))
+        final AwtSurface surface = platform.getCapability(AwtSurface.class);
+        if (surface == null)
         {
             throw new IllegalArgumentException("Platform without AWT surface: " + platform);
         }
-        return platform.getCapability(AwtSurface.class).getCanvas();
+        return surface.getCanvas();
     }
 
     /**

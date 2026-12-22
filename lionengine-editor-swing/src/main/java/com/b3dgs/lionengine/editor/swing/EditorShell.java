@@ -32,7 +32,6 @@ import javax.swing.JSplitPane;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.SaveConflictException;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.WorkspaceChange;
 import com.b3dgs.lionengine.editor.WorkspaceListener;
@@ -286,56 +285,7 @@ final class EditorShell implements WorkspaceListener
     boolean save()
     {
         final File shown = getDocumentShown();
-        return shown != null && save(List.of(shown));
-    }
-
-    /**
-     * Saves documents in order; a failure is shown and stops.
-     *
-     * @param files The files of the documents.
-     * @return {@code true} if every document is saved.
-     */
-    private boolean save(List<File> files)
-    {
-        boolean saved = true;
-        try
-        {
-            for (final File file : files)
-            {
-                saved = write(file) && saved;
-            }
-        }
-        catch (final IOException | DefinitionException | ResourceException exception)
-        {
-            saved = false;
-            dialogs.showError(exception);
-        }
-        return saved;
-    }
-
-    /**
-     * Saves a document; when its file changed on the disk since, the user is asked which version to keep.
-     *
-     * @param file The file of the document.
-     * @return {@code true} if saved, {@code false} if the version of the disk was taken.
-     * @throws IOException If the file cannot be read or written.
-     */
-    private boolean write(File file) throws IOException
-    {
-        boolean saved = true;
-        try
-        {
-            workspace.save(file);
-        }
-        catch (final SaveConflictException exception)
-        {
-            saved = !reload(exception.getFile());
-            if (saved)
-            {
-                workspace.save(file);
-            }
-        }
-        return saved;
+        return shown != null && DocumentSaves.save(workspace, dialogs, List.of(shown));
     }
 
     /**
@@ -366,7 +316,7 @@ final class EditorShell implements WorkspaceListener
                 }
             }
         }
-        return save(changedFiles);
+        return DocumentSaves.save(workspace, dialogs, changedFiles);
     }
 
     /**
@@ -495,7 +445,7 @@ final class EditorShell implements WorkspaceListener
             {
                 for (final File file : workspace.checkDisk())
                 {
-                    reload(file);
+                    DocumentSaves.reload(workspace, dialogs, file);
                 }
                 workspace.refresh();
             }
@@ -504,23 +454,6 @@ final class EditorShell implements WorkspaceListener
                 dialogs.showError(exception);
             }
         }
-    }
-
-    /**
-     * Opens a changed file again when the answer is yes.
-     *
-     * @param file The file changed on the disk.
-     * @return {@code true} if the version of the disk was taken.
-     * @throws IOException If the file cannot be read.
-     */
-    private boolean reload(File file) throws IOException
-    {
-        final boolean taken = dialogs.askReload(file.getName());
-        if (taken)
-        {
-            workspace.reload(file);
-        }
-        return taken;
     }
 
     /**

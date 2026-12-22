@@ -23,8 +23,8 @@ package com.b3dgs.lionengine.network;
  *
  * <p>
  * Each session ends a connection its own way, for the reason the methods return: a server removes its player, a client
- * reports it to its listeners. The buffers are those of the session, which polls its transports into them. Allocates
- * nothing in steady state. Runtime thread; not thread-safe.
+ * reports it to its listeners. The link owns the buffers of the session, which polls its transports into them.
+ * Allocates nothing in steady state. Runtime thread; not thread-safe.
  * </p>
  */
 final class SessionLink
@@ -32,21 +32,28 @@ final class SessionLink
     /** Holder of a received {@code DISCONNECT}. */
     private final SessionPacket packet = new SessionPacket();
     /** Buffers of the packets. */
-    private final PacketBuffers buffers;
+    private final PacketBuffers buffers = new PacketBuffers();
     /** Channels of the connections. */
-    private final Channels channels;
+    private final Channels channels = new Channels(buffers);
 
     /**
      * Creates the link of a session.
      *
-     * @param buffers The buffers of the session.
      * @param listener The listener of the messages of its connections.
      */
-    SessionLink(PacketBuffers buffers, ChannelListener listener)
+    SessionLink(ChannelListener listener)
     {
-        this.buffers = buffers;
-        channels = new Channels(buffers);
         channels.setListener(listener);
+    }
+
+    /**
+     * Returns the buffers of the session.
+     *
+     * @return The buffers of the packet received and of the packet written.
+     */
+    PacketBuffers getBuffers()
+    {
+        return buffers;
     }
 
     /**
@@ -57,6 +64,60 @@ final class SessionLink
     Channels getChannels()
     {
         return channels;
+    }
+
+    /**
+     * Polls a transport into the buffers.
+     *
+     * @param transport The transport.
+     * @return The sender of the packet received, {@code null} if none waits.
+     */
+    NetAddress poll(Transport transport)
+    {
+        return transport.poll(buffers.getReader());
+    }
+
+    /**
+     * Opens the packet polled.
+     *
+     * @return {@code null} if its header is valid, otherwise the cause of its drop.
+     */
+    DropCause open()
+    {
+        return buffers.open();
+    }
+
+    /**
+     * Returns the type of the packet opened.
+     *
+     * @return The type.
+     */
+    PacketType getType()
+    {
+        return buffers.getHeader().getType();
+    }
+
+    /**
+     * Counts the packet polled in the measurements of the connection of its sender.
+     *
+     * @param connection The connection.
+     */
+    void count(Connection connection)
+    {
+        connection.getStats().received(buffers.getReader().getSize());
+    }
+
+    /**
+     * Tells a peer that the session ends its connection.
+     *
+     * @param connection The connection.
+     * @param reason The reason.
+     * @param text The text, at most {@value Protocol#MAX_TEXT} characters.
+     * @param now The current time, in nanoseconds.
+     */
+    void disconnect(Connection connection, DisconnectReason reason, String text, long now)
+    {
+        connection.sendDisconnect(buffers, reason, text, now);
     }
 
     /**

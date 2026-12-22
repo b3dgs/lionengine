@@ -724,7 +724,8 @@ final class JournalTest
         assertEquals("no document opened for the key", other.reason());
         assertEquals(1, journal.size());
         assertEquals(1, document.getRevision());
-        assertThrows(IllegalArgumentException.class, () -> journal.replay(null, journal.get(0)));
+        final JournalGroup recorded = journal.get(0);
+        assertThrows(IllegalArgumentException.class, () -> journal.replay(null, recorded));
         assertThrows(IllegalArgumentException.class, () -> journal.replay(document, null));
     }
 

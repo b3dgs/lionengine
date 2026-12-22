@@ -215,7 +215,7 @@ public abstract class AbstractPlatform implements Platform
     {
         switch (event.getKind())
         {
-            case SURFACE_RESIZED -> resize(event.getSurfaceWidth(), event.getSurfaceHeight());
+            case SURFACE_RESIZED -> applySize(event.getSurfaceWidth(), event.getSurfaceHeight());
             case BACKGROUND ->
             {
                 background = true;
@@ -244,7 +244,7 @@ public abstract class AbstractPlatform implements Platform
      * @param width The surface width in device pixels.
      * @param height The surface height in device pixels.
      */
-    private void resize(int width, int height)
+    private void applySize(int width, int height)
     {
         if (display.resize(width, height))
         {

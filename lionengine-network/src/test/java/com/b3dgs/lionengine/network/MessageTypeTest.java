@@ -364,6 +364,7 @@ final class MessageTypeTest
         assertFalse(client.isRegistered(null));
         assertThrows(IllegalArgumentException.class, () -> server.toClient(null, "Ann"));
         assertThrows(IllegalArgumentException.class, () -> server.toClient(address, null));
-        assertThrows(IllegalArgumentException.class, () -> server.toClient(address.withPort(0), "Ann"));
+        final NetAddress noPort = address.withPort(0);
+        assertThrows(IllegalArgumentException.class, () -> server.toClient(noPort, "Ann"));
     }
 }

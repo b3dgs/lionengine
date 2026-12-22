@@ -19,10 +19,12 @@ package com.b3dgs.lionengine.editor;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -344,5 +346,25 @@ final class AgentChangesTest
                          .asObject()
                          .get("journal")
                          .isNull());
+    }
+
+    /**
+     * Test the size of the picture of a file that is not opened: refused, naming the file.
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testSizeNotOpened(@TempDir Path folder) throws IOException
+    {
+        AgentProject.copy(folder);
+        final EditorRegistry registry = new EditorRegistry();
+        AgentProject.register(registry);
+        final Workspace workspace = new Workspace(registry, List.of(folder.toFile()));
+        final File file = folder.resolve(AgentProject.LEVEL).toFile();
+
+        final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                                                            () -> DocumentPicture.getSize(workspace, file, 0, 0));
+        assertTrue(error.getMessage().contains(file.getName()));
     }
 }

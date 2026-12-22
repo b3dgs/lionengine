@@ -115,8 +115,6 @@ public final class NetworkServer implements AutoCloseable
     private final Connections connections;
     /** Connections by address, one map per transport, in the order of {@link #transports}. */
     private final List<Map<NetAddress, Connection>> addresses = new ArrayList<>();
-    /** Buffers of the packets. */
-    private final PacketBuffers buffers = new PacketBuffers();
     /** Reception and maintenance of the connections. */
     private final SessionLink link;
     /** Packets dropped from senders without a connection, by cause ordinal. */
@@ -152,8 +150,8 @@ public final class NetworkServer implements AutoCloseable
         this.time = time;
         connections = new Connections(config.getMaxPlayers());
         players = new ServerPlayers(connections, config.getServerName(), config.getMessageTypes());
-        joins = new ServerJoins(config, buffers, connections, players, TokenSource.secure());
-        link = new SessionLink(buffers, players);
+        link = new SessionLink(players);
+        joins = new ServerJoins(config, link.getBuffers(), connections, players, TokenSource.secure());
         timeout = Protocol.nanos(config.getTimeout());
         transports.add(transport);
         addresses.add(new HashMap<>());
@@ -584,13 +582,13 @@ public final class NetworkServer implements AutoCloseable
     }
 
     /**
-     * Returns the channels, for the tests of the package (their listener).
+     * Returns what the server does with the connections of its clients, for the tests of the package.
      *
-     * @return The channels.
+     * @return The link.
      */
-    Channels getChannels()
+    SessionLink getLink()
     {
-        return link.getChannels();
+        return link;
     }
 
     /**
@@ -681,7 +679,7 @@ public final class NetworkServer implements AutoCloseable
      */
     private void shutdown(Connection connection, long now)
     {
-        connection.sendDisconnect(buffers, DisconnectReason.SERVER_SHUTDOWN, NO_TEXT, now);
+        link.disconnect(connection, DisconnectReason.SERVER_SHUTDOWN, NO_TEXT, now);
         connection.end();
     }
 
@@ -721,7 +719,7 @@ public final class NetworkServer implements AutoCloseable
         NetAddress sender = null;
         if (!closed)
         {
-            sender = transport.poll(buffers.getReader());
+            sender = link.poll(transport);
         }
         return sender;
     }
@@ -738,9 +736,9 @@ public final class NetworkServer implements AutoCloseable
         final Connection connection = addresses.get(index).get(sender);
         if (connection != null)
         {
-            connection.getStats().received(buffers.getReader().getSize());
+            link.count(connection);
         }
-        DropCause cause = buffers.open();
+        DropCause cause = link.open();
         if (cause == null)
         {
             cause = process(index, sender, connection, now);
@@ -767,7 +765,7 @@ public final class NetworkServer implements AutoCloseable
     private DropCause process(int index, NetAddress sender, Connection connection, long now)
     {
         final DropCause cause;
-        switch (buffers.getHeader().getType())
+        switch (link.getType())
         {
             case INFO_REQUEST -> cause = joins.info(transports.get(index), sender, now);
             case CONNECT_REQUEST -> cause = request(index, sender, connection, now);
@@ -874,7 +872,7 @@ public final class NetworkServer implements AutoCloseable
     {
         if (reason != null)
         {
-            connection.sendDisconnect(buffers, reason, text, now);
+            link.disconnect(connection, reason, text, now);
             remove(connection);
             players.leave(connection, reason, text);
         }

@@ -368,13 +368,13 @@ final class ListBoxRenderTest
         {
             final Rows rows = new Rows(COUNT);
             final ListBox list = open(screen, rows);
-            final int before = drawn(screen).size();
+            final int before = draw(screen).size();
             assertFalse(list.hasScrollBar());
             list.setScrollBar(true);
             assertTrue(list.hasScrollBar());
             list.setSelected(COUNT - 1);
 
-            final List<RecordedCommand> frame = drawn(screen);
+            final List<RecordedCommand> frame = draw(screen);
             assertEquals(before + 2, frame.size());
             final float left = LEFT + WIDTH - UiTheme.DEFAULT_KNOB_WIDTH;
             final RecordedCommand track = tinted(frame, UiTheme.DEFAULT_TRACK_COLOR);
@@ -392,22 +392,8 @@ final class ListBoxRenderTest
             assertEquals((float) (TOP + VISIBLE * ROW - height), knob.getY());
 
             rows.setCount(VISIBLE);
-            assertTrue(drawn(screen).stream().noneMatch(command -> command.getX() == left));
+            assertTrue(draw(screen).stream().noneMatch(command -> command.getX() == left));
         }
-    }
-
-    /**
-     * Draws a frame.
-     *
-     * @param screen The screen.
-     * @return The recorded frame.
-     */
-    private List<RecordedCommand> drawn(UiScreen screen)
-    {
-        commands.clear();
-        screen.render(commands, LAYER);
-        fixture.getBackend().present(commands);
-        return fixture.getBackend().getLastFrame();
     }
 
     /**
@@ -420,5 +406,24 @@ final class ListBoxRenderTest
     private static RecordedCommand tinted(List<RecordedCommand> frame, int tint)
     {
         return frame.stream().filter(command -> command.getTint() == tint).findFirst().orElseThrow();
+    }
+
+    /**
+     * The knob of a long list is not lower than it is wide, and reaches the bottom of the track at the last row.
+     */
+    @Test
+    void testScrollBarSmallestKnob()
+    {
+        try (UiScreen screen = fixture.createScreen())
+        {
+            final int many = VISIBLE * ROW * COUNT;
+            final ListBox list = open(screen, new Rows(many));
+            list.setScrollBar(true);
+            list.setSelected(many - 1);
+
+            final RecordedCommand knob = tinted(draw(screen), UiTheme.DEFAULT_KNOB_COLOR);
+            assertEquals((float) UiTheme.DEFAULT_KNOB_WIDTH, knob.getScaleY());
+            assertEquals((float) (TOP + VISIBLE * ROW - UiTheme.DEFAULT_KNOB_WIDTH), knob.getY());
+        }
     }
 }

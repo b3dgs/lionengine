@@ -391,7 +391,7 @@ public final class UdpTransport implements Transport
         NetAddress sender = null;
         SocketAddress socket = receive();
         int polled = 0;
-        while (socket != null && sender == null)
+        while (socket != null)
         {
             sender = load(socket, into);
             polled++;

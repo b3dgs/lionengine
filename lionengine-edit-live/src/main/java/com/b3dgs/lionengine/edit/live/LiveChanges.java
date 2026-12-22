@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.resources.Resources;
 final class LiveChanges
 {
     /** Message of a closed editor. */
-    private static final String CLOSED = "Editor closed";
+    private static final String ERROR_CLOSED = "Editor closed";
     /** Start of the refusal of a format with no reloader. */
     static final String NOT_EDITED = "Format not edited by the game: ";
 
@@ -270,7 +270,7 @@ final class LiveChanges
     {
         if (closed)
         {
-            throw new IllegalStateException(CLOSED);
+            throw new IllegalStateException(ERROR_CLOSED);
         }
     }
 
@@ -291,7 +291,7 @@ final class LiveChanges
             final RuntimeException refusal = Documents.attempt(change);
             if (refusal == null)
             {
-                applied(documents.get(key), remote != null);
+                applied(documents.get(key), documents.getLast(), remote != null);
             }
             else
             {
@@ -303,12 +303,12 @@ final class LiveChanges
     /**
      * Calls the reloaders of a changed document, a failure reported, then tells the listeners.
      *
-     * @param document The document, changed by the last group of the journal of the run.
+     * @param document The document.
+     * @param group The group that changed it, the last one of the journal of the run.
      * @param remote {@code true} for a remote group.
      */
-    private void applied(EditDocument document, boolean remote)
+    private void applied(EditDocument document, JournalGroup group, boolean remote)
     {
-        final JournalGroup group = documents.getLast();
         final List<LiveReloader> list = reloaders.getOrDefault(document.getFormat(), List.of());
         for (int i = 0; i < list.size(); i++)
         {

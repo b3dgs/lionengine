@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngEncoder;
@@ -262,7 +261,7 @@ final class RenderCommand
         int code = CommandLine.INVALID;
         try
         {
-            final EditDocument document = workspace.open(file);
+            workspace.open(file);
             final int[] drawn = DocumentPicture.getSize(workspace, file, width, height);
             final PixelBuffer picture = DocumentPicture.draw(workspace, file, drawn[0], drawn[1], steps);
             final ByteArrayOutputStream bytes = new ByteArrayOutputStream();

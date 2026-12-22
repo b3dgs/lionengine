@@ -118,7 +118,7 @@ final class LiveLevel implements LiveReloader, LevelGame
     {
         return new EditFormat(LevelReader.FORMAT,
                               LevelReader.getSchema(),
-                              (root, resources, file) -> LevelReader.read(root, null, check));
+                              (root, files, file) -> LevelReader.read(root, null, check));
     }
 
     /**

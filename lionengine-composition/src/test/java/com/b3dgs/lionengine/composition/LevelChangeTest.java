@@ -328,7 +328,8 @@ final class LevelChangeTest
         assertEquals(-3.0, progress.getRestartY());
         progress.update(new Box(107.5, -2.0, 0.5, 1.0));
         assertEquals("door", progress.getExit().name());
-        assertThrows(IllegalArgumentException.class, () -> new LevelProgress(second.getLevel(), "start", null));
+        final Level level = second.getLevel();
+        assertThrows(IllegalArgumentException.class, () -> new LevelProgress(level, "start", null));
         second.getMaps().close();
     }
 

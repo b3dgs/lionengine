@@ -59,7 +59,7 @@ final class MonsterSystem implements GameSystem
     /** Distance under which a monster walks straight at the soldier, in meters. */
     private static final double DIRECT = 1.6;
     /** The most monsters in the crowd: the living ones, and as many fallen in the step and not buried yet. */
-    private static final int HERD = 2 * Tuning.MAX_MONSTERS;
+    private static final int CROWD_CAPACITY = 2 * Tuning.MAX_MONSTERS;
     /** Center of a cell, from its corner, in meters. */
     private static final double CENTER = 0.5;
     /** Horizontal moves to the eight neighbor cells, the straight ones first. */
@@ -125,7 +125,7 @@ final class MonsterSystem implements GameSystem
         field = realm.getField();
         search = new GridDistances(field.getWidth(), field.getHeight());
         herd = realm.createLivingReader();
-        crowd = new NeighbourGrid(0.0, 0.0, field.getWidth(), field.getHeight(), Tuning.CROWD, HERD);
+        crowd = new NeighbourGrid(0.0, 0.0, field.getWidth(), field.getHeight(), Tuning.CROWD, CROWD_CAPACITY);
     }
 
     /**

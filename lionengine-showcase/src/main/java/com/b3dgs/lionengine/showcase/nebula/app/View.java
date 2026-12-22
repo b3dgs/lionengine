@@ -116,7 +116,7 @@ final class View
     /** Next explosion replaced. */
     private int next;
     /** The view of the camera of the frame drawn. */
-    private CameraView view;
+    private CameraView shown;
     /** The presentation factor of the frame drawn. */
     private double factor;
     /** Zoom of the frame drawn. */
@@ -204,7 +204,7 @@ final class View
      */
     void render(Stage stage, Camera camera, double alpha)
     {
-        view = camera.getView();
+        shown = camera.getView();
         factor = alpha;
         zoom = camera.getZoom();
         final Sky sky = stage.getSky();
@@ -218,7 +218,7 @@ final class View
             draw(moth, sky.getMothPosition(), alpha);
         }
         renderBursts();
-        particles.render(commands, view, alpha);
+        particles.render(commands, shown, alpha);
     }
 
     /**
@@ -317,7 +317,7 @@ final class View
                 final double scale = burstSize[i] * Game.PIXELS_PER_METER / explosion.getWidth() * zoom;
                 explosion.setFrame(bursts[i].getFrame());
                 explosion.setScale(scale, scale);
-                explosion.render(commands, view.toScreenX(burstX[i], factor), view.toScreenY(burstY[i], factor));
+                explosion.render(commands, shown.toScreenX(burstX[i], factor), shown.toScreenY(burstY[i], factor));
             }
         }
     }
@@ -334,6 +334,6 @@ final class View
         final double x = position.getX(alpha);
         final double y = position.getY(alpha);
         sprite.setScale(zoom, zoom);
-        sprite.render(commands, view.toScreenX(x, factor), view.toScreenY(y, factor));
+        sprite.render(commands, shown.toScreenX(x, factor), shown.toScreenY(y, factor));
     }
 }

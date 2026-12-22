@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -81,7 +82,7 @@ final class ConfirmDialogExampleTest
             {
                 under++;
                 assertTrue(commands.getY(i) < ConfirmDialogExample.DIALOG_Y);
-                assertFalse(commands.getTint(i) == MenuExample.GOLD);
+                assertNotEquals(MenuExample.GOLD, commands.getTint(i));
             }
             else
             {

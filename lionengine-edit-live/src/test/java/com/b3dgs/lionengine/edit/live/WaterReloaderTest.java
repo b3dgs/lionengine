@@ -267,7 +267,8 @@ final class WaterReloaderTest
     void testReaderRefusal()
     {
         files.put(SEA, LiveTesting.bytes(SEA_FILE.replace("\"line\": 100", "\"line\": -1")));
-        assertThrows(DefinitionException.class, () -> new WaterLoader(resources).load(SEA));
+        final WaterLoader loader = new WaterLoader(resources);
+        assertThrows(DefinitionException.class, () -> loader.load(SEA));
     }
 
     /**

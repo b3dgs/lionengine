@@ -372,7 +372,7 @@ final class ParameterWidget
     {
         final JsonValue value = switch (kind)
         {
-            case SLIDER -> JsonValue.of((long) ((Slider) widget).getValue());
+            case SLIDER -> JsonValue.of(((Slider) widget).getValue());
             case REAL_SLIDER -> real(min.add(step.multiply(BigDecimal.valueOf(((Slider) widget).getValue()))));
             case STEPPER -> changeStepper();
             case TOGGLE -> JsonValue.of(((Toggle) widget).isOn());

@@ -70,7 +70,7 @@ final class PlaytestValuesTest
 
         assertEquals(2.0, values.getNumber(X));
         assertEquals("PLAYING", values.getText(STATE));
-        assertTrue(values.getFlag(JUMP));
+        assertTrue(values.isTrue(JUMP));
         final Map<String, Object> copy = values.copy();
         assertEquals(List.of(X, STATE, GROUNDED, JUMP), List.copyOf(copy.keySet()));
 
@@ -78,8 +78,8 @@ final class PlaytestValuesTest
         values.number(X, 3.5);
 
         assertEquals(3.5, values.getNumber(X));
-        assertTrue(values.getFlag(GROUNDED));
-        assertFalse(values.getFlag(JUMP));
+        assertTrue(values.isTrue(GROUNDED));
+        assertFalse(values.isTrue(JUMP));
         assertEquals(Double.valueOf(2.0), copy.get(X));
     }
 
@@ -96,7 +96,7 @@ final class PlaytestValuesTest
 
         values.checkWritten();
 
-        assertFalse(values.getFlag(JUMP));
+        assertFalse(values.isTrue(JUMP));
         assertEquals(Boolean.FALSE, values.copy().get(JUMP));
     }
 

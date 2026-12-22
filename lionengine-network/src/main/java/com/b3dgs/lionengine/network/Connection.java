@@ -48,10 +48,8 @@ final class Connection
     /** Error message of a stream out of range. */
     private static final String ERROR_STREAM = "Stream out of [0, 254]: ";
 
-    /** Sequence numbers received from the peer. */
-    private final AckWindow window = new AckWindow();
-    /** Packets sent to the peer. */
-    private final SentPackets sent = new SentPackets();
+    /** Sequence numbers and acknowledgements of the packets, in both directions. */
+    private final PacketSequence packets = new PacketSequence();
     /** Measurements. */
     private final ConnectionStats stats = new ConnectionStats();
     /** Reliable messages sent to the peer. */
@@ -84,18 +82,12 @@ final class Connection
     private long startTime;
     /** Server tick at the acceptance. */
     private int acceptTick;
-    /** Sequence number of the next packet sent. */
-    private int sequence;
     /** Time of the last packet sent, in nanoseconds. */
     private long lastSend;
     /** Time of the last packet received, in nanoseconds. */
     private long lastReceive;
     /** Datagram size of the connection, in bytes. */
     private int payload;
-    /** Packets with a sequence number received since the last one sent. */
-    private int received;
-    /** {@code true} when reliable messages were received since the last packet sent. */
-    private boolean ackDue;
     /** {@code true} once the reliable queue overflowed. */
     private boolean overflowed;
     /** {@code true} once the peer sent a session message that breaks the protocol. */
@@ -136,19 +128,15 @@ final class Connection
     {
         this.transport = transport;
         this.peer = peer;
-        window.reset();
-        sent.reset();
+        packets.reset();
         stats.reset(now);
         token = 0L;
         nonce = 0L;
         playerId = 0;
-        sequence = 0;
         startTime = now;
         lastSend = now;
         lastReceive = now;
         payload = transport.getMaxPayload();
-        received = 0;
-        ackDue = false;
         overflowed = false;
         broken = false;
         ended = false;
@@ -322,7 +310,7 @@ final class Connection
      */
     NetWriter begin(PacketBuffers buffers, PacketType type)
     {
-        return buffers.begin(type, token, sequence, window.getAck(), window.getAckBits());
+        return packets.begin(buffers, type, token);
     }
 
     /**
@@ -335,10 +323,7 @@ final class Connection
     {
         buffers.seal();
         send(buffers.getWriter(), now);
-        sent.sent(sequence, now);
-        sequence = Sequences.next(sequence);
-        received = 0;
-        ackDue = false;
+        packets.sent(now);
     }
 
     /**
@@ -350,7 +335,7 @@ final class Connection
      */
     void keepAlive(PacketBuffers buffers, long now)
     {
-        if (ackDue || Protocol.elapsed(now, lastSend, KEEPALIVE))
+        if (packets.isAckDue() || Protocol.elapsed(now, lastSend, KEEPALIVE))
         {
             acknowledge(buffers, now);
         }
@@ -376,7 +361,7 @@ final class Connection
      */
     boolean isAckRequired()
     {
-        return received >= Protocol.ACK_PACKETS;
+        return packets.isAckRequired();
     }
 
     /**
@@ -384,7 +369,7 @@ final class Connection
      */
     void setAckDue()
     {
-        ackDue = true;
+        packets.setAckDue();
     }
 
     /**
@@ -442,12 +427,10 @@ final class Connection
     DropCause receive(PacketHeader header, long now)
     {
         DropCause cause = null;
-        if (window.receive(header.getSequence()))
+        if (packets.receive(header, now, stats))
         {
-            sent.acknowledge(header.getAck(), header.getAckBits(), now, stats);
             reliableOut.acknowledge(header.getAck(), header.getAckBits());
             lastReceive = now;
-            received++;
         }
         else
         {
@@ -663,7 +646,7 @@ final class Connection
      */
     int getSequence()
     {
-        return sequence;
+        return packets.getSequence();
     }
 
     /**

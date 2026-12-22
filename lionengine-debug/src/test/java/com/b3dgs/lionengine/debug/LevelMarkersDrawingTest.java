@@ -362,16 +362,16 @@ final class LevelMarkersDrawingTest
         assertEquals(0, frame(0).size());
         assertEquals(0, drawing.getFamilies());
         assertThrows(IllegalArgumentException.class, () -> drawing.setFamilies(LevelMarkersDrawing.ALL + 1));
-        final Level level = new Level(1, 1, 1.0, List.of(), null, null);
+        final Level empty = new Level(1, 1, 1.0, List.of(), null, null);
         final Shapes shapes = fixture.getShapes();
         final BitmapFont font = fixture.getFont();
         assertThrows(IllegalArgumentException.class,
                      () -> new LevelMarkersDrawing(null, shapes, font));
-        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(level, null, font));
-        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(level, shapes, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(empty, null, font));
+        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(empty, shapes, null));
         assertThrows(IllegalArgumentException.class, () -> drawing.draw(null, VIEW));
         assertThrows(IllegalArgumentException.class, () -> drawing.draw(commands, null));
-        assertEquals(0, new LevelMarkersDrawing(level, fixture.getShapes(), fixture.getFont()).draw(commands, VIEW));
+        assertEquals(0, new LevelMarkersDrawing(empty, fixture.getShapes(), fixture.getFont()).draw(commands, VIEW));
     }
 
     /**

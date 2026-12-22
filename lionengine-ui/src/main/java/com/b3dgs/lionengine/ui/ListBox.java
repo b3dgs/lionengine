@@ -362,14 +362,15 @@ public final class ListBox extends Widget
             }
             canvas.drawText(getRowText(index), left, canvas.getTextTop(rowTop, rowHeight), TextAlign.LEFT, color);
         }
-        if (scrollBar && getMaxFirst(rows.size()) > 0)
+        if (scrollBar)
         {
             drawScrollBar(canvas, theme);
         }
     }
 
     /**
-     * Draws the scroll bar at the right edge: the track, then the knob at the place of the rows shown.
+     * Draws the scroll bar at the right edge while some rows are out of view: the track, then the knob at the place of
+     * the rows shown.
      *
      * @param canvas The canvas.
      * @param theme The theme.
@@ -377,14 +378,19 @@ public final class ListBox extends Widget
     private void drawScrollBar(WidgetCanvas canvas, UiTheme theme)
     {
         final int count = rows.size();
-        final int height = getHeight();
-        final int width = theme.getKnobWidth() * theme.getScale();
-        final int left = getX() + getWidth() - width;
-        final long share = (long) height * getShownRows() / count;
-        final int knob = Math.min(height, Math.max(width, (int) share));
-        final long place = (long) (height - knob) * first / getMaxFirst(count);
-        canvas.fill(left, getY(), width, height, theme.getTrackColor());
-        canvas.fill(left, getY() + (int) place, width, knob, theme.getKnobColor());
+        final int last = getMaxFirst(count);
+        if (last > 0)
+        {
+            final int height = getHeight();
+            final int width = theme.getKnobWidth() * theme.getScale();
+            final int left = getX() + getWidth() - width;
+            final int least = Math.min(width, height);
+            final int share = (int) ((long) height * getShownRows() / count);
+            final int knob = Math.max(least, share);
+            final long place = (long) (height - knob) * first / last;
+            canvas.fill(left, getY(), width, height, theme.getTrackColor());
+            canvas.fill(left, getY() + (int) place, width, knob, theme.getKnobColor());
+        }
     }
 
     /**

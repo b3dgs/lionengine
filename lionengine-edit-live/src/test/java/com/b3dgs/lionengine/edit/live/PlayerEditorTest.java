@@ -40,7 +40,6 @@ import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.StringTableBuilder;
-import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.Operation;

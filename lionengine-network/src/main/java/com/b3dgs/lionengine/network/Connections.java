@@ -237,10 +237,16 @@ final class Connections
      * Makes a pending connection the one of a player, after the others: its client answered.
      *
      * @param connection The connection, pending.
+     * @throws IllegalStateException If it is not pending.
      */
     void confirm(Connection connection)
     {
-        removeAt(pending, pendingCount, indexOf(pending, pendingCount, connection));
+        final int index = indexOf(pending, pendingCount, connection);
+        if (index < 0)
+        {
+            throw new IllegalStateException("Connection not pending");
+        }
+        removeAt(pending, pendingCount, index);
         pendingCount--;
         players[size] = connection;
         size++;

@@ -200,7 +200,7 @@ public final class WidgetCanvas
     {
         Widget.checkNotNull(icon, NAME_ICON);
         final Image image = icons.acquire(icon);
-        final float scale = theme.getScale();
+        final float scale = (float) theme.getScale();
         image.draw(commands, icon.x(), icon.y(), icon.width(), icon.height())
              .position((float) x, (float) y)
              .scale(scale, scale)

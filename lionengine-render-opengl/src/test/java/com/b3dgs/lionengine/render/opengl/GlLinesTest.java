@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.render.opengl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
@@ -594,5 +595,18 @@ final class GlLinesTest implements GlStrips
 
         assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
         assertTrue(count > 0);
+    }
+
+    /**
+     * An entry without line table is refused, and gives no strip.
+     */
+    @Test
+    void testEntryWithoutTable()
+    {
+        commands.clear();
+        commands.add(1, 0, 0, 4, 4);
+        commands.read(0, command);
+
+        assertThrows(IllegalArgumentException.class, () -> lines.entry(command, 12, 8, WIDTH, HEIGHT, this));
     }
 }

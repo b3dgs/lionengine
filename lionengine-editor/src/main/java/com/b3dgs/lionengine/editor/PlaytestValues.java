@@ -122,13 +122,13 @@ public final class PlaytestValues
     }
 
     /**
-     * Returns the value of a boolean probe.
+     * Tells whether a boolean probe is {@code true}.
      *
      * @param probe The name of the probe.
      * @return The value written last.
      * @throws IllegalStateException If the game declares no boolean probe of this name, or it was not written.
      */
-    public boolean getFlag(String probe)
+    public boolean isTrue(String probe)
     {
         return ((Boolean) read(probe, PlaytestProbe.Type.BOOLEAN)).booleanValue();
     }

@@ -108,7 +108,12 @@ final class NetworkConditionsTest
                                                                       .withSeed(42L);
 
         assertEquals(new NetworkConditions(0.05, 0.01, 0.1, 0.2, 0.3, 42L), conditions);
-        assertEquals(new NetworkConditions(0.0, 0.0, 0.0, 0.0, 0.0, 0L), NetworkConditions.PERFECT);
+        assertEquals(0.0, NetworkConditions.PERFECT.latency());
+        assertEquals(0.0, NetworkConditions.PERFECT.jitter());
+        assertEquals(0.0, NetworkConditions.PERFECT.loss());
+        assertEquals(0.0, NetworkConditions.PERFECT.duplication());
+        assertEquals(0.0, NetworkConditions.PERFECT.reordering());
+        assertEquals(0L, NetworkConditions.PERFECT.seed());
         assertThrows(IllegalArgumentException.class, () -> conditions.withLatency(-1.0, 0.0));
         assertThrows(IllegalArgumentException.class, () -> conditions.withLoss(2.0));
         assertThrows(IllegalArgumentException.class, () -> conditions.withDuplication(2.0));

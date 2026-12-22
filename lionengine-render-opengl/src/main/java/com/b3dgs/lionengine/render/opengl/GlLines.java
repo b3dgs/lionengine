@@ -153,11 +153,16 @@ final class GlLines
      * @param frameWidth The logical frame width in pixels.
      * @param frameHeight The logical frame height in pixels.
      * @param receiver The receiver of the strips.
+     * @throws IllegalArgumentException If the entry has no line table.
      */
     void entry(RenderCommand command, int width, int height, int frameWidth, int frameHeight, GlStrips receiver)
     {
-        strips = receiver;
         final LineTable table = command.getLineTable();
+        if (table == null)
+        {
+            throw new IllegalArgumentException("Entry without line table");
+        }
+        strips = receiver;
         origin = (long) command.getViewportX() + (int) Math.floor(command.getX());
         final long top = (long) command.getViewportY() + (int) Math.floor(command.getY());
         final long first = Math.max(origin, command.getClipLeft(frameWidth));

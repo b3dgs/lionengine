@@ -15,7 +15,7 @@ final class ByteChannels
      */
     static void listen(NetworkServer server, ChannelListener listener)
     {
-        listen(server.getChannels(), listener);
+        listen(server.getLink().getChannels(), listener);
     }
 
     /**
@@ -26,7 +26,7 @@ final class ByteChannels
      */
     static void listen(NetworkClient client, ChannelListener listener)
     {
-        listen(client.getChannels(), listener);
+        listen(client.getLink().getChannels(), listener);
     }
 
     /**

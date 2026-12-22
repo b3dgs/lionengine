@@ -91,6 +91,7 @@ final class EditorRegistryLevelsTest
     void testLevelProperties()
     {
         final EditorRegistry registry = new EditorRegistry();
+        final LevelData levels = registry.getLevels();
         final Schema first = schema("timeLimit");
         final Schema second = schema("gravity");
         final ParameterBuilder<Integer> late = first.integer("late").description("Declared after.");
@@ -103,7 +104,7 @@ final class EditorRegistryLevelsTest
         registry.getLevels().setProperties(second);
 
         assertSame(second, registry.getLevels().getProperties());
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().setProperties(null));
+        assertThrows(IllegalArgumentException.class, () -> levels.setProperties(null));
         assertSame(second, registry.getLevels().getProperties());
     }
 
@@ -116,6 +117,7 @@ final class EditorRegistryLevelsTest
     void testLevelObjects()
     {
         final EditorRegistry registry = new EditorRegistry();
+        final LevelData levels = registry.getLevels();
         final Registry<String> kinds = new Registry<>();
         final Schema monster = schema("kind");
         kinds.register(MONSTER, monster, values -> MONSTER);
@@ -130,7 +132,7 @@ final class EditorRegistryLevelsTest
         assertNull(registry.getLevels().getObjectSchema("not an id"));
         final List<String> ids = registry.getLevels().getObjectIds();
         assertThrows(UnsupportedOperationException.class, () -> ids.add(COIN));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().setObjects(null));
+        assertThrows(IllegalArgumentException.class, () -> levels.setObjects(null));
         assertEquals(List.of(MONSTER, COIN), registry.getLevels().getObjectIds());
     }
 
@@ -142,6 +144,7 @@ final class EditorRegistryLevelsTest
     void testImports()
     {
         final EditorRegistry registry = new EditorRegistry();
+        final LevelData levels = registry.getLevels();
         final LevelImport post = new LevelImport(BODY, DEFINITION, "post", POST, null);
         final LevelImport crate = new LevelImport(BODY, DEFINITION, "crate", new ResourceKey("levels/crate.json"), null);
         final LevelImport body = new LevelImport(BODY, null, null, null, MONSTER);
@@ -152,9 +155,9 @@ final class EditorRegistryLevelsTest
         registry.getLevels().addImport(body);
 
         assertEquals(List.of(post, crate, body), registry.getLevels().getImports());
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addImport(other));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addImport(body));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addImport(null));
+        assertThrows(IllegalArgumentException.class, () -> levels.addImport(other));
+        assertThrows(IllegalArgumentException.class, () -> levels.addImport(body));
+        assertThrows(IllegalArgumentException.class, () -> levels.addImport(null));
         final List<LevelImport> imports = registry.getLevels().getImports();
         assertThrows(UnsupportedOperationException.class, () -> imports.add(other));
         assertEquals(List.of(post, crate, body), registry.getLevels().getImports());
@@ -186,18 +189,19 @@ final class EditorRegistryLevelsTest
     void testKindSprites()
     {
         final EditorRegistry registry = new EditorRegistry();
+        final LevelData levels = registry.getLevels();
         final ResourceKey sheet = new ResourceKey("sheets/monster.json");
 
         registry.getLevels().addSprite(MONSTER, sheet, "walk");
 
         assertEquals(new ObjectSprite(sheet, "walk"), registry.getLevels().getSprite(MONSTER));
         assertNull(registry.getLevels().getSprite(COIN));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addSprite(MONSTER, sheet, "idle"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addSprite(null, sheet, "idle"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addSprite("", sheet, "idle"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addSprite(COIN, null, "idle"));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addSprite(COIN, sheet, null));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().addSprite(COIN, sheet, ""));
+        assertThrows(IllegalArgumentException.class, () -> levels.addSprite(MONSTER, sheet, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> levels.addSprite(null, sheet, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> levels.addSprite("", sheet, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> levels.addSprite(COIN, null, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> levels.addSprite(COIN, sheet, null));
+        assertThrows(IllegalArgumentException.class, () -> levels.addSprite(COIN, sheet, ""));
         assertNull(registry.getLevels().getSprite(COIN));
         assertEquals(new ObjectSprite(sheet, "walk"), registry.getLevels().getSprite(MONSTER));
     }
@@ -210,6 +214,7 @@ final class EditorRegistryLevelsTest
     void testMarkNamesAndStartLevels()
     {
         final EditorRegistry registry = new EditorRegistry();
+        final LevelData levels = registry.getLevels();
         assertTrue(registry.getLevels().getMarkNames().isEmpty());
         assertTrue(registry.getLevels().getStartLevels().isEmpty());
 
@@ -224,12 +229,12 @@ final class EditorRegistryLevelsTest
         final List<String> empty = List.of("");
         final List<String> nothing = Arrays.asList("a", null);
         final List<ResourceKey> noKey = Arrays.asList((ResourceKey) null);
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().setMarkNames(null));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().setMarkNames(many));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().setMarkNames(empty));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().setMarkNames(nothing));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().setStartLevels(null));
-        assertThrows(IllegalArgumentException.class, () -> registry.getLevels().setStartLevels(noKey));
+        assertThrows(IllegalArgumentException.class, () -> levels.setMarkNames(null));
+        assertThrows(IllegalArgumentException.class, () -> levels.setMarkNames(many));
+        assertThrows(IllegalArgumentException.class, () -> levels.setMarkNames(empty));
+        assertThrows(IllegalArgumentException.class, () -> levels.setMarkNames(nothing));
+        assertThrows(IllegalArgumentException.class, () -> levels.setStartLevels(null));
+        assertThrows(IllegalArgumentException.class, () -> levels.setStartLevels(noKey));
         assertEquals(List.of("hurt", "rope"), registry.getLevels().getMarkNames());
     }
 

@@ -83,7 +83,7 @@ public final class NetworkClient implements AutoCloseable
     private static final int SERVER_ID = 0;
 
     /** Buffers of the packets. */
-    private final PacketBuffers buffers = new PacketBuffers();
+    private final PacketBuffers buffers;
     /** Holder of a received session packet. */
     private final SessionPacket packet = new SessionPacket();
     /** Connection to the server, reused by each join. */
@@ -144,14 +144,15 @@ public final class NetworkClient implements AutoCloseable
         {
             throw new IllegalArgumentException(ERROR_NULL);
         }
-        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, 0L, transport.getMaxPayload());
         this.config = config;
         this.transport = transport;
         this.time = time;
         this.tokens = tokens;
         timeout = Protocol.nanos(config.getTimeout());
         players = new ClientPlayers(connection, config.getMessageTypes());
-        link = new SessionLink(buffers, players);
+        link = new SessionLink(players);
+        buffers = link.getBuffers();
+        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, 0L, transport.getMaxPayload());
     }
 
     /**
@@ -371,7 +372,7 @@ public final class NetworkClient implements AutoCloseable
     {
         checkOpen();
         final long now = time.nanoTime();
-        NetAddress sender = transport.poll(buffers.getReader());
+        NetAddress sender = link.poll(transport);
         for (int polled = 1; sender != null; polled++)
         {
             receive(sender, now);
@@ -379,7 +380,7 @@ public final class NetworkClient implements AutoCloseable
             sender = null;
             if (!closed && polled < Protocol.UPDATE_PACKETS)
             {
-                sender = transport.poll(buffers.getReader());
+                sender = link.poll(transport);
             }
         }
         if (state == ConnectionState.CONNECTING)
@@ -448,7 +449,7 @@ public final class NetworkClient implements AutoCloseable
             players.getMessages().stop();
             if (state == ConnectionState.CONNECTED)
             {
-                connection.sendDisconnect(buffers, DisconnectReason.QUIT, NO_TEXT, time.nanoTime());
+                link.disconnect(connection, DisconnectReason.QUIT, NO_TEXT, time.nanoTime());
             }
             try
             {
@@ -465,13 +466,13 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Returns the channels, for the tests of the package (their listener).
+     * Returns what the client does with its connection, for the tests of the package.
      *
-     * @return The channels.
+     * @return The link.
      */
-    Channels getChannels()
+    SessionLink getLink()
     {
-        return link.getChannels();
+        return link;
     }
 
     /**
@@ -583,8 +584,8 @@ public final class NetworkClient implements AutoCloseable
         }
         else if (sender.equals(config.getServer()))
         {
-            stats.received(buffers.getReader().getSize());
-            DropCause cause = buffers.open();
+            link.count(connection);
+            DropCause cause = link.open();
             if (cause == null)
             {
                 cause = process(now);
@@ -609,7 +610,7 @@ public final class NetworkClient implements AutoCloseable
     private DropCause process(long now)
     {
         final DropCause cause;
-        switch (buffers.getHeader().getType())
+        switch (link.getType())
         {
             case CONNECT_ACCEPT -> cause = accepted(now);
             case CONNECT_REJECT -> cause = rejected();
@@ -833,7 +834,7 @@ public final class NetworkClient implements AutoCloseable
     {
         if (reason != null)
         {
-            connection.sendDisconnect(buffers, reason, NO_TEXT, now);
+            link.disconnect(connection, reason, NO_TEXT, now);
             end(reason, NO_TEXT);
         }
     }

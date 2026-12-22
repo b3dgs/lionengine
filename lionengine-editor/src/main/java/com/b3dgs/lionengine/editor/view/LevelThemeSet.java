@@ -60,11 +60,11 @@ final class LevelThemeSet
         try
         {
             final ThemeLoader loader = new ThemeLoader(files);
-            set.theme = new Theme(loader.load(first), cache, textures, lines);
+            set.theme = createTheme(loader, first, cache, textures, lines);
             if (second != null)
             {
-                set.other = new Theme(loader.load(second), cache, textures, lines);
-                set.fade = new ThemeFade(set.theme, set.other);
+                set.other = createTheme(loader, second, cache, textures, lines);
+                set.fade = createFade(set.theme, set.other);
             }
             built = true;
         }
@@ -76,6 +76,37 @@ final class LevelThemeSet
             }
         }
         return set;
+    }
+
+    /**
+     * Creates a theme.
+     *
+     * @param loader The loader of the theme files.
+     * @param key The key of the theme.
+     * @param cache The image cache of the view.
+     * @param textures The texture store of the view.
+     * @param lines The height of the logical frame.
+     * @return The theme, to close.
+     */
+    private static Theme createTheme(ThemeLoader loader,
+                                     ResourceKey key,
+                                     ImageCache cache,
+                                     TextureStore textures,
+                                     int lines)
+    {
+        return new Theme(loader.load(key), cache, textures, lines);
+    }
+
+    /**
+     * Creates the fade between two themes.
+     *
+     * @param from The first theme.
+     * @param to The second theme.
+     * @return The fade, to close before the themes.
+     */
+    private static ThemeFade createFade(Theme from, Theme to)
+    {
+        return new ThemeFade(from, to);
     }
 
     /** The theme of the document. */

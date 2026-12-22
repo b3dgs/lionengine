@@ -33,21 +33,9 @@ import com.b3dgs.lionengine.ui.Widget;
  */
 final class ColorPage implements ChoiceValues, UiListener
 {
-    /** The names of the palettes. */
-    private static final String[] NAMES =
-    {
-        "FIRE", "SEA"
-    };
-    /** The colors of each palette. */
-    private static final int[][] COLORS =
-    {
-        {
-            0xFFC02020, 0xFFE08020, 0xFFF0D040
-        },
-        {
-            0xFF104060, 0xFF2080A0, 0xFF80D0C0
-        }
-    };
+    /** The palettes. */
+    private static final List<Palette> PALETTES = List.of(new Palette("FIRE", 0xFFC02020, 0xFFE08020, 0xFFF0D040),
+                                                          new Palette("SEA", 0xFF104060, 0xFF2080A0, 0xFF80D0C0));
 
     /** The squares. */
     private final ColorSwatches swatches = new ColorSwatches(CustomWidgetExample.COLOR, "COLOR");
@@ -61,7 +49,7 @@ final class ColorPage implements ChoiceValues, UiListener
     {
         super();
 
-        swatches.setColors(COLORS[0]);
+        swatches.setColors(PALETTES.get(0).colors);
         swatches.setGapBefore(CustomWidgetExample.GAP);
     }
 
@@ -118,21 +106,21 @@ final class ColorPage implements ChoiceValues, UiListener
     @Override
     public int size()
     {
-        return NAMES.length;
+        return PALETTES.size();
     }
 
     @Override
     public void get(int index, StringBuilder builder)
     {
-        builder.append(NAMES[index]);
+        builder.append(PALETTES.get(index).name);
     }
 
     @Override
     public void onStepped(Widget widget, int direction)
     {
-        final int index = ((Choice) widget).getIndex();
-        swatches.setColors(COLORS[index]);
-        add(widget, NAMES[index]);
+        final Palette palette = PALETTES.get(((Choice) widget).getIndex());
+        swatches.setColors(palette.colors);
+        add(widget, palette.name);
         add(widget, Integer.valueOf(direction));
     }
 
@@ -140,5 +128,28 @@ final class ColorPage implements ChoiceValues, UiListener
     public void onChanged(Widget widget)
     {
         add(widget, Integer.valueOf(swatches.getChosen()));
+    }
+
+    /**
+     * A palette.
+     */
+    private static final class Palette
+    {
+        /** The name shown. */
+        private final String name;
+        /** The colors, packed {@code 0xAARRGGBB}. */
+        private final int[] colors;
+
+        /**
+         * Creates a palette.
+         *
+         * @param name The name shown.
+         * @param colors The colors, packed {@code 0xAARRGGBB}.
+         */
+        Palette(String name, int... colors)
+        {
+            this.name = name;
+            this.colors = colors;
+        }
     }
 }

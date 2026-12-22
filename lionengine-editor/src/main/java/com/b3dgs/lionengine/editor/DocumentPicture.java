@@ -74,12 +74,17 @@ final class DocumentPicture
      * @param width The width given, {@code 0} if not.
      * @param height The height given, {@code 0} if not.
      * @return The width and the height, in pixels.
+     * @throws IllegalArgumentException If the file is not opened.
      * @throws com.b3dgs.lionengine.DefinitionException If the level reader refuses the level or a tileset it names.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a tileset of the level cannot be read.
      */
     static int[] getSize(Workspace workspace, File file, int width, int height)
     {
         final EditDocument document = workspace.getDocument(file);
+        if (document == null)
+        {
+            throw new IllegalArgumentException("File not opened: " + file);
+        }
         final int[] size =
         {
             width > 0 ? width : DEFAULT_WIDTH, height > 0 ? height : DEFAULT_HEIGHT
