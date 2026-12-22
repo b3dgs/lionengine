@@ -27,10 +27,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * It provides a fragment shader, optionally with its vertex shader, or an ordered list of passes
- * ({@link #getPasses()}), for GPU backends; a CPU implementation for CPU backends; or both. A backend lacking the
- * implementation it needs skips the filter and reports the skip in the effective result; it never throws. It may
- * declare parameters, which the game changes through {@link RenderBackend#setParameter(OutputFilter, String, float)}.
- * The backend reads the methods of this interface once, at the registration.
+ * ({@link #getPasses()}), for GPU backends; a CPU implementation for CPU backends; or both. A filter implements the
+ * methods of what it provides only, the others answering that it has none; a filter that provides nothing is refused at
+ * the registration (ADR-0460). A backend lacking the implementation it needs skips the filter and reports the skip in
+ * the effective result; it never throws. It may declare parameters, which the game changes through
+ * {@link RenderBackend#setParameter(OutputFilter, String, float)}. The backend reads the methods of this interface at
+ * the registration only.
  * </p>
  *
  * <p>
@@ -59,9 +61,13 @@ public interface CustomFilter
     /**
      * Returns the fragment shader for GPU backends.
      *
-     * @return The key of the fragment shader resource, {@code null} if the filter has no GPU implementation.
+     * @return The key of the fragment shader resource, {@code null} (the default) if the filter has none: it is made of
+     *         passes, or has no GPU implementation.
      */
-    ResourceKey getFragmentShader();
+    default ResourceKey getFragmentShader()
+    {
+        return null;
+    }
 
     /**
      * Returns the vertex shader for GPU backends, used with the fragment shader (ADR-0131, REQ-FILTER-006). A filter
@@ -100,7 +106,10 @@ public interface CustomFilter
     /**
      * Returns the implementation for CPU backends.
      *
-     * @return The CPU implementation, {@code null} if the filter has none.
+     * @return The CPU implementation, {@code null} (the default) if the filter has none.
      */
-    CpuFilter getCpuFilter();
+    default CpuFilter getCpuFilter()
+    {
+        return null;
+    }
 }

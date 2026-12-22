@@ -209,6 +209,30 @@ final class GlTexturesTest
     }
 
     /**
+     * The preparation of a texture larger than the maximum size of the context tells it, with both sizes; the texture
+     * stays alive, and the refusal ends in a context that can hold it. Without a current context nothing is told
+     * (ADR-0460).
+     */
+    @Test
+    void testPrepareTooLarge()
+    {
+        gl.setMaxTextureSize(1);
+        final int wide = textures.create(2, 1, PIXELS);
+        context.setCurrent(false);
+        textures.prepare(wide);
+        context.setCurrent(true);
+
+        final IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                                                              () -> textures.prepare(wide));
+
+        assertTrue(refused.getMessage().endsWith("1: 2x1"), refused.getMessage());
+        assertTrue(textures.isAlive(wide));
+        assertEquals(0, gl.getUploads());
+        textures.release(wide);
+        assertFalse(textures.isAlive(wide));
+    }
+
+    /**
      * Invalid textures are refused; handles are distinct beyond the initial slots.
      */
     @Test

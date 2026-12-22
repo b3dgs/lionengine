@@ -46,7 +46,6 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
@@ -199,7 +198,7 @@ final class PerspectiveFloorLwjglTest
             Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
             return;
         }
-        final GlRenderBackend glBackend = new GlRenderBackend(glPlatform, new Resources());
+        final GlRenderBackend glBackend = new GlRenderBackend(glPlatform);
         glPlatform.attach(glBackend);
         final List<int[]> gl = frames(glPlatform, glBackend);
 

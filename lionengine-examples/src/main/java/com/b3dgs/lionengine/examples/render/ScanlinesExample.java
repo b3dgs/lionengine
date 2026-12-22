@@ -25,7 +25,6 @@ import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A custom post filter of a game: scanlines that darken every other row of the presented frame (REQ-FILTER-003,
@@ -97,17 +96,6 @@ public final class ScanlinesExample implements CustomFilter
     public OutputFilter getFilter()
     {
         return SCANLINES;
-    }
-
-    /**
-     * Returns no fragment shader: this filter runs on CPU backends only.
-     *
-     * @return {@code null}.
-     */
-    @Override
-    public ResourceKey getFragmentShader()
-    {
-        return null;
     }
 
     @Override

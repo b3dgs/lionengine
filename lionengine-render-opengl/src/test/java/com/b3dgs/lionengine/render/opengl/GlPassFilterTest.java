@@ -32,7 +32,6 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -571,12 +570,6 @@ final class GlPassFilterTest
         }
 
         @Override
-        public ResourceKey getFragmentShader()
-        {
-            return null;
-        }
-
-        @Override
         public List<FilterPass> getPasses()
         {
             return passes;
@@ -586,12 +579,6 @@ final class GlPassFilterTest
         public List<FilterParameter> getParameters()
         {
             return parameters;
-        }
-
-        @Override
-        public CpuFilter getCpuFilter()
-        {
-            return null;
         }
     }
 }

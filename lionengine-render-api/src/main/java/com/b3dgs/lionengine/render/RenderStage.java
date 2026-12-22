@@ -59,16 +59,8 @@ public final class RenderStage
     int firstLight;
     /** The number of lights of the stage, {@code 0} unless a lighting. */
     int lightCount;
-    /** The left edge of the viewport in pixels of the drawing target, {@code 0} for the whole frame without guard. */
-    int viewportX;
-    /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
-    int viewportY;
-    /** The width of the viewport in pixels, the logical frame width for the whole frame. */
-    int viewportWidth;
-    /** The height of the viewport in pixels, the logical frame height for the whole frame. */
-    int viewportHeight;
-    /** The zoom of the viewport, {@link Viewport#NO_ZOOM} for none. */
-    float viewportZoom;
+    /** The viewport values, held once for the life of the instance so that a read allocates nothing. */
+    final ReadViewport viewport = new ReadViewport();
 
     /**
      * Creates a stage holder, to be filled by {@link CommandBuffer#readStage(int, RenderStage)}.
@@ -220,7 +212,7 @@ public final class RenderStage
      */
     public int getViewportX()
     {
-        return viewportX;
+        return viewport.x;
     }
 
     /**
@@ -230,7 +222,7 @@ public final class RenderStage
      */
     public int getViewportY()
     {
-        return viewportY;
+        return viewport.y;
     }
 
     /**
@@ -240,7 +232,7 @@ public final class RenderStage
      */
     public int getViewportWidth()
     {
-        return viewportWidth;
+        return viewport.width;
     }
 
     /**
@@ -250,7 +242,59 @@ public final class RenderStage
      */
     public int getViewportHeight()
     {
-        return viewportHeight;
+        return viewport.height;
+    }
+
+    /**
+     * Returns the left edge of the viewport clipped to the target the backend draws on (ADR-0460): with the three other
+     * clip bounds, the pixels the stage may write. The rectangle is empty when the viewport is outside the target:
+     * its left and right bounds, or its top and bottom ones, are then equal.
+     *
+     * @param targetWidth The width of the drawing target in pixels, the guard band included on both sides: the logical
+     *            frame width plus twice {@link GuardBand#getColumns()} (positive).
+     * @return The first column, in {@code [0, targetWidth]}.
+     * @since 11.0.0
+     */
+    public int getClipLeft(int targetWidth)
+    {
+        return viewport.getClipLeft(targetWidth);
+    }
+
+    /**
+     * Returns the top edge of the viewport clipped to the target the backend draws on, as {@link #getClipLeft(int)}.
+     *
+     * @param targetHeight The height of the drawing target in pixels, the logical frame height (positive).
+     * @return The first line, in {@code [0, targetHeight]}.
+     * @since 11.0.0
+     */
+    public int getClipTop(int targetHeight)
+    {
+        return viewport.getClipTop(targetHeight);
+    }
+
+    /**
+     * Returns the right edge of the viewport clipped to the target the backend draws on, as {@link #getClipLeft(int)}.
+     *
+     * @param targetWidth The width of the drawing target in pixels, the guard band included on both sides (positive).
+     * @return The column after the last one, in {@code [getClipLeft(targetWidth), targetWidth]}.
+     * @since 11.0.0
+     */
+    public int getClipRight(int targetWidth)
+    {
+        return viewport.getClipRight(targetWidth);
+    }
+
+    /**
+     * Returns the bottom edge of the viewport clipped to the target the backend draws on, as
+     * {@link #getClipLeft(int)}.
+     *
+     * @param targetHeight The height of the drawing target in pixels, the logical frame height (positive).
+     * @return The line after the last one, in {@code [getClipTop(targetHeight), targetHeight]}.
+     * @since 11.0.0
+     */
+    public int getClipBottom(int targetHeight)
+    {
+        return viewport.getClipBottom(targetHeight);
     }
 
     /**
@@ -264,7 +308,7 @@ public final class RenderStage
      */
     public float getViewportZoom()
     {
-        return viewportZoom;
+        return viewport.zoom;
     }
 
     /**

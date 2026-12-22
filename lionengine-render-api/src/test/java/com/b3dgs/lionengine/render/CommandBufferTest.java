@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
@@ -439,6 +441,66 @@ final class CommandBufferTest
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
         buffer.read(0, command);
         assertEquals(0, command.getViewportX());
+    }
+
+    /**
+     * The clip of a viewport is its rectangle inside the target drawn on, moved right by the guard: the same for a read
+     * entry and a read stage, empty for a viewport outside the target, exact up to the largest coordinate (ADR-0460).
+     */
+    @Test
+    void testClip()
+    {
+        final int[][] viewports =
+        {
+            // x, y, width, height, then the clip expected: left, top, right, bottom
+            {
+                4, 14, 10, 20, 12, 14, 22, 34
+            },
+            {
+                -9, -5, 10, 20, 0, 0, 9, 15
+            },
+            {
+                -8, 0, WIDTH + 16, HEIGHT, 0, 0, WIDTH + 16, HEIGHT
+            },
+            {
+                -40, -40, 20, 20, 0, 0, 0, 0
+            },
+            {
+                WIDTH + 8, HEIGHT, 20, 20, WIDTH + 16, HEIGHT, WIDTH + 16, HEIGHT
+            },
+            {
+                10, 10, Integer.MAX_VALUE - 10, Integer.MAX_VALUE - 10, 18, 10, WIDTH + 16, HEIGHT
+            },
+            {
+                Integer.MAX_VALUE - 1, 0, 1, 1, WIDTH + 16, 0, WIDTH + 16, 1
+            }
+        };
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        buffer.getGuardBand().setColumns(8);
+        final int width = WIDTH + 16;
+        for (final int[] values : viewports)
+        {
+            buffer.clear();
+            buffer.setViewport(new Viewport(values[0], values[1], values[2], values[3]));
+            buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+            buffer.lineScroll(0, new LineTable(HEIGHT));
+            final RenderCommand command = new RenderCommand();
+            buffer.read(0, command);
+            final RenderStage stage = new RenderStage();
+            buffer.readStage(0, stage);
+
+            final int[] expected = Arrays.copyOfRange(values, 4, 8);
+            assertArrayEquals(expected, new int[]
+            {
+                command.getClipLeft(width), command.getClipTop(HEIGHT), command.getClipRight(width),
+                command.getClipBottom(HEIGHT)
+            }, () -> "Entry in " + Arrays.toString(values));
+            assertArrayEquals(expected, new int[]
+            {
+                stage.getClipLeft(width), stage.getClipTop(HEIGHT), stage.getClipRight(width),
+                stage.getClipBottom(HEIGHT)
+            }, () -> "Stage in " + Arrays.toString(values));
+        }
     }
 
     /**

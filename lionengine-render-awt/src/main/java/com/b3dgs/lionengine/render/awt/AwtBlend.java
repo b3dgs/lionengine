@@ -49,18 +49,6 @@ import com.b3dgs.lionengine.render.RenderCommand;
  */
 final class AwtBlend
 {
-    /** Maximum value of a color channel. */
-    private static final double CHANNEL_MAX = 255.0;
-    /** Half a unit, for the rounding. */
-    private static final double HALF = 0.5;
-    /** Mask of a color channel. */
-    private static final int CHANNEL = 0xFF;
-    /** Bits of a color channel. */
-    private static final int CHANNEL_BITS = 8;
-    /** Shift of the red channel, the highest color channel. */
-    private static final int RED_SHIFT = 16;
-    /** Shift of the alpha channel. */
-    private static final int ALPHA_SHIFT = 24;
     /** Corners of the rectangle of an entry. */
     private static final int CORNER_COUNT = 4;
     /** Index of the horizontal coordinate of the second corner. */
@@ -82,46 +70,6 @@ final class AwtBlend
     private static int edge(double value, int size)
     {
         return (int) Math.clamp(value, 0.0, size);
-    }
-
-    /**
-     * Adds a source pixel to a frame pixel: each channel {@code d + s * a}, rounded half up, at most 255.
-     *
-     * @param target The frame pixel.
-     * @param source The source pixel, premultiplied by its alpha.
-     * @param opacity The opacity of the entry, multiplying the source.
-     * @return The frame pixel.
-     */
-    static int add(int target, int source, double opacity)
-    {
-        int result = 0;
-        for (int shift = 0; shift <= RED_SHIFT; shift += CHANNEL_BITS)
-        {
-            final int sum = (int) ((target >> shift & CHANNEL) + (source >> shift & CHANNEL) * opacity + HALF);
-            result |= Math.min(sum, CHANNEL) << shift;
-        }
-        return result;
-    }
-
-    /**
-     * Multiplies a frame pixel by a source pixel blended toward white by its opacity: each channel
-     * {@code d * (1 - a + a * s / 255)}, rounded half up.
-     *
-     * @param target The frame pixel.
-     * @param source The source pixel, premultiplied by its alpha.
-     * @param opacity The opacity of the entry, multiplying the source and its alpha.
-     * @return The frame pixel.
-     */
-    static int multiply(int target, int source, double opacity)
-    {
-        final double kept = CHANNEL_MAX - (source >>> ALPHA_SHIFT) * opacity;
-        int result = 0;
-        for (int shift = 0; shift <= RED_SHIFT; shift += CHANNEL_BITS)
-        {
-            final double factor = kept + (source >> shift & CHANNEL) * opacity;
-            result |= (int) ((target >> shift & CHANNEL) * factor / CHANNEL_MAX + HALF) << shift;
-        }
-        return result;
     }
 
     /** Corners of the rectangle of the entry, in its own space: x and y of each. */
@@ -239,15 +187,15 @@ final class AwtBlend
             targets = new int[count];
         }
         image.getRaster().getDataElements(left, top, boundsWidth, bottom - top, sources);
-        final int x = Math.max(left, command.getViewportX());
-        final int y = Math.max(top, command.getViewportY());
-        final int areaWidth = Math.min(right, command.getViewportX() + command.getViewportWidth()) - x;
-        final int areaHeight = Math.min(bottom, command.getViewportY() + command.getViewportHeight()) - y;
+        final int x = Math.max(left, command.getClipLeft(width));
+        final int y = Math.max(top, command.getClipTop(height));
+        final int areaWidth = Math.min(right, command.getClipRight(width)) - x;
+        final int areaHeight = Math.min(bottom, command.getClipBottom(height)) - y;
         if (areaWidth > 0 && areaHeight > 0)
         {
             frame.getRaster().getDataElements(x, y, areaWidth, areaHeight, targets);
             final boolean additive = command.getBlend() == BlendMode.ADDITIVE;
-            final double opacity = command.getAlpha() * ((command.getTint() >>> ALPHA_SHIFT) / CHANNEL_MAX);
+            final double opacity = command.getAlpha() * AwtPixels.opacity(command.getTint());
             for (int row = 0; row < areaHeight; row++)
             {
                 final int offset = (y - top + row) * boundsWidth + x - left;
@@ -275,7 +223,8 @@ final class AwtBlend
         if (source != 0)
         {
             final int target = targets[index];
-            targets[index] = additive ? add(target, source, opacity) : multiply(target, source, opacity);
+            targets[index] = additive ? AwtPixels.add(target, source, opacity)
+                                     : AwtPixels.multiply(target, source, opacity);
         }
     }
 }

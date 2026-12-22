@@ -37,7 +37,6 @@ import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -95,12 +94,6 @@ final class GlRenderBackendTest
             {
                 return shader;
             }
-
-            @Override
-            public CpuFilter getCpuFilter()
-            {
-                return null;
-            }
         };
     }
 
@@ -142,12 +135,6 @@ final class GlRenderBackendTest
             public List<FilterParameter> getParameters()
             {
                 return parameters;
-            }
-
-            @Override
-            public CpuFilter getCpuFilter()
-            {
-                return null;
             }
         };
     }
@@ -264,6 +251,27 @@ final class GlRenderBackendTest
     }
 
     /**
+     * A backend made without resources draws the entries and implements the standard filters; a custom filter with a
+     * shader is refused, its file being missing, and a platform without context as by the other constructor (ADR-0460).
+     */
+    @Test
+    void testWithoutResources()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform);
+        commands.add(backend.getTextureStore().create(1, 1, new int[1]), 0, 0, 1, 1);
+
+        present(platform, backend);
+
+        assertEquals(1, backend.getDrawCalls());
+        assertTrue(backend.isSupported(OutputFilter.CRT));
+        final CustomFilter glow = custom(GLOW, GlFixtures.GLOW_SHADER);
+        assertThrows(ResourceException.class, () -> backend.register(glow));
+        assertFalse(backend.isSupported(GLOW));
+        assertThrows(IllegalArgumentException.class, () -> new GlRenderBackend(null));
+    }
+
+    /**
      * Without a current context nothing is drawn.
      */
     @Test
@@ -369,6 +377,37 @@ final class GlRenderBackendTest
         {
             0, 8, WIDTH - 8, HEIGHT - 8
         }, sprites.get(2).scissor());
+    }
+
+    /**
+     * A viewport that goes as far as the largest coordinate clips its entries and its lights to the right and bottom
+     * edges of the target, the guard band that moves it right included (ADR-0452, ADR-0460).
+     */
+    @Test
+    void testViewportToTheLargestEdge()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        platform.attach(backend);
+        final int texture = backend.getTextureStore().create(1, 1, new int[1]);
+        commands.getGuardBand().setColumns(8);
+        commands.setViewport(new Viewport(10, 20, Integer.MAX_VALUE - 10, Integer.MAX_VALUE - 20));
+        commands.add(texture, 0, 0, 1, 1).normalMap(texture);
+        commands.lighting(0, 0x804020);
+        commands.light(5.0F, 6.0F, 8.0F, 0xFF8000, 2.0F);
+
+        backend.present(commands);
+
+        final int[] scissor =
+        {
+            18, 0, WIDTH - 2, HEIGHT - 20
+        };
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(6, draws.size());
+        for (int i = 0; i < 4; i++)
+        {
+            assertArrayEquals(scissor, draws.get(i).scissor(), "draw " + i);
+        }
     }
 
     /**
@@ -887,8 +926,8 @@ final class GlRenderBackendTest
     }
 
     /**
-     * A filter with a vertex shader and no fragment shader has no GPU implementation, and its vertex shader is not
-     * read; a missing vertex shader fails the registration, which registers nothing (ADR-0131).
+     * A filter with a vertex shader alone has no implementation and is refused (ADR-0460); a missing vertex shader
+     * fails the registration. Both register nothing (ADR-0131).
      */
     @Test
     void testVertexShaderAlone()
@@ -898,11 +937,12 @@ final class GlRenderBackendTest
         final ResourceKey missing = new ResourceKey("shaders/missing.vert");
         final CustomFilter broken = custom(WAVE, GlFixtures.GLOW_SHADER, missing, List.of(AMPLITUDE));
 
-        backend.register(custom(GLOW, null, missing, List.of(AMPLITUDE)));
+        final CustomFilter alone = custom(GLOW, null, GlFixtures.WAVE_VERTEX, List.of(AMPLITUDE));
+        assertThrows(IllegalArgumentException.class, () -> backend.register(alone));
         assertThrows(ResourceException.class, () -> backend.register(broken));
 
         assertFalse(backend.isSupported(GLOW));
-        assertEquals(List.of(AMPLITUDE), backend.getParameters(GLOW));
+        assertEquals(Collections.emptyList(), backend.getParameters(GLOW));
         assertFalse(backend.isSupported(WAVE));
         assertEquals(Collections.emptyList(), backend.getParameters(WAVE));
         backend.register(custom(WAVE, GlFixtures.GLOW_SHADER, GlFixtures.WAVE_VERTEX, List.of()));

@@ -87,22 +87,6 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class GlRenderBackend implements RenderBackend
 {
-    /**
-     * Checks a filter argument.
-     *
-     * @param filter The filter.
-     * @return The filter.
-     * @throws IllegalArgumentException If {@code filter} is {@code null}.
-     */
-    private static OutputFilter check(OutputFilter filter)
-    {
-        if (filter == null)
-        {
-            throw new IllegalArgumentException("Filter must not be null");
-        }
-        return filter;
-    }
-
     /** Platform, for its presentation geometry, its effective chain and its surface size. */
     private final Platform platform;
     /** Context of the platform. */
@@ -133,10 +117,24 @@ public final class GlRenderBackend implements RenderBackend
     private GlTarget shown;
 
     /**
+     * Creates the backend of a platform for a game without shader files (ADR-0460): it draws everything and applies
+     * the standard filters, which need none; the registration of a custom filter with a shader fails, its file being
+     * missing.
+     *
+     * @param platform The platform it presents on, with the {@link GlContext} capability (never {@code null}).
+     * @throws IllegalArgumentException If {@code platform} is {@code null}, has no {@link GlContext}, or its shading
+     *             language version is neither {@code 100} nor {@code 120}.
+     */
+    public GlRenderBackend(Platform platform)
+    {
+        this(platform, GlFilters.withoutFiles());
+    }
+
+    /**
      * Creates the backend of a platform.
      *
      * @param platform The platform it presents on, with the {@link GlContext} capability (never {@code null}).
-     * @param resources The resources holding the fragment shaders of the custom filters (never {@code null}).
+     * @param resources The resources holding the shaders of the custom filters (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}, the platform has no {@link GlContext}, or its
      *             shading language version is neither {@code 100} nor {@code 120}.
      */
@@ -211,7 +209,7 @@ public final class GlRenderBackend implements RenderBackend
     @Override
     public boolean isSupported(OutputFilter filter)
     {
-        return filters.isSupported(check(filter));
+        return filters.isSupported(filter);
     }
 
     /**
@@ -240,19 +238,19 @@ public final class GlRenderBackend implements RenderBackend
     @Override
     public List<FilterParameter> getParameters(OutputFilter filter)
     {
-        return filters.getValues(check(filter)).getParameters();
+        return filters.getValues(filter).getParameters();
     }
 
     @Override
     public void setParameter(OutputFilter filter, String name, float value)
     {
-        filters.getValues(check(filter)).setValue(name, value);
+        filters.getValues(filter).setValue(name, value);
     }
 
     @Override
     public float getParameter(OutputFilter filter, String name)
     {
-        return filters.getValues(check(filter)).getValue(name);
+        return filters.getValues(filter).getValue(name);
     }
 
     /**

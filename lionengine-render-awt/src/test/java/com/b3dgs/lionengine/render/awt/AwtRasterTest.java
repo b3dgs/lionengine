@@ -196,7 +196,7 @@ final class AwtRasterTest
                 for (final int target : CHANNELS)
                 {
                     final int expected = (int) Math.floor((source * alpha + target * (255 - alpha)) / 255.0 + 0.5);
-                    final int pixel = AwtRaster.over(target << 16 | target << 8 | target,
+                    final int pixel = AwtPixels.over(target << 16 | target << 8 | target,
                                                      source << 16 | source << 8 | source,
                                                      alpha);
                     assertEquals(expected << 16 | expected << 8 | expected,
@@ -205,8 +205,8 @@ final class AwtRasterTest
                 }
             }
         }
-        assertEquals(0x102030, AwtRaster.over(0xFF102030, 0xFFFFFFFF, 0));
-        assertEquals(0x405060, AwtRaster.over(0xFF102030, 0xFF405060, 255));
+        assertEquals(0x102030, AwtPixels.over(0xFF102030, 0xFFFFFFFF, 0));
+        assertEquals(0x405060, AwtPixels.over(0xFF102030, 0xFF405060, 255));
     }
 
     /**
@@ -554,12 +554,12 @@ final class AwtRasterTest
         Arrays.setAll(pixels, i -> 0xFF000000 | (i + 1) * 0x010203);
         final int texture = textures.create(PLACED, PLACED, pixels);
         final int[] whole = art(pixels, 0, 0, PLACED, PLACED);
-        commands.setViewport(new Viewport(2, 1, Integer.MAX_VALUE, Integer.MAX_VALUE));
+        commands.setViewport(new Viewport(2, 1, Integer.MAX_VALUE - 2, Integer.MAX_VALUE - 1));
         commands.add(texture, 0, 0, PLACED, PLACED).position(3.0F, 4.0F);
         final int[] plain = draw();
 
         commands.clear();
-        commands.setViewport(new Viewport(2, 1, Integer.MAX_VALUE, Integer.MAX_VALUE));
+        commands.setViewport(new Viewport(2, 1, Integer.MAX_VALUE - 2, Integer.MAX_VALUE - 1));
         commands.add(texture, 0, 0, PLACED, PLACED).position(3.0F, 4.0F).raster(whole[0], whole[1]);
         final int[] rastered = draw();
 

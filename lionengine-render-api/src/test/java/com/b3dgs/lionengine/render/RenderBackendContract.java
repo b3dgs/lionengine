@@ -471,40 +471,55 @@ public abstract class RenderBackendContract
         final OutputFilter cpu = new OutputFilter("game:cpu", FilterKind.POST);
         final OutputFilter gpu = new OutputFilter("game:gpu", FilterKind.POST);
         final OutputFilter both = new OutputFilter("game:both", FilterKind.SCALING);
-        final OutputFilter neither = new OutputFilter("game:neither", FilterKind.POST);
         assertFalse(backend.isSupported(cpu));
 
         backend.register(new TestFilter(cpu, false, true));
         backend.register(new TestFilter(gpu, true, false));
         backend.register(new TestFilter(both, true, true));
-        backend.register(new TestFilter(neither, false, false));
 
         assertEquals(!isGpu(), backend.isSupported(cpu));
         assertEquals(isGpu(), backend.isSupported(gpu));
         assertTrue(backend.isSupported(both));
-        assertFalse(backend.isSupported(neither));
         assertFalse(backend.isSupported(new OutputFilter("game:unknown", FilterKind.POST)));
     }
 
     /**
-     * A vertex shader is used with the fragment shader on a GPU backend and alone is no GPU implementation; a CPU
-     * backend runs the {@link CpuFilter} only and skips a filter without one, whatever its shaders (ADR-0131,
-     * REQ-FILTER-006).
+     * A custom filter without any implementation is refused and not registered: neither a fragment shader, nor passes,
+     * nor a {@link CpuFilter}, a vertex shader alone being none (ADR-0460).
+     */
+    @Test
+    void testRegisterWithoutImplementation()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter neither = new OutputFilter("game:neither", FilterKind.POST);
+        final TestFilter none = new TestFilter(neither, false, false);
+        final TestFilter vertexOnly = new TestFilter(neither, null, VERTEX_SHADER, null, List.of(STRENGTH));
+
+        assertThrows(IllegalArgumentException.class, () -> backend.register(none));
+        assertThrows(IllegalArgumentException.class, () -> backend.register(vertexOnly));
+        assertFalse(backend.isSupported(neither));
+        assertEquals(Collections.emptyList(), backend.getParameters(neither));
+
+        backend.register(new TestFilter(neither, true, true));
+
+        assertTrue(backend.isSupported(neither));
+    }
+
+    /**
+     * A vertex shader is used with the fragment shader on a GPU backend; a CPU backend runs the {@link CpuFilter} only
+     * and skips a filter without one, whatever its shaders (ADR-0131, REQ-FILTER-006).
      */
     @Test
     void testVertexStage()
     {
         final RenderBackend backend = createBackend();
         final OutputFilter shaders = new OutputFilter("game:shaders", FilterKind.POST);
-        final OutputFilter vertexOnly = new OutputFilter("game:vertex-only", FilterKind.POST);
         final OutputFilter all = new OutputFilter("game:all", FilterKind.SCALING);
 
         backend.register(new TestFilter(shaders, FRAGMENT_SHADER, VERTEX_SHADER, null, List.of()));
-        backend.register(new TestFilter(vertexOnly, null, VERTEX_SHADER, null, List.of()));
         backend.register(new TestFilter(all, FRAGMENT_SHADER, VERTEX_SHADER, TestFilter::copy, List.of()));
 
         assertEquals(isGpu(), backend.isSupported(shaders));
-        assertFalse(backend.isSupported(vertexOnly));
         assertTrue(backend.isSupported(all));
     }
 
@@ -688,13 +703,7 @@ public abstract class RenderBackendContract
     {
         final RenderBackend backend = createBackend();
         final OutputFilter glow = new OutputFilter("game:glow", FilterKind.POST);
-        final FilterPass engine = new FilterPass(FilterPass.Format.ENGINE,
-                                                 FRAGMENT_SHADER,
-                                                 null,
-                                                 PassScale.OUTPUT_SIZE,
-                                                 false,
-                                                 0,
-                                                 null);
+        final FilterPass engine = FilterPass.engine(FRAGMENT_SHADER, PassScale.OUTPUT_SIZE);
         final FilterPass retro = new FilterPass(FilterPass.Format.LIBRETRO,
                                                 LIBRETRO_SHADER,
                                                 null,
@@ -1086,6 +1095,47 @@ public abstract class RenderBackendContract
         assertEquals(DESTINATION & RGB, pixel(frame, 1, 1));
         assertEquals(INVERTED, frame[CELL * WIDTH + CELL - 1] & RGB);
         assertEquals(DESTINATION & RGB, frame[CELL * WIDTH + CELL] & RGB);
+    }
+
+    /**
+     * A viewport that goes as far as the largest coordinate draws up to the right and bottom edges of the frame, the
+     * guard band that moves it right included: its entries, blended or not, its effects and its lightings (ADR-0452,
+     * ADR-0460).
+     */
+    @Test
+    void testViewportToTheLargestEdge()
+    {
+        final RenderBackend backend = createBackend();
+        final OutputFilter invert = new OutputFilter("game:invert", FilterKind.POST);
+        registerEffects(backend, invert, new OutputFilter("game:white", FilterKind.POST));
+        final TextureStore store = backend.getTextureStore();
+        final int grey = texture(store, GREY);
+        final Viewport largest = new Viewport(CELL, 0, Integer.MAX_VALUE - CELL, Integer.MAX_VALUE);
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        commands.getGuardBand().setColumns(CELL);
+        background(store, commands);
+        commands.setViewport(largest);
+        commands.effect(0, invert);
+        square(commands, grey, 0, 0);
+        square(commands, grey, 1, 0).blend(BlendMode.ADDITIVE);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        assertEquals(DESTINATION & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+        assertEquals(GREY & RGB, pixel(frame, 1, 0), () -> hex(pixel(frame, 1, 0)));
+        assertEquals(WHITE, pixel(frame, 2, 0), () -> hex(pixel(frame, 2, 0)));
+        assertEquals(INVERTED, frame[CELL] & RGB, () -> hex(frame[CELL]));
+        assertEquals(INVERTED, frame[frame.length - 1] & RGB, () -> hex(frame[frame.length - 1]));
+
+        commands.clear();
+        background(store, commands);
+        commands.setViewport(largest);
+        commands.lighting(0, 0x000000);
+        final int[] lit = presentAndRead(backend, commands);
+
+        assertEquals(DESTINATION & RGB, pixel(lit, 0, 0), () -> hex(pixel(lit, 0, 0)));
+        assertEquals(0, pixel(lit, 1, 0), () -> hex(pixel(lit, 1, 0)));
+        assertEquals(0, lit[lit.length - 1] & RGB, () -> hex(lit[lit.length - 1]));
     }
 
     /**

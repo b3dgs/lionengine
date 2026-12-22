@@ -34,8 +34,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * first use in a new context. The upload converts the straight-alpha {@code 0xAARRGGBB} pixels into RGBA words
  * in a reused array, copies them into the upload buffer with one bulk write, and gives them to the context as RGBA
  * bytes, sampled with nearest-neighbor and clamped to the edges (REQ-PERF-002). A texture wider or higher than the
- * maximum size of the context is not uploaded and draws nothing. Handles count from {@code 1} and are never reused, so
- * a released handle never draws another texture. Thread: the runtime thread, where the context is current.
+ * maximum size of the context is not uploaded and draws nothing; {@link #prepare(int)} refuses it. Handles count from
+ * {@code 1} and are never reused, so a released handle never draws another texture. Thread: the runtime thread, where
+ * the context is current.
  * </p>
  */
 final class GlTextures implements TextureStore
@@ -312,7 +313,8 @@ final class GlTextures implements TextureStore
      * {@inheritDoc}
      *
      * <p>
-     * Without a context current on the calling thread, the upload waits for the first use. The texture of an index
+     * Without a context current on the calling thread, the upload waits for the first use and a texture too large for
+     * the context is not told: it draws nothing. The texture of an index
      * map or of a line palette is made the same way, on the active texture unit.
      * </p>
      */
@@ -329,9 +331,14 @@ final class GlTextures implements TextureStore
         {
             rasters.prepare(context.getGl(), texture, generation);
         }
-        else if (generation > 0)
+        else if (generation > 0 && !bind(context.getGl(), texture, generation))
         {
-            bind(context.getGl(), texture, generation);
+            throw new IllegalArgumentException("Texture larger than the maximum size of the context, "
+                                               + maxSize
+                                               + ": "
+                                               + widths[texture]
+                                               + 'x'
+                                               + heights[texture]);
         }
     }
 

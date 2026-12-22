@@ -119,10 +119,10 @@ final class AwtLighting
     void run(RenderStage stage, WritableRaster raster, int[] frameNormals)
     {
         normals = frameNormals;
-        left = Math.max(stage.getViewportX(), 0);
-        top = Math.max(stage.getViewportY(), 0);
-        areaWidth = Math.min(stage.getViewportX() + stage.getViewportWidth(), width) - left;
-        areaHeight = Math.min(stage.getViewportY() + stage.getViewportHeight(), height) - top;
+        left = stage.getClipLeft(width);
+        top = stage.getClipTop(height);
+        areaWidth = stage.getClipRight(width) - left;
+        areaHeight = stage.getClipBottom(height) - top;
         if (areaWidth > 0 && areaHeight > 0)
         {
             final int area = areaWidth * areaHeight;

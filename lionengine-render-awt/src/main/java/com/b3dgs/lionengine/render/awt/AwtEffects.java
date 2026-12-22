@@ -108,7 +108,7 @@ final class AwtEffects
         commands = frameCommands;
         count = frameCommands.getStageCount();
         next = 0;
-        normals.begin(frameCommands, stage);
+        normals.begin(frameCommands);
         lineScroll.setGuard(frameCommands.getGuardBand().getColumns());
         if (count > 0)
         {
@@ -227,10 +227,10 @@ final class AwtEffects
      */
     private void run(CpuFilter filter, WritableRaster raster)
     {
-        final int left = Math.max(stage.getViewportX(), 0);
-        final int top = Math.max(stage.getViewportY(), 0);
-        final int right = Math.min(stage.getViewportX() + stage.getViewportWidth(), width);
-        final int bottom = Math.min(stage.getViewportY() + stage.getViewportHeight(), height);
+        final int left = stage.getClipLeft(width);
+        final int top = stage.getClipTop(height);
+        final int right = stage.getClipRight(width);
+        final int bottom = stage.getClipBottom(height);
         if (right > left && bottom > top)
         {
             final int[] opaque = scratch();

@@ -27,7 +27,6 @@ import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.SceneManager;
@@ -84,7 +83,7 @@ public final class MovingRectangleAndroid extends Activity
                                                              HEIGHT,
                                                              DisplayRequest.of(ScreenMode.FULL_WINDOW),
                                                              log.getSink());
-        final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
+        final GlRenderBackend backend = new GlRenderBackend(platform);
         platform.attach(backend);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
         final SceneManager manager = new SceneManager();

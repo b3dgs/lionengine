@@ -39,7 +39,6 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -244,12 +243,6 @@ final class LwjglRenderWindowTest
             public ResourceKey getFragmentShader()
             {
                 return INVERT_SHADER;
-            }
-
-            @Override
-            public CpuFilter getCpuFilter()
-            {
-                return null;
             }
         };
     }
@@ -837,12 +830,6 @@ final class LwjglRenderWindowTest
         }
 
         @Override
-        public ResourceKey getFragmentShader()
-        {
-            return null;
-        }
-
-        @Override
         public List<FilterPass> getPasses()
         {
             return passes;
@@ -852,12 +839,6 @@ final class LwjglRenderWindowTest
         public List<FilterParameter> getParameters()
         {
             return parameters;
-        }
-
-        @Override
-        public CpuFilter getCpuFilter()
-        {
-            return null;
         }
     }
 

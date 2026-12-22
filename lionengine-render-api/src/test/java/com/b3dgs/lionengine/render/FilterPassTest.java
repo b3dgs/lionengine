@@ -79,6 +79,21 @@ final class FilterPassTest
     }
 
     /**
+     * The usual pass: the engine format, the vertex stage of the backend, nearest-neighbor, no modulo and no alias; a
+     * missing shader or scale is refused (ADR-0460).
+     */
+    @Test
+    void testEngine()
+    {
+        final PassScale scale = PassScale.source(2.0F);
+
+        assertEquals(new FilterPass(FilterPass.Format.ENGINE, FRAGMENT, null, scale, false, 0, null),
+                     FilterPass.engine(FRAGMENT, scale));
+        assertThrows(IllegalArgumentException.class, () -> FilterPass.engine(null, scale));
+        assertThrows(IllegalArgumentException.class, () -> FilterPass.engine(FRAGMENT, null));
+    }
+
+    /**
      * A pass without format, shader or scale, a libretro pass with a vertex shader, or a negative modulo is refused.
      */
     @Test
@@ -184,12 +199,6 @@ final class FilterPassTest
         public List<FilterPass> getPasses()
         {
             return passes;
-        }
-
-        @Override
-        public CpuFilter getCpuFilter()
-        {
-            return null;
         }
     }
 }

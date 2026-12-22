@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.render.CustomFilter;
-import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterPass;
+import com.b3dgs.lionengine.render.FilterRegistry;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
@@ -57,17 +57,24 @@ final class GlFilters
     /** Error of a shader file larger than {@link #MAX_SHADER_SIZE}. */
     private static final String ERROR_SIZE = "Shader larger than " + MAX_SHADER_SIZE + " bytes: ";
 
+    /**
+     * Creates resources without any file, for a game whose filters are the standard ones (ADR-0460).
+     *
+     * @return The resources, where every shader is missing.
+     */
+    static Resources withoutFiles()
+    {
+        return new Resources();
+    }
+
     /** Resources holding the shaders. */
     private final Resources resources;
     /** Shading language version of the contexts. */
     private final int version;
-    /** Registered custom filters by registry id. */
-    private final Map<String, CustomFilter> custom = new HashMap<>();
+    /** Registered custom filters, with the values of their parameters and of those of the CRT. */
+    private final FilterRegistry registry = new FilterRegistry();
     /** GPU implementations of the CRT filter and of the registered custom filters, by registry id. */
     private final Map<String, GlPassFilter> programs = new HashMap<>();
-    /** Values of the parameters of the CRT and of the registered custom filters, by identifier and kind. */
-    private final Map<OutputFilter, FilterValues> values = new HashMap<>();
-
     /** Program of the standard CRT, given the logical frame size. */
     private final GlFilterProgram crtProgram;
 
@@ -84,8 +91,7 @@ final class GlFilters
     {
         this.resources = resources;
         this.version = version;
-        final FilterValues crt = new FilterValues(FilterParameter.standard(OutputFilter.CRT));
-        values.put(OutputFilter.CRT, crt);
+        final FilterValues crt = registry.getValues(OutputFilter.CRT);
         crtProgram = new GlFilterProgram(null, GlShaders.CRT_FRAGMENT, version, crt, frameWidth, frameHeight);
         programs.put(OutputFilter.CRT.id(), GlPassFilter.single(crtProgram));
         programs.put(OutputFilter.HQ2X.id(),
@@ -113,37 +119,29 @@ final class GlFilters
      * or the shaders of its passes in their order. Nothing is registered when it fails.
      *
      * @param filter The custom filter.
-     * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
-     *             standard one, a filter with the same identifier is already registered, its parameters are
-     *             {@code null}, hold {@code null} or two of the same name, or its passes are refused
-     *             ({@link FilterPass#check(CustomFilter)}), or one of its shaders is larger than
-     *             {@link #MAX_SHADER_SIZE}.
+     * @throws IllegalArgumentException If it is refused by {@link FilterRegistry#check(CustomFilter)}, or one of its
+     *             shaders is larger than {@link #MAX_SHADER_SIZE}.
      * @throws ResourceException If one of its shaders is missing or cannot be read.
      */
     void register(CustomFilter filter)
     {
-        final OutputFilter id = filter == null ? null : filter.getFilter();
-        if (id == null || id.isStandard() || custom.containsKey(id.id()))
-        {
-            throw new IllegalArgumentException("Invalid custom filter: " + id);
-        }
-        final FilterValues parameters = new FilterValues(filter.getParameters());
+        final FilterValues parameters = registry.check(filter);
+        final String id = filter.getFilter().id();
         final List<FilterPass> passes = FilterPass.check(filter);
         final ResourceKey shader = filter.getFragmentShader();
         if (!passes.isEmpty())
         {
-            programs.put(id.id(), GlPassFilter.of(programs(passes, parameters), passes));
+            programs.put(id, GlPassFilter.of(programs(passes, parameters), passes));
         }
         else if (shader != null)
         {
             final ResourceKey vertex = filter.getVertexShader();
             final String fragmentSource = read(shader);
             final String vertexSource = vertex == null ? null : read(vertex);
-            programs.put(id.id(),
+            programs.put(id,
                          GlPassFilter.single(new GlFilterProgram(vertexSource, fragmentSource, version, parameters)));
         }
-        custom.put(id.id(), filter);
-        values.put(id, parameters);
+        registry.add(filter, parameters);
     }
 
     /**
@@ -179,13 +177,14 @@ final class GlFilters
     /**
      * Returns the values of the parameters of a filter.
      *
-     * @param filter The filter (not {@code null}).
+     * @param filter The filter.
      * @return The values of the CRT, or of the registered custom filter with the same identifier and kind;
      *         {@link FilterValues#NONE} for every other filter.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
      */
     FilterValues getValues(OutputFilter filter)
     {
-        return values.getOrDefault(filter, FilterValues.NONE);
+        return registry.getValues(filter);
     }
 
     /**
@@ -209,18 +208,15 @@ final class GlFilters
     /**
      * Tells whether a filter is implemented.
      *
-     * @param filter The filter (not {@code null}).
+     * @param filter The filter.
      * @return {@code true} for every standard filter, and for the registered custom filters, of the same kind, with a
      *         fragment shader or passes.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
      */
     boolean isSupported(OutputFilter filter)
     {
-        if (filter.isStandard())
-        {
-            return true;
-        }
-        final CustomFilter registered = custom.get(filter.id());
-        return registered != null && filter.equals(registered.getFilter()) && programs.containsKey(filter.id());
+        final boolean registered = registry.isRegistered(filter);
+        return filter.isStandard() || registered && programs.containsKey(filter.id());
     }
 
     /**

@@ -80,6 +80,20 @@ public record FilterPass(Format format,
     private static final String ERROR_PASSES = "Invalid filter passes: ";
 
     /**
+     * Creates the usual pass of the {@link Format#ENGINE} format: a fragment shader with the vertex stage of the
+     * backend, reading its source nearest-neighbor, with the whole frame count and without alias (ADR-0460).
+     *
+     * @param shader The fragment shader (never {@code null}).
+     * @param scale The size of the output of the pass (never {@code null}).
+     * @return The pass.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static FilterPass engine(ResourceKey shader, PassScale scale)
+    {
+        return new FilterPass(Format.ENGINE, shader, null, scale, false, 0, null);
+    }
+
+    /**
      * Returns the passes of a custom filter, checked as every backend checks them at the registration.
      *
      * @param filter The custom filter (never {@code null}).

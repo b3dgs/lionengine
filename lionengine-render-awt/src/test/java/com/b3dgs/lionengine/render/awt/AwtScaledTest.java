@@ -420,7 +420,7 @@ final class AwtScaledTest
         commands.add(background, 0, 0, WIDTH, HEIGHT);
         looped.draw(commands, textures);
         final int[] empty = pixels(looped).clone();
-        commands.setViewport(new Viewport(10, 4, Integer.MAX_VALUE, Integer.MAX_VALUE));
+        commands.setViewport(new Viewport(10, 4, Integer.MAX_VALUE - 10, Integer.MAX_VALUE - 4));
         commands.add(texture, 0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT).position(-3.25F, 2.5F).scale(2.6F, 1.7F);
         commands.add(texture, 0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT).position(60.5F, 40.25F).scale(-3.3F, 0.6F);
         commands.setViewport(new Viewport(WIDTH - 20, HEIGHT - 10, WIDTH, HEIGHT));

@@ -28,7 +28,6 @@ import com.b3dgs.lionengine.input.sdl.SdlGamepads;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
@@ -66,7 +65,7 @@ final class LwjglDesktop
                                                          DisplayOptions.desktopRequest(width, height),
                                                          log.getSink());
         DesktopLauncher.setAppearance(platform, title, icon);
-        final GlRenderBackend renderer = new GlRenderBackend(platform, new Resources());
+        final GlRenderBackend renderer = new GlRenderBackend(platform);
         final Showcase game = factory.create(platform, renderer, log);
         final GlfwInput input = new GlfwInput(platform, game.getInbox());
         input.attach(game.getInput());

@@ -23,7 +23,8 @@ package com.b3dgs.lionengine.render;
  * <p>
  * Coordinates are pixels of the logical frame, origin at the top-left, Y down. A scene with several views sets one
  * viewport per view; the default viewport is the whole frame, at zoom {@code 1}. The part outside the logical frame is
- * clipped. Immutable and thread-safe.
+ * clipped. Its right and bottom edges, {@code x + width} and {@code y + height}, are {@code int} coordinates: a
+ * rectangle that goes beyond {@link Integer#MAX_VALUE} is refused (ADR-0460). Immutable and thread-safe.
  * </p>
  *
  * <p>
@@ -63,14 +64,25 @@ public record Viewport(int x, int y, int width, int height, float zoom)
      * @param width The width in pixels (positive).
      * @param height The height in pixels (positive).
      * @param zoom The zoom of the entries drawn in it, {@link #NO_ZOOM} for none (finite and positive).
-     * @throws IllegalArgumentException If {@code width} or {@code height} is not positive, or {@code zoom} is not
-     *             finite and positive.
+     * @throws IllegalArgumentException If {@code width} or {@code height} is not positive, {@code x + width} or
+     *             {@code y + height} is above {@link Integer#MAX_VALUE}, or {@code zoom} is not finite and positive.
      */
     public Viewport
     {
         if (width <= 0 || height <= 0)
         {
             throw new IllegalArgumentException("Invalid viewport size: " + width + 'x' + height);
+        }
+        if (x > Integer.MAX_VALUE - width || y > Integer.MAX_VALUE - height)
+        {
+            throw new IllegalArgumentException("Viewport beyond the largest coordinate: "
+                                               + x
+                                               + ' '
+                                               + y
+                                               + ' '
+                                               + width
+                                               + 'x'
+                                               + height);
         }
         if (!Float.isFinite(zoom) || zoom <= 0.0F)
         {
@@ -85,7 +97,8 @@ public record Viewport(int x, int y, int width, int height, float zoom)
      * @param y The top edge in logical-frame pixels.
      * @param width The width in pixels (positive).
      * @param height The height in pixels (positive).
-     * @throws IllegalArgumentException If {@code width} or {@code height} is not positive.
+     * @throws IllegalArgumentException If {@code width} or {@code height} is not positive, or {@code x + width} or
+     *             {@code y + height} is above {@link Integer#MAX_VALUE}.
      */
     public Viewport(int x, int y, int width, int height)
     {

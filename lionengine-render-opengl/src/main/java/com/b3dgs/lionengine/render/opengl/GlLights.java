@@ -152,18 +152,13 @@ final class GlLights
     {
         final int width = frame.getWidth();
         final int height = frame.getHeight();
-        final int left = Math.max(stage.getViewportX(), 0);
-        final int top = Math.max(stage.getViewportY(), 0);
-        final int right = Math.min(stage.getViewportX() + stage.getViewportWidth(), width);
-        final int bottom = Math.min(stage.getViewportY() + stage.getViewportHeight(), height);
-        final boolean visible = right > left && bottom > top;
+        final boolean visible = GlScissor.isVisible(stage, width, height);
         if (visible)
         {
             prepare(gl, current);
             map.ensure(gl, width, height, current);
             map.bind(gl);
-            gl.glEnable(GlValues.SCISSOR_TEST);
-            gl.glScissor(left, height - bottom, right - left, bottom - top);
+            GlScissor.set(gl, stage, width, height);
             final int ambient = stage.getAmbient();
             gl.glClearColor((float) channel(ambient, RED),
                             (float) channel(ambient, GREEN),
@@ -174,7 +169,7 @@ final class GlLights
             if (stage.getLightCount() > 0)
             {
                 use(gl, normals);
-                drawLights(gl, stage, left, top, right, bottom);
+                drawLights(gl, stage);
             }
             frame.bind(gl);
             gl.glBlendFuncSeparate(GlValues.DST_COLOR, GlValues.ZERO, GlValues.ZERO, GlValues.ONE);
@@ -188,12 +183,8 @@ final class GlLights
      *
      * @param gl The binding.
      * @param stage The stage.
-     * @param left The left edge of the viewport clipped to the frame.
-     * @param top The top edge of the viewport clipped to the frame.
-     * @param right The right edge of the viewport clipped to the frame.
-     * @param bottom The bottom edge of the viewport clipped to the frame.
      */
-    private void drawLights(Gl gl, RenderStage stage, int left, int top, int right, int bottom)
+    private void drawLights(Gl gl, RenderStage stage)
     {
         gl.glBlendFuncSeparate(GlValues.ONE, GlValues.ONE, GlValues.ZERO, GlValues.ONE);
         gl.glBindBuffer(GlValues.ARRAY_BUFFER, vertexBuffer);
@@ -213,7 +204,7 @@ final class GlLights
                 draw(gl, quads);
                 quads = 0;
             }
-            if (write(stage, light, quads, left, top, right, bottom))
+            if (write(stage, light, quads))
             {
                 quads++;
             }
@@ -255,22 +246,18 @@ final class GlLights
      * @param stage The stage.
      * @param light The light.
      * @param quad The rank of the quad in the batch.
-     * @param left The left edge of the viewport clipped to the frame.
-     * @param top The top edge of the viewport clipped to the frame.
-     * @param right The right edge of the viewport clipped to the frame.
-     * @param bottom The bottom edge of the viewport clipped to the frame.
      * @return {@code true} if written, {@code false} if the light is outside the viewport.
      */
-    private boolean write(RenderStage stage, int light, int quad, int left, int top, int right, int bottom)
+    private boolean write(RenderStage stage, int light, int quad)
     {
         final double zoom = stage.getViewportZoom();
         final double x = stage.getViewportX() + stage.getLightX(light) * zoom;
         final double y = stage.getViewportY() + stage.getLightY(light) * zoom;
         final double radius = stage.getLightRadius(light) * zoom;
-        final double startX = Math.max(x - radius, left);
-        final double endX = Math.min(x + radius, right);
-        final double startY = Math.max(y - radius, top);
-        final double endY = Math.min(y + radius, bottom);
+        final double startX = Math.max(x - radius, stage.getClipLeft(map.getWidth()));
+        final double endX = Math.min(x + radius, stage.getClipRight(map.getWidth()));
+        final double startY = Math.max(y - radius, stage.getClipTop(map.getHeight()));
+        final double endY = Math.min(y + radius, stage.getClipBottom(map.getHeight()));
         final boolean inside = startX < endX && startY < endY;
         if (inside)
         {

@@ -25,7 +25,6 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -70,7 +69,7 @@ public final class PerspectiveFloorLwjgl
                                                          PerspectiveFloorExample.HEIGHT,
                                                          DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
-        final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
+        final GlRenderBackend backend = new GlRenderBackend(platform);
         platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }

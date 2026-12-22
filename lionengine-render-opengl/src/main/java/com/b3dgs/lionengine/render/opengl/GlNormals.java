@@ -21,9 +21,8 @@ import java.nio.ShortBuffer;
 
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.LitEntries;
 import com.b3dgs.lionengine.render.RenderCommand;
-import com.b3dgs.lionengine.render.RenderStage;
-import com.b3dgs.lionengine.render.StageKind;
 
 /**
  * Normal pass of the OpenGL renderer: the normals the entries with a normal map write for the lighting stages after
@@ -71,10 +70,6 @@ final class GlNormals implements GlStrips
     private static final int PAIR = 2;
     /** Components of a color or of a basis. */
     private static final int QUADRUPLE = 4;
-    /** Index of the width of the viewport in {@link #box}. */
-    private static final int BOX_WIDTH = 2;
-    /** Index of the height of the viewport in {@link #box}. */
-    private static final int BOX_HEIGHT = 3;
     /** Bytes of the vertices of a full batch. */
     private static final int BATCH_BYTES = GlNormalQuads.BATCH_QUADS
                                            * GlQuads.VERTICES_PER_QUAD
@@ -92,8 +87,8 @@ final class GlNormals implements GlStrips
     private final int[] buffers = new int[BUFFER_COUNT];
     /** Uniform locations, by index. */
     private final int[] locations = new int[MAPPED_UNIFORM + 1];
-    /** Viewport of the batch: x, y, width, height; width {@code -1} when none. */
-    private final int[] box = new int[QUADRUPLE];
+    /** Scissor test, on the viewport of the batch. */
+    private final GlScissor scissor = new GlScissor();
     /** Logical frame width in pixels. */
     private int width;
     /** Logical frame height in pixels. */
@@ -106,10 +101,8 @@ final class GlNormals implements GlStrips
     private int generation;
     /** Normal program. */
     private int program;
-    /** Whether the normals are drawn in the current frame. */
-    private boolean active;
-    /** Layer of the last lighting stage of the frame. */
-    private int last;
+    /** Entries of the frame that write normals, none when its lighting stages read no normal. */
+    private final LitEntries lit = new LitEntries();
     /** Rank of the next entry to draw. */
     private int next;
     /** Texture handle of the batch. */
@@ -160,31 +153,11 @@ final class GlNormals implements GlStrips
      * map (ADR-0256).
      *
      * @param commands The render commands of the frame.
-     * @param stage A holder to read the stages into, read again by the caller afterwards.
      */
-    void begin(CommandBuffer commands, RenderStage stage)
+    void begin(CommandBuffer commands)
     {
-        active = false;
+        lit.read(commands);
         next = 0;
-        boolean lit = false;
-        for (int rank = 0; rank < commands.getStageCount(); rank++)
-        {
-            commands.readStage(rank, stage);
-            if (stage.getKind() == StageKind.LIGHTING)
-            {
-                last = stage.getLayer();
-                lit = true;
-            }
-        }
-        for (int rank = 0; lit && !active && rank < commands.size(); rank++)
-        {
-            final int entry = commands.getEntry(rank);
-            if (commands.getNormalMap(entry) != CommandBuffer.NO_NORMAL_MAP && commands.getLayer(entry) <= last)
-            {
-                commands.read(rank, command);
-                active = command.getLineTable() == null;
-            }
-        }
     }
 
     /**
@@ -200,7 +173,7 @@ final class GlNormals implements GlStrips
      */
     int update(Gl gl, CommandBuffer commands, GlTextures textures, int rank, int current)
     {
-        if (!active)
+        if (lit.isEmpty())
         {
             return NONE;
         }
@@ -219,7 +192,7 @@ final class GlNormals implements GlStrips
         for (; next < rank; next++)
         {
             commands.read(next, command);
-            if (command.getBlend() == BlendMode.NORMAL && command.getLayer() <= last)
+            if (lit.contains(command))
             {
                 add(gl, textures, current);
             }
@@ -270,7 +243,7 @@ final class GlNormals implements GlStrips
         normalMap = CommandBuffer.NO_NORMAL_MAP;
         drawable = false;
         mapped = false;
-        box[BOX_WIDTH] = -1;
+        scissor.forget();
     }
 
     /**
@@ -352,23 +325,10 @@ final class GlNormals implements GlStrips
      */
     private void clip(Gl gl)
     {
-        final int x = command.getViewportX();
-        final int y = command.getViewportY();
-        final int viewWidth = command.getViewportWidth();
-        final int viewHeight = command.getViewportHeight();
-        if (x != box[0] || y != box[1] || viewWidth != box[BOX_WIDTH] || viewHeight != box[BOX_HEIGHT])
+        if (!scissor.isCurrent(command))
         {
             flush(gl);
-            box[0] = x;
-            box[1] = y;
-            box[BOX_WIDTH] = viewWidth;
-            box[BOX_HEIGHT] = viewHeight;
-            final int left = Math.max(x, 0);
-            final int right = Math.min(x + viewWidth, width);
-            final int top = Math.max(y, 0);
-            final int bottom = Math.min(y + viewHeight, height);
-            gl.glEnable(GlValues.SCISSOR_TEST);
-            gl.glScissor(left, height - Math.max(bottom, top), Math.max(right - left, 0), Math.max(bottom - top, 0));
+            scissor.set(gl, command, width, height);
         }
     }
 
@@ -390,7 +350,7 @@ final class GlNormals implements GlStrips
                                0,
                                size * GlQuads.VERTICES_PER_QUAD * GlNormalQuads.VERTEX_BYTES,
                                words);
-            gl.glDrawElements(GlValues.TRIANGLES, size * GlNormalQuads.INDICES_PER_QUAD, GlValues.UNSIGNED_SHORT, 0);
+            gl.glDrawElements(GlValues.TRIANGLES, size * GlQuads.INDICES_PER_QUAD, GlValues.UNSIGNED_SHORT, 0);
             quads.clear();
         }
     }
@@ -413,7 +373,7 @@ final class GlNormals implements GlStrips
             locations[MAPPED_UNIFORM] = gl.glGetUniformLocation(program, GlShaders.MAPPED);
             gl.glGenBuffers(BUFFER_COUNT, buffers, 0);
             gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, buffers[INDEX_BUFFER]);
-            final ShortBuffer indices = GlNormalQuads.createIndices();
+            final ShortBuffer indices = GlQuads.createIndices(GlNormalQuads.BATCH_QUADS);
             gl.glBufferData(GlValues.ELEMENT_ARRAY_BUFFER,
                             indices.capacity() * Short.BYTES,
                             indices,

@@ -21,7 +21,6 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Shows the scene of {@link RasterEffectsExample} in a desktop window drawn with OpenGL, with the LWJGL platform and
@@ -62,7 +61,7 @@ public final class RasterEffectsLwjgl
                                                          RasterEffectsExample.HEIGHT,
                                                          DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
-        final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
+        final GlRenderBackend backend = new GlRenderBackend(platform);
         platform.attach(backend);
         return RasterEffectsDesktop.Game.wire(platform, backend, System::nanoTime, log);
     }

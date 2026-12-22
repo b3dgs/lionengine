@@ -91,12 +91,11 @@ final class GlLines
     static boolean isChanging(RenderStage stage, int frameWidth, int frameHeight)
     {
         final LineTable table = stage.getLineTable();
-        final int top = Math.max(stage.getViewportY(), 0);
-        final long lines = Math.min(frameHeight, table.getLineCount());
-        final int bottom = (int) Math.min((long) stage.getViewportY() + stage.getViewportHeight(), lines);
-        final long right = Math.min((long) stage.getViewportX() + stage.getViewportWidth(), frameWidth);
+        final int top = stage.getClipTop(frameHeight);
+        final int bottom = Math.min(stage.getClipBottom(frameHeight), table.getLineCount());
+        final boolean visible = stage.getClipLeft(frameWidth) < stage.getClipRight(frameWidth);
         boolean changing = false;
-        for (int y = top; y < bottom && !changing && Math.max(stage.getViewportX(), 0) < right; y++)
+        for (int y = top; y < bottom && !changing && visible; y++)
         {
             changing = isChanged(table, y, Math.clamp(table.getSourceRow(y), top, bottom - 1));
         }
@@ -159,17 +158,12 @@ final class GlLines
     {
         strips = receiver;
         final LineTable table = command.getLineTable();
-        final int viewportX = command.getViewportX();
-        final int viewportY = command.getViewportY();
-        origin = (long) viewportX + (int) Math.floor(command.getX());
-        final long top = (long) viewportY + (int) Math.floor(command.getY());
-        final long first = Math.max(origin, Math.max(viewportX, 0));
-        final long end = Math.min(origin + command.getLineWidth(),
-                                  Math.min((long) viewportX + command.getViewportWidth(), frameWidth));
-        final long clipTop = Math.max(viewportY, 0);
-        final long clipBottom = Math.min((long) viewportY + command.getViewportHeight(), frameHeight);
-        final int from = Math.clamp(clipTop - top, 0, table.getLineCount());
-        final int to = Math.clamp(clipBottom - top, 0, table.getLineCount());
+        origin = (long) command.getViewportX() + (int) Math.floor(command.getX());
+        final long top = (long) command.getViewportY() + (int) Math.floor(command.getY());
+        final long first = Math.max(origin, command.getClipLeft(frameWidth));
+        final long end = Math.min(origin + command.getLineWidth(), command.getClipRight(frameWidth));
+        final int from = Math.clamp(command.getClipTop(frameHeight) - top, 0, table.getLineCount());
+        final int to = Math.clamp(command.getClipBottom(frameHeight) - top, 0, table.getLineCount());
         low = 0;
         high = command.getSourceWidth() * ONE;
         shift = command.getSourceX();
@@ -210,11 +204,10 @@ final class GlLines
     {
         strips = receiver;
         final LineTable table = stage.getLineTable();
-        final int left = Math.max(stage.getViewportX(), 0);
-        final int top = Math.max(stage.getViewportY(), 0);
-        final int right = (int) Math.min((long) stage.getViewportX() + stage.getViewportWidth(), frameWidth);
-        final long lines = Math.min(frameHeight, table.getLineCount());
-        final int bottom = (int) Math.min((long) stage.getViewportY() + stage.getViewportHeight(), lines);
+        final int left = stage.getClipLeft(frameWidth);
+        final int top = stage.getClipTop(frameHeight);
+        final int right = stage.getClipRight(frameWidth);
+        final int bottom = Math.min(stage.getClipBottom(frameHeight), table.getLineCount());
         origin = guard;
         low = (left - guard) * ONE;
         high = (right - guard) * ONE;

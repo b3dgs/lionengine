@@ -179,7 +179,7 @@ final class RasterEffectsLwjglTest
             Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
             return;
         }
-        final GlRenderBackend glBackend = new GlRenderBackend(glPlatform, new Resources());
+        final GlRenderBackend glBackend = new GlRenderBackend(glPlatform);
         glPlatform.attach(glBackend);
         final List<int[]> gl = frames(glPlatform, glBackend);
 

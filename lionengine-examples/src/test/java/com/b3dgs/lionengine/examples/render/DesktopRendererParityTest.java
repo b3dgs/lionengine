@@ -473,12 +473,6 @@ final class DesktopRendererParityTest
             }
 
             @Override
-            public ResourceKey getFragmentShader()
-            {
-                return null;
-            }
-
-            @Override
             public List<FilterPass> getPasses()
             {
                 return List.of(new FilterPass(FilterPass.Format.ENGINE,

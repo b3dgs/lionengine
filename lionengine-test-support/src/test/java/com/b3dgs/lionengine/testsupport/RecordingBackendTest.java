@@ -303,6 +303,27 @@ final class RecordingBackendTest extends RenderBackendContract
     }
 
     /**
+     * The guard band of the buffer changes no recorded viewport, neither of an entry nor of a stage: both are as set, up
+     * to the largest coordinate (ADR-0452, ADR-0460).
+     */
+    @Test
+    void testGuardedViewport()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final Viewport largest = new Viewport(4, 0, Integer.MAX_VALUE - 4, HEIGHT);
+        commands.getGuardBand().setColumns(2);
+        commands.setViewport(largest);
+        commands.add(1, 0, 0, 8, 8);
+        commands.lighting(0, 0xFFFFFF);
+
+        backend.present(commands);
+
+        assertEquals(largest, backend.getLastFrame().get(0).getViewport());
+        assertEquals(largest, backend.getStages(0).get(0).viewport());
+    }
+
+    /**
      * Textures keep their pixels and size until released; preparation is recorded.
      */
     @Test

@@ -18,12 +18,10 @@ package com.b3dgs.lionengine.render.libretro;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.OutputFilter;
-import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A custom filter loaded from libretro files: passes of the libretro format and their parameters, no CPU
@@ -55,19 +53,6 @@ record LibretroFilter(OutputFilter filter, List<FilterPass> passes, List<FilterP
         return filter;
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * None: the shaders are in the passes.
-     * </p>
-     */
-    @Override
-    public ResourceKey getFragmentShader()
-    {
-        return null;
-    }
-
     @Override
     public List<FilterPass> getPasses()
     {
@@ -78,18 +63,5 @@ record LibretroFilter(OutputFilter filter, List<FilterPass> passes, List<FilterP
     public List<FilterParameter> getParameters()
     {
         return parameters;
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * None: a CPU backend skips the filter and reports it.
-     * </p>
-     */
-    @Override
-    public CpuFilter getCpuFilter()
-    {
-        return null;
     }
 }

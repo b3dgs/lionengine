@@ -627,11 +627,7 @@ public final class CommandBuffer
         final int stage = stages.get(rank);
         stages.read(stage, target);
         final int viewport = stages.getViewport(stage);
-        target.viewportX = viewports.getX(viewport, guard.getColumns());
-        target.viewportY = viewports.getY(viewport);
-        target.viewportWidth = viewports.getWidth(viewport);
-        target.viewportHeight = viewports.getHeight(viewport);
-        target.viewportZoom = viewports.getZoom(viewport);
+        target.viewport.read(viewports, viewport, guard.getColumns());
     }
 
     /**
@@ -978,7 +974,7 @@ public final class CommandBuffer
         target.normalMap = entries.normalMaps[entry];
         target.raster = entries.rasters[entry];
         final int viewport = entries.entryViewports[entry];
-        target.readViewport(viewports, viewport, guard.getColumns());
+        target.viewport.read(viewports, viewport, guard.getColumns());
         lines.read(entry, target);
     }
 }

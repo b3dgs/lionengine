@@ -72,6 +72,7 @@ public interface RenderBackend extends ColorCapability
      * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
      *             standard one, a filter with the same identifier is already registered, or its parameters or its
      *             passes are refused ({@link FilterValues#FilterValues(List)}, {@link FilterPass#check(CustomFilter)}),
+     *             the filter has neither a fragment shader, nor passes, nor a {@link CpuFilter} (ADR-0460),
      *             or, on a GPU backend, one of its shader files is larger than 1 MiB (ADR-0163); nothing is registered
      *             then.
      */

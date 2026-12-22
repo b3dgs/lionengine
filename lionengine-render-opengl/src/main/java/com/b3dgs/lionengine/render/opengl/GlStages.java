@@ -93,7 +93,7 @@ final class GlStages
         current = generation;
         count = commands.getStageCount();
         next = 0;
-        normals.begin(commands, stage);
+        normals.begin(commands);
         if (count > 0)
         {
             commands.readStage(0, stage);

@@ -16,7 +16,9 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
+import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.ShortBuffer;
 
 import com.b3dgs.lionengine.render.RenderCommand;
 
@@ -47,6 +49,8 @@ final class GlQuads
     static final int VERTEX_BYTES = WORDS_PER_VERTEX * Integer.BYTES;
     /** Vertices of a quad. */
     static final int VERTICES_PER_QUAD = 4;
+    /** Indices of a quad: two triangles. */
+    static final int INDICES_PER_QUAD = 6;
     /** Words of a quad. */
     static final int WORDS_PER_QUAD = WORDS_PER_VERTEX * VERTICES_PER_QUAD;
     /** Offset of the texture coordinate in a vertex. */
@@ -69,6 +73,32 @@ final class GlQuads
     private static final int BOTTOM_RIGHT = 2;
     /** Rank of the bottom-left vertex. */
     private static final int BOTTOM_LEFT = 3;
+    /** Vertices of the two triangles of a quad. */
+    private static final int[] CORNERS =
+    {
+        0, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT, 0
+    };
+
+    /**
+     * Creates the indices of quads whose vertices follow each other, for the index buffer of a pass.
+     *
+     * @param quads The number of quads (positive).
+     * @return The indices, two triangles per quad, from position {@code 0}, in a direct buffer.
+     */
+    static ShortBuffer createIndices(int quads)
+    {
+        final ShortBuffer indices = ByteBuffer.allocateDirect(quads * INDICES_PER_QUAD * Short.BYTES)
+                                              .order(ByteOrder.nativeOrder())
+                                              .asShortBuffer();
+        for (int quad = 0; quad < quads; quad++)
+        {
+            for (int i = 0; i < INDICES_PER_QUAD; i++)
+            {
+                indices.put(quad * INDICES_PER_QUAD + i, (short) (quad * VERTICES_PER_QUAD + CORNERS[i]));
+            }
+        }
+        return indices;
+    }
 
     /**
      * Returns the word whose four bytes, stored in a byte order, are red, green, blue and opacity in memory order.
