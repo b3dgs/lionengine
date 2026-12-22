@@ -31,9 +31,9 @@ import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.codec.adlmidi.AdlMidiTestMusic;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@link AdlMidiExample} on the test music of {@code audio-codec-adlmidi} (written by this project: a MIDI tune,

@@ -40,9 +40,9 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 

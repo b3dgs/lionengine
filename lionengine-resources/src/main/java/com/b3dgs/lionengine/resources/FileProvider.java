@@ -14,15 +14,10 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.file;
+package com.b3dgs.lionengine.resources;
 
 import java.io.File;
 import java.io.InputStream;
-import java.io.OutputStream;
-
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.ResourceProvider;
 
 /**
  * Read-only provider of the files under a root directory, for desktop games (ADR-0007, ADR-0032, REQ-RES-002,
@@ -46,20 +41,6 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
  */
 public final class FileProvider implements ResourceProvider
 {
-    /**
-     * Checks that a key is not {@code null}.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If the key is {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
-
     /** Files under the root. */
     private final FileRoot files;
 
@@ -96,7 +77,7 @@ public final class FileProvider implements ResourceProvider
     @Override
     public boolean has(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         return files.find(key) != null;
     }
 
@@ -110,31 +91,7 @@ public final class FileProvider implements ResourceProvider
     @Override
     public InputStream open(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         return files.open(key);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @return {@code false}: the files are game data.
-     */
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    /**
-     * Refuses writing: the provider is read-only.
-     *
-     * @param key The resource key.
-     * @return Never returns.
-     * @throws IllegalStateException Always.
-     */
-    @Override
-    public OutputStream openWrite(ResourceKey key)
-    {
-        throw new IllegalStateException("Read-only provider of files: " + files.getRoot());
     }
 }

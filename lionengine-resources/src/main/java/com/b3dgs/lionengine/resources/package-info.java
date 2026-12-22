@@ -16,7 +16,18 @@
  */
 
 /**
- * Resources: keys, ordered providers, opening and lifecycle of media-agnostic resources, and the resource exception;
- * decoded caches belong to the consuming modules.
+ * Resources: keys, ordered providers, opening and lifecycle of media-agnostic resources, the resource exception, the
+ * saves of a game and the loader of its strings files; decoded caches belong to the consuming modules.
+ *
+ * <p>
+ * The providers of the engine are here, as none needs a library nor a platform (ADR-0457): the files under a root
+ * folder, read ({@link com.b3dgs.lionengine.resources.FileProvider}) or written with an atomic replace
+ * ({@link com.b3dgs.lionengine.resources.FileStorageProvider}), the entries of a ZIP archive
+ * ({@link com.b3dgs.lionengine.resources.ArchiveProvider}), the files packaged with the classes
+ * ({@link com.b3dgs.lionengine.resources.ClassPathProvider}), the memory
+ * ({@link com.b3dgs.lionengine.resources.MemoryProvider}) and the streams of the application
+ * ({@link com.b3dgs.lionengine.resources.StreamProvider}). Only the provider of the Android assets is in its own
+ * module, {@code resources-android}.
+ * </p>
  */
 package com.b3dgs.lionengine.resources;

@@ -52,9 +52,9 @@ import com.b3dgs.lionengine.graphics.ThemeGenerator;
 import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs the themes of {@code graphics} on Android API 26: a theme file read with its members, defaults and refusals

@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.session.GameSession;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 
 /**
  * Runs {@link EditSessionExample}: the code shown, the editor attached, its group applied in the game at the next turn

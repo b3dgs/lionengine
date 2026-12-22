@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.file;
+package com.b3dgs.lionengine.resources;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -22,9 +22,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Write stream of {@link FileStorageProvider}: writes a temporary file beside its target, then at its first close

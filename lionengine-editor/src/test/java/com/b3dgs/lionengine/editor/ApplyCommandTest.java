@@ -39,9 +39,9 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Tests of the command {@code apply} over fake standard output and error and a temporary folder: a journal applied to

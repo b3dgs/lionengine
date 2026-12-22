@@ -36,9 +36,9 @@ import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.examples.floor.FloorArt;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**

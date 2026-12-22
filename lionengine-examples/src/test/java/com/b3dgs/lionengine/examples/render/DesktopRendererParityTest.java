@@ -65,9 +65,9 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 

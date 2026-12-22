@@ -145,6 +145,82 @@ final class SaveStoreTest
     }
 
     /**
+     * After a read refused the key, the next write never copies the refused content over the good backup: when the
+     * write of the key then fails, the backup still decodes (FOUND-1 of the review, ADR-0457). The write that passes
+     * leaves the backup, and the one after it backs up as usual.
+     */
+    @Test
+    void testRefusedKeyKeepsBackup()
+    {
+        final FakeResourceProvider failing = new FakeResourceProvider(true);
+        failing.put(SLOT, bytes("level 2 trunc"));
+        failing.put(BACKUP, save("level 1"));
+        final SaveStore stopped = new SaveStore(failing);
+        assertEquals("level 1", stopped.read(SLOT, TEXT));
+        failing.failWriteOn(SLOT);
+        final byte[] three = save("level 3");
+
+        assertThrows(ResourceException.class, () -> stopped.write(SLOT, three));
+        assertThrows(ResourceException.class, () -> stopped.write(SLOT, three));
+
+        assertEquals("level 1\n", stored(failing, BACKUP));
+        assertEquals("level 1", stopped.read(SLOT, TEXT));
+
+        final FakeResourceProvider provider = new FakeResourceProvider(true);
+        provider.put(SLOT, bytes("level 2 trunc"));
+        provider.put(BACKUP, save("level 1"));
+        final SaveStore store = new SaveStore(provider);
+        assertEquals("level 1", store.read(SLOT, TEXT));
+        store.write(SLOT, three);
+        assertEquals("level 3\n", stored(provider, SLOT));
+        assertEquals("level 1\n", stored(provider, BACKUP));
+        store.write(SLOT, save("level 4"));
+        assertEquals("level 3\n", stored(provider, BACKUP));
+    }
+
+    /**
+     * The refusal of a key is forgotten once a read accepts the key again, and once the key is deleted: the next write
+     * then backs up its content.
+     */
+    @Test
+    void testRefusalForgotten()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(true);
+        provider.put(SLOT, bytes("level 1 trunc"));
+        final SaveStore store = new SaveStore(provider);
+        assertThrows(IllegalArgumentException.class, () -> store.read(SLOT, TEXT));
+        provider.put(SLOT, save("level 1"));
+        assertEquals("level 1", store.read(SLOT, TEXT));
+        store.write(SLOT, save("level 2"));
+        assertEquals("level 1\n", stored(provider, BACKUP));
+
+        provider.put(SLOT, bytes("level 2 trunc"));
+        assertEquals("level 1", store.read(SLOT, TEXT));
+        assertTrue(store.delete(SLOT));
+        provider.put(SLOT, save("level 3"));
+        store.write(SLOT, save("level 4"));
+        assertEquals("level 3\n", stored(provider, BACKUP));
+    }
+
+    /**
+     * A key longer than the read limit is written again once a read refused it, without deleting its backup.
+     */
+    @Test
+    void testTooLongKeyWritableAfterRead()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(true);
+        final SaveStore store = new SaveStore(provider, 8);
+        provider.put(SLOT, save("too long for the limit"));
+        provider.put(BACKUP, save("1234567"));
+        assertEquals("1234567", store.read(SLOT, TEXT));
+
+        store.write(SLOT, save("new"));
+
+        assertEquals("new", store.read(SLOT, TEXT));
+        assertEquals("1234567\n", stored(provider, BACKUP));
+    }
+
+    /**
      * Both copies corrupt: the decoder's exception of the key is thrown, the backup's one added as suppressed.
      */
     @Test

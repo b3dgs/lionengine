@@ -14,19 +14,14 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.archive;
+package com.b3dgs.lionengine.resources;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.ResourceProvider;
 
 /**
  * Read-only provider of the entries of a ZIP archive under a root folder of the archive, read through
@@ -63,43 +58,6 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
  */
 public final class ArchiveProvider implements ResourceProvider, AutoCloseable
 {
-    /** Separator of the root and the key. */
-    private static final String SEPARATOR = "/";
-
-    /**
-     * Checks that a key is not {@code null}.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If the key is {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
-
-    /**
-     * Returns the prefix of the entry names of a root.
-     *
-     * @param root The root folder, or the empty string.
-     * @return The root and a separator, or the empty string.
-     * @throws IllegalArgumentException If {@code root} is {@code null} or not a valid path.
-     */
-    private static String prefix(String root)
-    {
-        if (root == null)
-        {
-            throw new IllegalArgumentException("Root must not be null");
-        }
-        if (root.isEmpty())
-        {
-            return "";
-        }
-        return new ResourceKey(root).path() + SEPARATOR;
-    }
-
     /**
      * Opens an archive.
      *
@@ -146,7 +104,7 @@ public final class ArchiveProvider implements ResourceProvider, AutoCloseable
     {
         super();
 
-        prefix = prefix(root);
+        prefix = KeySpace.toPrefix(root);
         zip = openArchive(archive);
     }
 
@@ -183,7 +141,7 @@ public final class ArchiveProvider implements ResourceProvider, AutoCloseable
      */
     private boolean isFolder(ZipEntry entry, String name)
     {
-        return entry.isDirectory() || zip.getEntry(name + SEPARATOR) != null;
+        return entry.isDirectory() || zip.getEntry(name + KeySpace.SEPARATOR) != null;
     }
 
     /**
@@ -199,7 +157,7 @@ public final class ArchiveProvider implements ResourceProvider, AutoCloseable
     @Override
     public boolean has(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         return find(key) != null;
     }
 
@@ -216,7 +174,7 @@ public final class ArchiveProvider implements ResourceProvider, AutoCloseable
     @Override
     public InputStream open(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         final ZipEntry entry = find(key);
         if (entry == null)
         {
@@ -230,30 +188,6 @@ public final class ArchiveProvider implements ResourceProvider, AutoCloseable
         {
             throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
         }
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @return Always {@code false}: the archive is game data.
-     */
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    /**
-     * Refuses writing: the provider is read-only.
-     *
-     * @param key The resource key.
-     * @return Never returns.
-     * @throws IllegalStateException Always.
-     */
-    @Override
-    public OutputStream openWrite(ResourceKey key)
-    {
-        throw new IllegalStateException("Read-only provider of an archive: " + zip.getName());
     }
 
     /**

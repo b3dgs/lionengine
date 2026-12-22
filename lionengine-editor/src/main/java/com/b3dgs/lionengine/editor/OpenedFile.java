@@ -26,10 +26,10 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * A data file of a {@link Workspace} opened as a document: its document, the resources its check reads through, the

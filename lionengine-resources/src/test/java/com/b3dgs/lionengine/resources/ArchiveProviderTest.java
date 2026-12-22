@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.archive;
+package com.b3dgs.lionengine.resources;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -44,15 +44,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.ResourceProvider;
-import com.b3dgs.lionengine.resources.ResourceProviderContract;
-
 /**
- * Test {@link ArchiveProvider} against the {@link ResourceProvider} contract of the {@code resources} test JAR, and its
- * own rules: root, refused archives, damaged entries, close, read-only (ADR-0212, REQ-RES-002, REQ-RES-003,
- * REQ-RES-006).
+ * Test {@link ArchiveProvider} against the {@link ResourceProvider} contract, and its own rules: root,
+ * refused archives, damaged entries, close, read-only (ADR-0212, REQ-RES-002, REQ-RES-003, REQ-RES-006).
  */
 final class ArchiveProviderTest extends ResourceProviderContract
 {

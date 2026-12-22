@@ -53,8 +53,8 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelPen;
 import com.b3dgs.lionengine.editor.LevelShown;
-import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.ObjectSprite;
+import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.examples.editor.ObjectPreviewExample;
@@ -64,9 +64,9 @@ import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Tests of {@link BombEditor}: with the extension of the game, the command {@code validate} checks the object

@@ -26,9 +26,9 @@ import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelImporter;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**

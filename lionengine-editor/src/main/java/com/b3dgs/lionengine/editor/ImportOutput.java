@@ -30,10 +30,10 @@ import java.util.List;
 
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * The files an import writes into a folder (level-format.md decision 18): each with its name, its key in the

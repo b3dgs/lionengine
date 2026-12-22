@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -488,25 +487,6 @@ public final class PlayerPatches
             {
                 throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
             }
-        }
-
-        @Override
-        public boolean isWritable()
-        {
-            return false;
-        }
-
-        /**
-         * Refuses writing: the patches are written by the player editor only.
-         *
-         * @param key The resource key.
-         * @return Never returns.
-         * @throws IllegalStateException Always.
-         */
-        @Override
-        public OutputStream openWrite(ResourceKey key)
-        {
-            throw new IllegalStateException("Read-only provider of the patches of a player: " + key);
         }
     }
 }

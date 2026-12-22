@@ -14,21 +14,16 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.memory;
+package com.b3dgs.lionengine.resources;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.ResourceProvider;
 
 /**
  * Writable provider that keeps its resources in memory, for temporary storage, generated content and the tests of a
@@ -50,25 +45,6 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
  */
 public final class MemoryProvider implements ResourceProvider
 {
-    /** Key separator. */
-    private static final char SEPARATOR = '/';
-    /** Order of the listed keys: by path, as {@link String#compareTo} sorts. */
-    private static final Comparator<ResourceKey> BY_PATH = (first, second) -> first.path().compareTo(second.path());
-
-    /**
-     * Checks that a key is not {@code null}.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If the key is {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
-
     /** Guards the content. */
     private final Object lock = new Object();
     /** Content by key, never modified once stored. */
@@ -90,7 +66,7 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public boolean has(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         synchronized (lock)
         {
             return contents.containsKey(key);
@@ -105,7 +81,7 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public InputStream open(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         final byte[] data;
         synchronized (lock)
         {
@@ -142,7 +118,7 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public OutputStream openWrite(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         return new StoredOutput(key);
     }
 
@@ -154,20 +130,20 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public List<ResourceKey> list(String folder)
     {
-        final String prefix = toPrefix(folder);
+        final String prefix = KeySpace.toPrefix(folder);
         final List<ResourceKey> keys = new ArrayList<>();
         synchronized (lock)
         {
             for (final ResourceKey key : contents.keySet())
             {
                 final String path = key.path();
-                if (path.startsWith(prefix) && path.indexOf(SEPARATOR, prefix.length()) < 0)
+                if (path.startsWith(prefix) && path.indexOf(KeySpace.SEPARATOR, prefix.length()) < 0)
                 {
                     keys.add(key);
                 }
             }
         }
-        keys.sort(BY_PATH);
+        keys.sort(null);
         return keys;
     }
 
@@ -183,36 +159,11 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public boolean delete(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         synchronized (lock)
         {
             return contents.remove(key) != null;
         }
-    }
-
-    /**
-     * Returns the start of the paths of the keys stored directly in a folder.
-     *
-     * @param folder The folder, {@code ""} for the root.
-     * @return {@code ""} for the root, otherwise the folder followed by the separator.
-     * @throws IllegalArgumentException If {@code folder} is {@code null} or not a valid path.
-     */
-    private static String toPrefix(String folder)
-    {
-        if (folder == null)
-        {
-            throw new IllegalArgumentException("Folder must not be null");
-        }
-        final String prefix;
-        if (folder.isEmpty())
-        {
-            prefix = folder;
-        }
-        else
-        {
-            prefix = new ResourceKey(folder).path() + SEPARATOR;
-        }
-        return prefix;
     }
 
     /**

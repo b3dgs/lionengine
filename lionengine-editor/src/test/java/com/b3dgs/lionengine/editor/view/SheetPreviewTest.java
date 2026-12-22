@@ -44,11 +44,11 @@ import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 

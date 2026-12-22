@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 
 /**
  * Runs a game of the showcase on the desktop: a window, the keyboard and the mouse, and Java Sound, on the AWT platform

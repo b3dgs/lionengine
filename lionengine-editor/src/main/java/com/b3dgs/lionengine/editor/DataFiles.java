@@ -21,9 +21,9 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Finds the data files under the paths of a command, and opens one as a {@link DataFile}.

@@ -38,9 +38,9 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Test the {@link Workspace}: the project, the documents, the journal of the session and saving (desktop-editor.md

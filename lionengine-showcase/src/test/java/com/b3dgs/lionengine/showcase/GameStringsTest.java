@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
@@ -277,18 +276,6 @@ final class GameStringsTest
         public InputStream open(ResourceKey key)
         {
             return new ByteArrayInputStream(files.get(key.path()).getBytes(StandardCharsets.UTF_8));
-        }
-
-        @Override
-        public boolean isWritable()
-        {
-            return false;
-        }
-
-        @Override
-        public OutputStream openWrite(ResourceKey key)
-        {
-            throw new UnsupportedOperationException();
         }
     }
 }

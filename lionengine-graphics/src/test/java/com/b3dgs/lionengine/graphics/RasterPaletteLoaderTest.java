@@ -257,17 +257,6 @@ final class RasterPaletteLoaderTest
                 };
             }
 
-            @Override
-            public boolean isWritable()
-            {
-                return false;
-            }
-
-            @Override
-            public OutputStream openWrite(ResourceKey key)
-            {
-                throw new IllegalStateException();
-            }
         };
         final Resources broken = new Resources(failing);
 

@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.file;
+package com.b3dgs.lionengine.resources;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -25,10 +25,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.ResourceProvider;
 
 /**
  * Writable provider of the files under a root folder, where a game keeps its own files: settings, save slots, bindings
@@ -99,8 +95,6 @@ public final class FileStorageProvider implements ResourceProvider
     private static final String ABSOLUTE = "/";
     /** Character refused in a listed name: it is not a key character. */
     private static final char BACKSLASH = '\\';
-    /** Error message of a {@code null} key. */
-    private static final String ERROR_KEY = "Key must not be null";
     /** Error message of an invalid game id. */
     private static final String ERROR_GAME_ID = "Invalid game id: ";
 
@@ -241,39 +235,11 @@ public final class FileStorageProvider implements ResourceProvider
      */
     private static void checkKey(ResourceKey key)
     {
-        if (key == null)
-        {
-            throw new IllegalArgumentException(ERROR_KEY);
-        }
+        KeySpace.checkKey(key);
         if (key.path().endsWith(TEMPORARY_SUFFIX))
         {
             throw new IllegalArgumentException("Key of a temporary file: " + key.path());
         }
-    }
-
-    /**
-     * Returns the start of the paths of the keys stored directly in a folder.
-     *
-     * @param folder The folder, {@code ""} for the root.
-     * @return {@code ""} for the root, otherwise the folder followed by the separator.
-     * @throws IllegalArgumentException If {@code folder} is {@code null} or not a valid path.
-     */
-    private static String toPrefix(String folder)
-    {
-        if (folder == null)
-        {
-            throw new IllegalArgumentException("Folder must not be null");
-        }
-        final String prefix;
-        if (folder.isEmpty())
-        {
-            prefix = folder;
-        }
-        else
-        {
-            prefix = new ResourceKey(folder).path() + FileRoot.SEPARATOR;
-        }
-        return prefix;
     }
 
     /**
@@ -412,7 +378,7 @@ public final class FileStorageProvider implements ResourceProvider
     @Override
     public List<ResourceKey> list(String folder)
     {
-        final String prefix = toPrefix(folder);
+        final String prefix = KeySpace.toPrefix(folder);
         final File directory = files.findFolder(folder);
         final List<ResourceKey> keys = new ArrayList<>();
         if (directory != null)

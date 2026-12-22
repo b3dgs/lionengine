@@ -47,9 +47,9 @@ import com.b3dgs.lionengine.level.LevelWriter;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.Transition;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs the places of a level and the progress through them on Android API 26 (REQ-EDIT-014, ADR-0428): the entries,

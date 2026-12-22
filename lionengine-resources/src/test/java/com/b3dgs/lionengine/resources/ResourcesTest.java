@@ -31,6 +31,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
+
 /**
  * Test {@link Resources}: ordered lookup, override, errors, writing and stream ownership (REQ-RES-001, REQ-RES-003,
  * REQ-RES-006).
@@ -298,5 +301,43 @@ final class ResourcesTest
         assertThrows(IllegalArgumentException.class, () -> resources.readBytes(null, 1));
         assertThrows(IllegalArgumentException.class, () -> resources.readBytes(OTHER, -1));
         assertEquals(0, provider.getUnclosed());
+    }
+
+    /**
+     * A JSON file is read by its key with the limits of the reader, and its stream closed; every content error names
+     * the path of the key, a file larger than the limit included (ADR-0457).
+     */
+    @Test
+    void testReadJson()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(KEY, "{\"value\": 12}".getBytes(StandardCharsets.UTF_8));
+        provider.put(OTHER, "{\"value\": ".getBytes(StandardCharsets.UTF_8));
+        final Resources resources = new Resources(provider);
+        final JsonReader reader = new JsonReader();
+        final JsonReader small = new JsonReader(8, 8, 64);
+
+        assertEquals(12, resources.readJson(KEY, reader).asObject().get("value").asInt());
+        final DefinitionException invalid = assertThrows(DefinitionException.class,
+                                                         () -> resources.readJson(OTHER, reader));
+        assertTrue(invalid.getMessage().contains(OTHER.path()), invalid.getMessage());
+        final DefinitionException large = assertThrows(DefinitionException.class, () -> resources.readJson(KEY, small));
+        assertTrue(large.getMessage().contains(KEY.path()), large.getMessage());
+        assertEquals(0, provider.getUnclosed());
+    }
+
+    /**
+     * A JSON file that is missing is a resource error; {@code null} arguments are refused.
+     */
+    @Test
+    void testReadJsonErrors()
+    {
+        final Resources resources = new Resources(new FakeResourceProvider(false));
+        final JsonReader reader = new JsonReader();
+
+        assertEquals(ResourceException.Reason.MISSING,
+                     assertThrows(ResourceException.class, () -> resources.readJson(KEY, reader)).getReason());
+        assertThrows(IllegalArgumentException.class, () -> resources.readJson(null, reader));
+        assertThrows(IllegalArgumentException.class, () -> resources.readJson(KEY, null));
     }
 }

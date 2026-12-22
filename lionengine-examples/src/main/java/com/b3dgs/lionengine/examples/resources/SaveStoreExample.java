@@ -26,10 +26,10 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 
 /**
  * Keeps settings and save slots between two runs, in a folder, through a {@link SaveStore} over a

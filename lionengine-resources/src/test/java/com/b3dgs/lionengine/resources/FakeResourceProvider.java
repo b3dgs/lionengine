@@ -46,20 +46,6 @@ public final class FakeResourceProvider implements ResourceProvider
     /** Message of a refused call on a read-only provider. */
     private static final String READ_ONLY = "Read-only provider";
 
-    /**
-     * Checks that a key is not {@code null}.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If the key is {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
-
     /** Guards the state. */
     private final Object lock = new Object();
     /** Content by key. */
@@ -197,7 +183,7 @@ public final class FakeResourceProvider implements ResourceProvider
         {
             throw new IllegalStateException(READ_ONLY);
         }
-        checkKey(key);
+        KeySpace.checkKey(key);
         synchronized (lock)
         {
             if (writeFailures.contains(key))
@@ -224,11 +210,7 @@ public final class FakeResourceProvider implements ResourceProvider
         {
             throw new IllegalStateException(READ_ONLY);
         }
-        if (folder == null)
-        {
-            throw new IllegalArgumentException("Folder must not be null");
-        }
-        final String prefix = folder.isEmpty() ? folder : new ResourceKey(folder).path() + "/";
+        final String prefix = KeySpace.toPrefix(folder);
         final List<ResourceKey> keys = new ArrayList<>();
         synchronized (lock)
         {
@@ -236,13 +218,13 @@ public final class FakeResourceProvider implements ResourceProvider
             all.addAll(failures);
             for (final ResourceKey key : all)
             {
-                if (key.path().startsWith(prefix) && key.path().indexOf('/', prefix.length()) < 0)
+                if (key.path().startsWith(prefix) && key.path().indexOf(KeySpace.SEPARATOR, prefix.length()) < 0)
                 {
                     keys.add(key);
                 }
             }
         }
-        keys.sort((first, second) -> first.path().compareTo(second.path()));
+        keys.sort(null);
         return keys;
     }
 
@@ -260,7 +242,7 @@ public final class FakeResourceProvider implements ResourceProvider
         {
             throw new IllegalStateException(READ_ONLY);
         }
-        checkKey(key);
+        KeySpace.checkKey(key);
         synchronized (lock)
         {
             final boolean failed = failures.remove(key);

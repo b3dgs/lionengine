@@ -25,11 +25,11 @@ import java.nio.file.Path;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.resources.FileProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Reads game data by key through two providers, a memory provider overriding a file provider (REQ-RES-001 to

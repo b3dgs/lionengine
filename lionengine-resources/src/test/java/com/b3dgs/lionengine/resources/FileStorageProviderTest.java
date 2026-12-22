@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.file;
+package com.b3dgs.lionengine.resources;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -36,15 +36,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.ResourceProvider;
-import com.b3dgs.lionengine.resources.WritableProviderContract;
-
 /**
- * Test {@link FileStorageProvider} against the writable provider contract of the {@code resources} test JAR (which runs
- * the provider contract too), and its own rules: atomic replace through a temporary file, leftover temporary files,
- * failed writes, the root and the per-user folder of each desktop system (REQ-SAVE-002, REQ-SAVE-003).
+ * Test {@link FileStorageProvider} against the writable provider contract (which runs the provider contract
+ * too), and its own rules: atomic replace through a temporary file, leftover temporary files, failed writes, the root
+ * and the per-user folder of each desktop system (REQ-SAVE-002, REQ-SAVE-003).
  */
 final class FileStorageProviderTest extends WritableProviderContract
 {

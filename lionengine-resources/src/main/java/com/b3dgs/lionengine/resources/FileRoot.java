@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.file;
+package com.b3dgs.lionengine.resources;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -24,9 +24,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Arrays;
-
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The files under a root folder, found by key with the exact case of the key and never read outside the root
@@ -38,8 +35,6 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  */
 final class FileRoot
 {
-    /** Key separator. */
-    static final String SEPARATOR = "/";
     /** Names of a folder that cannot be listed. */
     private static final String[] NO_NAMES = new String[0];
 
@@ -125,7 +120,7 @@ final class FileRoot
      */
     private File walk(String path)
     {
-        final String[] segments = path.split(SEPARATOR);
+        final String[] segments = path.split(KeySpace.SEPARATOR);
         File file = root;
         int found = 0;
         while (found < segments.length && contains(file, segments[found]))

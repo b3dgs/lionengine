@@ -49,11 +49,11 @@ import com.b3dgs.lionengine.editor.session.AttachmentListener;
 import com.b3dgs.lionengine.editor.session.GameAttachment;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.Transport;
+import com.b3dgs.lionengine.resources.FileProvider;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.resources.file.FileProvider;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
 /**

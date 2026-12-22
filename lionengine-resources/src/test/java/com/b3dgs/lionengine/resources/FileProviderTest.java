@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.resources.file;
+package com.b3dgs.lionengine.resources;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,14 +35,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.ResourceProvider;
-import com.b3dgs.lionengine.resources.ResourceProviderContract;
-
 /**
- * Test {@link FileProvider} against the {@link ResourceProvider} contract of the {@code resources} test JAR, and its
- * own rules: root, no escape, refused writing (REQ-RES-002, REQ-RES-003, REQ-RES-006).
+ * Test {@link FileProvider} against the {@link ResourceProvider} contract, and its own rules: root, no
+ * escape, refused writing (REQ-RES-002, REQ-RES-003, REQ-RES-006).
  */
 final class FileProviderTest extends ResourceProviderContract
 {

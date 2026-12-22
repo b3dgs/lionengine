@@ -26,13 +26,14 @@ package com.b3dgs.lionengine.resources;
  * </p>
  *
  * <p>
- * Immutable and thread-safe.
+ * Keys are ordered by path, in ascending {@link String#compareTo} order, the order of the lists of a provider
+ * (ADR-0457); the order agrees with equality. Immutable and thread-safe.
  * </p>
  *
  * @param path The logical path, for example {@code sprites/hero.png}.
  * @since 11.0.0
  */
-public record ResourceKey(String path)
+public record ResourceKey(String path) implements Comparable<ResourceKey>
 {
     /** Path separator. */
     private static final char SEPARATOR = '/';
@@ -124,6 +125,20 @@ public record ResourceKey(String path)
             extension = "";
         }
         return extension;
+    }
+
+    /**
+     * Compares two keys by their path, in ascending {@link String#compareTo} order.
+     *
+     * @param other The other key (never {@code null}).
+     * @return A negative value, zero or a positive value when this path is before, equal to or after the other one.
+     * @throws NullPointerException If {@code other} is {@code null}, as {@link Comparable} requires.
+     * @since 11.0.0
+     */
+    @Override
+    public int compareTo(ResourceKey other)
+    {
+        return path.compareTo(other.path);
     }
 
     /**

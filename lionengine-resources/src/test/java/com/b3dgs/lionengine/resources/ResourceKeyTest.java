@@ -20,6 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -96,5 +99,22 @@ final class ResourceKeyTest
         assertEquals("", new ResourceKey("data.v2/readme").getExtension());
         assertEquals("", new ResourceKey("data/name.").getExtension());
         assertEquals("hidden", new ResourceKey("data/.hidden").getExtension());
+    }
+
+    /**
+     * Keys are ordered by path as {@link String#compareTo} does, and the order agrees with equality (ADR-0457).
+     */
+    @Test
+    void testOrder()
+    {
+        final ResourceKey dash = new ResourceKey("saves/a-1.json");
+        final ResourceKey dot = new ResourceKey("saves/a.json");
+        final ResourceKey capital = new ResourceKey("saves/B.json");
+        final List<ResourceKey> keys = new ArrayList<>(List.of(dot, dash, capital));
+
+        keys.sort(null);
+
+        assertEquals(List.of(capital, dash, dot), keys);
+        assertEquals(0, dot.compareTo(new ResourceKey("saves/a.json")));
     }
 }

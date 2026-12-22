@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.resources;
 
 import java.io.File;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.URISyntaxException;
 import java.net.URL;
 
@@ -49,24 +48,8 @@ import java.net.URL;
  */
 public final class ClassPathProvider implements ResourceProvider
 {
-    /** Separator of the root and the key. */
-    private static final String SEPARATOR = "/";
     /** Protocol of the URL of a resource in a folder of the class path. */
     private static final String FILE_PROTOCOL = "file";
-
-    /**
-     * Checks that a key is not {@code null}.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If the key is {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
 
     /**
      * Tells whether a file URL is a directory.
@@ -87,10 +70,57 @@ public final class ClassPathProvider implements ResourceProvider
         }
     }
 
+    /**
+     * Returns the class loader of an anchor class.
+     *
+     * @param anchor The anchor class.
+     * @return The class loader, {@code null} for a class of the Java runtime.
+     * @throws IllegalArgumentException If the anchor is {@code null}.
+     */
+    private static ClassLoader getLoader(Class<?> anchor)
+    {
+        if (anchor == null)
+        {
+            throw new IllegalArgumentException("Anchor must not be null");
+        }
+        return anchor.getClassLoader();
+    }
+
+    /**
+     * Returns the folder of the package of a class in the class path. The package is cut from the class name:
+     * {@code Class.getPackageName()} is missing on the minimum Android version of the shared modules.
+     *
+     * @param className The name of the class, as {@link Class#getName()} gives it.
+     * @return The folder with {@code /} separators, empty for a class without package.
+     */
+    static String getFolder(String className)
+    {
+        return className.substring(0, Math.max(0, className.lastIndexOf('.'))).replace(".", KeySpace.SEPARATOR);
+    }
+
     /** Class loader reading the resources. */
     private final ClassLoader loader;
     /** Prefix of every resource name: the root and a separator, or nothing. */
     private final String prefix;
+
+    /**
+     * Creates a provider reading the files packaged beside a class: its class loader, rooted at the folder of its
+     * package (ADR-0457).
+     *
+     * <p>
+     * The files of a game whose class is {@code com.example.game.Game} are then in the resource folder
+     * {@code com/example/game}, and the key {@code sprites/hero.png} reads {@code com/example/game/sprites/hero.png}.
+     * </p>
+     *
+     * @param anchor A class of the application, in the package that holds the files (never {@code null}).
+     * @throws IllegalArgumentException If {@code anchor} is {@code null} or has no class loader (a class of the Java
+     *             runtime).
+     * @since 11.0.0
+     */
+    public ClassPathProvider(Class<?> anchor)
+    {
+        this(getLoader(anchor), getFolder(anchor.getName()));
+    }
 
     /**
      * Creates a provider reading the class path of a loader under a root folder.
@@ -109,19 +139,8 @@ public final class ClassPathProvider implements ResourceProvider
         {
             throw new IllegalArgumentException("Loader must not be null");
         }
-        if (root == null)
-        {
-            throw new IllegalArgumentException("Root must not be null");
-        }
         this.loader = loader;
-        if (root.isEmpty())
-        {
-            prefix = "";
-        }
-        else
-        {
-            prefix = new ResourceKey(root).path() + SEPARATOR;
-        }
+        prefix = KeySpace.toPrefix(root);
     }
 
     /**
@@ -158,7 +177,7 @@ public final class ClassPathProvider implements ResourceProvider
         }
         else
         {
-            folder = loader.getResource(name + SEPARATOR) != null;
+            folder = loader.getResource(name + KeySpace.SEPARATOR) != null;
         }
         return folder;
     }
@@ -176,7 +195,7 @@ public final class ClassPathProvider implements ResourceProvider
     @Override
     public boolean has(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         return find(key) != null;
     }
 
@@ -189,7 +208,7 @@ public final class ClassPathProvider implements ResourceProvider
     @Override
     public InputStream open(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         final InputStream stream;
         if (find(key) == null)
         {
@@ -204,27 +223,5 @@ public final class ClassPathProvider implements ResourceProvider
             throw new ResourceException(key, ResourceException.Reason.MISSING, null);
         }
         return stream;
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @return Always {@code false}.
-     */
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @throws IllegalStateException Always: this provider is read-only.
-     */
-    @Override
-    public OutputStream openWrite(ResourceKey key)
-    {
-        throw new IllegalStateException("Class path provider is read-only");
     }
 }

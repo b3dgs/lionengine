@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.resources.android;
 
 import android.content.Context;
 
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 
 /**
  * The application storage of an Android game: the writable provider of the private files folder of the application,
@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.resources.file.FileStorageProvider;
  *
  * <p>
  * The folder is {@code Context.getFilesDir()}: private to the application, not visible to other applications, and
- * removed with the application. The provider is the {@link FileStorageProvider} of {@code resources-file}, the same
+ * removed with the application. The provider is the {@link FileStorageProvider} of {@code resources}, the same
  * code as on the desktop, with its atomic replace (a temporary file beside the target, forced to the device, then
  * renamed onto it), its reserved {@code .part} suffix and its threading rules: writing and deleting run on the runtime
  * thread only. A game usually saves through a {@code SaveStore} of {@code resources} over this provider, at its

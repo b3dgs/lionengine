@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.edit;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
@@ -96,25 +95,6 @@ final class ServedResources
         public InputStream open(ResourceKey key)
         {
             return game.open(key);
-        }
-
-        @Override
-        public boolean isWritable()
-        {
-            return false;
-        }
-
-        /**
-         * Refuses writing: a check only reads.
-         *
-         * @param key The resource key.
-         * @return Never returns.
-         * @throws IllegalStateException Always.
-         */
-        @Override
-        public OutputStream openWrite(ResourceKey key)
-        {
-            throw new IllegalStateException("A check cannot write: " + key);
         }
     }
 }

@@ -22,9 +22,9 @@ import java.nio.file.NoSuchFileException;
 import java.util.Locale;
 
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;

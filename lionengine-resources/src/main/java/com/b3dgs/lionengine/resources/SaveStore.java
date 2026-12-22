@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.resources;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -40,7 +39,8 @@ import java.util.Set;
  * content of the key, when there is one, to its backup, then writes the new content to the key, each a whole write,
  * so that after a stop at any point the key or its backup holds a complete earlier content. A read falls back to the
  * backup when the key is missing, unreadable, longer than the read limit or refused by the decoder, and
- * {@link #isLastReadFromBackup()} then tells it; the key itself is replaced by the next write only. A key ending with
+ * {@link #isLastReadFromBackup()} then tells it; the key itself is replaced by the next write only, which leaves the
+ * backup as it is, since the content it would copy is the one the read refused (ADR-0457). A key ending with
  * {@link #BACKUP_SUFFIX} is refused by every method.
  * </p>
  *
@@ -68,14 +68,10 @@ public final class SaveStore
     /** Largest read limit of a copy, in bytes (16 MiB). */
     public static final int MAX_READ_LIMIT = 16 * 1024 * 1024;
 
-    /** Key separator. */
-    private static final char SEPARATOR = '/';
     /** Current segment, never the name of a save. */
     private static final String CURRENT = ".";
     /** Parent segment, never the name of a save. */
     private static final String PARENT = "..";
-    /** Order of the listed keys: by path, as {@link String#compareTo} sorts. */
-    private static final Comparator<ResourceKey> BY_PATH = (first, second) -> first.path().compareTo(second.path());
 
     /**
      * Checks the key of a save: not {@code null}, not a backup key.
@@ -85,10 +81,7 @@ public final class SaveStore
      */
     private static void checkKey(ResourceKey key)
     {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
+        KeySpace.checkKey(key);
         if (key.path().endsWith(BACKUP_SUFFIX))
         {
             throw new IllegalArgumentException("Key of a backup: " + key.path());
@@ -116,7 +109,7 @@ public final class SaveStore
     private static String toSave(String backup)
     {
         final String save = backup.substring(0, backup.length() - BACKUP_SUFFIX.length());
-        final String name = save.substring(save.lastIndexOf(SEPARATOR) + 1);
+        final String name = save.substring(save.lastIndexOf(KeySpace.SEPARATOR) + 1);
         final boolean dots = CURRENT.equals(name) || PARENT.equals(name);
         if (name.isEmpty() || dots || save.endsWith(BACKUP_SUFFIX))
         {
@@ -131,6 +124,8 @@ public final class SaveStore
     private final Resources resources;
     /** Read limit of a copy, in bytes. */
     private final int readLimit;
+    /** Keys whose content was refused by their last read: the next write never copies it over their backup. */
+    private final Set<ResourceKey> refused = new HashSet<>();
     /** {@code true} if the last read returned the content of the backup. */
     private boolean lastReadFromBackup;
 
@@ -173,8 +168,11 @@ public final class SaveStore
      * new content replaces the key. Runtime thread only.
      *
      * <p>
-     * After a stop at any point, the key or its backup holds a complete earlier content. When the current content
-     * cannot be read whole within the read limit, nothing is written; deleting the key lets it be written again.
+     * After a stop at any point, the key or its backup holds a complete earlier content. When the last
+     * {@link #read(ResourceKey, SaveDecoder)} of the key by this store refused its content (unreadable, longer than the
+     * read limit or refused by the decoder), that content is not copied: the backup stays as it is and the new content
+     * replaces the key (ADR-0457). Without such a read, a current content that cannot be read whole within the read
+     * limit stops the write before anything is written; reading or deleting the key lets it be written again.
      * </p>
      *
      * @param key The key of the save, for example {@code saves/slot1.json}.
@@ -182,8 +180,8 @@ public final class SaveStore
      * @throws IllegalArgumentException If {@code key} is {@code null} or ends with {@link #BACKUP_SUFFIX}, or if
      *             {@code data} is {@code null} or longer than the read limit; nothing is written.
      * @throws ResourceException With reason {@link ResourceException.Reason#INACCESSIBLE} and the key that failed, if
-     *             the current content cannot be read whole within the read limit, or a copy cannot be written: the
-     *             key then keeps its content.
+     *             the current content must be copied and cannot be read whole within the read limit, or a copy cannot
+     *             be written: the key then keeps its content.
      */
     public void write(ResourceKey key, byte[] data)
     {
@@ -197,11 +195,12 @@ public final class SaveStore
             throw new IllegalArgumentException("Data longer than the read limit of " + readLimit + " bytes: "
                                                + data.length);
         }
-        if (provider.has(key))
+        if (!refused.contains(key) && provider.has(key))
         {
             writeWhole(toBackup(key), readWhole(key));
         }
         writeWhole(key, data);
+        refused.remove(key);
     }
 
     /**
@@ -211,7 +210,7 @@ public final class SaveStore
      * <p>
      * Each copy is read whole and handed to the decoder; the value of the first copy decoded is returned, and
      * {@link #isLastReadFromBackup()} tells whether it is the backup. A read from the backup does not write the key:
-     * the next {@link #write(ResourceKey, byte[])} does.
+     * the next {@link #write(ResourceKey, byte[])} does, without copying the refused content over the backup.
      * </p>
      *
      * @param <T> The type of the decoded value.
@@ -235,6 +234,7 @@ public final class SaveStore
             throw new IllegalArgumentException("Decoder must not be null");
         }
         lastReadFromBackup = false;
+        refused.remove(key);
         RuntimeException failure = null;
         if (provider.has(key))
         {
@@ -246,6 +246,7 @@ public final class SaveStore
             catch (final RuntimeException exception)
             {
                 failure = exception;
+                refused.add(key);
             }
         }
         final ResourceKey backup = toBackup(key);
@@ -317,7 +318,7 @@ public final class SaveStore
                 addLostSave(saves, paths, path);
             }
         }
-        saves.sort(BY_PATH);
+        saves.sort(null);
         return saves;
     }
 
@@ -336,6 +337,7 @@ public final class SaveStore
         checkKey(key);
         final boolean backup = provider.delete(toBackup(key));
         final boolean save = provider.delete(key);
+        refused.remove(key);
         return save || backup;
     }
 

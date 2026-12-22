@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.resources.android;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 import android.content.res.AssetManager;
 
@@ -48,7 +47,7 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
  * <p>
  * Each {@link #open(ResourceKey)} returns a new stream, owned and closed by the caller, and {@link #has(ResourceKey)}
  * opens and closes the asset, so both give the same answer. Thread-safe: the asset manager is, and the provider keeps
- * no state but the manager and its root. Desktop games use the file provider of {@code resources-file} instead.
+ * no state but the manager and its root. Desktop games use the file provider of {@code resources} instead.
  * </p>
  *
  * @since 11.0.0
@@ -207,29 +206,5 @@ public final class AssetProvider implements ResourceProvider
         {
             throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
         }
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @return {@code false}: the assets are part of the application package.
-     */
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    /**
-     * Refuses writing: the assets are read-only.
-     *
-     * @param key The resource key.
-     * @return Never returns.
-     * @throws IllegalStateException Always.
-     */
-    @Override
-    public OutputStream openWrite(ResourceKey key)
-    {
-        throw new IllegalStateException("Read-only provider of assets: " + root);
     }
 }

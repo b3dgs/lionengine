@@ -25,11 +25,11 @@ import java.util.List;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StringTableLoader;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Shows the texts of a game in the language of the player, with plural forms and a fallback language (REQ-L10N-001 to
@@ -37,9 +37,10 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
  *
  * <p>
  * The game ships one strings file per language, {@code "format": "lionengine.strings"}, under keys of its choice
- * (here {@code strings/en.json} and {@code strings/fr.json}), and loads them with {@link StringTableLoader}. It chooses
- * the language itself, from its settings or from {@code java.util.Locale.getDefault().getLanguage()}, and reads the
- * keys the translation lacks from the language it is written in ({@link StringTable#withFallback(StringTable)}). A
+ * (here {@code strings/en.json} and {@code strings/fr.json}), and loads a language with its fallback in one call
+ * ({@link StringTableLoader#load(String, String, String)}, ADR-0457). It chooses the language itself, from its settings
+ * or from {@code java.util.Locale.getDefault().getLanguage()}; the keys the translation lacks are read from the
+ * language the game is written in, as is every text of a language the game does not ship. A
  * plural entry gives a form per category of the language: French says {@code 0 vie}, English {@code 0 lives}. Each
  * frame, the game formats its texts into one {@link StringBuilder} it keeps, which allocates nothing, and draws it
  * with a bitmap font, which takes a {@link CharSequence}. A test of the game checks that each translation is complete
@@ -55,6 +56,8 @@ public final class LocalizationExample
     public static final String EN = "en";
     /** Tag of French. */
     public static final String FR = "fr";
+    /** Folder of the strings files. */
+    public static final String FOLDER = "strings";
     /** Key of the English strings file, the language the game is written in. */
     public static final ResourceKey ENGLISH = new ResourceKey("strings/en.json");
     /** Key of the French strings file. */
@@ -105,9 +108,8 @@ public final class LocalizationExample
     /**
      * Stores the strings files as the game data would, then loads the table of a language with English as fallback.
      *
-     * @param language The language chosen by the game, {@code en} or {@code fr}.
+     * @param language The language chosen by the game; English when the game has no file for it.
      * @return The table of the language, falling back on English.
-     * @throws IllegalArgumentException If the language is neither {@code en} nor {@code fr}.
      */
     public static StringTable load(String language)
     {
@@ -115,17 +117,7 @@ public final class LocalizationExample
         write(resources, ENGLISH, ENGLISH_FILE);
         write(resources, FRENCH, FRENCH_FILE);
 
-        final StringTableLoader loader = new StringTableLoader(resources);
-        final StringTable english = loader.load(ENGLISH);
-        if (EN.equals(language))
-        {
-            return english;
-        }
-        if (FR.equals(language))
-        {
-            return loader.load(FRENCH).withFallback(english);
-        }
-        throw new IllegalArgumentException("Language not shipped: " + language);
+        return new StringTableLoader(resources).load(FOLDER, EN, language);
     }
 
     /**

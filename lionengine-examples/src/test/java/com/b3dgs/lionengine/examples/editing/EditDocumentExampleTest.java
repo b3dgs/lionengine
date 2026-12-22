@@ -38,8 +38,8 @@ import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.ParticleRange;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@link EditDocumentExample}: the saved file is the canonical form with the new drag, and the engine reads it;

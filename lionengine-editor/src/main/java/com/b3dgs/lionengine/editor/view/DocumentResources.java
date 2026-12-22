@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.editor.view;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.List;
 
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -79,18 +78,6 @@ final class DocumentResources implements ResourceProvider
     public InputStream open(ResourceKey resource)
     {
         return key.equals(resource) ? new ByteArrayInputStream(bytes) : base.open(resource);
-    }
-
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    @Override
-    public OutputStream openWrite(ResourceKey resource)
-    {
-        throw new IllegalStateException("The resources of a preview cannot be written: " + resource);
     }
 
     @Override

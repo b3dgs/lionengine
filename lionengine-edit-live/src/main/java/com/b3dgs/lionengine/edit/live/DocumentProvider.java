@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -83,24 +82,5 @@ final class DocumentProvider implements ResourceProvider
             stream = game.open(resource);
         }
         return stream;
-    }
-
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    /**
-     * Refuses writing: a reloader only reads.
-     *
-     * @param resource The resource key.
-     * @return Never returns.
-     * @throws IllegalStateException Always.
-     */
-    @Override
-    public OutputStream openWrite(ResourceKey resource)
-    {
-        throw new IllegalStateException("A reloader cannot write: " + resource);
     }
 }
