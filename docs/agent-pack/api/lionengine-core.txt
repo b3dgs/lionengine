@@ -75,6 +75,8 @@ enum Easing
 final class EighthTurn
   static double sin(double radians)
   static double cos(double radians)
+final class FormatHeader
+  int read(Configuration file)
 interface Inbox
   boolean post(InboxEvent event)
   void deliverAll()
@@ -106,6 +108,10 @@ final class JsonReader
   JsonValue read(byte[] utf8, String source)
   JsonValue read(CharSequence text, String source)
 abstract class JsonValue
+  static JsonValue of(long value)
+  static JsonValue of(double value)
+  static JsonValue of(boolean value)
+  static JsonValue of(String value)
   abstract Kind getKind()
   final String getSource()
   final int getLine()
@@ -136,6 +142,9 @@ final class JsonWriter
   JsonWriter nullValue()
   byte[] toBytes()
   void reset()
+final class ListenerArrays
+  static <T> T[] add(T[] listeners, T listener, String name)
+  static <T> T[] remove(T[] listeners, T listener, String name)
 final class LoadGroup
   LoadGroup()
   void add(AsyncHandle<?> handle)
@@ -265,6 +274,7 @@ final class RegistryIds
   static boolean isValidName(String name)
 final class Schema
   Schema()
+  FormatHeader header(String format, int maxVersion)
   ParameterBuilder<Integer> integer(String name)
   ParameterBuilder<Long> longInteger(String name)
   ParameterBuilder<Double> real(String name)

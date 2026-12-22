@@ -14,11 +14,11 @@
 ## Test circles, cast a ray or sweep a box or a circle against boxes and circles, and find the first tile or shape a ray meets (line of sight, aim, thrown ball)
 
 - Module: `physics`
-- Types: `Circle`, `Ray`, `RayHit`, `RayCaster`, `ShapeQuery`, `Box`
+- Types: `Circle`, `Ray`, `RayHit`, `RayCaster`, `ShapeQuery`, `Box`, `BoxBuffer`
 - Example: `LineOfSightExample`
 - Since: 11.0.0
 
-`Ray.box`, `Ray.circle`, `Ray.sweepBox` and `Ray.sweepCircle` write the first contact into a reused `RayHit` (fraction of the ray, point, normal out of the shape met; the point of a sweep is the center of the moving shape) and return `false` when there is none; `new RayCaster()` then `caster.cast(query, x, y, dx, dy, hit, shape)` finds the nearest shape of a `ShapeQuery` (the solid tiles of a `TileMap`) and copies it into `shape`; the overlap is strict, so a ray along the seam of two tiles meets neither; no allocation once the caster's buffer fits; the objects of a world come with `collision.md` batch 2
+`Ray.box`, `Ray.circle`, `Ray.sweepBox` and `Ray.sweepCircle` write the first contact into a reused `RayHit` (fraction of the ray, point, normal out of the shape met; the point of a sweep is the center of the moving shape) and return `false` when there is none; `new RayCaster()` then `caster.cast(query, x, y, dx, dy, hit, shape)` finds the nearest shape of a `ShapeQuery` (the solid tiles of a `TileMap`) and copies it into `shape`; the overlap is strict, so a ray along the seam of two tiles meets neither; to sweep a ball against the tiles near its path, `near.query(walls, path)` of a `BoxBuffer` kept by the game gives their boxes (ADR-0463); no allocation once the caster's buffer fits; the objects of a world come with `collision.md` batch 2
 
 ## Describe turned boxes and convex polygons, compute their mass and moment of inertia, and find the contact points of any two circles, boxes or polygons (the narrow phase of rigid bodies)
 

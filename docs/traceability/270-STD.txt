@@ -50,3 +50,5 @@
 + REQ-STD-010 | Tests | `FoundBoxesTest`, `PathBoxTest`, `ShapeBuffersTest` (the parts of the push-out, ADR-0463)
 + REQ-STD-017 | Tests | `PushableCollisionTest.testPushedOverSide` (ADR-0463)
 + REQ-STD-019 | Tests | `SteeringTest.testTargetRefusals` (ADR-0463)
++ REQ-STD-001 | ADR | ADR-0471
++ REQ-STD-001 | Tests | `TransformableTest.testNotFinite` (a position and a previous position that are not finite refused, ADR-0471)

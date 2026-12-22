@@ -97,7 +97,7 @@ A time value is never expressed sometimes in milliseconds and sometimes in secon
 ## Definition files and registry (ADR-0020, ADR-0028, ADR-0032)
 
 - Every definition file is standard JSON read by the strict reader of `core`: duplicate keys, comments, trailing commas, `NaN` and `Infinity` are errors; integral literals are `long`, others `double`; limits 16 MiB, depth 64, 1 MiB strings by default.
-- Engine files declare `"format"` (for example `lionengine.sheet`) and `"version"` (from 1). Field names are lower camel case; colors `"#RRGGBB"` or `"#AARRGGBB"`; durations seconds, angles degrees, image positions pixels. An unread field is an error except `"comment"`. Errors carry the key, line, column and JSON path.
+- Engine files declare `"format"` (for example `lionengine.sheet`) and `"version"` (from 1). Field names are lower camel case; colors `"#RRGGBB"` or `"#AARRGGBB"`; durations seconds, angles degrees, image positions pixels. An unread field is an error except `"comment"`. Errors carry the key, line, column and JSON path. A format with a schema declares its header once with `Schema.header(format, maxVersion)` and reads it through the `FormatHeader` returned; every format refuses an unknown format and an unsupported version with the same two messages (ADR-0471).
 - Data-driven types are created through an explicit registry instance of ids `namespace:name` (engine namespace `lionengine`) and factories registered at startup; factories read a typed configuration. No reflection, `ServiceLoader` or class scanning.
 
 ## Audio (ADR-0004, ADR-0022, ADR-0027, ADR-0033)
@@ -207,11 +207,13 @@ Details: [`features/ecs.md`](../features/ecs.md), [`features/standard-traits.md`
 - The screen acquires the images of its theme at its creation and the icons of a page at its opening: a missing file fails there, never in a frame, but for an icon set later.
 - An `Inventory` changes and tells its listeners once per call, `exchange` included; the texts of a description may be those of the game (`ItemTexts`).
 
-## Edit documents and editors (ADR-0332, ADR-0335, ADR-0468, ADR-0469)
+## Edit documents and editors (ADR-0332, ADR-0335, ADR-0468, ADR-0469, ADR-0471)
 
 - A change is a group of operations on an `EditDocument`, checked by the engine reader before it is taken; a refused group changes nothing. Groups reach a running game through the inbox, between two steps.
 - What is built after an edit reads the edited file: the game places `LiveEditor.getProvider()` first in its resources; the live reloaders update what was built before.
 - An exception of a listener never turns an applied change into a refusal: the other listeners are told, then the loop gets the exception.
+- A game and an editor of two versions of `SessionProtocol` do not attach. The window applies the groups of the game by the replay rule of the journal, and tells its reason for a skipped one (ADR-0471).
+- A playtest run writes every probe it declares in its first state, but for the events, `false` until written (ADR-0469, ADR-0471).
 - The desktop editor and the agent server write a file only when asked, never over a change of the disk they have not told once (`SaveConflictException`), and an agent writes a journal inside the project only.
 
 ## Logging (ADR-0031)

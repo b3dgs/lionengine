@@ -255,3 +255,10 @@
 + REQ-EDIT-012 | Tests | `WorkspaceDiskTest` (a save over a changed file, the files created and deleted), `WorkspaceTest.testListenerRemovedWhileNotified`, `EditorLauncherTest`, `PreviewScenesTest` (ADR-0469)
 + REQ-EDIT-013 | Tests | `PlaytestValuesTest` (a value of each type, a probe unknown, of another type or not written, ADR-0469)
 + REQ-EDIT-014 | Tests | `LevelChangeTest.testProgressAtOffset` and `testMapsPlacedFirst` (ADR-0467)
++ REQ-EDIT-005 | ADR | ADR-0471
++ REQ-EDIT-007 | ADR | ADR-0471
++ REQ-EDIT-012 | ADR | ADR-0471
++ REQ-EDIT-013 | ADR | ADR-0471
++ REQ-EDIT-005 | Tests | `SessionProtocolTest.testOtherVersion` (an editor of another version of the protocol refused, ADR-0471)
++ REQ-EDIT-012 | Tests | `WorkspaceTest.testReplay` (a group of the game applied, skipped or refused by the replay rule, ADR-0471)
++ REQ-EDIT-013 | Tests | `PlaytestValuesTest.testEventNotWrittenInFirstState` (ADR-0471)

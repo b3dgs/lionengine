@@ -10,3 +10,5 @@
 + REQ-RES-007 | ADR | ADR-0457
 + REQ-RES-006 | Tests | `ResourceProviderTest` (a read-only provider of two methods bound to `ResourceProviderContract`, ADR-0457), `ResourceKeyTest.testOrder`, `ResourcesTest.testReadJson` and `testReadJsonErrors`
 + REQ-RES-007 | Tests | `ClassPathProviderTest.testAnchor` and `testFolderOfClass` (the root of a class, ADR-0457), `AsepriteExample`
++ REQ-RES-005 | ADR | ADR-0471
++ REQ-RES-005 | Tests | `ResourceKeyTest.testRead` (the key a member of a file gives, its error located, ADR-0471)

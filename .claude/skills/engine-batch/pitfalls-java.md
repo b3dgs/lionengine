@@ -34,6 +34,8 @@ batches met.
 - A list a game returns may be immutable: `List.of(...).contains(null)` throws a `NullPointerException`, so check
   its elements for `null` with an indexed loop (output-filtering batch 6). On a shared module, `Map.putIfAbsent`
   and `Map.getOrDefault` (API 24) and `String.join` (API 26) are native on the Android minimum, API 26 (ADR-0162, 2026-12-03); an API above 26 is used only once `android-compatibility.md` lists it as verified.
+- `StringBuilder.isEmpty()` and `CharSequence.isEmpty()` need API 35, and only the Android lint sees it (`NewApi`): in a
+  shared module compare `length()` with 0, or keep a `boolean` where Sonar asks for `isEmpty()` (ADR-0471, 2026-12-22).
 - The Write tool turns a `\uXXXX` escape of a Java source into the character itself: write a special character as
   `(char) 0xFEFF`, and check new files for non-ASCII characters before the build.
 - A text resource is checked out with CRLF line endings on the Windows `desktop` job (`.gitattributes` fixes `*.sh` only):

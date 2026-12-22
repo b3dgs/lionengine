@@ -28,15 +28,17 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 ## Core ([`areas/030-core.md`](areas/030-core.md))
 
 - Read a definition file and register a data-driven type | `core` | `JsonReader`, `JsonValue`, `JsonObject`, `JsonArray`, `Configuration`, `Registry<T>`, `RegistryFactory<T>`, `DefinitionException` | `DefinitionExample`
-- Declare the parameters of a data-driven type once, for its factory, its checks and an editor | `core` | `Schema`, `Parameter<T>`, `ParameterBuilder<T>`, `Alternatives`, `Unit`, `Registry<T>` | `SchemaExample`
-- Write a JSON document, such as a save file | `core` | `JsonWriter` | `JsonWriterExample`
+- Declare the parameters of a data-driven type once, for its factory, its checks and an editor | `core` | `Schema`, `Parameter<T>`, `ParameterBuilder<T>`, `Alternatives`, `Unit`, `FormatHeader`, `Registry<T>` | `SchemaExample`
+- Write a JSON document, such as a save file, or change one member of a document read | `core` | `JsonWriter`, `JsonValue`, `JsonObject` | `JsonWriterExample`
 - Log messages | `core` | `Log`, `LogLevel`, `LogSink` | `DefinitionExample`
 - Move a value over time along an easing curve (a slide, a fade, a pulse) | `core` | `Tween`, `Easing` | `TweenExample`
-- Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `Angles`, `EighthTurn` | `RasterEffectsExample` (the swings of its camera, tide and hero)
+- Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `Angles`, `EighthTurn` | `RopeBridgeExample` (a point of a turned plank), `RasterEffectsExample` (`EighthTurn`: the swings of its camera, tide and hero)
 - Wait, repeat or gate an ability in simulated time (a delay, a spawner, a cooldown) | `core` | `Timer` | `TimerExample`
 - Drive the behavior of an object by states (a guard that patrols, chases, attacks and gives up; a character's idle, run and jump) | `core` | `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `StateMachineExample`
 - Show the texts of the game in the player's language, with plural forms and placeholders | `core`, `resources` | `StringTable`, `StringTableBuilder`, `PluralRule`, `PluralCategory`, `StringTableLoader` | `LocalizationExample`
 - Draw reproducible random numbers | `core` | `RandomSource` | `RandomExample`
+- Check a registry id or a name given by a player, a file or a network peer | `core` | `RegistryIds` | *(no example: the engine checks the ids it is given)*
+- Sort the targets, the objects or the identifiers of a step without allocating | `core` | `Sorts` | `SortsExample`
 
 ## Resources ([`areas/040-resources.md`](areas/040-resources.md))
 
@@ -68,7 +70,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw a floor or a ceiling in perspective: each row of an image at its own horizontal scale and speed, without seam at any scroll | `graphics`, `render-api` | `PerspectiveLayer`, `Image`, `CommandBuffer` | `PerspectiveFloorExample`
 - Build a background of parallax layers and planes in perspective from a definition file, and give it new values while it runs | `graphics`, `core`, `render-api` | `BackgroundLoader`, `BackgroundDefinition`, `Background`, `ParallaxLayer`, `PerspectiveLayer`, `Unit` | `BackgroundExample`
 - Draw a water from a definition file: a surface moved by a tide, the rows of the water in a line program, a wave, a tint and a surface line, given new values while it runs | `graphics`, `render-api` | `WaterLoader`, `WaterDefinition`, `Water`, `LineProgram`, `LineScroll`, `CommandBuffer` | `WaterExample`
-- Give a level a theme from a definition file (a sky in bands of colors, the colors of the tiles by level line, tints by group, a background and a water), and fade to another theme by time or as the camera moves, in 8 or 4 bits per component | `graphics`, `render-api` | `ThemeLoader`, `ThemeDefinition`, `Theme`, `ThemeFade`, `ThemeView`, `LineProgram`, `LinePalette`, `ColorTransform` | `ThemeFadeExample`
+- Give a level a theme from a definition file (a sky in bands of colors, the colors of the tiles by level line, tints by group, a background and a water), and fade to another theme by time or as the camera moves, in 8 or 4 bits per component | `graphics`, `render-api` | `ThemeLoader`, `ThemeDefinition`, `Theme`, `ThemeFade`, `ThemeView`, `LineProgram`, `LinePalette`, `ColorTransform` | `ThemeFadeExample`, `ThemeChangeExample`
 - Generate a theme file from a few key colors (the sky from `skyTop` to `skyHorizon`, each source color of a raster palette moved toward `light` at the top of the level and toward `shade` at the bottom by a `contrast` in [0, 1], optionally at 4 bits per component), the same colors giving the same bytes | `graphics` | `ThemeGenerator` | `ThemeGenerateExample`
 - Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `Easing`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
 - Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`
@@ -90,7 +92,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Input ([`areas/060-input.md`](areas/060-input.md))
 
-- Read player input | `input-api` | `Action`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`
+- Read player input | `input-api` | `Action`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`, `ScreenPadExample`
 - Bind the key a player presses next (key capture for a settings menu), and keep the bindings between runs | `input-api` | `InputState`, `InputCodes`, `Bindings`, `BindingsBuilder` | `KeyCaptureExample`
 - Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `AdapterDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
 - Play with the keyboard and mouse in the desktop window drawn with OpenGL | `input-glfw`, `platform-lwjgl` (hook) | `GlfwInput`, `LwjglInputListener`, `LwjglPlatform`, `InputDevice` | `InputLwjgl`
@@ -107,7 +109,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Create objects and attach behaviors | `ecs` / `traits` | `World`, `TraitStorage`, `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime` | `PipelineExample`
 - Create and remove objects by ID, and check that an ID still names an object | `ecs` | `World`, `WorldConfig` | `ObjectLifecycleExample`
-- Define a game trait, and add, replace and remove traits of objects at runtime | `ecs` | `TraitType`, `TraitStorage`, `World`, `WorldConfig` | `TraitExample`
+- Define a game trait, and add, replace and remove traits of objects at runtime | `ecs` | `TraitType`, `TraitStorage`, `World`, `WorldConfig` | `TraitExample`, `BombDropSystem`
 - Query the objects having given traits, and process them each step | `ecs` | `Query`, `World`, `TraitStorage` | `QueryExample`
 - Run systems in order and listen to object and trait changes | `ecs` | `GameSystem`, `SlottedSystem`, `World`, `ObjectListener`, `TraitListener` | `SystemExample`
 - Draw reproducible random numbers in the simulation | `ecs` | `World`, `WorldConfig`, `RandomSource` | `RandomSpawnExample`
@@ -157,7 +159,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Place the commands of a panel in a grid played in two directions, and show gauges of health or progress | `ui` | `Page`, `Gauge`, `UiTheme` | `CommandPanelExample`
 - Change a number that has no two bounds, by touch or keys: a count, a speed, a value of an inspector | `ui` | `Stepper`, `UiListener`, `UiTheme` | `StepperExample`
 - Add a widget of the game to a menu: a row of color swatches, a stat bar with its icon, a key-binding row | `ui` | `CustomWidget`, `WidgetCanvas`, `WidgetState`, `Page`, `UiListener` | `CustomWidgetExample`
-- Draw a dialog over a page of the same menu | `ui` | `Page`, `UiScreen`, `UiTheme` | `PauseDialog`
+- Draw a dialog over a page of the same menu | `ui` | `Page`, `UiScreen`, `UiTheme` | `ConfirmDialogExample`, `PauseDialog`
 
 ## Standard traits ([`areas/120-standard-traits.md`](areas/120-standard-traits.md))
 
@@ -172,7 +174,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Read the ground under the two feet of a character: the floor found under each foot, its height, its kind and its marks, an edge or a marked floor | `traits` | `GroundProbe`, `GroundContact`, `GroundKind`, `CollisionSystem` | `TileSidesExample`
 - Hang from a rope or a climbing edge marked on the cells: catch it while falling, move along it, climb up, let go or jump; climb down from it to hang | `traits`, `physics`, `tilemap` | `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState`, `MarkQuery`, `TileMarks` | `RopeExample`
 - Fire a shot straight or aimed at a point, falling under gravity or not, living a while, ending on the first object of its mask, on a wall or at its life, with the id of its effect | `traits`, `ecs`, `physics` | `Projectile`, `ProjectileSystem`, `ProjectileListener`, `ProjectileEnd`, `CollisionSystem`, `Lifetime`, `Gravity` | `ProjectileExample`
-- Query shapes and sort object identifiers in a system of the game without allocating at each step | `physics`, `core` | `BoxBuffer`, `ShapeQuery`, `Box`, `Sorts` | *(no example: the systems of `traits` and `dynamics` use both)*
+- Query shapes and sort object identifiers in a system of the game without allocating at each step | `physics`, `core` | `BoxBuffer`, `ShapeQuery`, `Box`, `Sorts` | `LineOfSightExample` (`BoxBuffer`), `SortsExample` (`Sorts`)
 
 ## Tilemap ([`areas/130-tilemap.md`](areas/130-tilemap.md))
 
@@ -204,7 +206,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 ## Tile and object contacts ([`areas/140-tile-and-object-contacts.md`](areas/140-tile-and-object-contacts.md))
 
 - Know which tile stopped an object and on which side: a block hit from below, a wall, a floor | `traits`, `physics` | `CollisionSystem`, `TileContactListener`, `MoverSide`, `Box` | `BlockHitExample`
-- Test circles, cast a ray or sweep a box or a circle against boxes and circles, and find the first tile or shape a ray meets (line of sight, aim, thrown ball) | `physics` | `Circle`, `Ray`, `RayHit`, `RayCaster`, `ShapeQuery`, `Box` | `LineOfSightExample`
+- Test circles, cast a ray or sweep a box or a circle against boxes and circles, and find the first tile or shape a ray meets (line of sight, aim, thrown ball) | `physics` | `Circle`, `Ray`, `RayHit`, `RayCaster`, `ShapeQuery`, `Box`, `BoxBuffer` | `LineOfSightExample`
 - Describe turned boxes and convex polygons, compute their mass and moment of inertia, and find the contact points of any two circles, boxes or polygons (the narrow phase of rigid bodies) | `physics` | `OrientedBox`, `ConvexPolygon`, `ConvexShape`, `MassData`, `ContactManifold`, `Circle` | `BoxStackExample`
 - Give objects a mass, a rotation, friction and bounce: stacks that rest, balls that bounce, crates that slide down a ramp, on solid tiles (rigid bodies) | `dynamics`, `physics`, `traits` | `RigidBody`, `BodyType`, `DynamicsSystem`, `DynamicsSettings`, `OrientedBox`, `ConvexPolygon`, `Circle`, `ShapeQuery`, `TraitFactoryRegistry` | `BoxStackExample`
 - Hear when rigid bodies start and stop touching, make zones that only report what enters them, keep fast bodies from crossing thin walls, and let bodies at rest sleep (rigid bodies) | `dynamics` | `RigidContactListener`, `RigidContact`, `RigidBody`, `DynamicsSystem`, `DynamicsSettings` | `RopeBridgeExample` (a sensor and a contact listener; the bullets and the sleeping: the tests DynamicsBulletTest and DynamicsSleepTest of lionengine-dynamics)
@@ -308,7 +310,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Open a definition file for editing, change it by groups of JSON Patch operations and save it in its canonical form | `edit` | `EditDocument`, `EditFormat`, `DocumentCheck`, `OperationGroup`, `Operation`, `JsonPointer` | `EditDocumentExample`
 - Record the changes made to edit documents in a journal, write and read it as a file, and replay it on other copies of the documents | `edit` | `Journal`, `JournalGroup`, `ReplayResult` | `EditDocumentExample`
-- Read the value of a field of a document at its place in a schema (a member, a member of a group, an item of a range or a list, a member of an element of a list of groups, an entry of a map, a form of a union) and get the operation group of a change of it, the same rule as the inspectors of the editors | `edit` | `FieldPath`, `JsonValues`, `JsonPointer` | `LiveEditExample`
+- Read the value of a field of a document at its place in a schema (a member, a member of a group, an item of a range or a list, a member of an element of a list of groups, an entry of a map, a form of a union) and get the operation group of a change of it, the same rule as the inspectors of the editors | `edit`, `core` | `FieldPath`, `JsonValue`, `JsonValues`, `JsonPointer` | `LiveEditExample`
 
 ## Edit live ([`areas/206-edit-live.md`](areas/206-edit-live.md))
 

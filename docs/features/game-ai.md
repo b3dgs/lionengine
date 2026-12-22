@@ -139,7 +139,7 @@ Everything here is plain objects of the runtime thread, created once and reused:
 
 ## Units and Android/DEX compatibility
 
-Cells and costs (`double`) for A*; seconds for the time in a state; meters, m/s and m/s² for the steering, Y up, angles in degrees counter-clockwise from `+X` (ADR-0013, ADR-0016). Only arrays, `Math`, `EighthTurn` of `core` for the sine and the cosine of the wander (ADR-0292; `StrictMath` before it) and the existing engine types: shared code on the Android minimum (API 26, ADR-0162), built and linted by the Android verification job with the other shared modules. No new dependency.
+Cells and costs (`double`) for A*; seconds for the time in a state; meters, m/s and m/s² for the steering, Y up, angles in degrees counter-clockwise from `+X` (ADR-0013, ADR-0016). Only arrays, `Math`, `Angles` of `core` for the sine and the cosine of the wander (ADR-0471, over the `EighthTurn` of ADR-0292) and the existing engine types: shared code on the Android minimum (API 26, ADR-0162), built and linted by the Android verification job with the other shared modules. No new dependency.
 
 ## Dependencies
 

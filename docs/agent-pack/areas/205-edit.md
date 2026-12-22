@@ -22,9 +22,9 @@
 
 ## Read the value of a field of a document at its place in a schema (a member, a member of a group, an item of a range or a list, a member of an element of a list of groups, an entry of a map, a form of a union) and get the operation group of a change of it, the same rule as the inspectors of the editors
 
-- Module: `edit`
-- Types: `FieldPath`, `JsonValues`, `JsonPointer`
+- Module: `edit`, `core`
+- Types: `FieldPath`, `JsonValue`, `JsonValues`, `JsonPointer`
 - Example: `LiveEditExample`
 - Since: 11.0.0
 
-`new FieldPath(prefix, parameter)`, then `member(parameter)`, `item(index)`, `entry(key)`, `form(index)` and `element(index)` down the levels; `getName()` (`speed.min`, `factor.y`), `getPointer()`, `getDefault()`; `read(parent)` the value written, `null` when not; `change(parent, value)` with a `JsonValue` of any kind (`JsonValues.of(4L)`, `of(0.5)`, `of(true)`, `of("text")`; `JsonValues.same(a, b)` compares by content), one operation labeled by the name: a `replace` of the pointer when written, otherwise the `add` of the first level not written; `FieldPath.round(value, step)` rounds a real to the decimals of a step; `JsonPointer.child(name)` and `child(index)` build a pointer, `find(root)` follows it (`null` when absent) (ADR-0360, ADR-0468). `LiveEditExample` uses it through the in-game inspector, whose stepper change of `maxSpeed` is a `FieldPath` group; the test of the rule is `FieldPathTest` of `edit`.
+`new FieldPath(prefix, parameter)`, then `member(parameter)`, `item(index)`, `entry(key)`, `form(index)` and `element(index)` down the levels; `getName()` (`speed.min`, `factor.y`), `getPointer()`, `getDefault()`; `read(parent)` the value written, `null` when not; `change(parent, value)` with a `JsonValue` of any kind (`JsonValue.of(4L)`, `of(0.5)`, `of(true)`, `of("text")`; `JsonValues.same(a, b)` compares by content), one operation labeled by the name: a `replace` of the pointer when written, otherwise the `add` of the first level not written; `FieldPath.round(value, step)` rounds a real to the decimals of a step; `JsonPointer.child(name)` and `child(index)` build a pointer, `find(root)` follows it (`null` when absent) (ADR-0360, ADR-0468, ADR-0471). `LiveEditExample` uses it through the in-game inspector, whose stepper change of `maxSpeed` is a `FieldPath` group; the test of the rule is `FieldPathTest` of `edit`.

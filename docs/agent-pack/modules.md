@@ -2,7 +2,7 @@
 
 **Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
 
-Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on the smallest set: a module brings the engine modules it depends on. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a desktop module of its own, depends on them, never the game code or an Android build.
+Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on the smallest set: a module brings the engine modules it depends on, but not an optional one, which a game that uses the feature declares itself. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a desktop module of its own, depends on them, never the game code or an Android build.
 
 | Module | Content | Engine modules it depends on | Scope |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-inventory` | Headless grid inventory: item catalog, items, stacks, placement and descriptions | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-inventory-ui` | Inventory interface: panel layouts, panels drawn as commands, pick and place, tooltip | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-inventory` | compile |
 | `lionengine-level` | The engine-native level format: its model, reader and writer | `lionengine-core`, `lionengine-resources`, `lionengine-tilemap`, `lionengine-physics` | compile |
-| `lionengine-multiplayer` | Multiplayer: server-authoritative replication of an ECS world over the network sessions | `lionengine-network`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-input-api`, `lionengine-core`, `lionengine-platform-api` | compile |
+| `lionengine-multiplayer` | Multiplayer: server-authoritative replication of an ECS world over the network sessions | `lionengine-network`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics` (optional), `lionengine-input-api`, `lionengine-core`, `lionengine-platform-api` | compile |
 | `lionengine-network` | Network: wire encoding, packets, transports and sessions | `lionengine-core` | compile |
 | `lionengine-pathfinding` | Headless searches over a grid of cells | `lionengine-core` | compile |
 | `lionengine-physics` | Headless collision contracts | `lionengine-core` | compile |

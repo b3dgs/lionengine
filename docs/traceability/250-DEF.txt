@@ -11,3 +11,6 @@
 + REQ-DEF-003 | Tests | `RegistryIdsTest` (ADR-0458)
 + REQ-DEF-002 | ADR | ADR-0463
 + REQ-DEF-002 | Tests | `StandardTraitsTest` (the ids and the factories of the standard traits registered in one call, ADR-0463)
++ REQ-DEF-002 | ADR | ADR-0471
++ REQ-DEF-003 | ADR | ADR-0471
++ REQ-DEF-002 | Tests | `FormatHeaderTest` (the header declared once, its two messages, ADR-0471), `JsonValueTest.testOf` and `testOfRefused`

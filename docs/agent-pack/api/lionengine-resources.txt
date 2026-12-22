@@ -45,6 +45,7 @@ final class ResourceException extends RuntimeException
   enum Reason
     MISSING, INACCESSIBLE
 record ResourceKey(String path)implements Comparable<ResourceKey>
+  static ResourceKey read(Configuration configuration, Parameter<String> parameter)
   String getExtension()
   int compareTo(ResourceKey other)
   String toString()
