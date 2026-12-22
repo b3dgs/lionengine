@@ -54,6 +54,8 @@ final class Notices
     private static final String RECORD = "hud.record";
     /** Key of the score. */
     private static final String SCORE = "hud.score";
+    /** Key of the best score. */
+    private static final String BEST = "hud.best";
     /** Key of the pause. */
     private static final String PAUSED = "hud.paused";
     /** Key of the keys of a pause. */
@@ -235,11 +237,11 @@ final class Notices
      *
      * @param race The run.
      * @param paused {@code true} while the run is paused.
-     * @param record {@code true} if the run ended on a new best score.
+     * @param best The best score, or {@code -1} if the run ended on a new one.
      * @param touch {@code true} if the game is played by touch.
      * @param seconds The real time since the last frame, in seconds.
      */
-    void render(Race race, boolean paused, boolean record, boolean touch, double seconds)
+    void render(Race race, boolean paused, int best, boolean touch, double seconds)
     {
         time += seconds;
         final double center = Game.WIDTH / 2.0;
@@ -255,7 +257,7 @@ final class Notices
         }
         else if (phase == Phase.OVER || phase == Phase.GOAL)
         {
-            renderEnd(race, record, touch);
+            renderEnd(race, best, touch);
         }
         else
         {
@@ -305,10 +307,10 @@ final class Notices
      * Draws the messages of an ended run.
      *
      * @param race The run.
-     * @param record {@code true} if the run ended on a new best score.
+     * @param best The best score, or {@code -1} if the run ended on a new one.
      * @param touch {@code true} if the game is played by touch.
      */
-    private void renderEnd(Race race, boolean record, boolean touch)
+    private void renderEnd(Race race, int best, boolean touch)
     {
         final double center = Game.WIDTH / 2.0;
         final boolean won = race.getPhase() == Phase.GOAL;
@@ -321,9 +323,18 @@ final class Notices
         score.setLength(0);
         score.append(strings.get(SCORE)).append(SPACE).append(race.getScore());
         text.centered(score, center, SECOND_Y, 2, MenuScene.WHITE);
-        if (record && isLit())
+        if (best < 0)
         {
-            text.centered(strings.get(RECORD), center, THIRD_Y, 2, MenuScene.COPPER);
+            if (isLit())
+            {
+                text.centered(strings.get(RECORD), center, THIRD_Y, 2, MenuScene.COPPER);
+            }
+        }
+        else
+        {
+            score.setLength(0);
+            score.append(strings.get(BEST)).append(SPACE).append(best);
+            text.centered(score, center, THIRD_Y, 1, MenuScene.SAND);
         }
         if (race.isOver())
         {

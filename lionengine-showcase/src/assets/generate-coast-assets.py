@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the images of the Copper Coast showcase game (and runs the script of its sounds), deterministically.
 
-Usage (from the repository root, Python 3 with Pillow):
+Usage (from the repository root, Python 3 with Pillow; coast_audio.py needs numpy, and ffmpeg with libvorbis):
     python3 -I lionengine-showcase/src/assets/generate-coast-assets.py
 
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/coast/: images/*.png, sheets/*.json,
@@ -73,7 +73,6 @@ LEAF_LIGHT = (128, 204, 84, 255)
 TRUNK = (158, 116, 76, 255)
 TRUNK_DARK = (110, 76, 56, 255)
 WOOD = (190, 140, 84, 255)
-SAND = (238, 220, 170, 255)
 
 # The stone and the wood of the canyon, under the light of the sunset.
 SANDSTONE = (214, 112, 66, 255)
@@ -209,11 +208,12 @@ def soft_shadow(width, height, box, alpha=90, color=(12, 8, 24)):
     return image
 
 
-def grounded(cell, box, alpha=80, outline=OUTLINE):
-    """Ends a lit sprite: its outline, then the picture over its soft shadow on the ground."""
+def grounded(cell, box, alpha=80, outline=OUTLINE, shift=0):
+    """Ends a lit sprite: its outline, then the picture over its soft shadow on the ground; shift: the pixels the
+    picture moves to the left, to stand on the middle of its image."""
     cell.outline(outline)
     image = soft_shadow(cell.width, cell.height, box, alpha)
-    image.alpha_composite(cell.image())
+    image.alpha_composite(cell.image().crop((shift, 0, cell.width, cell.height)))
     return image
 
 
@@ -656,8 +656,9 @@ def far_harbor():
 # --- The clouds -------------------------------------------------------------------------------------------------------
 
 CLOUD_WIDTH, CLOUD_ROWS = 256, 96
-# The depth of the ceiling the clouds are drawn for: the scale of its near edge over the scale of its far edge.
-CLOUD_DEPTH = 2.8
+# The depth of the ceiling the clouds are drawn for: the scale of its near edge over the scale of its far edge (the
+# game draws the far rows at 1 pixel a texel and the near rows at 3.5).
+CLOUD_DEPTH = 3.5
 
 
 def cloud_mask(x, y, width, height, rng, puffs):
@@ -728,7 +729,7 @@ def clouds(seed, count, puffs, sizes, tones, flat):
 
 def clouds_seaside():
     """Sparse fair-weather clouds: white heaps with light blue-gray bellies."""
-    return clouds(11, 9, 5, (44, 74, 20), ((150, 182, 222), (192, 214, 240), (236, 243, 252), (255, 255, 255)), False)
+    return clouds(11, 10, 5, (40, 68, 26), ((150, 182, 222), (192, 214, 240), (236, 243, 252), (255, 255, 255)), False)
 
 
 def clouds_canyon():
@@ -926,8 +927,8 @@ def plate(draw, pose, y, half, height):
 
 def exhaust(draw, pose, x, y, both=True):
     """The chrome tip of an exhaust pipe (one on each side)."""
-    pose.disc(draw, x, y, 3.2, 2.8, CHROME, both)
-    pose.disc(draw, x, y, 1.7, 1.4, (20, 16, 26, 255), both)
+    pose.disc(draw, x, y, 2.7, 2.4, CHROME, both)
+    pose.disc(draw, x, y, 1.3, 1.1, (20, 16, 26, 255), both)
 
 
 def roadster(turn=0, brake=False, scale=1.0):
@@ -1145,6 +1146,7 @@ def van(body, camper):
         pose.even(cell)
         pose.solid(cell, [(44, 8), (47, 11), (47, 15), (44, 18)], CHROME, depth=3, cast=1)
         pose.seams(cell, ([(-46, 12.5), (46, 12.5)],), STEEL)
+        exhaust(cell.flat(), pose, 21, 5.5, False)
     else:
         layer, draw = marks(cell)
         pose.disc(draw, -22, 48, 7.5, 7.5, (255, 150, 48, 255), False)
@@ -1170,6 +1172,7 @@ def van(body, camper):
         pose.solid(cell, [(44, 7), (46.5, 9), (46.5, 16), (44, 18)], (70, 74, 92, 255), depth=3, cast=1)
         pose.seams(cell, tuple([(tread, 15.5), (tread + 2, 15.5)] for tread in range(-40, 41, 4)),
                    (120, 126, 146, 255))
+        exhaust(cell.flat(), pose, -21, 5, False)
     return parked(cell, 46)
 
 
@@ -1215,6 +1218,7 @@ def pickup(body):
     plate(draw, pose, 9.5, 10, 6)
     pose.disc(draw, 0, 5.5, 2.4, 2.4, STEEL, False)
     pose.even(cell)
+    exhaust(cell.flat(), pose, 22, 5.5, False)
     return parked(cell, 46)
 
 
@@ -1284,10 +1288,10 @@ def roadsters():
 
 # --- The roadside -----------------------------------------------------------------------------------------------------
 
-def standing(cell, half, alpha=72, outline=OUTLINE):
+def standing(cell, half, alpha=72, outline=OUTLINE, shift=0):
     """Ends a roadside object over its shadow, an ellipse around the middle of its bottom edge."""
     cx = (cell.width - 1) / 2.0
-    return grounded(cell, (cx - half, cell.height - 8, cx + half, cell.height - 1), alpha, outline)
+    return grounded(cell, (cx - half, cell.height - 8, cx + half, cell.height - 1), alpha, outline, shift)
 
 
 def trim(cell, draw):
@@ -1345,17 +1349,17 @@ def palm(width, height, top, length, girth):
         half = girth * (1.0 - 0.38 * index / len(trunk)) / 2.0 + 1
         draw.line([(x - half, y - 1.5), (x, y + 1.5), (x + half, y - 1.5)], fill=TRUNK_DARK)
     inside(cell, layer)
-    draw = cell.part(depth=2.5, cast=1)
-    for dx, dy in ((-girth * 0.5, girth * 0.5), (girth * 0.35, girth * 0.7), (-girth * 0.05, girth * 0.95)):
-        radius = girth * 0.33
-        draw.ellipse([crown[0] + dx - radius, crown[1] + dy - radius, crown[0] + dx + radius, crown[1] + dy + radius],
-                     fill=(128, 82, 52, 255))
     for angle, reach, droop in ((92, 0.72, 0.05), (136, 0.96, 0.26), (44, 0.96, 0.26), (172, 1.0, 0.5),
                                 (8, 1.0, 0.5), (212, 0.74, 0.62), (-32, 0.74, 0.62)):
         frond(cell, crown[0], crown[1], math.radians(angle), length * reach, length * droop, LEAF, 0)
     draw = cell.part(depth=2, cast=0)
     draw.ellipse([crown[0] - girth * 0.5, crown[1] - girth * 0.4, crown[0] + girth * 0.5, crown[1] + girth * 0.4],
                  fill=LEAF)
+    draw = cell.part(depth=2.5, cast=1)
+    for dx, dy in ((-girth * 0.42, girth * 0.62), (girth * 0.3, girth * 0.72), (-girth * 0.05, girth * 1.08)):
+        radius = girth * 0.3
+        draw.ellipse([crown[0] + dx - radius, crown[1] + dy - radius, crown[0] + dx + radius, crown[1] + dy + radius],
+                     fill=(134, 86, 54, 255))
     draw = cell.part(depth=1.5, cast=0)
     for dx, tall, lean in ((-girth * 1.1, 0.8, -3), (-girth * 0.8, 0.5, 1), (girth * 0.75, 0.6, -1),
                            (girth * 1.15, 0.85, 3)):
@@ -1381,8 +1385,8 @@ def umbrella():
     draw = cell.part(depth=2, cast=1)
     limb(draw, cloth, 6, 6, (246, 244, 236, 255))
     layer, draw = marks(cell)
-    for index in range(1, len(cloth) - 2, 6):
-        limb(draw, cloth[index:index + 4], 6, 6, TEAL)
+    for index in range(1, len(cloth) - 1, 4):
+        limb(draw, cloth[index:index + 2], 6, 6, TEAL)
     inside(cell, layer)
     # The ball.
     draw = cell.part(depth=4, cast=0)
@@ -1396,7 +1400,7 @@ def umbrella():
     rim = [(cx - half + 2 * half * index / 6.0, top + tall) for index in range(7)]
     foot = []
     for index in range(6):
-        (ax, ay), (bx, by) = rim[index], rim[index + 1]
+        (ax, ay), bx = rim[index], rim[index + 1][0]
         foot.extend([(ax, ay), ((ax + bx) / 2.0, ay - 4)])
     foot.append(rim[-1])
     draw = cell.part(depth=9, cast=2)
@@ -1514,9 +1518,9 @@ def poster_cone():
     draw.ellipse([99, 7, 107, 15], fill=(236, 52, 70, 255))
     draw.rectangle([101, 9, 102, 10], fill=(255, 200, 200, 255))
     for x, y, size in ((38, 24, 7), (170, 30, 6), (154, 70, 5), (50, 70, 5), (22, 50, 3), (186, 56, 3)):
-        draw.polygon([(x, y - size), (x + size * 0.28, y - size * 0.28), (x + size, y), (x + size * 0.28, y + size * 0.28),
-                      (x, y + size), (x - size * 0.28, y + size * 0.28), (x - size, y), (x - size * 0.28, y - size * 0.28)],
-                     fill=(255, 250, 240, 255))
+        waist = size * 0.28
+        draw.polygon([(x, y - size), (x + waist, y - waist), (x + size, y), (x + waist, y + waist), (x, y + size),
+                      (x - waist, y + waist), (x - size, y), (x - waist, y - waist)], fill=(255, 250, 240, 255))
     return image
 
 
@@ -1625,19 +1629,23 @@ def rock():
     cell = Lit(96, 64, SUNSET, None)
     rng = random.Random(61)
     draw = cell.part(depth=11, cast=0)
-    draw.polygon([(5, 62), (3, 49), (9, 35), (19, 22), (32, 11), (50, 6), (67, 10), (81, 22), (89, 37), (93, 52),
-                  (90, 62)], fill=SANDSTONE)
+    draw.polygon([(4, 62), (2, 50), (7, 37), (13, 26), (24, 15), (37, 8), (52, 5), (63, 11), (69, 9), (78, 20),
+                  (83, 36), (86, 52), (84, 62)], fill=SANDSTONE)
     strata(cell, ((0, SANDSTONE_PALE), (21, SANDSTONE), (31, SANDSTONE_DEEP), (35, SANDSTONE), (47, SANDSTONE_DEEP),
                   (50, SANDSTONE_DARK), (54, SANDSTONE)), 62)
     face = Image.new("L", (96, 64), 0)
-    ImageDraw.Draw(face).polygon([(20, 24), (33, 13), (50, 8), (62, 14), (52, 27), (34, 33)], fill=255)
-    ImageDraw.Draw(face).polygon([(60, 30), (82, 26), (92, 62), (70, 62)], fill=128)
+    ImageDraw.Draw(face).polygon([(16, 26), (27, 15), (44, 8), (58, 13), (48, 27), (30, 33)], fill=255)
+    ImageDraw.Draw(face).polygon([(56, 30), (78, 22), (88, 62), (64, 62)], fill=128)
     shape = face.load()
     tone(cell, 1, lambda x, y: shape[x, y] == 255)
     tone(cell, -1, lambda x, y: shape[x, y] == 128)
-    crags(cell, rng, 5, (14, 14, 80, 36), 18)
+    crags(cell, rng, 5, (12, 14, 74, 36), 18)
+    draw = cell.part(depth=6, cast=0)
+    draw.polygon([(62, 62), (64, 47), (72, 39), (84, 38), (91, 46), (94, 62)], fill=SANDSTONE)
+    trim(cell, draw)
+    strata(cell, ((0, SANDSTONE_PALE), (44, SANDSTONE), (52, SANDSTONE_DEEP), (56, SANDSTONE)), 64)
     cell.grain(63, 0.08, down=3, up=2)
-    for box in ((2, 54, 14, 64), (78, 55, 94, 65), (40, 57, 52, 65)):
+    for box in ((1, 54, 13, 64), (38, 57, 50, 65)):
         draw = cell.part(depth=3, cast=0)
         draw.ellipse(box, fill=SANDSTONE_DEEP)
         trim(cell, draw)
@@ -1674,13 +1682,15 @@ def butte():
     cell.grain(73, 0.07, down=3, up=2)
     for x, y, radius in ((20, 246, 12), (52, 240, 16), (150, 242, 15), (174, 248, 10), (96, 248, 9), (122, 250, 8)):
         draw = cell.part(depth=radius * 0.5, cast=1)
-        draw.polygon([(x - radius, y + radius * 0.6), (x - radius * 0.7, y - radius * 0.3), (x - radius * 0.1, y - radius * 0.7),
-                      (x + radius * 0.7, y - radius * 0.4), (x + radius, y + radius * 0.6)], fill=SANDSTONE)
+        draw.polygon([(x - radius, y + radius * 0.6), (x - radius * 0.7, y - radius * 0.3),
+                      (x - radius * 0.1, y - radius * 0.7), (x + radius * 0.7, y - radius * 0.4),
+                      (x + radius, y + radius * 0.6)], fill=SANDSTONE)
         trim(cell, draw)
     for x in (36, 136):
         draw = cell.part(depth=3, cast=0)
         for dx, dy, radius in ((0, 0, 7), (-7, 3, 5), (7, 2, 6)):
-            draw.ellipse([x + dx - radius, 247 + dy - radius, x + dx + radius, 247 + dy + radius], fill=(122, 122, 70, 255))
+            draw.ellipse([x + dx - radius, 247 + dy - radius, x + dx + radius, 247 + dy + radius],
+                         fill=(122, 122, 70, 255))
         trim(cell, draw)
     cell.grain(74, 0.05, down=2, up=1, box=(0, 236, 192, 256))
     return standing(cell, 92, outline=(46, 22, 44, 255))
@@ -1848,12 +1858,14 @@ def house():
     draw.polygon([(22, 124), (88, 124), (94, 140), (16, 140)], fill=(170, 62, 90, 255))
     for x in range(16, 94, 13):
         draw.ellipse([x, 137, x + 12, 145], fill=(170, 62, 90, 255))
+    cloth = cell.layer().getchannel("A")
     layer, draw = marks(cell)
     for index in range(0, 6, 2):
         left, right = 22 + index * 11, 22 + (index + 1) * 11
-        draw.polygon([(left, 124), (right, 124), (16 + (index + 1) * 13, 146), (16 + index * 13, 146)],
+        draw.polygon([(left, 124), (right, 124), (16 + (index + 1) * 13 - 1, 146), (16 + index * 13, 146)],
                      fill=(206, 196, 196, 255))
-    inside(cell, layer)
+    layer.putalpha(ImageChops.multiply(layer.getchannel("A"), cloth))
+    cell.stamp(layer, kind="paint")
     draw = cell.part(depth=2, cast=0)
     draw.rectangle([146, 138, 192, 170], fill=stone)
     draw = cell.flat()
@@ -1953,7 +1965,7 @@ def tower():
     anchor(draw, 77, 120, (150, 50, 124, 255), 4)
     anchor(draw, 77, 120, NEON_PINK, 2)
     draw.line([(77, 130), (77, 152)], fill=(255, 226, 244, 255))
-    return standing(cell, 72, 60, NIGHT_OUTLINE)
+    return standing(cell, 72, 60, NIGHT_OUTLINE, 3)
 
 
 def crane():
@@ -1965,19 +1977,19 @@ def crane():
     for points in ([(128, 50), (246, 20)], [(128, 50), (76, 110)], [(244, 22), (244, 150)]):
         draw.line(points, fill=stay)
     draw = cell.part(depth=2, cast=0, shift=-1)
-    limb(draw, [(92, 244), (112, 152)], 3, 3, IRON)
-    limb(draw, [(164, 244), (144, 152)], 3, 3, IRON)
+    limb(draw, [(92, 246), (112, 152)], 3, 3, IRON)
+    limb(draw, [(164, 246), (144, 152)], 3, 3, IRON)
     limb(draw, [(86, 214), (150, 160)], 2, 2, IRON)
     limb(draw, [(170, 214), (106, 160)], 2, 2, IRON)
     draw = cell.part(depth=2, cast=0)
-    limb(draw, [(76, 244), (100, 152)], 6, 5, IRON)
-    limb(draw, [(180, 244), (156, 152)], 6, 5, IRON)
+    limb(draw, [(76, 246), (100, 152)], 6, 5, IRON)
+    limb(draw, [(180, 246), (156, 152)], 6, 5, IRON)
     limb(draw, [(82, 222), (174, 222)], 3, 3, IRON)
     draw.rectangle([94, 146, 162, 158], fill=IRON)
     draw.rectangle([112, 140, 144, 146], fill=IRON)
     draw = cell.part(depth=2, cast=0)
     for left in (60, 164):
-        draw.rounded_rectangle([left, 242, left + 32, 252], radius=2, fill=IRON)
+        draw.rounded_rectangle([left, 243, left + 32, 254], radius=2, fill=IRON)
     # The boom: two chords that meet at its head, laced; the frame that holds its stays; the counterweight.
     draw = cell.part(depth=1.5, cast=0)
     lower, upper, tip = (170, 112), (162, 98), (246, 20)
@@ -2013,7 +2025,7 @@ def crane():
     draw.line([(127, 158), (127, 242)], fill=stay)
     for left in (60, 164):
         for x in (left + 5, left + 14, left + 23):
-            draw.ellipse([x, 246, x + 5, 252], fill=(14, 16, 36, 255))
+            draw.ellipse([x, 248, x + 5, 254], fill=(14, 16, 36, 255))
     # The load: a hook block, its slings and a crate.
     draw = cell.part(depth=2, cast=0)
     draw.rectangle([240, 150, 248, 160], fill=IRON)
@@ -2065,7 +2077,8 @@ def gantry(kind):
     in a steel frame. start: a black and white checker and five round green lamps, lit; check: an orange beam with a
     white clock between plus signs; goal: a checker with two crossed checkered flags, and bunting under the beam."""
     cell = Lit(480, 208, DAY, None)
-    paint, band = {"start": ((236, 238, 244, 255), (40, 40, 52, 255)), "check": ((255, 150, 48, 255), (246, 244, 236, 255)),
+    paint, band = {"start": ((236, 238, 244, 255), (40, 40, 52, 255)),
+                   "check": ((255, 150, 48, 255), (246, 244, 236, 255)),
                    "goal": ((226, 56, 52, 255), (246, 244, 236, 255))}[kind]
     for left in (8, 456):
         draw = cell.part(depth=3, cast=0)
@@ -2086,7 +2099,8 @@ def gantry(kind):
         draw.line(line, fill=(60, 56, 70, 255))
         for index, (x, y) in enumerate(line[1:-1]):
             draw = cell.part(depth=1.5, cast=0)
-            draw.polygon([(x - 6, y), (x + 6, y), (x, y + 13)], fill=(RED, YELLOW, TEAL, (250, 248, 240, 255), PINK)[index % 5])
+            draw.polygon([(x - 6, y), (x + 6, y), (x, y + 13)],
+                         fill=(RED, YELLOW, TEAL, (250, 248, 240, 255), PINK)[index % 5])
     draw = cell.part(depth=3, cast=3)
     draw.rectangle([1, 2, 478, 54], fill=(70, 76, 98, 255))
     panel = Image.new("RGBA", (472, 44), CLEAR)
@@ -2097,7 +2111,8 @@ def gantry(kind):
         draw.rectangle([0, 38, 471, 43], fill=(216, 108, 36, 255))
         for stripe in range(-44, 44, 16):
             for offset in (stripe, 428 + stripe):
-                draw.polygon([(offset, 43), (offset + 8, 43), (offset + 52, 0), (offset + 44, 0)], fill=(40, 36, 46, 255))
+                draw.polygon([(offset, 43), (offset + 8, 43), (offset + 52, 0), (offset + 44, 0)],
+                             fill=(40, 36, 46, 255))
         draw.rectangle([44, 0, 427, 43], fill=(255, 150, 48, 255))
         draw.rectangle([44, 0, 427, 5], fill=(255, 196, 104, 255))
         draw.rectangle([44, 38, 427, 43], fill=(216, 108, 36, 255))
@@ -2133,12 +2148,12 @@ def gantry(kind):
             draw.ellipse([x - 5, 22, x + 1, 28], fill=(226, 255, 226, 255))
     elif kind == "goal":
         draw = cell.part(depth=2, cast=2)
-        draw.rounded_rectangle([190, 3, 289, 53], radius=5, fill=(40, 42, 58, 255))
+        draw.rounded_rectangle([190, 3, 289, 53], radius=5, fill=(30, 122, 132, 255))
         draw = cell.flat()
-        draw.line([(222, 50), (252, 8)], fill=(206, 170, 110, 255), width=2)
-        draw.line([(257, 50), (227, 8)], fill=(206, 170, 110, 255), width=2)
-        little_flag(draw, 253, 8, 1)
-        little_flag(draw, 226, 8, -1)
+        draw.line([(222, 50), (252, 7)], fill=(240, 214, 150, 255), width=3)
+        draw.line([(257, 50), (227, 7)], fill=(240, 214, 150, 255), width=3)
+        little_flag(draw, 254, 7, 1)
+        little_flag(draw, 226, 7, -1)
     return standing(cell, 0, 0)
 
 
@@ -2387,8 +2402,8 @@ def audio():
 
 
 def save(name, image):
-    """Writes an image of the game."""
-    image.save(os.path.join(IMAGES, name))
+    """Writes an image of the game, as an 8-bit RGBA PNG."""
+    image.convert("RGBA").save(os.path.join(IMAGES, name))
 
 
 def images():
@@ -2412,6 +2427,22 @@ def images():
     save("font.png", font())
     sheets()
     fonts()
+    provenance(IMAGES, "Images of the Copper Coast showcase game (ADR-0454), a road racer drawn line by line: the "
+                       "road texture (three blocks of 48 rows: seaside, canyon, harbor), the three skies, the far "
+                       "sceneries and the clouds drawn in perspective for a ceiling, the roadster and the traffic seen "
+                       "from behind, the roadside objects and the gantries at 32 pixels a meter, the glow, the beam of "
+                       "the headlights, the heads-up display and the font sheet. The sprites are drawn part by part "
+                       "and lit from the top left by shading.py, in whole light levels; the font sheet reuses the 5 "
+                       "by 7 glyphs of the Neon Rally script with a dark outline. No picture holds letters or words.")
+    provenance(SHEETS, "Sheet definitions of the Copper Coast showcase game (ADR-0454): the grids of the roadster, "
+                       "the traffic, the heads-up display and the font sheet.")
+    provenance(FONTS, "Proportional pixel font of the Copper Coast showcase game (ADR-0454, ADR-0195 decision 8), the "
+                      "font of the other games: the font of the example ProportionalFontExample (the 95 printable "
+                      "ASCII characters and the 26 accented capitals and inverted marks of the showcase), its page "
+                      "image and its BMFont text file, written by lionengine-examples/src/assets/"
+                      "generate-font-assets.py through this script.",
+               "lionengine-examples/src/assets/generate-font-assets.py, run by lionengine-showcase/src/assets/"
+               "generate-coast-assets.py")
 
 
 def main():

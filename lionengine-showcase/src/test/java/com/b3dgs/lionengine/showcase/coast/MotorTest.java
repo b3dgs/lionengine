@@ -230,7 +230,7 @@ final class MotorTest
 
         assertEquals(played + 1, rig.getAudio().getPlayed().size());
         assertNotEquals(0.0, race.getLastSide());
-        assertEquals(1, rig.countPanned(Audio.MIN_PAN) + rig.countPanned(Audio.MAX_PAN));
+        assertEquals(1, rig.countPanned(race.getLastSide() < 0.0 ? Audio.MIN_PAN : Audio.MAX_PAN), "On its side");
 
         motor.update(race, true, Drives.STEP);
         assertEquals(played + 1, rig.getAudio().getPlayed().size());

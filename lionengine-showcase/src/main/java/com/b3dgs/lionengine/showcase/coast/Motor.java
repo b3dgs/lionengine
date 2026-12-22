@@ -198,7 +198,7 @@ final class Motor
     {
         if (race.getPasses() > passes)
         {
-            passEmitter.setPan(race.getLastSide() < 0.0 ? Audio.MAX_PAN : Audio.MIN_PAN);
+            passEmitter.setPan(race.getLastSide() < 0.0 ? Audio.MIN_PAN : Audio.MAX_PAN);
             audio.play(whoosh, Audio.DEFAULT_PRIORITY, passEmitter);
         }
         passes = race.getPasses();

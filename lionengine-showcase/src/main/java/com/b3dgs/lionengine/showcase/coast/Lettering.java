@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.showcase.coast;
 import com.b3dgs.lionengine.showcase.GameText;
 
 /**
- * The text of the display of a run: each line is drawn over its own dark shadow, so that it reads over the sky, the
- * clouds and the road alike (ADR-0454).
+ * The text of the display of a run: each line is drawn over its own dark outline and shadow, so that it reads over
+ * the sky, a white cloud and the road alike (ADR-0454).
  */
 final class Lettering
 {
@@ -46,11 +46,16 @@ final class Lettering
      * @param line The line.
      * @param x The left edge, in pixels.
      * @param y The top edge, in pixels.
-     * @param scale The scale of the glyphs, which is also the offset of the shadow.
+     * @param scale The scale of the glyphs, which is also the offset of the shadow and twice that of the outline.
      * @param color The color.
      */
     void left(CharSequence line, double x, double y, int scale, int color)
     {
+        final double edge = getEdge(scale);
+        text.draw(line, x - edge, y, scale, SHADOW);
+        text.draw(line, x + edge, y, scale, SHADOW);
+        text.draw(line, x, y - edge, scale, SHADOW);
+        text.draw(line, x, y + edge, scale, SHADOW);
         text.draw(line, x + scale, y + scale, scale, SHADOW);
         text.draw(line, x, y, scale, color);
     }
@@ -61,13 +66,12 @@ final class Lettering
      * @param line The line.
      * @param x The middle, in pixels.
      * @param y The top edge, in pixels.
-     * @param scale The scale of the glyphs, which is also the offset of the shadow.
+     * @param scale The scale of the glyphs, which is also the offset of the shadow and twice that of the outline.
      * @param color The color.
      */
     void centered(CharSequence line, double x, double y, int scale, int color)
     {
-        text.drawCentered(line, x + scale, y + scale, scale, SHADOW);
-        text.drawCentered(line, x, y, scale, color);
+        left(line, x - text.width(line, scale) / 2.0, y, scale, color);
     }
 
     /**
@@ -76,12 +80,22 @@ final class Lettering
      * @param line The line.
      * @param x The right edge, in pixels.
      * @param y The top edge, in pixels.
-     * @param scale The scale of the glyphs, which is also the offset of the shadow.
+     * @param scale The scale of the glyphs, which is also the offset of the shadow and twice that of the outline.
      * @param color The color.
      */
     void right(CharSequence line, double x, double y, int scale, int color)
     {
-        text.drawRight(line, x + scale, y + scale, scale, SHADOW);
-        text.drawRight(line, x, y, scale, color);
+        left(line, x - text.width(line, scale), y, scale, color);
+    }
+
+    /**
+     * Returns the width of the outline of a line.
+     *
+     * @param scale The scale of the glyphs.
+     * @return The width, in pixels: half the scale, one pixel at least.
+     */
+    private static double getEdge(int scale)
+    {
+        return Math.max(1, scale / 2);
     }
 }

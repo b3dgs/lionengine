@@ -53,6 +53,8 @@ final class Tuning
     static final double BRAKING = 36.0;
     /** Deceleration with no pedal held. */
     static final double COASTING = 6.0;
+    /** Deceleration added to the coasting once the clock is at zero, so that the run ends within a few seconds. */
+    static final double TIME_UP_DRAG = 8.0;
     /** Deceleration above the top speed, once a turbo ends. */
     static final double OVERSPEED_DRAG = 14.0;
     /** Top speed off the road. */

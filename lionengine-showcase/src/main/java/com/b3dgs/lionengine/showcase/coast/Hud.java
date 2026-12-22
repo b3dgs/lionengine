@@ -177,7 +177,7 @@ final class Hud
         text.right(write((int) Math.round(race.getSpeed() * Tuning.KMH)), right, SPEED_Y, SPEED_SCALE,
                        race.isTurbo() ? MenuScene.COPPER : MenuScene.WHITE);
         text.right(strings.get(SPEED), right, UNIT_Y, 1, MenuScene.SAND);
-        notices.render(race, paused, record, touch, seconds);
+        notices.render(race, paused, record ? -1 : game.getBest(), touch, seconds);
     }
 
     /**

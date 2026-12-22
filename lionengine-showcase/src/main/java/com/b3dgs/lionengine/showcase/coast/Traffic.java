@@ -23,8 +23,9 @@ package com.b3dgs.lionengine.showcase.coast;
  * <p>
  * The vehicles are spread along the road at the start of a run from a fixed sequence of numbers and the difficulty,
  * in the order of their distance, never two in one lane closer than the smallest gap. They keep their lane and its
- * speed, and a vehicle held back by the roadster holds back the one that follows it in its lane, {@value #QUEUE} m
- * behind: two of one lane never meet. Their state is kept in arrays, nothing is allocated after the creation.
+ * speed, and a vehicle held back by the roadster holds back the one that follows it in its lane, about
+ * {@value #QUEUE} m behind (a step of the lane less, the leader being held after the follower moved): two of one lane
+ * never meet. Their state is kept in arrays, nothing is allocated after the creation.
  * </p>
  */
 final class Traffic

@@ -247,6 +247,7 @@ final class Race
         }
         else if (phase == Phase.COASTING)
         {
+            speed = Math.max(0.0, speed - Tuning.TIME_UP_DRAG * stepSeconds);
             drive(steering, false, brake, stepSeconds);
             meet();
             stop();

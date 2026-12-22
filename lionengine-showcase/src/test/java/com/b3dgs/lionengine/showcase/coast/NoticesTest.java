@@ -31,6 +31,9 @@ import org.junit.jupiter.params.provider.CsvSource;
  */
 final class NoticesTest
 {
+    /** A best score that the run did not beat. */
+    private static final int BEST = 123456;
+
     /** The messages. */
     private Notices notices;
     /** The run. */
@@ -78,7 +81,7 @@ final class NoticesTest
     private void render(boolean paused, boolean best, boolean touch)
     {
         rig.getGame().getCommands().clear();
-        notices.render(race, paused, best, touch, 0.0);
+        notices.render(race, paused, best ? -1 : BEST, touch, 0.0);
     }
 
     /**
@@ -219,7 +222,7 @@ final class NoticesTest
         for (int i = 0; i < 60; i++)
         {
             rig.getGame().getCommands().clear();
-            notices.render(race, false, false, false, Drives.STEP);
+            notices.render(race, false, BEST, false, Drives.STEP);
             shown += rig.isShown("hud.timeup", Notices.RED) ? 1 : 0;
         }
 
@@ -244,6 +247,7 @@ final class NoticesTest
         Drives.hold(race, 0.0, false, Race::isOver);
         render(false, false, false);
         assertFalse(rig.isShown("hud.record", MenuScene.COPPER));
+        assertFalse(rig.find("BEST " + BEST, MenuScene.SAND).isEmpty());
         assertTrue(rig.isShown("hud.prompt", MenuScene.SAND));
         render(false, false, true);
         assertFalse(rig.isShown("hud.prompt", MenuScene.SAND));

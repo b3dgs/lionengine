@@ -31,7 +31,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * Three emitters read from definition files. Their world is the roadster: its origin is the middle of its rear
  * wheels, one unit is one meter at its distance, and they are drawn at its scale around its place on the screen, so
- * the particles stay with it. The dust and the flames are emitted at a fixed rate, whatever the step. Created and
+ * the particles stay with it. The dust and the flames are emitted at a fixed rate, whatever the step, the flames from
+ * one exhaust then the other. Created and
  * released on the thread that creates the game.
  * </p>
  */
@@ -49,7 +50,7 @@ final class Effects
     /** Puffs of dust per second. */
     private static final double DUST_RATE = 50.0;
     /** Flames per second. */
-    private static final double FLAME_RATE = 70.0;
+    private static final double FLAME_RATE = 110.0;
     /** Sparks of a contact. */
     private static final int BURST = 28;
     /** Speed from which the wheels raise dust. */
@@ -57,7 +58,9 @@ final class Effects
     /** Height of the dust above the road, in meters. */
     private static final double DUST_Y = 0.15;
     /** Height of the exhausts above the road, in meters. */
-    private static final double FLAME_Y = 0.3;
+    private static final double FLAME_Y = 0.12;
+    /** Distance of an exhaust from the axis of the roadster, in meters. */
+    private static final double FLAME_X = 0.37;
     /** Height of the sparks above the road, in meters. */
     private static final double SPARKS_Y = 0.6;
     /** Pixels of the frame per meter at the roadster. */
@@ -93,6 +96,8 @@ final class Effects
     private double dust;
     /** Part of a flame not emitted yet. */
     private double flame;
+    /** Side of the exhaust of the next flames: {@code 1} the right one, {@code -1} the left one. */
+    private double side = 1.0;
 
     /**
      * Creates the effects.
@@ -127,8 +132,9 @@ final class Effects
     {
         dust = race.isOffRoad() && race.getSpeed() > DUST_SPEED ? dust + DUST_RATE * stepSeconds : 0.0;
         flame = race.isTurbo() ? flame + FLAME_RATE * stepSeconds : 0.0;
-        dust -= emit(emitters[0], dust, DUST_Y);
-        flame -= emit(emitters[1], flame, FLAME_Y);
+        dust -= emit(emitters[0], dust, 0.0, DUST_Y);
+        flame -= emit(emitters[1], flame, side * FLAME_X, FLAME_Y);
+        side = -side;
         if ((race.getEvents() & (Race.EVENT_BUMP | Race.EVENT_CRASH)) != 0)
         {
             emitters[2].setPosition(0.0, SPARKS_Y);
@@ -145,15 +151,16 @@ final class Effects
      *
      * @param emitter The emitter.
      * @param amount The particles to emit, with a fraction.
+     * @param across The place of the emitter to the right of the axis of the roadster, in meters.
      * @param height The height of the emitter above the road, in meters.
      * @return The number of particles emitted.
      */
-    private static int emit(ParticleEmitter emitter, double amount, double height)
+    private static int emit(ParticleEmitter emitter, double amount, double across, double height)
     {
         final int whole = (int) amount;
         if (whole > 0)
         {
-            emitter.setPosition(0.0, height);
+            emitter.setPosition(across, height);
             emitter.burst(whole);
         }
         return whole;

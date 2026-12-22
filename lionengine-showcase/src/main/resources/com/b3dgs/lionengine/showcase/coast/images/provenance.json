@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-coast-assets.py with shading.py of the same folder, deterministic (fixed seeds)",
+  "model": "none: drawn and synthesized by the script, no generative image or audio model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-21",
+  "comment": "Images of the Copper Coast showcase game (ADR-0454), a road racer drawn line by line: the road texture (three blocks of 48 rows: seaside, canyon, harbor), the three skies, the far sceneries and the clouds drawn in perspective for a ceiling, the roadster and the traffic seen from behind, the roadside objects and the gantries at 32 pixels a meter, the glow, the beam of the headlights, the heads-up display and the font sheet. The sprites are drawn part by part and lit from the top left by shading.py, in whole light levels; the font sheet reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline. No picture holds letters or words. Run the script again to regenerate everything."
+}

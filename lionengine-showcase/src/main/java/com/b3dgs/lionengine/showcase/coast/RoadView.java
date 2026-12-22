@@ -74,16 +74,22 @@ final class RoadView
     private static final int LAMP = 0xFFFFD890;
     /** Color of the headlights. */
     private static final int BEAM = 0xFFFFF0C8;
-    /** Distance of a tail light from the axis of its vehicle, in meters. */
-    private static final double TAIL_X = 0.56;
-    /** Height of a tail light, in meters. */
-    private static final double TAIL_Y = 0.78;
+    /** Distance of the tail lights from the axis of their vehicle, by kind, in meters. */
+    private static final double[] TAIL_X =
+    {
+        0.75, 0.75, 0.56, 0.56, 0.81, 0.83, 0.85, 1.04
+    };
+    /** Height of the tail lights of a vehicle, by kind, in meters. */
+    private static final double[] TAIL_Y =
+    {
+        0.83, 0.83, 0.6, 0.6, 0.73, 0.79, 0.71, 0.52
+    };
     /** Size of the glow of a tail light, in meters. */
     private static final double TAIL_SIZE = 0.9;
     /** Opacity of the glow of a tail light. */
     private static final float TAIL_ALPHA = 0.85F;
     /** Distance of the head of a lamp from its post, toward the road, in meters. */
-    private static final double LAMP_X = 0.75;
+    private static final double LAMP_X = 0.64;
     /** Height of the head of a lamp, in meters. */
     private static final double LAMP_Y = 6.55;
     /** Size of the glow of a lamp, in meters. */
@@ -98,6 +104,14 @@ final class RoadView
     private static final double BEAM_HEIGHT = 78.0;
     /** Opacity of the light of the headlights. */
     private static final float BEAM_ALPHA = 0.55F;
+    /** Distance of a tail light of the roadster from the middle of its cell, in pixels. */
+    private static final int CAR_TAIL_X = 41;
+    /** Height of the tail lights of the roadster above the bottom of its cell, in pixels. */
+    private static final int CAR_TAIL_Y = 30;
+    /** Scale of the glow of a tail light of the roadster. */
+    private static final float CAR_TAIL_SCALE = 0.55F;
+    /** Opacity of the glow of a tail light of the roadster. */
+    private static final float CAR_TAIL_ALPHA = 0.5F;
     /** Half of a size. */
     private static final double HALF = 0.5;
 
@@ -221,8 +235,8 @@ final class RoadView
                      TRAFFIC_PIXELS);
                 if (night)
                 {
-                    glow(-TAIL_X, TAIL_Y, TAIL_SIZE, TAIL, TAIL_ALPHA);
-                    glow(TAIL_X, TAIL_Y, TAIL_SIZE, TAIL, TAIL_ALPHA);
+                    glow(-TAIL_X[cell], TAIL_Y[cell], TAIL_SIZE, TAIL, TAIL_ALPHA);
+                    glow(TAIL_X[cell], TAIL_Y[cell], TAIL_SIZE, TAIL, TAIL_ALPHA);
                 }
             }
         }
@@ -354,17 +368,7 @@ final class RoadView
     private void renderRoadster(double carZ)
     {
         final SpriteSheet sheet = assets.getRoadster();
-        final double steer = race.getSteer();
-        final double turn = Math.abs(steer);
-        int cell = 0;
-        if (turn >= TURNED)
-        {
-            cell = (steer > 0.0 ? RIGHT_CELLS : 1) + (turn >= TURNED_HARD ? 1 : 0);
-        }
-        if (race.isBraking())
-        {
-            cell += BRAKE_CELLS;
-        }
+        final int cell = getCell();
         final boolean bouncing = race.getSpeed() > BOUNCE_SPEED && ((long) (carZ / BOUNCE_LENGTH) & 1L) == 0L;
         final int bounce = (bouncing ? 1 : 0) + (bouncing && race.isOffRoad() ? 2 : 0);
         final int row = (int) Math.round(carRow) + CAR_FOOT - bounce;
@@ -386,6 +390,54 @@ final class RoadView
                      sheet.getCellHeight())
                 .position((float) middle, (float) row)
                 .pivot((float) (sheet.getCellWidth() * HALF), (float) sheet.getCellHeight())
+                .layer(CAR_LAYER);
+        if (night)
+        {
+            final int lights = row - CAR_TAIL_Y;
+            final float opacity = race.isBraking() ? 1.0F : CAR_TAIL_ALPHA;
+            tail(middle - CAR_TAIL_X, lights, opacity);
+            tail(middle + CAR_TAIL_X, lights, opacity);
+        }
+    }
+
+    /**
+     * Returns the cell of the roadster: straight or turned by its steering, with its brake lights while it brakes.
+     *
+     * @return The cell of its sheet.
+     */
+    private int getCell()
+    {
+        final double steer = race.getSteer();
+        final double turn = Math.abs(steer);
+        int cell = 0;
+        if (turn >= TURNED)
+        {
+            cell = (steer > 0.0 ? RIGHT_CELLS : 1) + (turn >= TURNED_HARD ? 1 : 0);
+        }
+        if (race.isBraking())
+        {
+            cell += BRAKE_CELLS;
+        }
+        return cell;
+    }
+
+    /**
+     * Adds the glow of a tail light of the roadster.
+     *
+     * @param x The horizontal position of the light, in pixels of the frame.
+     * @param y The vertical position of the light, in pixels of the frame.
+     * @param opacity The opacity of the glow.
+     */
+    private void tail(int x, int y, float opacity)
+    {
+        final Image image = assets.getGlow();
+        commands.add(image.getTexture(), 0, 0, image.getWidth(), image.getHeight())
+                .position((float) x, (float) y)
+                .pivot((float) (image.getWidth() * HALF), (float) (image.getHeight() * HALF))
+                .scale(CAR_TAIL_SCALE, CAR_TAIL_SCALE)
+                .tint(TAIL)
+                .alpha(opacity)
+                .blend(BlendMode.ADDITIVE)
                 .layer(CAR_LAYER);
     }
 
