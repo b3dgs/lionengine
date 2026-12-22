@@ -17,18 +17,18 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The fight of a unit (ADR-0272, "Combat"; ADR-0286), part of its {@link Unit} trait: its target, whether an order
- * gave it (no chase limit) or the unit took it itself (chased up to twice its sight from where the chase started),
- * the point of an attack-move, the attack in progress and its time, and the last unit that hurt it. The rules write
- * it; the view reads only whether an attack runs and its time, for the pose.
+ * The fight of a unit (ADR-0272, "Combat"; ADR-0286), part of its {@link Unit} trait: its target, whether an order gave
+ * it (no chase limit) or the unit took it itself (chased up to twice its sight from where the chase started), the point
+ * of an attack-move, and the attack in progress and its time. The rules write it; the view reads only whether an attack
+ * runs and its time, for the pose.
  */
 final class Fight
 {
-    /** No object. */
-    static final long NONE = -1L;
+    /** No post around the target. */
+    static final int NO_POST = -1;
 
-    /** The target, {@link #NONE} if none. */
-    private long target = NONE;
+    /** The target, {@link Board#NONE} if none. */
+    private long target = Board.NONE;
     /** Whether an order gave the target. */
     private boolean ordered;
     /** Whether the unit fights on its way to a point. */
@@ -55,10 +55,8 @@ final class Fight
     private double aimY;
     /** Time since the last path asked, in seconds. */
     private double asked;
-    /** The last unit that hurt this one, {@link #NONE} if none. */
-    private long attacker = NONE;
-    /** The post taken around the target, {@link Posts#NONE} if none. */
-    private int post = Posts.NONE;
+    /** The post taken around the target, {@link #NO_POST} if none. */
+    private int post = NO_POST;
     /** Time held within range off the post, at rest, in seconds. */
     private double held;
 
@@ -90,7 +88,6 @@ final class Fight
         drop();
         advancing = false;
         marching = false;
-        attacker = NONE;
     }
 
     /**
@@ -105,7 +102,7 @@ final class Fight
         advancing = false;
         striking = false;
         asked = Double.POSITIVE_INFINITY;
-        post = Posts.NONE;
+        post = NO_POST;
         held = 0.0;
     }
 
@@ -125,7 +122,7 @@ final class Fight
         fromX = x;
         fromY = y;
         asked = Double.POSITIVE_INFINITY;
-        post = Posts.NONE;
+        post = NO_POST;
         held = 0.0;
     }
 
@@ -140,7 +137,7 @@ final class Fight
         target = id;
         striking = false;
         asked = Double.POSITIVE_INFINITY;
-        post = Posts.NONE;
+        post = NO_POST;
         held = 0.0;
     }
 
@@ -164,12 +161,12 @@ final class Fight
      */
     void drop()
     {
-        target = NONE;
+        target = Board.NONE;
         ordered = false;
         striking = false;
         struck = false;
         time = 0.0;
-        post = Posts.NONE;
+        post = NO_POST;
         held = 0.0;
     }
 
@@ -266,7 +263,7 @@ final class Fight
     /**
      * Takes a post around the target.
      *
-     * @param index The post, {@link Posts#NONE} if none.
+     * @param index The post, {@link #NO_POST} if none.
      */
     void take(int index)
     {
@@ -293,19 +290,9 @@ final class Fight
     }
 
     /**
-     * Keeps the last unit that hurt this one.
-     *
-     * @param id The unit.
-     */
-    void hurtBy(long id)
-    {
-        attacker = id;
-    }
-
-    /**
      * Returns the target.
      *
-     * @return The target, {@link #NONE} if none.
+     * @return The target, {@link Board#NONE} if none.
      */
     long getTarget()
     {
@@ -423,19 +410,9 @@ final class Fight
     }
 
     /**
-     * Returns the last unit that hurt this one.
-     *
-     * @return The unit, {@link #NONE} if none.
-     */
-    long getAttacker()
-    {
-        return attacker;
-    }
-
-    /**
      * Returns the post taken around the target.
      *
-     * @return The post, {@link Posts#NONE} if none.
+     * @return The post, {@link #NO_POST} if none.
      */
     int getPost()
     {

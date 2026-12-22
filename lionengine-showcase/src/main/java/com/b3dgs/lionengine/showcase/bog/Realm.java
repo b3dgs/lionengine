@@ -42,7 +42,7 @@ final class Realm
     /** The wood of the trees. */
     private final Woods woods;
     /** The fields of the workers. */
-    private final Homes homes;
+    private final Fields fields;
     /** The sites. */
     private final Sites sites;
     /** The sight of the sides. */
@@ -88,8 +88,8 @@ final class Realm
         };
         woods = Woods.create(level, ground);
         sight = Sight.create(board, fog);
-        homes = new Homes(board, ground, woods, sight);
-        sites = new Sites(board, ground, sides, events, homes, sight);
+        fields = new Fields(board, ground, woods, sight);
+        sites = new Sites(board, ground, sides, events, fields, sight);
         graves = Graves.create(board, sides, events, sites, level.getMap(Level.GROUND_LAYER));
     }
 
@@ -159,9 +159,9 @@ final class Realm
      *
      * @return The fields.
      */
-    Homes getHomes()
+    Fields getFields()
     {
-        return homes;
+        return fields;
     }
 
     /**

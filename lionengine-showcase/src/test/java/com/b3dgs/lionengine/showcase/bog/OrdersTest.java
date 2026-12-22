@@ -83,7 +83,7 @@ final class OrdersTest
     @Test
     void testUnits()
     {
-        rules = new Rules(List.of(new Spot(12, 11, 0), new Spot(49, 50, Labor.LOAD * 2)));
+        rules = new Rules(List.of(new MineSpot(12, 11, 0), new MineSpot(49, 50, Labor.LOAD * 2)));
         final Match match = rules.getMatch();
         final long worker = rules.workers(1)[0];
         final long enemy = rules.workers(2)[0];

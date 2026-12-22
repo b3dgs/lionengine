@@ -334,11 +334,11 @@ final class RivalTest
      *
      * @param match The match.
      * @param side The side.
-     * @return The town hall, {@link Order#NONE} for none.
+     * @return The town hall, {@link Board#NONE} for none.
      */
     private static long findHall(Match match, int side)
     {
-        long found = Order.NONE;
+        long found = Board.NONE;
         final Query buildings = match.getBoard().getBuildings();
         for (int i = 0; i < buildings.getCount(); i++)
         {
@@ -364,18 +364,18 @@ final class RivalTest
             run(match, 30 * SECOND);
             match.getRealm().getGraves().fall(findHall(match, RIVAL));
             run(match, 1);
-            assertEquals(Order.NONE, findHall(match, RIVAL));
+            assertEquals(Board.NONE, findHall(match, RIVAL));
             final Side side = match.getSide(RIVAL);
             side.addGold(Kind.CRYPT.getGold());
             side.addWood(Kind.CRYPT.getWood());
             int step = 0;
-            while (findHall(match, RIVAL) == Order.NONE && step < 10 * SECOND)
+            while (findHall(match, RIVAL) == Board.NONE && step < 10 * SECOND)
             {
                 match.update(Fixtures.STEP);
                 step++;
             }
             final long hall = findHall(match, RIVAL);
-            assertNotEquals(Order.NONE, hall);
+            assertNotEquals(Board.NONE, hall);
             final Building building = match.getBoard().getBuilding(hall);
             assertEquals(Kind.CRYPT, building.getKind());
             assertEquals(match.getLevel().getStartX(RIVAL), building.getCellX());
@@ -435,7 +435,7 @@ final class RivalTest
                 final Maps maps = fixtures.getMaps();
                 final Level level = switch ((int) (seed % 3))
                 {
-                    case 0 -> maps.createMarsh(seed);
+                    case 0 -> maps.createRandom(seed);
                     case 1 -> maps.play(maps.getCrossing());
                     default -> maps.play(maps.getBarrows());
                 };

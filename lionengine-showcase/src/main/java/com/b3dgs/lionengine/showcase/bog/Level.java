@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * its variants, then the stumps and the rubble; the {@value #SHAPES} shapes of the water, then their three other
  * frames, each {@value #FRAME_SLOTS} tiles after the one before; the {@value #SHAPES} shapes of the crags; the
  * {@value #SHAPES} shapes of the forest. Each shape is the tile its rules give for the 8 neighbours of the cell. A
- * map drawn in Tiled and a map made by {@link Marsh} are both a level; the maps belong to the assets, which close
+ * map drawn in Tiled and a map made by {@link RandomMap} are both a level; the maps belong to the assets, which close
  * them.
  * </p>
  *
@@ -67,8 +67,6 @@ final class Level
     static final int MOUNTAINS_LAYER = 2;
     /** Index of the layer of the forest. */
     static final int FOREST_LAYER = 3;
-    /** Number of ground tiles: grass, mud, peat, moss, reeds and puddles. */
-    static final int GROUND_TILES = 16;
     /** First tile of the grass, in 4 variants. */
     static final int GRASS = 0;
     /** First tile of the mud, in 4 variants. */
@@ -124,12 +122,12 @@ final class Level
         {
             throw new IllegalArgumentException("Not one start a side");
         }
-        final List<Spot> mines = new ArrayList<>();
+        final List<MineSpot> mines = new ArrayList<>();
         for (final TiledObject mine : layers.getObjects(TYPE_MINE))
         {
-            mines.add(new Spot((int) Math.floor(mine.getCenterX()),
-                               (int) Math.floor(mine.getCenterY()),
-                               Integer.parseInt(mine.getProperty(GOLD, NONE))));
+            mines.add(new MineSpot((int) Math.floor(mine.getCenterX()),
+                                   (int) Math.floor(mine.getCenterY()),
+                                   Integer.parseInt(mine.getProperty(GOLD, NONE))));
         }
         return new Level(maps, starts, mines);
     }
@@ -139,7 +137,7 @@ final class Level
     /** The bottom-left cells of the town halls: {@code x, y} of side 1, then of side 2. */
     private final int[] starts;
     /** The mines. */
-    private final List<Spot> mines;
+    private final List<MineSpot> mines;
 
     /**
      * Creates a level.
@@ -149,7 +147,7 @@ final class Level
      * @param mines The mines; copied.
      * @throws IllegalArgumentException If a map has another size.
      */
-    Level(List<TileMap> maps, int[] starts, List<Spot> mines)
+    Level(List<TileMap> maps, int[] starts, List<MineSpot> mines)
     {
         for (final TileMap map : maps)
         {
@@ -299,7 +297,7 @@ final class Level
      *
      * @return The mines, unmodifiable.
      */
-    List<Spot> getMines()
+    List<MineSpot> getMines()
     {
         return mines;
     }

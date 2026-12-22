@@ -48,6 +48,14 @@ import com.b3dgs.lionengine.platform.Platform;
  */
 final class Hosting
 {
+    /** The property of the faction of a player. */
+    static final String FACTION = "faction";
+    /** The property of the ready flag of a player. */
+    static final String READY = "ready";
+    /** Ready. */
+    static final String YES = "yes";
+    /** Not ready. */
+    static final String NO = "no";
     /** The refusal text of a property. */
     private static final String REFUSED = "refused";
 
@@ -60,6 +68,18 @@ final class Hosting
     static String valueOf(Faction faction)
     {
         return faction.name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Returns the faction a player asked for.
+     *
+     * @param player The player.
+     * @return Its faction, {@link Faction#GOBLINS} when it asked none.
+     */
+    static Faction factionOf(PlayerInfo player)
+    {
+        final boolean skeletons = valueOf(Faction.SKELETONS).equals(player.getProperty(FACTION));
+        return skeletons ? Faction.SKELETONS : Faction.GOBLINS;
     }
 
     /** The host. */
@@ -160,9 +180,9 @@ final class Hosting
      */
     private static boolean isValid(String key, String value)
     {
-        final boolean faction = Session.FACTION.equals(key)
+        final boolean faction = FACTION.equals(key)
                                 && (valueOf(Faction.GOBLINS).equals(value) || valueOf(Faction.SKELETONS).equals(value));
-        final boolean ready = Session.READY.equals(key) && (Session.YES.equals(value) || Session.NO.equals(value));
+        final boolean ready = READY.equals(key) && (YES.equals(value) || NO.equals(value));
         return faction || ready;
     }
 
@@ -226,7 +246,7 @@ final class Hosting
         boolean ready = referee == null && players.size() == Wire.PLAYERS;
         for (int i = 0; i < players.size() && ready; i++)
         {
-            ready = Session.YES.equals(players.get(i).getProperty(Session.READY));
+            ready = YES.equals(players.get(i).getProperty(READY));
         }
         return ready;
     }
@@ -246,8 +266,8 @@ final class Hosting
         }
         final NetworkServer server = host.getServer();
         final Start draft = new Start(setup,
-                                      Session.factionOf(players.get(0)),
-                                      Session.factionOf(players.get(1)),
+                                      factionOf(players.get(0)),
+                                      factionOf(players.get(1)),
                                       server.getTick() + Wire.START_DELAY,
                                       0);
         final World served = Board.create(setup.seed());
@@ -281,16 +301,6 @@ final class Hosting
     NetworkClient getClient()
     {
         return host.getClient();
-    }
-
-    /**
-     * Returns the server.
-     *
-     * @return The server.
-     */
-    NetworkServer getServer()
-    {
-        return host.getServer();
     }
 
     /**

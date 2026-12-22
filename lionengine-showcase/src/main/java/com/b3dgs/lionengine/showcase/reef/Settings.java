@@ -37,8 +37,6 @@ import com.b3dgs.lionengine.showcase.SettingsReader;
  */
 final class Settings implements SettingsContent
 {
-    /** The maze choice of a random maze, after the crafted ones. */
-    static final int RANDOM_MAZE = MazeLayouts.COUNT;
     /** Keys per player. */
     static final int MOVES = Direction.MOVES.length;
     /** Number of key slots. */
@@ -107,7 +105,7 @@ final class Settings implements SettingsContent
     private Side side = Side.PUFFER;
     /** Number of jellies. */
     private int hunters = Tuning.DEFAULT_HUNTERS;
-    /** Maze: a crafted layout, or {@link #RANDOM_MAZE}. */
+    /** Maze: a crafted layout, or {@link MazeLayouts#RANDOM}. */
     private int maze;
     /** Skill of the computer. */
     private Difficulty difficulty = Difficulty.NORMAL;
@@ -154,7 +152,7 @@ final class Settings implements SettingsContent
         players = reader.getInt(MEMBER_PLAYERS, players, 1, Round.MAX_PLAYERS);
         side = reader.getEnum(MEMBER_SIDE, Side.class, side);
         hunters = reader.getInt(MEMBER_HUNTERS, hunters, Tuning.MIN_HUNTERS, Tuning.MAX_HUNTERS);
-        maze = reader.getInt(MEMBER_MAZE, maze, 0, RANDOM_MAZE);
+        maze = reader.getInt(MEMBER_MAZE, maze, 0, MazeLayouts.RANDOM);
         difficulty = reader.getEnum(MEMBER_DIFFICULTY, Difficulty.class, difficulty);
         lives = reader.getInt(MEMBER_LIVES, lives, 1, Tuning.MAX_LIVES);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
@@ -200,7 +198,7 @@ final class Settings implements SettingsContent
      */
     void cycleMaze(int step)
     {
-        maze = cycle(maze, step, 0, RANDOM_MAZE);
+        maze = cycle(maze, step, 0, MazeLayouts.RANDOM);
     }
 
     /**
@@ -242,6 +240,16 @@ final class Settings implements SettingsContent
     void cycleEffects(int step)
     {
         effects = cycle(effects, step, 0, MAX_VOLUME);
+    }
+
+    /**
+     * Returns what a game starts with.
+     *
+     * @return The options of the next game.
+     */
+    RoundOptions toRoundOptions()
+    {
+        return new RoundOptions(players, side, hunters, maze, difficulty, lives);
     }
 
     /**
@@ -287,7 +295,7 @@ final class Settings implements SettingsContent
     /**
      * Returns the maze.
      *
-     * @return A crafted layout, or {@link #RANDOM_MAZE}.
+     * @return A crafted layout, or {@link MazeLayouts#RANDOM}.
      */
     int getMaze()
     {
@@ -301,7 +309,7 @@ final class Settings implements SettingsContent
      */
     String getMazeKey()
     {
-        return maze == RANDOM_MAZE ? MazeLayouts.RANDOM_KEY : MazeLayouts.getKey(maze);
+        return MazeLayouts.getKey(maze);
     }
 
     /**

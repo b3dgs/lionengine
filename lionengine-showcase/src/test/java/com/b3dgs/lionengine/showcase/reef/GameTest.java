@@ -196,7 +196,7 @@ final class GameTest
     void testPlay()
     {
         final Round round = play();
-        assertEquals("CORAL", round.getMaze().getName());
+        assertEquals("maze.coral", round.getMaze().getKey());
         assertEquals(Tuning.DEFAULT_LIVES, round.getLives());
 
         tap(Key.LEFT);
@@ -365,10 +365,10 @@ final class GameTest
     {
         tap(Key.UP, 3);
         tap(Key.LEFT);
-        assertEquals(Settings.RANDOM_MAZE, game.getSettings().getMaze());
+        assertEquals(MazeLayouts.RANDOM, game.getSettings().getMaze());
         tap(Key.DOWN, 3);
         final Round round = play();
-        assertEquals(MazeLayouts.RANDOM, round.getMaze().getName());
+        assertEquals("maze.random", round.getMaze().getKey());
     }
 
     /**

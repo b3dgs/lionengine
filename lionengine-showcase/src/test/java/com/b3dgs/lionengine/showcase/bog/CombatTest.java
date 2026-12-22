@@ -201,7 +201,7 @@ final class CombatTest
         arena.unit(Kind.BONE_THRALL, 2, MIDDLE + 4.0, MIDDLE);
         arena.building(Kind.GRAVEYARD, 2, (int) MIDDLE, (int) MIDDLE - 3);
         final Fight fight = arena.getMatch().getBoard().getUnit(raider).getFight();
-        assertTrue(arena.until(() -> fight.getTarget() != Fight.NONE, Minds.SCAN + 1));
+        assertTrue(arena.until(() -> fight.getTarget() != Board.NONE, Minds.SCAN + 1));
         assertEquals(first, fight.getTarget());
         assertFalse(fight.isOrdered());
         assertEquals(Mind.ATTACK, arena.getMatch().getMind(raider));
@@ -209,7 +209,7 @@ final class CombatTest
         final long guard = arena.unit(Kind.SKELETON_GUARD, 1, MIDDLE + 10.0, MIDDLE + 10.0);
         final long keep = arena.building(Kind.CRYPT, 2, (int) MIDDLE + 12, (int) MIDDLE + 8);
         final Fight walls = arena.getMatch().getBoard().getUnit(guard).getFight();
-        assertTrue(arena.until(() -> walls.getTarget() != Fight.NONE, Minds.SCAN + 1));
+        assertTrue(arena.until(() -> walls.getTarget() != Board.NONE, Minds.SCAN + 1));
         assertEquals(keep, walls.getTarget());
     }
 
@@ -274,9 +274,9 @@ final class CombatTest
         assertEquals(Mind.MOVE, arena.getMatch().getMind(raider));
         assertTrue(farthest > limit && farthest < limit + 0.1, () -> String.valueOf(position.getX()));
         assertTrue(arena.until(() -> arena.getMatch().getMind(raider) == Mind.IDLE, MOST));
-        assertEquals(startX, position.getX(), Minds.NEAR);
-        assertEquals(MIDDLE, position.getY(), Minds.NEAR);
-        assertEquals(Fight.NONE, fight.getTarget());
+        assertEquals(startX, position.getX(), Paths.NEAR);
+        assertEquals(MIDDLE, position.getY(), Paths.NEAR);
+        assertEquals(Board.NONE, fight.getTarget());
     }
 
     /**

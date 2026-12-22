@@ -142,8 +142,8 @@ final class DemoTest
             assertEquals(Fog.OFF, match.getSight().getFog());
             assertNotNull(match.getRivals().get(1));
             assertNotNull(match.getRivals().get(2));
-            final Battle battle = scene.getDemo().getBattle();
-            assertTrue(battle.getArmy(1) >= Battle.LEAST && battle.getArmy(2) >= Battle.LEAST);
+            final DemoBattle battle = scene.getDemo().getBattle();
+            assertTrue(battle.getArmy(1) >= DemoBattle.LEAST && battle.getArmy(2) >= DemoBattle.LEAST);
             game.steps(Harness.SECOND);
             assertTrue(match.getRivals().get(1).getDecisions() > 0);
             assertTrue(match.getRivals().get(2).getDecisions() > 0);
@@ -177,7 +177,7 @@ final class DemoTest
     {
         harness = new Harness(false);
         final PlayScene scene = start(harness);
-        final Battle battle = scene.getDemo().getBattle();
+        final DemoBattle battle = scene.getDemo().getBattle();
         final double middleX = (battle.getFrontX(1) + battle.getFrontX(2)) / 2.0;
         final double middleY = (battle.getFrontY(1) + battle.getFrontY(2)) / 2.0;
         final double halfWidth = Lens.VIEW / 2.0;
@@ -188,7 +188,7 @@ final class DemoTest
         final Director director = scene.getDemo().getDirector();
         assertTrue(director.isChosen());
         harness.steps(10 * Harness.SECOND);
-        assertTrue(Math.hypot(director.getPointX() - middleX, director.getPointY() - middleY) < Battle.FRONT * 2.0);
+        assertTrue(Math.hypot(director.getPointX() - middleX, director.getPointY() - middleY) < DemoBattle.FRONT * 2.0);
         boolean settled = false;
         for (int i = 0; i < TRIES && !settled; i++)
         {
@@ -205,7 +205,7 @@ final class DemoTest
     }
 
     /**
-     * The next battle starts {@value Battle#AFTER} s after the last soldier of a side fell, the demo still on.
+     * The next battle starts {@value DemoBattle#AFTER} s after the last soldier of a side fell, the demo still on.
      */
     @Test
     void testBattleOver()
@@ -223,13 +223,13 @@ final class DemoTest
                 unit.hurt(unit.getHealth());
             }
         }
-        harness.steps((int) (Battle.AFTER - 1.0) * Harness.SECOND);
+        harness.steps((int) (DemoBattle.AFTER - 1.0) * Harness.SECOND);
         assertSame(match, scene.getMatch());
         harness.steps(2 * Harness.SECOND);
         assertNotSame(match, scene.getMatch());
         assertTrue(scene.getDemo().isOn());
         assertFalse(scene.getBanner().isShown());
-        assertTrue(Battle.countSoldiers(scene.getMatch().getBoard(), 1) >= Battle.LEAST);
+        assertTrue(DemoBattle.countSoldiers(scene.getMatch().getBoard(), 1) >= DemoBattle.LEAST);
     }
 
     /**

@@ -18,6 +18,9 @@ package com.b3dgs.lionengine.showcase.bog;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.pathfinding.CostField;
+import com.b3dgs.lionengine.pathfinding.GridMoves;
+
 /**
  * The checks of a map (ADR-0272, "Map and layers", "Random map"): the two starts reach each other, every mine has a
  * free cell beside it reached from both starts, each start has a mine {@value #MINE_NEAR} to {@value #MINE_FAR} cells
@@ -29,7 +32,7 @@ import java.util.List;
  * cell beside its town hall; distances are between the middles of the footprints, or of the cell of a tree.
  * </p>
  */
-final class Survey
+final class MapCheck
 {
     /** Least distance of the mine of a start from its town hall, in cells. */
     static final double MINE_NEAR = 7.0;
@@ -39,32 +42,8 @@ final class Survey
     static final double TREES_REACH = 12.0;
     /** Least number of trees near a start. */
     static final int TREES_MIN = 60;
-    /** The moves: the four sides, then the four corners. */
-    private static final int[] MOVES =
-    {
-        0, 1, 1, 0, 0, -1, -1, 0, 1, 1, 1, -1, -1, -1, -1, 1
-    };
     /** Half of a size. */
     private static final double HALF = 0.5;
-
-    /**
-     * Lists the trees of a level.
-     *
-     * @param level The level.
-     * @return {@code true} for each cell of the forest layer that holds a tree, row by row from the bottom.
-     */
-    static boolean[] trees(Level level)
-    {
-        final boolean[] trees = new boolean[Level.SIZE * Level.SIZE];
-        for (int y = 0; y < Level.SIZE; y++)
-        {
-            for (int x = 0; x < Level.SIZE; x++)
-            {
-                trees[y * Level.SIZE + x] = !level.getMap(Level.FOREST_LAYER).isEmpty(x, y);
-            }
-        }
-        return trees;
-    }
 
     /** The passability, the footprints of the town halls and the mines included. */
     private final Ground ground;
@@ -73,14 +52,14 @@ final class Survey
     /** The bottom-left cells of the town halls, {@code x, y} of each side. */
     private final int[] starts;
     /** The mines. */
-    private final List<Spot> mines;
+    private final List<MineSpot> mines;
     /** The size of a town hall, in cells. */
     private final int hall;
     /** The cells reached from each start. */
-    private final boolean[][] reached;
+    private final CostField[] reached = new CostField[Side.COUNT];
 
     /**
-     * Surveys a map.
+     * Checks a map.
      *
      * @param ground The passability, the footprints of the town halls and the mines included.
      * @param trees The trees, row by row from the bottom.
@@ -88,18 +67,34 @@ final class Survey
      * @param mines The mines.
      * @param hall The size of a town hall, in cells.
      */
-    Survey(Ground ground, boolean[] trees, int[] starts, List<Spot> mines, int hall)
+    MapCheck(Ground ground, boolean[] trees, int[] starts, List<MineSpot> mines, int hall)
     {
         this.ground = ground;
         this.trees = trees;
         this.starts = starts.clone();
         this.mines = mines;
         this.hall = hall;
-        reached = new boolean[Side.COUNT][];
         for (int side = 0; side < Side.COUNT; side++)
         {
             reached[side] = reach(firstBeside(starts[side * 2], starts[side * 2 + 1], hall));
         }
+    }
+
+    /**
+     * Finds the cells reached from a cell by eight moves that cut no corner.
+     *
+     * @param from The cell, {@code -1} for none.
+     * @return The field from the cell, no cell reached when there is none.
+     */
+    private CostField reach(int from)
+    {
+        final CostField field = new CostField(ground.getWidth(), ground.getHeight(), GridMoves.EIGHT, 1);
+        if (from >= 0)
+        {
+            field.addSource(ground.getArea(from % ground.getWidth(), from / ground.getWidth()));
+        }
+        field.compute(ground);
+        return field;
     }
 
     /**
@@ -163,7 +158,7 @@ final class Survey
     boolean isConnected()
     {
         final int other = firstBeside(starts[2], starts[2 + 1], hall);
-        return other >= 0 && reached[0][other];
+        return other >= 0 && isReached(1, other % ground.getWidth(), other / ground.getWidth());
     }
 
     /**
@@ -174,10 +169,10 @@ final class Survey
     boolean areMinesReached()
     {
         boolean all = true;
-        for (final Spot mine : mines)
+        for (final MineSpot mine : mines)
         {
-            all = all && isBesideReached(mine.x(), mine.y(), Mine.SIZE, 0)
-                  && isBesideReached(mine.x(), mine.y(), Mine.SIZE, 1);
+            all = all && isBesideReached(mine.x(), mine.y(), Mine.SIZE, 1)
+                  && isBesideReached(mine.x(), mine.y(), Mine.SIZE, 2);
         }
         return all;
     }
@@ -190,10 +185,11 @@ final class Survey
     boolean isClosed()
     {
         boolean closed = true;
-        for (int cell = 0; cell < reached[0].length && closed; cell++)
+        for (int cell = 0; cell < trees.length && closed; cell++)
         {
-            final boolean free = ground.isPassable(cell % ground.getWidth(), cell / ground.getWidth());
-            closed = !free || reached[0][cell] || reached[1][cell];
+            final int x = cell % ground.getWidth();
+            final int y = cell / ground.getWidth();
+            closed = ground.isBlocked(x, y) || isReached(1, x, y) || isReached(2, x, y);
         }
         return closed;
     }
@@ -207,7 +203,7 @@ final class Survey
     boolean hasMine(int side)
     {
         boolean found = false;
-        for (final Spot mine : mines)
+        for (final MineSpot mine : mines)
         {
             final double distance = distance(side, mine.x() + Mine.SIZE * HALF, mine.y() + Mine.SIZE * HALF);
             found = found || distance >= MINE_NEAR && distance <= MINE_FAR;
@@ -249,7 +245,7 @@ final class Survey
             found = trees[cell] && isNear(side, cell) && isBesideReached(cell % ground.getWidth(),
                                                                        cell / ground.getWidth(),
                                                                        1,
-                                                                       side - 1);
+                                                                       side);
         }
         return found;
     }
@@ -264,7 +260,7 @@ final class Survey
      */
     boolean isReached(int side, int x, int y)
     {
-        return ground.isInside(x, y) && reached[side - 1][y * ground.getWidth() + x];
+        return ground.isInside(x, y) && reached[side - 1].isReached(x, y);
     }
 
     /**
@@ -303,17 +299,17 @@ final class Survey
      * @param left The column of the bottom-left cell of the footprint.
      * @param bottom The row of the bottom-left cell of the footprint.
      * @param size The side of the footprint.
-     * @param start The index of the start.
+     * @param side The side of the start, {@code 1} or {@code 2}.
      * @return {@code true} if one is reached.
      */
-    private boolean isBesideReached(int left, int bottom, int size, int start)
+    private boolean isBesideReached(int left, int bottom, int size, int side)
     {
         boolean found = false;
         for (int y = bottom - 1; y <= bottom + size && !found; y++)
         {
             for (int x = left - 1; x <= left + size && !found; x++)
             {
-                found = ground.isInside(x, y) && reached[start][y * ground.getWidth() + x];
+                found = isReached(side, x, y);
             }
         }
         return found;
@@ -341,76 +337,5 @@ final class Survey
             }
         }
         return found;
-    }
-
-    /**
-     * Finds the cells reached from a cell by eight moves that cut no corner.
-     *
-     * @param from The cell, {@code -1} for none.
-     * @return {@code true} for each cell reached.
-     */
-    private boolean[] reach(int from)
-    {
-        final int width = ground.getWidth();
-        final boolean[] seen = new boolean[width * ground.getHeight()];
-        if (from >= 0)
-        {
-            final int[] queue = new int[seen.length];
-            seen[from] = true;
-            queue[0] = from;
-            int tail = 1;
-            int head = 0;
-            while (head < tail)
-            {
-                final int cell = queue[head];
-                head++;
-                tail = spread(cell, seen, queue, tail);
-            }
-        }
-        return seen;
-    }
-
-    /**
-     * Adds to the queue the neighbours of a cell reached by a move that cuts no corner and not seen yet.
-     *
-     * @param cell The cell.
-     * @param seen The cells seen, updated.
-     * @param queue The queue, updated.
-     * @param tail The end of the queue.
-     * @return The new end of the queue.
-     */
-    private int spread(int cell, boolean[] seen, int[] queue, int tail)
-    {
-        final int width = ground.getWidth();
-        int end = tail;
-        for (int move = 0; move < MOVES.length; move += 2)
-        {
-            final int x = cell % width + MOVES[move];
-            final int y = cell / width + MOVES[move + 1];
-            if (canMove(cell % width, cell / width, x, y) && !seen[y * width + x])
-            {
-                seen[y * width + x] = true;
-                queue[end] = y * width + x;
-                end++;
-            }
-        }
-        return end;
-    }
-
-    /**
-     * Tells whether a move between two neighbour cells is allowed: the target free and, for a diagonal, both cells
-     * beside it.
-     *
-     * @param fromX The column of the cell left.
-     * @param fromY The row of the cell left.
-     * @param toX The column of the cell entered.
-     * @param toY The row of the cell entered.
-     * @return {@code true} if allowed.
-     */
-    private boolean canMove(int fromX, int fromY, int toX, int toY)
-    {
-        final boolean straight = fromX == toX || fromY == toY;
-        return ground.isPassable(toX, toY)
-               && (straight || ground.isPassable(toX, fromY) && ground.isPassable(fromX, toY));
     }
 }

@@ -25,8 +25,7 @@ import java.util.Locale;
  * A weapon is a pattern of shots: how long to wait between two shots, the direction of each bullet, its speed, its
  * life (the speed and the life make the range), its length and the damage it does to a foe. The bolts follow the power
  * of the moth (one, two or three, {@link Stage}); the pattern of a weapon found grows with the power too, its full
- * pattern at the largest power, so that a weapon taken shoots at the power the moth has. Each weapon has its own bullet
- * and its own icon in the effects sheet, for the pickup and for the display.
+ * pattern at the largest power, so that a weapon taken shoots at the power the moth has.
  * </p>
  */
 enum Weapon
@@ -34,61 +33,39 @@ enum Weapon
     /** The bolts: the base weapon, a long cyan beam, the number of bolts following the power of the moth. */
     BOLT(Tuning.RELOAD, 1, Tuning.BOLT_SPEED, Tuning.BOLT_LIFE, Tuning.BOLT_WIDTH),
     /** The spread: three to five short orange bullets in a fan ahead, of a shorter range. */
-    SPREAD(0.32, 1, 20.0, 0.5, 0.5),
+    SPREAD(0.32, 1, 20.0, 0.5, 0.5,
+           new double[]
+           {
+               -12.0, 0.0, 12.0
+           },
+           new double[]
+           {
+               -18.0, -6.0, 6.0, 18.0
+           },
+           new double[]
+           {
+               -24.0, -12.0, 0.0, 12.0, 24.0
+           }),
     /**
      * The all-round: green bullets ahead and behind, then ahead, up and down at an angle, then all four; each hurts
      * twice.
      */
-    AROUND(0.4, 2, 18.0, 0.8, 0.5);
+    AROUND(0.4, 2, 18.0, 0.8, 0.5,
+           new double[]
+           {
+               0.0, 180.0
+           },
+           new double[]
+           {
+               0.0, 45.0, -45.0
+           },
+           new double[]
+           {
+               0.0, 45.0, -45.0, 180.0
+           });
 
-    /** Cell of the bolt in the effects sheet. */
-    private static final int BOLT_CELL = 12;
-    /** Cell of the first bullet of the weapons found, after the shields, the one of the spread. */
-    private static final int FOUND_CELL = 15;
-    /** Cell of the icon of the first weapon: the icons follow the order of the weapons. */
-    private static final int ICON_CELL = 17;
     /** Degrees per radian. */
     private static final double DEGREES = 180.0 / Math.PI;
-    /**
-     * Directions of the bullets of each weapon at each power, in degrees counter-clockwise from straight ahead, by
-     * ordinal then power minus one. The bolts are shot by {@link Stage} from the power, one bullet straight ahead here.
-     */
-    private static final double[][][] ANGLES =
-    {
-        {
-            {
-                0.0
-            },
-            {
-                0.0
-            },
-            {
-                0.0
-            }
-        },
-        {
-            {
-                -12.0, 0.0, 12.0
-            },
-            {
-                -18.0, -6.0, 6.0, 18.0
-            },
-            {
-                -24.0, -12.0, 0.0, 12.0, 24.0
-            }
-        },
-        {
-            {
-                0.0, 180.0
-            },
-            {
-                0.0, 45.0, -45.0
-            },
-            {
-                0.0, 45.0, -45.0, 180.0
-            }
-        }
-    };
 
     /** Key of the name shown by the display. */
     private final String key = "weapon." + name().toLowerCase(Locale.ROOT);
@@ -102,6 +79,11 @@ enum Weapon
     private final double life;
     /** Width of the box of a bullet, in meters. */
     private final double width;
+    /**
+     * Directions of the bullets, in degrees counter-clockwise from straight ahead, by power minus one then bullet;
+     * empty for the bolts, which {@link Stage} shoots from the power.
+     */
+    private final double[][] angles;
 
     /**
      * Creates a weapon.
@@ -111,14 +93,16 @@ enum Weapon
      * @param speed The speed of a bullet, in meters per second.
      * @param life The life of a bullet, in seconds.
      * @param width The width of the box of a bullet, in meters.
+     * @param angles The directions of the bullets at each power, in degrees; none for the bolts.
      */
-    Weapon(double reload, int damage, double speed, double life, double width)
+    Weapon(double reload, int damage, double speed, double life, double width, double[]... angles)
     {
         this.reload = reload;
         this.damage = damage;
         this.speed = speed;
         this.life = life;
         this.width = width;
+        this.angles = angles;
     }
 
     /**
@@ -182,14 +166,14 @@ enum Weapon
     }
 
     /**
-     * Returns the number of bullets of the pattern at a power.
+     * Returns the number of bullets of the pattern at a power, for a weapon found.
      *
      * @param power The power of the moth, from {@code 1} to {@link Tuning#MAX_POWER}.
      * @return The bullets of a shot, at least one.
      */
     int getCount(int power)
     {
-        return ANGLES[ordinal()][power - 1].length;
+        return angles[power - 1].length;
     }
 
     /**
@@ -199,9 +183,9 @@ enum Weapon
      * @param index The bullet, from {@code 0} to {@link #getCount(int)} excluded.
      * @return The angle, in degrees counter-clockwise from straight ahead (to the right).
      */
-    double getAngle(int power, int index)
+    private double getAngle(int power, int index)
     {
-        return ANGLES[ordinal()][power - 1][index];
+        return angles[power - 1][index];
     }
 
     /**
@@ -226,25 +210,5 @@ enum Weapon
     double getVelocityY(int power, int index)
     {
         return speed * Math.sin(getAngle(power, index) / DEGREES);
-    }
-
-    /**
-     * Returns the cell of the bullet in the effects sheet.
-     *
-     * @return The cell.
-     */
-    int getBulletCell()
-    {
-        return this == BOLT ? BOLT_CELL : FOUND_CELL + ordinal() - 1;
-    }
-
-    /**
-     * Returns the cell of the icon of the weapon in the effects sheet, shown by the display and on the pickup.
-     *
-     * @return The cell.
-     */
-    int getIconCell()
-    {
-        return ICON_CELL + ordinal();
     }
 }

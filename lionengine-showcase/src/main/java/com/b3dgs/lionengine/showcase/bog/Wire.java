@@ -32,8 +32,9 @@ import com.b3dgs.lionengine.network.ServerConfig;
  * The schema replicates the position of every object with the standard codec of {@code Transformable} (interpolated)
  * and the game traits with {@link Codecs}, in this order: positions, units, buildings, mines, shots, bodies, sides; the
  * object types are {@code bog:unit}, {@code bog:building}, {@code bog:mine}, {@code bog:shot}, {@code bog:body} and
- * {@code bog:side}. No input frame: every order is a command ({@link Command}). The game messages, registered after the
- * schema in this order: {@code bog:order}, {@code bog:tile}, {@code bog:events}, {@code bog:setup}, {@code bog:start}.
+ * {@code bog:side}. No input frame: every order is a command ({@link OrderMessage}). The game messages, registered
+ * after the schema in this order: {@code bog:order}, {@code bog:tile}, {@code bog:events}, {@code bog:setup},
+ * {@code bog:start}.
  * </p>
  */
 final class Wire
@@ -107,7 +108,7 @@ final class Wire
     static ServerConfig server(String name)
     {
         return schema().configure(new ServerConfig(name, GAME, VERSION).withMaxPlayers(PLAYERS),
-                                  Command.TYPE,
+                                  OrderMessage.TYPE,
                                   TileChange.TYPE,
                                   Events.TYPE,
                                   Setup.TYPE,
@@ -124,7 +125,7 @@ final class Wire
     static ClientConfig client(NetAddress server, String name)
     {
         return schema().configure(new ClientConfig(server, name, GAME, VERSION),
-                                  Command.TYPE,
+                                  OrderMessage.TYPE,
                                   TileChange.TYPE,
                                   Events.TYPE,
                                   Setup.TYPE,

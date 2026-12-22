@@ -96,7 +96,7 @@ final class BuildTest
         assertFalse(match.canBuild(farm, 1, water % Level.SIZE, water / Level.SIZE));
 
         int near = 0;
-        for (final Spot mine : level.getMines())
+        for (final MineSpot mine : level.getMines())
         {
             final int left = mine.x() + Mine.SIZE;
             final boolean open = match.getGround().isPassable(left, mine.y())

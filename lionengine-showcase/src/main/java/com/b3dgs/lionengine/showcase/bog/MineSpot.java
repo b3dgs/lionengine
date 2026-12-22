@@ -17,13 +17,13 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The price of a kind (ADR-0272, "Units and buildings"): its gold, its wood and the time to train it or to build it.
+ * The place of a mine on a map: the bottom-left cell of its footprint and the gold in it.
  *
- * @param gold The gold.
- * @param wood The wood.
- * @param seconds The time to train the unit, or the work to build the building, in seconds.
+ * @param x The column of the bottom-left cell.
+ * @param y The row of the bottom-left cell.
+ * @param gold The gold in the mine.
  */
-record Price(int gold, int wood, double seconds)
+record MineSpot(int x, int y, int gold)
 {
-    // Value type of the kinds.
+    // Value type of the maps.
 }

@@ -167,20 +167,8 @@ final class Controls
     {
         final double x = state.getValue(PAD_X);
         final double y = state.getValue(PAD_Y);
-        final Direction direction;
-        if (Math.max(Math.abs(x), Math.abs(y)) < THRESHOLD)
-        {
-            direction = Direction.NONE;
-        }
-        else if (Math.abs(y) >= Math.abs(x))
-        {
-            direction = y < 0.0 ? Direction.UP : Direction.DOWN;
-        }
-        else
-        {
-            direction = x < 0.0 ? Direction.LEFT : Direction.RIGHT;
-        }
-        return direction;
+        final boolean pushed = Math.max(Math.abs(x), Math.abs(y)) >= THRESHOLD;
+        return pushed ? Direction.toward(x, -y) : Direction.NONE;
     }
 
     /** Input of the keyboard, the mouse and the first gamepad. */

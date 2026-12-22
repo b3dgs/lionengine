@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 
 /**
  * The arena on screen: the animated background, the court in the horizontal or the vertical view, the neon sprites,
@@ -45,6 +46,17 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 final class Court
 {
+    /** Amplitude of the shake of a point, in frame pixels. */
+    static final double SHAKE = 4.0;
+    /** Amplitude of the shake of the end of a match, in frame pixels. */
+    static final double END_SHAKE = 7.0;
+    /** Duration of the shake and the flash of a point, in seconds. */
+    static final double POINT_EFFECT = 0.35;
+    /** Duration of the shake and the flash of the end of a match, in seconds. */
+    static final double END_EFFECT = 1.6;
+
+    /** Frequency of the shakes, in Hz. */
+    private static final double SHAKE_FREQUENCY = 22.0;
     /** Rotation of the images in the vertical view, in degrees counter-clockwise. */
     private static final float QUARTER_TURN = 90.0F;
     /** Center of the logical frame. */
@@ -53,8 +65,6 @@ final class Court
     private static final int CENTER_Y = Game.HEIGHT / 2;
     /** Half of the court length. */
     private static final double HALF_LENGTH = Tuning.LENGTH / 2.0;
-    /** Half of the court width. */
-    private static final double HALF_WIDTH = Tuning.WIDTH / 2.0;
     /** Top of the grid, the horizon line of the background. */
     private static final int HORIZON = 210;
     /** Frames of the grid scrolling. */
@@ -67,8 +77,6 @@ final class Court
     private static final double GLOW_FRAME = 0.11;
     /** Opacity of a flash at its start. */
     private static final double FLASH_ALPHA = 0.55;
-    /** No tint. */
-    private static final int NO_TINT = 0xFFFFFFFF;
     /** Color bits of a tint. */
     private static final int RGB = 0xFFFFFF;
     /** Layer of the background. */
@@ -96,51 +104,43 @@ final class Court
     private final CommandBuffer commands;
     /** Images of the game. */
     private final Assets assets;
+    /** Options of the game, giving the view. */
+    private final Settings settings;
     /** Camera used for its shake only, one pixel per meter, centered on the frame. */
     private final Camera camera = new Camera(Game.WIDTH, Game.HEIGHT, Game.WIDTH);
     /** Scrolling of the grid. */
     private final Animator grid = new Animator();
     /** Breathing of the glow. */
     private final Animator glow = new Animator();
-    /** Current view. */
-    private Settings.View view = Settings.View.HORIZONTAL;
     /** Horizontal offset of the shake of this frame, in pixels. */
     private int shakeX;
     /** Vertical offset of the shake of this frame, in pixels. */
     private int shakeY;
 
     /**
-     * Creates the arena in the horizontal view, its animations playing.
+     * Creates the arena, its animations playing.
      *
      * @param commands The render commands of the frame.
      * @param assets The images of the game.
+     * @param settings The options of the game, giving the view at any time.
      */
-    Court(CommandBuffer commands, Assets assets)
+    Court(CommandBuffer commands, Assets assets, Settings settings)
     {
         this.commands = commands;
         this.assets = assets;
+        this.settings = settings;
         grid.play(new Animation(frames(GRID_FRAMES), GRID_FRAME, AnimationLoop.LOOP));
         glow.play(new Animation(frames(GLOW_FRAMES), GLOW_FRAME, AnimationLoop.PING_PONG));
     }
 
     /**
-     * Sets the view.
+     * Tells whether the court is shown horizontally.
      *
-     * @param view The view.
+     * @return {@code true} in the horizontal view, {@code false} in the vertical one.
      */
-    void setView(Settings.View view)
+    private boolean isHorizontal()
     {
-        this.view = view;
-    }
-
-    /**
-     * Returns the view.
-     *
-     * @return The view.
-     */
-    Settings.View getView()
-    {
-        return view;
+        return settings.getView() == Settings.View.HORIZONTAL;
     }
 
     /**
@@ -167,7 +167,7 @@ final class Court
      */
     void impact(double amplitude, double duration, int color)
     {
-        camera.shake(amplitude, Tuning.SHAKE_FREQUENCY, duration);
+        camera.shake(amplitude, SHAKE_FREQUENCY, duration);
         assets.getFlash().start(color & RGB, duration, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
     }
 
@@ -190,7 +190,7 @@ final class Court
      */
     double toFrameX(double x, double y)
     {
-        final double offset = view == Settings.View.HORIZONTAL ? x - HALF_LENGTH : y - HALF_WIDTH;
+        final double offset = isHorizontal() ? x - HALF_LENGTH : y - Tuning.CENTER;
         return CENTER_X + shakeX + offset;
     }
 
@@ -203,7 +203,7 @@ final class Court
      */
     double toFrameY(double x, double y)
     {
-        final double offset = view == Settings.View.HORIZONTAL ? y - HALF_WIDTH : HALF_LENGTH - x;
+        final double offset = isHorizontal() ? y - Tuning.CENTER : HALF_LENGTH - x;
         return CENTER_Y + shakeY + offset;
     }
 
@@ -216,8 +216,8 @@ final class Court
      */
     double toCourtY(double frameX, double frameY)
     {
-        final double frame = view == Settings.View.HORIZONTAL ? frameY - CENTER_Y : frameX - CENTER_X;
-        return frame + HALF_WIDTH;
+        final double frame = isHorizontal() ? frameY - CENTER_Y : frameX - CENTER_X;
+        return frame + Tuning.CENTER;
     }
 
     /**
@@ -229,17 +229,8 @@ final class Court
     {
         shakeX = -(camera.getPixelX(alpha) + CENTER_X);
         shakeY = camera.getPixelY(alpha) + CENTER_Y;
-        final Image sky = assets.getBackground();
-        commands.add(sky.getTexture(), 0, 0, sky.getWidth(), sky.getHeight()).layer(BACKGROUND_LAYER);
-        final SpriteSheet sheet = assets.getGrid();
-        final int frame = grid.getFrame();
-        commands.add(sheet.getImage().getTexture(),
-                     sheet.getCellX(frame),
-                     sheet.getCellY(frame),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position(0.0F, HORIZON)
-                .layer(BACKGROUND_LAYER);
+        Draw.image(commands, assets.getBackground()).layer(BACKGROUND_LAYER);
+        Draw.cell(commands, assets.getGrid(), grid.getFrame()).position(0.0F, HORIZON).layer(BACKGROUND_LAYER);
     }
 
     /**
@@ -250,8 +241,8 @@ final class Court
     void drawCourt(int layer)
     {
         final Image image = assets.getCourt();
-        commands.add(image.getTexture(), 0, 0, image.getWidth(), image.getHeight());
-        place(image.getWidth(), image.getHeight(), HALF_LENGTH, HALF_WIDTH).layer(layer);
+        Draw.image(commands, image);
+        place(image.getWidth(), image.getHeight(), HALF_LENGTH, Tuning.CENTER).layer(layer);
     }
 
     /**
@@ -280,7 +271,7 @@ final class Court
      */
     void drawGhost(SpriteSheet sheet, double x, double y, double opacity, int layer)
     {
-        drawNeon(sheet, x, y, 1.0, NO_TINT, opacity, layer);
+        drawNeon(sheet, x, y, 1.0, Palette.WHITE, opacity, layer);
     }
 
     /**
@@ -302,11 +293,11 @@ final class Court
                           double opacity,
                           int layer)
     {
-        final int frame = glow.getFrame();
-        final int width = sheet.getCellWidth();
-        final int height = sheet.getCellHeight();
-        commands.add(sheet.getImage().getTexture(), sheet.getCellX(frame), sheet.getCellY(frame), width, height);
-        place(width, height, x, y).scale(1.0F, (float) stretch).tint(color).alpha((float) opacity).layer(layer);
+        Draw.cell(commands, sheet, glow.getFrame());
+        place(sheet.getCellWidth(), sheet.getCellHeight(), x, y).scale(1.0F, (float) stretch)
+                                                                .tint(color)
+                                                                .alpha((float) opacity)
+                                                                .layer(layer);
     }
 
     /**
@@ -335,6 +326,6 @@ final class Court
     {
         return commands.pivot((float) (width / 2.0), (float) (height / 2.0))
                        .position((float) toFrameX(x, y), (float) toFrameY(x, y))
-                       .rotation(view == Settings.View.HORIZONTAL ? 0.0F : QUARTER_TURN);
+                       .rotation(isHorizontal() ? 0.0F : QUARTER_TURN);
     }
 }

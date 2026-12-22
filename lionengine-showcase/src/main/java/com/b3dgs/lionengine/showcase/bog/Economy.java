@@ -165,9 +165,8 @@ final class Economy implements GameSystem
             }
             else if (building.waitFor(stepSeconds) >= WAIT)
             {
-                final double half = building.getKind().getSize() * HALF;
-                final double x = building.getCellX() + half;
-                realm.getEvents().add(Events.IN_THE_WAY, building.getSide(), x, building.getCellY() + half);
+                realm.getEvents()
+                     .add(Events.IN_THE_WAY, building.getSide(), building.getMiddleX(), building.getMiddleY());
                 realm.getSites().cancel(id, WHOLE);
             }
         }
@@ -300,9 +299,8 @@ final class Economy implements GameSystem
     private void train(Building building, double stepSeconds)
     {
         final Side side = realm.getSide(building.getSide());
-        final double half = building.getKind().getSize() * HALF;
-        final double middleX = building.getCellX() + half;
-        final double middleY = building.getCellY() + half;
+        final double middleX = building.getMiddleX();
+        final double middleY = building.getMiddleY();
         if (!building.isTraining())
         {
             if (side.getFoodUsed() + 1 <= side.getFoodProvided())

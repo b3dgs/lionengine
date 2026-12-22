@@ -56,15 +56,16 @@ final class HunterSystem implements GameSystem
     private static final int SHY = 3;
     /** Index of the jelly aiming beside the puffer. */
     private static final int SIDER = 4;
-    /** Corners of the scatter phase, by index modulo 4: x then y. */
-    private static final int[] CORNERS =
+    /** Columns of the corners of the scatter phase, by index modulo 4. */
+    private static final int[] CORNER_X =
     {
-        Maze.WIDTH - 3, Maze.HEIGHT + 1, 2, Maze.HEIGHT + 1, Maze.WIDTH - 1, -1, 0, -1
+        Maze.WIDTH - 3, 2, Maze.WIDTH - 1, 0
     };
-    /** Values per corner. */
-    private static final int CORNER = 2;
-    /** Corners. */
-    private static final int CORNER_COUNT = 4;
+    /** Rows of the corners of the scatter phase, in the same order. */
+    private static final int[] CORNER_Y =
+    {
+        Maze.HEIGHT + 1, Maze.HEIGHT + 1, -1, -1
+    };
 
     /** The round. */
     private final Round round;
@@ -74,8 +75,10 @@ final class HunterSystem implements GameSystem
     private final Query query;
     /** The random source of the world. */
     private final RandomSource random;
-    /** Target of the jelly being steered: x then y, in tiles. */
-    private final int[] target = new int[2];
+    /** Column of the target of the jelly being steered. */
+    private int targetX;
+    /** Row of the target of the jelly being steered. */
+    private int targetY;
     /** The tile of jelly {@code 0} in this step, {@link Maze#NONE} without it. */
     private int chaserTile = Maze.NONE;
     /** The jelly selected. */
@@ -90,13 +93,12 @@ final class HunterSystem implements GameSystem
     /**
      * Creates the system.
      *
-     * @param round The round.
-     * @param cast The actors.
+     * @param round The round, whose cast is created.
      */
-    HunterSystem(Round round, Cast cast)
+    HunterSystem(Round round)
     {
         this.round = round;
-        this.cast = cast;
+        cast = round.getCast();
         query = cast.getWorld().createQuery(cast.getWalkers(), cast.getHunters());
         random = cast.getWorld().getRandomSource();
     }
@@ -223,22 +225,17 @@ final class HunterSystem implements GameSystem
      */
     void hunt()
     {
-        final Maze maze = round.getMaze();
-        final int next = walker.getNext();
-        if (!piloted && next != hunter.getDecided())
+        if (isChoosing())
         {
             if (round.isScatter())
             {
-                final int corner = hunter.getIndex() % CORNER_COUNT * CORNER;
-                target[0] = CORNERS[corner];
-                target[1] = CORNERS[corner + 1];
+                aimCorner(hunter.getIndex());
             }
             else
             {
-                aim(hunter.getIndex(), next);
+                aimPrey(hunter.getIndex());
             }
-            walker.setWish(nearest(maze, next, walker.getDirection()));
-            hunter.setDecided(next);
+            turnToTarget();
         }
     }
 
@@ -247,55 +244,89 @@ final class HunterSystem implements GameSystem
      */
     void flee()
     {
-        final Maze maze = round.getMaze();
-        final int next = walker.getNext();
-        if (!piloted && next != hunter.getDecided())
+        if (isChoosing())
         {
-            target[0] = random.nextInt(Maze.WIDTH);
-            target[1] = random.nextInt(Maze.HEIGHT);
-            walker.setWish(nearest(maze, next, walker.getDirection()));
-            hunter.setDecided(next);
+            aimAnywhere();
+            turnToTarget();
         }
     }
 
     /**
-     * Sets the target of a jelly of the computer in the chase phase, from the puffer nearest to the tile it heads to.
+     * Tells whether the computer has to choose the wish of the jelly selected: once per tile.
+     *
+     * @return {@code true} if it heads to a new tile and is not played by a player.
+     */
+    private boolean isChoosing()
+    {
+        return !piloted && walker.getNext() != hunter.getDecided();
+    }
+
+    /**
+     * Gives the jelly selected the wish that brings it the nearest to its target.
+     */
+    private void turnToTarget()
+    {
+        final int next = walker.getNext();
+        walker.setWish(nearest(next, walker.getDirection()));
+        hunter.setDecided(next);
+    }
+
+    /**
+     * Aims at a corner of the maze.
+     *
+     * @param index The index of the jelly going to that corner.
+     */
+    private void aimCorner(int index)
+    {
+        targetX = CORNER_X[index % CORNER_X.length];
+        targetY = CORNER_Y[index % CORNER_Y.length];
+    }
+
+    /**
+     * Aims at a random tile.
+     */
+    private void aimAnywhere()
+    {
+        targetX = random.nextInt(Maze.WIDTH);
+        targetY = random.nextInt(Maze.HEIGHT);
+    }
+
+    /**
+     * Aims around the puffer nearest to the jelly selected, each jelly in its own way.
      *
      * @param index The index of the jelly.
-     * @param next The tile it heads to.
      */
-    private void aim(int index, int next)
+    private void aimPrey(int index)
     {
+        final int next = walker.getNext();
         final Walker prey = findPrey(next);
         final int x = Maze.getX(prey.getOccupied());
         final int y = Maze.getY(prey.getOccupied());
         final Direction heading = prey.getDirection();
-        target[0] = x;
-        target[1] = y;
+        targetX = x;
+        targetY = y;
         if (index == AMBUSHER)
         {
-            target[0] += heading.getDx() * Tuning.AMBUSH;
-            target[1] += heading.getDy() * Tuning.AMBUSH;
+            targetX += heading.getDx() * Tuning.AMBUSH;
+            targetY += heading.getDy() * Tuning.AMBUSH;
         }
         else if (index == FLANKER && chaserTile != Maze.NONE)
         {
-            target[0] = 2 * (x + heading.getDx() * Tuning.FLANK) - Maze.getX(chaserTile);
-            target[1] = 2 * (y + heading.getDy() * Tuning.FLANK) - Maze.getY(chaserTile);
+            targetX = 2 * (x + heading.getDx() * Tuning.FLANK) - Maze.getX(chaserTile);
+            targetY = 2 * (y + heading.getDy() * Tuning.FLANK) - Maze.getY(chaserTile);
         }
         else if (index == SHY && distance(next, x, y) < Tuning.SHY_DISTANCE * Tuning.SHY_DISTANCE)
         {
-            target[0] = CORNERS[SHY * CORNER];
-            target[1] = CORNERS[SHY * CORNER + 1];
+            aimCorner(SHY);
         }
         else if (index == SIDER)
         {
-            target[0] -= heading.getDy() * Tuning.AMBUSH;
-            target[1] += heading.getDx() * Tuning.AMBUSH;
+            targetX -= heading.getDy() * Tuning.AMBUSH;
+            targetY += heading.getDx() * Tuning.AMBUSH;
         }
         else if (index > SIDER)
         {
-            target[0] = random.nextInt(Maze.WIDTH);
-            target[1] = random.nextInt(Maze.HEIGHT);
+            aimAnywhere();
         }
     }
 
@@ -376,13 +407,13 @@ final class HunterSystem implements GameSystem
     /**
      * Returns the direction to take at a tile whose next tile is the nearest to the target, never back.
      *
-     * @param maze The maze.
      * @param next The tile where the choice is made.
      * @param heading The direction toward that tile.
      * @return The direction, back only at a dead end.
      */
-    private Direction nearest(Maze maze, int next, Direction heading)
+    private Direction nearest(int next, Direction heading)
     {
+        final Maze maze = round.getMaze();
         Direction best = heading.opposite();
         int shortest = Integer.MAX_VALUE;
         for (final Direction direction : Direction.MOVES)
@@ -390,7 +421,7 @@ final class HunterSystem implements GameSystem
             final int tile = Maze.step(next, direction);
             if (direction != heading.opposite() && maze.canEnter(tile, false))
             {
-                final int distance = distance(tile, target[0], target[1]);
+                final int distance = distance(tile, targetX, targetY);
                 if (distance < shortest)
                 {
                     shortest = distance;

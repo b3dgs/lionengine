@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests the battle of the demo (ADR-0314): two armies of {@value Battle#LEAST} to {@value Battle#MOST} units a side on
- * a random map, facing each other, each side with its barracks and farms, the same battle from the same seed, the two
- * armies fighting at once, and the end of a battle.
+ * Tests the battle of the demo (ADR-0314): two armies of {@value DemoBattle#LEAST} to {@value DemoBattle#MOST} units a
+ * side on a random map, facing each other, each side with its barracks and farms, the same battle from the same seed,
+ * the two armies fighting at once, and the end of a battle.
  */
 final class BattleTest
 {
@@ -80,13 +80,13 @@ final class BattleTest
      * @param seed The seed.
      * @return The match.
      */
-    private Match setup(Battle battle, long seed)
+    private Match setup(DemoBattle battle, long seed)
     {
         if (match != null)
         {
             match.close();
         }
-        final Level level = fixtures.getMaps().createMarsh(seed);
+        final Level level = fixtures.getMaps().createRandom(seed);
         assertNotNull(level);
         match = new Match(level, Faction.GOBLINS, Faction.SKELETONS, seed, Fog.OFF);
         battle.setup(match, seed);
@@ -145,19 +145,20 @@ final class BattleTest
     }
 
     /**
-     * The armies of value in gold and wood: from {@value Battle#LEAST} to {@value Battle#MOST} units of each faction,
-     * close combat first.
+     * The armies of value in gold and wood: from {@value DemoBattle#LEAST} to {@value DemoBattle#MOST} units of each
+     * faction, close combat first.
      */
     @Test
     void testArmies()
     {
-        for (int rank = 0; rank < Battle.VALUES; rank++)
+        for (int rank = 0; rank < DemoBattle.VALUES; rank++)
         {
-            final int value = Battle.VALUE + rank * Battle.VALUE_STEP;
+            final int value = DemoBattle.VALUE + rank * DemoBattle.VALUE_STEP;
             for (final Faction faction : Faction.values())
             {
-                final Kind[] army = Battle.army(faction, value);
-                assertTrue(army.length >= Battle.LEAST && army.length <= Battle.MOST, faction + " " + army.length);
+                final Kind[] army = DemoBattle.army(faction, value);
+                assertTrue(army.length >= DemoBattle.LEAST && army.length <= DemoBattle.MOST,
+                           faction + " " + army.length);
                 assertEquals(faction.getMelee(), army[0]);
                 assertEquals(faction.getDistant(), army[army.length - 1]);
             }
@@ -165,22 +166,22 @@ final class BattleTest
     }
 
     /**
-     * Each side gets its army of {@value Battle#LEAST} to {@value Battle#MOST} soldiers, its town hall, barracks and
-     * farms complete; each army stands nearer its own front than the other's, on free cells.
+     * Each side gets its army of {@value DemoBattle#LEAST} to {@value DemoBattle#MOST} soldiers, its town hall,
+     * barracks and farms complete; each army stands nearer its own front than the other's, on free cells.
      */
     @Test
     void testSetup()
     {
-        final Battle battle = new Battle();
+        final DemoBattle battle = new DemoBattle();
         for (final long seed : SEEDS)
         {
             final Match set = setup(battle, seed);
             for (int side = 1; side <= Side.COUNT; side++)
             {
                 final int army = battle.getArmy(side);
-                assertTrue(army >= Battle.LEAST && army <= Battle.MOST, seed + ": " + army);
-                assertEquals(army, Battle.countSoldiers(set.getBoard(), side));
-                assertEquals(2 + Battle.FARMS, countBuildings(set, side), "seed " + seed);
+                assertTrue(army >= DemoBattle.LEAST && army <= DemoBattle.MOST, seed + ": " + army);
+                assertEquals(army, DemoBattle.countSoldiers(set.getBoard(), side));
+                assertEquals(2 + DemoBattle.FARMS, countBuildings(set, side), "seed " + seed);
             }
             final Query units = set.getBoard().getUnits();
             for (int i = 0; i < units.getCount(); i++)
@@ -209,9 +210,9 @@ final class BattleTest
     @Test
     void testSeed()
     {
-        final String first = state(setup(new Battle(), 42L));
-        final String again = state(setup(new Battle(), 42L));
-        final String other = state(setup(new Battle(), 1042L));
+        final String first = state(setup(new DemoBattle(), 42L));
+        final String again = state(setup(new DemoBattle(), 42L));
+        final String other = state(setup(new DemoBattle(), 1042L));
         assertEquals(first, again);
         assertNotEquals(first, other);
     }
@@ -222,7 +223,7 @@ final class BattleTest
     @Test
     void testClash()
     {
-        final Battle battle = new Battle();
+        final DemoBattle battle = new DemoBattle();
         final Match set = setup(battle, 4L);
         boolean over = false;
         for (int step = 0; step < CLASH / Fixtures.STEP && !over; step++)
@@ -231,18 +232,18 @@ final class BattleTest
             over = battle.update(set, Fixtures.STEP);
         }
         assertFalse(over);
-        assertTrue(Battle.countSoldiers(set.getBoard(), 1) < battle.getArmy(1));
-        assertTrue(Battle.countSoldiers(set.getBoard(), 2) < battle.getArmy(2));
+        assertTrue(DemoBattle.countSoldiers(set.getBoard(), 1) < battle.getArmy(1));
+        assertTrue(DemoBattle.countSoldiers(set.getBoard(), 2) < battle.getArmy(2));
     }
 
     /**
-     * The soldiers at rest are sent on every {@value Battle#PRESS} s, so that a battle ends by the fall of an army
+     * The soldiers at rest are sent on every {@value DemoBattle#PRESS} s, so that a battle ends by the fall of an army
      * before its longest time.
      */
     @Test
     void testDecided()
     {
-        final Battle battle = new Battle();
+        final DemoBattle battle = new DemoBattle();
         final Match set = setup(battle, 4L);
         set.getRivals().add(1, Skill.NORMAL);
         set.getRivals().add(2, Skill.NORMAL);
@@ -252,16 +253,16 @@ final class BattleTest
             set.update(Fixtures.STEP);
             over = battle.update(set, Fixtures.STEP);
         }
-        assertTrue(battle.getTime() < Battle.LONGEST, () -> "Battle of " + battle.getTime() + " s");
+        assertTrue(set.getTime() < DemoBattle.LONGEST, () -> "Battle of " + set.getTime() + " s");
     }
 
     /**
-     * A battle is over {@value Battle#AFTER} s after the last soldier of a side fell.
+     * A battle is over {@value DemoBattle#AFTER} s after the last soldier of a side fell.
      */
     @Test
     void testWipedOut()
     {
-        final Battle battle = new Battle();
+        final DemoBattle battle = new DemoBattle();
         final Match set = setup(battle, 5L);
         set.update(Fixtures.STEP);
         assertFalse(battle.update(set, Fixtures.STEP));
@@ -275,7 +276,7 @@ final class BattleTest
             }
         }
         set.update(Fixtures.STEP);
-        assertEquals(0, Battle.countSoldiers(set.getBoard(), 2));
+        assertEquals(0, DemoBattle.countSoldiers(set.getBoard(), 2));
         assertFalse(battle.update(set, Fixtures.STEP));
         double time = 0.0;
         boolean over = false;
@@ -285,20 +286,19 @@ final class BattleTest
             over = battle.update(set, Fixtures.STEP);
             time += Fixtures.STEP;
         }
-        assertEquals(Battle.AFTER, time, Fixtures.STEP * 2);
+        assertEquals(DemoBattle.AFTER, time, Fixtures.STEP * 2);
     }
 
     /**
-     * A battle is over after {@value Battle#LONGEST} s.
+     * A battle is over after {@value DemoBattle#LONGEST} s.
      */
     @Test
     void testLongest()
     {
-        final Battle battle = new Battle();
+        final DemoBattle battle = new DemoBattle();
         final Match set = setup(battle, 17L);
         set.update(Fixtures.STEP);
-        assertFalse(battle.update(set, Battle.LONGEST - 1.0));
+        assertFalse(battle.update(set, DemoBattle.LONGEST - 1.0));
         assertTrue(battle.update(set, 1.0));
-        assertEquals(Battle.LONGEST, battle.getTime(), 1E-9);
     }
 }

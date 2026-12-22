@@ -82,40 +82,8 @@ final class Card
     private static final int MORE_TOP = FIRST + 2 * ROW;
     /** A whole in hundredths. */
     private static final int PERCENT = 100;
-    /** Health of a gauge shown green, in parts of the whole. */
-    private static final double HEALTHY = 0.5;
-    /** Health of a gauge shown yellow, in parts of the whole. */
-    private static final double HURT = 0.25;
     /** The separator of the health. */
     private static final String OVER = " / ";
-    /** Nothing written. */
-    private static final int NOTHING = -1;
-    /** Index of the value of the detail written. */
-    private static final int WRITTEN_DETAIL = 0;
-    /** Index of the percent of the progress written. */
-    private static final int WRITTEN_PROGRESS = 1;
-    /** Index of the count beyond the grid written. */
-    private static final int WRITTEN_MORE = 2;
-
-    /**
-     * Returns the color of a health gauge.
-     *
-     * @param part The health left, in parts of the whole.
-     * @return Green above half, yellow above a quarter, red below.
-     */
-    static int healthColor(double part)
-    {
-        final int color;
-        if (part > HEALTHY)
-        {
-            color = View.GREEN;
-        }
-        else
-        {
-            color = part > HURT ? View.YELLOW : View.RED;
-        }
-        return color;
-    }
 
     /** The texts of the game. */
     private final GameStrings strings;
@@ -124,17 +92,17 @@ final class Card
     /** The name of what is selected alone. */
     private final Label name = new Label("name", "");
     /** The text of the health. */
-    private final StringBuilder healthText = new StringBuilder();
+    private final LiveText healthText = new LiveText();
     /** The health of what is selected alone. */
-    private final Gauge health = new Gauge("health", healthText);
+    private final Gauge health = new Gauge("health", healthText.getText());
     /** The text of the detail. */
-    private final StringBuilder detailText = new StringBuilder();
+    private final LiveText detailText = new LiveText();
     /** The detail: a load, the gold left. */
-    private final Label detail = new Label("detail", detailText);
+    private final Label detail = new Label("detail", detailText.getText());
     /** The text of the progress. */
-    private final StringBuilder progressText = new StringBuilder();
+    private final LiveText progressText = new LiveText();
     /** The progress of a site or of a training. */
-    private final Gauge progress = new Gauge("progress", progressText);
+    private final Gauge progress = new Gauge("progress", progressText.getText());
     /** The icons of the queue. */
     private final ImageButton[] queueIcons = new ImageButton[QUEUE];
     /** The icons of the grid. */
@@ -144,9 +112,9 @@ final class Card
     /** The units of the grid. */
     private final long[] units = new long[GRID];
     /** The text of the units beyond the grid. */
-    private final StringBuilder moreText = new StringBuilder();
+    private final LiveText moreText = new LiveText();
     /** The units beyond the grid. */
-    private final Label more = new Label("more", moreText);
+    private final Label more = new Label("more", moreText.getText());
     /** The names of the kinds, by kind, then the name of a mine. */
     private final String[] names = new String[Kind.values().length + 1];
     /** The tooltips of the icons of the queue, by kind. */
@@ -158,19 +126,8 @@ final class Card
     {
         number
     };
-    /** The building shown alone, {@link Selection#NONE} if none. */
-    private long building = Selection.NONE;
-    /** The health written. */
-    private long healthWritten = NOTHING;
-    /** The key of the detail written. */
-    private String detailKey;
-    /** The key of the progress written. */
-    private String progressKey;
-    /** The values written: of the detail, the percent of the progress, the count beyond the grid. */
-    private final int[] written =
-    {
-        NOTHING, NOTHING, NOTHING
-    };
+    /** The building shown alone, {@link Board#NONE} if none. */
+    private long building = Board.NONE;
 
     /**
      * Adds the widgets of the area to a page of the panel's screen.
@@ -244,12 +201,11 @@ final class Card
      *
      * @param match The match.
      * @param selection The selection.
-     * @param side The side of the player.
      */
-    void show(Match match, Selection selection, int side)
+    void show(Match match, Selection selection)
     {
         hide();
-        building = Selection.NONE;
+        building = Board.NONE;
         if (selection.size() == 1)
         {
             final long id = selection.get(0);
@@ -260,7 +216,7 @@ final class Card
             }
             else if (board.isBuilding(id))
             {
-                showBuilding(board.getBuilding(id), board.getBuilding(id).getSide() == side);
+                showBuilding(board.getBuilding(id), board.getBuilding(id).getSide() == match.getPlayer());
                 building = id;
             }
             else
@@ -384,14 +340,11 @@ final class Card
     {
         final double part = value / (double) max;
         health.setFraction(part);
-        health.setColor(healthColor(part));
+        health.setColor(Paint.healthColor(part));
         health.setVisible(true);
-        final long packed = ((long) value << Integer.SIZE) | max;
-        if (packed != healthWritten)
+        if (healthText.change((long) value << Integer.SIZE | max))
         {
-            healthWritten = packed;
-            healthText.setLength(0);
-            healthText.append(value).append(OVER).append(max);
+            healthText.getText().append(value).append(OVER).append(max);
         }
     }
 
@@ -404,12 +357,7 @@ final class Card
     private void showDetail(String key, int value)
     {
         detail.setVisible(true);
-        if (!key.equals(detailKey) || value != written[WRITTEN_DETAIL])
-        {
-            detailKey = key;
-            written[WRITTEN_DETAIL] = value;
-            write(detailText, key, value);
-        }
+        write(detailText, key, value);
     }
 
     /**
@@ -422,13 +370,7 @@ final class Card
     {
         progress.setFraction(part);
         progress.setVisible(true);
-        final int percent = (int) (part * PERCENT);
-        if (!key.equals(progressKey) || percent != written[WRITTEN_PROGRESS])
-        {
-            progressKey = key;
-            written[WRITTEN_PROGRESS] = percent;
-            write(progressText, key, percent);
-        }
+        write(progressText, key, (int) (part * PERCENT));
     }
 
     /**
@@ -451,33 +393,31 @@ final class Card
             icons[i].setTooltip(names[kind.ordinal()]);
             icons[i].setVisible(true);
             gauges[i].setFraction(part);
-            gauges[i].setColor(healthColor(part));
+            gauges[i].setColor(Paint.healthColor(part));
             gauges[i].setVisible(true);
         }
         if (count > GRID)
         {
             more.setVisible(true);
-            if (count - GRID != written[WRITTEN_MORE])
-            {
-                written[WRITTEN_MORE] = count - GRID;
-                write(moreText, "hud.more", written[WRITTEN_MORE]);
-            }
+            write(moreText, "hud.more", count - GRID);
         }
     }
 
     /**
-     * Writes a text with a number in a builder.
+     * Writes a text with a number when it changed.
      *
-     * @param target The builder.
+     * @param text The text.
      * @param key The key of the text, with the number as {@code {0}}.
      * @param value The number.
      */
-    private void write(StringBuilder target, String key, int value)
+    private void write(LiveText text, String key, int value)
     {
-        number.setLength(0);
-        number.append(value);
-        target.setLength(0);
-        strings.append(target, key, arguments);
+        if (text.change(key, value))
+        {
+            number.setLength(0);
+            number.append(value);
+            strings.append(text.getText(), key, arguments);
+        }
     }
 
     /**
@@ -536,7 +476,7 @@ final class Card
     /**
      * Returns the building shown alone, whose queue is shown.
      *
-     * @return The building, {@link Selection#NONE} if none.
+     * @return The building, {@link Board#NONE} if none.
      */
     long getBuilding()
     {
@@ -560,7 +500,7 @@ final class Card
      */
     CharSequence getHealth()
     {
-        return health.isVisible() ? healthText : "";
+        return health.isVisible() ? healthText.getText() : "";
     }
 
     /**
@@ -570,7 +510,7 @@ final class Card
      */
     CharSequence getDetail()
     {
-        return detail.isVisible() ? detailText : "";
+        return detail.isVisible() ? detailText.getText() : "";
     }
 
     /**
@@ -580,7 +520,7 @@ final class Card
      */
     CharSequence getProgress()
     {
-        return progress.isVisible() ? progressText : "";
+        return progress.isVisible() ? progressText.getText() : "";
     }
 
     /**
@@ -590,7 +530,7 @@ final class Card
      */
     CharSequence getMore()
     {
-        return more.isVisible() ? moreText : "";
+        return more.isVisible() ? moreText.getText() : "";
     }
 
     /**

@@ -113,7 +113,7 @@ final class LobbyTest
         final Transformable position = scene.getMatch().getBoard().getPosition(id);
         return new double[]
         {
-            Lens.X + lens.toViewX(position.getX()) + 0.5, Lens.Y + lens.toViewY(position.getY() + Selection.BODY)
+            Lens.X + lens.toViewX(position.getX()) + 0.5, Lens.Y + lens.toViewY(position.getY() + Picking.BODY)
         };
     }
 
@@ -217,7 +217,7 @@ final class LobbyTest
         final long unit = Duel.units(guestScene.getMatch(), 2)[0];
         final Mirror hostView = host.getGame().getSession().getMirror();
         final int networkId = guest.getGame().getSession().getMirror().networkIdOf(unit);
-        final long shown = hostView.getReplica().findObject(networkId);
+        final long shown = hostView.getClientWorld().findObject(networkId);
         final double startX = hostScene.getMatch().getBoard().getPosition(shown).getX();
         final double[] at = place(guestScene, unit);
         guest.click(PointerButton.LEFT, at[0], at[1]);

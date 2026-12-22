@@ -95,13 +95,11 @@ final class Cast
     /**
      * Creates a puffer, at the next flush.
      *
-     * @param colors The colors, {@code 0} yellow, {@code 1} green.
      * @param player The player, {@link #COMPUTER} for the computer.
      */
-    void addEater(int colors, int player)
+    void addEater(int player)
     {
-        final long id = addActor(EATER_LAYER, HUNTER_LAYER, player);
-        eaters.add(id).setColors(colors);
+        eaters.add(addActor(EATER_LAYER, HUNTER_LAYER, player));
     }
 
     /**
@@ -153,12 +151,12 @@ final class Cast
         for (int i = 0; i < eaterQuery.getCount(); i++)
         {
             final long id = eaterQuery.getId(i);
-            final Eater eater = eaters.get(id);
             final Walker walker = walkers.get(id);
-            walker.place(maze.getSpawn(eaterQuery.getCount(), eater.getColors()), Direction.NONE);
+            // The puffer of the computer starts as the one of player 1.
+            walker.place(maze.getSpawn(eaterQuery.getCount(), Math.max(0, getPlayer(id))), Direction.NONE);
             walker.setHouse(false);
             walker.setSpeed(speed);
-            eater.setChain(0);
+            eaters.get(id).setChain(0);
         }
         for (int i = 0; i < hunterQuery.getCount(); i++)
         {

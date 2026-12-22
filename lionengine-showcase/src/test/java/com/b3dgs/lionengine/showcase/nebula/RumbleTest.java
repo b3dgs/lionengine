@@ -218,7 +218,7 @@ final class RumbleTest
      */
     private void hit(Stage stage)
     {
-        final Transformable moth = stage.getSky().getPosition(stage.getSky().getMoth());
+        final Transformable moth = stage.getSky().getMothPosition();
         stage.getSky().addFoe(Kind.PEBBLE, moth.getX(), moth.getY(), 0.0, 0.0);
         frames(2);
     }

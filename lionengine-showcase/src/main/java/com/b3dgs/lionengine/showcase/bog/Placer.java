@@ -44,7 +44,7 @@ final class Placer
     /** The sites. */
     private final Sites sites;
     /** The fields home. */
-    private final Homes homes;
+    private final Fields fields;
     /** The left column of the lane, inclusive. */
     private int laneLeft;
     /** The bottom row of the lane, inclusive. */
@@ -70,7 +70,7 @@ final class Placer
         board = realm.getBoard();
         ground = realm.getGround();
         sites = realm.getSites();
-        homes = realm.getHomes();
+        fields = realm.getFields();
     }
 
     /**
@@ -111,7 +111,7 @@ final class Placer
      */
     boolean find(Kind kind, int side, int middleX, int middleY)
     {
-        final CostField home = homes.getHome(side);
+        final CostField home = fields.getHome(side);
         reach = home.getSourceCount() > 0 ? home : null;
         boolean found = false;
         for (int distance = NEAREST; distance <= FARTHEST && !found; distance++)
@@ -220,15 +220,7 @@ final class Placer
      */
     private boolean isClear(int x, int y, int size)
     {
-        boolean clear = true;
-        for (int row = y - 1; row <= y + size && clear; row++)
-        {
-            for (int column = x - 1; column <= x + size && clear; column++)
-            {
-                clear = ground.isInside(column, row) && ground.isPassable(column, row);
-            }
-        }
-        return clear && !isNearPlanned(x - 1, y - 1, size + 2);
+        return ground.isFree(x - 1, y - 1, size + 2) && !isNearPlanned(x - 1, y - 1, size + 2);
     }
 
     /**

@@ -17,13 +17,13 @@
 package com.b3dgs.lionengine.showcase.nebula;
 
 /**
- * Every number that shapes the game, in one place to tune it.
+ * Every number that shapes the rules, in one place to tune it.
  *
  * <p>
  * The world is the screen: {@value #WIDTH} by {@value #HEIGHT} meters, 32 pixels a meter, {@code x} to the right,
  * {@code y} up, the bottom-left corner at {@code (0, 0)}. Speeds are meters per second, durations seconds, angles
- * degrees. The collision is not swept, so the speeds keep the fastest pair from crossing unseen: a bolt and a pebble
- * close {@code (24 + 6) / 60 = 0.5} m per step, for boxes of {@code 0.8} and {@code 0.7} m.
+ * degrees. Only the bullets of the moth are swept ({@link Sky}): the speeds keep the other boxes from crossing the moth
+ * unseen within a step.
  * </p>
  */
 final class Tuning
@@ -38,8 +38,6 @@ final class Tuning
     static final double MOTH_HEIGHT = 0.45;
     /** Speed of the moth at full tilt of the keys or the stick. */
     static final double MOTH_SPEED = 9.0;
-    /** Fastest the moth catches up with a drag of the pointer, in moth speeds. */
-    static final double DRAG_LIMIT = 2.5;
     /** Distance the moth keeps from the edges of the world. */
     static final double MARGIN = 0.7;
     /** Horizontal position of the moth at the start. */
@@ -134,24 +132,6 @@ final class Tuning
     static final int SHIELD_POINTS = 500;
     /** Time a foe shows white after a hit. */
     static final double FLASH_TIME = 0.08;
-    /** Amplitude of the shake of a hit, in meters. */
-    static final double SHAKE_AMPLITUDE = 0.3;
-    /** Frequency of the shake of a hit, in hertz. */
-    static final double SHAKE_FREQUENCY = 24.0;
-    /** Duration of the shake and of the flash of a hit. */
-    static final double SHAKE_TIME = 0.35;
-    /** Opacity of the flash of a hit at its start. */
-    static final double FLASH_ALPHA = 0.5;
-    /** Time scale of the slow motion of a hit. */
-    static final double HURT_SLOW = 0.35;
-    /** Real time of the slow motion of a hit. */
-    static final double HURT_SLOW_TIME = 0.45;
-    /** Time scale of the slow motion of the last hit. */
-    static final double OVER_SLOW = 0.25;
-    /** Real time of the slow motion, of the flash and of the zoom of the last hit. */
-    static final double OVER_SLOW_TIME = 1.4;
-    /** Zoom of the camera on the last hit. */
-    static final double OVER_ZOOM = 1.5;
 
     /**
      * Private constructor.

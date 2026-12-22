@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.showcase.nebula;
 import java.util.List;
 
 import com.b3dgs.lionengine.graphics.Animator;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
@@ -43,14 +43,6 @@ import com.b3dgs.lionengine.showcase.StandardOptions;
  */
 final class MenuScene extends ShowcaseMenu<Game>
 {
-    /** Gold of the sparks, first part of the title. */
-    static final int GOLD = 0xFFFFC854;
-    /** Pink of the orbs, second part of the title and the markers. */
-    static final int PINK = 0xFFFF54C4;
-    /** Color of the chosen option and of the main text. */
-    static final int WHITE = 0xFFFFFFFF;
-    /** Color of the other options and the help. */
-    static final int LILAC = 0xFFD8C8FF;
     /** Options page. */
     static final int OPTIONS = 1;
     /** The options of each page, in their order on screen. */
@@ -87,23 +79,17 @@ final class MenuScene extends ShowcaseMenu<Game>
     /** Color of an option that does not apply. */
     private static final int DIM = 0xFF7A6CA8;
     /** Center of the moth, in pixels. */
-    private static final float MOTH_X = 100.0F;
+    private static final int MOTH_X = 100;
     /** Middle height of the moth, in pixels. */
     private static final int MOTH_Y = 200;
     /** Height of the bob of the moth, in pixels. */
     private static final double BOB = 12.0;
     /** Pulse of the bob of the moth, in radians per second. */
     private static final double BOB_PULSE = 2.2;
-    /** Layer of the moth. */
-    private static final int MOTH_LAYER = 6;
-    /** Layer of the fills of the options, under their texts on the text layer. */
-    private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
     /** Color of the frame behind the heading and the options. */
     private static final int FRAME_COLOR = 0xFF1A1038;
     /** Opacity of the frame. */
     private static final float FRAME_ALPHA = 0.6F;
-    /** Layer of the frame, over the background and the moth and under the fills of the options. */
-    private static final int FRAME_LAYER = Assets.TEXT_LAYER - 2;
     /** Capacity of the buffer of the best score. */
     private static final int CAPACITY = 32;
 
@@ -152,6 +138,8 @@ final class MenuScene extends ShowcaseMenu<Game>
                                StandardOptions.back()));
     }
 
+    /** The moth. */
+    private final Sprite moth;
     /** Wings of the moth. */
     private final Animator wings = new Animator();
     /** Line of the best score. */
@@ -175,11 +163,19 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CONFIRM,
                               Controls.BACK,
                               Controls.CLICK),
-              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, LILAC, DIM, PINK),
-              MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
+              new MenuLook(game.getAssets().getFont(),
+                           game.getAssets().getCache(),
+                           LAYOUT,
+                           Palette.LILAC,
+                           DIM,
+                           Palette.PINK),
+              MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, Layers.PANEL),
               PAGES,
               PLAY_ROW);
 
+        moth = new Sprite(game.getAssets().getMoth());
+        moth.setScale(2.0, 2.0);
+        moth.setLayer(Layers.MOTH);
         wings.play(game.getAssets().getMoth().getAnimation(Assets.FLY));
     }
 
@@ -221,36 +217,25 @@ final class MenuScene extends ShowcaseMenu<Game>
         final Backdrop backdrop = game.getBackdrop();
         backdrop.advance(unscaledDeltaSeconds);
         backdrop.render();
-        final SpriteSheet sheet = game.getAssets().getMoth();
-        final int cell = wings.getFrame();
-        final double bob = Math.sin(backdrop.getTime() * BOB_PULSE) * BOB;
-        game.getCommands()
-            .add(sheet.getImage().getTexture(),
-                 sheet.getCellX(cell),
-                 sheet.getCellY(cell),
-                 sheet.getCellWidth(),
-                 sheet.getCellHeight())
-            .position(MOTH_X, (float) (MOTH_Y + bob))
-            .pivot((float) (sheet.getCellWidth() / 2.0), (float) (sheet.getCellHeight() / 2.0))
-            .scale(2.0F, 2.0F)
-            .layer(MOTH_LAYER);
+        moth.setFrame(wings.getFrame());
+        moth.render(game.getCommands(), MOTH_X, MOTH_Y + Math.sin(backdrop.getTime() * BOB_PULSE) * BOB);
         final GameText text = game.getText();
         final GameStrings strings = game.getStrings();
         final double center = Game.WIDTH / 2.0;
-        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, GOLD, PINK);
+        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, Palette.GOLD, Palette.PINK);
         final boolean main = isMain();
-        text.drawCentered(strings.get(main ? HEADING : HEADING_OPTIONS), center, HEADING_Y, 1, WHITE);
+        text.drawCentered(strings.get(main ? HEADING : HEADING_OPTIONS), center, HEADING_Y, 1, Palette.WHITE);
         drawFrame(game.getAssets().getWhite());
-        drawOptions(MENU_LAYER);
+        drawOptions(Layers.MENU);
         if (isBestShown())
         {
             if (revision != strings.getRevision())
             {
                 writeBest();
             }
-            text.drawCentered(bestLine, center, BEST_Y, 1, GOLD);
+            text.drawCentered(bestLine, center, BEST_Y, 1, Palette.GOLD);
         }
-        text.drawCentered(strings.get(main ? HELP : HELP_OPTIONS), center, HELP_Y, 1, LILAC);
+        text.drawCentered(strings.get(main ? HELP : HELP_OPTIONS), center, HELP_Y, 1, Palette.LILAC);
     }
 
     /**

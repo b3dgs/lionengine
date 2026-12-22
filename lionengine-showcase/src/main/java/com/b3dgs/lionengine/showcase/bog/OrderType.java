@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The orders a side gives (ADR-0272, "World, steps and orders"): batch 1 has the move and the stop, batch 2 the orders
- * of the economy, batch 4 the attack, the attack-move and the surrender (ADR-0286).
+ * The orders a side gives (ADR-0272, "World, steps and orders"): the move and the stop, the orders of the economy,
+ * the attack and the attack-move, and the surrender (ADR-0286).
  */
 enum OrderType
 {

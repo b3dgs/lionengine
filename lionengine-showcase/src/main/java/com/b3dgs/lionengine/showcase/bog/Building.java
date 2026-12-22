@@ -61,6 +61,8 @@ final class Building
     static final int QUEUE = 5;
     /** The part of the health of a building a site starts with. */
     static final double SITE_HEALTH = 0.1;
+    /** Half of a size. */
+    private static final double HALF = 0.5;
 
     /** The units of the queue, the head first. */
     private final Kind[] trainees = new Kind[QUEUE];
@@ -386,6 +388,21 @@ final class Building
     }
 
     /**
+     * Returns the distance from a point to its footprint: {@code 0} inside it.
+     *
+     * @param x The horizontal coordinate of the point, in meters.
+     * @param y The vertical coordinate of the point, in meters.
+     * @return The distance, in meters.
+     */
+    double distance(double x, double y)
+    {
+        final int across = kind.getSize();
+        final double dx = Math.max(0.0, Math.max(cellX - x, x - (cellX + across)));
+        final double dy = Math.max(0.0, Math.max(cellY - y, y - (cellY + across)));
+        return Math.hypot(dx, dy);
+    }
+
+    /**
      * Returns its health.
      *
      * @return The health.
@@ -544,5 +561,25 @@ final class Building
     double getRallyY()
     {
         return rallyY;
+    }
+
+    /**
+     * Returns the horizontal coordinate of the middle of its footprint.
+     *
+     * @return The coordinate, in meters.
+     */
+    double getMiddleX()
+    {
+        return cellX + kind.getSize() * HALF;
+    }
+
+    /**
+     * Returns the vertical coordinate of the middle of its footprint.
+     *
+     * @return The coordinate, in meters.
+     */
+    double getMiddleY()
+    {
+        return cellY + kind.getSize() * HALF;
     }
 }

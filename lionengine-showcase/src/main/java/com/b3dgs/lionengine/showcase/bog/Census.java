@@ -66,8 +66,6 @@ final class Census
     private int queued;
     /** Town halls of any stage. */
     private int allHalls;
-    /** Town halls planned or under construction. */
-    private int hallSites;
     /** Farms planned or under construction. */
     private int farmSites;
     /** Barracks of any stage. */
@@ -155,7 +153,7 @@ final class Census
         }
         else if (mind == Mind.GATHER || mind == Mind.CARRY)
         {
-            final boolean mine = chore.getTarget() != Chore.NO_TARGET || chore.getLoad() == Load.GOLD;
+            final boolean mine = chore.getTarget() != Board.NONE || chore.getLoad() == Load.GOLD;
             if (mine)
             {
                 gold++;
@@ -182,7 +180,6 @@ final class Census
         queuedWorkers = 0;
         queued = 0;
         allHalls = 0;
-        hallSites = 0;
         farmSites = 0;
         allBarracks = 0;
         barracksSites = 0;
@@ -217,10 +214,6 @@ final class Census
                 halls[hallCount] = id;
                 hallCount++;
             }
-            else
-            {
-                hallSites++;
-            }
         }
         else if (kind.isTraining())
         {
@@ -250,20 +243,7 @@ final class Census
     {
         for (int slot = 0; slot < building.getQueueSize(); slot++)
         {
-            final Kind unit = building.getQueued(slot);
-            queued++;
-            if (unit.isWorker())
-            {
-                queuedWorkers++;
-            }
-            else if (unit.isDistant())
-            {
-                distant++;
-            }
-            else
-            {
-                melee++;
-            }
+            addQueued(building.getQueued(slot));
         }
     }
 
@@ -310,7 +290,6 @@ final class Census
         if (kind.isHall())
         {
             allHalls++;
-            hallSites++;
         }
         else if (kind.isTraining())
         {
@@ -349,16 +328,6 @@ final class Census
     boolean isWalking(long id)
     {
         return minds.getMind(id) == Mind.MOVE || minds.isRequested(id);
-    }
-
-    /**
-     * Returns the side counted.
-     *
-     * @return The side.
-     */
-    int getSide()
-    {
-        return side;
     }
 
     /**
@@ -523,16 +492,6 @@ final class Census
     int getAllHalls()
     {
         return allHalls;
-    }
-
-    /**
-     * Returns the town halls planned or under construction.
-     *
-     * @return The count.
-     */
-    int getHallSites()
-    {
-        return hallSites;
     }
 
     /**

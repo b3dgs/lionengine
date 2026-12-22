@@ -80,7 +80,7 @@ final class Ending implements GameSystem
             {
                 final int loser = beaten[0] ? 1 : 2;
                 defeat(loser);
-                realm.end(Side.COUNT + 1 - loser);
+                realm.end(Side.other(loser));
             }
         }
     }

@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.Animator;
 import com.b3dgs.lionengine.graphics.AnimatorState;
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.traits.Movable;
@@ -44,36 +45,50 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class View
 {
-    /** Layer of the sparks, the orbs and the bolts. */
-    static final int SHOT_LAYER = 4;
-    /** Layer of the foes. */
-    static final int FOE_LAYER = 5;
-    /** Layer of the moth. */
-    static final int MOTH_LAYER = 6;
-    /** Layer of the explosions. */
-    static final int BURST_LAYER = 7;
-
     /** Explosions shown at once at most. */
     private static final int POOL = 24;
-    /** Cell of the rock. */
-    private static final int ROCK_CELL = 0;
-    /** Cell of the pebble. */
-    private static final int PEBBLE_CELL = 1;
     /** Lean of the moth, in degrees per meter per second of climb. */
     private static final double LEAN = 1.6;
     /** Blinks per second of the moth while safe. */
     private static final double BLINK = 12.0;
-    /** Pixels of the sprites per meter, at a zoom of one. */
-    private static final double PIXELS_PER_METER = Game.WIDTH / Tuning.WIDTH;
     /** Degrees per radian. */
     private static final double DEGREES = 180.0 / Math.PI;
 
-    /** Images. */
-    private final Assets assets;
+    /**
+     * Creates the sprite of a sheet.
+     *
+     * @param sheet The sheet.
+     * @param image The image of the sheet, or a variant of it laid out the same.
+     * @param layer The layer.
+     * @return The sprite.
+     */
+    private static Sprite sprite(SpriteSheet sheet, Image image, int layer)
+    {
+        final Sprite sprite = new Sprite(sheet, image);
+        sprite.setLayer(layer);
+        return sprite;
+    }
+
     /** Particles of the flight. */
     private final Particles particles;
     /** Render commands of the frame. */
     private final CommandBuffer commands;
+    /** The moth. */
+    private final Sprite moth;
+    /** The sparks, the pickups, the orbs and the bullets. */
+    private final Sprite shot;
+    /** The explosions. */
+    private final Sprite explosion;
+    /** The drones. */
+    private final Sprite drone;
+    /** The wasps. */
+    private final Sprite wasp;
+    /** The drones and the wasps just hit. */
+    private final Sprite foeFlash;
+    /** The rocks and the pebbles. */
+    private final Sprite stone;
+    /** The rocks and the pebbles just hit. */
+    private final Sprite stoneFlash;
     /** Wings of the moth. */
     private final Animator wings = new Animator();
     /** Fins of the drones and the wasps. */
@@ -98,8 +113,6 @@ final class View
     private ViewTransform transform;
     /** Zoom of the frame drawn. */
     private double zoom;
-    /** Scale of the sprites of the frame drawn: the zoom. */
-    private float scale;
 
     /**
      * Creates the drawing.
@@ -108,14 +121,26 @@ final class View
      */
     View(Game game)
     {
-        assets = game.getAssets();
         particles = game.getParticles();
         commands = game.getCommands();
-        wings.play(assets.getMoth().getAnimation(Assets.FLY));
-        fins.play(assets.getFoes().getAnimation(Assets.DRONE));
-        pulse.play(assets.getEffects().getAnimation(Assets.ORB));
-        twinkle.play(assets.getEffects().getAnimation(Assets.TWINKLE));
-        bursting = assets.getEffects().getAnimation(Assets.BURSTING);
+        final Assets assets = game.getAssets();
+        final SpriteSheet moths = assets.getMoth();
+        final SpriteSheet effects = assets.getEffects();
+        final SpriteSheet foes = assets.getFoes();
+        final SpriteSheet rocks = assets.getRocks();
+        moth = sprite(moths, moths.getImage(), Layers.MOTH);
+        shot = sprite(effects, effects.getImage(), Layers.SHOTS);
+        explosion = sprite(effects, effects.getImage(), Layers.BURSTS);
+        drone = sprite(foes, foes.getImage(), Layers.FOES);
+        wasp = sprite(foes, assets.getWasp(), Layers.FOES);
+        foeFlash = sprite(foes, assets.getFoeFlash(), Layers.FOES);
+        stone = sprite(rocks, rocks.getImage(), Layers.FOES);
+        stoneFlash = sprite(rocks, assets.getRockFlash(), Layers.FOES);
+        wings.play(moths.getAnimation(Assets.FLY));
+        fins.play(foes.getAnimation(Assets.DRONE));
+        pulse.play(effects.getAnimation(Assets.ORB));
+        twinkle.play(effects.getAnimation(Assets.TWINKLE));
+        bursting = effects.getAnimation(Assets.BURSTING);
         for (int i = 0; i < POOL; i++)
         {
             bursts[i] = new Animator();
@@ -150,11 +175,12 @@ final class View
         {
             burst.update(seconds);
         }
-        for (int i = 0; i < stage.getBurstCount(); i++)
+        final Marks marks = stage.getBursts();
+        for (int i = 0; i < marks.getCount(); i++)
         {
-            burstX[next] = stage.getBurstX(i);
-            burstY[next] = stage.getBurstY(i);
-            burstSize[next] = stage.getBurstSize(i);
+            burstX[next] = marks.getX(i);
+            burstY[next] = marks.getY(i);
+            burstSize[next] = marks.getSize(i);
             bursts[next].play(bursting);
             next = (next + 1) % POOL;
         }
@@ -172,19 +198,15 @@ final class View
     {
         transform = camera.getViewTransform(alpha);
         zoom = camera.getZoom();
-        scale = (float) zoom;
         final Sky sky = stage.getSky();
         renderShots(sky, alpha);
         renderFoes(sky, alpha);
         final boolean blink = stage.getSafe() > 0.0 && (int) (stage.getSafe() * BLINK) % 2 == 0;
         if (stage.getPhase() != Phase.LOST && !blink)
         {
-            final long moth = sky.getMoth();
-            final SpriteSheet sheet = assets.getMoth();
-            draw(sheet, sheet.getImage(), wings.getFrame(), sky.getPosition(moth), alpha)
-                .rotation((float) (sky.getMotion(moth).getVelocityY() * LEAN))
-                .scale(scale, scale)
-                .layer(MOTH_LAYER);
+            moth.setFrame(wings.getFrame());
+            moth.setRotation(sky.getMotion(sky.getMoth()).getVelocityY() * LEAN);
+            draw(moth, sky.getMothPosition(), alpha);
         }
         renderBursts();
         particles.render(commands, transform, alpha);
@@ -192,36 +214,39 @@ final class View
 
     /**
      * Draws the sparks, the pickups, the orbs and the bullets, told apart by their collision layer; a bullet shows the
-     * cell of its weapon and a pickup the icon of its weapon.
+     * cell of its weapon and a pickup the icon of its weapon ({@link Cells}).
      *
      * @param sky The objects.
      * @param alpha The interpolation between the last two steps.
      */
     private void renderShots(Sky sky, double alpha)
     {
-        final SpriteSheet sheet = assets.getEffects();
         final Query query = sky.getShotQuery();
         for (int i = 0; i < query.getCount(); i++)
         {
             final long id = query.getId(i);
             final int layer = sky.getLayer(id);
-            final Movable motion = sky.getMotion(id);
-            final int cell = switch (layer)
+            shot.setFrame(switch (layer)
             {
-                case Sky.BOLT_LAYER -> sky.getWeapon(id).getBulletCell();
-                case Sky.PICKUP_LAYER -> sky.getWeapon(id).getIconCell();
+                case Sky.BOLT_LAYER -> Cells.getBullet(sky.getWeapon(id));
+                case Sky.PICKUP_LAYER -> Cells.getIcon(sky.getWeapon(id));
                 case Sky.ORB_LAYER -> pulse.getFrame();
                 default -> twinkle.getFrame();
-            };
-            double angle = 0.0;
-            if (layer == Sky.BOLT_LAYER)
-            {
-                angle = Math.atan2(motion.getVelocityY(), motion.getVelocityX()) * DEGREES;
-            }
-            draw(sheet, sheet.getImage(), cell, sky.getPosition(id), alpha).rotation((float) angle)
-                                                                         .scale(scale, scale)
-                                                                         .layer(SHOT_LAYER);
+            });
+            shot.setRotation(layer == Sky.BOLT_LAYER ? getDirection(sky.getMotion(id)) : 0.0);
+            draw(shot, sky.getPosition(id), alpha);
         }
+    }
+
+    /**
+     * Returns the direction of a velocity.
+     *
+     * @param motion The velocity.
+     * @return The angle, in degrees counter-clockwise from the right.
+     */
+    private static double getDirection(Movable motion)
+    {
+        return Math.atan2(motion.getVelocityY(), motion.getVelocityX()) * DEGREES;
     }
 
     /**
@@ -232,40 +257,43 @@ final class View
      */
     private void renderFoes(Sky sky, double alpha)
     {
-        final Animation beat = fins.getAnimation();
         final Query query = sky.getFoeQuery();
         for (int i = 0; i < query.getCount(); i++)
         {
             final long id = query.getId(i);
             final Foe foe = sky.getFoe(id);
-            if (foe.getKind().isStone())
-            {
-                renderStone(foe, sky.getPosition(id), alpha);
-            }
-            else
-            {
-                final SpriteSheet sheet = assets.getFoes();
-                final Image normal = foe.getKind() == Kind.WASP ? assets.getWasp() : sheet.getImage();
-                final int frame = beat.getFrame((fins.getFrameIndex() + i) % beat.getFrameCount());
-                draw(sheet, foe.isFlashing() ? assets.getFoeFlash() : normal, frame, sky.getPosition(id), alpha);
-            }
-            commands.scale(scale, scale).layer(FOE_LAYER);
+            draw(foe.getKind().isStone() ? showStone(foe) : showFlyer(foe, i), sky.getPosition(id), alpha);
         }
     }
 
     /**
-     * Adds the command of a rock or a pebble, turned by its spin; the caller completes it.
+     * Sets up the sprite of a rock or a pebble, turned by its spin.
      *
      * @param foe The stone.
-     * @param position Its position.
-     * @param alpha The interpolation between the last two steps.
+     * @return The sprite, to draw at once.
      */
-    private void renderStone(Foe foe, Transformable position, double alpha)
+    private Sprite showStone(Foe foe)
     {
-        final SpriteSheet sheet = assets.getRocks();
-        final Image image = foe.isFlashing() ? assets.getRockFlash() : sheet.getImage();
-        final int cell = foe.getKind() == Kind.ROCK ? ROCK_CELL : PEBBLE_CELL;
-        draw(sheet, image, cell, position, alpha).rotation((float) foe.getAngle());
+        final Sprite sprite = foe.isFlashing() ? stoneFlash : stone;
+        sprite.setFrame(foe.getKind() == Kind.ROCK ? Cells.ROCK : Cells.PEBBLE);
+        sprite.setRotation(foe.getAngle());
+        return sprite;
+    }
+
+    /**
+     * Sets up the sprite of a drone or a wasp, its animation one frame apart from the one of the foe before.
+     *
+     * @param foe The foe.
+     * @param rank Its rank among the foes.
+     * @return The sprite, to draw at once.
+     */
+    private Sprite showFlyer(Foe foe, int rank)
+    {
+        final Sprite plain = foe.getKind() == Kind.WASP ? wasp : drone;
+        final Sprite sprite = foe.isFlashing() ? foeFlash : plain;
+        final Animation beat = fins.getAnimation();
+        sprite.setFrame(beat.getFrame((fins.getFrameIndex() + rank) % beat.getFrameCount()));
+        return sprite;
     }
 
     /**
@@ -273,48 +301,30 @@ final class View
      */
     private void renderBursts()
     {
-        final SpriteSheet sheet = assets.getEffects();
-        final float half = (float) (sheet.getCellWidth() / 2.0);
         for (int i = 0; i < POOL; i++)
         {
             if (bursts[i].getState() == AnimatorState.PLAYING)
             {
-                final int cell = bursts[i].getFrame();
-                final float size = (float) (burstSize[i] * PIXELS_PER_METER / sheet.getCellWidth() * zoom);
-                commands.add(sheet.getImage().getTexture(),
-                             sheet.getCellX(cell),
-                             sheet.getCellY(cell),
-                             sheet.getCellWidth(),
-                             sheet.getCellHeight())
-                        .position((float) transform.toScreenX(burstX[i]), (float) transform.toScreenY(burstY[i]))
-                        .pivot(half, half)
-                        .scale(size, size)
-                        .layer(BURST_LAYER);
+                final double scale = burstSize[i] * Game.PIXELS_PER_METER / explosion.getWidth() * zoom;
+                explosion.setFrame(bursts[i].getFrame());
+                explosion.setScale(scale, scale);
+                explosion.render(commands, transform.toScreenX(burstX[i]), transform.toScreenY(burstY[i]));
             }
         }
     }
 
     /**
-     * Adds the command of a cell of a sheet centered on an object, taken from an image laid out as the sheet; the
-     * caller completes it.
+     * Draws a sprite centered on an object, scaled by the zoom.
      *
-     * @param sheet The sheet.
-     * @param image The image of the sheet, or a variant of it.
-     * @param cell The cell.
+     * @param sprite The sprite, its frame and its rotation set.
      * @param position The position of the object.
      * @param alpha The interpolation between the last two steps.
-     * @return The render commands, the entry added.
      */
-    private CommandBuffer draw(SpriteSheet sheet, Image image, int cell, Transformable position, double alpha)
+    private void draw(Sprite sprite, Transformable position, double alpha)
     {
         final double x = position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
         final double y = position.getPreviousY() + (position.getY() - position.getPreviousY()) * alpha;
-        return commands.add(image.getTexture(),
-                            sheet.getCellX(cell),
-                            sheet.getCellY(cell),
-                            sheet.getCellWidth(),
-                            sheet.getCellHeight())
-                       .position((float) transform.toScreenX(x), (float) transform.toScreenY(y))
-                       .pivot((float) (sheet.getCellWidth() / 2.0), (float) (sheet.getCellHeight() / 2.0));
+        sprite.setScale(zoom, zoom);
+        sprite.render(commands, transform.toScreenX(x), transform.toScreenY(y));
     }
 }

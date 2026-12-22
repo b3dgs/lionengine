@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.showcase.SettingsReader;
 /**
  * Game options chosen in the menu, and their choices; the display options belong to
  * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
- * (REQ-SAVE-006, ADR-0193): each choice by its name, then the keys. The menu label of a choice is its name, with spaces
- * for the underscores.
+ * (REQ-SAVE-006, ADR-0193): each choice by its name, then the keys. The menu shows each choice with its text in the
+ * language of the player ({@link com.b3dgs.lionengine.showcase.GameStrings#getChoice(Enum)}).
  */
 final class Settings implements SettingsContent
 {

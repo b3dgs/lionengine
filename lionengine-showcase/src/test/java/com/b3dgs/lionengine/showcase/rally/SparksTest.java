@@ -60,7 +60,7 @@ final class SparksTest
         final RecordingBackend backend = new RecordingBackend();
         commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, 256);
         assets = new Assets(resources, backend.getTextureStore());
-        court = new Court(commands, assets);
+        court = new Court(commands, assets, new Settings());
         sparks = Sparks.create(resources, backend.getTextureStore());
         match = new Match(new RandomSource(1L));
         match.start(new Settings());

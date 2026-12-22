@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import java.util.function.Supplier;
+
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
@@ -72,8 +74,8 @@ final class Controls
 
     /** The pointer: the mouse or the first finger. */
     private static final int POINTER = 0;
-    /** Pixels of the frame per meter of the world. */
-    private static final double PIXELS_PER_METER = Game.WIDTH / Tuning.WIDTH;
+    /** Fastest the moth catches up with a drag of the pointer, in moth speeds. */
+    private static final double DRAG_LIMIT = 2.5;
 
     /**
      * Builds the bindings of the game.
@@ -122,6 +124,10 @@ final class Controls
     private final MenuInput input = new MenuInput(bindings());
     /** Rumble of the devices of the player. */
     private final Rumbles rumbles = new Rumbles();
+    /** The capture of the mouse, {@code null} where the platform has none. */
+    private final PointerCapture capture;
+    /** The presented frame of the platform, which converts the motion of the mouse to pixels of the frame. */
+    private final Supplier<PresentationGeometry> presentation;
     /** Position of the pointer at the previous step, in logical-frame pixels. */
     private double lastX;
     /** Position of the pointer at the previous step, in logical-frame pixels. */
@@ -135,28 +141,45 @@ final class Controls
 
     /**
      * Creates the input of the game.
+     *
+     * @param capture The capture of the mouse, {@code null} where the platform has none.
+     * @param presentation The presented frame of the platform.
      */
-    Controls()
+    Controls(PointerCapture capture, Supplier<PresentationGeometry> presentation)
     {
-        super();
+        this.capture = capture;
+        this.presentation = presentation;
+    }
+
+    /**
+     * Captures or releases the mouse, where the platform captures it (ADR-0306): captured during a flight, which it
+     * steers without the window edges stopping it, released on the pause, in the menu and at the end, so that
+     * {@code ESCAPE} always gives the pointer back. A platform without the capture (a touch screen) changes nothing.
+     *
+     * @param captured {@code true} to capture the mouse.
+     */
+    void setCaptured(boolean captured)
+    {
+        if (capture != null)
+        {
+            capture.setCaptured(captured);
+        }
     }
 
     /**
      * Advances the input state and adds the move of the pointer to the drag the moth follows, once per update step:
      * the relative motion of the mouse while captured, else the move of the pointer, which adds nothing outside the
      * frame or just come back in.
-     *
-     * @param capture The capture of the mouse, {@code null} where the platform has none.
-     * @param geometry The presented frame, which converts the motion of the mouse to pixels of the frame.
      */
-    void advance(PointerCapture capture, PresentationGeometry geometry)
+    void advance()
     {
         input.advance();
         if (capture != null && capture.isCaptured())
         {
+            final PresentationGeometry geometry = presentation.get();
             wasInside = false;
-            dragX += capture.takeMotionX() / geometry.scaleX() / PIXELS_PER_METER;
-            dragY -= capture.takeMotionY() / geometry.scaleY() / PIXELS_PER_METER;
+            dragX += capture.takeMotionX() / geometry.scaleX() / Game.PIXELS_PER_METER;
+            dragY -= capture.takeMotionY() / geometry.scaleY() / Game.PIXELS_PER_METER;
         }
         else
         {
@@ -176,8 +199,8 @@ final class Controls
         final boolean inside = state.isPointerInside(POINTER);
         final boolean dragging = inside && wasInside && !state.wasPressed(CLICK);
         wasInside = inside;
-        dragX = dragging ? dragX + (x - lastX) / PIXELS_PER_METER : 0.0;
-        dragY = dragging ? dragY + (lastY - y) / PIXELS_PER_METER : 0.0;
+        dragX = dragging ? dragX + (x - lastX) / Game.PIXELS_PER_METER : 0.0;
+        dragY = dragging ? dragY + (lastY - y) / Game.PIXELS_PER_METER : 0.0;
         lastX = x;
         lastY = y;
     }
@@ -228,7 +251,7 @@ final class Controls
      */
     private static double follow(double drag, double seconds)
     {
-        return Math.clamp(drag / (Tuning.MOTH_SPEED * seconds), -Tuning.DRAG_LIMIT, Tuning.DRAG_LIMIT);
+        return Math.clamp(drag / (Tuning.MOTH_SPEED * seconds), -DRAG_LIMIT, DRAG_LIMIT);
     }
 
     /**

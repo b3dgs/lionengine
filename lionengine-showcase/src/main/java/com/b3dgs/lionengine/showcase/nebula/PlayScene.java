@@ -39,6 +39,25 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class PlayScene implements Scene
 {
+    /** Real time of the slow motion of a hit. */
+    static final double HURT_SLOW_TIME = 0.45;
+    /** Zoom of the camera on the last hit. */
+    static final double OVER_ZOOM = 1.5;
+
+    /** Time scale of the slow motion of a hit. */
+    private static final double HURT_SLOW = 0.35;
+    /** Time scale of the slow motion of the last hit. */
+    private static final double OVER_SLOW = 0.25;
+    /** Real time of the slow motion, of the flash and of the zoom of the last hit. */
+    private static final double OVER_SLOW_TIME = 1.4;
+    /** Amplitude of the shake of a hit, in meters. */
+    private static final double SHAKE_AMPLITUDE = 0.3;
+    /** Frequency of the shake of a hit, in hertz. */
+    private static final double SHAKE_FREQUENCY = 24.0;
+    /** Duration of the shake and of the flash of a hit. */
+    private static final double SHAKE_TIME = 0.35;
+    /** Opacity of the flash of a hit at its start. */
+    private static final double FLASH_ALPHA = 0.5;
     /** Color of the flash. */
     private static final int WHITE = 0xFFFFFF;
     /** Heavy motor of the rumble of a shield lost. */
@@ -53,8 +72,6 @@ final class PlayScene implements Scene
     private static final double LOST_HIGH = 0.6;
     /** Seconds of the rumble of the flight lost. */
     private static final double LOST_SECONDS = 0.6;
-    /** Layer of the flash, above everything. */
-    private static final int FLASH_LAYER = 13;
 
     /** The game. */
     private final Game game;
@@ -89,7 +106,7 @@ final class PlayScene implements Scene
     public void enter()
     {
         game.setCursorVisible(false);
-        game.setPointerCaptured(true);
+        game.getControls().setCaptured(true);
         stage.start(game.getSettings().getShields());
         view.reset();
         paused = false;
@@ -113,7 +130,7 @@ final class PlayScene implements Scene
         if (input.wasPressed(Controls.PAUSE) && (phase == Phase.READY || phase == Phase.FLYING))
         {
             paused = !paused;
-            game.setPointerCaptured(!paused);
+            controls.setCaptured(!paused);
             game.getRumbles().stop();
         }
         camera.capture();
@@ -142,21 +159,21 @@ final class PlayScene implements Scene
         final ScreenFlash flash = game.getAssets().getFlash();
         if ((events & Stage.EVENT_LOST) != 0)
         {
-            final Transformable moth = stage.getSky().getPosition(stage.getSky().getMoth());
-            camera.zoomTo(Tuning.OVER_ZOOM, Tuning.OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
-            flash.start(WHITE, Tuning.OVER_SLOW_TIME, 1.0, 0.0, FlashCurve.LINEAR);
-            slowDown(Tuning.OVER_SLOW, Tuning.OVER_SLOW_TIME);
+            final Transformable moth = stage.getSky().getMothPosition();
+            camera.zoomTo(OVER_ZOOM, OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
+            flash.start(WHITE, OVER_SLOW_TIME, 1.0, 0.0, FlashCurve.LINEAR);
+            slowDown(OVER_SLOW, OVER_SLOW_TIME);
             game.getRumbles().rumble(LOST_LOW, LOST_HIGH, LOST_SECONDS);
         }
         else if ((events & Stage.EVENT_HURT) != 0)
         {
-            flash.start(WHITE, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
-            slowDown(Tuning.HURT_SLOW, Tuning.HURT_SLOW_TIME);
+            flash.start(WHITE, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+            slowDown(HURT_SLOW, HURT_SLOW_TIME);
             game.getRumbles().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
         }
         if ((events & Stage.EVENT_HURT) != 0)
         {
-            camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
+            camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
         }
         if ((events & (Stage.EVENT_LOST | Stage.EVENT_CROSSED)) != 0)
         {
@@ -194,13 +211,13 @@ final class PlayScene implements Scene
         hud.render(stage, paused);
         final ScreenFlash flash = game.getAssets().getFlash();
         flash.update(unscaledDeltaSeconds);
-        flash.render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
+        flash.render(game.getCommands(), Game.WIDTH, Game.HEIGHT, Layers.FLASH);
     }
 
     @Override
     public void exit()
     {
-        game.setPointerCaptured(false);
+        game.getControls().setCaptured(false);
         game.setCursorVisible(true);
         game.getRumbles().stop();
         slow = 0.0;

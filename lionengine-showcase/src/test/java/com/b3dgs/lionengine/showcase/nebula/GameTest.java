@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
+import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.GamepadAxis;
@@ -231,7 +232,7 @@ final class GameTest
      */
     private static Transformable moth(Stage stage)
     {
-        return stage.getSky().getPosition(stage.getSky().getMoth());
+        return stage.getSky().getMothPosition();
     }
 
     /**
@@ -244,7 +245,7 @@ final class GameTest
         float x = Float.NaN;
         for (final RecordedCommand command : renderer.getLastFrame())
         {
-            if (command.getLayer() == View.MOTH_LAYER)
+            if (command.getLayer() == Layers.MOTH)
             {
                 x = command.getX();
             }
@@ -321,8 +322,8 @@ final class GameTest
         int count = 0;
         for (final RecordedCommand command : renderer.getLastFrame())
         {
-            if (command.getLayer() == Assets.TEXT_LAYER
-                && command.getTint() == MenuScene.GOLD
+            if (command.getLayer() == Layers.TEXT
+                && command.getTint() == Palette.GOLD
                 && command.getY() >= BEST_Y
                 && command.getScaleY() < 2.0F)
             {
@@ -496,18 +497,18 @@ final class GameTest
     void testWeapon()
     {
         final Stage stage = play();
-        final int icon = Weapon.BOLT.getIconCell();
+        final int icon = Cells.getIcon(Weapon.BOLT);
         assertTrue(drawnIcon(icon));
         stage.getSky().addPickup(Tuning.WIDTH - 4.0, Tuning.HEIGHT - 1.5, Weapon.SPREAD);
         frames(2);
-        assertTrue(drawnIcon(Weapon.SPREAD.getIconCell()), "The pickup is drawn with its icon");
+        assertTrue(drawnIcon(Cells.getIcon(Weapon.SPREAD)), "The pickup is drawn with its icon");
         assertEquals(Weapon.BOLT, stage.getWeapon());
 
         stage.getSky().addPickup(moth(stage).getX(), moth(stage).getY(), Weapon.SPREAD);
         frames(3);
 
         assertEquals(Weapon.SPREAD, stage.getWeapon());
-        assertTrue(drawnIcon(Weapon.SPREAD.getIconCell()));
+        assertTrue(drawnIcon(Cells.getIcon(Weapon.SPREAD)));
         game.getInput().press(Key.SPACE);
         frames(2);
         game.getInput().release(Key.SPACE);
@@ -544,7 +545,7 @@ final class GameTest
     void testSparks()
     {
         final Stage stage = play();
-        final Sparks sparks = game.getParticles().getSparks();
+        final ParticleEmitter sparks = game.getParticles().getSparks();
         assertEquals(0, sparks.getCount());
         stage.getSky().addFoe(Kind.ROCK, moth(stage).getX() + 4.0, moth(stage).getY(), 0.0, 0.0);
 
@@ -555,7 +556,7 @@ final class GameTest
             frames(1);
             for (final RecordedCommand command : renderer.getLastFrame())
             {
-                drawn |= command.getLayer() == Sparks.LAYER && command.getBlend() == BlendMode.ADDITIVE;
+                drawn |= command.getLayer() == Layers.HITS && command.getBlend() == BlendMode.ADDITIVE;
             }
         }
         game.getInput().release(Key.SPACE);
@@ -574,20 +575,20 @@ final class GameTest
     void testTrail()
     {
         play();
-        final Trail trail = game.getParticles().getTrail();
+        final ParticleEmitter trail = game.getParticles().getTrail();
         boolean drawn = false;
         for (int i = 0; i < SECOND && !drawn; i++)
         {
             frames(1);
             for (final RecordedCommand command : renderer.getLastFrame())
             {
-                drawn |= command.getLayer() == Trail.LAYER && command.getBlend() == BlendMode.ADDITIVE;
+                drawn |= command.getLayer() == Layers.FOES && command.getBlend() == BlendMode.ADDITIVE;
             }
         }
 
         assertTrue(drawn);
         assertTrue(trail.getCount() > 0);
-        assertTrue(trail.getCount() <= Trail.CAPACITY);
+        assertTrue(trail.getCount() <= trail.getCapacity());
     }
 
     /**
@@ -597,7 +598,7 @@ final class GameTest
     void testDebris()
     {
         final Stage stage = play();
-        final Debris debris = game.getParticles().getDebris();
+        final ParticleEmitter debris = game.getParticles().getDebris();
         assertEquals(0, debris.getCount());
         stage.getSky().addFoe(Kind.ROCK, moth(stage).getX() + 4.0, moth(stage).getY(), 0.0, 0.0);
 
@@ -610,7 +611,7 @@ final class GameTest
             {
                 for (final RecordedCommand command : renderer.getLastFrame())
                 {
-                    drawn |= command.getLayer() == Debris.LAYER && command.getBlend() == BlendMode.NORMAL;
+                    drawn |= command.getLayer() == Layers.BURSTS && command.getBlend() == BlendMode.NORMAL;
                 }
             }
         }
@@ -759,7 +760,7 @@ final class GameTest
         assertTrue(scene.isSlow());
         assertTrue(safe - stage.getSafe() < 0.1);
 
-        frames((int) (Tuning.HURT_SLOW_TIME * SECOND));
+        frames((int) (PlayScene.HURT_SLOW_TIME * SECOND));
         assertFalse(scene.isSlow());
         final double normal = stage.getSafe();
         frames(12);
@@ -789,7 +790,7 @@ final class GameTest
 
         assertEquals(Phase.LOST, stage.getPhase());
         assertTrue(scene.getCamera().isZooming());
-        assertEquals(Tuning.OVER_ZOOM, scene.getCamera().getZoomTarget());
+        assertEquals(PlayScene.OVER_ZOOM, scene.getCamera().getZoomTarget());
         assertTrue(scene.isSlow());
         tap(Key.ENTER);
         assertEquals(scene, game.getScenes().getActive());
@@ -797,7 +798,7 @@ final class GameTest
         frames(4 * SECOND);
         assertTrue(stage.isOver());
         assertFalse(scene.isSlow());
-        assertEquals(Tuning.OVER_ZOOM, scene.getCamera().getZoom(), 1.0e-9);
+        assertEquals(PlayScene.OVER_ZOOM, scene.getCamera().getZoom(), 1.0e-9);
         tap(Key.ENTER);
 
         menu();

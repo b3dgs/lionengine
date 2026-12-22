@@ -16,7 +16,8 @@
  */
 /**
  * Moonlit Colonnade, a visual demo of depth for 2D sprites: an endless walk between two rows of columns, under gates,
- * past cypresses and fireflies, before two lines of mountains. Not a game: one scene, no menu, no text and no sound
- * (REQ-DEPTH-002, REQ-DEPTH-003, REQ-DEPTH-004, ADR-0304).
+ * past cypresses and fireflies, before two lines of mountains. Not a game: one scene, no menu, no text and no sound. It
+ * is a demo without rules, so its few classes stay together in this package (REQ-DEPTH-002, REQ-DEPTH-003,
+ * REQ-DEPTH-004, ADR-0304).
  */
 package com.b3dgs.lionengine.showcase.colonnade;

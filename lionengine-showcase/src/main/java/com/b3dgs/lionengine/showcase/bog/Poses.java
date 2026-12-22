@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.List;
+
 /**
  * The pose a unit is drawn in (ADR-0272, "Assets"), read from its trait by the view: the rows of the sheets of the
  * units, idle and walk for every unit, and for the workers the walk with wood or gold, the stroke on a tree and the
@@ -37,6 +39,14 @@ final class Poses
     static final int HAMMER = 5;
     /** An attack (ADR-0286). */
     static final int ATTACK = 6;
+    /** The starts of the names of the animations of the poses, by pose. */
+    static final List<String> NAMES = List.of("idle-",
+                                              "walk-",
+                                              "carrywood-",
+                                              "carrygold-",
+                                              "strike-",
+                                              "build-",
+                                              "attack-");
 
     /**
      * Hides the constructor of a utility class.
@@ -44,6 +54,18 @@ final class Poses
     private Poses()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Tells whether a kind of unit has a pose.
+     *
+     * @param kind The kind.
+     * @param pose The pose.
+     * @return {@code true} for every pose of a worker, and for the rest, the walk and the attack of a soldier.
+     */
+    static boolean has(Kind kind, int pose)
+    {
+        return kind.isWorker() || pose == IDLE || pose == WALK || pose == ATTACK;
     }
 
     /**
@@ -114,5 +136,4 @@ final class Poses
         }
         return pose;
     }
-
 }

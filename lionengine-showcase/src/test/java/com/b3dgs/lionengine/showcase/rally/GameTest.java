@@ -413,7 +413,7 @@ final class GameTest
     {
         tap(Key.ENTER);
         tap(Key.TAB);
-        assertEquals(Settings.View.VERTICAL, game.getCourt().getView());
+        assertEquals(Settings.View.VERTICAL, game.getSettings().getView());
         final Paddle paddle = getMatch().getPaddle(Match.FIRST);
         final double y = paddle.getY();
 
@@ -542,7 +542,7 @@ final class GameTest
         }
         assertTrue(match.isOver(), "The demo plays a whole match");
 
-        frames((int) (Tuning.DEMO_RESTART * 60.0) + 2);
+        frames((int) (MatchScene.DEMO_RESTART * 60.0) + 2);
         assertFalse(match.isOver());
         assertEquals(0, match.getFirstScore() + match.getSecondScore());
         assertInstanceOf(MatchScene.class, game.getScenes().getActive());

@@ -47,22 +47,10 @@ final class Phases
     private static StateMachine<Phase, Rival> build()
     {
         final StateMachineBuilder<Phase, Rival> builder = new StateMachineBuilder<>(Phase.class);
-        builder.handler(Phase.OPENING, new Act(false))
-               .handler(Phase.GROWING, new Act(false))
-               .handler(Phase.MASSING, new Act(false))
-               .handler(Phase.ATTACKING, new Act(false))
-               .handler(Phase.DEFENDING, new Act(true));
-        for (final Phase from : Phase.values())
-        {
-            for (final Phase to : Phase.values())
-            {
-                if (from != to)
-                {
-                    builder.allow(from, to);
-                }
-            }
-        }
-        return builder.build();
+        final Act act = new Act();
+        builder.handler(Phase.OPENING, act).handler(Phase.GROWING, act).handler(Phase.MASSING, act);
+        builder.handler(Phase.ATTACKING, act).handler(Phase.DEFENDING, act);
+        return builder.allowAll().build();
     }
 
     /**
@@ -125,22 +113,17 @@ final class Phases
     }
 
     /**
-     * The handler of a phase: the economy, the soldiers trained once the opening is over, the attack sent on, the
+     * The handler of every phase: the economy, the soldiers trained once the opening is over, the attack sent on, the
      * defense when it defends, then the phase to have.
      */
     private static final class Act implements StateHandler<Phase, Rival>
     {
-        /** {@code true} to call the soldiers to the defense. */
-        private final boolean defense;
-
         /**
          * Creates the handler.
-         *
-         * @param defense {@code true} to call the soldiers to the defense.
          */
-        Act(boolean defense)
+        Act()
         {
-            this.defense = defense;
+            super();
         }
 
         @Override
@@ -152,7 +135,7 @@ final class Phases
                 rival.trainSoldiers();
             }
             rival.press();
-            if (defense)
+            if (track.getState() == Phase.DEFENDING)
             {
                 rival.defend();
             }

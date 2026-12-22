@@ -46,6 +46,8 @@ final class Mine
 
     /** Side of the footprint, in cells. */
     static final int SIZE = 3;
+    /** Half of a size. */
+    private static final double HALF = 0.5;
 
     /** The gold left. */
     private int gold;
@@ -184,5 +186,25 @@ final class Mine
     int getCellY()
     {
         return cellY;
+    }
+
+    /**
+     * Returns the horizontal coordinate of the middle of its footprint.
+     *
+     * @return The coordinate, in meters.
+     */
+    double getMiddleX()
+    {
+        return cellX + SIZE * HALF;
+    }
+
+    /**
+     * Returns the vertical coordinate of the middle of its footprint.
+     *
+     * @return The coordinate, in meters.
+     */
+    double getMiddleY()
+    {
+        return cellY + SIZE * HALF;
     }
 }

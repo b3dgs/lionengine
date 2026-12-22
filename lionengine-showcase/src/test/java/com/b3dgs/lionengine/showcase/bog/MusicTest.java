@@ -101,10 +101,10 @@ final class MusicTest
         {
             assertTrue(attached.await(10L, TimeUnit.SECONDS));
             assertNull(failure.get());
-            sounds.playMenuMusic();
-            sounds.playMarch();
-            assertNotEquals(AudioBackend.NO_VOICE, sounds.getMarchVoice());
-            assertNotEquals(AudioBackend.NO_VOICE, sounds.getBattleVoice());
+            sounds.getMusic().playMenu();
+            sounds.getMusic().playMarch();
+            assertNotEquals(AudioBackend.NO_VOICE, sounds.getMusic().getMarchVoice());
+            assertNotEquals(AudioBackend.NO_VOICE, sounds.getMusic().getBattleVoice());
         }
         finally
         {
@@ -138,7 +138,7 @@ final class MusicTest
     @Test
     void testDrums()
     {
-        final Drums drums = Drums.create();
+        final Drums drums = new Drums();
         final double step = 1.0 / Harness.SECOND;
         assertEquals(Drums.NONE, drums.update(step, false));
         assertEquals(Drums.RISE, drums.update(step, true));
@@ -161,15 +161,15 @@ final class MusicTest
     {
         final Soundboard sounds = harness.getGame().getSounds();
         final FakeAudioBackend audio = harness.getAudio();
-        final int march = sounds.getMarchVoice();
-        final int battle = sounds.getBattleVoice();
+        final int march = sounds.getMusic().getMarchVoice();
+        final int battle = sounds.getMusic().getBattleVoice();
         assertNotEquals(AudioBackend.NO_VOICE, march);
         assertNotEquals(AudioBackend.NO_VOICE, battle);
         harness.frames(Harness.SECOND);
         assertTrue(audio.getPlayedFrames(march) > 0);
         assertEquals(audio.getPlayedFrames(march), audio.getPlayedFrames(battle));
         assertEquals(0.0, audio.getGain(battle));
-        assertEquals(0.0, sounds.getBattleGain());
+        assertEquals(0.0, sounds.getMusic().getBattleGain());
     }
 
     /**
@@ -180,45 +180,45 @@ final class MusicTest
     {
         final Soundboard sounds = harness.getGame().getSounds();
         final Match match = scene.getMatch();
-        final double x = match.getLevel().getStartX(PlayScene.PLAYER) + 6.5;
-        final double y = match.getLevel().getStartY(PlayScene.PLAYER) + 1.5;
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, PlayScene.PLAYER, x, y);
-        final long thrall = match.addUnit(Kind.BONE_THRALL, PlayScene.COMPUTER, x + 0.7, y);
+        final double x = match.getLevel().getStartX(Match.PLAYER) + 6.5;
+        final double y = match.getLevel().getStartY(Match.PLAYER) + 1.5;
+        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, x, y);
+        final long thrall = match.addUnit(Kind.BONE_THRALL, Match.COMPUTER, x + 0.7, y);
         harness.frames(1);
         assertTrue(scene.getView().getLens().isInView(x, y));
-        match.give(Order.toward(OrderType.ATTACK, PlayScene.PLAYER, new long[]
+        match.give(Order.toward(OrderType.ATTACK, Match.PLAYER, new long[]
         {
             raider
         }, thrall));
         int frames = 0;
-        while (sounds.getBattleGain() < 1.0 && frames < Harness.SECOND * 2)
+        while (sounds.getMusic().getBattleGain() < 1.0 && frames < Harness.SECOND * 2)
         {
             harness.frames(1);
             frames++;
         }
-        assertEquals(1.0, sounds.getBattleGain());
-        assertTrue(harness.getAudio().isFading(sounds.getBattleVoice()));
-        match.getRealm().getGraves().kill(thrall, PlayScene.PLAYER);
+        assertEquals(1.0, sounds.getMusic().getBattleGain());
+        assertTrue(harness.getAudio().isFading(sounds.getMusic().getBattleVoice()));
+        match.getRealm().getGraves().kill(thrall, Match.PLAYER);
         match.getBoard().getUnit(raider).getFight().reset();
         harness.frames(CALM + Harness.SECOND);
-        assertEquals(0.0, sounds.getBattleGain());
+        assertEquals(0.0, sounds.getMusic().getBattleGain());
     }
 
     /**
-     * At the end of a match the march and its layer fade out in {@value Soundboard#END_FADE} s, then the theme of
+     * At the end of a match the march and its layer fade out in {@value Music#END_FADE} s, then the theme of
      * the result plays.
      */
     @Test
     void testEnd()
     {
         final Soundboard sounds = harness.getGame().getSounds();
-        final int march = sounds.getMarchVoice();
+        final int march = sounds.getMusic().getMarchVoice();
         scene.surrender();
         harness.frames(2);
         assertTrue(harness.getAudio().isFading(march));
-        assertEquals(2, sounds.getMusic());
+        assertEquals(2, sounds.getMusic().getPlaying());
         harness.frames(Harness.SECOND + 2);
-        assertEquals(Soundboard.THEME, sounds.getMusic());
-        assertEquals(AudioBackend.NO_VOICE, sounds.getBattleVoice());
+        assertEquals(Music.THEME, sounds.getMusic().getPlaying());
+        assertEquals(AudioBackend.NO_VOICE, sounds.getMusic().getBattleVoice());
     }
 }

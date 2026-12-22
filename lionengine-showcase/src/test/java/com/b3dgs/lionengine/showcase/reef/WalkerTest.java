@@ -22,10 +22,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Test {@link WalkSystem#walk(Maze, Walker, double)} and {@link Walker}: straight walks, turns at the center of a tile,
- * early wishes, reversals, stops at walls, tunnels and the door of the house (ADR-0112).
+ * Test {@link Walker}: straight walks, turns at the center of a tile, early wishes, reversals, stops at walls, tunnels
+ * and the door of the house (ADR-0112).
  */
-final class WalkSystemTest
+final class WalkerTest
 {
     /** Tolerance of the progress. */
     private static final double EPSILON = 1.0E-9;
@@ -57,7 +57,7 @@ final class WalkSystemTest
         walker.place(spawn, Direction.NONE);
         walker.setWish(Direction.LEFT);
 
-        WalkSystem.walk(maze, walker, 2.25);
+        walker.walk(maze, 2.25);
 
         assertEquals(Direction.LEFT, walker.getDirection());
         assertEquals(spawn - 2, walker.getTile());
@@ -75,9 +75,9 @@ final class WalkSystemTest
     {
         final int start = Maze.tile(1, 1);
         walker.place(start, Direction.RIGHT);
-        WalkSystem.walk(maze, walker, 0.5);
+        walker.walk(maze, 0.5);
         walker.setWish(Direction.LEFT);
-        WalkSystem.walk(maze, walker, 0.25);
+        walker.walk(maze, 0.25);
 
         assertEquals(Direction.LEFT, walker.getDirection());
         assertEquals(start + 1, walker.getTile());
@@ -85,7 +85,7 @@ final class WalkSystemTest
 
         walker.place(start + 1, Direction.RIGHT);
         walker.setWish(Direction.UP);
-        WalkSystem.walk(maze, walker, 7.5);
+        walker.walk(maze, 7.5);
         assertEquals(Direction.UP, walker.getDirection());
         assertEquals(Maze.tile(9, 1), walker.getTile());
         assertEquals(0.5, walker.getProgress(), EPSILON);
@@ -100,7 +100,7 @@ final class WalkSystemTest
         final int corner = Maze.tile(1, 1);
         walker.place(Maze.tile(3, 1), Direction.LEFT);
 
-        WalkSystem.walk(maze, walker, 5.0);
+        walker.walk(maze, 5.0);
 
         assertEquals(Direction.NONE, walker.getDirection());
         assertEquals(corner, walker.getTile());
@@ -115,7 +115,7 @@ final class WalkSystemTest
     {
         walker.place(Maze.tile(0, TUNNEL), Direction.LEFT);
 
-        WalkSystem.walk(maze, walker, 1.5);
+        walker.walk(maze, 1.5);
 
         assertEquals(Maze.tile(Maze.WIDTH - 1, TUNNEL), walker.getTile());
         assertEquals(Direction.LEFT, walker.getDirection());
@@ -130,11 +130,11 @@ final class WalkSystemTest
         final int exit = maze.getExit();
         walker.place(exit, Direction.NONE);
         walker.setWish(Direction.DOWN);
-        WalkSystem.walk(maze, walker, 1.0);
+        walker.walk(maze, 1.0);
         assertEquals(exit, walker.getTile());
 
         walker.setHouse(true);
-        WalkSystem.walk(maze, walker, 3.0);
+        walker.walk(maze, 3.0);
         assertEquals(maze.getHome(), walker.getTile());
     }
 

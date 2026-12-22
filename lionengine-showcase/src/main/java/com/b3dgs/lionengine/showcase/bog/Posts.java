@@ -44,8 +44,6 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class Posts
 {
-    /** No post. */
-    static final int NONE = -1;
     /** Distance of the first posts around a unit, in meters. */
     static final double INNER = 0.8;
     /** Number of the first posts around a unit. */
@@ -154,7 +152,7 @@ final class Posts
      * @param id The unit.
      * @param unit Its trait.
      * @param target Its target, a unit or a building.
-     * @return The post kept, {@link #NONE} if none is free.
+     * @return The post kept, {@link Fight#NO_POST} if none is free.
      */
     int keep(long id, Unit unit, long target)
     {
@@ -164,8 +162,8 @@ final class Posts
         final Transformable position = board.getPosition(id);
         final int best = search(position, target, inner, count);
         final int current = unit.getFight().getPost();
-        final boolean same = best != NONE
-                             && current != NONE
+        final boolean same = best != Fight.NO_POST
+                             && current != Fight.NO_POST
                              && current < count
                              && rank(current, inner) == rank(best, inner);
         final int kept;
@@ -201,11 +199,11 @@ final class Posts
      * @param target The target.
      * @param inner The number of the first posts.
      * @param count The number of posts.
-     * @return The post, {@link #NONE} if none is open.
+     * @return The post, {@link Fight#NO_POST} if none is open.
      */
     private int search(Transformable position, long target, int inner, int count)
     {
-        int best = NONE;
+        int best = Fight.NO_POST;
         int rank = 2;
         double nearest = Double.POSITIVE_INFINITY;
         for (int post = 0; post < count; post++)
@@ -426,7 +424,7 @@ final class Posts
 
     /**
      * Notes the posts of the other units alive fighting a target: the distance to its post of a unit on its way, or
-     * infinite for a unit at its post (within {@value Minds#ARRIVED} m) or striking.
+     * infinite for a unit at its post (within {@value Paths#ARRIVED} m) or striking.
      *
      * @param id The unit asking, its post not counted.
      * @param target The target.
@@ -443,12 +441,12 @@ final class Posts
             final Fight fight = unit.getFight();
             final int post = fight.getPost();
             final boolean rival = other != id && !unit.isDead() && fight.getTarget() == target;
-            if (rival && post != NONE && post < count)
+            if (rival && post != Fight.NO_POST && post < count)
             {
                 locate(target, post, point);
                 final Transformable position = board.getPosition(other);
                 double away = Math.hypot(point[0] - position.getX(), point[1] - position.getY());
-                if (fight.isStriking() || away <= Minds.ARRIVED)
+                if (fight.isStriking() || away <= Paths.ARRIVED)
                 {
                     away = Double.POSITIVE_INFINITY;
                 }

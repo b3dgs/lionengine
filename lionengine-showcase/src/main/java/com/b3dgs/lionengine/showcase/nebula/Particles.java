@@ -16,21 +16,57 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.graphics.ParticleEmitter;
+import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The particles of the flight, kept together: the sparks of the hits ({@link Sparks}), the glow of the engine of the
- * moth ({@link Trail}) and the shards of the explosions ({@link Debris}) (REQ-PART-001 to REQ-PART-004, ADR-0211).
+ * The particles of the flight: the sparks thrown where a bolt hits a foe, the glow the engine of the moth leaves behind
+ * it, and the shards thrown where an object bursts (REQ-PART-001 to REQ-PART-004, ADR-0211).
  *
  * <p>
- * Each is advanced by the drawing with the update steps, and drawn here in one call. Runtime thread only.
+ * The look of each kind is a definition file read once with {@link ParticleLoader}. Each emitter is a fixed pool drawn
+ * from a random source of its own, so the particles never change the waves of the flight, and is advanced with the
+ * update steps, so they slow down in the slow motion of a hit and stop in a pause. Runtime thread only.
  * </p>
  */
 final class Particles
 {
+    /** Definition file of the sparks. */
+    private static final ResourceKey SPARKS = new ResourceKey("particles/hit.json");
+    /** Definition file of the glow. */
+    private static final ResourceKey TRAIL = new ResourceKey("particles/trail.json");
+    /** Definition file of the shards. */
+    private static final ResourceKey DEBRIS = new ResourceKey("particles/debris.json");
+    /** Sparks alive at once at most. */
+    private static final int SPARKS_CAPACITY = 256;
+    /** Motes of the glow alive at once at most. */
+    private static final int TRAIL_CAPACITY = 96;
+    /** Shards alive at once at most. */
+    private static final int DEBRIS_CAPACITY = 256;
+    /** Seed of the sparks. */
+    private static final long SPARKS_SEED = 0x5AFEL;
+    /** Seed of the glow. */
+    private static final long TRAIL_SEED = 0x7A11L;
+    /** Seed of the shards. */
+    private static final long DEBRIS_SEED = 0xDEB5L;
+    /** Sparks thrown by a hit. */
+    private static final int SPARKS_PER_HIT = 10;
+    /** Motes left per second. */
+    private static final double TRAIL_PER_SECOND = 40.0;
+    /** Distance of the motes behind the center of the moth, in meters. */
+    private static final double TRAIL_BEHIND = 0.6;
+    /** Shards thrown per meter of size of an explosion. */
+    private static final int DEBRIS_PER_METER = 5;
+    /** Shards thrown by an explosion at most. */
+    private static final int DEBRIS_PER_BURST = 24;
+
     /**
      * Loads the definitions and creates the emitters.
      *
@@ -40,30 +76,41 @@ final class Particles
      */
     static Particles create(Resources resources, TextureStore textures)
     {
-        return new Particles(Sparks.create(resources, textures),
-                             Trail.create(resources, textures),
-                             Debris.create(resources, textures));
+        return new Particles(resources, textures);
     }
 
     /** The sparks of the hits. */
-    private final Sparks sparks;
+    private final ParticleEmitter sparks;
     /** The glow of the engine of the moth. */
-    private final Trail trail;
+    private final ParticleEmitter trail;
     /** The shards of the explosions. */
-    private final Debris debris;
+    private final ParticleEmitter debris;
+    /** Fraction of a mote of the glow carried to the next step. */
+    private double carry;
 
     /**
-     * Creates the particles.
+     * Loads the definitions and creates the emitters.
      *
-     * @param sparks The sparks of the hits.
-     * @param trail The glow of the engine of the moth.
-     * @param debris The shards of the explosions.
+     * @param resources The resources of the game.
+     * @param textures The textures of the render backend.
      */
-    private Particles(Sparks sparks, Trail trail, Debris debris)
+    private Particles(Resources resources, TextureStore textures)
     {
-        this.sparks = sparks;
-        this.trail = trail;
-        this.debris = debris;
+        sparks = new ParticleEmitter(ParticleLoader.load(resources, SPARKS),
+                                     SPARKS_CAPACITY,
+                                     new RandomSource(SPARKS_SEED),
+                                     textures);
+        sparks.setLayer(Layers.HITS);
+        trail = new ParticleEmitter(ParticleLoader.load(resources, TRAIL),
+                                    TRAIL_CAPACITY,
+                                    new RandomSource(TRAIL_SEED),
+                                    textures);
+        trail.setLayer(Layers.FOES);
+        debris = new ParticleEmitter(ParticleLoader.load(resources, DEBRIS),
+                                     DEBRIS_CAPACITY,
+                                     new RandomSource(DEBRIS_SEED),
+                                     textures);
+        debris.setLayer(Layers.BURSTS);
     }
 
     /**
@@ -71,9 +118,10 @@ final class Particles
      */
     void reset()
     {
-        sparks.reset();
-        trail.reset();
-        debris.reset();
+        sparks.clear();
+        trail.clear();
+        debris.clear();
+        carry = 0.0;
     }
 
     /**
@@ -84,9 +132,67 @@ final class Particles
      */
     void update(Stage stage, double seconds)
     {
-        sparks.update(stage, seconds);
-        trail.update(stage, seconds);
-        debris.update(stage, seconds);
+        throwSparks(stage.getHits());
+        leaveTrail(stage, seconds);
+        throwDebris(stage.getBursts());
+        sparks.update(seconds);
+        trail.update(seconds);
+        debris.update(seconds);
+    }
+
+    /**
+     * Throws sparks at the place of each hit.
+     *
+     * @param hits The hits of the step.
+     */
+    private void throwSparks(Marks hits)
+    {
+        for (int i = 0; i < hits.getCount(); i++)
+        {
+            sparks.setPosition(hits.getX(i), hits.getY(i));
+            sparks.burst(SPARKS_PER_HIT);
+        }
+    }
+
+    /**
+     * Leaves the motes of the step behind the moth unless it is lost, the fraction of a mote being carried to the next
+     * step.
+     *
+     * @param stage The flight.
+     * @param seconds The time of the step, in seconds.
+     */
+    private void leaveTrail(Stage stage, double seconds)
+    {
+        if (stage.getPhase() == Phase.LOST)
+        {
+            carry = 0.0;
+        }
+        else
+        {
+            carry += TRAIL_PER_SECOND * seconds;
+            final int whole = (int) carry;
+            if (whole > 0)
+            {
+                final Transformable moth = stage.getSky().getMothPosition();
+                trail.setPosition(moth.getX() - TRAIL_BEHIND, moth.getY());
+                trail.burst(whole);
+                carry -= whole;
+            }
+        }
+    }
+
+    /**
+     * Throws shards at the place of each explosion, in proportion to its size.
+     *
+     * @param bursts The explosions of the step.
+     */
+    private void throwDebris(Marks bursts)
+    {
+        for (int i = 0; i < bursts.getCount(); i++)
+        {
+            debris.setPosition(bursts.getX(i), bursts.getY(i));
+            debris.burst(Math.min(DEBRIS_PER_BURST, (int) (bursts.getSize(i) * DEBRIS_PER_METER)));
+        }
     }
 
     /**
@@ -98,37 +204,37 @@ final class Particles
      */
     void render(CommandBuffer commands, ViewTransform transform, double alpha)
     {
-        trail.render(commands, transform, alpha);
-        debris.render(commands, transform, alpha);
-        sparks.render(commands, transform, alpha);
+        trail.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
+        debris.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
+        sparks.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
     }
 
     /**
-     * Returns the sparks of the hits.
+     * Returns the sparks of the hits, for the tests.
      *
-     * @return The sparks.
+     * @return The emitter.
      */
-    Sparks getSparks()
+    ParticleEmitter getSparks()
     {
         return sparks;
     }
 
     /**
-     * Returns the glow of the engine of the moth.
+     * Returns the glow of the engine of the moth, for the tests.
      *
-     * @return The glow.
+     * @return The emitter.
      */
-    Trail getTrail()
+    ParticleEmitter getTrail()
     {
         return trail;
     }
 
     /**
-     * Returns the shards of the explosions.
+     * Returns the shards of the explosions, for the tests.
      *
-     * @return The shards.
+     * @return The emitter.
      */
-    Debris getDebris()
+    ParticleEmitter getDebris()
     {
         return debris;
     }
@@ -138,8 +244,8 @@ final class Particles
      */
     void release()
     {
-        sparks.release();
-        trail.release();
-        debris.release();
+        sparks.close();
+        trail.close();
+        debris.close();
     }
 }

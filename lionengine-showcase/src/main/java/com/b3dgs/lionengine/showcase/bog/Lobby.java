@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.showcase.MenuOption;
  *
  * <ul>
  * <li>{@code NETWORK}: {@code HOST}, {@code JOIN}, {@code JOIN BY ADDRESS} ({@code host} or {@code host:port}, typed),
- * {@code NAME} (typed, at most {@value Session#NAME_LENGTH} characters of the font, kept in the settings), the two
+ * {@code NAME} (typed, at most {@value Settings#NAME_LENGTH} characters of the font, kept in the settings), the two
  * typed lines offered only while the player can type (ADR-0296), {@code BACK}; the end of the last session shown
  * under them.</li>
  * <li>{@code JOIN}: the games of the local network ({@link Search}), {@code BACK}.</li>
@@ -69,112 +69,6 @@ final class Lobby
     private static final int CHAT_Y = 318;
     /** The left of the lines of the chat, in pixels. */
     private static final int CHAT_X = 40;
-
-    /**
-     * Returns the options of the page {@code NETWORK}.
-     *
-     * @param back The option that goes back.
-     * @return The options.
-     */
-    static List<MenuOption<Game>> network(MenuOption<Game> back)
-    {
-        final MenuOption<Game> address = MenuOption.text("option.address",
-                                                         g -> g.getMenu().getLobby().show(ADDRESS),
-                                                         g -> g.getMenu().getLobby().type(ADDRESS));
-        final MenuOption<Game> name = MenuOption.text("option.name",
-                                                      g -> g.getMenu().getLobby().show(NAME),
-                                                      g -> g.getMenu().getLobby().type(NAME));
-        return List.of(MenuOption.action("option.host", g -> g.getMenu().getLobby().host()),
-                       MenuOption.action("option.join", g -> g.getMenu().getLobby().search()),
-                       address.offeredWhen(Lobby::canType),
-                       name.offeredWhen(Lobby::canType),
-                       back);
-    }
-
-    /**
-     * Returns the options of the page {@code JOIN}: one for each game found, then {@code BACK}.
-     *
-     * @param back The option that goes back.
-     * @return The options.
-     */
-    static List<MenuOption<Game>> join(MenuOption<Game> back)
-    {
-        final List<MenuOption<Game>> rows = new ArrayList<>(Search.SHOWN + 1);
-        for (int i = 0; i < Search.SHOWN; i++)
-        {
-            final int index = i;
-            final MenuOption<Game> found = MenuOption.text("join.game",
-                                                           g -> g.getMenu().getLobby().getFound(index),
-                                                           g -> g.getMenu().getLobby().joinFound(index));
-            rows.add(found.offeredWhen(g -> g.getMenu().getLobby().countFound() > index));
-        }
-        rows.add(back);
-        return rows;
-    }
-
-    /**
-     * Returns the options of the lobby.
-     *
-     * @param back The option that leaves.
-     * @return The options.
-     */
-    static List<MenuOption<Game>> room(MenuOption<Game> back)
-    {
-        final MenuOption<Game> map = MenuOption.value("option.map",
-                                                      g -> g.getMenu().getLobby().getMap(),
-                                                      (g, step) -> g.getSession().getHosting().changeMap(step));
-        final MenuOption<Game> fog = MenuOption.value("option.fog",
-                                                      g -> g.getMenu().getLobby().getFog(),
-                                                      (g, step) -> g.getSession().getHosting().changeFog(step));
-        final MenuOption<Game> chat = MenuOption.action("option.chat", g -> g.getMenu().getLobby().openChat());
-        final MenuOption<Game> start = MenuOption.action("option.start", g -> g.getSession().start());
-        return List.of(MenuOption.value("option.faction",
-                                        g -> g.getMenu().getLobby().getFaction(),
-                                        (g, step) -> g.getMenu().getLobby().toggleFaction()),
-                       MenuOption.value("option.ready",
-                                        g -> g.getMenu().getLobby().getReady(),
-                                        (g, step) -> g.getMenu().getLobby().toggleReady()),
-                       map.appliesWhen(Lobby::isHost),
-                       fog.appliesWhen(Lobby::isHost),
-                       chat.offeredWhen(Lobby::canType).appliesWhen(Lobby::isConnected),
-                       start.offeredWhen(Lobby::isHost)
-                            .appliesWhen(g -> g.getSession() != null && g.getSession().canStart()),
-                       back);
-    }
-
-    /**
-     * Tells whether the player can type a line: the address, the name and the chat are offered only then (ADR-0291
-     * decision 5, ADR-0296).
-     *
-     * @param game The game.
-     * @return {@code true} without the capability of the keyboard, else whether a hardware keyboard is attached.
-     */
-    private static boolean canType(Game game)
-    {
-        return game.getControls().canType();
-    }
-
-    /**
-     * Tells whether the player hosts the lobby.
-     *
-     * @param game The game.
-     * @return {@code true} for the host.
-     */
-    private static boolean isHost(Game game)
-    {
-        return game.getSession() != null && game.getSession().getHosting() != null;
-    }
-
-    /**
-     * Tells whether the player is in the lobby, accepted.
-     *
-     * @param game The game.
-     * @return {@code true} once accepted.
-     */
-    private static boolean isConnected(Game game)
-    {
-        return game.getSession() != null && game.getSession().isConnected();
-    }
 
     /**
      * Parses an address typed: {@code host} or {@code host:port}, an IPv6 literal in brackets with a port.
@@ -232,6 +126,98 @@ final class Lobby
     Lobby(Game game)
     {
         this.game = game;
+    }
+
+    /**
+     * Returns the options of the page {@code NETWORK}.
+     *
+     * @param back The option that goes back.
+     * @return The options.
+     */
+    List<MenuOption<Game>> network(MenuOption<Game> back)
+    {
+        final MenuOption<Game> address = MenuOption.text("option.address", g -> show(ADDRESS), g -> type(ADDRESS));
+        final MenuOption<Game> name = MenuOption.text("option.name", g -> show(NAME), g -> type(NAME));
+        return List.of(MenuOption.action("option.host", g -> host()),
+                       MenuOption.action("option.join", g -> search()),
+                       address.offeredWhen(g -> canType()),
+                       name.offeredWhen(g -> canType()),
+                       back);
+    }
+
+    /**
+     * Returns the options of the page {@code JOIN}: one for each game found, then {@code BACK}.
+     *
+     * @param back The option that goes back.
+     * @return The options.
+     */
+    List<MenuOption<Game>> join(MenuOption<Game> back)
+    {
+        final List<MenuOption<Game>> rows = new ArrayList<>(Search.SHOWN + 1);
+        for (int i = 0; i < Search.SHOWN; i++)
+        {
+            final int index = i;
+            final MenuOption<Game> found = MenuOption.text("join.game", g -> getFound(index), g -> joinFound(index));
+            rows.add(found.offeredWhen(g -> countFound() > index));
+        }
+        rows.add(back);
+        return rows;
+    }
+
+    /**
+     * Returns the options of the lobby.
+     *
+     * @param back The option that leaves.
+     * @return The options.
+     */
+    List<MenuOption<Game>> room(MenuOption<Game> back)
+    {
+        final MenuOption<Game> map = MenuOption.value("option.map",
+                                                      g -> getMap(),
+                                                      (g, step) -> g.getSession().getHosting().changeMap(step));
+        final MenuOption<Game> fog = MenuOption.value("option.fog",
+                                                      g -> getFog(),
+                                                      (g, step) -> g.getSession().getHosting().changeFog(step));
+        final MenuOption<Game> chat = MenuOption.action("option.chat", g -> openChat());
+        final MenuOption<Game> start = MenuOption.action("option.start", g -> g.getSession().start());
+        return List.of(MenuOption.value("option.faction", g -> getFaction(), (g, step) -> toggleFaction()),
+                       MenuOption.value("option.ready", g -> getReady(), (g, step) -> toggleReady()),
+                       map.appliesWhen(g -> isHost()),
+                       fog.appliesWhen(g -> isHost()),
+                       chat.offeredWhen(g -> canType()).appliesWhen(g -> isConnected()),
+                       start.offeredWhen(g -> isHost()).appliesWhen(g -> isHost() && g.getSession().canStart()),
+                       back);
+    }
+
+    /**
+     * Tells whether the player can type a line: the address, the name and the chat are offered only then (ADR-0291
+     * decision 5, ADR-0296).
+     *
+     * @return {@code true} without the capability of the keyboard, else whether a hardware keyboard is attached.
+     */
+    private boolean canType()
+    {
+        return game.getControls().canType();
+    }
+
+    /**
+     * Tells whether the player hosts the lobby.
+     *
+     * @return {@code true} for the host.
+     */
+    private boolean isHost()
+    {
+        return game.getSession() != null && game.getSession().getHosting() != null;
+    }
+
+    /**
+     * Tells whether the player is in the lobby, accepted.
+     *
+     * @return {@code true} once accepted.
+     */
+    private boolean isConnected()
+    {
+        return game.getSession() != null && game.getSession().isConnected();
     }
 
     /**
@@ -312,14 +298,6 @@ final class Lobby
     }
 
     /**
-     * Leaves the lobby: the session closed.
-     */
-    void leave()
-    {
-        game.closeSession();
-    }
-
-    /**
      * Opens a line to type: the name or the address.
      *
      * @param what {@link #NAME} or {@link #ADDRESS}.
@@ -329,7 +307,7 @@ final class Lobby
         typing = what;
         if (what == NAME)
         {
-            typist.open(game.getSettings().getName(), GameText.CHARACTERS, Session.NAME_LENGTH);
+            typist.open(game.getSettings().getName(), GameText.CHARACTERS, Settings.NAME_LENGTH);
         }
         else
         {
@@ -342,10 +320,9 @@ final class Lobby
      */
     private void openChat()
     {
-        final Session session = game.getSession();
-        if (session != null && session.isConnected())
+        if (isConnected())
         {
-            session.getChat().getTypist().open("", GameText.CHARACTERS, Chat.LENGTH);
+            game.getSession().getChat().open();
         }
     }
 
@@ -384,7 +361,7 @@ final class Lobby
     {
         if (session.getMirror() != null)
         {
-            game.getPlay().startNetwork();
+            game.getPlay().start(false);
         }
         else if (session.getEnd() != null)
         {
@@ -455,50 +432,19 @@ final class Lobby
      */
     private boolean chat(int page)
     {
-        final Session session = game.getSession();
         boolean typed = false;
-        if (page == MenuScene.ROOM && session != null && session.isConnected())
+        if (page == MenuScene.ROOM && isConnected())
         {
-            final Typist chat = session.getChat().getTypist();
+            final Session session = game.getSession();
+            final Chat chat = session.getChat();
             final Controls controls = game.getControls();
-            if (chat.isOpen())
+            if (!chat.getTypist().isOpen() && controls.getTyped().getCount() > 0 && controls.canType())
             {
-                typed = send(session, chat);
+                chat.open();
             }
-            else if (controls.getTyped().getCount() > 0 && controls.canType())
-            {
-                chat.open("", GameText.CHARACTERS, Chat.LENGTH);
-            }
-            if (chat.isOpen())
-            {
-                chat.type(controls.getTyped(), controls.wasPressed(Controls.ERASE));
-                typed = true;
-            }
+            typed = chat.edit(controls, session::say);
         }
         return typed;
-    }
-
-    /**
-     * Sends the line of the chat on {@code ENTER}, drops it on {@code ESC}.
-     *
-     * @param session The session.
-     * @param chat The line of the chat, open.
-     * @return {@code true} if the line closed.
-     */
-    private boolean send(Session session, Typist chat)
-    {
-        final Controls controls = game.getControls();
-        final boolean sent = controls.wasPressed(Controls.CONFIRM);
-        if (sent && !chat.getText().isEmpty())
-        {
-            session.say(chat.getText());
-        }
-        final boolean closed = sent || controls.wasPressed(Controls.BACK);
-        if (closed)
-        {
-            chat.close();
-        }
-        return closed;
     }
 
     /**
@@ -562,7 +508,7 @@ final class Lobby
     private String getFaction()
     {
         final PlayerInfo player = own();
-        return player == null ? "" : game.getStrings().get(Session.factionOf(player).getKey());
+        return player == null ? "" : game.getStrings().get(Hosting.factionOf(player).getKey());
     }
 
     /**
@@ -573,7 +519,7 @@ final class Lobby
         final PlayerInfo player = own();
         if (player != null)
         {
-            game.getSession().setFaction(Session.factionOf(player).getOther());
+            game.getSession().setFaction(Hosting.factionOf(player).getOther());
         }
     }
 
@@ -584,8 +530,7 @@ final class Lobby
      */
     private String getReady()
     {
-        final Session session = game.getSession();
-        final boolean ready = session != null && session.isReady(session.getSide());
+        final boolean ready = game.getSession() != null && game.getSession().isReady(game.getSession().getSide());
         return game.getStrings().get(ready ? "lobby.yes" : "lobby.no");
     }
 
@@ -608,8 +553,7 @@ final class Lobby
      */
     private String getMap()
     {
-        final Session session = game.getSession();
-        final Setup setup = session == null ? null : session.getSetup();
+        final Setup setup = getSetup();
         return setup == null ? "" : game.getStrings().get(setup.map().getKey());
     }
 
@@ -620,9 +564,18 @@ final class Lobby
      */
     private String getFog()
     {
-        final Session session = game.getSession();
-        final Setup setup = session == null ? null : session.getSetup();
+        final Setup setup = getSetup();
         return setup == null ? "" : game.getStrings().get(setup.fog().getKey());
+    }
+
+    /**
+     * Returns the setup of the match.
+     *
+     * @return The setup, {@code null} until received.
+     */
+    private Setup getSetup()
+    {
+        return game.getSession() == null ? null : game.getSession().getSetup();
     }
 
     /**
@@ -659,11 +612,11 @@ final class Lobby
         final double center = Game.WIDTH / 2.0;
         if (page == MenuScene.NETWORK && message != null)
         {
-            text.drawCentered(strings.get(message), center, LINES_Y, 1, MenuScene.EMBER);
+            text.drawCentered(strings.get(message), center, LINES_Y, 1, Paint.EMBER);
         }
         else if (page == MenuScene.JOIN && countFound() == 0)
         {
-            text.drawCentered(strings.get("lobby.searching"), center, LINES_Y, 1, MenuScene.ASH);
+            text.drawCentered(strings.get("lobby.searching"), center, LINES_Y, 1, Paint.ASH);
         }
         else if (page == MenuScene.ROOM && game.getSession() != null)
         {
@@ -686,7 +639,7 @@ final class Lobby
         }
         else
         {
-            text.drawCentered(strings.get("lobby.joining"), Game.WIDTH / 2.0, LINES_Y, 1, MenuScene.ASH);
+            text.drawCentered(strings.get("lobby.joining"), Game.WIDTH / 2.0, LINES_Y, 1, Paint.ASH);
         }
         final Hosting hosting = session.getHosting();
         if (hosting != null)
@@ -714,9 +667,9 @@ final class Lobby
                 strings.append(line,
                                PLAYER,
                                player.getName(),
-                               strings.get(Session.factionOf(player).getKey()),
+                               strings.get(Hosting.factionOf(player).getKey()),
                                strings.get(session.isReady(side) ? "lobby.ready" : "lobby.not_ready"));
-                text.drawCentered(line, Game.WIDTH / 2.0, LINES_Y + (side - 1.0) * ROW, 1, Minimap.getColor(side));
+                text.drawCentered(line, Game.WIDTH / 2.0, LINES_Y + (side - 1.0) * ROW, 1, Paint.sideColor(side));
             }
         }
     }
@@ -742,6 +695,6 @@ final class Lobby
         final String shown = line.toString();
         line.setLength(0);
         strings.append(line, "lobby.address", shown);
-        text.drawCentered(line, Game.WIDTH / 2.0, LINES_Y + 2.0 * ROW, 1, MenuScene.ASH);
+        text.drawCentered(line, Game.WIDTH / 2.0, LINES_Y + 2.0 * ROW, 1, Paint.ASH);
     }
 }

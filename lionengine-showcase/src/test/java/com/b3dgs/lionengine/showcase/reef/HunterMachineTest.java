@@ -63,12 +63,7 @@ final class HunterMachineTest
      */
     private void start()
     {
-        final Settings settings = new Settings();
-        while (settings.getHunters() != 2)
-        {
-            settings.cycleHunters(1);
-        }
-        round.start(settings, SEED);
+        round.start(new RoundOptions(1, Side.PUFFER, 2, 0, Difficulty.NORMAL, Tuning.DEFAULT_LIVES), SEED);
         cast = round.getCast();
         for (int i = 0; i < cast.getHunterQuery().getCount(); i++)
         {

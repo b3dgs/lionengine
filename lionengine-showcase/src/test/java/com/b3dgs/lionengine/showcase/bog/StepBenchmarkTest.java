@@ -74,7 +74,7 @@ final class StepBenchmarkTest
             final Level level = switch (choice)
             {
                 case BARROWS -> maps.play(maps.getBarrows());
-                case RANDOM -> maps.createMarsh(SEED);
+                case RANDOM -> maps.createRandom(SEED);
                 default -> maps.play(maps.getCrossing());
             };
             final Faction first = demo.getFirst();

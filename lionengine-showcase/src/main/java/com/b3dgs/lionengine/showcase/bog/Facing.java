@@ -49,12 +49,6 @@ enum Facing
     private static final int COUNT = 8;
     /** Number of sides drawn. */
     static final int DRAWN = 5;
-    /** End of the name of the animations seen from the side. */
-    private static final String SIDE = "side";
-    /** End of the name of the animations seen from below and the side. */
-    private static final String DOWN_SIDE = "downside";
-    /** End of the name of the animations seen from above and the side. */
-    private static final String UP_SIDE = "upside";
 
     /**
      * Returns the facing of a direction.
@@ -68,23 +62,6 @@ enum Facing
         final double degrees = Math.toDegrees(Math.atan2(y, x));
         final int sector = (int) Math.round((degrees + 2.0 * HALF_TURN) / SECTOR);
         return VALUES[Math.floorMod(sector, COUNT)];
-    }
-
-    /**
-     * Returns the end of the name of its animations.
-     *
-     * @return {@code down}, {@code downside}, {@code side}, {@code upside} or {@code up}.
-     */
-    String getDrawn()
-    {
-        return switch (this)
-        {
-            case RIGHT, LEFT -> SIDE;
-            case UP_RIGHT, UP_LEFT -> UP_SIDE;
-            case UP -> "up";
-            case DOWN -> "down";
-            default -> DOWN_SIDE;
-        };
     }
 
     /**

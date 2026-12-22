@@ -14,16 +14,19 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.bog;
+package com.b3dgs.lionengine.showcase.reef;
 
 /**
- * The place of a mine on a map: the bottom-left cell of its footprint and the gold in it.
+ * What a game starts with, as chosen in the menu.
  *
- * @param x The column of the bottom-left cell.
- * @param y The row of the bottom-left cell.
- * @param gold The gold in the mine.
+ * @param players The number of players, {@code 1} or {@code 2}; not read for a spectator.
+ * @param side The side of the players.
+ * @param hunters The number of jellies; the players who are jellies are added if there are too few.
+ * @param maze The maze of the first level: a crafted layout, or {@link MazeLayouts#RANDOM}.
+ * @param difficulty The skill of the computer.
+ * @param lives The lives at the start.
  */
-record Spot(int x, int y, int gold)
+record RoundOptions(int players, Side side, int hunters, int maze, Difficulty difficulty, int lives)
 {
-    // Value type of the maps.
+    // Values only.
 }

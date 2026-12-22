@@ -32,14 +32,6 @@ import com.b3dgs.lionengine.showcase.GameText;
  */
 final class Hud
 {
-    /** Color of player 1. */
-    static final int CYAN = 0xFF2DE2E6;
-    /** Color of player 2. */
-    static final int MAGENTA = 0xFFFF3F9E;
-    /** Color of the wall and the hints. */
-    static final int LAVENDER = 0xFFC8BEFF;
-    /** Color of the time. */
-    private static final int WHITE = 0xFFFFFFFF;
     /** Scale of the scores. */
     private static final int SCORE_SCALE = 6;
     /** Scale of the time. */
@@ -118,18 +110,10 @@ final class Hud
     private final GameText text;
     /** The texts of the game. */
     private final GameStrings strings;
-    /** Label of player 1. */
-    private String firstLabel = "";
-    /** Label of player 2. */
-    private String secondLabel = "";
-    /** Hint of a serve of player 1. */
-    private String firstHint = "";
-    /** Hint of a serve of player 2, empty for the computer. */
-    private String secondHint = "";
-    /** Banner of a win of player 1. */
-    private String firstWins = "";
-    /** Banner of a win of player 2. */
-    private String secondWins = "";
+    /** Player 1, once a match is prepared. */
+    private Side first;
+    /** Player 2, once a match is prepared. */
+    private Side second;
 
     /**
      * Creates the display.
@@ -154,37 +138,33 @@ final class Hud
         final Settings.Mode mode = settings.getMode();
         if (mode == Settings.Mode.TWO_PLAYERS)
         {
-            setLabels(P1, P2);
-            firstHint = format(SERVE_CLICK, firstLabel);
-            secondHint = format(SERVE_KEY, secondLabel, serve);
+            first = createSide(P1, format(SERVE_CLICK, strings.get(LABEL + P1)), Palette.CYAN);
+            second = createSide(P2, format(SERVE_KEY, strings.get(LABEL + P2), serve), Palette.MAGENTA);
         }
         else if (mode.isDemo())
         {
-            setLabels(CPU1, CPU2);
-            firstHint = NONE;
-            secondHint = NONE;
+            first = createSide(CPU1, NONE, Palette.CYAN);
+            second = createSide(CPU2, NONE, Palette.MAGENTA);
         }
         else
         {
             final boolean solo = mode == Settings.Mode.SOLO_WALL;
-            setLabels(solo ? RUN : YOU, solo ? BEST : CPU);
-            firstHint = format(SERVE_CLICK_OR_KEY, serve);
-            secondHint = NONE;
+            first = createSide(solo ? RUN : YOU, format(SERVE_CLICK_OR_KEY, serve), Palette.CYAN);
+            second = createSide(solo ? BEST : CPU, NONE, Palette.MAGENTA);
         }
     }
 
     /**
-     * Sets the player labels and the banners made from them.
+     * Reads the texts of a side in the language of the game.
      *
-     * @param first Player 1 in the keys of its texts.
-     * @param second Player 2 in the keys of its texts.
+     * @param player The player in the keys of its texts.
+     * @param hint The hint of its serve.
+     * @param color Its color.
+     * @return The texts.
      */
-    private void setLabels(String first, String second)
+    private Side createSide(String player, String hint, int color)
     {
-        firstLabel = strings.get(LABEL + first);
-        secondLabel = strings.get(LABEL + second);
-        firstWins = strings.get(WINS + first);
-        secondWins = strings.get(WINS + second);
+        return new Side(strings.get(LABEL + player), hint, strings.get(WINS + player), color);
     }
 
     /**
@@ -209,44 +189,55 @@ final class Hud
     {
         if (view == Settings.View.HORIZONTAL)
         {
-            text.drawTime(match.getTime(), Game.WIDTH / 2.0, TIME_Y, TIME_SCALE, WHITE);
-            renderScore(firstLabel, match.getFirstScore(), LEFT_X, SCORE_Y, CYAN);
-            renderScore(secondLabel, match.getSecondScore(), RIGHT_X, SCORE_Y, MAGENTA);
+            text.drawTime(match.getTime(), Game.WIDTH / 2.0, TIME_Y, TIME_SCALE, Palette.WHITE);
+            renderScore(first, match.getFirstScore(), LEFT_X, SCORE_Y);
+            renderScore(second, match.getSecondScore(), RIGHT_X, SCORE_Y);
         }
         else
         {
-            text.drawCentered(strings.get(TIME), TIME_COLUMN_X, TIME_COLUMN_Y - TIME_GAP, 1, LAVENDER);
-            text.drawTime(match.getTime(), TIME_COLUMN_X, TIME_COLUMN_Y, TIME_SCALE, WHITE);
-            renderScore(secondLabel, match.getSecondScore(), SCORE_COLUMN_X, TOP_SCORE_Y, MAGENTA);
-            renderScore(firstLabel, match.getFirstScore(), SCORE_COLUMN_X, BOTTOM_SCORE_Y, CYAN);
+            text.drawCentered(strings.get(TIME), TIME_COLUMN_X, TIME_COLUMN_Y - TIME_GAP, 1, Palette.LAVENDER);
+            text.drawTime(match.getTime(), TIME_COLUMN_X, TIME_COLUMN_Y, TIME_SCALE, Palette.WHITE);
+            renderScore(second, match.getSecondScore(), SCORE_COLUMN_X, TOP_SCORE_Y);
+            renderScore(first, match.getFirstScore(), SCORE_COLUMN_X, BOTTOM_SCORE_Y);
         }
-        text.draw(strings.get(KEYS), CORNER, CORNER, 1, LAVENDER);
+        text.draw(strings.get(KEYS), CORNER, CORNER, 1, Palette.LAVENDER);
         if (match.isOver())
         {
-            final boolean first = match.getWinner() == Match.FIRST;
-            final int color = first ? CYAN : MAGENTA;
-            text.drawCentered(first ? firstWins : secondWins, Game.WIDTH / 2.0, BANNER_Y, BANNER_SCALE, color);
-            text.drawCentered(strings.get(AGAIN), Game.WIDTH / 2.0, BANNER_Y + BANNER_GAP, 1, WHITE);
+            final Side winner = match.getWinner() == Match.FIRST ? first : second;
+            text.drawCentered(winner.wins, Game.WIDTH / 2.0, BANNER_Y, BANNER_SCALE, winner.color);
+            text.drawCentered(strings.get(AGAIN), Game.WIDTH / 2.0, BANNER_Y + BANNER_GAP, 1, Palette.WHITE);
         }
         else if (match.isServing())
         {
-            final boolean first = match.getServer() == Match.FIRST;
-            text.drawCentered(first ? firstHint : secondHint, Game.WIDTH / 2.0, HINT_Y, 1, first ? CYAN : MAGENTA);
+            final Side server = match.getServer() == Match.FIRST ? first : second;
+            text.drawCentered(server.hint, Game.WIDTH / 2.0, HINT_Y, 1, server.color);
         }
     }
 
     /**
      * Draws a score with its label above it.
      *
-     * @param label The label.
+     * @param side The player.
      * @param score The score.
      * @param x The center.
      * @param y The top of the score.
-     * @param color The color of the player.
      */
-    private void renderScore(String label, int score, double x, double y, int color)
+    private void renderScore(Side side, int score, double x, double y)
     {
-        text.drawCentered(label, x, y - LABEL_GAP, 2, color);
-        text.drawNumber(score, x, y, SCORE_SCALE, color);
+        text.drawCentered(side.label, x, y - LABEL_GAP, 2, side.color);
+        text.drawNumber(score, x, y, SCORE_SCALE, side.color);
+    }
+
+    /**
+     * What a match shows of a player.
+     *
+     * @param label The label above its score.
+     * @param hint The hint of its serve, empty for the computer.
+     * @param wins The banner of its win.
+     * @param color Its color.
+     */
+    private record Side(String label, String hint, String wins, int color)
+    {
+        // Values only.
     }
 }

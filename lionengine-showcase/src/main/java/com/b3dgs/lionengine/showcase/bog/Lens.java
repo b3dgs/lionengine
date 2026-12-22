@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The world as the frame shows it (ADR-0272, "Presentation and camera"): the world is drawn in the rectangle
@@ -32,6 +33,10 @@ import com.b3dgs.lionengine.camera.Camera;
  */
 final class Lens
 {
+    /** Width of the logical frame, in pixels. */
+    static final int FRAME_WIDTH = 640;
+    /** Height of the logical frame, in pixels. */
+    static final int FRAME_HEIGHT = 360;
     /** Left edge of the world in the frame, in pixels: the width of the side panel. */
     static final int X = 128;
     /** Top edge of the world in the frame, in pixels: the height of the top bar. */
@@ -124,6 +129,43 @@ final class Lens
     int toViewY(double y)
     {
         return HEIGHT - ((int) Math.floor(y * SCALE) - pixelY);
+    }
+
+    /**
+     * Returns the pixel of the viewport of an object between two steps.
+     *
+     * @param position The position of the object.
+     * @param alpha The presentation factor of the frame.
+     * @return The pixel, from the left edge of the world.
+     */
+    int toViewX(Transformable position, double alpha)
+    {
+        return toViewX(interpolate(position.getPreviousX(), position.getX(), alpha));
+    }
+
+    /**
+     * Returns the pixel of the viewport of an object between two steps.
+     *
+     * @param position The position of the object.
+     * @param alpha The presentation factor of the frame.
+     * @return The pixel, from the top edge of the world, Y down.
+     */
+    int toViewY(Transformable position, double alpha)
+    {
+        return toViewY(interpolate(position.getPreviousY(), position.getY(), alpha));
+    }
+
+    /**
+     * Returns a coordinate between two steps.
+     *
+     * @param previous The coordinate at the previous step.
+     * @param current The coordinate at the current step.
+     * @param alpha The presentation factor of the frame.
+     * @return The coordinate shown.
+     */
+    static double interpolate(double previous, double current, double alpha)
+    {
+        return previous + (current - previous) * alpha;
     }
 
     /**

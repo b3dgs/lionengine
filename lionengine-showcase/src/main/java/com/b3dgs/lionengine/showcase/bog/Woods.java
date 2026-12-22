@@ -51,8 +51,6 @@ final class Woods implements TileChangedListener
     private final Ground ground;
     /** The trees at the start. */
     private final int count;
-    /** The trees with wood. */
-    private int standing;
 
     /**
      * Reads the trees of a level.
@@ -79,7 +77,6 @@ final class Woods implements TileChangedListener
             }
         }
         count = trees;
-        standing = trees;
     }
 
     /**
@@ -148,7 +145,6 @@ final class Woods implements TileChangedListener
     private void fell(int x, int y)
     {
         amounts[y * Level.SIZE + x] = 0;
-        standing--;
         forest.destroy(x, y);
         groundLayer.set(x, y, STUMP + Math.floorMod(x + y, STUMPS));
     }
@@ -164,16 +160,6 @@ final class Woods implements TileChangedListener
     }
 
     /**
-     * Returns the number of trees with wood.
-     *
-     * @return The count.
-     */
-    int getStanding()
-    {
-        return standing;
-    }
-
-    /**
      * Stops listening to the forest layer.
      */
     void close()
@@ -186,12 +172,7 @@ final class Woods implements TileChangedListener
     {
         if (newTile == TileMap.EMPTY)
         {
-            final int cell = ty * Level.SIZE + tx;
-            if (amounts[cell] > 0)
-            {
-                amounts[cell] = 0;
-                standing--;
-            }
+            amounts[ty * Level.SIZE + tx] = 0;
             ground.fill(tx, ty, false);
         }
     }

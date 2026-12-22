@@ -90,7 +90,7 @@ final class MarshTest
     }
 
     /**
-     * Checks a random map: the mirror, the starts, the mines, the survey and the auto-tiling.
+     * Checks a random map: the mirror, the starts, the mines, the checks and the auto-tiling.
      *
      * @param level The map.
      * @param seed Its seed, for the messages.
@@ -110,12 +110,14 @@ final class MarshTest
         }
         final int x = level.getStartX(1);
         final int y = level.getStartY(1);
-        assertTrue(x >= Marsh.START_MIN && x <= Marsh.START_MAX && y >= Marsh.START_MIN && y <= Marsh.START_MAX);
+        assertTrue(x >= RandomMap.START_MIN && x <= RandomMap.START_MAX);
+        assertTrue(y >= RandomMap.START_MIN && y <= RandomMap.START_MAX);
         assertEquals(Level.SIZE - Mine.SIZE - x, level.getStartX(2));
         assertEquals(Side.COUNT * 2, level.getMines().size());
-        final Spot middle = level.getMines().get(2);
-        assertTrue(Math.abs(middle.y() + Mine.SIZE / 2.0 - Marsh.MIDDLE) <= Marsh.MIDDLE_REACH, () -> "seed " + seed);
-        assertNull(Fixtures.survey(level).findProblem(), () -> "seed " + seed);
+        final MineSpot middle = level.getMines().get(2);
+        assertTrue(Math.abs(middle.y() + Mine.SIZE / 2.0 - RandomMap.MIDDLE) <= RandomMap.MIDDLE_REACH,
+                   () -> "seed " + seed);
+        assertNull(Fixtures.check(level).findProblem(), () -> "seed " + seed);
         final int[] changes = new int[1];
         for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
         {
@@ -134,7 +136,7 @@ final class MarshTest
     {
         for (long seed = 0L; seed < SEEDS; seed++)
         {
-            final Level level = fixtures.getMaps().createMarsh(seed);
+            final Level level = fixtures.getMaps().createRandom(seed);
             assertNotNull(level, () -> "no map");
             check(level, seed);
         }
@@ -146,9 +148,9 @@ final class MarshTest
     @Test
     void testSameSeed()
     {
-        final int[] first = tiles(fixtures.getMaps().createMarsh(42L));
-        final int[] other = tiles(fixtures.getMaps().createMarsh(1042L));
-        final int[] again = tiles(fixtures.getMaps().createMarsh(42L));
+        final int[] first = tiles(fixtures.getMaps().createRandom(42L));
+        final int[] other = tiles(fixtures.getMaps().createRandom(1042L));
+        final int[] again = tiles(fixtures.getMaps().createRandom(42L));
         assertArrayEquals(first, again);
         assertFalse(Arrays.equals(first, other));
     }
@@ -160,7 +162,7 @@ final class MarshTest
     @Test
     void testSamePixels()
     {
-        final Level level = fixtures.getMaps().createMarsh(SEED);
+        final Level level = fixtures.getMaps().createRandom(SEED);
         for (int layer = 0; layer < Level.NAMES.size(); layer++)
         {
             assertEquals(fixtures.getMaps().getCrossing().getMap(layer).getTileset().getId(),

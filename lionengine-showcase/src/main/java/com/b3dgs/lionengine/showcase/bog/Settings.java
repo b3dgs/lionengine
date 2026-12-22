@@ -44,6 +44,8 @@ final class Settings implements SettingsContent
     static final int KEY_COUNT = 5;
     /** Largest volume. */
     static final int MAX_VOLUME = 10;
+    /** The most characters of the name of the player. */
+    static final int NAME_LENGTH = 12;
     /** The name of the player in network play by default. */
     static final String DEFAULT_NAME = "PLAYER";
     /** Member of the settings file: the faction of the player. */
@@ -143,7 +145,7 @@ final class Settings implements SettingsContent
         computer = reader.getEnum(MEMBER_COMPUTER, Skill.class, computer);
         map = reader.getEnum(MEMBER_MAP, MapChoice.class, map);
         fog = reader.getEnum(MEMBER_FOG, Fog.class, fog);
-        name = reader.getText(MEMBER_NAME, name, Session.NAME_LENGTH);
+        name = reader.getText(MEMBER_NAME, name, NAME_LENGTH);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
         effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
         keys.read(reader, MEMBER_KEYS);

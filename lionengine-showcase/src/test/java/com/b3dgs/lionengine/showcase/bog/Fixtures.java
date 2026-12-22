@@ -89,7 +89,7 @@ final class Fixtures implements AutoCloseable
         {
             ground.occupy(level.getStartX(side), level.getStartY(side), Kind.GREAT_HUT.getSize(), true);
         }
-        for (final Spot mine : level.getMines())
+        for (final MineSpot mine : level.getMines())
         {
             ground.occupy(mine.x(), mine.y(), Mine.SIZE, true);
         }
@@ -97,21 +97,56 @@ final class Fixtures implements AutoCloseable
     }
 
     /**
-     * Surveys a level.
+     * Lists the trees of a level.
      *
      * @param level The level.
-     * @return The survey.
+     * @return {@code true} for each cell of the forest layer that holds a tree, row by row from the bottom.
      */
-    static Survey survey(Level level)
+    private static boolean[] trees(Level level)
     {
-        return new Survey(ground(level),
-                          Survey.trees(level),
-                          new int[]
-                          {
-                              level.getStartX(1), level.getStartY(1), level.getStartX(2), level.getStartY(2)
-                          },
-                          level.getMines(),
-                          Kind.GREAT_HUT.getSize());
+        final boolean[] trees = new boolean[Level.SIZE * Level.SIZE];
+        for (int y = 0; y < Level.SIZE; y++)
+        {
+            for (int x = 0; x < Level.SIZE; x++)
+            {
+                trees[y * Level.SIZE + x] = !level.getMap(Level.FOREST_LAYER).isEmpty(x, y);
+            }
+        }
+        return trees;
+    }
+
+    /**
+     * Counts the trees with wood of a match.
+     *
+     * @param match The match.
+     * @return The count.
+     */
+    static int countTrees(Match match)
+    {
+        int count = 0;
+        for (int cell = 0; cell < Level.SIZE * Level.SIZE; cell++)
+        {
+            count += match.getRealm().getWoods().isTree(cell % Level.SIZE, cell / Level.SIZE) ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
+     * Checks a level.
+     *
+     * @param level The level.
+     * @return The checks.
+     */
+    static MapCheck check(Level level)
+    {
+        return new MapCheck(ground(level),
+                            trees(level),
+                            new int[]
+                            {
+                                level.getStartX(1), level.getStartY(1), level.getStartX(2), level.getStartY(2)
+                            },
+                            level.getMines(),
+                            Kind.GREAT_HUT.getSize());
     }
 
     @Override

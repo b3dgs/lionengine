@@ -39,8 +39,9 @@ import com.b3dgs.lionengine.platform.Platform;
  * the match ends.
  *
  * <ul>
- * <li>The lobby: the players with their properties {@value #FACTION} and {@value #READY}, asked by each player
- * (its faction of the settings, not ready, at the join), the setup of the host received ({@code bog:setup}).</li>
+ * <li>The lobby: the players with their properties {@value Hosting#FACTION} and {@value Hosting#READY}, asked by each
+ * player (its faction of the settings, not ready, at the join), the setup of the host received
+ * ({@code bog:setup}).</li>
  * <li>The match: at {@code bog:start} the player opens its view over its client world ({@link Mirror}); the host has
  * opened its own with the rules. Each step runs the session, then the view reads it.</li>
  * <li>The chat ({@link Chat}), the players joining and leaving, counted for the sounds.</li>
@@ -52,16 +53,6 @@ import com.b3dgs.lionengine.platform.Platform;
  */
 final class Session implements ConnectionListener, PlayerListener
 {
-    /** The property of the faction of a player. */
-    static final String FACTION = "faction";
-    /** The property of the ready flag of a player. */
-    static final String READY = "ready";
-    /** Ready. */
-    static final String YES = "yes";
-    /** Not ready. */
-    static final String NO = "no";
-    /** The most characters of a name. */
-    static final int NAME_LENGTH = 12;
     /** The text of a join refused for another version of the game. */
     static final String MISMATCH = "lobby.mismatch";
     /** The text of a join refused for a game full or started. */
@@ -76,18 +67,6 @@ final class Session implements ConnectionListener, PlayerListener
     static final String LOST = "lobby.lost";
     /** The suffix of a name taken. */
     private static final String SECOND = " 2";
-
-    /**
-     * Returns the faction a player asked for.
-     *
-     * @param player The player.
-     * @return Its faction, {@link Faction#GOBLINS} when it asked none.
-     */
-    static Faction factionOf(PlayerInfo player)
-    {
-        return Hosting.valueOf(Faction.SKELETONS).equals(player.getProperty(FACTION)) ? Faction.SKELETONS
-                                                                                       : Faction.GOBLINS;
-    }
 
     /** The transports. */
     private final Lan lan;
@@ -233,8 +212,8 @@ final class Session implements ConnectionListener, PlayerListener
      */
     private void ask()
     {
-        client.requestProperty(FACTION, Hosting.valueOf(asked));
-        client.requestProperty(READY, NO);
+        client.requestProperty(Hosting.FACTION, Hosting.valueOf(asked));
+        client.requestProperty(Hosting.READY, Hosting.NO);
     }
 
     /**
@@ -290,7 +269,7 @@ final class Session implements ConnectionListener, PlayerListener
         }
         else
         {
-            mirror.getReplica().update(seconds);
+            mirror.getClientWorld().update(seconds);
         }
     }
 
@@ -339,7 +318,7 @@ final class Session implements ConnectionListener, PlayerListener
      */
     void setFaction(Faction chosen)
     {
-        client.requestProperty(FACTION, Hosting.valueOf(chosen));
+        client.requestProperty(Hosting.FACTION, Hosting.valueOf(chosen));
     }
 
     /**
@@ -349,7 +328,7 @@ final class Session implements ConnectionListener, PlayerListener
      */
     void setReady(boolean ready)
     {
-        client.requestProperty(READY, ready ? YES : NO);
+        client.requestProperty(Hosting.READY, ready ? Hosting.YES : Hosting.NO);
     }
 
     /**
@@ -402,7 +381,7 @@ final class Session implements ConnectionListener, PlayerListener
     boolean isReady(int side)
     {
         final PlayerInfo player = getPlayer(side);
-        return player != null && YES.equals(player.getProperty(READY));
+        return player != null && Hosting.YES.equals(player.getProperty(Hosting.READY));
     }
 
     /**
@@ -520,16 +499,6 @@ final class Session implements ConnectionListener, PlayerListener
     }
 
     /**
-     * Returns the players that joined after the player.
-     *
-     * @return The count.
-     */
-    int getJoined()
-    {
-        return joined;
-    }
-
-    /**
      * Returns the players that left.
      *
      * @return The count.
@@ -579,7 +548,7 @@ final class Session implements ConnectionListener, PlayerListener
     {
         if (mirror != null)
         {
-            mirror.getReplica().close();
+            mirror.getClientWorld().close();
         }
         client.close();
     }
@@ -613,7 +582,7 @@ final class Session implements ConnectionListener, PlayerListener
         {
             renamed = true;
             final String name = client.getConfig().getPlayerName();
-            rename = name.substring(0, Math.min(name.length(), NAME_LENGTH - SECOND.length())) + SECOND;
+            rename = name.substring(0, Math.min(name.length(), Settings.NAME_LENGTH - SECOND.length())) + SECOND;
         }
         else
         {

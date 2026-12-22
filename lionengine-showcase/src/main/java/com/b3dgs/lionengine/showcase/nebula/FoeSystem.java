@@ -137,7 +137,7 @@ final class FoeSystem implements GameSystem
      */
     private void shoot(Transformable from)
     {
-        final Transformable moth = sky.getPosition(sky.getMoth());
+        final Transformable moth = sky.getMothPosition();
         final double dx = moth.getX() - from.getX();
         final double dy = moth.getY() - from.getY();
         final double distance = Math.max(NEAR, Math.sqrt(dx * dx + dy * dy));

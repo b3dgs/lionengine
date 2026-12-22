@@ -29,9 +29,6 @@ package com.b3dgs.lionengine.showcase.rally;
  */
 final class Paddle
 {
-    /** Half of the court width, where a paddle starts. */
-    private static final double CENTER = Tuning.WIDTH / 2.0;
-
     /** Position of the paddle center along the court. */
     private final double x;
     /** Position of the paddle face along the court: the side facing the court. */
@@ -43,9 +40,9 @@ final class Paddle
     /** Smoothness of the motion. */
     private Settings.Smoothness smoothness = Settings.Smoothness.OFF;
     /** Position of the center across the court. */
-    private double y = CENTER;
+    private double y = Tuning.CENTER;
     /** Position across the court at the previous step. */
-    private double previousY = CENTER;
+    private double previousY = Tuning.CENTER;
     /** Velocity across the court. */
     private double velocity;
     /** {@code true} to follow {@link #target}. */
@@ -80,8 +77,8 @@ final class Paddle
     {
         this.length = length;
         this.smoothness = smoothness;
-        y = CENTER;
-        previousY = CENTER;
+        y = Tuning.CENTER;
+        previousY = Tuning.CENTER;
         velocity = 0.0;
         clear();
     }

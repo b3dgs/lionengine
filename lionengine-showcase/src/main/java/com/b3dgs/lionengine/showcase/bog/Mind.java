@@ -17,9 +17,9 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * What a unit is doing, the states of the machine of the minds ({@link Minds}): batch 1 has the rest and the move,
- * batch 2 the work of the workers ({@link Labor}), batch 4 the fight ({@link Fights}); a unit that dies leaves the
- * world at once, a body taking its place, so it has no state of its own (ADR-0286).
+ * What a unit is doing, the states of the machine of the minds ({@link Minds}): the rest, the move, the work
+ * of the workers ({@link Labor}) and the fight ({@link Fights}). A unit that dies leaves the world at once, a body
+ * taking its place, so death is not a state (ADR-0286).
  */
 enum Mind
 {

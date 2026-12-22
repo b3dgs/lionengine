@@ -99,8 +99,8 @@ final class Scroll
         int edgeY = 0;
         if (inside)
         {
-            edgeX = edge(pointerX, Game.WIDTH);
-            edgeY = -edge(pointerY, Game.HEIGHT);
+            edgeX = edge(pointerX, Lens.FRAME_WIDTH);
+            edgeY = -edge(pointerY, Lens.FRAME_HEIGHT);
         }
         direction = DIRECTIONS[(edgeY + 1) * (2 + 1) + edgeX + 1];
         final double x = Math.clamp(keyX + edgeX, -1.0, 1.0);

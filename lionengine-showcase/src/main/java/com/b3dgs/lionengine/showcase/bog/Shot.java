@@ -38,7 +38,7 @@ final class Shot
         @Override
         public void reset(Shot trait)
         {
-            trait.launch(Kind.GOBLIN_SLINGER, 0, Fight.NONE, Fight.NONE, 0);
+            trait.launch(Kind.GOBLIN_SLINGER, 0, Board.NONE, Board.NONE, 0);
         }
     };
 
@@ -52,9 +52,9 @@ final class Shot
     /** The side that shot it. */
     private int side;
     /** The unit that shot it. */
-    private long shooter = Fight.NONE;
+    private long shooter = Board.NONE;
     /** The target. */
-    private long target = Fight.NONE;
+    private long target = Board.NONE;
     /** The damage. */
     private int damage;
     /** Where it flies, horizontal coordinate, in meters. */

@@ -98,7 +98,7 @@ final class StringsTest
             {
                 assertFalse(strings.getChoice(difficulty).isEmpty(), difficulty.name());
             }
-            for (int maze = 0; maze <= Settings.RANDOM_MAZE; maze++)
+            for (int maze = 0; maze <= MazeLayouts.RANDOM; maze++)
             {
                 assertFalse(strings.get(settings.getMazeKey()).isEmpty(), settings.getMazeKey());
                 settings.cycleMaze(1);
