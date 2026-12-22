@@ -110,8 +110,8 @@ public final class LevelToolsExample
         final EditorRegistry registry = new EditorRegistry();
         new EngineExtension().register(registry);
         LevelPreviewData.register(registry);
-        registry.setMarkNames(MARK_NAMES);
-        registry.setStartLevels(List.of(new ResourceKey(LEVEL)));
+        registry.getLevels().setMarkNames(MARK_NAMES);
+        registry.getLevels().setStartLevels(List.of(new ResourceKey(LEVEL)));
         return registry;
     }
 

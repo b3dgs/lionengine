@@ -314,7 +314,7 @@ public final class InspectorRow
         }
         else
         {
-            basic = RowBuilder.isBasic(alternatives);
+            basic = SchemaQueries.isBasic(alternatives);
         }
         return basic;
     }

@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
  * meters from the origin of the level, Y up. Thread: the Swing event thread.
  * </p>
  */
-final class ObjectTools
+final class ObjectTools implements LevelGesture
 {
     /** The question of the name of a new shape. */
     static final String SHAPE_NAME = "Name of the shape";
@@ -112,37 +112,28 @@ final class ObjectTools
         this.selected = selected;
     }
 
-    /**
-     * Starts a gesture of a tool at a position.
-     *
-     * @param pressed The tool, an object or shape tool.
-     * @param objectLayer The index of the selected layer.
-     * @param x The horizontal position, in meters.
-     * @param y The vertical position, in meters.
-     * @param tolerance The distance a point may be from a shape or a point to pick it, in meters.
-     * @param clicks The number of clicks of the press, {@code 2} for a double click.
-     * @return {@code true} if a gesture started, an item was selected or a group was applied.
-     */
-    boolean press(LevelTool pressed, int objectLayer, double x, double y, double tolerance, int clicks)
+    @Override
+    public boolean press(LevelPress press)
     {
-        if (pressed != tool || objectLayer != layer)
+        final LevelTool pressed = press.tool();
+        if (pressed != tool || press.layer() != layer)
         {
             pending.clear();
         }
         tool = null;
-        point(x, y, free);
+        point(press);
         final boolean done;
         if (pressed == LevelTool.SELECT)
         {
-            done = select(x, y, tolerance);
+            done = select(press.x(), press.y(), press.tolerance());
         }
         else if (pressed == LevelTool.PLACE)
         {
-            done = place(objectLayer);
+            done = place(press.layer());
         }
-        else if (pressed.getShape() != null && getObjects(objectLayer) != null)
+        else if (pressed.getShape() != null && getObjects(press.layer()) != null)
         {
-            done = shape(pressed, objectLayer, clicks);
+            done = shape(pressed, press.layer(), press.clicks());
         }
         else
         {
@@ -154,28 +145,26 @@ final class ObjectTools
     /**
      * Follows the pointer: the position of the gesture in progress, and the last point of the shape in progress.
      *
-     * @param x The horizontal position, in meters.
-     * @param y The vertical position, in meters.
-     * @param freely {@code true} if the position does not snap to half a tile.
+     * @param press The pointer; free, its position does not snap to half a tile.
      */
-    void point(double x, double y, boolean freely)
+    @Override
+    public void point(LevelPress press)
     {
-        pointerX = x;
-        pointerY = y;
-        free = freely;
+        pointerX = press.x();
+        pointerY = press.y();
+        free = press.free();
     }
 
     /**
      * Ends the gesture at a position: a move, or a rectangle, applied as one group.
      *
-     * @param x The horizontal position, in meters.
-     * @param y The vertical position, in meters.
-     * @param freely {@code true} if the position does not snap to half a tile.
+     * @param press The pointer.
      * @return {@code true} if a group was applied.
      */
-    boolean release(double x, double y, boolean freely)
+    @Override
+    public boolean release(LevelPress press)
     {
-        point(x, y, freely);
+        point(press);
         boolean applied = false;
         if (tool == LevelTool.SELECT)
         {
@@ -214,7 +203,8 @@ final class ObjectTools
     /**
      * Drops the gesture and the shape in progress.
      */
-    void cancel()
+    @Override
+    public void cancel()
     {
         tool = null;
         point = LevelHits.NO_POINT;
@@ -224,7 +214,8 @@ final class ObjectTools
     /**
      * Follows the level shown: the gesture dropped, the selection kept while the level holds it.
      */
-    void update()
+    @Override
+    public void update()
     {
         cancel();
         if (selection != null && !selection.isIn(preview.getLevel()))
@@ -260,7 +251,8 @@ final class ObjectTools
      * @return {@code true} from the press of a move or a rectangle to its release, or while a polygon or a polyline
      *         has points.
      */
-    boolean isActive()
+    @Override
+    public boolean isActive()
     {
         return tool != null;
     }

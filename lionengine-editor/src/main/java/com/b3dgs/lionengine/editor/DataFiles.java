@@ -17,9 +17,15 @@
 package com.b3dgs.lionengine.editor;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -46,6 +52,10 @@ final class DataFiles
     static final String EXTENSION = ".json";
     /** Extension of the auto-tiling rules files named without {@link #EXTENSION}, listed in a project. */
     static final String RULES_EXTENSION = ".autotile";
+    /** Extensions of the data files. */
+    private static final List<String> DATA = List.of(EXTENSION);
+    /** Extensions of the files of a project. */
+    private static final List<String> PROJECT = List.of(EXTENSION, RULES_EXTENSION);
     /** Separator of the resource paths. */
     private static final char SLASH = '/';
 
@@ -59,7 +69,7 @@ final class DataFiles
     {
         if (path.isDirectory())
         {
-            walk(path, files, false);
+            walk(path, files, DATA);
         }
         else
         {
@@ -76,7 +86,19 @@ final class DataFiles
      */
     static void collectProject(File folder, List<File> files)
     {
-        walk(folder, files, true);
+        walk(folder, files, PROJECT);
+    }
+
+    /**
+     * Adds the files of a folder with an extension, in name order.
+     *
+     * @param folder An existing folder.
+     * @param files The list receiving the files.
+     * @param extension The end of the names of the files.
+     */
+    static void collect(File folder, List<File> files, String extension)
+    {
+        walk(folder, files, List.of(extension));
     }
 
     /**
@@ -117,7 +139,8 @@ final class DataFiles
         return new DataFile(source,
                             root,
                             new Resources(new FileProvider(location.folder())),
-                            new ResourceKey(location.key()));
+                            new ResourceKey(location.key()),
+                            location.folder());
     }
 
     /**
@@ -183,9 +206,9 @@ final class DataFiles
      *
      * @param folder The folder.
      * @param files The list receiving the files.
-     * @param rules {@code true} to add the files named {@code *.autotile} too.
+     * @param extensions The ends of the names of the files added.
      */
-    private static void walk(File folder, List<File> files, boolean rules)
+    private static void walk(File folder, List<File> files, List<String> extensions)
     {
         final File[] children = folder.listFiles();
         if (children != null)
@@ -195,9 +218,9 @@ final class DataFiles
             {
                 if (child.isDirectory())
                 {
-                    walkFolder(child, files, rules);
+                    walkFolder(child, files, extensions);
                 }
-                else if (isListed(child.getName(), rules))
+                else if (isListed(child.getName(), extensions))
                 {
                     files.add(child);
                 }
@@ -210,15 +233,15 @@ final class DataFiles
      *
      * @param folder The sub-folder.
      * @param files The list receiving the files.
-     * @param rules {@code true} to add the files named {@code *.autotile} too.
+     * @param extensions The ends of the names of the files added.
      */
-    private static void walkFolder(File folder, List<File> files, boolean rules)
+    private static void walkFolder(File folder, List<File> files, List<String> extensions)
     {
         final String name = folder.getName();
         final boolean skipped = "target".equals(name) || "node_modules".equals(name) || name.startsWith(".");
         if (!skipped)
         {
-            walk(folder, files, rules);
+            walk(folder, files, extensions);
         }
     }
 
@@ -226,13 +249,83 @@ final class DataFiles
      * Tells whether a file of a folder is listed.
      *
      * @param name The name of the file.
-     * @param rules {@code true} to list the files named {@code *.autotile} too.
-     * @return {@code true} for a data file, or a rules file when they are listed.
+     * @param extensions The ends of the names of the files listed.
+     * @return {@code true} if its name ends with one of the extensions.
      */
-    private static boolean isListed(String name, boolean rules)
+    private static boolean isListed(String name, List<String> extensions)
     {
-        final boolean rulesFile = rules && name.endsWith(RULES_EXTENSION);
-        return rulesFile || name.endsWith(EXTENSION);
+        boolean listed = false;
+        for (final String extension : extensions)
+        {
+            listed = listed || name.endsWith(extension);
+        }
+        return listed;
+    }
+
+    /**
+     * Replaces a file with bytes: written to a temporary file of its folder, then moved over the file.
+     *
+     * @param file The file, existing.
+     * @param bytes The new content.
+     * @throws IOException If the temporary file cannot be written or moved.
+     */
+    static void replace(File file, byte[] bytes) throws IOException
+    {
+        final Path target = file.toPath().toAbsolutePath();
+        final Path temporary = Files.createTempFile(target.getParent(), target.getFileName().toString(), ".tmp");
+        try
+        {
+            if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix"))
+            {
+                Files.setPosixFilePermissions(temporary, Files.getPosixFilePermissions(target));
+            }
+            Files.write(temporary, bytes);
+            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+        finally
+        {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    /**
+     * Writes a file: replaced as {@link #replace(File, byte[])} when it exists, else created.
+     *
+     * @param file The file.
+     * @param bytes The content.
+     * @throws IOException If the file cannot be written; an existing file is unchanged.
+     */
+    static void write(File file, byte[] bytes) throws IOException
+    {
+        if (file.isFile())
+        {
+            replace(file, bytes);
+        }
+        else
+        {
+            Files.write(file.toPath(), bytes);
+        }
+    }
+
+    /**
+     * Returns the format of a file.
+     *
+     * @param root The root value of the file.
+     * @return The text of its member {@value Configuration#FORMAT}, {@code null} if the root is not an object or has
+     *         no such text member.
+     */
+    static String formatOf(JsonValue root)
+    {
+        String format = null;
+        if (root.getKind() == JsonValue.Kind.OBJECT)
+        {
+            final JsonValue value = root.asObject().get(Configuration.FORMAT);
+            if (value != null && value.getKind() == JsonValue.Kind.STRING)
+            {
+                format = value.asString();
+            }
+        }
+        return format;
     }
 
     /**

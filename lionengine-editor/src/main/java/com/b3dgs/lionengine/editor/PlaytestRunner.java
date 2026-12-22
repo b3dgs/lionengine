@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.editor;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -120,53 +119,6 @@ final class PlaytestRunner
     }
 
     /**
-     * Reads the values of the probes.
-     *
-     * @param run The run.
-     * @return The values by name, in the order of the probes, {@value PlaytestProbe#ENDED} last.
-     * @throws IllegalStateException If a value is not of the type of its probe.
-     */
-    private Map<String, Object> read(PlaytestRun run)
-    {
-        final Map<String, Object> values = new LinkedHashMap<>();
-        for (final PlaytestProbe probe : probes)
-        {
-            final Object value = run.getValue(probe.name());
-            values.put(probe.name(), checked(probe, value));
-        }
-        values.put(PlaytestProbe.ENDED, Boolean.valueOf(run.isEnded()));
-        return values;
-    }
-
-    /**
-     * Checks the type of a value of a probe.
-     *
-     * @param probe The probe.
-     * @param value The value the game gave.
-     * @return The value, a number as a {@link Double}.
-     * @throws IllegalStateException If the value is not of the type of the probe.
-     */
-    private static Object checked(PlaytestProbe probe, Object value)
-    {
-        final Object checked;
-        if (probe.type() == PlaytestProbe.Type.NUMBER && value instanceof final Number number)
-        {
-            checked = Double.valueOf(number.doubleValue());
-        }
-        else if (probe.type() == PlaytestProbe.Type.BOOLEAN && value instanceof Boolean
-                 || probe.type() == PlaytestProbe.Type.TEXT && value instanceof String)
-        {
-            checked = value;
-        }
-        else
-        {
-            throw new IllegalStateException("Value of the probe " + probe.name() + " not a " + probe.type() + ": "
-                                            + value);
-        }
-        return checked;
-    }
-
-    /**
      * The steps of one run.
      */
     private final class Steps
@@ -187,6 +139,8 @@ final class PlaytestRunner
         private final List<PlaytestResult.Frame> drawn = new ArrayList<>();
         /** The last step whose picture is asked. */
         private final int lastFrame;
+        /** The values of the probes. */
+        private final PlaytestValues values;
 
         /**
          * Creates the steps.
@@ -203,6 +157,7 @@ final class PlaytestRunner
             this.frames = frames;
             this.backend = backend;
             checks = new PlaytestChecks(script.expectations());
+            values = new PlaytestValues(probes);
             int last = -1;
             for (final Integer frame : frames)
             {
@@ -220,16 +175,16 @@ final class PlaytestRunner
         {
             final PlaytestTimeline timeline = new PlaytestTimeline(registry.getActions(), script.events());
             int step = 0;
-            Map<String, Object> values = observe(step);
-            PlaytestResult.Stop stop = stopOf(step, values);
+            Map<String, Object> state = observe(step);
+            PlaytestResult.Stop stop = stopOf(step, state);
             while (stop == null)
             {
                 run.step(timeline.next(step));
                 step++;
-                values = observe(step);
-                stop = stopOf(step, values);
+                state = observe(step);
+                stop = stopOf(step, state);
             }
-            return new PlaytestResult(rate, step, stop, checks.finish(step, values), events, values, drawn);
+            return new PlaytestResult(rate, step, stop, checks.finish(step, state), events, state, drawn);
         }
 
         /**
@@ -240,15 +195,15 @@ final class PlaytestRunner
          */
         private Map<String, Object> observe(int step)
         {
-            final Map<String, Object> values = read(run);
+            final Map<String, Object> state = read(step);
             for (final PlaytestProbe probe : probes)
             {
-                if (probe.event() && Boolean.TRUE.equals(values.get(probe.name())))
+                if (probe.event() && Boolean.TRUE.equals(state.get(probe.name())))
                 {
                     events.add(new PlaytestResult.Happened(step, probe.name()));
                 }
             }
-            checks.check(step, values);
+            checks.check(step, state);
             if (frames.contains(Integer.valueOf(step)))
             {
                 run.draw();
@@ -260,20 +215,45 @@ final class PlaytestRunner
                 picture.setPixels(pixels);
                 drawn.add(new PlaytestResult.Frame(step, picture));
             }
-            return values;
+            return state;
+        }
+
+        /**
+         * Reads the probes of the run.
+         *
+         * @param step The step.
+         * @return The values by name, in the order of the probes, {@value PlaytestProbe#ENDED} last.
+         * @throws IllegalStateException If the run writes a value the game does not declare so, or misses one in its
+         *             first state.
+         */
+        private Map<String, Object> read(int step)
+        {
+            if (step == 0)
+            {
+                run.read(values);
+                values.checkWritten();
+            }
+            else
+            {
+                values.begin();
+                run.read(values);
+            }
+            final Map<String, Object> state = values.copy();
+            state.put(PlaytestProbe.ENDED, Boolean.valueOf(run.isEnded()));
+            return state;
         }
 
         /**
          * Tells why the run stops after a step.
          *
          * @param step The step.
-         * @param values The values of the probes after that step.
+         * @param state The values of the probes after that step.
          * @return Why it stops, {@code null} to go on.
          */
-        private PlaytestResult.Stop stopOf(int step, Map<String, Object> values)
+        private PlaytestResult.Stop stopOf(int step, Map<String, Object> state)
         {
             final PlaytestResult.Stop stop;
-            if (Boolean.TRUE.equals(values.get(PlaytestProbe.ENDED)))
+            if (Boolean.TRUE.equals(state.get(PlaytestProbe.ENDED)))
             {
                 stop = PlaytestResult.Stop.ENDED;
             }

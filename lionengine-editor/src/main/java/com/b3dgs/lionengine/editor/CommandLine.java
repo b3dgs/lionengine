@@ -20,7 +20,9 @@ import java.io.File;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Runs a command of the editor from its arguments (REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md,
@@ -29,10 +31,10 @@ import java.util.List;
  * <p>
  * Commands: {@code schema <folder>}, {@code validate <path>...}, {@code apply <journal> <folder>...},
  * {@code import <file> [--level <name>] [--tile-size <meters>] <folder>}, {@code import-picture} (ADR-0438),
- * {@code help}. Exit codes: {@link #SUCCESS},
- * {@link #INVALID} (a data file is invalid, a group of a journal was not applied, an imported level has lines to
- * review), {@link #USAGE} (no command, an unknown command, missing or extra arguments, a missing path, a file that
- * cannot be read or written, an import refused). The usage goes to the standard error, except for
+ * {@code render} (ADR-0414), {@code playtest} (ADR-0420), {@code serve <folder>...} (ADR-0415), {@code help}. Exit
+ * codes: {@link #SUCCESS}, {@link #INVALID} (a data file is invalid, a group of a journal was not applied, an imported
+ * level has lines to review), {@link #USAGE} (no command, an unknown command, missing or extra arguments, a missing
+ * path, a file that cannot be read or written, an import refused). The usage goes to the standard error, except for
  * {@code help}, which writes it to the standard output.
  * </p>
  */
@@ -60,8 +62,8 @@ final class CommandLine
                               Imports a level from a picture (*.png) drawn with the tileset into a level file in
                               the folder, each cell found among the tiles, never over an existing file.
           render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...
-                              Draws a level, an object, a sprite sheet or a particle file of the project as the
-                              window shows it, into a PNG (default size: the whole level, or 320x240).
+                              Draws a level, an object, a sprite sheet, a particle file or a theme of the project
+                              as the window shows it, into a PNG (default size: the whole level, or 320x240).
           playtest <script> [--report <file>] [--frames <folder>] <folder>...
                               Runs a level of the game headless with the input script, through the playtest hook of
                               the launcher, and writes its report (default: the standard output) and the pictures
@@ -73,24 +75,69 @@ final class CommandLine
         of a picture not found or a playtest expectation failed, 2 a usage, input or output error, an import
         refused or no playtest hook, nothing written.""";
 
-    /** The schema command. */
-    private static final String SCHEMA = "schema";
-    /** The validate command. */
-    private static final String VALIDATE = "validate";
-    /** The apply command. */
-    private static final String APPLY = "apply";
-    /** The import command. */
-    private static final String IMPORT = "import";
-    /** The import-picture command. */
-    private static final String IMPORT_PICTURE = "import-picture";
-    /** The render command. */
-    private static final String RENDER = "render";
-    /** The serve command. */
-    private static final String SERVE = "serve";
-    /** The command playtest. */
-    private static final String PLAYTEST = "playtest";
-    /** The help command. */
-    private static final String HELP_COMMAND = "help";
+    /** The fewest arguments of the commands {@code import-picture} and {@code render}. */
+    private static final int THREE = 3;
+    /** The commands, by name. */
+    private static final Map<String, Entry> COMMANDS = createCommands();
+
+    /**
+     * Creates the commands.
+     *
+     * @return The commands, by name.
+     */
+    private static Map<String, Entry> createCommands()
+    {
+        final Map<String, Entry> commands = new HashMap<>();
+        commands.put("help", new Entry(0, 0, (args, registry, in, out, err) -> help(out)));
+        commands.put("schema",
+                     new Entry(1,
+                               1,
+                               (args, registry, in, out, err) ->
+                                       new SchemaCommand(registry, out, err).run(new File(args.get(0)))));
+        commands.put("validate",
+                     new Entry(1,
+                               Integer.MAX_VALUE,
+                               (args, registry, in, out, err) -> new ValidateCommand(registry, out, err).run(args)));
+        commands.put("apply",
+                     new Entry(2,
+                               Integer.MAX_VALUE,
+                               (args, registry, in, out, err) ->
+                                       new ApplyCommand(registry, out, err).run(args.get(0),
+                                                                                args.subList(1, args.size()))));
+        commands.put("import",
+                     new Entry(2,
+                               Integer.MAX_VALUE,
+                               (args, registry, in, out, err) -> ImportCommand.run(args, registry, out, err)));
+        commands.put("import-picture",
+                     new Entry(THREE,
+                               Integer.MAX_VALUE,
+                               (args, registry, in, out, err) -> PictureCommand.run(args, registry, out, err)));
+        commands.put("render",
+                     new Entry(THREE,
+                               Integer.MAX_VALUE,
+                               (args, registry, in, out, err) -> RenderCommand.run(args, registry, out, err)));
+        commands.put("playtest",
+                     new Entry(2,
+                               Integer.MAX_VALUE,
+                               (args, registry, in, out, err) -> PlaytestCommand.run(args, registry, out, err)));
+        commands.put("serve",
+                     new Entry(1,
+                               Integer.MAX_VALUE,
+                               (args, registry, in, out, err) -> new ServeCommand(registry, out, err).run(args, in)));
+        return Map.copyOf(commands);
+    }
+
+    /**
+     * Prints the usage.
+     *
+     * @param out The standard output.
+     * @return The exit code {@link #SUCCESS}.
+     */
+    private static int help(PrintStream out)
+    {
+        out.println(HELP);
+        return SUCCESS;
+    }
 
     /**
      * Runs a command.
@@ -104,102 +151,18 @@ final class CommandLine
      */
     static int run(String[] args, EditorRegistry registry, InputStream in, PrintStream out, PrintStream err)
     {
-        final String command = args.length > 0 ? args[0] : "";
-        final int code;
-        if (HELP_COMMAND.equals(command) && args.length == 1)
-        {
-            out.println(HELP);
-            code = SUCCESS;
-        }
-        else
-        {
-            code = runCommand(command, args, registry, in, out, err);
-        }
-        return code;
-    }
-
-    /**
-     * Runs a command other than {@code help}.
-     *
-     * @param command The command.
-     * @param args The arguments: the command, then its arguments.
-     * @param registry The registry, filled by the extensions.
-     * @param in The standard input.
-     * @param out The standard output.
-     * @param err The standard error.
-     * @return The exit code, {@link #USAGE} with the usage on the standard error for an unknown command or a wrong
-     *         number of arguments.
-     */
-    private static int runCommand(String command,
-                                  String[] args,
-                                  EditorRegistry registry,
-                                  InputStream in,
-                                  PrintStream out,
-                                  PrintStream err)
-    {
-        final int code;
-        if (SCHEMA.equals(command) && args.length == 2)
-        {
-            code = new SchemaCommand(registry, out, err).run(new File(args[1]));
-        }
-        else if (VALIDATE.equals(command) && args.length > 1)
-        {
-            code = new ValidateCommand(registry, out, err).run(Arrays.asList(args).subList(1, args.length));
-        }
-        else if (APPLY.equals(command) && args.length > 2)
-        {
-            code = new ApplyCommand(registry, out, err).run(args[1], Arrays.asList(args).subList(2, args.length));
-        }
-        else if (SERVE.equals(command) && args.length > 1)
-        {
-            code = new ServeCommand(registry, out, err).run(Arrays.asList(args).subList(1, args.length), in);
-        }
-        else
-        {
-            code = runFileCommand(command, args, registry, out, err);
-        }
-        return code;
-    }
-
-    /**
-     * Runs a command that writes files from a file of a project: {@code import} or {@code render}.
-     *
-     * @param command The command.
-     * @param args The arguments: the command, then its arguments.
-     * @param registry The registry, filled by the extensions.
-     * @param out The standard output.
-     * @param err The standard error.
-     * @return The exit code, {@link #USAGE} with the usage on the standard error for an unknown command or a wrong
-     *         number of arguments.
-     */
-    private static int runFileCommand(String command,
-                                      String[] args,
-                                      EditorRegistry registry,
-                                      PrintStream out,
-                                      PrintStream err)
-    {
-        final int code;
         final List<String> arguments = Arrays.asList(args).subList(Math.min(1, args.length), args.length);
-        if (IMPORT.equals(command) && arguments.size() > 1)
-        {
-            code = new ImportCommand(registry, out, err).run(arguments);
-        }
-        else if (IMPORT_PICTURE.equals(command) && arguments.size() > 2)
-        {
-            code = PictureCommand.run(registry, out, err, arguments);
-        }
-        else if (RENDER.equals(command) && arguments.size() > 2)
-        {
-            code = new RenderCommand(registry, out, err).run(arguments);
-        }
-        else if (PLAYTEST.equals(command) && arguments.size() > 1)
-        {
-            code = PlaytestCommand.run(registry, out, err, arguments);
-        }
-        else
+        final int count = arguments.size();
+        final Entry entry = args.length > 0 ? COMMANDS.get(args[0]) : null;
+        final int code;
+        if (entry == null || count < entry.fewest() || count > entry.most())
         {
             err.println(HELP);
             code = USAGE;
+        }
+        else
+        {
+            code = entry.command().run(arguments, registry, in, out, err);
         }
         return code;
     }
@@ -210,5 +173,36 @@ final class CommandLine
     private CommandLine()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Runs a command.
+     */
+    @FunctionalInterface
+    private interface Command
+    {
+        /**
+         * Runs the command.
+         *
+         * @param args The arguments after the command.
+         * @param registry The registry, filled by the extensions.
+         * @param in The standard input.
+         * @param out The standard output.
+         * @param err The standard error.
+         * @return The exit code.
+         */
+        int run(List<String> args, EditorRegistry registry, InputStream in, PrintStream out, PrintStream err);
+    }
+
+    /**
+     * A command and the number of arguments under or over which the usage is printed.
+     *
+     * @param fewest The fewest arguments.
+     * @param most The most arguments.
+     * @param command The command.
+     */
+    private record Entry(int fewest, int most, Command command)
+    {
+        // Data only.
     }
 }

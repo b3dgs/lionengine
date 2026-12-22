@@ -62,8 +62,6 @@ final class TraitList
     static final String NAME_REFUSAL = "traitRefusal";
     /** The question of the trait id to add. */
     static final String ASK_TRAIT = "Trait to add";
-    /** The text before the message of a group the document refused. */
-    static final String NOT_APPLIED = SheetTab.NOT_APPLIED;
 
     /** The model of the document, which posts the groups. */
     private final InspectorModel model;
@@ -78,7 +76,7 @@ final class TraitList
     /** The remove button. */
     private final JButton removeButton = ViewControls.button(NAME_REMOVE, "Remove");
     /** The label of the refusal. */
-    private final JLabel refusal = new JLabel();
+    private final RefusalLine refusal = new RefusalLine(NAME_REFUSAL);
     /** The component: the list, its buttons and the refusal. */
     private final JPanel panel = new JPanel(new BorderLayout());
 
@@ -97,14 +95,12 @@ final class TraitList
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         addButton.setToolTipText("Add a trait the file does not name");
         removeButton.setToolTipText("Remove the selected trait");
-        refusal.setName(NAME_REFUSAL);
-        refusal.setVisible(false);
         final JPanel buttons = new JPanel(new GridLayout(1, 2));
         buttons.add(addButton);
         buttons.add(removeButton);
         final JPanel south = new JPanel(new BorderLayout());
         south.add(buttons, BorderLayout.NORTH);
-        south.add(refusal, BorderLayout.SOUTH);
+        south.add(refusal.getLabel(), BorderLayout.SOUTH);
         panel.add(new JScrollPane(list), BorderLayout.CENTER);
         panel.add(south, BorderLayout.SOUTH);
         show();
@@ -185,7 +181,7 @@ final class TraitList
         }
         addButton.setEnabled(traits != null && !traits.getKeyChoices().isEmpty());
         removeButton.setEnabled(list.getSelectedValue() != null);
-        showRefusal(null);
+        refusal.show(null);
     }
 
     /**
@@ -205,7 +201,7 @@ final class TraitList
      */
     JLabel getRefusal()
     {
-        return refusal;
+        return refusal.getLabel();
     }
 
     /**
@@ -289,17 +285,6 @@ final class TraitList
      */
     private void refuse(RuntimeException refused)
     {
-        showRefusal(NOT_APPLIED + refused.getMessage());
-    }
-
-    /**
-     * Shows a refusal below the list, or hides it.
-     *
-     * @param message The message, {@code null} to hide the label.
-     */
-    private void showRefusal(String message)
-    {
-        refusal.setText(message == null ? "" : message);
-        refusal.setVisible(message != null);
+        refusal.show(RefusalLine.NOT_APPLIED + refused.getMessage());
     }
 }

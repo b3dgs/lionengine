@@ -102,22 +102,10 @@ final class SchemaCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot write the schemas to " + folder.getPath() + ": " + describe(exception));
+            err.println("Cannot write the schemas to " + folder.getPath() + ": " + Diagnostics.describe(exception));
             code = CommandLine.USAGE;
         }
         return code;
-    }
-
-    /**
-     * Describes an output error for the report.
-     *
-     * @param exception The error.
-     * @return Its message, its class name if it has none.
-     */
-    private static String describe(IOException exception)
-    {
-        final String message = exception.getMessage();
-        return message == null ? exception.getClass().getName() : message;
     }
 
     /**

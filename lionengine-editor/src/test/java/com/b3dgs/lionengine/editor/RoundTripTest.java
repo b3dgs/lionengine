@@ -84,7 +84,7 @@ final class RoundTripTest
         for (final File file : files)
         {
             final JsonValue root = new JsonReader().read(Files.readAllBytes(file.toPath()), file.getPath());
-            final String format = ValidateCommand.formatOf(root);
+            final String format = DataFiles.formatOf(root);
             final EditFormat edit = format == null ? null : registry.getEditFormat(format);
             if (edit != null)
             {

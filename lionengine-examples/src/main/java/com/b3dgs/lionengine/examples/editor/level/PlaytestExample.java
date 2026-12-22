@@ -23,7 +23,6 @@ import java.util.List;
 
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 
@@ -104,7 +103,7 @@ public final class PlaytestExample
         {
             COMMAND, script.getPath(), REPORT, report.getPath(), folder.getPath()
         };
-        return EditorLauncher.launch(args, out, err, new EngineExtension(), PlaytestExample::register);
+        return EditorLauncher.launch(args, out, err, PlaytestExample::register);
         // #endregion playtest
     }
 
@@ -130,7 +129,6 @@ public final class PlaytestExample
         return EditorLauncher.launch(args,
                                      out,
                                      err,
-                                     new EngineExtension(),
                                      registry -> register(registry, new MeadowRunner(RATE_50)));
         // #endregion playtest-rate
     }
@@ -151,7 +149,7 @@ public final class PlaytestExample
         {
             "serve", folder.getPath()
         };
-        return EditorLauncher.launch(args, in, out, err, new EngineExtension(), PlaytestExample::register);
+        return EditorLauncher.launch(args, in, out, err, PlaytestExample::register);
         // #endregion playtest-server
     }
 
@@ -174,10 +172,7 @@ public final class PlaytestExample
     static void register(EditorRegistry registry, MeadowRunner game)
     {
         LevelPreviewData.register(registry);
-        for (final Action action : ACTIONS)
-        {
-            registry.addAction(action);
-        }
+        registry.addActions(ACTIONS);
         registry.setLogicalFrame(WIDTH, HEIGHT);
         registry.setPlaytest(game);
     }

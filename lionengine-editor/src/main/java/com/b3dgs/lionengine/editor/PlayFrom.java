@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.editor;
 /**
  * The hook a game gives to be started from a point of a level by the editor (ADR-0446): "play from the cursor", to
  * test a passage without playing the whole stage. Given by the launcher of the game
- * ({@link LevelHooks#setPlayFrom(PlayFrom)}).
+ * ({@link LevelData#setPlayFrom(PlayFrom)}).
  *
  * <p>
  * The window calls it on the Swing event thread, from the item {@code Game > Play from cursor} (key {@code F5}), with

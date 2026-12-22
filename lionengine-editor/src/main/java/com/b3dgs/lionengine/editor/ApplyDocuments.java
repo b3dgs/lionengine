@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * edit-documents.md, "Command apply").
  *
  * <p>
- * The key of a group is looked for under the folders given: a data file has the key of its path below the nearest
+ * The key of a group is looked for under the folders given, among the files a {@link Workspace} lists, those named
+ * {@code *.autotile} included (ADR-0469): a data file has the key of its path below the nearest
  * folder that holds it and whose path ends with a resource root of the registry ({@link DataFiles#locate}), else below
  * the folder given. A key found in no file or in two files, a file that is not valid or has no edit format, is a
  * failure of the key, kept with its reason; a file that cannot be read is reported on the standard error.
@@ -144,7 +145,7 @@ final class ApplyDocuments
         for (final File folder : folders)
         {
             final List<File> files = new ArrayList<>();
-            DataFiles.collect(folder, files);
+            DataFiles.collectProject(folder, files);
             for (final File file : files)
             {
                 final DataFiles.Location location = DataFiles.locate(file, folder, registry.getRoots());
@@ -190,8 +191,8 @@ final class ApplyDocuments
         try
         {
             final byte[] bytes = Files.readAllBytes(file.toPath());
-            final String format = ValidateCommand.formatOf(new JsonReader().read(bytes, file.getPath()));
-            final EditFormat edit = format == null ? null : registry.getEditFormat(format);
+            final String format = DataFiles.formatOf(new JsonReader().read(bytes, file.getPath()));
+            final EditFormat edit = format == null ? null : registry.getEditFormat(format, location.folder());
             if (edit == null)
             {
                 failures.put(key, file.getPath() + ": no edit format for the format " + format);
@@ -204,11 +205,11 @@ final class ApplyDocuments
         }
         catch (final DefinitionException | ResourceException exception)
         {
-            failures.put(key, ValidateCommand.describe(exception));
+            failures.put(key, Diagnostics.describe(exception));
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + file.getPath() + ": " + ValidateCommand.describe(exception));
+            err.println("Cannot read " + file.getPath() + ": " + Diagnostics.describe(exception));
             failures.put(key, "the file cannot be read: " + file.getPath());
             unreadable = true;
         }

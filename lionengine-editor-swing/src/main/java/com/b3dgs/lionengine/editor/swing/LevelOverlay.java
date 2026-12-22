@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.tilemap.TileAdjacency;
  * conversions of the {@link LevelPreview} as the last frame drew the level. It draws the bounds of the level, its grid
  * of cells when the grid is shown, the cells of the tile gesture in progress (the cells crossed by a paint or an erase,
  * the rectangle of a fill, the cells of a stroke of the brush or of the marks tool, the cells the last fill of the
- * brush reported and the rectangle selected for a block, {@link MarkerTools}, ADR-0437), the families of the debug
+ * brush reported and the rectangle selected for a block, {@link LevelTools}, ADR-0437), the families of the debug
  * drawing switched on ({@link FamiliesOverlay}: sides, floors, marks, entries, checkpoints and exits, REQ-EDIT-015,
  * ADR-0436), the area being drawn and the selection of the {@link PlaceTools}, the object layers
  * ({@link ObjectOverlay}: the shapes, the markers, the selection and the gesture of the object tools), the drawings
@@ -68,7 +68,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     /** The tile tools. */
     private final transient TilePainter painter;
     /** The cell tools. */
-    private final transient MarkerTools cells;
+    private final transient LevelTools cells;
     /** The place tools. */
     private final transient PlaceTools places;
     /** The controls, which tell whether the grid is shown and the families switched on. */
@@ -90,21 +90,20 @@ final class LevelOverlay extends LayerUI<ViewPanel>
      * Creates the overlay of a view.
      *
      * @param preview The view of the level (never {@code null}).
-     * @param painter The tile tools, whose gesture is drawn (never {@code null}).
      * @param sides The tools whose selections and gestures are drawn (never {@code null}).
      * @param controls The controls, which tell whether the grid is shown and the families switched on (never
      *            {@code null}).
      * @param layer Gives the index of the selected layer (never {@code null}).
      */
-    LevelOverlay(LevelPreview preview, TilePainter painter, LevelSides sides, LevelControls controls, IntSupplier layer)
+    LevelOverlay(LevelPreview preview, LevelSides sides, LevelControls controls, IntSupplier layer)
     {
         super();
 
         this.preview = preview;
-        this.painter = painter;
         this.controls = controls;
         this.layer = layer;
         cells = sides.getMarkers();
+        painter = cells.getPainter();
         places = sides.getPlaces();
         objects = new ObjectOverlay(preview, sides.getTools());
         families = new FamiliesOverlay(preview);

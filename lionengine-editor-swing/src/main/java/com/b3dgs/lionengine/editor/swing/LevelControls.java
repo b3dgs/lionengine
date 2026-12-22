@@ -201,7 +201,7 @@ final class LevelControls
         {
             shown |= FamiliesOverlay.MARKS;
         }
-        if (tool.isPlaces())
+        if (tool.getGroup() == LevelTool.Group.PLACES)
         {
             shown |= FamiliesOverlay.MARKERS;
         }

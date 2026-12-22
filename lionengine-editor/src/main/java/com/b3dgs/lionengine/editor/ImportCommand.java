@@ -55,8 +55,20 @@ final class ImportCommand
     static final String TILE_SIZE = "--tile-size";
     /** The line after a refused import. */
     static final String NOTHING_WRITTEN = "Import refused, nothing written.";
-    /** The prefix of an option. */
-    private static final String OPTION = "--";
+
+    /**
+     * Runs the command.
+     *
+     * @param args The arguments after the command name.
+     * @param registry The registry, filled by the extensions.
+     * @param out The standard output.
+     * @param err The standard error.
+     * @return The exit code.
+     */
+    static int run(List<String> args, EditorRegistry registry, PrintStream out, PrintStream err)
+    {
+        return new ImportCommand(registry, out, err).run(args);
+    }
 
     /** The registry. */
     private final EditorRegistry registry;
@@ -64,14 +76,6 @@ final class ImportCommand
     private final PrintStream out;
     /** The standard error. */
     private final PrintStream err;
-    /** The source file, {@code null} until read. */
-    private String source;
-    /** The folder, {@code null} until read. */
-    private String folder;
-    /** The identifier of the LDtk level, {@code null} if not given. */
-    private String levelName;
-    /** The tile size, {@code null} if not given. */
-    private String tileSize;
 
     /**
      * Creates the command.
@@ -80,7 +84,7 @@ final class ImportCommand
      * @param out The standard output.
      * @param err The standard error.
      */
-    ImportCommand(EditorRegistry registry, PrintStream out, PrintStream err)
+    private ImportCommand(EditorRegistry registry, PrintStream out, PrintStream err)
     {
         this.registry = registry;
         this.out = out;
@@ -93,122 +97,29 @@ final class ImportCommand
      * @param args The arguments after the command: the source file, the folder and the options.
      * @return The exit code.
      */
-    int run(List<String> args)
+    private int run(List<String> args)
     {
-        final String error = parse(args);
-        final int code;
-        if (error != null)
-        {
-            err.println(error);
-            err.println(CommandLine.HELP);
-            code = CommandLine.USAGE;
-        }
-        else
-        {
-            code = importLevel();
-        }
-        return code;
-    }
-
-    /**
-     * Reads the arguments.
-     *
-     * @param args The arguments after the command.
-     * @return The usage error, {@code null} if the arguments are valid.
-     */
-    private String parse(List<String> args)
-    {
-        String error = null;
-        final int count = args.size();
-        int i = 0;
-        while (error == null && i < count)
-        {
-            final String arg = args.get(i);
-            if (arg.startsWith(OPTION))
-            {
-                error = option(arg, i + 1 < count ? args.get(i + 1) : null);
-                i += 2;
-            }
-            else
-            {
-                error = positional(arg);
-                i++;
-            }
-        }
-        if (error == null && folder == null)
-        {
-            error = "The file and the folder must be given";
-        }
-        return error;
-    }
-
-    /**
-     * Reads an option.
-     *
-     * @param name The option.
-     * @param value Its value, {@code null} if it is the last argument.
-     * @return The usage error, {@code null} if the option is valid.
-     */
-    private String option(String name, String value)
-    {
-        String error = null;
-        if (value == null)
-        {
-            error = "Missing value of " + name;
-        }
-        else if (LEVEL.equals(name) && levelName == null)
-        {
-            levelName = value;
-        }
-        else if (TILE_SIZE.equals(name) && tileSize == null)
-        {
-            tileSize = value;
-        }
-        else
-        {
-            error = "Unknown or repeated option: " + name;
-        }
-        return error;
-    }
-
-    /**
-     * Reads the file or the folder.
-     *
-     * @param arg The argument.
-     * @return The usage error, {@code null} if the argument is expected.
-     */
-    private String positional(String arg)
-    {
-        String error = null;
-        if (source == null)
-        {
-            source = arg;
-        }
-        else if (folder == null)
-        {
-            folder = arg;
-        }
-        else
-        {
-            error = "Extra argument: " + arg;
-        }
-        return error;
+        final CommandArguments arguments = CommandArguments.parse(args, List.of(LEVEL, TILE_SIZE));
+        final String error = arguments.check(2, 2, "The file and the folder must be given");
+        return error == null ? importLevel(arguments) : CommandArguments.refuse(err, error);
     }
 
     /**
      * Imports the level, reporting its review or its refusal.
      *
+     * @param arguments The arguments: the source file, the folder and the options.
      * @return The exit code.
      */
-    private int importLevel()
+    private int importLevel(CommandArguments arguments)
     {
+        final String source = arguments.getPaths().get(0);
         int code = CommandLine.USAGE;
         try
         {
             final ImportReport report = new LevelImporter(registry).importLevel(new File(source),
-                                                                                levelName,
-                                                                                size(),
-                                                                                new File(folder));
+                                                                                arguments.get(LEVEL),
+                                                                                size(arguments.get(TILE_SIZE)),
+                                                                                new File(arguments.getPaths().get(1)));
             for (final String line : report.review())
             {
                 out.println(line);
@@ -232,12 +143,12 @@ final class ImportCommand
         }
         catch (final IOException exception)
         {
-            refused("Cannot read or write: " + ValidateCommand.describe(exception));
+            refused("Cannot read or write: " + Diagnostics.describe(exception));
         }
         catch (final IllegalArgumentException | IllegalStateException | ResourceException
                      | ImageDecodingException exception)
         {
-            refused(ValidateCommand.describe(exception));
+            refused(Diagnostics.describe(exception));
         }
         return code;
     }
@@ -245,10 +156,11 @@ final class ImportCommand
     /**
      * Returns the tile size given.
      *
+     * @param tileSize The tile size given, {@code null} if not.
      * @return The tile size, {@link TileMap#DEFAULT_TILE_SIZE} if not given.
      * @throws IllegalArgumentException If the tile size given is not a number.
      */
-    private double size()
+    private static double size(String tileSize)
     {
         double size = TileMap.DEFAULT_TILE_SIZE;
         if (tileSize != null)

@@ -95,7 +95,8 @@ final class LevelLinks
         final List<String> names = new ArrayList<>();
         final Refusals.Attempt<Level> level = Refusals.attempt(() -> LevelReader.read(getRoot(key),
                                                                                        workspace.getRegistry()
-                                                                                                .getLevelProperties(),
+                                                                                                .getLevels()
+                                                                                                .getProperties(),
                                                                                        null));
         if (!level.isRefused())
         {

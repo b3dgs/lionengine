@@ -46,8 +46,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.PlatformRequirement;
+import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.view.ViewPictures;
 import com.formdev.flatlaf.FlatDarkLaf;
 
 /**
@@ -185,7 +186,7 @@ final class EditorWindowTest
         final Path project = temp.resolve("project");
         final File dust = Projects.copyExamples(project);
         final File state = temp.resolve("user").resolve(EditorState.FILE).toFile();
-        final EditorRegistry registry = SwingLauncher.register(new EngineExtension());
+        final EditorRegistry registry = EditorLauncher.createRegistry(new ViewPictures());
         registry.addInspector(registry.getSchema("lionengine.particles"), "particles-whole");
 
         window = onEdt(() -> EditorWindow.open(registry,

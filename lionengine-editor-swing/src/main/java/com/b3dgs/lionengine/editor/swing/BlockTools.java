@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.io.File;
 import java.io.IOException;
@@ -42,7 +43,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * blocks file chosen or created, its name and the names of its sides typed in one text. Thread: the Swing event
  * thread.
  */
-final class BlockTools
+final class BlockTools implements LevelGesture
 {
     /** The question of the blocks file. */
     static final String FILE = "Blocks file";
@@ -139,73 +140,80 @@ final class BlockTools
     /**
      * Puts the selected block with its bottom-left cell on a cell of a tile layer, one group.
      *
-     * @param tileLayer The index of the selected layer.
-     * @param tx The column.
-     * @param ty The row.
+     * @param press The pointer.
      * @return {@code true} if the group was applied.
      */
-    boolean put(int tileLayer, int tx, int ty)
+    @Override
+    public boolean press(LevelPress press)
     {
         final TileBlock block = palette.getSelected();
-        final TileLayer tiles = BrushTools.getTiles(preview.getLevel(), tileLayer);
+        final TileLayer tiles = BrushTools.getTiles(preview.getLevel(), press.layer());
+        final int tx = press.cell().x;
+        final int ty = press.cell().y;
         return block != null
                && tiles != null
                && BrushTools.isInside(tiles, tx, ty)
-               && post.test(edits -> BlockCut.put(edits, tileLayer, block, tx, ty));
+               && post.test(edits -> BlockCut.put(edits, press.layer(), block, tx, ty));
     }
 
     /**
-     * Starts the selection of a rectangle of cells of a tile layer.
+     * Starts the selection of a rectangle of cells of a tile layer: the press of the select tool.
      *
-     * @param tileLayer The index of the selected layer.
-     * @param tx The column.
-     * @param ty The row.
+     * @param press The pointer.
      * @return {@code true} if a selection started; {@code false} for another layer or a cell outside the level.
      */
-    boolean select(int tileLayer, int tx, int ty)
+    boolean select(LevelPress press)
     {
-        clear();
-        final TileLayer tiles = BrushTools.getTiles(preview.getLevel(), tileLayer);
-        selecting = tiles != null && BrushTools.isInside(tiles, tx, ty);
+        cancel();
+        final TileLayer tiles = BrushTools.getTiles(preview.getLevel(), press.layer());
+        final Point cell = press.cell();
+        selecting = tiles != null && BrushTools.isInside(tiles, cell.x, cell.y);
         if (selecting)
         {
-            layer = tileLayer;
-            selection.begin(tiles.width(), tiles.height(), tx, ty, true);
+            layer = press.layer();
+            selection.begin(tiles.width(), tiles.height(), cell.x, cell.y, true);
         }
         return selecting;
     }
 
-    /**
-     * Continues the selection to a cell.
-     *
-     * @param tx The column, any value.
-     * @param ty The row, any value.
-     */
-    void drag(int tx, int ty)
+    @Override
+    public void drag(LevelPress press)
     {
         if (selecting)
         {
-            selection.drag(tx, ty);
+            selection.drag(press.cell().x, press.cell().y);
         }
     }
 
     /**
      * Ends the selection, kept for a cut.
+     *
+     * @param press The pointer.
+     * @return Always {@code false}: a selection changes nothing in the document.
      */
-    void release()
+    @Override
+    public boolean release(LevelPress press)
     {
         selecting = false;
         palette.setCutEnabled(getSelection() != null);
+        return false;
     }
 
     /**
      * Drops the selection.
      */
-    void clear()
+    @Override
+    public void cancel()
     {
         selecting = false;
         selection.cancel();
         palette.setCutEnabled(false);
+    }
+
+    @Override
+    public void update()
+    {
+        // The selection is kept: a cut adds a block without changing the level
     }
 
     /**
@@ -213,7 +221,8 @@ final class BlockTools
      *
      * @return {@code true} from a press of the select tool on a tile layer to its release.
      */
-    boolean isSelecting()
+    @Override
+    public boolean isActive()
     {
         return selecting;
     }

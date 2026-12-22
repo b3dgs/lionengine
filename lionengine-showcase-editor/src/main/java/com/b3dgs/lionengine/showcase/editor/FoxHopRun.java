@@ -17,12 +17,13 @@
 package com.b3dgs.lionengine.showcase.editor;
 
 import com.b3dgs.lionengine.editor.PlaytestRun;
+import com.b3dgs.lionengine.editor.PlaytestValues;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.showcase.meadow.app.ScriptedPlay;
 
 /**
  * A run of Fox Hop's meadow, the play given by its playtest hook {@link FoxHopPlaytest} (ADR-0422): each step gives
- * the frame to the play, each probe reads its value.
+ * the frame to the play, whose values are then written for its probes.
  */
 final class FoxHopRun implements PlaytestRun
 {
@@ -46,21 +47,21 @@ final class FoxHopRun implements PlaytestRun
     }
 
     @Override
-    public Object getValue(String probe)
+    public void read(PlaytestValues values)
     {
-        return switch (probe)
+        values.number(FoxHopPlaytest.X, play.getX());
+        values.number(FoxHopPlaytest.Y, play.getY());
+        values.flag(FoxHopPlaytest.GROUNDED, play.isGrounded());
+        values.text(FoxHopPlaytest.STATE, play.getState());
+        values.number(FoxHopPlaytest.LIVES, play.getLives());
+        values.number(FoxHopPlaytest.HEALTH, play.getHealth());
+        values.number(FoxHopPlaytest.COINS, play.getCoins());
+        values.number(FoxHopPlaytest.SCORE, play.getScore());
+        values.number(FoxHopPlaytest.TIME, play.getTime());
+        for (final String event : ScriptedPlay.EVENTS)
         {
-            case FoxHopPlaytest.X -> Double.valueOf(play.getX());
-            case FoxHopPlaytest.Y -> Double.valueOf(play.getY());
-            case FoxHopPlaytest.GROUNDED -> Boolean.valueOf(play.isGrounded());
-            case FoxHopPlaytest.STATE -> play.getState();
-            case FoxHopPlaytest.LIVES -> Integer.valueOf(play.getLives());
-            case FoxHopPlaytest.HEALTH -> Integer.valueOf(play.getHealth());
-            case FoxHopPlaytest.COINS -> Integer.valueOf(play.getCoins());
-            case FoxHopPlaytest.SCORE -> Integer.valueOf(play.getScore());
-            case FoxHopPlaytest.TIME -> Double.valueOf(play.getTime());
-            default -> Boolean.valueOf(play.hasEvent(probe));
-        };
+            values.flag(event, play.hasEvent(event));
+        }
     }
 
     @Override

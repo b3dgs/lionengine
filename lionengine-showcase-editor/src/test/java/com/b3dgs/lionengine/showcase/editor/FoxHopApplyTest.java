@@ -148,7 +148,7 @@ final class FoxHopApplyTest
             code = EditorLauncher.launch(new String[]
             {
                 "apply", file.toString(), resources.toString()
-            }, stream, stream, new EngineExtension(), new FoxHopEditor());
+            }, stream, stream, new FoxHopEditor());
         }
 
         assertEquals(0, code, out.toString(StandardCharsets.UTF_8));

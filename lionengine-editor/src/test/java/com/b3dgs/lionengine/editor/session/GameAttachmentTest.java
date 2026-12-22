@@ -375,4 +375,29 @@ final class GameAttachmentTest
             listener.ended("reason");
         });
     }
+
+    /**
+     * Test the project version of a file whose content in the game is not known: it was opened by the group of the
+     * window that the game refused. The command does not fail, and the refusal of the game is told (ADR-0469).
+     *
+     * @throws IOException If the copy fails.
+     */
+    @Test
+    void testProjectVersionUnknownInGame() throws IOException
+    {
+        try (AttachmentFixture fixture = new AttachmentFixture(temp))
+        {
+            fixture.attach();
+            fixture.workspace.open(fixture.dust);
+            fixture.workspace.apply(fixture.dust, AttachmentFixture.drag(AttachmentFixture.MAX_DRAG + 1L));
+            fixture.pump();
+            assertEquals(List.of(fixture.dust), fixture.attachment.getDifferent());
+            fixture.events.lines.clear();
+
+            fixture.attachment.sendProjectVersion(fixture.dust);
+            fixture.pump();
+
+            assertEquals(List.of("refused dust.json false"), fixture.events.lines);
+        }
+    }
 }

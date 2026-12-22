@@ -34,10 +34,16 @@ public enum WorkspaceChange
     /** The document of a file was opened again from the disk: {@link Workspace#getDocument(java.io.File)} is new. */
     RELOADED,
     /**
-     * The file of a changed document changed on the disk: the user is asked whether to open it again
-     * ({@link Workspace#reload(java.io.File)}) or to keep the document, which a save then writes over it.
+     * The file of a changed document, or of a document being saved, changed on the disk: the user is asked whether to
+     * open it again ({@link Workspace#reload(java.io.File)}) or to keep the document, which a save then writes over
+     * it.
      */
     CONFLICT,
     /** The document of a file was closed, by a call or because the file on the disk can no longer be opened. */
-    CLOSED
+    CLOSED,
+    /**
+     * The list of the data files changed: files were created or deleted on the disk ({@link Workspace#refresh()});
+     * the file given is the first folder of the project.
+     */
+    FILES
 }

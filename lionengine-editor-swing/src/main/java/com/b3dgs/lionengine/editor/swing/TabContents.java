@@ -20,6 +20,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.io.File;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 import javax.swing.JComponent;
@@ -121,6 +122,16 @@ final class TabContents
         final EditDocument document = workspace.getDocument(file);
         final String title = document.getFormat() + ", version " + document.getVersion();
         return InspectorPanel.create(model, inspectors, dialogs, title).getComponent();
+    }
+
+    /**
+     * Returns the formats of the table of the tabs: those with a view ({@code PreviewScenes}).
+     *
+     * @return The formats.
+     */
+    static Set<String> getFormats()
+    {
+        return TABS.keySet();
     }
 
     /**

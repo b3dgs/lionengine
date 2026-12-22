@@ -21,20 +21,24 @@ import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 
 /**
  * Reads an auto-tiling rules file ({@value AutoTileRulesLoader#FORMAT}) with the {@link AutoTileRulesLoader} of the
- * engine, for the tile count of its tileset that the game gives ({@link EditorRegistry#getTileCount}): its tiles are
- * checked against it.
+ * engine, for the tile count of its tileset: its tiles are checked against it. The count is the one the game gives
+ * ({@link EditorRegistry#getTileCount}, for the rules its code gives to a tileset), else that of the tilesets of the
+ * folder of its resources that name the file ({@link RulesTilesets}, ADR-0469).
  *
  * <p>
- * A file for which the game gives no tile count cannot be checked: it is an error, located at the root of the file.
+ * A file without tile count cannot be checked: it is an error, located at the root of the file.
  * </p>
  */
 final class RulesReader implements FormatReader
 {
     /** The error of a file without tile count. */
-    static final String ERROR_NO_TILE_COUNT = "No tile count given by the game for the tileset of the rules file ";
+    static final String ERROR_NO_TILE_COUNT = "No tileset of the project names the rules file, and the game "
+                                             + "gives no tile count for it: ";
 
     /** The registry, which gives the tile counts. */
     private final EditorRegistry registry;
+    /** The tilesets that name the rules. */
+    private final RulesTilesets tilesets = new RulesTilesets();
 
     /**
      * Creates the reader.
@@ -51,7 +55,11 @@ final class RulesReader implements FormatReader
     @Override
     public void read(DataFile file)
     {
-        final int tileCount = registry.getTileCount(file.key());
+        int tileCount = registry.getTileCount(file.key());
+        if (tileCount < 1 && file.folder() != null)
+        {
+            tileCount = tilesets.findTileCount(file.folder(), file.key().path());
+        }
         if (tileCount < 1)
         {
             throw new DefinitionException(ERROR_NO_TILE_COUNT + file.key().path(), file.root(), null, null);

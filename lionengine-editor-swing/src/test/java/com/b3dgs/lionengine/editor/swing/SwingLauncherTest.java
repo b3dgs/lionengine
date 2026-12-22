@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
-import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.EditorLauncher;
 
 /**
  * Test the {@link SwingLauncher} (desktop-editor.md decision 12, ADR-0363): the arguments that open the window, and a
@@ -122,9 +122,9 @@ final class SwingLauncherTest
 
         assertThrows(IllegalArgumentException.class, () -> SwingLauncher.isWindow(none, false));
         assertThrows(IllegalArgumentException.class, () -> SwingLauncher.isWindow(nullArgument, false));
-        assertThrows(IllegalArgumentException.class, () -> SwingLauncher.register(extensions));
-        assertThrows(IllegalArgumentException.class, () -> SwingLauncher.register(nullExtension));
-        assertFalse(SwingLauncher.register(new EngineExtension()).getFormats().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> SwingLauncher.withPictures(extensions));
+        final EditorExtension[] all = SwingLauncher.withPictures(nullExtension);
+        assertThrows(IllegalArgumentException.class, () -> EditorLauncher.createRegistry(all));
     }
 
     /**

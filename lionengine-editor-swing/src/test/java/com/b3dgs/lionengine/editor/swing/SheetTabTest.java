@@ -323,7 +323,7 @@ final class SheetTabTest
         assertFalse(tab.getRefusal().isVisible());
         assertFalse(tab.click(center(tab, 7).x, center(tab, 7).y, true));
         assertTrue(tab.getRefusal().isVisible());
-        assertTrue(tab.getRefusal().getText().startsWith(SheetTab.NOT_APPLIED), tab.getRefusal().getText());
+        assertTrue(tab.getRefusal().getText().startsWith(RefusalLine.NOT_APPLIED), tab.getRefusal().getText());
         assertEquals(List.of(7L), read(hero, ATTACK, "frames"));
 
         shell.undo();
@@ -494,8 +494,8 @@ final class SheetTabTest
                                                 MouseEvent.BUTTON1);
         tab.getView().dispatchEvent(click);
         assertEquals(List.of(0L, 1L, 2L, 3L, 6L), read(hero, WALK, "frames"));
-        assertTrue(SheetTab.isRemove(InputEvent.CTRL_DOWN_MASK));
-        assertFalse(SheetTab.isRemove(InputEvent.SHIFT_DOWN_MASK));
+        assertTrue(ShortcutKey.isHeld(InputEvent.CTRL_DOWN_MASK));
+        assertFalse(ShortcutKey.isHeld(InputEvent.SHIFT_DOWN_MASK));
     }
 
     /**
@@ -523,7 +523,7 @@ final class SheetTabTest
         Files.delete(temp.resolve("hero.png"));
         final Clock clock = () -> nanos;
         final IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                                                              () -> PreviewViews.sheet(workspace, hero, clock));
+                                                              () -> PreviewViews.open(workspace, hero, clock));
         assertInstanceOf(ResourceException.class, refused.getCause());
     }
 

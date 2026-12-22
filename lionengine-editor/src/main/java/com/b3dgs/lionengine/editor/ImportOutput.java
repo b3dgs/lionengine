@@ -162,13 +162,13 @@ final class ImportOutput
         {
             final String source = files.get(i).getPath();
             final JsonValue value = reader.read(contents.get(i), source);
-            final String format = ValidateCommand.formatOf(value);
+            final String format = DataFiles.formatOf(value);
             final FormatReader formatReader = registry.getReader(format);
             if (formatReader == null)
             {
                 throw new IllegalStateException("Format not registered, the EngineExtension not given: " + format);
             }
-            formatReader.read(new DataFile(source, value, resources, keys.get(i)));
+            formatReader.read(new DataFile(source, value, resources, keys.get(i), null));
         }
     }
 

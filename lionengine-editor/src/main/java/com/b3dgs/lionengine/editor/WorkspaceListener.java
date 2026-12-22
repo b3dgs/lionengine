@@ -23,7 +23,8 @@ import java.io.File;
  *
  * <p>
  * Called on the thread that drives the workspace, during the call that made the change and after it was made; a
- * listener reads the workspace from there and must not add or remove a listener.
+ * listener reads the workspace from there. It may add a listener or remove one, itself included (ADR-0469): the change
+ * being delivered still goes to the listeners there were when it was made, and to no other.
  * </p>
  *
  * @since 11.0.0
@@ -36,7 +37,7 @@ public interface WorkspaceListener
      *
      * @param change The change (never {@code null}).
      * @param file The data file concerned, absolute and normalized, as {@link ProjectFile#file()} gives it (never
-     *            {@code null}).
+     *            {@code null}); a folder of the project for {@link WorkspaceChange#FILES}.
      */
     void notifyWorkspaceChanged(WorkspaceChange change, File file);
 }

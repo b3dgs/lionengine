@@ -57,15 +57,15 @@ import com.b3dgs.lionengine.traits.StandardTraits;
  * file read from the resource root of the file, a missing one an error at the member that names it, ADR-0439),
  * {@value Bindings#FORMAT} (for the actions the game gives,
  * {@link EditorRegistry#addAction(com.b3dgs.lionengine.input.Action)}) and
- * {@value AutoTileRulesLoader#FORMAT} (for the tile count the game gives,
- * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}),
+ * {@value AutoTileRulesLoader#FORMAT} (for the tile count of the tilesets of the project that name it, or the one the
+ * game gives, {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}),
  * {@value TilesetLoader#FORMAT} (its image and its rules file loaded from the resource root of the file, as a sprite
  * sheet's), {@value TileBlocksLoader#FORMAT} (with its tileset file, read from the resource root of the file, a
  * missing one an error at the member that names it, ADR-0434) and {@value LevelReader#FORMAT} (with its tileset
  * files, its images not loaded, the schema of the level properties and the check of the values of its objects over
  * the trait factories of the registry and the object kinds the game gives,
- * {@link EditorRegistry#setLevelProperties(com.b3dgs.lionengine.Schema)} and
- * {@link EditorRegistry#setLevelObjects(com.b3dgs.lionengine.Registry)}, ADR-0384), and the operation journal
+ * {@link LevelData#setProperties(com.b3dgs.lionengine.Schema)} and
+ * {@link LevelData#setObjects(com.b3dgs.lionengine.Registry)}, ADR-0384), and the operation journal
  * {@value Journal#FORMAT} of the edit documents (read by {@link Journal#read(com.b3dgs.lionengine.JsonValue)}),
  * and the playtest scripts {@code lionengine.playtest} (for the actions the game gives and the probes of its playtest
  * hook, {@link EditorRegistry#setPlaytest(PlaytestGame)}, ADR-0420).</li>

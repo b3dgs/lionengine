@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -165,7 +166,7 @@ public final class LevelThemePreview implements ViewScene
         width = logicalWidth;
         height = logicalHeight;
         key = document.getKey();
-        cache = PreviewResources.createCache(resources, textures);
+        cache = EditorImages.createCache(resources, textures);
         program = new LineProgram(logicalHeight);
         this.document = document;
         built = create(document, null);
@@ -579,7 +580,7 @@ public final class LevelThemePreview implements ViewScene
     {
         final JsonReader reader = new JsonReader();
         final JsonObject root = reader.read(files.readBytes(file, reader.getMaxDocumentSize()), file.path()).asObject();
-        final Level read = LevelReader.read(root, registry.getLevelProperties(), null, new TilesetLoader(files));
+        final Level read = LevelReader.read(root, registry.getLevels().getProperties(), null, new TilesetLoader(files));
         return LevelThemeMaps.load(read, cache, files);
     }
 

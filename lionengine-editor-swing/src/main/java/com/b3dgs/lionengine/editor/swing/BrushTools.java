@@ -22,6 +22,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
@@ -46,7 +47,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * on the disk and of the document as edited, at the first use of the brush in the tab and again after each save of a
  * file of the workspace. Thread: the Swing event thread.
  */
-final class BrushTools implements WorkspaceListener
+final class BrushTools implements LevelGesture, WorkspaceListener
 {
     /** The separator of the cells reported. */
     private static final String SEPARATOR = " ";
@@ -57,6 +58,8 @@ final class BrushTools implements WorkspaceListener
     private final Workspace workspace;
     /** The level file. */
     private final File file;
+    /** Applies the group of a gesture. */
+    private final Predicate<LevelEdit> post;
     /** The palette. */
     private final BrushPalette palette = new BrushPalette();
     /** The cells of the gesture. */
@@ -69,6 +72,8 @@ final class BrushTools implements WorkspaceListener
     private boolean learnt;
     /** The layer of the gesture. */
     private int layer;
+    /** The seed of the next fill. */
+    private long seed;
     /** The level files the last learning could not read. */
     private int skipped;
 
@@ -78,11 +83,12 @@ final class BrushTools implements WorkspaceListener
      * @param preview The view of the level.
      * @param workspace The workspace.
      * @param file The level file.
+     * @param post Applies the group of a gesture, {@code true} if the document took it.
      * @return The brush, listening to the workspace.
      */
-    static BrushTools create(LevelPreview preview, Workspace workspace, File file)
+    static BrushTools create(LevelPreview preview, Workspace workspace, File file, Predicate<LevelEdit> post)
     {
-        final BrushTools tools = new BrushTools(preview, workspace, file);
+        final BrushTools tools = new BrushTools(preview, workspace, file, post);
         workspace.addListener(tools);
         return tools;
     }
@@ -93,14 +99,16 @@ final class BrushTools implements WorkspaceListener
      * @param preview The view of the level.
      * @param workspace The workspace.
      * @param file The level file.
+     * @param post Applies the group of a gesture.
      */
-    private BrushTools(LevelPreview preview, Workspace workspace, File file)
+    private BrushTools(LevelPreview preview, Workspace workspace, File file, Predicate<LevelEdit> post)
     {
         super();
 
         this.preview = preview;
         this.workspace = workspace;
         this.file = file;
+        this.post = post;
     }
 
     /**
@@ -126,64 +134,71 @@ final class BrushTools implements WorkspaceListener
     }
 
     /**
-     * Starts a gesture on a cell of a tile layer; the cells reported before are dropped.
+     * Starts a gesture on a cell of a tile layer, of a rectangle when free; the cells reported before are dropped.
      *
-     * @param tileLayer The index of the selected layer.
-     * @param tx The column.
-     * @param ty The row.
-     * @param area {@code true} to paint a rectangle.
+     * @param press The pointer.
      * @return {@code true} if a gesture started; {@code false} for a cell outside the level or another layer.
      */
-    boolean press(int tileLayer, int tx, int ty, boolean area)
+    @Override
+    public boolean press(LevelPress press)
     {
         cancel();
         reported.clear();
         palette.setReport("");
-        final TileLayer tiles = getTiles(preview.getLevel(), tileLayer);
-        final boolean done = tiles != null && isInside(tiles, tx, ty);
+        final TileLayer tiles = getTiles(preview.getLevel(), press.layer());
+        final Point cell = press.cell();
+        final boolean done = tiles != null && isInside(tiles, cell.x, cell.y);
         if (done)
         {
-            layer = tileLayer;
-            stroke.begin(tiles.width(), tiles.height(), tx, ty, area);
+            layer = press.layer();
+            stroke.begin(tiles.width(), tiles.height(), cell.x, cell.y, press.free());
         }
         return done;
     }
 
-    /**
-     * Continues the gesture to a cell.
-     *
-     * @param tx The column, any value.
-     * @param ty The row, any value.
-     */
-    void drag(int tx, int ty)
+    @Override
+    public void drag(LevelPress press)
     {
-        stroke.drag(tx, ty);
+        stroke.drag(press.cell().x, press.cell().y);
     }
 
     /**
-     * Ends the gesture: the edit filling the painted cells.
+     * Ends the gesture: the painted cells filled, one group, with the seed set ({@link #setSeed(long)}).
      *
-     * @param seed The seed of the fill.
-     * @return The edit, {@code null} without gesture.
+     * @param press The pointer.
+     * @return {@code true} if a group was applied.
      */
-    LevelEdit release(long seed)
+    @Override
+    public boolean release(LevelPress press)
     {
-        LevelEdit edit = null;
+        boolean applied = false;
         if (stroke.isActive())
         {
             final List<Point> cells = stroke.getCells();
             final int painted = palette.getSelected();
             final int painting = layer;
+            final long next = seed;
             stroke.cancel();
-            edit = edits -> paint(edits, painting, cells, painted, seed);
+            applied = post.test(edits -> paint(edits, painting, cells, painted, next));
         }
-        return edit;
+        return applied;
+    }
+
+    /**
+     * Sets the seed of the next fill.
+     *
+     * @param seed The seed.
+     */
+    void setSeed(long seed)
+    {
+        this.seed = seed;
     }
 
     /**
      * Drops the gesture in progress.
      */
-    void cancel()
+    @Override
+    public void cancel()
     {
         stroke.cancel();
     }
@@ -193,7 +208,8 @@ final class BrushTools implements WorkspaceListener
      *
      * @return {@code true} from a press to its release.
      */
-    boolean isActive()
+    @Override
+    public boolean isActive()
     {
         return stroke.isActive();
     }
@@ -274,7 +290,7 @@ final class BrushTools implements WorkspaceListener
     @Override
     public void notifyWorkspaceChanged(WorkspaceChange change, File changed)
     {
-        if (change == WorkspaceChange.SAVED)
+        if (change == WorkspaceChange.SAVED || change == WorkspaceChange.FILES)
         {
             learnt = false;
         }

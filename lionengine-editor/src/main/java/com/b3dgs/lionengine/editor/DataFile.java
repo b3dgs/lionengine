@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import java.io.File;
+
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -40,9 +42,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * @param root The root value of the file (never {@code null}).
  * @param resources The resources of the folder of the file (never {@code null}).
  * @param key The key of the file in the resources (never {@code null}).
+ * @param folder The folder on the disk these resources read, for a reader that looks for other files of the project
+ *            (ADR-0469); {@code null} when not known, a content checked without its project.
  * @since 11.0.0
  */
-public record DataFile(String source, JsonValue root, Resources resources, ResourceKey key)
+public record DataFile(String source, JsonValue root, Resources resources, ResourceKey key, File folder)
 {
     /**
      * Creates a data file.
@@ -51,7 +55,8 @@ public record DataFile(String source, JsonValue root, Resources resources, Resou
      * @param root The root value of the file (never {@code null}).
      * @param resources The resources of the folder of the file (never {@code null}).
      * @param key The key of the file in the resources (never {@code null}).
-     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @param folder The folder on the disk these resources read, {@code null} when not known.
+     * @throws IllegalArgumentException If an argument other than the folder is {@code null}.
      */
     public DataFile
     {

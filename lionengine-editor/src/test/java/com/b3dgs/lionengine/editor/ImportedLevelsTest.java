@@ -92,9 +92,9 @@ final class ImportedLevelsTest
                                                                              out.toFile());
         final Resources resources = new Resources(new FileProvider(root.toFile()));
         LevelLoader loader = new LevelLoader(resources);
-        if (registry.getLevelProperties() != null)
+        if (registry.getLevels().getProperties() != null)
         {
-            loader = loader.withProperties(registry.getLevelProperties());
+            loader = loader.withProperties(registry.getLevels().getProperties());
         }
         final Level read = loader.load(new ResourceKey(OUT + "/" + report.level().getName()));
         final SheetGroup source = SheetReader.group(resources);

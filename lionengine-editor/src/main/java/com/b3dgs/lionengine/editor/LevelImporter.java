@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.tilemap.TiledMapLoader;
  * </p>
  *
  * <p>
- * Objects: the import table of the game ({@link EditorRegistry#addImport(LevelImport)}) gives an object its
+ * Objects: the import table of the game ({@link LevelData#addImport(LevelImport)}) gives an object its
  * definition: the first entry of its type whose property has the value of the entry, else the first entry of its type
  * alone. Such an object is placed at its center, named by its Tiled name, with the properties the schema of its
  * definition names as typed values, converted from their text by the type of their parameter. An object of no entry

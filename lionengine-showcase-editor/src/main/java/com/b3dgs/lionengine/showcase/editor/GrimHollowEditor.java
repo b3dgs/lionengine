@@ -16,38 +16,22 @@
  */
 package com.b3dgs.lionengine.showcase.editor;
 
-import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.showcase.hollow.app.Game;
 
 /**
  * The editor launcher of Grim Hollow (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor
  * with the extension of the engine and this one, which gives the resource root of the game, the folder of its {@link
- * Game}, its actions ({@link Game#getActions()}), its scale ({@link #PIXELS_PER_METER}) and the tile count of its
- * auto-tiling rules ({@value #RULES}). The folder holds sprite sheets ({@code sheets/goblin.json}) but no object file,
- * so no object file is paired with a sheet here.
- *
- * <p>
- * The rules are named by the Tiled tileset {@value #TILESET}, whose loader checks them against the
- * {@value #TILE_COUNT} of the tileset: the tile count given is that member, read from the packaged files of the game.
- * </p>
+ * Game}, its actions ({@link Game#getActions()}) and its scale ({@link #PIXELS_PER_METER}). The folder holds sprite
+ * sheets ({@code sheets/goblin.json}) but no object file, so no object file is paired with a sheet here. Its Tiled
+ * tileset names its auto-tiling rules, so the editor finds their tile count by itself (ADR-0469).
  *
  * @since 11.0.0
  */
 public final class GrimHollowEditor implements EditorExtension
 {
-    /** The auto-tiling rules of the tileset. */
-    static final String RULES = "levels/hollow.autotile";
-    /** The Tiled tileset that names the rules. */
-    static final String TILESET = "levels/hollow.tsj";
-    /** The member of the tile count of a Tiled tileset. */
-    static final String TILE_COUNT = "tilecount";
     /** Width of the view of the camera of the game at zoom 1, in meters: the camera of its play scene. */
     static final double VIEW_WIDTH = 20.0;
     /**
@@ -66,7 +50,7 @@ public final class GrimHollowEditor implements EditorExtension
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        SwingLauncher.run(args, new EngineExtension(), new GrimHollowEditor());
+        SwingLauncher.run(args, new GrimHollowEditor());
     }
 
     /**
@@ -81,10 +65,5 @@ public final class GrimHollowEditor implements EditorExtension
     public void register(EditorRegistry registry)
     {
         GameRegistration.register(registry, Game.class, Game.getActions(), PIXELS_PER_METER);
-        final Resources resources = PackagedResources.create(Game.class);
-        final JsonReader reader = new JsonReader();
-        final byte[] bytes = resources.readBytes(new ResourceKey(TILESET), reader.getMaxDocumentSize());
-        final int tileCount = reader.read(bytes, TILESET).asObject().get(TILE_COUNT).asInt();
-        registry.addTileCount(new ResourceKey(RULES), tileCount);
     }
 }

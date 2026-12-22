@@ -67,6 +67,19 @@ final class BrushAssistant
                + ", total " + choice.total();
     }
 
+    /**
+     * Creates the assistant of a brush.
+     *
+     * @param preview The view of the level (never {@code null}).
+     * @param brush The brush, its pairs learnt (never {@code null}).
+     * @param post Applies the group of a gesture through the workspace (never {@code null}).
+     * @return The assistant.
+     */
+    static BrushAssistant of(LevelPreview preview, BrushTools brush, Predicate<LevelEdit> post)
+    {
+        return new BrushAssistant(preview, brush::getLearnt, post);
+    }
+
     /** The view of the level. */
     private final LevelPreview preview;
     /** Gives the brush, its pairs learnt. */
@@ -94,7 +107,7 @@ final class BrushAssistant
      * @param brush Gives the brush, its pairs learnt (never {@code null}).
      * @param post Applies the group of a gesture through the workspace (never {@code null}).
      */
-    BrushAssistant(LevelPreview preview, Supplier<LevelBrush> brush, Predicate<LevelEdit> post)
+    private BrushAssistant(LevelPreview preview, Supplier<LevelBrush> brush, Predicate<LevelEdit> post)
     {
         super();
 

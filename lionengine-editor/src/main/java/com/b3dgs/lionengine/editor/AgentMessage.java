@@ -136,7 +136,7 @@ final class AgentMessage
         }
         else
         {
-            JsonTree.write(writer, id);
+            writer.value(id);
         }
         return writer;
     }

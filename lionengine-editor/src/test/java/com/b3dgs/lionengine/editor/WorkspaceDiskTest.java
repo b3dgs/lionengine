@@ -212,4 +212,134 @@ final class WorkspaceDiskTest
         assertEquals(Projects.DRAG_TWO, Files.readString(file.toPath(), StandardCharsets.UTF_8));
         assertTrue(workspace.isChanged(file));
     }
+
+    /**
+     * Test a save over a file changed on the disk that no check told: refused with the file, nothing written, the
+     * conflict notified; the next save writes over it (ADR-0469).
+     *
+     * @param temp The copy of the folder.
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testSaveConflict(@TempDir Path temp) throws IOException
+    {
+        final File dust = Projects.copyExamples(temp);
+        final Workspace workspace = Projects.engine(temp.toFile());
+        workspace.open(dust);
+        workspace.apply(dust, Projects.drag(NEW_DRAG));
+        final Projects.Recorder recorder = new Projects.Recorder();
+        workspace.addListener(recorder);
+        Files.writeString(dust.toPath(), Projects.DRAG_TWO, StandardCharsets.UTF_8);
+
+        final SaveConflictException error = assertThrows(SaveConflictException.class, workspace::saveAll);
+
+        assertEquals(workspace.getFile(dust).file(), error.getFile());
+        assertEquals(Projects.DRAG_TWO, Files.readString(dust.toPath(), StandardCharsets.UTF_8));
+        assertEquals(List.of("CONFLICT dust.json"), recorder.getChanges());
+        assertTrue(workspace.isChanged(dust));
+        assertEquals(1, workspace.saveAll());
+        assertArrayEquals(workspace.getDocument(dust).toBytes(), Files.readAllBytes(dust.toPath()));
+    }
+
+    /**
+     * Test the files created and deleted while the project is opened: added in name order, dropped, one change
+     * notified, the opened documents and the journal kept; a refresh that finds nothing notifies nothing (ADR-0469).
+     *
+     * @param temp The folder of the project.
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testRefresh(@TempDir Path temp) throws IOException
+    {
+        final File first = Projects.write(temp, "a.json", Projects.DRAG_TWO);
+        final File opened = Projects.write(temp, "c.json", Projects.DRAG_TWO);
+        final Workspace workspace = Projects.engine(temp.toFile());
+        final EditDocument document = workspace.open(opened);
+        workspace.apply(opened, Projects.drag(NEW_DRAG));
+        final Projects.Recorder recorder = new Projects.Recorder();
+        workspace.addListener(recorder);
+
+        assertEquals(List.of(), workspace.refresh());
+        assertEquals(List.of(), recorder.getChanges());
+
+        final File added = Projects.write(temp, "b.json", Projects.BROKEN);
+        Files.delete(first.toPath());
+        Files.delete(opened.toPath());
+
+        assertEquals(List.of(added), workspace.refresh());
+
+        assertEquals(List.of(added, opened), workspace.getFiles().stream().map(ProjectFile::file).toList());
+        assertEquals(1, workspace.getProblems().size());
+        assertNull(workspace.getFile(first));
+        assertEquals(List.of("FILES " + temp.toFile().getName()), recorder.getChanges());
+        assertSame(document, workspace.getDocument(opened));
+        assertEquals(1, workspace.getJournal().size());
+        workspace.save(opened);
+        assertTrue(opened.isFile());
+    }
+
+    /**
+     * Test a file refused because it names a missing file: checked again when that file is created.
+     *
+     * @param temp The folder of the project.
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testRefreshChecksProblems(@TempDir Path temp) throws IOException
+    {
+        final File sheet = Projects.write(temp, "sheet.json", """
+            {
+              "format": "lionengine.sheet",
+              "version": 1,
+              "image": "hero.png",
+              "cellWidth": 16,
+              "cellHeight": 16
+            }
+            """);
+        final Workspace workspace = Projects.engine(temp.toFile());
+        assertTrue(workspace.getFile(sheet).hasProblem());
+        final Projects.Recorder recorder = new Projects.Recorder();
+        workspace.addListener(recorder);
+        Files.copy(new File(Projects.EXAMPLES, "hero.png").toPath(), temp.resolve("hero.png"));
+
+        workspace.refresh();
+        assertTrue(workspace.getFile(sheet).hasProblem());
+        Projects.write(temp, "other.json", "{}");
+        workspace.refresh();
+
+        assertFalse(workspace.getFile(sheet).hasProblem(), () -> workspace.getProblems().toString());
+        assertEquals(List.of("FILES " + temp.toFile().getName(), "PROBLEM sheet.json"), recorder.getChanges());
+    }
+
+    /**
+     * Test a refresh stopped by an unexpected exception of the reader of a game: the files listed before stay, and the
+     * next refresh lists the new one.
+     *
+     * @param temp The folder of the project.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testRefreshReaderBroken(@TempDir Path temp) throws IOException
+    {
+        final File first = Projects.write(temp, "a.json", Projects.DRAG_TWO);
+        final AtomicBoolean broken = new AtomicBoolean();
+        final EditorRegistry registry = new EditorRegistry();
+        registry.addFormat("lionengine.particles", data ->
+        {
+            if (broken.get())
+            {
+                throw new UnsupportedOperationException("broken reader");
+            }
+        });
+        final Workspace workspace = new Workspace(registry, List.of(temp.toFile()));
+        final File added = Projects.write(temp, "b.json", Projects.DRAG_TWO);
+        broken.set(true);
+
+        assertThrows(UnsupportedOperationException.class, workspace::refresh);
+        assertEquals(1, workspace.getFiles().size());
+        assertTrue(workspace.canOpen(first));
+
+        broken.set(false);
+        assertEquals(List.of(added), workspace.refresh());
+    }
 }

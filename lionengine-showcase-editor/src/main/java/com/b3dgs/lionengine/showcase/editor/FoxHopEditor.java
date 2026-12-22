@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.editor;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -73,7 +72,7 @@ public final class FoxHopEditor implements EditorExtension
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        SwingLauncher.run(args, new EngineExtension(), new FoxHopEditor());
+        SwingLauncher.run(args, new FoxHopEditor());
     }
 
     /**
@@ -88,12 +87,12 @@ public final class FoxHopEditor implements EditorExtension
     public void register(EditorRegistry registry)
     {
         GameRegistration.register(registry, Game.class, Game.getActions(), PIXELS_PER_METER);
-        registry.setLevelObjects(Game.getLevelObjects());
+        registry.getLevels().setObjects(Game.getLevelObjects());
         registry.setPlaytest(new FoxHopPlaytest());
-        registry.addImport(new LevelImport(MONSTER_TYPE, null, null, null, Game.MONSTER));
+        registry.getLevels().addImport(new LevelImport(MONSTER_TYPE, null, null, null, Game.MONSTER));
         for (final String body : BODIES)
         {
-            registry.addImport(new LevelImport(BODY_TYPE, DEFINITION, body, getBodyFile(body), null));
+            registry.getLevels().addImport(new LevelImport(BODY_TYPE, DEFINITION, body, getBodyFile(body), null));
         }
     }
 

@@ -124,13 +124,10 @@ final class CrateGame implements PlaytestGame
         }
 
         @Override
-        public Object getValue(String probe)
+        public void read(PlaytestValues values)
         {
-            if (CRATE_X.equals(probe))
-            {
-                return Double.valueOf(x);
-            }
-            return Integer.valueOf(run);
+            values.number(CRATE_X, x);
+            values.number(RUN, run);
         }
 
         @Override

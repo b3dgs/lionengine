@@ -17,7 +17,7 @@
 /**
  * The editor launchers of the showcase games (ADR-0342, REQ-EDIT-012, editor-command-line.md batch 3): one editor
  * extension per game, which gives the editor the resource root, the actions and the scale of the game (the logical
- * pixels per meter of its camera, object-editors.md batch 8), and the tile counts of its auto-tiling rules where it has
- * some, with a {@code main} that runs the command line of the editor with it.
+ * pixels per meter of its camera, object-editors.md batch 8), and the tile counts of the auto-tiling rules its code
+ * gives to a tileset, with a {@code main} that runs the command line of the editor with it.
  */
 package com.b3dgs.lionengine.showcase.editor;

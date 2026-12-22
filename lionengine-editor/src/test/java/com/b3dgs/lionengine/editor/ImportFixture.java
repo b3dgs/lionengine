@@ -209,11 +209,11 @@ final class ImportFixture
         kinds.register(COIN, coin, values -> COIN);
         kinds.register(DOOR, door, values -> DOOR);
         kinds.register(SIGN, sign, values -> SIGN);
-        registry.setLevelObjects(kinds);
-        registry.addImport(new LevelImport("coin", null, null, null, COIN));
-        registry.addImport(new LevelImport("door", null, null, null, DOOR));
-        registry.addImport(new LevelImport("sign", null, null, null, SIGN));
-        registry.addImport(new LevelImport("body", "definition", "crate", new ResourceKey(CRATE), null));
+        registry.getLevels().setObjects(kinds);
+        registry.getLevels().addImport(new LevelImport("coin", null, null, null, COIN));
+        registry.getLevels().addImport(new LevelImport("door", null, null, null, DOOR));
+        registry.getLevels().addImport(new LevelImport("sign", null, null, null, SIGN));
+        registry.getLevels().addImport(new LevelImport("body", "definition", "crate", new ResourceKey(CRATE), null));
     }
 
     /**

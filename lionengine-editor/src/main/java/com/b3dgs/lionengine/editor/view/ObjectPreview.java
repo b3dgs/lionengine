@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.graphics.AnimatedSprite;
@@ -188,7 +189,7 @@ public final class ObjectPreview implements ViewScene
         camera.setZoomRange(MIN_ZOOM, MAX_ZOOM);
         view = camera.getViewTransform(0.0);
         shapes = new Shapes(textures);
-        cache = PreviewResources.createCache(resources, textures);
+        cache = EditorImages.createCache(resources, textures);
         final ObjectSprite given = registry.getObjectSprite(key);
         if (given != null)
         {

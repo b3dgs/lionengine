@@ -26,7 +26,6 @@ import java.util.TreeMap;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.JsonValue;
 
 /**
  * The command {@code validate <path>...}: checks every data file of the paths with the engine's reader of its format
@@ -142,21 +141,9 @@ final class ValidateCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + source + ": " + describe(exception));
+            err.println("Cannot read " + source + ": " + Diagnostics.describe(exception));
             failed = true;
         }
-    }
-
-    /**
-     * Describes an input error for the report.
-     *
-     * @param exception The error.
-     * @return Its message, its class name if it has none.
-     */
-    static String describe(Exception exception)
-    {
-        final String message = exception.getMessage();
-        return message == null ? exception.getClass().getName() : message;
     }
 
     /**
@@ -239,26 +226,5 @@ final class ValidateCommand
             code = CommandLine.SUCCESS;
         }
         return code;
-    }
-
-    /**
-     * Returns the format of a file.
-     *
-     * @param root The root value of the file.
-     * @return The text of its member {@value Configuration#FORMAT}, {@code null} if the root is not an object or has
-     *         no such text member.
-     */
-    static String formatOf(JsonValue root)
-    {
-        String format = null;
-        if (root.getKind() == JsonValue.Kind.OBJECT)
-        {
-            final JsonValue value = root.asObject().get(Configuration.FORMAT);
-            if (value != null && value.getKind() == JsonValue.Kind.STRING)
-            {
-                format = value.asString();
-            }
-        }
-        return format;
     }
 }

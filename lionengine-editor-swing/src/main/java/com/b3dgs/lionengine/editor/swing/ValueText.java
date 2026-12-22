@@ -19,8 +19,6 @@ package com.b3dgs.lionengine.editor.swing;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-import com.b3dgs.lionengine.JsonArray;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
@@ -61,9 +59,7 @@ final class ValueText
         }
         else
         {
-            final JsonWriter writer = new JsonWriter();
-            write(writer, value);
-            text = new String(writer.toBytes(), StandardCharsets.UTF_8);
+            text = new String(new JsonWriter().value(value).toBytes(), StandardCharsets.UTF_8);
         }
         return text;
     }
@@ -156,59 +152,6 @@ final class ValueText
             hex = Character.digit(text.charAt(i), HEX) >= 0;
         }
         return hex;
-    }
-
-    /**
-     * Writes a value.
-     *
-     * @param writer The writer.
-     * @param value The value.
-     */
-    private static void write(JsonWriter writer, JsonValue value)
-    {
-        switch (value.getKind())
-        {
-            case OBJECT -> writeObject(writer, value.asObject());
-            case ARRAY -> writeArray(writer, value.asArray());
-            case STRING -> writer.value(value.asString());
-            case LONG -> writer.value(value.asLong());
-            case DOUBLE -> writer.value(value.asDouble());
-            case BOOLEAN -> writer.value(value.asBoolean());
-            default -> writer.nullValue();
-        }
-    }
-
-    /**
-     * Writes an object.
-     *
-     * @param writer The writer.
-     * @param object The object.
-     */
-    private static void writeObject(JsonWriter writer, JsonObject object)
-    {
-        writer.beginObject();
-        for (int i = 0; i < object.size(); i++)
-        {
-            writer.name(object.getKey(i));
-            write(writer, object.getValue(i));
-        }
-        writer.endObject();
-    }
-
-    /**
-     * Writes an array.
-     *
-     * @param writer The writer.
-     * @param array The array.
-     */
-    private static void writeArray(JsonWriter writer, JsonArray array)
-    {
-        writer.beginArray();
-        for (int i = 0; i < array.size(); i++)
-        {
-            write(writer, array.get(i));
-        }
-        writer.endArray();
     }
 
     /**

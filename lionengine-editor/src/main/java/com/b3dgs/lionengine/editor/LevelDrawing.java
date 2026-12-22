@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.editor;
 /**
  * A drawing of the game over the view of a level in the editor (ADR-0445): what the objects of a level do, drawn from
  * the game's own types (the path of a moving platform, the reach of a shooter, the area of a generator), given to the
- * registry by the launcher of the game ({@link LevelHooks#addDrawing(LevelDrawing)}).
+ * registry by the launcher of the game ({@link LevelData#addDrawing(LevelDrawing)}).
  *
  * <p>
  * The window calls each drawing of the registry, in the order given, every time it paints the view of a level tab,

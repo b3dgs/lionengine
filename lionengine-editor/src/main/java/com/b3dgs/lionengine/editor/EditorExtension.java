@@ -21,9 +21,9 @@ package com.b3dgs.lionengine.editor;
  * {@code ServiceLoader}, no class loading by name (ADR-0020).
  *
  * <p>
- * The editor ships the extension of the engine modules ({@link EngineExtension}); a game writes its own launcher, a
- * {@code main} of a few lines, that gives its extensions to {@link EditorLauncher#launch(String[],
- * java.io.PrintStream, java.io.PrintStream, EditorExtension...)} after the one of the engine. An extension registers
+ * The launcher of the editor registers the extension of the engine modules ({@link EngineExtension}) by itself; a game
+ * writes its own launcher, a {@code main} of a few lines, that gives its extensions to
+ * {@link EditorLauncher#run(String[], EditorExtension...)} or to the launcher of the window. An extension registers
  * the trait factories of the game, with the same registration code as its game {@code main}, and the readers of its
  * own formats.
  * </p>

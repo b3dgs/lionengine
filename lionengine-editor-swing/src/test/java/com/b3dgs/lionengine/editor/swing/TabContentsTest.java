@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 import javax.swing.JComponent;
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.view.PreviewScenes;
 import com.formdev.flatlaf.FlatClientProperties;
 
 /**
@@ -153,5 +155,17 @@ final class TabContentsTest
         assertEquals(List.of(b), tabs.getFiles());
         tabs.clear();
         assertNull(tabs.getShown());
+    }
+
+    /**
+     * Test the tabs against the views: a format has a tab with a preview when the engine has a view of it, which the
+     * command {@code render} draws too (ADR-0469).
+     */
+    @Test
+    void testTabOfEachView()
+    {
+        final List<String> viewed = Projects.engine().getFormats().stream().filter(PreviewScenes::has).toList();
+
+        assertEquals(Set.copyOf(viewed), TabContents.getFormats());
     }
 }

@@ -18,11 +18,9 @@ package com.b3dgs.lionengine.editor;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
-import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.imageio.ImageIoDecoder;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -33,8 +31,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * or the tiles and the grid against the image: a sprite sheet definition file ({@value SheetLoader#FORMAT}) with the
  * {@link SheetLoader} ({@link #sheets()}), a tileset file ({@value TilesetLoader#FORMAT}) with the
  * {@link TilesetLoader} ({@link #tilesets()}, ADR-0384). The image is loaded from the resources of the file, by an
- * image cache over a {@link HeadlessTextures}, with the decoders of the engine for {@code png} and {@code gif} and the
- * {@link ImageIoDecoder} for {@code jpg}, {@code jpeg} and {@code bmp}.
+ * image cache of {@link EditorImages}, never drawn.
  *
  * <p>
  * A resource the file names (its image, the rules file of a tileset) that is missing or cannot be read is an error of
@@ -46,8 +43,6 @@ final class SheetReader implements FormatReader
 {
     /** The member of the image. */
     static final String IMAGE = "image";
-    /** The extensions the ImageIO decoder reads, which the decoders of the engine do not. */
-    private static final String[] IMAGE_IO = {"jpg", "jpeg", "bmp"};
 
     /**
      * Returns the reader of the sprite sheet files.
@@ -85,8 +80,7 @@ final class SheetReader implements FormatReader
     }
 
     /**
-     * Creates a sheet group over headless textures, its images decoded by the decoders of the engine for {@code png}
-     * and {@code gif} and the {@link ImageIoDecoder} for {@code jpg}, {@code jpeg} and {@code bmp}: the group of a
+     * Creates a sheet group whose images are never drawn ({@link EditorImages#createCache(Resources)}): the group of a
      * check, or of an import (level-format.md decision 14).
      *
      * @param resources The resources the images are read from.
@@ -94,13 +88,7 @@ final class SheetReader implements FormatReader
      */
     static SheetGroup group(Resources resources)
     {
-        final ImageCache cache = new ImageCache(resources, new HeadlessTextures());
-        final ImageIoDecoder decoder = new ImageIoDecoder();
-        for (final String extension : IMAGE_IO)
-        {
-            cache.setDecoder(extension, decoder);
-        }
-        return new SheetGroup(cache);
+        return new SheetGroup(EditorImages.createCache(resources));
     }
 
     @Override

@@ -134,7 +134,6 @@ final class BombEditorTest
                                 {
                                     VALIDATE, folder.toString()
                                 },
-                                new EngineExtension(),
                                 new BombEditor());
 
         assertEquals("Checked 2 files: 2 validated, 0 with errors, 0 skipped.",
@@ -159,7 +158,6 @@ final class BombEditorTest
                                 {
                                     VALIDATE, folder.toString()
                                 },
-                                new EngineExtension(),
                                 new BombEditor());
 
         final String text = out.toString(StandardCharsets.UTF_8);
@@ -184,8 +182,7 @@ final class BombEditorTest
                                 new String[]
                                 {
                                     VALIDATE, folder.toString()
-                                },
-                                new EngineExtension());
+                                });
 
         final String text = out.toString(StandardCharsets.UTF_8);
         assertTrue(text.contains("Action not declared by the game"), text);
@@ -316,16 +313,16 @@ final class BombEditorTest
         new EngineExtension().register(registry);
         new BombEditor().register(registry);
 
-        assertEquals(describe(LevelFileExample.PROPERTIES), describe(registry.getLevelProperties()));
-        assertEquals(List.of(LevelFileExample.COIN, BombEditor.RUNNER), registry.getLevelObjectIds());
+        assertEquals(describe(LevelFileExample.PROPERTIES), describe(registry.getLevels().getProperties()));
+        assertEquals(List.of(LevelFileExample.COIN, BombEditor.RUNNER), registry.getLevels().getObjectIds());
         assertEquals(describe(LevelFileExample.COIN_SCHEMA),
-                     describe(registry.getLevelObjectSchema(LevelFileExample.COIN)));
-        assertEquals("speed", registry.getLevelObjectSchema(BombEditor.RUNNER).get(0).getName());
+                     describe(registry.getLevels().getObjectSchema(LevelFileExample.COIN)));
+        assertEquals("speed", registry.getLevels().getObjectSchema(BombEditor.RUNNER).get(0).getName());
         assertEquals(LevelFileExample.ROOT, BombEditor.ROOT);
         assertEquals(List.of(BombEditor.ROOT, BombEditor.EDITOR_ROOT), registry.getRoots());
         assertEquals(List.of(new LevelImport(BombEditor.PLAYER, null, null, null, BombEditor.RUNNER),
                              new LevelImport(BombEditor.COIN_TYPE, null, null, null, BombEditor.COIN)),
-                     registry.getImports());
+                     registry.getLevels().getImports());
     }
 
     /**
@@ -339,7 +336,7 @@ final class BombEditorTest
         final EditorRegistry registry = new EditorRegistry();
         new EngineExtension().register(registry);
         new BombEditor().register(registry);
-        assertEquals(1, registry.getLevelHooks().getDrawings().size());
+        assertEquals(1, registry.getLevels().getDrawings().size());
 
         final LevelObject slow = new LevelObject(null,
                                                  BombEditor.RUNNER,
@@ -357,7 +354,7 @@ final class BombEditorTest
                                       null);
         final List<String> drawn = new ArrayList<>();
         final LevelShown shown = new LevelShown(new ResourceKey("level.json"), new Resources(), level, fast);
-        registry.getLevelHooks().getDrawings().get(0).draw(shown, new LevelPen()
+        registry.getLevels().getDrawings().get(0).draw(shown, new LevelPen()
         {
             @Override
             public void setColor(int argb)
@@ -425,14 +422,14 @@ final class BombEditorTest
         final EditorRegistry registry = new EditorRegistry();
         new EngineExtension().register(registry);
         new BombEditor().register(registry);
-        assertNotNull(registry.getLevelHooks().getPlayFrom());
+        assertNotNull(registry.getLevels().getPlayFrom());
 
         final Resources resources = new Resources(new ClassPathProvider(BombEditorTest.class.getClassLoader(),
                                                                         BombEditor.ROOT));
         final ResourceKey key = LevelFileExample.LEVEL;
         final Level level = BombEditor.playFrom(new PlayStart(key, resources, 0.5, 0.0));
         assertTrue(level.width() > 0);
-        registry.getLevelHooks().getPlayFrom().play(new PlayStart(key, resources, 0.5, 0.0));
+        registry.getLevels().getPlayFrom().play(new PlayStart(key, resources, 0.5, 0.0));
         final PlayStart outside = new PlayStart(key, resources, -1.0, 0.0);
         assertThrows(IllegalArgumentException.class, () -> BombEditor.playFrom(outside));
     }
@@ -467,15 +464,15 @@ final class BombEditorTest
         final int hillsCode = launch(hills, new String[]
         {
             IMPORT, root.resolve("composition/hills/hills.tmj").toString(), out.toString()
-        }, new EngineExtension(), new BombEditor());
+        }, new BombEditor());
         final int levelCode = launch(level, new String[]
         {
             IMPORT, root.resolve("tutorial/platformer/levels/level.tmj").toString(), out.toString()
-        }, new EngineExtension(), new BombEditor());
+        }, new BombEditor());
         final int checkCode = launch(check, new String[]
         {
             VALIDATE, out.toString()
-        }, new EngineExtension(), new BombEditor());
+        }, new BombEditor());
 
         assertEquals(0, hillsCode, hills.toString(StandardCharsets.UTF_8));
         assertEquals(1, levelCode, level.toString(StandardCharsets.UTF_8));
@@ -506,14 +503,12 @@ final class BombEditorTest
                                 {
                                     VALIDATE, EXAMPLES
                                 },
-                                new EngineExtension(),
                                 new BombEditor());
         final int without = launch(engine,
                                    new String[]
                                    {
                                        VALIDATE, EXAMPLES
-                                   },
-                                   new EngineExtension());
+                                   });
 
         final String text = game.toString(StandardCharsets.UTF_8);
         assertTrue(text.startsWith("Checked "), text);
@@ -568,7 +563,6 @@ final class BombEditorTest
                                 {
                                     APPLY, file.toString(), folder.toString()
                                 },
-                                new EngineExtension(),
                                 new BombEditor());
 
         assertEquals("Applied 1 of 1 groups to 1 files.", out.toString(StandardCharsets.UTF_8).trim());
@@ -582,7 +576,6 @@ final class BombEditorTest
                             {
                                 VALIDATE, folder.resolve("objects").toString()
                             },
-                            new EngineExtension(),
                             new BombEditor()));
     }
 
@@ -613,7 +606,6 @@ final class BombEditorTest
                                 {
                                     APPLY, file.toString(), folder.toString()
                                 },
-                                new EngineExtension(),
                                 new BombEditor());
 
         final String lines = out.toString(StandardCharsets.UTF_8);

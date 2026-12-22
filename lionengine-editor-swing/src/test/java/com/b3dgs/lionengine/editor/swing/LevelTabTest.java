@@ -482,4 +482,23 @@ final class LevelTabTest
                               : InputEvent.getMaskForButton(button);
         return new MouseEvent(component, id, 0L, modifiers, point.x, point.y, 1, false, button);
     }
+
+    /**
+     * Test closing the tab of a level from the window: the tools of the tab leave the workspace while it tells the
+     * document is closed, and nothing is thrown (ADR-0469).
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testClosedFromShell(@TempDir Path temp) throws IOException
+    {
+        open(temp);
+
+        shell.close(Projects.getFile(temp, LevelFiles.MEADOW));
+
+        assertEquals(List.of(), shell.getTabs().getFiles());
+        assertEquals(List.of(), shell.getWorkspace().getOpened());
+        assertEquals(0, shell.getViews().size());
+    }
 }

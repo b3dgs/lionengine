@@ -21,9 +21,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Schema;
@@ -62,29 +60,32 @@ final class AgentQueries
     private final EditorRegistry registry;
     /** The check of the files. */
     private final Validator validator;
-    /** The changed documents whose files changed on the disk since, until saved. */
-    private final Set<File> conflicts = new HashSet<>();
+    /** The files changed on the disk under the edits. */
+    private final AgentConflicts conflicts;
 
     /**
      * Creates the queries of a workspace.
      *
      * @param workspace The workspace of the project.
+     * @param conflicts The files changed on the disk under the edits.
      */
-    AgentQueries(Workspace workspace)
+    AgentQueries(Workspace workspace, AgentConflicts conflicts)
     {
         this.workspace = workspace;
+        this.conflicts = conflicts;
         registry = workspace.getRegistry();
         validator = new Validator(registry);
     }
 
     /**
-     * Lists the data files: path, format, whether opened, changed and in conflict with the disk, the problem found when
-     * the project was opened.
+     * Lists the data files, those created or deleted since looked for first: path, format, whether opened, changed and
+     * in conflict with the disk, the problem found when the file was last checked.
      *
      * @return The result.
      */
     ToolResult listFiles()
     {
+        workspace.refresh();
         final JsonWriter writer = new JsonWriter();
         writer.beginArray();
         for (final ProjectFile data : workspace.getFiles())
@@ -94,7 +95,7 @@ final class AgentQueries
             writer.beginObject().name(PATH).value(AgentFiles.path(workspace, file)).name(FORMAT);
             text(writer, data.format());
             writer.name("opened").value(opened).name("changed").value(opened && workspace.isChanged(file));
-            writer.name("conflict").value(conflicts.contains(file)).name("problem");
+            writer.name("conflict").value(conflicts.isMarked(file)).name("problem");
             text(writer, data.hasProblem() ? Diagnostics.line(AgentFiles.path(workspace, file), data.problem()) : null);
             writer.endObject();
         }
@@ -200,7 +201,7 @@ final class AgentQueries
         if (LevelReader.FORMAT.equals(document.getFormat()))
         {
             final Level level = LevelReader.read(document.getRoot(),
-                                                 registry.getLevelProperties(),
+                                                 registry.getLevels().getProperties(),
                                                  null,
                                                  new TilesetLoader(workspace.getResources(file)));
             final JsonWriter writer = new JsonWriter();
@@ -258,36 +259,9 @@ final class AgentQueries
             }
             else
             {
-                JsonTree.write(writer, object.values());
+                writer.value(object.values());
             }
             writer.endObject();
-        }
-    }
-
-    /**
-     * Keeps the changed documents whose files changed on the disk, as {@link Workspace#checkDisk()} gives them.
-     *
-     * @param files The files.
-     */
-    void addConflicts(List<File> files)
-    {
-        conflicts.addAll(files);
-    }
-
-    /**
-     * Forgets the conflicts of files saved.
-     *
-     * @param file The file saved, {@code null} for every file.
-     */
-    void removeConflicts(File file)
-    {
-        if (file == null)
-        {
-            conflicts.removeIf(conflict -> workspace.getDocument(conflict) == null || !workspace.isChanged(conflict));
-        }
-        else
-        {
-            conflicts.remove(file);
         }
     }
 

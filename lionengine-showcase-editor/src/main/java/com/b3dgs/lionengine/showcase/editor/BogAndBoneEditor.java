@@ -20,7 +20,6 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.PackagedResources;
@@ -32,7 +31,8 @@ import com.b3dgs.lionengine.showcase.bog.app.Game;
  * Game}, its actions ({@link Game#getActions()}), its scale ({@link #PIXELS_PER_METER}) and the tile counts of its
  * auto-tiling rules, those the game reads them with ({@link
  * Game#getTileCounts(com.b3dgs.lionengine.resources.Resources, com.b3dgs.lionengine.render.TextureStore)}, from its
- * packaged files). The folder holds sprite sheets but no object file, so no object file is paired with a sheet here.
+ * packaged files: its code gives the rules to the tilesets, no file names them). The folder holds sprite sheets but no
+ * object file, so no object file is paired with a sheet here.
  *
  * @since 11.0.0
  */
@@ -55,7 +55,7 @@ public final class BogAndBoneEditor implements EditorExtension
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        SwingLauncher.run(args, new EngineExtension(), new BogAndBoneEditor());
+        SwingLauncher.run(args, new BogAndBoneEditor());
     }
 
     /**

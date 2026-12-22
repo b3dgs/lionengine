@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.editor;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.DefinitionException;
@@ -60,8 +59,8 @@ final class OpenedFile
     {
         final DataFiles.Location location = DataFiles.locate(file, folder, registry.getRoots());
         final JsonValue root = new JsonReader().read(bytes, location.key());
-        final String format = ValidateCommand.formatOf(root);
-        final EditFormat edit = format == null ? null : registry.getEditFormat(format);
+        final String format = DataFiles.formatOf(root);
+        final EditFormat edit = format == null ? null : registry.getEditFormat(format, location.folder());
         if (edit == null)
         {
             throw new DefinitionException("No edit format for the format " + format, root, null, null);
@@ -201,14 +200,7 @@ final class OpenedFile
     {
         final byte[] bytes = document.toBytes();
         EditDocument.open(bytes, document.getKey(), format, resources);
-        if (file.isFile())
-        {
-            ApplyCommand.replace(file, bytes);
-        }
-        else
-        {
-            Files.write(file.toPath(), bytes);
-        }
+        DataFiles.write(file, bytes);
         disk = bytes;
         saved = document.getHash();
         return bytes;

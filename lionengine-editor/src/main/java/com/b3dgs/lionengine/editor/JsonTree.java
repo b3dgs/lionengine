@@ -25,24 +25,12 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 
 /**
- * Writes a JSON value read by the {@link com.b3dgs.lionengine.JsonReader} back through a {@link JsonWriter}, member by
- * member in their order, so that a document written by the {@code JsonWriter} and read again is written to the same
- * bytes; a text of review can be added as the last member {@value Configuration#COMMENT} of chosen objects, which no
- * reader of the engine reads (level-format.md decision 16).
+ * Writes a JSON value back through a {@link JsonWriter} as {@link JsonWriter#value(JsonValue)} does, with a text of
+ * review added as the last member {@value Configuration#COMMENT} of chosen objects, which no reader of the engine reads
+ * (level-format.md decision 16).
  */
 final class JsonTree
 {
-    /**
-     * Writes a value.
-     *
-     * @param writer The writer.
-     * @param value The value.
-     */
-    static void write(JsonWriter writer, JsonValue value)
-    {
-        write(writer, value, Map.of());
-    }
-
     /**
      * Writes a value, adding a comment to the objects of some paths.
      *
@@ -57,11 +45,7 @@ final class JsonTree
         {
             case OBJECT -> writeObject(writer, value.asObject(), comments);
             case ARRAY -> writeArray(writer, value.asArray(), comments);
-            case STRING -> writer.value(value.asString());
-            case LONG -> writer.value(value.asLong());
-            case DOUBLE -> writer.value(value.asDouble());
-            case BOOLEAN -> writer.value(value.asBoolean());
-            default -> writer.nullValue();
+            default -> writer.value(value);
         }
     }
 

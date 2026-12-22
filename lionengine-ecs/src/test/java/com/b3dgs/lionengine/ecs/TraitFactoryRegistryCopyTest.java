@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -97,6 +98,8 @@ final class TraitFactoryRegistryCopyTest
         assertNotSame(registry, copy);
         assertSame(target, copy.getWorld());
         assertEquals(List.of(HEALTH, ARMOR, SHIELD), copy.getIds());
+        assertTrue(copy.has(SHIELD));
+        assertFalse(copy.has("game:none"));
         assertSame(HealthFactory.SCHEMA, copy.getSchema(HEALTH));
         assertNull(copy.getSchema(ARMOR));
         assertSame(registry.getSchema(SHIELD), copy.getSchema(SHIELD));

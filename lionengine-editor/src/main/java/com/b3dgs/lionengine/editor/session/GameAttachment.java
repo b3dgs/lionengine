@@ -76,6 +76,8 @@ public final class GameAttachment implements AutoCloseable
     public static final String SKIPPED = "The base differs and the group has no test";
     /** Reason of a group of a key with no file. */
     public static final String NO_FILE = "No file of the project has this key";
+    /** Base of a group for a document whose content in the game is not known: it matches none, the game refuses it. */
+    private static final String UNKNOWN_BASE = "unknown";
 
     /** The workspace. */
     private final Workspace workspace;
@@ -204,7 +206,10 @@ public final class GameAttachment implements AutoCloseable
     }
 
     /**
-     * Sends the project's version of a linked document to the game.
+     * Sends the project's version of a linked document to the game. The game takes it only over the content the window
+     * knows it has: for a document it has not opened, or whose last group it refused, it answers with a refusal
+     * ({@link AttachmentListener#refused(File, String, boolean)}), and the document must first be opened in the game,
+     * then the game attached again.
      *
      * @param file A linked file (never {@code null}).
      * @return The number of the group sent.
@@ -226,7 +231,7 @@ public final class GameAttachment implements AutoCloseable
         final String base = links.getGameHash(key);
         final int number = link.send(new JournalGroup(key,
                                                       0,
-                                                      base == null ? "" : base,
+                                                      base == null ? UNKNOWN_BASE : base,
                                                       ProjectVersion.of(document.getRoot())));
         sent.put(Integer.valueOf(number), new Sent(file, -1));
         return number;

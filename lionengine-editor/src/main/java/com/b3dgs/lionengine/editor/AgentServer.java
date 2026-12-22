@@ -36,7 +36,9 @@ import com.b3dgs.lionengine.JsonWriter;
  * {@link AgentTools}. A notification (a message without id) is not answered. Errors: {@value AgentMessage#PARSE_ERROR}
  * a line that is not JSON, {@value AgentMessage#INVALID_REQUEST} a message that is not a request,
  * {@value AgentMessage#METHOD_NOT_FOUND} an unknown method, {@value AgentMessage#INVALID_PARAMS} wrong parameters (an
- * unknown tool, a missing or mistyped argument). A tool that refuses answers a result marked {@code isError}.
+ * unknown tool, a missing or mistyped argument), {@value AgentMessage#INTERNAL_ERROR} an exception nobody expected (a
+ * defect of the code of the game or of the editor), its trace on the standard error: the session and its edits not
+ * saved are kept (ADR-0469). A tool that refuses answers a result marked {@code isError}.
  * </p>
  */
 final class AgentServer
@@ -81,17 +83,21 @@ final class AgentServer
     private final AgentTools tools;
     /** The standard output: the messages. */
     private final PrintStream out;
+    /** The standard error. */
+    private final PrintStream err;
 
     /**
      * Creates the server of a workspace.
      *
      * @param workspace The workspace of the project.
      * @param out The standard output, UTF-8.
+     * @param err The standard error, for the trace of an unexpected exception of the code of the game.
      */
-    AgentServer(Workspace workspace, PrintStream out)
+    AgentServer(Workspace workspace, PrintStream out, PrintStream err)
     {
         tools = new AgentTools(workspace);
         this.out = out;
+        this.err = err;
     }
 
     /**
@@ -133,7 +139,7 @@ final class AgentServer
         }
         catch (final DefinitionException exception)
         {
-            answer = AgentMessage.error(null, AgentMessage.PARSE_ERROR, ValidateCommand.describe(exception));
+            answer = AgentMessage.error(null, AgentMessage.PARSE_ERROR, Diagnostics.describe(exception));
         }
         return answer;
     }
@@ -162,7 +168,7 @@ final class AgentServer
             }
             else if (id != null)
             {
-                answer = method(id, method.asString(), message.asObject().get(PARAMS));
+                answer = tryMethod(id, method.asString(), message.asObject().get(PARAMS));
             }
         }
         return answer;
@@ -194,6 +200,32 @@ final class AgentServer
     private static boolean isId(JsonValue id)
     {
         return id.getKind() == JsonValue.Kind.STRING || id.getKind() == JsonValue.Kind.LONG;
+    }
+
+    /**
+     * Answers a method, whatever the code of the game throws: a playtest runs its rules, a check its readers.
+     *
+     * @param id The id.
+     * @param method The method.
+     * @param params Its parameters, {@code null} if none.
+     * @return The answer, an internal error for an unexpected exception.
+     */
+    private String tryMethod(JsonValue id, String method, JsonValue params)
+    {
+        String answer;
+        try
+        {
+            answer = method(id, method, params);
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException exception)
+        {
+            exception.printStackTrace(err);
+            answer = AgentMessage.error(id,
+                                        AgentMessage.INTERNAL_ERROR,
+                                        "Unexpected " + exception + ", trace on the standard error");
+        }
+        return answer;
     }
 
     /**
@@ -287,7 +319,7 @@ final class AgentServer
         }
         catch (final InvalidParamsException exception)
         {
-            answer = AgentMessage.error(id, AgentMessage.INVALID_PARAMS, ValidateCommand.describe(exception));
+            answer = AgentMessage.error(id, AgentMessage.INVALID_PARAMS, Diagnostics.describe(exception));
         }
         return answer;
     }
@@ -309,6 +341,10 @@ final class AgentServer
         {
             writer.beginObject().name(TYPE).value("image").name("data").value(image);
             writer.name("mimeType").value("image/png").endObject();
+        }
+        for (final String note : result.notes())
+        {
+            writer.beginObject().name(TYPE).value(TEXT).name(TEXT).value(note).endObject();
         }
         writer.endArray().name("isError").value(result.error()).endObject();
     }

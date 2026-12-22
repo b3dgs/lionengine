@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The launcher of a game gives the editor its import table: here the object of type {@value HillsGame#PLAYER} of the
  * map {@value #MAP} becomes an object of the kind {@value HillsGame#RUNNER}, whose schema gives the type of its values
- * ({@link HillsGame}, {@link com.b3dgs.lionengine.editor.EditorRegistry#addImport(LevelImport)}); a game whose objects
+ * ({@link HillsGame}, {@link com.b3dgs.lionengine.editor.LevelData#addImport(LevelImport)}); a game whose objects
  * are object files names the file instead, and an object of no entry becomes a shape. The {@link LevelImporter} reads
  * the map with the Tiled loader of the engine, then writes the level file and the tileset file of its tiles into a
  * folder of the resource root of the map ({@value #FOLDER}), their keys those of that root, after checking them with

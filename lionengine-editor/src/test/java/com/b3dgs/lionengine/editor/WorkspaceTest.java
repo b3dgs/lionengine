@@ -340,4 +340,36 @@ final class WorkspaceTest
         assertThrows(IllegalStateException.class, () -> workspace.isChanged(file));
         assertThrows(IllegalStateException.class, () -> workspace.undo(file));
     }
+
+    /**
+     * Test a listener removing itself while a change is delivered: nothing is thrown, the listeners after it get the
+     * change, and it gets no later one (ADR-0469).
+     *
+     * @param temp The folder of the project.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testListenerRemovedWhileNotified(@TempDir Path temp) throws IOException
+    {
+        final File file = Projects.write(temp, "a.json", Projects.DRAG_TWO);
+        final Workspace workspace = Projects.engine(temp.toFile());
+        final Projects.Recorder first = new Projects.Recorder();
+        final Projects.Recorder last = new Projects.Recorder();
+        workspace.addListener(new WorkspaceListener()
+        {
+            @Override
+            public void notifyWorkspaceChanged(WorkspaceChange change, File changed)
+            {
+                first.notifyWorkspaceChanged(change, changed);
+                workspace.removeListener(this);
+            }
+        });
+        workspace.addListener(last);
+
+        workspace.open(file);
+        workspace.close(file);
+
+        assertEquals(List.of("OPENED a.json"), first.getChanges());
+        assertEquals(List.of("OPENED a.json", "CLOSED a.json"), last.getChanges());
+    }
 }

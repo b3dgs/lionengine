@@ -199,7 +199,7 @@ final class ParticleTabTest
         shell.getWorkspace().apply(dust, frames);
 
         assertTrue(tab.getRefusal().isVisible());
-        assertTrue(tab.getRefusal().getText().startsWith(ParticleTab.REFUSED + "Frames differ"),
+        assertTrue(tab.getRefusal().getText().startsWith(RefusalLine.NOT_SHOWN + "Frames differ"),
                    tab.getRefusal().getText());
         assertEquals(RATE, getRate(tab));
         assertEquals(1L, shell.getWorkspace().getDocument(dust).getRoot().get("frames").asObject().get("last").asLong());

@@ -20,6 +20,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
@@ -33,7 +34,7 @@ import com.b3dgs.lionengine.level.TileLayer;
  * one group of {@link LevelEdits#setMarks(int, List)}, the marks rows of the layer following (the member added with
  * its first mark, removed with its last). Thread: the Swing event thread.
  */
-final class CellTools
+final class CellTools implements LevelGesture
 {
     /** No layer. */
     private static final int NO_LAYER = -1;
@@ -63,10 +64,12 @@ final class CellTools
     private final LevelPreview preview;
     /** The palette of the marks. */
     private final MarkPalette palette;
+    /** Applies the group of a gesture. */
+    private final Predicate<LevelEdit> post;
     /** The cells of the gesture. */
     private final CellStroke stroke = new CellStroke();
-    /** The tool of the gesture, {@code null} without one. */
-    private LevelTool tool;
+    /** {@code true} while a gesture is in progress. */
+    private boolean active;
     /** The layer of the gesture. */
     private int layer = NO_LAYER;
     /** {@code true} if the gesture removes. */
@@ -76,38 +79,38 @@ final class CellTools
      * Creates the tools.
      *
      * @param preview The view of the level.
-     * @param palette The palette of the marks.
+     * @param names The names of the marks of the project, shown in the palette.
+     * @param post Applies the group of a gesture, {@code true} if the document took it.
      */
-    CellTools(LevelPreview preview, MarkPalette palette)
+    CellTools(LevelPreview preview, List<String> names, Predicate<LevelEdit> post)
     {
         super();
 
         this.preview = preview;
-        this.palette = palette;
+        this.post = post;
+        palette = new MarkPalette(names);
     }
 
     /**
-     * Starts a gesture on a cell.
+     * Starts a gesture on a cell, which removes the mark when free.
      *
-     * @param pressed The tool, a cell tool.
-     * @param tileLayer The index of the selected layer.
-     * @param tx The column pressed.
-     * @param ty The row pressed.
-     * @param modifier {@code true} if the modifier of the system is held.
+     * @param press The pointer.
      * @return {@code true} if a gesture started; {@code false} for a cell outside the level or a layer that is not a
      *         tile layer.
      */
-    boolean press(LevelTool pressed, int tileLayer, int tx, int ty, boolean modifier)
+    @Override
+    public boolean press(LevelPress press)
     {
         cancel();
-        final TileLayer tiles = getTiles(tileLayer);
-        final boolean done = tiles != null && isInside(tiles, tx, ty);
+        final TileLayer tiles = getTiles(press.layer());
+        final Point cell = press.cell();
+        final boolean done = tiles != null && isInside(tiles, cell.x, cell.y);
         if (done)
         {
-            tool = pressed;
-            layer = tileLayer;
-            removing = modifier;
-            stroke.begin(tiles.width(), tiles.height(), tx, ty, false);
+            active = true;
+            layer = press.layer();
+            removing = press.free();
+            stroke.begin(tiles.width(), tiles.height(), cell.x, cell.y, false);
         }
         return done;
     }
@@ -125,44 +128,37 @@ final class CellTools
         return tx >= 0 && ty >= 0 && tx < tiles.width() && ty < tiles.height();
     }
 
-    /**
-     * Continues the gesture to a cell; nothing without a gesture.
-     *
-     * @param tx The column, any value.
-     * @param ty The row, any value.
-     */
-    void drag(int tx, int ty)
+    @Override
+    public void drag(LevelPress press)
     {
-        stroke.drag(tx, ty);
+        stroke.drag(press.cell().x, press.cell().y);
     }
 
     /**
-     * Ends the gesture: its cells become the edit of one group.
+     * Ends the gesture: its cells become one group.
      *
-     * @return The edit, {@code null} without a gesture.
+     * @param press The pointer.
+     * @return {@code true} if the group was applied.
      */
-    LevelEdit release()
+    @Override
+    public boolean release(LevelPress press)
     {
         final List<Point> cells = stroke.getCells();
         final int released = layer;
         final int bit = 1 << palette.getMark();
         final boolean remove = removing;
-        final LevelTool ended = tool;
+        final boolean ended = active;
         cancel();
-        LevelEdit edit = null;
-        if (ended != null && !cells.isEmpty())
-        {
-            edit = edits -> setMarks(edits, released, cells, bit, remove);
-        }
-        return edit;
+        return ended && !cells.isEmpty() && post.test(edits -> setMarks(edits, released, cells, bit, remove));
     }
 
     /**
      * Drops the gesture in progress.
      */
-    void cancel()
+    @Override
+    public void cancel()
     {
-        tool = null;
+        active = false;
         layer = NO_LAYER;
         stroke.cancel();
     }
@@ -172,9 +168,10 @@ final class CellTools
      *
      * @return {@code true} from the press to the release.
      */
-    boolean isActive()
+    @Override
+    public boolean isActive()
     {
-        return tool != null;
+        return active;
     }
 
     /**

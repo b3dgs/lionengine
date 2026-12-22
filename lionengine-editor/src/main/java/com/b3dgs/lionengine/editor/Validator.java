@@ -104,7 +104,7 @@ public final class Validator
         try
         {
             final JsonValue root = reader.read(bytes, source);
-            format = ValidateCommand.formatOf(root);
+            format = DataFiles.formatOf(root);
             final FormatReader formatReader = format == null ? null : registry.getReader(format);
             if (formatReader != null)
             {

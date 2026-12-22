@@ -384,7 +384,7 @@ final class PlaytestCommandTest
 
         final Launch wrong = run(new CounterGame(100, true), script);
         assertEquals(CommandLine.USAGE, wrong.code());
-        assertTrue(wrong.err().contains("Value of the probe count not a NUMBER: many"), wrong.err());
+        assertTrue(wrong.err().contains("Probe count declared as a NUMBER, given as a TEXT"), wrong.err());
 
         final Path refused = folder.resolve("refused.json");
         Files.writeString(refused,

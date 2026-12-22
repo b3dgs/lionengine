@@ -159,13 +159,13 @@ final class LevelFiles
         coin.integer("points").description("Points given when taken.").min(Integer.valueOf(1)).defaultValue(Integer.valueOf(1));
         final Registry<Object> kinds = new Registry<>();
         kinds.register("examples:coin", coin, LevelFiles::notBuilt);
-        registry.setLevelObjects(kinds);
+        registry.getLevels().setObjects(kinds);
         final Schema properties = new Schema();
         properties.integer("timeLimit")
                   .description("Time to finish the level.")
                   .min(Integer.valueOf(1))
                   .defaultValue(Integer.valueOf(TIME_LIMIT));
-        registry.setLevelProperties(properties);
+        registry.getLevels().setProperties(properties);
         registry.setPixelsPerMeter(MEADOW_PIXELS_PER_METER);
         return registry;
     }
@@ -184,8 +184,8 @@ final class LevelFiles
         runner.real("speed").description("Speed of the run.").min(0.0).defaultValue(Double.valueOf(1.0));
         final Registry<Object> kinds = new Registry<>();
         kinds.register(RUNNER, runner, LevelFiles::notBuilt);
-        registry.setLevelObjects(kinds);
-        registry.addImport(new LevelImport("player", null, null, null, RUNNER));
+        registry.getLevels().setObjects(kinds);
+        registry.getLevels().addImport(new LevelImport("player", null, null, null, RUNNER));
         return registry;
     }
 

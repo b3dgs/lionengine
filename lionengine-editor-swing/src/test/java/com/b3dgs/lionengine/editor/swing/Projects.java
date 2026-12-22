@@ -25,8 +25,9 @@ import java.util.List;
 
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.view.ViewPictures;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -131,7 +132,7 @@ final class Projects
      */
     static EditorRegistry engine()
     {
-        return SwingLauncher.register(new EngineExtension());
+        return EditorLauncher.createRegistry(new ViewPictures());
     }
 
     /**

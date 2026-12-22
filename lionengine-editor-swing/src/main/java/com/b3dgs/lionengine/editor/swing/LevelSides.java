@@ -59,14 +59,8 @@ final class LevelSides
     /** The card of the blocks palette. */
     private static final String CARD_BLOCKS = "blocks";
 
-    /** The tile palette. */
-    private final TilePalette tiles = new TilePalette();
-    /** The palette of the definitions. */
-    private final DefinitionPalette definitions = new DefinitionPalette();
     /** The inspector of the selected object. */
     private final ObjectInspector object;
-    /** The object and shape tools, which hold the selection. */
-    private final ObjectTools tools;
     /** The view of the level. */
     private final LevelPreview preview;
     /** The cards of the palettes. */
@@ -81,8 +75,8 @@ final class LevelSides
     private boolean definitionsShown;
     /** {@code true} while the inspector of an object is shown. */
     private boolean objectShown;
-    /** The marks tool, the tools of the entries, checkpoints and exits and the inspector of the selected place. */
-    private final MarkerTools markers;
+    /** The tools, with their palettes. */
+    private final LevelTools markers;
     /** The inspector of the selected place. */
     private final PlaceInspector place;
     /** The tool of the left button. */
@@ -118,15 +112,14 @@ final class LevelSides
         super();
 
         this.preview = preview;
-        drawings = workspace.getRegistry().getLevelHooks().getDrawings();
+        drawings = workspace.getRegistry().getLevels().getDrawings();
         source = LevelSource.of(workspace, file);
         final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
         object = new ObjectInspector(workspace.getRegistry(), workspace.getResources(file), post);
-        tools = new ObjectTools(preview, dialogs, definitions::getDefinition, post, selected);
-        markers = new MarkerTools(preview, dialogs, workspace, file, apply, selected);
+        markers = new LevelTools(preview, dialogs, workspace, file, apply, selected);
         place = markers.getInspector();
-        palettes.add(tiles.getComponent(), CARD_TILES);
-        palettes.add(definitions.getComponent(), CARD_DEFINITIONS);
+        palettes.add(markers.getTiles().getComponent(), CARD_TILES);
+        palettes.add(markers.getDefinitions().getComponent(), CARD_DEFINITIONS);
         palettes.add(markers.getCells().getPalette().getComponent(), CARD_MARKS);
         final JComponent brush = markers.getBrush().getPalette().getComponent();
         palettes.add(markers.getAssistant().wrap(brush), CARD_BRUSH);
@@ -161,10 +154,10 @@ final class LevelSides
                                 && layer >= 0
                                 && layer < level.layers().size()
                                 && level.layers().get(layer) instanceof ObjectLayer;
-        tiles.show(map);
+        markers.getTiles().show(map);
         if (objects)
         {
-            definitions.show(files, ids);
+            markers.getDefinitions().show(files, ids);
         }
         definitionsShown = objects;
         paletteCards.show(palettes, objects ? CARD_DEFINITIONS : getCard(layer));
@@ -177,7 +170,7 @@ final class LevelSides
      */
     int showSelection()
     {
-        final LevelItem item = tools.getSelection();
+        final LevelItem item = markers.getObjects().getSelection();
         final PlaceItem selectedPlace = markers.getPlaces().getSelection();
         objectShown = object.show(item, preview.getLevel());
         placeShown = !objectShown && place.show(selectedPlace, preview.getLevel());
@@ -242,11 +235,11 @@ final class LevelSides
     }
 
     /**
-     * Returns the cell and place tools.
+     * Returns the tools.
      *
      * @return The tools.
      */
-    MarkerTools getMarkers()
+    LevelTools getMarkers()
     {
         return markers;
     }
@@ -288,7 +281,7 @@ final class LevelSides
      */
     TilePalette getTiles()
     {
-        return tiles;
+        return markers.getTiles();
     }
 
     /**
@@ -298,7 +291,7 @@ final class LevelSides
      */
     DefinitionPalette getDefinitions()
     {
-        return definitions;
+        return markers.getDefinitions();
     }
 
     /**
@@ -308,7 +301,7 @@ final class LevelSides
      */
     ObjectTools getTools()
     {
-        return tools;
+        return markers.getObjects();
     }
 
     /**

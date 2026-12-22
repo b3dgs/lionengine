@@ -28,9 +28,21 @@ import java.util.List;
  * @param text The text, {@code null} for an image alone.
  * @param images The PNG bytes of the images in base64, in order, after the text (never {@code null}).
  * @param error {@code true} if the tool refused: the text says why.
+ * @param notes The notes for the agent, each a text after the images: a file changed on the disk (never {@code null}).
  */
-record ToolResult(String text, List<String> images, boolean error)
+record ToolResult(String text, List<String> images, boolean error, List<String> notes)
 {
+    /**
+     * Adds notes to the result.
+     *
+     * @param added The notes.
+     * @return The result with these notes.
+     */
+    ToolResult withNotes(List<String> added)
+    {
+        return new ToolResult(text, images, error, List.copyOf(added));
+    }
+
     /**
      * Creates the result of a text.
      *
@@ -39,7 +51,7 @@ record ToolResult(String text, List<String> images, boolean error)
      */
     static ToolResult text(String text)
     {
-        return new ToolResult(text, List.of(), false);
+        return new ToolResult(text, List.of(), false, List.of());
     }
 
     /**
@@ -50,7 +62,7 @@ record ToolResult(String text, List<String> images, boolean error)
      */
     static ToolResult refused(String message)
     {
-        return new ToolResult(message, List.of(), true);
+        return new ToolResult(message, List.of(), true, List.of());
     }
 
     /**
@@ -61,7 +73,7 @@ record ToolResult(String text, List<String> images, boolean error)
      */
     static ToolResult image(byte[] png)
     {
-        return new ToolResult(null, List.of(Base64.getEncoder().encodeToString(png)), false);
+        return new ToolResult(null, List.of(Base64.getEncoder().encodeToString(png)), false, List.of());
     }
 
     /**
@@ -78,6 +90,6 @@ record ToolResult(String text, List<String> images, boolean error)
         {
             images.add(Base64.getEncoder().encodeToString(png));
         }
-        return new ToolResult(text, List.copyOf(images), false);
+        return new ToolResult(text, List.copyOf(images), false, List.of());
     }
 }

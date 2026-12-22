@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,7 @@ import javax.swing.JSplitPane;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.SaveConflictException;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.WorkspaceChange;
 import com.b3dgs.lionengine.editor.WorkspaceListener;
@@ -276,24 +278,61 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
-     * Saves the document shown, if any; a failure is shown, the file unchanged.
+     * Saves the document shown, if any, the user asked when its file changed on the disk; a failure is shown, the file
+     * unchanged.
      *
-     * @return {@code true} if saved, {@code false} if not or on a failure.
+     * @return {@code true} if saved, {@code false} if not, on a failure or when the version of the disk was taken.
      */
     boolean save()
     {
         final File shown = getDocumentShown();
-        boolean saved = false;
-        if (shown != null)
+        return shown != null && save(List.of(shown));
+    }
+
+    /**
+     * Saves documents in order; a failure is shown and stops.
+     *
+     * @param files The files of the documents.
+     * @return {@code true} if every document is saved.
+     */
+    private boolean save(List<File> files)
+    {
+        boolean saved = true;
+        try
         {
-            try
+            for (final File file : files)
             {
-                workspace.save(shown);
-                saved = true;
+                saved = write(file) && saved;
             }
-            catch (final IOException | DefinitionException | ResourceException exception)
+        }
+        catch (final IOException | DefinitionException | ResourceException exception)
+        {
+            saved = false;
+            dialogs.showError(exception);
+        }
+        return saved;
+    }
+
+    /**
+     * Saves a document; when its file changed on the disk since, the user is asked which version to keep.
+     *
+     * @param file The file of the document.
+     * @return {@code true} if saved, {@code false} if the version of the disk was taken.
+     * @throws IOException If the file cannot be read or written.
+     */
+    private boolean write(File file) throws IOException
+    {
+        boolean saved = true;
+        try
+        {
+            workspace.save(file);
+        }
+        catch (final SaveConflictException exception)
+        {
+            saved = !reload(exception.getFile());
+            if (saved)
             {
-                dialogs.showError(exception);
+                workspace.save(file);
             }
         }
         return saved;
@@ -310,26 +349,24 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
-     * Saves every changed document; a failure is shown and stops.
+     * Saves every changed document, as {@link #save()}; a failure is shown and stops.
      *
      * @return {@code true} if every changed document is saved.
      */
     boolean saveAll()
     {
-        boolean saved = true;
+        final List<File> changedFiles = new ArrayList<>();
         if (workspace != null)
         {
-            try
+            for (final File file : workspace.getOpened())
             {
-                workspace.saveAll();
-            }
-            catch (final IOException | DefinitionException | ResourceException exception)
-            {
-                saved = false;
-                dialogs.showError(exception);
+                if (workspace.isChanged(file))
+                {
+                    changedFiles.add(file);
+                }
             }
         }
-        return saved;
+        return save(changedFiles);
     }
 
     /**
@@ -353,43 +390,44 @@ final class EditorShell implements WorkspaceListener
 
     /**
      * Imports a Tiled map or an LDtk level into the level format from the menu ({@link LevelImports}), the report
-     * shown; then, when the level is written under a folder of the project, opens the project again so that it lists
-     * the new files (after the question on its changed documents) and opens the level.
+     * shown; then, when the level is written under a folder of the project, lists the new files and opens the level.
      *
      * @return {@code true} if the level was imported and opened.
      */
     boolean importLevel()
     {
-        final File level = workspace == null ? null : LevelImports.importLevel(registry, dialogs);
-        final List<File> folders = workspace == null ? List.of() : workspace.getFolders();
-        final boolean opened = level != null
-                               && ProjectPaths.getFolder(folders, level) != null
-                               && openProject(folders);
-        if (opened)
-        {
-            openFile(level);
-        }
-        return opened;
+        return workspace != null && openImported(LevelImports.importLevel(registry, dialogs));
     }
 
     /**
-     * Imports a level from a picture from the menu (ADR-0438), as {@link #importLevel()}: the project opened again to
-     * list the new file, then the level opened.
+     * Imports a level from a picture from the menu (ADR-0438), then opens it as {@link #importLevel()}.
      *
      * @return {@code true} if the level was imported and opened.
      */
     boolean importPicture()
     {
-        final File level = workspace == null ? null : LevelImports.importPicture(registry, dialogs);
-        final List<File> folders = workspace == null ? List.of() : workspace.getFolders();
-        final boolean opened = level != null
-                               && ProjectPaths.getFolder(folders, level) != null
-                               && openProject(folders);
-        if (opened)
+        return workspace != null && openImported(LevelImports.importPicture(registry, dialogs));
+    }
+
+    /**
+     * Lists the files an import wrote, then opens its level; the opened documents and the journal are kept.
+     *
+     * @param level The level imported, {@code null} if none.
+     * @return {@code true} if the level is a file of the project, opened.
+     */
+    private boolean openImported(File level)
+    {
+        boolean listed = false;
+        if (level != null)
+        {
+            workspace.refresh();
+            listed = workspace.getFile(level) != null;
+        }
+        if (listed)
         {
             openFile(level);
         }
-        return opened;
+        return listed;
     }
 
     /**
@@ -446,7 +484,8 @@ final class EditorShell implements WorkspaceListener
 
     /**
      * Checks the files of the opened documents on the disk, as when the window regains the focus: a file changed
-     * while its document is changed is asked, and opened again when the answer is yes.
+     * while its document is changed is asked, and opened again when the answer is yes. The files created and deleted
+     * since are listed and dropped.
      */
     void checkDisk()
     {
@@ -458,6 +497,7 @@ final class EditorShell implements WorkspaceListener
                 {
                     reload(file);
                 }
+                workspace.refresh();
             }
             catch (final IOException | DefinitionException | ResourceException exception)
             {
@@ -470,14 +510,17 @@ final class EditorShell implements WorkspaceListener
      * Opens a changed file again when the answer is yes.
      *
      * @param file The file changed on the disk.
+     * @return {@code true} if the version of the disk was taken.
      * @throws IOException If the file cannot be read.
      */
-    private void reload(File file) throws IOException
+    private boolean reload(File file) throws IOException
     {
-        if (dialogs.askReload(file.getName()))
+        final boolean taken = dialogs.askReload(file.getName());
+        if (taken)
         {
             workspace.reload(file);
         }
+        return taken;
     }
 
     /**
@@ -832,7 +875,7 @@ final class EditorShell implements WorkspaceListener
     {
         switch (change)
         {
-            case PROBLEM -> refreshProject();
+            case PROBLEM, FILES -> refreshProject();
             case SAVED -> updateTab(file);
             case CHANGED, RELOADED ->
             {

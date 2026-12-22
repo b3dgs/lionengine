@@ -175,7 +175,7 @@ public final class InspectorModel
     {
         for (final Parameter<?> member : members)
         {
-            final FieldPath path = RowBuilder.member(holder, member);
+            final FieldPath path = SchemaQueries.member(holder, member);
             if (path.read(root) != null)
             {
                 operations.add(Operation.remove(path.getPointer()));
@@ -557,7 +557,7 @@ public final class InspectorModel
             boolean built = true;
             for (final Parameter<?> member : Values.created(group.getMembers(alternative)))
             {
-                final FieldPath path = RowBuilder.member(row.getHolder(), member);
+                final FieldPath path = SchemaQueries.member(row.getHolder(), member);
                 final JsonValue value = built ? values.create(member, path.getPointer(), null) : null;
                 built = value != null;
                 paths.add(path);

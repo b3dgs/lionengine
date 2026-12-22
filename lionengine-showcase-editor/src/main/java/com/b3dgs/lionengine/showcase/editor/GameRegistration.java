@@ -41,11 +41,7 @@ final class GameRegistration
     {
         registry.setPixelsPerMeter(pixelsPerMeter);
         registry.addRoot(PackagedResources.folder(game));
-        final int count = actions.size();
-        for (int i = 0; i < count; i++)
-        {
-            registry.addAction(actions.get(i));
-        }
+        registry.addActions(actions);
     }
 
     /**

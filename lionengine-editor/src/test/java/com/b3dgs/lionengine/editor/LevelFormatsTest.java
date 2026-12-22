@@ -158,7 +158,7 @@ final class LevelFormatsTest
         registry.addRoot(ROOT);
         final Schema properties = new Schema();
         properties.integer("timeLimit").description("Time to finish the level.").min(1).defaultValue(Integer.valueOf(60));
-        registry.setLevelProperties(properties);
+        registry.getLevels().setProperties(properties);
         final Schema coin = new Schema();
         coin.integer("points").description("Points given when taken.").min(1).defaultValue(Integer.valueOf(1));
         final Registry<String> kinds = new Registry<>();
@@ -166,7 +166,7 @@ final class LevelFormatsTest
         {
             throw new UnsupportedOperationException("The editor calls no factory");
         });
-        registry.setLevelObjects(kinds);
+        registry.getLevels().setObjects(kinds);
     }
 
     /**

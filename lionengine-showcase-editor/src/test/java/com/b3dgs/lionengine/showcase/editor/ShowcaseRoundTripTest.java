@@ -97,7 +97,7 @@ final class ShowcaseRoundTripTest
             final File file = path.toFile();
             final JsonValue root = new JsonReader().read(Files.readAllBytes(path), file.getPath());
             final JsonValue format = root.asObject().get("format");
-            final EditFormat edit = format == null ? null : registry.getEditFormat(format.asString());
+            final EditFormat edit = format == null ? null : registry.getEditFormat(format.asString(), folder);
             if (edit != null)
             {
                 final String key = folder.toPath().relativize(path).toString().replace(File.separatorChar, '/');

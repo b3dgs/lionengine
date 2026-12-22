@@ -61,8 +61,8 @@ final class DataFileTest
     }
 
     /**
-     * Test a data file under a resource root: its resources read the nearest folder whose path ends with a root, its key
-     * is its path in it; a folder whose name only ends with the root is not one.
+     * Test a data file under a resource root: its resources read the nearest folder whose path ends with a root, its
+     * key is its path in it; a folder whose name only ends with the root is not one.
      *
      * @param folder The temporary folder.
      * @throws IOException If a file cannot be written.
@@ -99,9 +99,9 @@ final class DataFileTest
         final Resources resources = new Resources();
         final ResourceKey key = new ResourceKey("hero.json");
 
-        assertThrows(IllegalArgumentException.class, () -> new DataFile(null, root, resources, key));
-        assertThrows(IllegalArgumentException.class, () -> new DataFile("a", null, resources, key));
-        assertThrows(IllegalArgumentException.class, () -> new DataFile("a", root, null, key));
-        assertThrows(IllegalArgumentException.class, () -> new DataFile("a", root, resources, null));
+        assertThrows(IllegalArgumentException.class, () -> new DataFile(null, root, resources, key, null));
+        assertThrows(IllegalArgumentException.class, () -> new DataFile("a", null, resources, key, null));
+        assertThrows(IllegalArgumentException.class, () -> new DataFile("a", root, null, key, null));
+        assertThrows(IllegalArgumentException.class, () -> new DataFile("a", root, resources, null, null));
     }
 }

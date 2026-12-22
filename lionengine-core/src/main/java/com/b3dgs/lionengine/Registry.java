@@ -149,6 +149,17 @@ public final class Registry<T>
     }
 
     /**
+     * Tells whether an id is registered.
+     *
+     * @param id The registry id, may be {@code null} or invalid.
+     * @return {@code true} if a factory was registered for it.
+     */
+    public boolean has(String id)
+    {
+        return factories.containsKey(id);
+    }
+
+    /**
      * Creates an instance: calls the factory of the id, then checks that it read every member of the configuration
      * except {@link Configuration#COMMENT}.
      *

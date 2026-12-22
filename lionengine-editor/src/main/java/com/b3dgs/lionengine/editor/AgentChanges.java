@@ -24,7 +24,6 @@ import java.util.List;
 
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonWriter;
-import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
@@ -121,21 +120,43 @@ final class AgentChanges
      */
     ToolResult render(File file, int width, int height, int steps) throws IOException
     {
-        final EditDocument document = workspace.open(file);
-        if (!DocumentPicture.isDrawn(document.getFormat()))
+        final String refusal = DocumentPicture.getRefusal(workspace.getRegistry(), workspace.open(file).getFormat());
+        if (refusal != null)
         {
-            throw new IllegalArgumentException("No picture of the format " + document.getFormat());
+            throw new IllegalArgumentException(refusal);
         }
-        final int[] size = width == 0 || height == 0
-                ? DocumentPicture.getDefaultSize(document, workspace.getRegistry(), workspace.getResources(file))
-                : new int[]
-                {
-                    width, height
-                };
+        final int[] size = DocumentPicture.getSize(workspace, file, width, height);
         final PixelBuffer picture = DocumentPicture.draw(workspace, file, size[0], size[1], steps);
         final ByteArrayOutputStream png = new ByteArrayOutputStream();
         new PngEncoder().encode(picture, png);
         return ToolResult.image(png.toByteArray());
+    }
+
+    /**
+     * Opens the document of a file again from the disk, its edits dropped.
+     *
+     * @param file The data file.
+     * @return The result: the file, whether it is still opened, its problem when the disk version is refused.
+     * @throws IOException If the file cannot be read.
+     * @throws IllegalStateException If the file is not opened.
+     */
+    ToolResult reload(File file) throws IOException
+    {
+        final boolean opened = workspace.reload(file) != null;
+        final ProjectFile data = workspace.getFile(file);
+        final String path = AgentFiles.path(workspace, file);
+        final JsonWriter writer = new JsonWriter();
+        writer.beginObject().name(PATH).value(path).name("opened").value(opened).name("problem");
+        if (data.hasProblem())
+        {
+            writer.value(Diagnostics.line(path, data.problem()));
+        }
+        else
+        {
+            writer.nullValue();
+        }
+        writer.endObject();
+        return ToolResult.text(AgentMessage.compact(writer.toBytes()));
     }
 
     /**

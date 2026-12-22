@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.editor.level;
 
 import com.b3dgs.lionengine.editor.PlaytestRun;
+import com.b3dgs.lionengine.editor.PlaytestValues;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
@@ -257,17 +258,13 @@ final class MeadowRun implements PlaytestRun
     }
 
     @Override
-    public Object getValue(String probe)
+    public void read(PlaytestValues values)
     {
-        return switch (probe)
-        {
-            case MeadowRunner.X -> Double.valueOf(x);
-            case MeadowRunner.Y -> Double.valueOf(y);
-            case MeadowRunner.GROUNDED -> Boolean.valueOf(grounded);
-            case MeadowRunner.STATE -> state;
-            case MeadowRunner.JUMPED -> Boolean.valueOf(jumped);
-            default -> throw new IllegalArgumentException("Not a probe: " + probe);
-        };
+        values.number(MeadowRunner.X, x);
+        values.number(MeadowRunner.Y, y);
+        values.flag(MeadowRunner.GROUNDED, grounded);
+        values.text(MeadowRunner.STATE, state);
+        values.flag(MeadowRunner.JUMPED, jumped);
     }
 
     @Override

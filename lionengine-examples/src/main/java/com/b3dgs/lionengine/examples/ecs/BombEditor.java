@@ -29,9 +29,8 @@ import com.b3dgs.lionengine.composition.LevelObjectKind;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelData;
 import com.b3dgs.lionengine.editor.LevelDrawing;
-import com.b3dgs.lionengine.editor.LevelHooks;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelPen;
 import com.b3dgs.lionengine.editor.LevelShown;
@@ -53,7 +52,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * A game extends the editor by explicit registration: its launcher is a {@code main} of one line that gives the
- * {@link EngineExtension}, then the extension of the game, to
+ * extension of the game, registered after that of the engine, to
  * {@link SwingLauncher#run(String[], Map, EditorExtension...)}, which opens the window of the desktop editor when
  * given no argument or only folders, and runs a command of the command line otherwise.
  * The extension of the game calls the registration code of the game
@@ -73,12 +72,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * sprite lets the user choose one in the tab. A game with levels of the engine format ({@code lionengine.level}) gives
  * the game data of its levels (level-format.md batch 6, ADR-0384): the resource root its levels name their tileset and
  * object files from ({@link #ROOT}, beside {@link #EDITOR_ROOT}, the project of the editor examples, whose sheet names
- * its image beside it), the schema of its level properties ({@link EditorRegistry#setLevelProperties(Schema)},
+ * its image beside it), the schema of its level properties ({@link LevelData#setProperties(Schema)},
  * {@link #getLevelProperties()}) and the registry of its object kinds with the schemas of their values
- * ({@link EditorRegistry#setLevelObjects(Registry)}, {@link #getLevelObjects()}: {@value #COIN} and
+ * ({@link LevelData#setObjects(Registry)}, {@link #getLevelObjects()}: {@value #COIN} and
  * {@value #RUNNER}): the command {@code validate} and the edit documents then check every level of the examples, a
  * wrong value at its line, without calling a factory of the game. Its import table
- * ({@link EditorRegistry#addImport(LevelImport)}, level-format.md batch 7) gives the objects of its Tiled maps their
+ * ({@link LevelData#addImport(LevelImport)}, level-format.md batch 7) gives the objects of its Tiled maps their
  * object kinds: the {@value #PLAYER} of {@code composition/hills/hills.tmj} becomes a runner, each {@value #COIN_TYPE}
  * of {@code tutorial/platformer/levels/level.tmj} a coin; the command {@code import} then writes their levels, the
  * other objects shapes. The schemas are those the examples
@@ -87,9 +86,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
  * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}). A game shows
  * over the view of a level what its objects do, drawn from its own rules ({@link #drawRuns(LevelShown, LevelPen)},
- * given by {@link LevelHooks#addDrawing(LevelDrawing)}, ADR-0445, ADR-0449: each runner drawn with the frame of its
+ * given by {@link LevelData#addDrawing(LevelDrawing)}, ADR-0445, ADR-0449: each runner drawn with the frame of its
  * sheet, {@link #RUNNER_SPRITE}, ADR-0450), and starts a play from a point of a level
- * ({@link #playFrom(PlayStart)}, given by {@link LevelHooks#setPlayFrom(PlayFrom)}, ADR-0446).
+ * ({@link #playFrom(PlayStart)}, given by {@link LevelData#setPlayFrom(PlayFrom)}, ADR-0446).
  * </p>
  *
  * <pre>
@@ -207,7 +206,7 @@ public final class BombEditor implements EditorExtension
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        SwingLauncher.run(args, getInspectors(), new EngineExtension(), new BombEditor());
+        SwingLauncher.run(args, getInspectors(), new BombEditor());
     }
 
     /**
@@ -215,7 +214,7 @@ public final class BombEditor implements EditorExtension
      * runner with its frame ({@link #RUNNER_SPRITE}, ADR-0450, its sheet read with the resources of the level), then a
      * line from its position to the right, as long as its speed, ended by a circle; the selected runner in
      * {@link #SELECTED_RUN_COLOR}, the others in {@link #RUN_COLOR}. Given to the registry by
-     * {@link LevelHooks#addDrawing(LevelDrawing)}.
+     * {@link LevelData#addDrawing(LevelDrawing)}.
      *
      * @param shown The level shown, with the selected object (its key unused: the runners are in the level).
      * @param pen The pen, in meters of the level, Y up.
@@ -255,7 +254,7 @@ public final class BombEditor implements EditorExtension
      * Starts a play at a point of a level, as the window asks it from {@code Game > Play from cursor} (ADR-0446): the
      * level read through the resources given, as edited, and the point checked inside it. The examples have no play
      * window: a game builds its play scene at the point here, in a window and on a thread of its own, and returns.
-     * Given to the registry by {@link LevelHooks#setPlayFrom(PlayFrom)}.
+     * Given to the registry by {@link LevelData#setPlayFrom(PlayFrom)}.
      *
      * @param start The level, its resources and the point, in meters (never {@code null}).
      * @return The level read, ready to be played from the point.
@@ -327,10 +326,7 @@ public final class BombEditor implements EditorExtension
         ObjectDefinitionExample.register(registry.getTraits(),
                                          world.register(TraitExample.FUSE),
                                          world.register(ObjectDefinitionExample.SPOT));
-        for (final Action action : ACTIONS)
-        {
-            registry.addAction(action);
-        }
+        registry.addActions(ACTIONS);
         registry.addInspector(registry.getSchema("lionengine.bindings"), INSPECTOR);
         registry.setPixelsPerMeter(PIXELS_PER_METER);
         registry.addObjectSprite(new ResourceKey(SPRITE_OBJECT),
@@ -338,12 +334,12 @@ public final class BombEditor implements EditorExtension
                                  SPRITE_ANIMATION);
         registry.addRoot(ROOT);
         registry.addRoot(EDITOR_ROOT);
-        registry.setLevelProperties(getLevelProperties());
-        registry.setLevelObjects(getLevelObjects());
-        registry.addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
-        registry.addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
-        registry.getLevelHooks().addDrawing(BombEditor::drawRuns);
-        registry.getLevelHooks().setPlayFrom(BombEditor::playFrom);
+        registry.getLevels().setProperties(getLevelProperties());
+        registry.getLevels().setObjects(getLevelObjects());
+        registry.getLevels().addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
+        registry.getLevels().addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
+        registry.getLevels().addDrawing(BombEditor::drawRuns);
+        registry.getLevels().setPlayFrom(BombEditor::playFrom);
     }
 
     /**

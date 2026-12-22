@@ -320,7 +320,8 @@ final class EditorRegistryTest
         assertThrows(IllegalArgumentException.class, () -> registry.addRoot("com/game"));
         assertThrows(IllegalArgumentException.class, () -> registry.addRoot("/com"));
         assertThrows(IllegalArgumentException.class, () -> registry.addRoot("com/../game"));
-        assertThrows(IllegalArgumentException.class, () -> registry.addRoot(null));
+        final String nullRoot = null;
+        assertThrows(IllegalArgumentException.class, () -> registry.addRoot(nullRoot));
         final List<String> roots = registry.getRoots();
         assertThrows(UnsupportedOperationException.class, roots::clear);
     }
@@ -387,7 +388,8 @@ final class EditorRegistryTest
         final DataFile file = new DataFile("theme.json",
                                            new JsonReader().read(text.getBytes(StandardCharsets.UTF_8), "theme.json"),
                                            new Resources(new FileProvider(folder.toFile())),
-                                           new ResourceKey("theme.json"));
+                                           new ResourceKey("theme.json"),
+                                           folder.toFile());
 
         final DefinitionException missing = assertThrows(DefinitionException.class, () -> reader.read(file));
         assertEquals(2, missing.getLine(), missing.getMessage());
@@ -396,5 +398,28 @@ final class EditorRegistryTest
         Files.writeString(folder.resolve("palette.png"), "not an image", StandardCharsets.UTF_8);
         final DefinitionException undecoded = assertThrows(DefinitionException.class, () -> reader.read(file));
         assertTrue(undecoded.getMessage().contains("palette.png"), undecoded.getMessage());
+    }
+
+    /**
+     * Test the roots given by a class of the game and the actions given at once (ADR-0469).
+     */
+    @Test
+    void testRootOfClassAndActions()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        final Action left = new Action(1, "left", ActionKind.DIGITAL);
+        final Action right = new Action(2, "right", ActionKind.DIGITAL);
+        final List<Action> actions = List.of(left, right);
+
+        registry.addRoot(EditorRegistryTest.class);
+        registry.addActions(actions);
+
+        assertEquals(List.of("com/b3dgs/lionengine/editor"), registry.getRoots());
+        assertEquals(actions, registry.getActions());
+        final Class<?> none = null;
+        assertThrows(IllegalArgumentException.class, () -> registry.addRoot(none));
+        assertThrows(IllegalArgumentException.class, () -> registry.addRoot(EditorRegistry.class));
+        assertThrows(IllegalArgumentException.class, () -> registry.addActions(null));
+        assertThrows(IllegalArgumentException.class, () -> registry.addActions(actions));
     }
 }

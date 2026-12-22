@@ -26,38 +26,34 @@ import java.util.Map;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
  * The launcher of the desktop editor (desktop-editor.md decision 12, ADR-0363): one {@code main} for the window and
  * the command line. Given a command of the command line ({@code schema}, {@code validate}, {@code apply},
- * {@code import}, {@code render}, {@code help}), it runs it as {@link EditorLauncher#run(String[], EditorExtension...)}
- * does, the pictures of the views of the engine given to its registry ({@link ViewPictures}, ADR-0414), and exits
- * with its code;
- * given no argument, or only existing folders (the folders of a project), it opens the window, on that project if
+ * {@code import}, {@code import-picture}, {@code render}, {@code playtest}, {@code serve}, {@code help}), it runs it as
+ * {@link EditorLauncher#run(String[], EditorExtension...)} does, the pictures of the views of the engine given to its
+ * registry ({@link ViewPictures}, ADR-0414), and exits with its code; given no argument, or only existing folders (the
+ * folders of a project), it opens the window, on that project if
  * folders are given. Without a display (AWT headless) the arguments always go to the command line, which prints its
  * usage for none.
  *
  * <p>
  * A game launcher stays one line, this launcher in place of {@link EditorLauncher}:
- * {@code SwingLauncher.run(args, new EngineExtension(), new GameExtension())}. The extensions fill the registry on
+ * {@code SwingLauncher.run(args, new GameExtension())}. The extensions fill the registry on
  * the calling thread; the window is then created on the Swing event thread, which drives the workspace from there on.
  * </p>
  *
  * <p>
  * A game that registers an inspector of its own ({@link EditorRegistry#addInspector(com.b3dgs.lionengine.Schema,
  * String)}) gives its Swing component to {@link #run(String[], Map, EditorExtension...)}, by the name it registered:
- * {@code SwingLauncher.run(args, Map.of("fuse", component), new EngineExtension(), new GameExtension())}.
+ * {@code SwingLauncher.run(args, Map.of("fuse", component), new GameExtension())}.
  * </p>
  *
  * @since 11.0.0
  */
 public final class SwingLauncher
 {
-    /** Error of the extensions missing. */
-    private static final String ERROR_EXTENSIONS = "Extensions must not be null";
-
     /**
      * Opens the window, or runs a command, with the extension of the engine modules.
      *
@@ -66,14 +62,14 @@ public final class SwingLauncher
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        run(args, new EngineExtension());
+        run(args);
     }
 
     /**
      * Opens the window, or runs a command and exits the process with its code: the {@code main} of a game launcher.
      *
      * @param args The folders of a project, or a command and its arguments (never {@code null}).
-     * @param extensions The extensions, the {@link EngineExtension} first (never {@code null}, no {@code null}
+     * @param extensions The extensions after that of the engine, in order (never {@code null}, no {@code null}
      *            element).
      * @throws IllegalArgumentException If an argument or an extension is {@code null}.
      * @since 11.0.0
@@ -93,7 +89,7 @@ public final class SwingLauncher
      *            {@link EditorRegistry#addInspector(com.b3dgs.lionengine.Schema, String)} or
      *            {@link EditorRegistry#addInspector(com.b3dgs.lionengine.Parameter.Type, String)} (never
      *            {@code null}, no {@code null} key or component).
-     * @param extensions The extensions, the {@link EngineExtension} first (never {@code null}, no {@code null}
+     * @param extensions The extensions after that of the engine, in order (never {@code null}, no {@code null}
      *            element).
      * @throws IllegalArgumentException If an argument, a component or an extension is {@code null}.
      * @since 11.0.0
@@ -103,7 +99,7 @@ public final class SwingLauncher
         checkInspectors(inspectors);
         if (isWindow(args, GraphicsEnvironment.isHeadless()))
         {
-            final EditorRegistry registry = register(extensions);
+            final EditorRegistry registry = EditorLauncher.createRegistry(withPictures(extensions));
             final List<File> folders = getFolders(args);
             final File state = new File(EditorState.getFolder(), EditorState.FILE);
             EventQueue.invokeLater(() -> EditorWindow.open(registry, folders, state, SwingDialogs::new, inspectors));
@@ -178,34 +174,8 @@ public final class SwingLauncher
     }
 
     /**
-     * Fills a registry with extensions, in order.
-     *
-     * @param extensions The extensions.
-     * @return The registry.
-     * @throws IllegalArgumentException If the extensions or one of them is {@code null}.
-     */
-    static EditorRegistry register(EditorExtension... extensions)
-    {
-        if (extensions == null)
-        {
-            throw new IllegalArgumentException(ERROR_EXTENSIONS);
-        }
-        final EditorRegistry registry = new EditorRegistry();
-        registry.setPictures(new ViewPictures());
-        for (final EditorExtension extension : extensions)
-        {
-            if (extension == null)
-            {
-                throw new IllegalArgumentException("Extension must not be null");
-            }
-            extension.register(registry);
-        }
-        return registry;
-    }
-
-    /**
-     * Gives the extensions of a command, after the one that gives the pictures of the views of the engine to the
-     * registry, which the command {@code render} draws (ADR-0414).
+     * Gives the extensions of the launcher after the {@link ViewPictures}, which the command {@code render} and the
+     * agent server draw with (ADR-0414): a game may replace them.
      *
      * @param extensions The extensions of the launcher.
      * @return The extensions, the pictures first.
@@ -215,10 +185,10 @@ public final class SwingLauncher
     {
         if (extensions == null)
         {
-            throw new IllegalArgumentException(ERROR_EXTENSIONS);
+            throw new IllegalArgumentException("Extensions must not be null");
         }
         final EditorExtension[] all = new EditorExtension[extensions.length + 1];
-        all[0] = registry -> registry.setPictures(new ViewPictures());
+        all[0] = new ViewPictures();
         System.arraycopy(extensions, 0, all, 1, extensions.length);
         return all;
     }

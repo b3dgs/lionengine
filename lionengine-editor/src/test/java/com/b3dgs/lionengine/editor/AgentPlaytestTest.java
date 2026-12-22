@@ -169,7 +169,9 @@ final class AgentPlaytestTest
             CrateGame.ACTIONS.forEach(registry::addAction);
         }
         final Workspace workspace = new Workspace(registry, List.of(folder.toFile()));
-        return new AgentServer(workspace, new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+        return new AgentServer(workspace,
+                               new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
+                               new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
     }
 
     /**

@@ -31,9 +31,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
-import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -115,9 +115,9 @@ final class ShowcaseGameDataTest
 
         new FoxHopEditor().register(registry);
 
-        assertNull(registry.getLevelProperties());
-        assertEquals(List.of("foxhop:monster"), registry.getLevelObjectIds());
-        final Schema monster = registry.getLevelObjectSchema(Game.MONSTER);
+        assertNull(registry.getLevels().getProperties());
+        assertEquals(List.of("foxhop:monster"), registry.getLevels().getObjectIds());
+        final Schema monster = registry.getLevels().getObjectSchema(Game.MONSTER);
         assertEquals(1, monster.getCount());
         final Parameter<?> kind = monster.get(0);
         assertEquals("kind", kind.getName());
@@ -129,7 +129,7 @@ final class ShowcaseGameDataTest
                                              "light-crate",
                                              new ResourceKey("levels/light-crate.json"),
                                              null)),
-                     registry.getImports());
+                     registry.getLevels().getImports());
     }
 
     /**

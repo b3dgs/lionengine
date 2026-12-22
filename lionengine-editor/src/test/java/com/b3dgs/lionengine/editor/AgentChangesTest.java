@@ -158,7 +158,9 @@ final class AgentChangesTest
         final EditorRegistry registry = new EditorRegistry();
         AgentProject.register(registry);
         final Workspace workspace = new Workspace(registry, List.of(folder.toFile()));
-        return new AgentServer(workspace, new PrintStream(out, true, StandardCharsets.UTF_8));
+        return new AgentServer(workspace,
+                               new PrintStream(out, true, StandardCharsets.UTF_8),
+                               new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
     }
 
     /**
@@ -248,6 +250,33 @@ final class AgentChangesTest
         assertEquals(48, sized.getHeight());
         assertTrue(isError(server.answer(call(5, AgentTools.RENDER, "{\"path\": \"tilemap/tileset/meadow.json\"}"))));
         assertTrue(server.answer(call(6, AgentTools.RENDER, level(", \"width\": 0"))).contains("-32602"));
+    }
+
+    /**
+     * Test a picture whose width or height is given alone: the other side keeps its default, the whole level or the
+     * size of the other formats; more steps than an hour are out of range (ADR-0469).
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testRenderSides(@TempDir Path folder) throws IOException
+    {
+        AgentProject.copy(folder);
+        final AgentServer server = server(folder, new ByteArrayOutputStream());
+        final String dust = "{\"path\": \"" + AgentProject.DUST + '"';
+
+        final PixelBuffer wide = picture(server.answer(call(1, AgentTools.RENDER, level(", \"width\": 64"))));
+        final PixelBuffer high = picture(server.answer(call(2, AgentTools.RENDER, dust + ", \"height\": 48}")));
+
+        assertEquals(64, wide.getWidth());
+        assertEquals(96, wide.getHeight());
+        assertEquals(DocumentPicture.DEFAULT_WIDTH, high.getWidth());
+        assertEquals(48, high.getHeight());
+        final String endless = server.answer(call(3,
+                                                  AgentTools.RENDER,
+                                                  dust + ", \"steps\": " + Integer.MAX_VALUE + "}"));
+        assertTrue(endless.contains("-32602"), endless);
     }
 
     /**

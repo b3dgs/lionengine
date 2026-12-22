@@ -21,7 +21,6 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.NoSuchFileException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -52,8 +51,6 @@ final class PictureCommand
     static final String TOLERANCE = "--tolerance";
     /** The option of the background color. */
     static final String BACKGROUND = "--background";
-    /** The prefix of an option. */
-    private static final String OPTION = "--";
     /** The prefix of a color. */
     private static final String HASH = "#";
     /** The radix of a color. */
@@ -68,13 +65,13 @@ final class PictureCommand
     /**
      * Runs the command.
      *
-     * @param registry The registry of the formats and the resource roots.
+     * @param args The arguments after the command name.
+     * @param registry The registry, filled by the extensions.
      * @param out The standard output.
      * @param err The standard error.
-     * @param args The arguments after the command: the picture, the tileset, the folder and the options.
      * @return The exit code.
      */
-    static int run(EditorRegistry registry, PrintStream out, PrintStream err, List<String> args)
+    static int run(List<String> args, EditorRegistry registry, PrintStream out, PrintStream err)
     {
         return new PictureCommand(registry, out, err).run(args);
     }
@@ -85,14 +82,6 @@ final class PictureCommand
     private final PrintStream out;
     /** The standard error. */
     private final PrintStream err;
-    /** The picture, the tileset and the folder, in order. */
-    private final List<String> paths = new ArrayList<>();
-    /** The tile size, {@code null} if not given. */
-    private String tileSize;
-    /** The tolerance, {@code null} if not given. */
-    private String toleranceText;
-    /** The background color, {@code null} if not given. */
-    private String backgroundText;
 
     /**
      * Creates the command.
@@ -101,7 +90,7 @@ final class PictureCommand
      * @param out The standard output.
      * @param err The standard error.
      */
-    PictureCommand(EditorRegistry registry, PrintStream out, PrintStream err)
+    private PictureCommand(EditorRegistry registry, PrintStream out, PrintStream err)
     {
         super();
 
@@ -116,102 +105,32 @@ final class PictureCommand
      * @param args The arguments after the command: the picture, the tileset, the folder and the options.
      * @return The exit code.
      */
-    int run(List<String> args)
+    private int run(List<String> args)
     {
-        final String error = parse(args);
-        final int code;
-        if (error != null)
-        {
-            err.println(error);
-            err.println(CommandLine.HELP);
-            code = CommandLine.USAGE;
-        }
-        else
-        {
-            code = importPicture();
-        }
-        return code;
-    }
-
-    /**
-     * Reads the arguments.
-     *
-     * @param args The arguments after the command.
-     * @return The usage error, {@code null} if the arguments are valid.
-     */
-    private String parse(List<String> args)
-    {
-        String error = null;
-        final int count = args.size();
-        int i = 0;
-        while (error == null && i < count)
-        {
-            final String arg = args.get(i);
-            if (arg.startsWith(OPTION))
-            {
-                error = option(arg, i + 1 < count ? args.get(i + 1) : null);
-                i += 2;
-            }
-            else
-            {
-                paths.add(arg);
-                i++;
-            }
-        }
-        if (error == null && paths.size() != FILES)
-        {
-            error = "The picture, the tileset and the folder must be given";
-        }
-        return error;
-    }
-
-    /**
-     * Reads an option.
-     *
-     * @param name The option.
-     * @param value Its value, {@code null} if it is the last argument.
-     * @return The usage error, {@code null} if the option is valid.
-     */
-    private String option(String name, String value)
-    {
-        String error = null;
-        if (value == null)
-        {
-            error = "Missing value of " + name;
-        }
-        else if (ImportCommand.TILE_SIZE.equals(name) && tileSize == null)
-        {
-            tileSize = value;
-        }
-        else if (TOLERANCE.equals(name) && toleranceText == null)
-        {
-            toleranceText = value;
-        }
-        else if (BACKGROUND.equals(name) && backgroundText == null)
-        {
-            backgroundText = value;
-        }
-        else
-        {
-            error = "Unknown or repeated option: " + name;
-        }
-        return error;
+        final CommandArguments arguments = CommandArguments.parse(args,
+                                                                  List.of(ImportCommand.TILE_SIZE,
+                                                                          TOLERANCE,
+                                                                          BACKGROUND));
+        final String error = arguments.check(FILES, FILES, "The picture, the tileset and the folder must be given");
+        return error == null ? importPicture(arguments) : CommandArguments.refuse(err, error);
     }
 
     /**
      * Imports the picture, reporting the cells not found or the refusal.
      *
+     * @param arguments The arguments: the picture, the tileset, the folder and the options.
      * @return The exit code.
      */
-    private int importPicture()
+    private int importPicture(CommandArguments arguments)
     {
         int code = CommandLine.USAGE;
+        final List<String> paths = arguments.getPaths();
         final String picture = paths.get(0);
         try
         {
             final PictureReport report = new PictureImporter(registry).importPicture(new File(picture),
                                                                                      new File(paths.get(1)),
-                                                                                     options(),
+                                                                                     options(arguments),
                                                                                      new File(paths.get(2)));
             for (final PictureReport.Cell cell : report.notFound())
             {
@@ -228,20 +147,20 @@ final class PictureCommand
         }
         catch (final FileAlreadyExistsException exception)
         {
-            refused("File already exists with other bytes, not written over: " + ValidateCommand.describe(exception));
+            refused("File already exists with other bytes, not written over: " + Diagnostics.describe(exception));
         }
         catch (final NoSuchFileException exception)
         {
-            refused("No such file or folder: " + ValidateCommand.describe(exception));
+            refused("No such file or folder: " + Diagnostics.describe(exception));
         }
         catch (final IOException exception)
         {
-            refused("Cannot read or write: " + ValidateCommand.describe(exception));
+            refused("Cannot read or write: " + Diagnostics.describe(exception));
         }
         catch (final IllegalArgumentException | IllegalStateException | ResourceException
                      | ImageDecodingException exception)
         {
-            refused(ValidateCommand.describe(exception));
+            refused(Diagnostics.describe(exception));
         }
         return code;
     }
@@ -249,17 +168,21 @@ final class PictureCommand
     /**
      * Returns the options given.
      *
+     * @param arguments The arguments.
      * @return The options, the defaults for those not given.
      * @throws IllegalArgumentException If an option is not a number or out of range.
      */
-    private PictureImporter.Options options()
+    private static PictureImporter.Options options(CommandArguments arguments)
     {
         final PictureImporter.Options defaults = PictureImporter.Options.DEFAULT;
+        final String tileSize = arguments.get(ImportCommand.TILE_SIZE);
+        final String tolerance = arguments.get(TOLERANCE);
+        final String background = arguments.get(BACKGROUND);
         try
         {
             final double size = tileSize == null ? defaults.tileSize() : Double.parseDouble(tileSize);
-            final int accepted = toleranceText == null ? defaults.tolerance() : Integer.parseInt(toleranceText);
-            final int fill = backgroundText == null ? defaults.background() : color();
+            final int accepted = tolerance == null ? defaults.tolerance() : Integer.parseInt(tolerance);
+            final int fill = background == null ? defaults.background() : color(background);
             return new PictureImporter.Options(size, accepted, fill);
         }
         catch (final NumberFormatException exception)
@@ -271,15 +194,16 @@ final class PictureCommand
     /**
      * Returns the background color given.
      *
+     * @param background The color given.
      * @return The color {@code 0xRRGGBB}.
      * @throws IllegalArgumentException If it is not {@code #rrggbb}.
      */
-    private int color()
+    private static int color(String background)
     {
-        final String text = backgroundText.strip().toLowerCase(Locale.ROOT);
+        final String text = background.strip().toLowerCase(Locale.ROOT);
         if (!text.startsWith(HASH) || text.length() != HASH.length() + DIGITS)
         {
-            throw new IllegalArgumentException("Not a color #rrggbb: " + backgroundText);
+            throw new IllegalArgumentException("Not a color #rrggbb: " + background);
         }
         return Integer.parseInt(text.substring(HASH.length()), HEX);
     }

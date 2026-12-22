@@ -349,7 +349,7 @@ final class Kinds
     {
         final JsonWriter writer = new JsonWriter();
         writer.beginArray();
-        Values.writeJson(writer, value);
+        writer.value(value);
         writer.endArray();
         final String text = new String(writer.toBytes(), StandardCharsets.UTF_8).replaceAll("\\s+", "");
         return text.substring(1, text.length() - 1);
