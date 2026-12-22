@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.render.OutputFilter;
  * {@link OutputFilter#HQ2X}, {@link OutputFilter#HQ3X}), then post filters such as {@link OutputFilter#CRT}. A request
  * never fails for a missing filter: a scaling filter falls back ({@code HQ3X} to {@code HQ2X}, {@code HQ2X} to
  * bilinear, then to {@code NONE}), a post filter is skipped, and the effective result tells what was applied and why.
- * The screen mode, display mode and scaling of the current request are kept.
+ * The other settings of the current request, the window size included, are kept: the new request is a copy of the last
+ * one given, with another chain.
  * </p>
  *
  * @since 11.0.0
@@ -55,17 +56,12 @@ public final class OutputFilterExample
      *
      * @param platform The started platform, with its render backend attached.
      * @param listener The listener told of the effective result once the request is applied.
-     * @return The accepted request.
      */
-    public static DisplayRequest requestRetroLook(Platform platform, DisplayListener listener)
+    public static void requestRetroLook(Platform platform, DisplayListener listener)
     {
         platform.addDisplayListener(listener);
-        final DisplayRequest current = platform.getEffectiveResult().requested();
-        return platform.apply(new DisplayRequest(current.screenMode(),
-                                                 current.displayMode(),
-                                                 null,
-                                                 current.scalingPolicy(),
-                                                 List.of(OutputFilter.HQ2X, OutputFilter.CRT)));
+        final DisplayRequest current = platform.getDisplayRequest();
+        platform.apply(current.withFilters(List.of(OutputFilter.HQ2X, OutputFilter.CRT)));
     }
 
     /**

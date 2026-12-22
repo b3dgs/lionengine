@@ -17,15 +17,12 @@
 package com.b3dgs.lionengine.examples.platform;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import com.b3dgs.lionengine.platform.DisplayListener;
 import com.b3dgs.lionengine.platform.DisplayMode;
-import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
  * Lists the display modes of the monitor for a settings menu, then requests one in full screen and reads what the
@@ -77,17 +74,16 @@ public final class DisplayModeExample
     }
 
     /**
-     * Requests a display mode in full screen, keeping the scaling of the current request, and observes the outcome.
+     * Requests a display mode in full screen, keeping the other settings of the current request, and observes the
+     * outcome.
      *
      * @param platform The started platform.
      * @param mode The display mode chosen in the menu.
      * @param listener The listener told of the effective result once the request is applied.
-     * @return The accepted request.
      */
-    public static DisplayRequest requestDisplayMode(Platform platform, DisplayMode mode, DisplayListener listener)
+    public static void requestDisplayMode(Platform platform, DisplayMode mode, DisplayListener listener)
     {
         platform.addDisplayListener(listener);
-        final ScalingPolicy scaling = platform.getEffectiveResult().requested().scalingPolicy();
-        return platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, mode, null, scaling, Collections.emptyList()));
+        platform.apply(platform.getDisplayRequest().withScreenMode(ScreenMode.FULL_SCREEN).withDisplayMode(mode));
     }
 }

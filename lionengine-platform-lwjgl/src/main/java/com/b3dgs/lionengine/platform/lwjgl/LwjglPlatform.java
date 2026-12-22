@@ -16,27 +16,16 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
-import com.b3dgs.lionengine.platform.CloseListener;
-import com.b3dgs.lionengine.platform.DisplayListener;
-import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.AbstractPlatform;
 import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.EffectiveResult;
-import com.b3dgs.lionengine.platform.FocusListener;
-import com.b3dgs.lionengine.platform.LifecycleListener;
-import com.b3dgs.lionengine.platform.LogicalSize;
-import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.DisplayState;
+import com.b3dgs.lionengine.platform.FramePacer;
 import com.b3dgs.lionengine.platform.PlatformEvent;
-import com.b3dgs.lionengine.platform.PlatformListeners;
-import com.b3dgs.lionengine.platform.PresentationGeometry;
-import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
-import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * Desktop platform with GLFW and OpenGL 2.1 through LWJGL: a window on the primary monitor with an OpenGL context, the
@@ -103,39 +92,50 @@ import com.b3dgs.lionengine.render.RenderBackend;
  *
  * @since 11.0.0
  */
-public final class LwjglPlatform implements Platform
+public final class LwjglPlatform extends AbstractPlatform
 {
     /** Number of loading workers, the desktop default (ADR-0031). */
     private static final int WORKERS = 2;
-    /** Error message of a second start, or an attachment after the start. */
-    private static final String ERROR_STARTED = "LWJGL platform already started";
 
-    /** Close, focus and lifecycle listeners. */
-    private final PlatformListeners listeners = new PlatformListeners();
+    /**
+     * Creates the display state of the platform, once its arguments are checked.
+     *
+     * @param glfw GLFW.
+     * @param area The work area of the primary monitor, written.
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     * @param request The initial display request.
+     * @param logSink The log sink of the platform.
+     * @return The display state.
+     * @throws IllegalArgumentException If a size is not positive, or {@code request} or {@code logSink} is
+     *             {@code null}.
+     * @throws IllegalStateException If GLFW cannot start, with the reason.
+     */
+    private static DisplayState createDisplay(Glfw glfw,
+                                              int[] area,
+                                              int width,
+                                              int height,
+                                              DisplayRequest request,
+                                              LogSink logSink)
+    {
+        checkArguments(width, height, request, logSink);
+        return LwjglDisplay.create(glfw, area, width, height, request);
+    }
+
     /** Worker pool. */
     private final ThreadWorkerPool workerPool = new ThreadWorkerPool(WORKERS);
     /** Scratch surface size. */
     private final int[] surface = new int[2];
     /** GLFW. */
     private final Glfw glfw;
-    /** Log sink. */
-    private final LogSink logSink;
     /** Display state. */
-    private final LwjglDisplay display;
+    private final DisplayState display = getDisplay();
     /** Window and its context. */
     private final LwjglWindow window;
     /** {@code true} if the start only opens the window and the frames are run by {@link #iterate()}. */
     private final boolean manual;
-    /** {@code true} while the window is in the background: the loop is paused and paced slowly. */
-    private boolean background;
     /** {@code true} while the frame rate cap of the loop paces the frames, without vertical synchronization. */
     private boolean capped;
-    /** Request applied at the next frame boundary, {@code null} if none. */
-    private DisplayRequest pending;
-    /** Loop driver, {@code null} until started. */
-    private LoopDriver driver;
-    /** Inbox of the loop, {@code null} until started. */
-    private Inbox inbox;
     /** Converter of the window events, {@code null} until started. */
     private LwjglEvents events;
 
@@ -178,75 +178,44 @@ public final class LwjglPlatform implements Platform
                   Glfw glfw,
                   boolean manual)
     {
-        if (logicalWidth <= 0 || logicalHeight <= 0 || request == null || logSink == null)
-        {
-            throw new IllegalArgumentException("Invalid LWJGL platform: " + logicalWidth + 'x' + logicalHeight);
-        }
-        this.logSink = logSink;
-        this.glfw = glfw;
-        this.manual = manual;
-        final int[] area = new int[LwjglWindow.AREA_LENGTH];
-        display = LwjglDisplay.create(glfw, area, logicalWidth, logicalHeight, request);
-        window = new LwjglWindow(glfw, area, display.getDesktop());
+        this(logicalWidth, logicalHeight, request, logSink, glfw, manual, new int[LwjglWindow.AREA_LENGTH]);
     }
 
     /**
-     * Applies a delivered event, on the runtime thread.
+     * Creates a desktop platform, the work area of the monitor read with its display state.
+     *
+     * @param logicalWidth The logical frame width in pixels.
+     * @param logicalHeight The logical frame height in pixels.
+     * @param request The initial display request.
+     * @param logSink The log sink of the platform.
+     * @param glfw GLFW.
+     * @param manual {@code true} if the frames are run by {@link #iterate()}.
+     * @param area The work area of the primary monitor, written here.
+     */
+    private LwjglPlatform(int logicalWidth,
+                          int logicalHeight,
+                          DisplayRequest request,
+                          LogSink logSink,
+                          Glfw glfw,
+                          boolean manual,
+                          int[] area)
+    {
+        super(createDisplay(glfw, area, logicalWidth, logicalHeight, request, logSink), logSink);
+        this.glfw = glfw;
+        this.manual = manual;
+        window = new LwjglWindow(glfw, area, display.getDisplayMode());
+    }
+
+    /**
+     * Posts an event to the inbox, for the receiver of the window events.
      *
      * @param kind The kind of event.
      * @param surfaceWidth The surface width after the event, in device pixels.
      * @param surfaceHeight The surface height after the event, in device pixels.
      */
-    void deliver(PlatformEvent.Kind kind, int surfaceWidth, int surfaceHeight)
+    void receive(PlatformEvent.Kind kind, int surfaceWidth, int surfaceHeight)
     {
-        switch (kind)
-        {
-            case SURFACE_RESIZED -> resize(surfaceWidth, surfaceHeight);
-            case BACKGROUND ->
-            {
-                background = true;
-                driver.pause();
-                listeners.lifecycleChanged(false);
-            }
-            case FOREGROUND ->
-            {
-                background = false;
-                driver.resume();
-                listeners.lifecycleChanged(true);
-            }
-            case CLOSE_REQUESTED -> requestClose();
-            case FOCUS_GAINED -> listeners.focusChanged(true);
-            case FOCUS_LOST -> listeners.focusChanged(false);
-            default ->
-            {
-                // Context events: a GLFW context is never lost, nothing to apply.
-            }
-        }
-    }
-
-    /**
-     * Asks the close listeners, in the order they were added, until the first veto; stops the loop without veto.
-     */
-    private void requestClose()
-    {
-        if (listeners.isCloseAccepted())
-        {
-            driver.stop();
-        }
-    }
-
-    /**
-     * Applies a new surface size, and announces the result to the display listeners if it changed.
-     *
-     * @param width The surface width in device pixels.
-     * @param height The surface height in device pixels.
-     */
-    private void resize(int width, int height)
-    {
-        if (display.resize(width, height))
-        {
-            display.post(inbox);
-        }
+        post(kind, surfaceWidth, surfaceHeight);
     }
 
     /**
@@ -256,16 +225,13 @@ public final class LwjglPlatform implements Platform
      */
     void iterate()
     {
-        if (driver == null)
-        {
-            throw new IllegalStateException("LWJGL platform not started");
-        }
+        checkStarted();
         frame();
     }
 
     /**
      * Runs one frame: the window events, a close request, the pending display request, one iteration of the loop,
-     * then the frame shown.
+     * the events a full inbox refused, then the frame shown.
      */
     private void frame()
     {
@@ -277,7 +243,8 @@ public final class LwjglPlatform implements Platform
         applyPending();
         window.applyAppearance();
         applyCap();
-        driver.iterate();
+        getDriver().iterate();
+        retryEvents();
         window.swap();
     }
 
@@ -287,7 +254,7 @@ public final class LwjglPlatform implements Platform
      */
     private void applyCap()
     {
-        final boolean cap = display.isCapped(driver.getMaxFrameRate());
+        final boolean cap = FramePacer.isCapped(display.getDisplayMode(), getDriver().getMaxFrameRate());
         if (cap != capped)
         {
             capped = cap;
@@ -310,13 +277,12 @@ public final class LwjglPlatform implements Platform
      */
     private void applyPending()
     {
-        if (pending != null)
+        if (takeRequest())
         {
-            final DisplayRequest request = pending;
-            pending = null;
-            display.apply(request);
             realize();
-            display.post(inbox);
+            window.getSurface(surface);
+            display.resize(surface[0], surface[1]);
+            display.post(getInbox());
         }
     }
 
@@ -343,11 +309,13 @@ public final class LwjglPlatform implements Platform
                 frame();
                 if (Thread.currentThread().isInterrupted())
                 {
-                    driver.stop();
+                    getDriver().stop();
                 }
-                LwjglDisplay.waitUntil(begin + display.getFramePeriod(background, driver.getMaxFrameRate()));
+                FramePacer.waitUntil(begin + FramePacer.getPeriod(display.getDisplayMode(),
+                                                                  getDriver().getMaxFrameRate(),
+                                                                  isBackground()));
             }
-            while (driver.isRunning());
+            while (getDriver().isRunning());
         }
         finally
         {
@@ -391,12 +359,6 @@ public final class LwjglPlatform implements Platform
         return window.getCapability(type);
     }
 
-    @Override
-    public boolean hasCapability(Class<?> type)
-    {
-        return window.getCapability(type) != null;
-    }
-
     /**
      * {@inheritDoc}
      *
@@ -414,21 +376,12 @@ public final class LwjglPlatform implements Platform
     @Override
     public void start(LoopDriver driver, Inbox inbox)
     {
-        if (driver == null || inbox == null)
-        {
-            throw new IllegalArgumentException("Driver and inbox must not be null");
-        }
-        if (this.driver != null)
-        {
-            throw new IllegalStateException(ERROR_STARTED);
-        }
         if (!window.isOwnerThread())
         {
             throw new IllegalStateException("The LWJGL platform is started on the thread that created it");
         }
-        this.driver = driver;
-        this.inbox = inbox;
-        events = new LwjglEvents(this, inbox, window.getInput());
+        begin(driver, inbox);
+        events = new LwjglEvents(this, window.getInput());
         open();
         if (!manual)
         {
@@ -459,6 +412,7 @@ public final class LwjglPlatform implements Platform
             window.applyAppearance();
             window.show();
             window.getSurface(surface);
+            display.resize(surface[0], surface[1]);
             events.post(PlatformEvent.Kind.SURFACE_RESIZED, surface[0], surface[1]);
             opened = true;
         }
@@ -469,20 +423,6 @@ public final class LwjglPlatform implements Platform
                 close();
             }
         }
-    }
-
-    @Override
-    public void attach(RenderBackend backend)
-    {
-        if (backend == null)
-        {
-            throw new IllegalArgumentException("Render backend must not be null");
-        }
-        if (driver != null)
-        {
-            throw new IllegalStateException(ERROR_STARTED);
-        }
-        display.attach(backend);
     }
 
     /**
@@ -498,30 +438,12 @@ public final class LwjglPlatform implements Platform
         return workerPool;
     }
 
-    @Override
-    public LogSink getLogSink()
-    {
-        return logSink;
-    }
-
-    @Override
-    public void addCloseListener(CloseListener listener)
-    {
-        listeners.addClose(listener);
-    }
-
-    @Override
-    public void removeCloseListener(CloseListener listener)
-    {
-        listeners.removeClose(listener);
-    }
-
     /**
      * Adds a receiver of the keys, the mouse buttons, the cursor and the focus of the window, for an input adapter such
      * as {@code GlfwInput} of {@code input-glfw} (ADR-0129). It is called on the loop thread while the window events
      * are handled, at the start of each frame, after the listeners added before it, from the start until the window
-     * closes; a listener added during a call receives the next events. There is no removal: an input adapter lives as
-     * long as the platform.
+     * closes or {@link #removeInputListener(LwjglInputListener)}; a listener added during a call receives the next
+     * events.
      *
      * <p>
      * On the thread that created the platform, usually before {@link #start(LoopDriver, Inbox)}.
@@ -540,134 +462,15 @@ public final class LwjglPlatform implements Platform
         window.getInput().add(listener);
     }
 
-    @Override
-    public void addDisplayListener(DisplayListener listener)
-    {
-        display.addListener(listener);
-    }
-
-    @Override
-    public void removeDisplayListener(DisplayListener listener)
-    {
-        display.removeListener(listener);
-    }
-
-    @Override
-    public void addFocusListener(FocusListener listener)
-    {
-        listeners.addFocus(listener);
-    }
-
-    @Override
-    public void removeFocusListener(FocusListener listener)
-    {
-        listeners.removeFocus(listener);
-    }
-
-    @Override
-    public void addLifecycleListener(LifecycleListener listener)
-    {
-        listeners.addLifecycle(listener);
-    }
-
-    @Override
-    public void removeLifecycleListener(LifecycleListener listener)
-    {
-        listeners.removeLifecycle(listener);
-    }
-
     /**
-     * {@inheritDoc}
+     * Removes a receiver of the input of the window; no effect if it was not added. A listener removed during a call
+     * still receives the event being told. On the thread that created the platform.
      *
-     * <p>
-     * The video modes GLFW lists for the primary monitor, read at the creation, or the desktop mode alone if it lists
-     * none (ADR-0127).
-     * </p>
+     * @param listener The listener.
+     * @since 11.0.0
      */
-    @Override
-    public List<DisplayMode> getDisplayModes()
+    public void removeInputListener(LwjglInputListener listener)
     {
-        return display.getDisplayModes();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * Every screen mode: {@code WINDOWED}, {@code FULL_WINDOW} and the exclusive {@code FULL_SCREEN} (ADR-0127).
-     * </p>
-     */
-    @Override
-    public boolean isSupported(ScreenMode mode)
-    {
-        return display.isSupported(mode);
-    }
-
-    @Override
-    public DisplayRequest apply(DisplayRequest request)
-    {
-        if (request == null)
-        {
-            throw new IllegalArgumentException("Display request must not be null");
-        }
-        pending = request;
-        return request;
-    }
-
-    @Override
-    public EffectiveResult getEffectiveResult()
-    {
-        return display.getResult();
-    }
-
-    @Override
-    public PresentationGeometry getPresentationGeometry()
-    {
-        return display.getGeometry();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * Applied at once on the runtime thread; the result is posted to the display listeners when the size changes and
-     * the platform is started.
-     * </p>
-     */
-    @Override
-    public LogicalSize setLogicalSize(LogicalSize size)
-    {
-        final int width = display.getLogicalWidth();
-        final int height = display.getLogicalHeight();
-        final LogicalSize applied = display.setLogicalSize(size);
-        if (inbox != null && (applied.width() != width || applied.height() != height))
-        {
-            display.post(inbox);
-        }
-        return applied;
-    }
-
-    @Override
-    public int getLogicalWidth()
-    {
-        return display.getLogicalWidth();
-    }
-
-    @Override
-    public int getLogicalHeight()
-    {
-        return display.getLogicalHeight();
-    }
-
-    @Override
-    public int getSurfaceWidth()
-    {
-        return display.getSurfaceWidth();
-    }
-
-    @Override
-    public int getSurfaceHeight()
-    {
-        return display.getSurfaceHeight();
+        window.getInput().remove(listener);
     }
 }

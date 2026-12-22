@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.android;
 
-import java.util.Collections;
-
 import android.app.Activity;
 import android.os.Bundle;
 
@@ -30,7 +28,6 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
@@ -82,11 +79,7 @@ public final class TouchTargetsAndroid extends Activity
         final AndroidPlatform platform = new AndroidPlatform(this,
                                                              TouchTargets.WIDTH,
                                                              TouchTargets.HEIGHT,
-                                                             new DisplayRequest(ScreenMode.FULL_WINDOW,
-                                                                                null,
-                                                                                null,
-                                                                                ScalingPolicy.FIT,
-                                                                                Collections.emptyList()),
+                                                             DisplayRequest.of(ScreenMode.FULL_WINDOW),
                                                              log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
         platform.attach(backend);

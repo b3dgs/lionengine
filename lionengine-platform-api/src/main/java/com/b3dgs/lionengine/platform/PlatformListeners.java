@@ -21,7 +21,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Close, focus and lifecycle listeners of a platform, told in the order they were added: the registration every
- * platform implementation shares (ADR-0060, ADR-0121, ADR-0146, ADR-0154).
+ * platform implementation shares (ADR-0060, ADR-0121, ADR-0146, ADR-0154,
+ * ADR-0459).
  *
  * <p>
  * Each list is an array replaced at each change and never modified, so that a listener added or removed during a
@@ -39,6 +40,8 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class PlatformListeners
 {
+    /** No display listener, for {@link DisplayState}. */
+    static final DisplayListener[] NO_DISPLAY_LISTENER = new DisplayListener[0];
     /** No close listener. */
     private static final CloseListener[] NO_CLOSE_LISTENER = new CloseListener[0];
     /** No focus listener. */
@@ -47,14 +50,15 @@ public final class PlatformListeners
     private static final LifecycleListener[] NO_LIFECYCLE_LISTENER = new LifecycleListener[0];
 
     /**
-     * Returns a copy of the listeners with one more at the end.
+     * Returns a copy of an array of listeners with one more at the end, for a platform that keeps listeners of its own
+     * type, such as those of its input, the way this class keeps its lists.
      *
      * @param <T> The listener type.
-     * @param listeners The listeners.
-     * @param listener The listener to add.
+     * @param listeners The listeners, not modified (never {@code null}).
+     * @param listener The listener to add (never {@code null}).
      * @return The new array.
      */
-    static <T> T[] added(T[] listeners, T listener)
+    public static <T> T[] added(T[] listeners, T listener)
     {
         final T[] added = Arrays.copyOf(listeners, listeners.length + 1);
         added[listeners.length] = listener;
@@ -62,14 +66,15 @@ public final class PlatformListeners
     }
 
     /**
-     * Returns a copy of the listeners without the first occurrence of one, or the same array if it is not there.
+     * Returns a copy of an array of listeners without the first occurrence of one, or the same array if it is not
+     * there.
      *
      * @param <T> The listener type.
-     * @param listeners The listeners.
+     * @param listeners The listeners, not modified (never {@code null}).
      * @param listener The listener to remove.
      * @return The new array, or {@code listeners} if unchanged.
      */
-    static <T> T[] removed(T[] listeners, T listener)
+    public static <T> T[] removed(T[] listeners, T listener)
     {
         for (int i = 0; i < listeners.length; i++)
         {

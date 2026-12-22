@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.depth;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.glfw.GlfwInput;
@@ -25,7 +23,6 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -71,11 +68,7 @@ public final class DepthLwjgl
     {
         final LwjglPlatform platform = new LwjglPlatform(DepthDesktop.WIDTH,
                                                          DepthDesktop.HEIGHT,
-                                                         new DisplayRequest(ScreenMode.WINDOWED,
-                                                                            null,
-                                                                            null,
-                                                                            ScalingPolicy.FIT,
-                                                                            List.of()),
+                                                         DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
         platform.attach(backend);

@@ -22,9 +22,8 @@ package com.b3dgs.lionengine.platform;
  *
  * <p>
  * Looked up with {@code platform.getCapability(PointerCapture.class)}: the desktop platforms ({@code platform-awt},
- * {@code platform-lwjgl}) provide it; a platform without a mouse pointer of its own, such as Android (a touch screen),
- * the libretro platform and the headless platform, return {@code null}, and the game keeps reading the absolute
- * positions of its input.
+ * {@code platform-lwjgl}) provide it; a platform without a mouse pointer of its own, such as Android (a touch screen)
+ * or the headless platform, returns {@code null}, and the game keeps reading the absolute positions of its input.
  * </p>
  *
  * <p>

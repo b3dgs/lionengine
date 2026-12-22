@@ -32,7 +32,6 @@ import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.OutputFilter;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
@@ -111,20 +110,15 @@ public final class DisplayModesAndroid extends Activity
         final AndroidPlatform platform = new AndroidPlatform(this,
                                                              WIDTH,
                                                              HEIGHT,
-                                                             new DisplayRequest(ScreenMode.FULL_WINDOW,
-                                                                                null,
-                                                                                null,
-                                                                                ScalingPolicy.FIT,
-                                                                                List.of()),
+                                                             DisplayRequest.of(ScreenMode.FULL_WINDOW),
                                                              log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
         platform.attach(backend);
         final DisplayMode current = platform.getEffectiveResult().effective().displayMode();
-        platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN,
-                                          fastest(platform.getDisplayModes(), current),
-                                          null,
-                                          ScalingPolicy.FIT,
-                                          List.of(OutputFilter.HQ2X, OutputFilter.CRT)));
+        platform.apply(platform.getDisplayRequest()
+                               .withScreenMode(ScreenMode.FULL_SCREEN)
+                               .withDisplayMode(fastest(platform.getDisplayModes(), current))
+                               .withFilters(List.of(OutputFilter.HQ2X, OutputFilter.CRT)));
         platform.addDisplayListener(result -> report(log, result));
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
         final SceneManager manager = new SceneManager();

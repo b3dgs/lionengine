@@ -188,7 +188,7 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     /** Activity of the platform. */
     private final Activity activity;
     /** Surface of the platform. */
-    private final View view;
+    private final AndroidView view;
     /** Default display of the activity. */
     private final Display display;
     /** Display modes of the device. */
@@ -207,12 +207,22 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
      * @param view The surface.
      */
     @SuppressWarnings("deprecation")
-    AndroidScreen(Activity activity, View view)
+    AndroidScreen(Activity activity, AndroidView view)
     {
         this.activity = activity;
         this.view = view;
         display = activity.getWindowManager().getDefaultDisplay();
         modes = readModes(display);
+    }
+
+    /**
+     * Returns the surface.
+     *
+     * @return The surface given at creation.
+     */
+    AndroidView getView()
+    {
+        return view;
     }
 
     /**

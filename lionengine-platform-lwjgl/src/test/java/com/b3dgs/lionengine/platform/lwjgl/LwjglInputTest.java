@@ -299,6 +299,29 @@ final class LwjglInputTest
     }
 
     /**
+     * A listener removed receives no more event; removing an unknown one has no effect (ADR-0459).
+     */
+    @Test
+    void testRemove()
+    {
+        final LwjglPlatform platform = create();
+        final List<String> calls = new ArrayList<>();
+        final Recorder removed = new Recorder("removed", calls);
+        platform.addInputListener(removed);
+        platform.addInputListener(new Recorder("kept", calls));
+        final Glfw.Receiver receiver = start(platform);
+        receiver.onKey(GLFW.GLFW_KEY_A, GLFW.GLFW_PRESS);
+
+        platform.removeInputListener(removed);
+        platform.removeInputListener(removed);
+        platform.removeInputListener(null);
+        receiver.onKey(GLFW.GLFW_KEY_A, GLFW.GLFW_RELEASE);
+
+        assertEquals(List.of("removed key 65 true", "kept key 65 true", "kept key 65 false"), calls);
+        platform.close();
+    }
+
+    /**
      * Listener recording its calls as text.
      */
     private static class Recorder implements LwjglInputListener

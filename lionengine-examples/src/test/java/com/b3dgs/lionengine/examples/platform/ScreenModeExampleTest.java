@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
@@ -40,6 +41,9 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
  */
 final class ScreenModeExampleTest
 {
+    /** Window size of the current request. */
+    private static final WindowSize WINDOW = new WindowSize(960, 720);
+
     /**
      * The supported modes are listed; full screen falls back to a full window, which the listener learns at the frame
      * boundary, with the reason.
@@ -51,7 +55,7 @@ final class ScreenModeExampleTest
                                                                240,
                                                                new DisplayRequest(ScreenMode.WINDOWED,
                                                                                   null,
-                                                                                  null,
+                                                                                  WINDOW,
                                                                                   ScalingPolicy.INTEGER,
                                                                                   Collections.emptyList()),
                                                                new Log().getSink());
@@ -61,7 +65,8 @@ final class ScreenModeExampleTest
         final List<EffectiveResult> results = new ArrayList<>();
 
         assertEquals(List.of(ScreenMode.WINDOWED, ScreenMode.FULL_WINDOW), ScreenModeExample.listSupported(platform));
-        final DisplayRequest request = ScreenModeExample.requestFullScreen(platform, results::add);
+        ScreenModeExample.requestFullScreen(platform, results::add);
+        final DisplayRequest request = platform.getDisplayRequest();
         assertTrue(results.isEmpty());
         platform.iterate();
         inbox.deliverAll();
@@ -69,6 +74,7 @@ final class ScreenModeExampleTest
         assertEquals(1, results.size());
         final EffectiveResult result = results.get(0);
         assertEquals(request, result.requested());
+        assertEquals(WINDOW, result.requested().windowSize(), "The window size of the player is kept");
         assertEquals(ScreenMode.FULL_WINDOW, result.effective().screenMode());
         assertEquals(ScalingPolicy.INTEGER, result.effective().scalingPolicy());
         assertTrue(result.degraded());

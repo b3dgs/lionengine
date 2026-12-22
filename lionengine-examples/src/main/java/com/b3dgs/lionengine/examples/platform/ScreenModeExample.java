@@ -17,14 +17,11 @@
 package com.b3dgs.lionengine.examples.platform;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import com.b3dgs.lionengine.platform.DisplayListener;
-import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
  * Lists the screen modes a platform supports, then requests full screen and reads what the platform applied
@@ -70,16 +67,14 @@ public final class ScreenModeExample
     }
 
     /**
-     * Requests full screen, keeping the scaling of the current request, and observes the outcome.
+     * Requests full screen, keeping the other settings of the current request, and observes the outcome.
      *
      * @param platform The started platform.
      * @param listener The listener told of the effective result once the request is applied.
-     * @return The accepted request.
      */
-    public static DisplayRequest requestFullScreen(Platform platform, DisplayListener listener)
+    public static void requestFullScreen(Platform platform, DisplayListener listener)
     {
         platform.addDisplayListener(listener);
-        final ScalingPolicy scaling = platform.getEffectiveResult().requested().scalingPolicy();
-        return platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, null, null, scaling, Collections.emptyList()));
+        platform.apply(platform.getDisplayRequest().withScreenMode(ScreenMode.FULL_SCREEN));
     }
 }

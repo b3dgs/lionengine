@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.testsupport;
 
-import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -25,22 +24,18 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
-import com.b3dgs.lionengine.platform.CloseListener;
-import com.b3dgs.lionengine.platform.DisplayListener;
+import com.b3dgs.lionengine.platform.AbstractPlatform;
 import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.DisplayModePolicy;
 import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.EffectiveResult;
-import com.b3dgs.lionengine.platform.FocusListener;
-import com.b3dgs.lionengine.platform.LifecycleListener;
+import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.LogicalSize;
-import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
-import com.b3dgs.lionengine.platform.PlatformListeners;
-import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.platform.WindowSize;
 
 /**
  * Platform without window, driven by the test, for headless tests of the engine and of games (ADR-0045, ADR-0146,
@@ -75,31 +70,53 @@ import com.b3dgs.lionengine.render.RenderBackend;
  *
  * @since 11.0.0
  */
-public final class HeadlessPlatform implements Platform
+public final class HeadlessPlatform extends AbstractPlatform
 {
     /** Number of workers of the pool, as the desktop default. */
     private static final int WORKERS = 2;
-    /** Error message of a second start, or an attachment after the start. */
-    private static final String ERROR_STARTED = "Headless platform already started";
+
+    /**
+     * Creates the display state of an imaginary monitor, which offers one display mode of the logical frame size.
+     *
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     * @param request The initial display request.
+     * @param logSink The log sink of the platform.
+     * @return The display state.
+     * @throws IllegalArgumentException If a size is not positive, or {@code request} or {@code logSink} is
+     *             {@code null}.
+     */
+    private static DisplayState createDisplay(int width, int height, DisplayRequest request, LogSink logSink)
+    {
+        checkArguments(width, height, request, logSink);
+        final DisplayMode mode = new DisplayMode(width, height, DisplayMode.UNKNOWN, DisplayMode.UNKNOWN);
+        final DisplayState state = new DisplayState(width, height, DisplayModePolicy.VIRTUAL, mode);
+        state.setDisplayModes(List.of(mode));
+        state.apply(request);
+        return state;
+    }
 
     /** Capabilities by type. */
     private final Map<Class<?>, Object> capabilities = new HashMap<>();
-    /** Reused events by kind. */
-    private final Map<PlatformEvent.Kind, HeadlessEvent> events = new EnumMap<>(PlatformEvent.Kind.class);
     /** Worker pool. */
     private final FakeWorkerPool workerPool = new FakeWorkerPool(WORKERS);
-    /** Log sink. */
-    private final LogSink logSink;
-    /** Close, focus and lifecycle listeners. */
-    private final PlatformListeners listeners = new PlatformListeners();
     /** Display state. */
-    private final HeadlessDisplay display;
-    /** Request applied at the next frame boundary, {@code null} if none. */
-    private DisplayRequest pending;
-    /** Loop driver, {@code null} until started. */
-    private LoopDriver driver;
-    /** Inbox of the loop, {@code null} until started. */
-    private Inbox inbox;
+    private final DisplayState display = getDisplay();
+    /** Content size of the fake window in {@code WINDOWED}. */
+    private WindowSize window;
+
+    /**
+     * Creates a headless platform with the usual request of a test ({@link DisplayRequest#of(ScreenMode)}): a window of
+     * the logical frame size, scaled with {@code FIT}, no filter, the default log sink.
+     *
+     * @param logicalWidth The logical frame width in pixels (positive).
+     * @param logicalHeight The logical frame height in pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive.
+     */
+    public HeadlessPlatform(int logicalWidth, int logicalHeight)
+    {
+        this(logicalWidth, logicalHeight, DisplayRequest.of(ScreenMode.WINDOWED), new Log().getSink());
+    }
 
     /**
      * Creates a headless platform; its display mode has the logical frame size, and its surface the window size of a
@@ -114,16 +131,29 @@ public final class HeadlessPlatform implements Platform
      */
     public HeadlessPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
     {
-        if (logicalWidth <= 0 || logicalHeight <= 0 || request == null || logSink == null)
+        super(createDisplay(logicalWidth, logicalHeight, request, logSink), logSink);
+        window = new WindowSize(logicalWidth, logicalHeight);
+        if (realize())
         {
-            throw new IllegalArgumentException("Invalid headless platform: " + logicalWidth + 'x' + logicalHeight);
+            display.resize(window.width(), window.height());
         }
-        this.logSink = logSink;
-        display = new HeadlessDisplay(logicalWidth, logicalHeight, request);
-        for (final PlatformEvent.Kind kind : PlatformEvent.Kind.values())
+    }
+
+    /**
+     * Gives the fake window the effective window size of the request in force when its effective screen mode is
+     * {@code WINDOWED}.
+     *
+     * @return {@code true} if the content size of the window changed, to be told as a surface resize.
+     */
+    private boolean realize()
+    {
+        final boolean changed = display.getScreenMode() == ScreenMode.WINDOWED
+                                && !display.getWindowSize().equals(window);
+        if (changed)
         {
-            events.put(kind, new HeadlessEvent(this, kind));
+            window = display.getWindowSize();
         }
+        return changed;
     }
 
     /**
@@ -197,8 +227,8 @@ public final class HeadlessPlatform implements Platform
 
     /**
      * Sets the largest window content of the fake monitor (ADR-0102), not bounded by default: a larger requested window
-     * size is reduced to it and reported in the effective result. Takes effect at the next request; the request
-     * already applied is not resolved again.
+     * size is reduced to it and reported in the effective result, that of the request already applied included; the
+     * fake window takes the reduced size when the next request is applied.
      *
      * @param width The largest content width in device pixels (positive).
      * @param height The largest content height in device pixels (positive).
@@ -224,12 +254,11 @@ public final class HeadlessPlatform implements Platform
             throw new IllegalArgumentException("Event kind not posted directly: " + kind);
         }
         checkStarted();
-        return inbox.post(events.get(kind));
+        return post(kind, getSurfaceWidth(), getSurfaceHeight());
     }
 
     /**
-     * Posts a resize of the surface. The event is reused: when two resizes are posted before a delivery, both
-     * deliveries apply the last size.
+     * Posts a resize of the surface, applied when the loop delivers it.
      *
      * @param width The new surface width in device pixels (not negative).
      * @param height The new surface height in device pixels (not negative).
@@ -244,9 +273,7 @@ public final class HeadlessPlatform implements Platform
             throw new IllegalArgumentException("Negative surface size: " + width + 'x' + height);
         }
         checkStarted();
-        final HeadlessEvent event = events.get(PlatformEvent.Kind.SURFACE_RESIZED);
-        event.setSurface(width, height);
-        return inbox.post(event);
+        return post(PlatformEvent.Kind.SURFACE_RESIZED, width, height);
     }
 
     /**
@@ -257,18 +284,16 @@ public final class HeadlessPlatform implements Platform
     public void iterate()
     {
         checkStarted();
-        if (pending != null)
+        if (takeRequest())
         {
-            final DisplayRequest request = pending;
-            pending = null;
-            display.apply(request);
-            display.post(inbox);
-            if (display.realize())
+            display.post(getInbox());
+            if (realize())
             {
-                resize(display.getWindowSize().width(), display.getWindowSize().height());
+                resize(window.width(), window.height());
             }
         }
-        driver.iterate();
+        getDriver().iterate();
+        retryEvents();
     }
 
     /**
@@ -282,70 +307,10 @@ public final class HeadlessPlatform implements Platform
         return workerPool;
     }
 
-    /**
-     * Applies a delivered event, on the runtime thread.
-     *
-     * @param event The event.
-     */
-    void deliver(HeadlessEvent event)
-    {
-        switch (event.getKind())
-        {
-            case SURFACE_RESIZED:
-                if (display.resize(event.getSurfaceWidth(), event.getSurfaceHeight()))
-                {
-                    display.post(inbox);
-                }
-                break;
-            case BACKGROUND:
-                driver.pause();
-                listeners.lifecycleChanged(false);
-                break;
-            case FOREGROUND:
-                driver.resume();
-                listeners.lifecycleChanged(true);
-                break;
-            case CLOSE_REQUESTED:
-                if (listeners.isCloseAccepted())
-                {
-                    driver.stop();
-                }
-                break;
-            case FOCUS_GAINED:
-                listeners.focusChanged(true);
-                break;
-            case FOCUS_LOST:
-                listeners.focusChanged(false);
-                break;
-            default:
-                // Context events: no effect on a headless platform.
-                break;
-        }
-    }
-
-    /**
-     * Checks that the platform is started.
-     *
-     * @throws IllegalStateException If the platform is not started.
-     */
-    private void checkStarted()
-    {
-        if (driver == null)
-        {
-            throw new IllegalStateException("Headless platform not started");
-        }
-    }
-
     @Override
     public <T> T getCapability(Class<T> type)
     {
         return type.cast(capabilities.get(type));
-    }
-
-    @Override
-    public boolean hasCapability(Class<?> type)
-    {
-        return capabilities.containsKey(type);
     }
 
     /**
@@ -358,163 +323,6 @@ public final class HeadlessPlatform implements Platform
     @Override
     public void start(LoopDriver driver, Inbox inbox)
     {
-        if (driver == null || inbox == null)
-        {
-            throw new IllegalArgumentException("Driver and inbox must not be null");
-        }
-        if (this.driver != null)
-        {
-            throw new IllegalStateException(ERROR_STARTED);
-        }
-        this.driver = driver;
-        this.inbox = inbox;
-    }
-
-    @Override
-    public void attach(RenderBackend backend)
-    {
-        if (backend == null)
-        {
-            throw new IllegalArgumentException("Render backend must not be null");
-        }
-        if (driver != null)
-        {
-            throw new IllegalStateException(ERROR_STARTED);
-        }
-        display.attach(backend);
-    }
-
-    @Override
-    public LogSink getLogSink()
-    {
-        return logSink;
-    }
-
-    @Override
-    public void addCloseListener(CloseListener listener)
-    {
-        listeners.addClose(listener);
-    }
-
-    @Override
-    public void removeCloseListener(CloseListener listener)
-    {
-        listeners.removeClose(listener);
-    }
-
-    @Override
-    public void addFocusListener(FocusListener listener)
-    {
-        listeners.addFocus(listener);
-    }
-
-    @Override
-    public void removeFocusListener(FocusListener listener)
-    {
-        listeners.removeFocus(listener);
-    }
-
-    @Override
-    public void addLifecycleListener(LifecycleListener listener)
-    {
-        listeners.addLifecycle(listener);
-    }
-
-    @Override
-    public void removeLifecycleListener(LifecycleListener listener)
-    {
-        listeners.removeLifecycle(listener);
-    }
-
-    @Override
-    public void addDisplayListener(DisplayListener listener)
-    {
-        display.addListener(listener);
-    }
-
-    @Override
-    public void removeDisplayListener(DisplayListener listener)
-    {
-        display.removeListener(listener);
-    }
-
-    @Override
-    public List<DisplayMode> getDisplayModes()
-    {
-        return display.getDisplayModes();
-    }
-
-    @Override
-    public boolean isSupported(ScreenMode mode)
-    {
-        return display.isSupported(mode);
-    }
-
-    @Override
-    public DisplayRequest apply(DisplayRequest request)
-    {
-        if (request == null)
-        {
-            throw new IllegalArgumentException("Display request must not be null");
-        }
-        pending = request;
-        return request;
-    }
-
-    @Override
-    public EffectiveResult getEffectiveResult()
-    {
-        return display.getEffectiveResult();
-    }
-
-    @Override
-    public PresentationGeometry getPresentationGeometry()
-    {
-        return display.getGeometry();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * Applied at once; the result is posted to the display listeners when the size changes and the platform is
-     * started.
-     * </p>
-     */
-    @Override
-    public LogicalSize setLogicalSize(LogicalSize size)
-    {
-        final int width = display.getLogicalWidth();
-        final int height = display.getLogicalHeight();
-        final LogicalSize applied = display.setLogicalSize(size);
-        if (inbox != null && (applied.width() != width || applied.height() != height))
-        {
-            display.post(inbox);
-        }
-        return applied;
-    }
-
-    @Override
-    public int getLogicalWidth()
-    {
-        return display.getLogicalWidth();
-    }
-
-    @Override
-    public int getLogicalHeight()
-    {
-        return display.getLogicalHeight();
-    }
-
-    @Override
-    public int getSurfaceWidth()
-    {
-        return display.getSurfaceWidth();
-    }
-
-    @Override
-    public int getSurfaceHeight()
-    {
-        return display.getSurfaceHeight();
+        begin(driver, inbox);
     }
 }

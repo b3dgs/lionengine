@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.platform;
 
-import java.util.Collections;
-
 import com.b3dgs.lionengine.platform.DisplayListener;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
@@ -63,11 +61,9 @@ public final class WindowSizeExample
      */
     public static DisplayRequest initialRequest()
     {
-        return new DisplayRequest(ScreenMode.WINDOWED,
-                                  null,
-                                  new WindowSize(WIDTH * SCALE, HEIGHT * SCALE),
-                                  ScalingPolicy.INTEGER,
-                                  Collections.emptyList());
+        return DisplayRequest.of(ScreenMode.WINDOWED)
+                             .withWindowSize(new WindowSize(WIDTH * SCALE, HEIGHT * SCALE))
+                             .withScalingPolicy(ScalingPolicy.INTEGER);
     }
 
     /**
@@ -76,16 +72,10 @@ public final class WindowSizeExample
      * @param platform The started platform.
      * @param size The new size of the window content in device pixels.
      * @param listener The listener told of the effective result once the request is applied.
-     * @return The accepted request.
      */
-    public static DisplayRequest resize(Platform platform, WindowSize size, DisplayListener listener)
+    public static void resize(Platform platform, WindowSize size, DisplayListener listener)
     {
         platform.addDisplayListener(listener);
-        final DisplayRequest current = platform.getEffectiveResult().requested();
-        return platform.apply(new DisplayRequest(ScreenMode.WINDOWED,
-                                                 current.displayMode(),
-                                                 size,
-                                                 current.scalingPolicy(),
-                                                 current.filters()));
+        platform.apply(platform.getDisplayRequest().withScreenMode(ScreenMode.WINDOWED).withWindowSize(size));
     }
 }

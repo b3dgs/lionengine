@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -43,6 +44,9 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class OutputFilterExampleTest
 {
+    /** Window size of the current request. */
+    private static final WindowSize WINDOW = new WindowSize(960, 720);
+
     /**
      * Starts a headless platform with a fake backend.
      *
@@ -56,7 +60,7 @@ final class OutputFilterExampleTest
                                                                240,
                                                                new DisplayRequest(ScreenMode.WINDOWED,
                                                                                   null,
-                                                                                  null,
+                                                                                  WINDOW,
                                                                                   ScalingPolicy.INTEGER,
                                                                                   Collections.emptyList()),
                                                                new Log().getSink());
@@ -76,12 +80,14 @@ final class OutputFilterExampleTest
         final HeadlessPlatform platform = start(new RecordingBackend(OutputFilter.BILINEAR), inbox);
         final List<EffectiveResult> results = new ArrayList<>();
 
-        final DisplayRequest request = OutputFilterExample.requestRetroLook(platform, results::add);
+        OutputFilterExample.requestRetroLook(platform, results::add);
+        final DisplayRequest request = platform.getDisplayRequest();
         platform.iterate();
         inbox.deliverAll();
 
         final EffectiveResult result = results.get(0);
         assertEquals(request, result.requested());
+        assertEquals(WINDOW, result.requested().windowSize(), "The window size of the player is kept");
         assertEquals(ScalingPolicy.INTEGER, result.effective().scalingPolicy());
         assertEquals(List.of("lionengine:bilinear"), OutputFilterExample.applied(result));
         assertTrue(result.degraded());

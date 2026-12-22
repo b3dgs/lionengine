@@ -16,9 +16,9 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
-import java.util.Arrays;
-
 import org.lwjgl.glfw.GLFW;
+
+import com.b3dgs.lionengine.platform.PlatformListeners;
 
 /**
  * Input of the window of the LWJGL platform: the key, mouse button, cursor, scroll and focus callbacks of GLFW given to
@@ -28,8 +28,8 @@ import org.lwjgl.glfw.GLFW;
  * A key repeat and a key without a GLFW key token are not given; a cursor position in screen coordinates is multiplied
  * by the scale of the window, device pixels per screen coordinate on each axis (ADR-0043); the cursor entering the
  * content is given by the position GLFW reports with it, its exit as such. The listeners are an array replaced at each
- * addition, so that a listener added during a delivery receives the next events. Thread of the platform only; the GLFW
- * constants used are compile-time values, so no native is needed.
+ * change, so that a listener added or removed during a delivery is concerned by the next events only. Thread of the
+ * platform only; the GLFW constants used are compile-time values, so no native is needed.
  * </p>
  */
 final class LwjglInput
@@ -76,9 +76,17 @@ final class LwjglInput
      */
     void add(LwjglInputListener listener)
     {
-        final LwjglInputListener[] added = Arrays.copyOf(listeners, listeners.length + 1);
-        added[listeners.length] = listener;
-        listeners = added;
+        listeners = PlatformListeners.added(listeners, listener);
+    }
+
+    /**
+     * Removes a listener; no effect if it was not added.
+     *
+     * @param listener The listener.
+     */
+    void remove(LwjglInputListener listener)
+    {
+        listeners = PlatformListeners.removed(listeners, listener);
     }
 
     /**

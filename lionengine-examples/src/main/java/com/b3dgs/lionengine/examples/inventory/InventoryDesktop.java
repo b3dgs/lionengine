@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.inventory;
 
-import java.util.Collections;
-
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.awt.AwtInput;
@@ -28,7 +26,6 @@ import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -75,11 +72,7 @@ public final class InventoryDesktop
     {
         final AwtPlatform platform = new AwtPlatform(InventoryScene.WIDTH,
                                                      InventoryScene.HEIGHT,
-                                                     new DisplayRequest(ScreenMode.WINDOWED,
-                                                                        null,
-                                                                        null,
-                                                                        ScalingPolicy.FIT,
-                                                                        Collections.emptyList()),
+                                                     DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);

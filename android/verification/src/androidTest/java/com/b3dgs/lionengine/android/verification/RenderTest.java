@@ -29,16 +29,17 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FilterKind;
-import com.b3dgs.lionengine.render.FrameScaling;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
  * Runs {@code render-api} on Android API 26 (ADR-0044): command buffer entries, defaults and presentation order, the
- * scaling function and the fallback order of the output filters. Expected values are the ones of the JVM tests (CommandBufferTest, FrameScalingTest).
+ * scaling function of {@code platform-api} and the fallback order of the output filters. Expected values are the ones of
+ * the JVM tests (CommandBufferTest, PresentationGeometryTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class RenderTest
@@ -138,18 +139,19 @@ public final class RenderTest
     @Test
     public void testScaling()
     {
-        assertEquals(new FrameScaling(ScalingPolicy.FIT, 160, 0, 960, 720, THREE, THREE),
-                     FrameScaling.of(ScalingPolicy.FIT, WIDTH, HEIGHT, 1280, 720));
+        assertEquals(new PresentationGeometry(160, 0, 960, 720, THREE, THREE),
+                     PresentationGeometry.of(ScalingPolicy.FIT, WIDTH, HEIGHT, 1280, 720));
         final double scale = 1001.0 / WIDTH;
-        assertEquals(new FrameScaling(ScalingPolicy.FIT, 0, 24, 1001, 751, scale, scale),
-                     FrameScaling.of(ScalingPolicy.FIT, WIDTH, HEIGHT, 1001, 800));
-        assertEquals(new FrameScaling(ScalingPolicy.INTEGER, 81, 3, 640, 480, 2.0, 2.0),
-                     FrameScaling.of(ScalingPolicy.INTEGER, WIDTH, HEIGHT, 803, 487));
-        assertEquals(new FrameScaling(ScalingPolicy.FIT, 0, 87, 300, 225, 300.0 / WIDTH, 300.0 / WIDTH),
-                     FrameScaling.of(ScalingPolicy.INTEGER, WIDTH, HEIGHT, 300, 400));
-        assertEquals(new FrameScaling(ScalingPolicy.STRETCH, 0, 0, 1280, 720, 4.0, THREE),
-                     FrameScaling.of(ScalingPolicy.STRETCH, WIDTH, HEIGHT, 1280, 720));
-        assertSame(ScalingPolicy.FIT, FrameScaling.of(ScalingPolicy.INTEGER, WIDTH, HEIGHT, 0, 0).policy());
+        assertEquals(new PresentationGeometry(0, 24, 1001, 751, scale, scale),
+                     PresentationGeometry.of(ScalingPolicy.FIT, WIDTH, HEIGHT, 1001, 800));
+        assertEquals(new PresentationGeometry(81, 3, 640, 480, 2.0, 2.0),
+                     PresentationGeometry.of(ScalingPolicy.INTEGER, WIDTH, HEIGHT, 803, 487));
+        assertEquals(new PresentationGeometry(0, 87, 300, 225, 300.0 / WIDTH, 300.0 / WIDTH),
+                     PresentationGeometry.of(ScalingPolicy.INTEGER, WIDTH, HEIGHT, 300, 400));
+        assertEquals(new PresentationGeometry(0, 0, 1280, 720, 4.0, THREE),
+                     PresentationGeometry.of(ScalingPolicy.STRETCH, WIDTH, HEIGHT, 1280, 720));
+        assertEquals(new PresentationGeometry(0, 0, 0, 0, 1.0, 1.0),
+                     PresentationGeometry.of(ScalingPolicy.INTEGER, WIDTH, HEIGHT, 0, 0));
     }
 
     /**

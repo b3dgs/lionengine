@@ -19,27 +19,26 @@ package com.b3dgs.lionengine.platform;
 import java.util.List;
 
 import com.b3dgs.lionengine.Inbox;
-import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * The platform object: window or surface, loop thread, lifecycle and focus events, capabilities and display state
- * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0121, ADR-0146, ADR-0451, REQ-FE-001, REQ-RT-008,
- * REQ-PLATFORM-002).
+ * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0121, ADR-0146, ADR-0451, ADR-0459, REQ-FE-001,
+ * REQ-RT-008, REQ-PLATFORM-002).
  *
  * <p>
  * The application creates the platform with its configuration (logical frame size, initial display request, log
  * sink), wires its modules explicitly (nothing is discovered), then calls {@link #start(LoopDriver, Inbox)}.
- * Implementations: {@code platform-awt} on desktop, {@code platform-android}, and the headless platform of
- * {@code test-support}.
+ * Implementations: {@code platform-awt} and {@code platform-lwjgl} on desktop, {@code platform-android}, and the
+ * headless platform of {@code test-support}.
  * </p>
  *
  * <p>
- * Threads: every method is called on the runtime thread, except {@link #start(LoopDriver, Inbox)}, called on the
- * application thread. The platform's own threads only post {@link PlatformEvent}s to the inbox and call
- * {@link com.b3dgs.lionengine.LoopControl} requests.
+ * Threads: before the start, every method, {@link #start(LoopDriver, Inbox)} included, is called on the thread that
+ * creates the platform; once started, on the runtime thread. The platform's own threads only post
+ * {@link PlatformEvent}s to the inbox and call {@link com.b3dgs.lionengine.LoopControl} requests.
  * </p>
  *
  * @since 11.0.0
@@ -62,7 +61,10 @@ public interface Platform
      * @param type The capability type (never {@code null}).
      * @return {@code true} if {@link #getCapability(Class)} returns a capability for this type.
      */
-    boolean hasCapability(Class<?> type);
+    default boolean hasCapability(Class<?> type)
+    {
+        return getCapability(type) != null;
+    }
 
     /**
      * Creates the window or surface and runs the loop on the thread this platform requires, by calling
@@ -96,13 +98,6 @@ public interface Platform
     WorkerPool getWorkerPool();
 
     /**
-     * Returns the log sink of this platform.
-     *
-     * @return The log sink (never {@code null}).
-     */
-    LogSink getLogSink();
-
-    /**
      * Adds a close listener; one listener returning {@code false} vetoes a close request. A listener added during a
      * delivery takes effect after it.
      *
@@ -120,9 +115,9 @@ public interface Platform
 
     /**
      * Adds a display listener, called on the runtime thread at the inbox delivery that follows each applied display
-     * request, and each surface resize that changes the effective result (ADR-0060). Listeners are called in the order
-     * they were added; a listener added or removed during a delivery takes effect after it. Nothing is delivered before
-     * the start.
+     * request, and each change of the surface size, of the presentation geometry or of the effective result
+     * (ADR-0060, ADR-0459). Listeners are called in the order they were added; a listener added or removed during a
+     * delivery takes effect after it. Nothing is delivered before the start.
      *
      * @param listener The listener (never {@code null}).
      * @throws IllegalArgumentException If {@code listener} is {@code null}.
@@ -199,16 +194,26 @@ public interface Platform
      * Requests display settings. Never blocks the update step and never throws for a missing capability: the change
      * is applied at the next frame boundary, best effort, and its {@link EffectiveResult} is delivered through the
      * inbox to the display listeners; an unsupported screen mode falls back, and a display mode that is not listed is
-     * replaced by the nearest listed one (ADR-0006, ADR-0060, ADR-0061).
+     * replaced by the nearest listed one (ADR-0006, ADR-0060, ADR-0061). A second request before the frame boundary
+     * replaces the first: to change one setting, start from {@link #getDisplayRequest()}, which gives the first
+     * (ADR-0459).
      *
      * @param request The requested settings (never {@code null}).
-     * @return The accepted request, as given.
      * @throws IllegalArgumentException If {@code request} is {@code null}.
      */
-    DisplayRequest apply(DisplayRequest request);
+    void apply(DisplayRequest request);
 
     /**
-     * Returns the effective result of the last applied request.
+     * Returns the last request given, at the creation or to {@link #apply(DisplayRequest)}, applied already or not: the
+     * settings the player asked for, which a settings menu copies with one value changed (ADR-0459).
+     *
+     * @return The last request (never {@code null}).
+     */
+    DisplayRequest getDisplayRequest();
+
+    /**
+     * Returns the effective result of the last applied request; a request still waiting for its frame boundary is not
+     * in it yet ({@link #getDisplayRequest()}).
      *
      * @return The current effective result (never {@code null}).
      */
@@ -232,11 +237,11 @@ public interface Platform
      * <p>
      * A size is accepted when it fits in the larger of the surface and the logical frame given at creation, side by
      * side; a larger size is refused and the current size is kept, so a game learns from the answer which frame to
-     * draw.
-     * When the size changes, the effective result is posted to the display listeners. Call it between two frames: in
-     * the update step, or in the render callback before the frame is written into its command buffer, which the game
-     * then sizes to the applied size ({@link com.b3dgs.lionengine.render.CommandBuffer#resize(int, int)}), so that no
-     * frame mixes both sizes.
+     * draw. The surface is that of the opened window from the first iteration of the loop on, so the first scene can
+     * ask when it is entered (ADR-0459). When the size changes, the effective result is posted to the display
+     * listeners. Call it between two frames: in the update step, or in the render callback before the frame is written
+     * into its command buffer, which the game then sizes to the applied size ({@link
+     * com.b3dgs.lionengine.render.CommandBuffer#resize(int, int)}), so that no frame mixes both sizes.
      * </p>
      *
      * @param size The requested logical size (never {@code null}).

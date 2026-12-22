@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -57,6 +58,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class CrtExampleTest
 {
+    /** Window size of the current request. */
+    private static final WindowSize WINDOW = new WindowSize(960, 720);
     /**
      * Creates a headless platform.
      *
@@ -68,7 +71,7 @@ final class CrtExampleTest
                                     240,
                                     new DisplayRequest(ScreenMode.WINDOWED,
                                                        null,
-                                                       null,
+                                                       WINDOW,
                                                        ScalingPolicy.FIT,
                                                        Collections.emptyList()),
                                     new Log().getSink());
@@ -89,6 +92,7 @@ final class CrtExampleTest
         CrtExample.install(backend, platform, results::add);
         platform.iterate();
         inbox.deliverAll();
+        assertEquals(WINDOW, results.get(0).requested().windowSize(), "The window size of the player is kept");
         return results.get(0);
     }
 

@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.platform.PresentationGeometry;
  * A game steered by the motion of the mouse (a shooter, a first-person view) captures the pointer while it plays: the
  * pointer cannot leave the window, the system cursor is not drawn over it, and the motion keeps coming when the
  * pointer would have reached an edge. It looks the {@link PointerCapture} capability up once: the desktop platforms
- * offer it; Android, the libretro platform and the headless platform do not, and the game then follows the absolute
+ * offer it; Android and the headless platform do not, and the game then follows the absolute
  * position of the pointer as before. The capture is released on the pause and in the menu, so that the key that
  * leaves the play (such as {@code ESCAPE}) always gives the pointer back.
  * </p>

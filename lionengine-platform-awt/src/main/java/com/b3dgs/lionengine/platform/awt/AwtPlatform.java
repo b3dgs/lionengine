@@ -16,28 +16,18 @@
  */
 package com.b3dgs.lionengine.platform.awt;
 
-import java.util.List;
-import java.util.concurrent.locks.LockSupport;
-
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
-import com.b3dgs.lionengine.platform.CloseListener;
-import com.b3dgs.lionengine.platform.DisplayListener;
-import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.AbstractPlatform;
 import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.EffectiveResult;
-import com.b3dgs.lionengine.platform.FocusListener;
-import com.b3dgs.lionengine.platform.LifecycleListener;
-import com.b3dgs.lionengine.platform.LogicalSize;
-import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.DisplayState;
+import com.b3dgs.lionengine.platform.FramePacer;
 import com.b3dgs.lionengine.platform.PlatformEvent;
-import com.b3dgs.lionengine.platform.PresentationGeometry;
-import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
+import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.WindowAppearance;
-import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * Desktop platform with the JDK AWT: a window on the default monitor, the loop on a dedicated thread, AWT events
@@ -67,7 +57,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * pauses the loop and slows its frames to 10 Hz, and restoring it comes back to the foreground, which resumes it; both
  * are then told to the lifecycle listeners in the order they were added (ADR-0146); the focus of the window gives the
  * focus events, told to the focus listeners in the order they were added (ADR-0121); a resize of the canvas changes the
- * surface, never the logical frame.
+ * surface, never the logical frame. The platform reads the surface of the window itself when it opens and when it
+ * applies a request, so the first iteration of the loop already knows it (ADR-0459).
  * </p>
  *
  * <p>
@@ -95,20 +86,12 @@ import com.b3dgs.lionengine.render.RenderBackend;
  *
  * @since 11.0.0
  */
-public final class AwtPlatform implements Platform
+public final class AwtPlatform extends AbstractPlatform
 {
     /** Name of the thread running the loop. */
     private static final String RUNTIME_THREAD = "lionengine-runtime";
-    /** Refresh rate used to pace the frames when the default monitor does not report its own, in Hz. */
-    private static final int DEFAULT_REFRESH_RATE = 60;
-    /** Frame rate while the window is in the background, in Hz (ADR-0052). */
-    private static final int BACKGROUND_RATE = 10;
     /** Number of loading workers, the desktop default (ADR-0031). */
     private static final int WORKERS = 2;
-    /** Nanoseconds per second. */
-    private static final long NANOS_PER_SECOND = 1_000_000_000L;
-    /** Error message of a second start, or an attachment after the start. */
-    private static final String ERROR_STARTED = "AWT platform already started";
 
     /**
      * Computes the deadline of the next frame. A frame late by more than one period starts a new schedule instead of
@@ -157,26 +140,35 @@ public final class AwtPlatform implements Platform
         return direct3d == null && osName.startsWith("Windows");
     }
 
-    /** Listeners, worker pool and posted events. */
-    private final AwtSupport support = new AwtSupport(WORKERS, this::deliver);
+    /**
+     * Creates the display state of the platform, once its arguments and the environment are checked.
+     *
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     * @param request The initial display request.
+     * @param logSink The log sink of the platform.
+     * @return The display state.
+     * @throws IllegalArgumentException If a size is not positive, or {@code request} or {@code logSink} is
+     *             {@code null}.
+     * @throws IllegalStateException If the environment has no display.
+     */
+    private static DisplayState createDisplay(int width, int height, DisplayRequest request, LogSink logSink)
+    {
+        checkArguments(width, height, request, logSink);
+        AwtWindow.checkDisplay();
+        return AwtDisplay.create(width, height, request);
+    }
+
+    /** Worker pool. */
+    private final ThreadWorkerPool workerPool = new ThreadWorkerPool(WORKERS);
     /** Capabilities. */
     private final AwtCapabilities capabilities;
-    /** Log sink. */
-    private final LogSink logSink;
     /** Window and canvas. */
     private final AwtWindow window;
     /** Display state. */
-    private final AwtDisplay display;
+    private final DisplayState display = getDisplay();
     /** {@code true} if the frames are run by {@link #iterate()} instead of the runtime thread. */
     private final boolean manual;
-    /** {@code true} while the window is in the background: the loop is paused and paced slowly. */
-    private boolean background;
-    /** Request applied at the next frame boundary, {@code null} if none. */
-    private DisplayRequest pending;
-    /** Loop driver, {@code null} until started. */
-    private LoopDriver driver;
-    /** Inbox of the loop, {@code null} until started. */
-    private Inbox inbox;
     /**
      * Failure of the loop, {@code null} if none: written by the handler of uncaught exceptions of the runtime thread,
      * which runs on that thread before it ends, and read after joining it.
@@ -214,14 +206,8 @@ public final class AwtPlatform implements Platform
      */
     AwtPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink, boolean manual)
     {
-        if (logicalWidth <= 0 || logicalHeight <= 0 || request == null || logSink == null)
-        {
-            throw new IllegalArgumentException("Invalid AWT platform: " + logicalWidth + 'x' + logicalHeight);
-        }
-        AwtWindow.checkDisplay();
-        this.logSink = logSink;
+        super(createDisplay(logicalWidth, logicalHeight, request, logSink), logSink);
         this.manual = manual;
-        display = AwtDisplay.create(logicalWidth, logicalHeight, request);
         window = AwtWindow.create(logicalWidth, logicalHeight);
         capabilities = new AwtCapabilities(window);
     }
@@ -233,55 +219,9 @@ public final class AwtPlatform implements Platform
      * @param surfaceWidth The surface width after the event, in device pixels.
      * @param surfaceHeight The surface height after the event, in device pixels.
      */
-    void post(PlatformEvent.Kind kind, int surfaceWidth, int surfaceHeight)
+    void receive(PlatformEvent.Kind kind, int surfaceWidth, int surfaceHeight)
     {
-        support.post(inbox, kind, surfaceWidth, surfaceHeight);
-    }
-
-    /**
-     * Applies a new surface size, and announces the result to the display listeners if it changed.
-     *
-     * @param width The surface width in device pixels.
-     * @param height The surface height in device pixels.
-     */
-    private void resize(int width, int height)
-    {
-        if (display.resize(width, height))
-        {
-            display.post(inbox);
-        }
-    }
-
-    /**
-     * Applies a delivered event, on the runtime thread.
-     *
-     * @param event The event.
-     */
-    private void deliver(PlatformEvent event)
-    {
-        switch (event.getKind())
-        {
-            case SURFACE_RESIZED -> resize(event.getSurfaceWidth(), event.getSurfaceHeight());
-            case BACKGROUND ->
-            {
-                background = true;
-                driver.pause();
-                support.getListeners().lifecycleChanged(false);
-            }
-            case FOREGROUND ->
-            {
-                background = false;
-                driver.resume();
-                support.getListeners().lifecycleChanged(true);
-            }
-            case CLOSE_REQUESTED -> requestClose();
-            case FOCUS_GAINED -> support.getListeners().focusChanged(true);
-            case FOCUS_LOST -> support.getListeners().focusChanged(false);
-            default ->
-            {
-                // Context events: nothing to apply on the platform.
-            }
-        }
+        post(kind, surfaceWidth, surfaceHeight);
     }
 
     /**
@@ -291,12 +231,18 @@ public final class AwtPlatform implements Platform
      */
     void iterate()
     {
-        if (driver == null)
-        {
-            throw new IllegalStateException("AWT platform not started");
-        }
+        checkStarted();
+        frame();
+    }
+
+    /**
+     * Runs one frame: the pending display request, one iteration of the loop, then the events a full inbox refused.
+     */
+    private void frame()
+    {
         applyPending();
-        driver.iterate();
+        getDriver().iterate();
+        retryEvents();
     }
 
     /**
@@ -305,7 +251,7 @@ public final class AwtPlatform implements Platform
      */
     void close()
     {
-        support.getWorkerPool().close();
+        workerPool.close();
         window.dispose();
     }
 
@@ -337,7 +283,7 @@ public final class AwtPlatform implements Platform
         }
         catch (final InterruptedException exception)
         {
-            driver.stop();
+            getDriver().stop();
             Thread.currentThread().interrupt();
             return;
         }
@@ -352,40 +298,9 @@ public final class AwtPlatform implements Platform
     }
 
     /**
-     * Returns the frame period: the refresh rate of the display mode in effect, {@value #DEFAULT_REFRESH_RATE} Hz if
-     * unknown, at most the frame rate cap of the loop (ADR-0448), at most {@value #BACKGROUND_RATE} Hz in the
-     * background.
-     *
-     * @return The period in nanoseconds.
-     */
-    long getPeriod()
-    {
-        final int rate = display.getRefreshRate(DEFAULT_REFRESH_RATE);
-        return NANOS_PER_SECOND / getFrameRate(rate, driver.getMaxFrameRate(), background);
-    }
-
-    /**
-     * Returns the frame rate of the pacing.
-     *
-     * @param refreshRate The refresh rate of the display, in Hz, positive.
-     * @param maxFrameRate The frame rate cap of the loop, in Hz, {@link LoopDriver#UNCAPPED} for none.
-     * @param background {@code true} in the background.
-     * @return The smallest of the refresh rate, the cap when there is one and the background rate in the background.
-     */
-    static int getFrameRate(int refreshRate, int maxFrameRate, boolean background)
-    {
-        int rate = refreshRate;
-        if (maxFrameRate > LoopDriver.UNCAPPED)
-        {
-            rate = Math.min(rate, maxFrameRate);
-        }
-        return background ? Math.min(rate, BACKGROUND_RATE) : rate;
-    }
-
-    /**
      * Body of the runtime thread: frames paced at the refresh rate of the display mode in effect until the loop stops
-     * or fails, then the window and the worker pool are closed; a failure leaves the thread to its handler of uncaught
-     * exceptions.
+     * or fails, an interruption asking it to stop, then the window and the worker pool are closed; a failure leaves the
+     * thread to its handler of uncaught exceptions.
      */
     private void loop()
     {
@@ -394,17 +309,19 @@ public final class AwtPlatform implements Platform
         {
             do
             {
-                applyPending();
-                driver.iterate();
-                deadline = nextDeadline(deadline, getPeriod(), System.nanoTime());
-                long remaining = deadline - System.nanoTime();
-                while (remaining > 0L)
+                frame();
+                if (Thread.currentThread().isInterrupted())
                 {
-                    LockSupport.parkNanos(remaining);
-                    remaining = deadline - System.nanoTime();
+                    getDriver().stop();
                 }
+                deadline = nextDeadline(deadline,
+                                        FramePacer.getPeriod(display.getDisplayMode(),
+                                                             getDriver().getMaxFrameRate(),
+                                                             isBackground()),
+                                        System.nanoTime());
+                FramePacer.waitUntil(deadline);
             }
-            while (driver.isRunning());
+            while (getDriver().isRunning());
         }
         finally
         {
@@ -417,25 +334,21 @@ public final class AwtPlatform implements Platform
      */
     private void applyPending()
     {
-        if (pending != null)
+        if (takeRequest())
         {
-            final DisplayRequest request = pending;
-            pending = null;
-            display.apply(request);
-            display.setCurrent(window.realize(display.getScreenMode(), display.getTarget(), display.getWindowSize()));
-            display.post(inbox);
+            realize();
+            display.resize(window.getSurfaceWidth(), window.getSurfaceHeight());
+            display.post(getInbox());
         }
     }
 
     /**
-     * Asks the close listeners, in the order they were added, until the first veto; stops the loop without veto.
+     * Realizes the effective screen mode, display mode and window size on the window, and gives the display the mode in
+     * effect.
      */
-    private void requestClose()
+    private void realize()
     {
-        if (support.getListeners().isCloseAccepted())
-        {
-            driver.stop();
-        }
+        display.setCurrent(window.realize(display.getScreenMode(), display.getTarget(), display.getWindowSize()));
     }
 
     @Override
@@ -444,19 +357,14 @@ public final class AwtPlatform implements Platform
         return capabilities.get(type);
     }
 
-    @Override
-    public boolean hasCapability(Class<?> type)
-    {
-        return getCapability(type) != null;
-    }
-
     /**
      * {@inheritDoc}
      *
      * <p>
      * Opens the window, runs the loop on the thread {@code lionengine-runtime}, and returns when the loop stops, after
      * closing the window and the worker pool. If the waiting thread is interrupted, the loop is asked to stop and this
-     * method returns at once, with the interrupt flag set.
+     * method returns at once, with the interrupt flag set; an interruption of the thread of the loop asks it to stop
+     * too. A start that fails while the window opens closes the window and the worker pool.
      * </p>
      *
      * @throws IllegalStateException If the platform is already started, or this method is called on the AWT event
@@ -466,46 +374,48 @@ public final class AwtPlatform implements Platform
     @Override
     public void start(LoopDriver driver, Inbox inbox)
     {
-        if (driver == null || inbox == null)
-        {
-            throw new IllegalArgumentException("Driver and inbox must not be null");
-        }
-        if (this.driver != null)
-        {
-            throw new IllegalStateException(ERROR_STARTED);
-        }
         if (AwtWindow.isEventThread())
         {
             throw new IllegalStateException("The AWT platform is not started on the AWT event thread");
         }
-        this.driver = driver;
-        this.inbox = inbox;
-        display.setCurrent(window.open(this::post,
-                                       display.getScreenMode(),
-                                       display.getTarget(),
-                                       display.getWindowSize()));
-        if (display.setWindowBounds(window.getMaxContentWidth(), window.getMaxContentHeight()))
-        {
-            display.setCurrent(window.realize(display.getScreenMode(), display.getTarget(), display.getWindowSize()));
-        }
+        begin(driver, inbox);
+        open();
         if (!manual)
         {
             run();
         }
     }
 
-    @Override
-    public void attach(RenderBackend backend)
+    /**
+     * Opens the window with the effective screen mode, display mode and window size, bounds the window size by the
+     * usable area of the monitor, and gives the display the surface of the window, so that the first iteration of the
+     * loop knows it; on failure, closes what was opened (ADR-0459).
+     *
+     * @throws IllegalStateException If the window cannot be opened or the wait is interrupted.
+     */
+    private void open()
     {
-        if (backend == null)
+        boolean opened = false;
+        try
         {
-            throw new IllegalArgumentException("Render backend must not be null");
+            display.setCurrent(window.open(this::receive,
+                                           display.getScreenMode(),
+                                           display.getTarget(),
+                                           display.getWindowSize()));
+            if (display.setWindowBounds(window.getMaxContentWidth(), window.getMaxContentHeight()))
+            {
+                realize();
+            }
+            display.resize(window.getSurfaceWidth(), window.getSurfaceHeight());
+            opened = true;
         }
-        if (driver != null)
+        finally
         {
-            throw new IllegalStateException(ERROR_STARTED);
+            if (!opened)
+            {
+                close();
+            }
         }
-        display.attach(backend);
     }
 
     /**
@@ -518,148 +428,6 @@ public final class AwtPlatform implements Platform
     @Override
     public WorkerPool getWorkerPool()
     {
-        return support.getWorkerPool();
-    }
-
-    @Override
-    public LogSink getLogSink()
-    {
-        return logSink;
-    }
-
-    @Override
-    public void addCloseListener(CloseListener listener)
-    {
-        support.getListeners().addClose(listener);
-    }
-
-    @Override
-    public void removeCloseListener(CloseListener listener)
-    {
-        support.getListeners().removeClose(listener);
-    }
-
-    @Override
-    public void addDisplayListener(DisplayListener listener)
-    {
-        display.addListener(listener);
-    }
-
-    @Override
-    public void removeDisplayListener(DisplayListener listener)
-    {
-        display.removeListener(listener);
-    }
-
-    @Override
-    public void addFocusListener(FocusListener listener)
-    {
-        support.getListeners().addFocus(listener);
-    }
-
-    @Override
-    public void removeFocusListener(FocusListener listener)
-    {
-        support.getListeners().removeFocus(listener);
-    }
-
-    @Override
-    public void addLifecycleListener(LifecycleListener listener)
-    {
-        support.getListeners().addLifecycle(listener);
-    }
-
-    @Override
-    public void removeLifecycleListener(LifecycleListener listener)
-    {
-        support.getListeners().removeLifecycle(listener);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * {@code WINDOWED} and {@code FULL_WINDOW} are always supported; {@code FULL_SCREEN} when the default monitor
-     * supports exclusive full screen (ADR-0060).
-     * </p>
-     */
-    @Override
-    public List<DisplayMode> getDisplayModes()
-    {
-        return display.getDisplayModes();
-    }
-
-    @Override
-    public boolean isSupported(ScreenMode mode)
-    {
-        return display.isSupported(mode);
-    }
-
-    @Override
-    public DisplayRequest apply(DisplayRequest request)
-    {
-        if (request == null)
-        {
-            throw new IllegalArgumentException("Display request must not be null");
-        }
-        pending = request;
-        return request;
-    }
-
-    @Override
-    public EffectiveResult getEffectiveResult()
-    {
-        return display.getResult();
-    }
-
-    @Override
-    public PresentationGeometry getPresentationGeometry()
-    {
-        return display.getGeometry();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * Applied at once on the runtime thread; the result is posted to the display listeners when the size changes and
-     * the platform is started.
-     * </p>
-     */
-    @Override
-    public LogicalSize setLogicalSize(LogicalSize size)
-    {
-        final int width = display.getLogicalWidth();
-        final int height = display.getLogicalHeight();
-        final LogicalSize applied = display.setLogicalSize(size);
-        if (inbox != null && (applied.width() != width || applied.height() != height))
-        {
-            display.post(inbox);
-        }
-        return applied;
-    }
-
-    @Override
-    public int getLogicalWidth()
-    {
-        return display.getLogicalWidth();
-    }
-
-    @Override
-    public int getLogicalHeight()
-    {
-        return display.getLogicalHeight();
-    }
-
-    @Override
-    public int getSurfaceWidth()
-    {
-        return display.getSurfaceWidth();
-    }
-
-    @Override
-    public int getSurfaceHeight()
-    {
-        return display.getSurfaceHeight();
+        return workerPool;
     }
 }

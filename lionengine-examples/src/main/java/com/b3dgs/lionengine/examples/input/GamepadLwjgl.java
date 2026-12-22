@@ -29,7 +29,6 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -80,11 +79,7 @@ public final class GamepadLwjgl
     {
         final LwjglPlatform platform = new LwjglPlatform(WIDTH,
                                                          HEIGHT,
-                                                         new DisplayRequest(ScreenMode.WINDOWED,
-                                                                            null,
-                                                                            null,
-                                                                            ScalingPolicy.FIT,
-                                                                            List.of()),
+                                                         DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
         platform.attach(backend);

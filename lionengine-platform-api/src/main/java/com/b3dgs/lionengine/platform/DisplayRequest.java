@@ -27,12 +27,20 @@ import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
- * Display settings requested from the platform, or applied by it (ADR-0002, ADR-0006, ADR-0046, REQ-DISPLAY-008).
+ * Display settings requested from the platform, or applied by it (ADR-0002, ADR-0006, ADR-0046, ADR-0459,
+ * REQ-DISPLAY-008).
  *
  * <p>
  * The platform owns the display state: screen mode, display mode, scaling policy and the ordered output filter chain,
  * from the logical frame to the output surface. A request is best effort; what was actually applied is reported as an
  * {@link EffectiveResult}. Immutable and thread-safe.
+ * </p>
+ *
+ * <p>
+ * Most games start from {@link #of(ScreenMode)} and change what they need with the {@code with} methods, which return a
+ * copy with one value changed and every other one kept. A settings menu changes {@link Platform#getDisplayRequest()}
+ * the same way, so that it never loses a setting it does not show:
+ * {@code platform.apply(platform.getDisplayRequest().withFilters(filters))}.
  * </p>
  *
  * @param screenMode The screen mode.
@@ -54,6 +62,19 @@ public record DisplayRequest(ScreenMode screenMode,
     /** Error message of a chain of another shape. */
     private static final String ERROR_CHAIN = "Invalid filter chain, at most one scaling filter before the post "
                                               + "filters and no filter twice: ";
+
+    /**
+     * Creates the usual request of a screen mode: the current display mode, a window content of the logical frame size,
+     * {@link ScalingPolicy#FIT} scaling and no filter.
+     *
+     * @param screenMode The screen mode (never {@code null}).
+     * @return The request.
+     * @throws IllegalArgumentException If {@code screenMode} is {@code null}.
+     */
+    public static DisplayRequest of(ScreenMode screenMode)
+    {
+        return new DisplayRequest(screenMode, null, null, ScalingPolicy.FIT, Collections.emptyList());
+    }
 
     /**
      * Creates a request.
@@ -102,5 +123,65 @@ public record DisplayRequest(ScreenMode screenMode,
         this.windowSize = windowSize;
         this.scalingPolicy = scalingPolicy;
         this.filters = Collections.unmodifiableList(copy);
+    }
+
+    /**
+     * Returns this request with another screen mode.
+     *
+     * @param mode The screen mode (never {@code null}).
+     * @return The changed copy.
+     * @throws IllegalArgumentException If {@code mode} is {@code null}.
+     */
+    public DisplayRequest withScreenMode(ScreenMode mode)
+    {
+        return new DisplayRequest(mode, displayMode, windowSize, scalingPolicy, filters);
+    }
+
+    /**
+     * Returns this request with another display mode.
+     *
+     * @param mode The display mode, {@code null} to keep the current one of the monitor.
+     * @return The changed copy.
+     */
+    public DisplayRequest withDisplayMode(DisplayMode mode)
+    {
+        return new DisplayRequest(screenMode, mode, windowSize, scalingPolicy, filters);
+    }
+
+    /**
+     * Returns this request with another window size.
+     *
+     * @param size The size of the {@link ScreenMode#WINDOWED} window content in device pixels, {@code null} for the
+     *            logical frame size.
+     * @return The changed copy.
+     */
+    public DisplayRequest withWindowSize(WindowSize size)
+    {
+        return new DisplayRequest(screenMode, displayMode, size, scalingPolicy, filters);
+    }
+
+    /**
+     * Returns this request with another scaling policy.
+     *
+     * @param policy The scaling policy (never {@code null}).
+     * @return The changed copy.
+     * @throws IllegalArgumentException If {@code policy} is {@code null}.
+     */
+    public DisplayRequest withScalingPolicy(ScalingPolicy policy)
+    {
+        return new DisplayRequest(screenMode, displayMode, windowSize, policy, filters);
+    }
+
+    /**
+     * Returns this request with another filter chain.
+     *
+     * @param chain The ordered output filter chain, copied (never {@code null}, no {@code null} element, empty for no
+     *            filter): at most one scaling filter, before every post filter, and no filter twice (ADR-0062).
+     * @return The changed copy.
+     * @throws IllegalArgumentException If {@code chain} or a filter is {@code null}, or the chain has another shape.
+     */
+    public DisplayRequest withFilters(List<OutputFilter> chain)
+    {
+        return new DisplayRequest(screenMode, displayMode, windowSize, scalingPolicy, chain);
     }
 }

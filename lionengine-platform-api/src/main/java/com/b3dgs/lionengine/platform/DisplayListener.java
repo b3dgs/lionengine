@@ -18,8 +18,14 @@ package com.b3dgs.lionengine.platform;
 
 /**
  * Observes the display changes of a {@link Platform}: called on the runtime thread, at the inbox delivery that follows
- * the frame boundary where a display request was applied, or where a surface resize changed the effective result
- * (ADR-0006, ADR-0060, REQ-DISPLAY-005, REQ-DISPLAY-008).
+ * the frame boundary where a display request was applied, or a change of the surface size, of the presentation geometry
+ * or of the effective result (ADR-0006, ADR-0060, ADR-0459, REQ-DISPLAY-005, REQ-DISPLAY-008).
+ *
+ * <p>
+ * The result may equal the previous one: a window that grows with {@code FIT} scaling changes only the surface and the
+ * geometry, which the listener reads from the platform ({@link Platform#getSurfaceWidth()},
+ * {@link Platform#getPresentationGeometry()}).
+ * </p>
  *
  * @since 11.0.0
  */

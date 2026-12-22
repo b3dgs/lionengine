@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.floor;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.glfw.GlfwInput;
@@ -25,7 +23,6 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
@@ -71,11 +68,7 @@ public final class PerspectiveFloorLwjgl
     {
         final LwjglPlatform platform = new LwjglPlatform(PerspectiveFloorExample.WIDTH,
                                                          PerspectiveFloorExample.HEIGHT,
-                                                         new DisplayRequest(ScreenMode.WINDOWED,
-                                                                            null,
-                                                                            null,
-                                                                            ScalingPolicy.FIT,
-                                                                            List.of()),
+                                                         DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
         platform.attach(backend);

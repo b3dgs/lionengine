@@ -16,14 +16,11 @@
  */
 package com.b3dgs.lionengine.examples.render;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
@@ -82,11 +79,7 @@ public final class MovingRectangleLwjgl
     {
         final LwjglPlatform platform = new LwjglPlatform(WIDTH,
                                                          HEIGHT,
-                                                         new DisplayRequest(ScreenMode.WINDOWED,
-                                                                            null,
-                                                                            null,
-                                                                            ScalingPolicy.FIT,
-                                                                            List.of()),
+                                                         DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
         final GlRenderBackend renderer = new GlRenderBackend(platform, new Resources());
         platform.attach(renderer);

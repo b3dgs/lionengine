@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
@@ -42,6 +43,9 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
  */
 final class DisplayModeExampleTest
 {
+    /** Window size of the current request. */
+    private static final WindowSize WINDOW = new WindowSize(960, 720);
+
     /** Full HD display mode at 60 Hz. */
     private static final DisplayMode FULL_HD = new DisplayMode(1920, 1080, 60, 32);
     /** HD display mode, unknown refresh rate and depth. */
@@ -59,7 +63,7 @@ final class DisplayModeExampleTest
                                                                240,
                                                                new DisplayRequest(ScreenMode.WINDOWED,
                                                                                   null,
-                                                                                  null,
+                                                                                  WINDOW,
                                                                                   ScalingPolicy.INTEGER,
                                                                                   Collections.emptyList()),
                                                                new Log().getSink());
@@ -80,13 +84,15 @@ final class DisplayModeExampleTest
         final List<EffectiveResult> results = new ArrayList<>();
 
         assertEquals(List.of("1920x1080 60 Hz 32 bits", "1280x720"), DisplayModeExample.describe(platform));
-        final DisplayRequest request = DisplayModeExample.requestDisplayMode(platform, HD, results::add);
+        DisplayModeExample.requestDisplayMode(platform, HD, results::add);
+        final DisplayRequest request = platform.getDisplayRequest();
         platform.iterate();
         inbox.deliverAll();
 
         assertEquals(1, results.size());
         final EffectiveResult result = results.get(0);
         assertEquals(request, result.requested());
+        assertEquals(WINDOW, result.requested().windowSize(), "The window size of the player is kept");
         assertEquals(HD, result.effective().displayMode());
         assertEquals(ScreenMode.FULL_SCREEN, result.effective().screenMode());
         assertEquals(ScalingPolicy.INTEGER, result.effective().scalingPolicy());

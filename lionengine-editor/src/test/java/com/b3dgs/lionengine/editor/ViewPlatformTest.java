@@ -148,7 +148,8 @@ final class ViewPlatformTest
                                                           new WindowSize(WIDTH * 2, HEIGHT * 2),
                                                           ScalingPolicy.FIT,
                                                           List.of());
-        assertEquals(request, platform.apply(request));
+        platform.apply(request);
+        assertEquals(request, platform.getDisplayRequest());
         assertFalse(platform.getEffectiveResult().degraded());
         platform.iterate();
 

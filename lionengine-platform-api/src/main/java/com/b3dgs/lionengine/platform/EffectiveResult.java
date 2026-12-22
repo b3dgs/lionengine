@@ -21,7 +21,7 @@ package com.b3dgs.lionengine.platform;
  * REQ-DISPLAY-008, REQ-FILTER-002).
  *
  * <p>
- * Applying a request returns the accepted request without blocking. The effective result is delivered through the
+ * Applying a request never blocks. The effective result is delivered through the
  * inbox at the frame boundary where the change is applied, and stays readable as the current state with
  * {@link Platform#getEffectiveResult()}. A missing capability is reported here, never thrown. Immutable and
  * thread-safe.

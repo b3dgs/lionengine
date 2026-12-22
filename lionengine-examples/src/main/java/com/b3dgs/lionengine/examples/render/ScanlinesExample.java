@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.examples.render;
 import java.util.List;
 
 import com.b3dgs.lionengine.platform.DisplayListener;
-import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
@@ -78,18 +77,12 @@ public final class ScanlinesExample implements CustomFilter
      * @param backend The render backend of the platform.
      * @param platform The started platform, with the backend attached.
      * @param listener The listener told of the effective result once the request is applied.
-     * @return The accepted request.
      */
-    public static DisplayRequest install(RenderBackend backend, Platform platform, DisplayListener listener)
+    public static void install(RenderBackend backend, Platform platform, DisplayListener listener)
     {
         backend.register(new ScanlinesExample());
         platform.addDisplayListener(listener);
-        final DisplayRequest current = platform.getEffectiveResult().requested();
-        return platform.apply(new DisplayRequest(current.screenMode(),
-                                                 current.displayMode(),
-                                                 null,
-                                                 current.scalingPolicy(),
-                                                 List.of(OutputFilter.NONE, SCANLINES)));
+        platform.apply(platform.getDisplayRequest().withFilters(List.of(OutputFilter.NONE, SCANLINES)));
     }
 
     /**

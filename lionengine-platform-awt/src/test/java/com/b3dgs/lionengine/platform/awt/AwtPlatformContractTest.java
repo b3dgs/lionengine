@@ -130,7 +130,7 @@ final class AwtPlatformContractTest extends PlatformContract
         };
         if (id == 0)
         {
-            awt.post(kind, platform.getSurfaceWidth(), platform.getSurfaceHeight());
+            awt.receive(kind, platform.getSurfaceWidth(), platform.getSurfaceHeight());
         }
         else
         {
@@ -221,6 +221,12 @@ final class AwtPlatformContractTest extends PlatformContract
     protected void frame(Platform platform)
     {
         AwtFixtures.flush();
+        ((AwtPlatform) platform).iterate();
+    }
+
+    @Override
+    protected void firstFrame(Platform platform)
+    {
         ((AwtPlatform) platform).iterate();
     }
 }

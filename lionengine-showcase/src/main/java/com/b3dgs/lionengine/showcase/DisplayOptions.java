@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -112,11 +111,9 @@ public final class DisplayOptions implements SettingsContent
      */
     public static DisplayRequest desktopRequest(int width, int height)
     {
-        return new DisplayRequest(ScreenMode.FULL_WINDOW,
-                                  null,
-                                  window(width, height),
-                                  ScalingPolicy.INTEGER,
-                                  Collections.emptyList());
+        return DisplayRequest.of(ScreenMode.FULL_WINDOW)
+                             .withWindowSize(window(width, height))
+                             .withScalingPolicy(ScalingPolicy.INTEGER);
     }
 
     /**
@@ -129,11 +126,9 @@ public final class DisplayOptions implements SettingsContent
      */
     public static DisplayRequest initialRequest(int width, int height)
     {
-        return new DisplayRequest(ScreenMode.WINDOWED,
-                                  null,
-                                  window(width, height),
-                                  ScalingPolicy.INTEGER,
-                                  Collections.emptyList());
+        return DisplayRequest.of(ScreenMode.WINDOWED)
+                             .withWindowSize(window(width, height))
+                             .withScalingPolicy(ScalingPolicy.INTEGER);
     }
 
     /**
@@ -150,7 +145,7 @@ public final class DisplayOptions implements SettingsContent
      */
     public static DisplayRequest initialRequest(ScreenMode screen, int width, int height)
     {
-        return new DisplayRequest(screen, null, window(width, height), ScalingPolicy.FIT, Collections.emptyList());
+        return DisplayRequest.of(screen).withWindowSize(window(width, height));
     }
 
     /**
@@ -213,8 +208,6 @@ public final class DisplayOptions implements SettingsContent
     private int window;
     /** Index of the display mode. */
     private int mode;
-    /** The scaling policy of the request the platform was created with, kept by every request. */
-    private final ScalingPolicy scaling;
     /** The CRT choices, kept from the start so that a settings file can set them before the CRT is offered. */
     private final CrtOptions crt = new CrtOptions();
     /** Whether the CRT is offered, after {@link #enableCrt(RenderBackend)}. */
@@ -249,9 +242,7 @@ public final class DisplayOptions implements SettingsContent
             windowLabels.add(label(width * scale, height * scale));
         }
         window = Math.min(DEFAULT_SCALE, windows.size()) - 1;
-        final DisplayRequest requested = platform.getEffectiveResult().requested();
-        screen = Math.max(0, screens.indexOf(requested.screenMode()));
-        scaling = requested.scalingPolicy();
+        screen = Math.max(0, screens.indexOf(platform.getDisplayRequest().screenMode()));
     }
 
     /**
@@ -331,7 +322,11 @@ public final class DisplayOptions implements SettingsContent
         final ScreenMode current = screens.get(screen);
         final DisplayMode displayMode = current == ScreenMode.FULL_SCREEN ? modes.get(mode) : null;
         final List<OutputFilter> filters = isCrtOn() ? List.of(OutputFilter.CRT) : List.of();
-        platform.apply(new DisplayRequest(current, displayMode, windows.get(window), scaling, filters));
+        platform.apply(platform.getDisplayRequest()
+                               .withScreenMode(current)
+                               .withDisplayMode(displayMode)
+                               .withWindowSize(windows.get(window))
+                               .withFilters(filters));
     }
 
     /**

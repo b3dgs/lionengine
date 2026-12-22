@@ -25,8 +25,8 @@ package com.b3dgs.lionengine.platform;
  * ({@code platform-android}) provides it, attached while the configuration of the device reports a typing keyboard
  * ({@code Configuration.keyboard} is {@code KEYBOARD_QWERTY}) that is not hidden
  * ({@code Configuration.hardKeyboardHidden} is {@code HARDKEYBOARDHIDDEN_NO}); a phone keypad or no keys is not one.
- * The desktop platforms ({@code platform-awt}, {@code platform-lwjgl}), the libretro platform and the headless platform
- * return {@code null}: a desktop always has a keyboard, libretro does not tell. A game takes an absent capability as a
+ * The desktop platforms ({@code platform-awt}, {@code platform-lwjgl}) and the headless platform return {@code null}: a
+ * desktop always has a keyboard. A game takes an absent capability as a
  * keyboard being there. On Android the typed text of {@code InputState.getTypedText()} comes from a hardware keyboard
  * only (ADR-0205 decision 7), so a game offers a line the player types (a name, an address, a chat) only while one is
  * attached.
