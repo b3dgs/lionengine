@@ -132,7 +132,7 @@ final class TransformCaptureSystemTest
     @Test
     void testInvalidArguments()
     {
-        final TraitStorage<?>[] needed = new TraitStorage<?>[]
+        final TraitStorage<?>[] needed =
         {
             transformables
         };

@@ -156,8 +156,8 @@ final class WaterLoaderTest
      */
     private DefinitionException assertDefinitionError()
     {
-        final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> new WaterLoader(resources).load(KEY));
+        final WaterLoader loader = new WaterLoader(resources);
+        final DefinitionException error = assertThrows(DefinitionException.class, () -> loader.load(KEY));
         assertEquals(0, provider.getUnclosed());
         assertEquals(KEY.path(), error.getSource());
         return error;
@@ -296,9 +296,9 @@ final class WaterLoaderTest
     @Test
     void testArguments()
     {
-        assertThrows(ResourceException.class, () -> new WaterLoader(resources).load(KEY));
-        assertThrows(IllegalArgumentException.class, () -> new WaterLoader(null));
         final WaterLoader loader = new WaterLoader(resources);
+        assertThrows(ResourceException.class, () -> loader.load(KEY));
+        assertThrows(IllegalArgumentException.class, () -> new WaterLoader(null));
         assertThrows(IllegalArgumentException.class, () -> loader.load(null));
         assertThrows(IllegalArgumentException.class, () -> new WaterLoader(resources, null));
 
@@ -306,7 +306,8 @@ final class WaterLoaderTest
         assertNotNull(new WaterLoader(resources, new JsonReader()).load(KEY));
         assertEquals(0, provider.getUnclosed());
         final JsonReader small = new JsonReader(8, JsonReader.DEFAULT_MAX_DEPTH, JsonReader.DEFAULT_MAX_STRING_LENGTH);
-        assertThrows(DefinitionException.class, () -> new WaterLoader(resources, small).load(KEY));
+        final WaterLoader limited = new WaterLoader(resources, small);
+        assertThrows(DefinitionException.class, () -> limited.load(KEY));
         assertEquals(0, provider.getUnclosed());
     }
 

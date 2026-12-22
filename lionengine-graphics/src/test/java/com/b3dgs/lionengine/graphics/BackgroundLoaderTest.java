@@ -221,8 +221,8 @@ final class BackgroundLoaderTest
      */
     private DefinitionException assertDefinitionError()
     {
-        final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> new BackgroundLoader(resources).load(KEY));
+        final BackgroundLoader loader = new BackgroundLoader(resources);
+        final DefinitionException error = assertThrows(DefinitionException.class, () -> loader.load(KEY));
         assertEquals(0, provider.getUnclosed());
         assertEquals(KEY.path(), error.getSource());
         return error;
@@ -505,9 +505,9 @@ final class BackgroundLoaderTest
     @Test
     void testArguments()
     {
-        assertThrows(ResourceException.class, () -> new BackgroundLoader(resources).load(KEY));
-        assertThrows(IllegalArgumentException.class, () -> new BackgroundLoader(null));
         final BackgroundLoader loader = new BackgroundLoader(resources);
+        assertThrows(ResourceException.class, () -> loader.load(KEY));
+        assertThrows(IllegalArgumentException.class, () -> new BackgroundLoader(null));
         assertThrows(IllegalArgumentException.class, () -> loader.load(null));
         assertThrows(IllegalArgumentException.class, () -> new BackgroundLoader(resources, null));
 

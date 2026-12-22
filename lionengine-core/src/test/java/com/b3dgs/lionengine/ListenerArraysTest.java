@@ -46,23 +46,23 @@ final class ListenerArraysTest
     @Test
     void testAddRemove()
     {
-        final Runnable first = () -> assertEquals(1, 1);
-        final Runnable second = () -> assertEquals(2, 2);
-        final Runnable third = () -> assertEquals(3, 3);
-        final Runnable[] none = new Runnable[0];
+        final Object first = new Object();
+        final Object second = new Object();
+        final Object third = new Object();
+        final Object[] none = new Object[0];
 
-        final Runnable[] one = ListenerArrays.add(none, first, NAME);
-        final Runnable[] two = ListenerArrays.add(one, second, NAME);
-        final Runnable[] three = ListenerArrays.add(two, third, NAME);
-        final Runnable[] without = ListenerArrays.remove(three, second, NAME);
+        final Object[] one = ListenerArrays.add(none, first, NAME);
+        final Object[] two = ListenerArrays.add(one, second, NAME);
+        final Object[] three = ListenerArrays.add(two, third, NAME);
+        final Object[] without = ListenerArrays.remove(three, second, NAME);
 
         assertEquals(0, none.length);
         assertNotSame(one, two);
-        assertArrayEquals(new Runnable[]
+        assertArrayEquals(new Object[]
         {
             first, second, third
         }, three);
-        assertArrayEquals(new Runnable[]
+        assertArrayEquals(new Object[]
         {
             first, third
         }, without);
@@ -89,9 +89,9 @@ final class ListenerArraysTest
     @Test
     void testRefused()
     {
-        final Runnable listener = () -> assertEquals(1, 1);
-        final Runnable[] none = new Runnable[0];
-        final Runnable[] one = ListenerArrays.add(none, listener, NAME);
+        final Object listener = new Object();
+        final Object[] none = new Object[0];
+        final Object[] one = ListenerArrays.add(none, listener, NAME);
 
         assertThrows(IllegalArgumentException.class, () -> ListenerArrays.add(none, null, NAME));
         final Exception twice = assertThrows(IllegalArgumentException.class,

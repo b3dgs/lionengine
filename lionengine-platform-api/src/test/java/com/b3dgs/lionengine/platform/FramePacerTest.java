@@ -47,13 +47,13 @@ final class FramePacerTest
         final DisplayMode unknown = new DisplayMode(1920, 1080, DisplayMode.UNKNOWN, 32);
         final DisplayMode slow = new DisplayMode(1920, 1080, 5, 32);
 
-        assertEquals(SECOND / 144, FramePacer.getPeriod(MODE, LoopDriver.UNCAPPED, false));
-        assertEquals(SECOND / 60, FramePacer.getPeriod(unknown, LoopDriver.UNCAPPED, false));
-        assertEquals(SECOND / 50, FramePacer.getPeriod(MODE, 50, false), "capped below the refresh rate");
-        assertEquals(SECOND / 144, FramePacer.getPeriod(MODE, 200, false), "a cap above the refresh rate");
-        assertEquals(SECOND / 10, FramePacer.getPeriod(MODE, LoopDriver.UNCAPPED, true));
-        assertEquals(SECOND / 10, FramePacer.getPeriod(MODE, 50, true));
-        assertEquals(SECOND / 5, FramePacer.getPeriod(slow, 50, true));
+        assertEquals(SECOND / 144, FramePacer.getPeriod(MODE, LoopDriver.UNCAPPED));
+        assertEquals(SECOND / 60, FramePacer.getPeriod(unknown, LoopDriver.UNCAPPED));
+        assertEquals(SECOND / 50, FramePacer.getPeriod(MODE, 50), "capped below the refresh rate");
+        assertEquals(SECOND / 144, FramePacer.getPeriod(MODE, 200), "a cap above the refresh rate");
+        assertEquals(SECOND / 10, FramePacer.getBackgroundPeriod(MODE, LoopDriver.UNCAPPED));
+        assertEquals(SECOND / 10, FramePacer.getBackgroundPeriod(MODE, 50));
+        assertEquals(SECOND / 5, FramePacer.getBackgroundPeriod(slow, 50));
     }
 
     /**

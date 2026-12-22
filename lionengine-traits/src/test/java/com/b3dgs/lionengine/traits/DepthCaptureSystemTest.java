@@ -189,7 +189,7 @@ final class DepthCaptureSystemTest
     @Test
     void testInvalidArguments()
     {
-        final TraitStorage<?>[] needed = new TraitStorage<?>[]
+        final TraitStorage<?>[] needed =
         {
             depths
         };

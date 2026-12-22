@@ -128,13 +128,16 @@ final class TileListeners
     }
 
     /**
-     * Tells whether a listener is being called.
+     * Checks that no listener is being called.
      *
-     * @return {@code true} during a dispatch.
+     * @throws IllegalStateException If a listener is being called.
      */
-    boolean isDispatching()
+    void checkNotDispatching()
     {
-        return dispatching;
+        if (dispatching)
+        {
+            throw new IllegalStateException("Tile map changed from a tile-changed listener");
+        }
     }
 
     /**

@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 final class FoundBoxesTest
 {
     /** No tile. */
-    private static final ShapeQuery NONE = (area, results) -> 0;
+    private static final ShapeQuery NONE = (queried, results) -> 0;
 
     /** The area queried. */
     private final Box area = new Box(0.0, 0.0, 10.0, 10.0);

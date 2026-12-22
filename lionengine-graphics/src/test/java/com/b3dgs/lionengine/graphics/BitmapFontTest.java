@@ -182,18 +182,19 @@ final class BitmapFontTest
         assertThrows(IllegalArgumentException.class, () -> new BitmapFont(sheet, null, ADVANCE));
         assertThrows(IllegalArgumentException.class, () -> new BitmapFont(sheet, "", ADVANCE));
         assertThrows(IllegalArgumentException.class, () -> new BitmapFont(sheet, "ABCDEFGHI", ADVANCE));
+        final TextStyle style = new TextStyle().tint(TINT);
         assertThrows(IllegalArgumentException.class, () -> new BitmapFont(sheet, "ABA", ADVANCE));
         assertThrows(IllegalArgumentException.class, () -> new BitmapFont(sheet, CHARACTERS, 0));
         assertThrows(IllegalArgumentException.class, () -> font.getWidth(null, 1));
         assertThrows(IllegalArgumentException.class, () -> font.getWidth("A", 0));
         assertThrows(IllegalArgumentException.class,
-                     () -> font.draw(null, "A", 0.0, 0.0, new TextStyle().tint(TINT)));
+                     () -> font.draw(null, "A", 0.0, 0.0, style));
         assertThrows(IllegalArgumentException.class,
                      () -> font.draw(commands, "A", 0.0, 0.0, null));
         assertThrows(IllegalArgumentException.class,
-                     () -> font.draw(commands, "A", Double.NaN, 0.0, new TextStyle().tint(TINT)));
+                     () -> font.draw(commands, "A", Double.NaN, 0.0, style));
         assertThrows(IllegalArgumentException.class,
-                     () -> font.draw(commands, "A", 0.0, Double.POSITIVE_INFINITY, new TextStyle().tint(TINT)));
+                     () -> font.draw(commands, "A", 0.0, Double.POSITIVE_INFINITY, style));
         assertEquals(0, commands.size());
     }
 
@@ -207,8 +208,8 @@ final class BitmapFontTest
         final BitmapFont released = new BitmapFont(other.add(SHEET, IMAGE, new SheetGrid(8, 8)), CHARACTERS, ADVANCE);
         other.release();
 
-        assertThrows(IllegalStateException.class,
-                     () -> released.draw(commands, "A", 0.0, 0.0, new TextStyle().tint(TINT)));
+        final TextStyle style = new TextStyle().tint(TINT);
+        assertThrows(IllegalStateException.class, () -> released.draw(commands, "A", 0.0, 0.0, style));
     }
 
     /**

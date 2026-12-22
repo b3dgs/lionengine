@@ -264,9 +264,9 @@ public final class CollisionSystem implements SlottedSystem
      */
     public void setTiles(ShapeQuery tiles)
     {
-        if (tiles instanceof final TileShapes shapes)
+        if (tiles instanceof final TileShapes whole)
         {
-            setTiles(shapes);
+            setTiles(whole);
         }
         else
         {

@@ -39,14 +39,7 @@ final class CustomFilterTest
     {
         final int[] target = new int[1];
         final CpuFilter cpu = (source, sw, sh, output, tw, th) -> output[0] = source[0];
-        final CustomFilter filter = new CustomFilter()
-        {
-            @Override
-            public OutputFilter getFilter()
-            {
-                return new OutputFilter("game:plain", FilterKind.POST);
-            }
-        };
+        final CustomFilter filter = () -> new OutputFilter("game:plain", FilterKind.POST);
 
         cpu.setParameter("strength", 1.0F);
         cpu.apply(new int[]

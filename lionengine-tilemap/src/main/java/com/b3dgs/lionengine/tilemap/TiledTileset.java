@@ -132,7 +132,7 @@ final class TiledTileset
     /** The grid of the sheet. */
     private final SheetGrid grid;
     /** The properties of the tiles: the collision, the slope heights and the animation of each tile. */
-    private final TileProperties tiles;
+    private final TileProperties tileProperties;
     /** The key of the auto-tiling rules file, {@code null} if none. */
     private final ResourceKey rulesKey;
     /** The terrain rules of the wang set, {@link AutoTileRules#NONE} with a rules file or without a wang set. */
@@ -153,14 +153,14 @@ final class TiledTileset
         this.configuration = configuration;
         name = configuration.getString(FIELD_NAME, "");
         image = readImage(id, configuration);
-        final int tileWidth = readPositive(configuration, TILE_WIDTH);
-        final int tileHeight = readPositive(configuration, TILE_HEIGHT);
-        final int columns = readPositive(configuration, COLUMNS);
         final int tileCount = readPositive(configuration, TILE_COUNT);
         if (tileCount > TileMap.MAX_TILES)
         {
             throw configuration.createError(TILE_COUNT, "Too many tiles: " + tileCount);
         }
+        final int tileWidth = readPositive(configuration, TILE_WIDTH);
+        final int tileHeight = readPositive(configuration, TILE_HEIGHT);
+        final int columns = readPositive(configuration, COLUMNS);
         final int rows = (int) ((tileCount + (long) columns - 1L) / columns);
         grid = new SheetGrid(tileWidth,
                              tileHeight,
@@ -170,7 +170,7 @@ final class TiledTileset
                              readNotNegative(configuration, SPACING));
         rulesKey = readAutoTile(id, configuration);
         wangRules = TiledWangSet.read(configuration, rulesKey != null, tileCount);
-        tiles = readTiles(configuration, tileCount);
+        tileProperties = readTiles(configuration, tileCount);
     }
 
     /**
@@ -546,7 +546,7 @@ final class TiledTileset
      */
     int getTileCount()
     {
-        return tiles.getCount();
+        return tileProperties.getCount();
     }
 
     /**
@@ -571,7 +571,12 @@ final class TiledTileset
     TilesetSheet createSheet(AutoTileRulesLoader rulesLoader)
     {
         final AutoTileRules rules = rulesKey == null ? wangRules : rulesLoader.load(rulesKey, getTileCount());
-        final TilesetDefinition definition = new TilesetDefinition(image, grid, tiles, rulesKey, rules, configuration);
+        final TilesetDefinition definition = new TilesetDefinition(image,
+                                                                   grid,
+                                                                   tileProperties,
+                                                                   rulesKey,
+                                                                   rules,
+                                                                   configuration);
         return new TilesetSheet(id, definition, false, configuration, TILE_COUNT, IMAGE_FIELD);
     }
 }

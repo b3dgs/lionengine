@@ -143,7 +143,7 @@ public final class SheetDefinition implements SheetContent
     /** The configuration of the file, for the errors. */
     private final Configuration configuration;
     /** The header of the file: image, grid and pivot. */
-    private final SheetHeader header;
+    private final SheetHeader sheetHeader;
     /** The frames of every animation, checked against the cells of the sheet. */
     private final List<JsonArray> frames = new ArrayList<>();
     /** The animations by name, in the order of the file. */
@@ -174,7 +174,7 @@ public final class SheetDefinition implements SheetContent
         super();
 
         this.configuration = configuration;
-        header = SheetHeader.read(configuration);
+        sheetHeader = SheetHeader.read(configuration);
         sheetAnimations = SheetAnimations.read(configuration, frames);
         colorTemplates = SheetTemplates.read(configuration);
         configuration.checkAllRead();
@@ -187,7 +187,7 @@ public final class SheetDefinition implements SheetContent
      */
     public ResourceKey getImage()
     {
-        return header.image();
+        return sheetHeader.image();
     }
 
     /**
@@ -197,7 +197,7 @@ public final class SheetDefinition implements SheetContent
      */
     public SheetGrid getGrid()
     {
-        return header.grid();
+        return sheetHeader.grid();
     }
 
     /**
@@ -207,7 +207,7 @@ public final class SheetDefinition implements SheetContent
      */
     public double getPivotX()
     {
-        return header.pivotX();
+        return sheetHeader.pivotX();
     }
 
     /**
@@ -217,7 +217,7 @@ public final class SheetDefinition implements SheetContent
      */
     public double getPivotY()
     {
-        return header.pivotY();
+        return sheetHeader.pivotY();
     }
 
     /**
@@ -253,7 +253,7 @@ public final class SheetDefinition implements SheetContent
     @Override
     public void check(int width, int height)
     {
-        final SheetGrid grid = header.grid();
+        final SheetGrid grid = sheetHeader.grid();
         final int columns = SheetCells.countColumns(grid, width);
         checkFits(columns, grid.columns(), COLUMNS.getName(), CELL_WIDTH.getName(), width);
         final int rows = SheetCells.countRows(grid, height);

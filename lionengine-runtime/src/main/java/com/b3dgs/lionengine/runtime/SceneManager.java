@@ -374,7 +374,7 @@ public final class SceneManager implements UpdateCallback, RenderCallback
      * @param scene The scene.
      * @param failure The failure of its enter, which receives the one of its exit as suppressed.
      */
-    private void exitFailed(Scene scene, Throwable failure)
+    private static void exitFailed(Scene scene, Throwable failure)
     {
         try
         {

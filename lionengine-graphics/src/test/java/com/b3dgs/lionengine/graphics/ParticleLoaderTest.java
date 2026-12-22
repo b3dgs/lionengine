@@ -157,8 +157,8 @@ final class ParticleLoaderTest
      */
     private DefinitionException assertDefinitionError()
     {
-        final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> new ParticleLoader(resources).load(KEY));
+        final ParticleLoader loader = new ParticleLoader(resources);
+        final DefinitionException error = assertThrows(DefinitionException.class, () -> loader.load(KEY));
         assertEquals(0, provider.getUnclosed());
         assertEquals(KEY.path(), error.getSource());
         return error;
@@ -389,7 +389,8 @@ final class ParticleLoaderTest
         define(definition("\"comment\": \"" + "x".repeat(4096) + "\""));
         final JsonReader small = new JsonReader(32, 8, 32);
 
-        assertThrows(DefinitionException.class, () -> new ParticleLoader(resources, small).load(KEY));
+        final ParticleLoader limited = new ParticleLoader(resources, small);
+        assertThrows(DefinitionException.class, () -> limited.load(KEY));
         assertEquals(0, provider.getUnclosed());
         assertSameValues(new ParticleDefinitionBuilder().build(), new ParticleLoader(resources).load(KEY));
     }
@@ -400,20 +401,18 @@ final class ParticleLoaderTest
     @Test
     void testResourceErrors()
     {
-        final ResourceException missing = assertThrows(ResourceException.class,
-                                                       () -> new ParticleLoader(resources).load(KEY));
+        final ParticleLoader loader = new ParticleLoader(resources);
+        final ResourceException missing = assertThrows(ResourceException.class, () -> loader.load(KEY));
         assertEquals(ResourceException.Reason.MISSING, missing.getReason());
         assertEquals(KEY, missing.getKey());
 
         define(definition(null));
         provider.failOn(KEY);
-        final ResourceException unreadable = assertThrows(ResourceException.class,
-                                                          () -> new ParticleLoader(resources).load(KEY));
+        final ResourceException unreadable = assertThrows(ResourceException.class, () -> loader.load(KEY));
         assertEquals(ResourceException.Reason.INACCESSIBLE, unreadable.getReason());
         assertEquals(0, provider.getUnclosed());
 
         assertThrows(IllegalArgumentException.class, () -> new ParticleLoader(null));
-        final ParticleLoader loader = new ParticleLoader(resources);
         assertThrows(IllegalArgumentException.class, () -> loader.load(null));
         assertThrows(IllegalArgumentException.class, () -> new ParticleLoader(resources, null));
     }

@@ -47,10 +47,10 @@ final class AudioVoices
     private final VoicePolicy policy;
     /** The voice limit. */
     private final int maxVoices;
-    /** The voices: those playing in {@code [0, count)}, in start order, the oldest first, then the free ones. */
+    /** The voices: those playing in {@code [0, total)}, in start order, the oldest first, then the free ones. */
     private PlayingVoice[] table;
-    /** Number of voices playing. */
-    private int count;
+    /** Number of voices playing, short and long. */
+    private int total;
     /** Number of voices playing a short sound. */
     private int shortCount;
     /** The master gain. */
@@ -102,7 +102,7 @@ final class AudioVoices
      */
     int getLongCount()
     {
-        return count - shortCount;
+        return total - shortCount;
     }
 
     /**
@@ -129,7 +129,7 @@ final class AudioVoices
      */
     void stopAll()
     {
-        for (int i = count - 1; i >= 0; i--)
+        for (int i = total - 1; i >= 0; i--)
         {
             if (table[i].isShort())
             {
@@ -170,7 +170,7 @@ final class AudioVoices
     void setMasterGain(double gain)
     {
         masterGain = gain;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
             backend.setGain(table[i].getVoice(), effective(table[i]));
         }
@@ -259,11 +259,11 @@ final class AudioVoices
      */
     void update(SoundEmitter emitter)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
             if (table[i].getEmitter() == emitter)
             {
-                updateShape(table[i]);
+                updateShape(table[i], emitter);
             }
         }
     }
@@ -275,7 +275,7 @@ final class AudioVoices
      */
     void updateLowPass(MixerGroup group)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
             if (table[i].getGroup() == group)
             {
@@ -291,7 +291,7 @@ final class AudioVoices
      */
     void updateGain(Object source)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
             if (table[i].hasGainOf(source))
             {
@@ -309,7 +309,7 @@ final class AudioVoices
      */
     void fade(Object source, double seconds)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
             if (table[i].hasGainOf(source) && !table[i].isFadingOut())
             {
@@ -361,7 +361,7 @@ final class AudioVoices
      */
     void stopLooping(ShortSound sound)
     {
-        for (int i = count - 1; i >= 0; i--)
+        for (int i = total - 1; i >= 0; i--)
         {
             if (table[i].hasGainOf(sound) && table[i].isLooping())
             {
@@ -457,16 +457,16 @@ final class AudioVoices
      */
     private PlayingVoice free()
     {
-        if (count == table.length)
+        if (total == table.length)
         {
-            table = Arrays.copyOf(table, count * 2);
-            for (int i = count; i < table.length; i++)
+            table = Arrays.copyOf(table, total * 2);
+            for (int i = total; i < table.length; i++)
             {
                 table[i] = new PlayingVoice();
             }
         }
-        count++;
-        return table[count - 1];
+        total++;
+        return table[total - 1];
     }
 
     /**
@@ -488,12 +488,12 @@ final class AudioVoices
      */
     private void updatePositional()
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
             final SoundEmitter emitter = table[i].getEmitter();
             if (emitter != null && emitter.isPositional())
             {
-                updateShape(table[i]);
+                updateShape(table[i], emitter);
             }
         }
     }
@@ -501,13 +501,14 @@ final class AudioVoices
     /**
      * Gives a voice the pan, the pitch and the gain of its emitter.
      *
-     * @param playing The voice, with an emitter.
+     * @param playing The voice.
+     * @param emitter The emitter of the voice.
      */
-    private void updateShape(PlayingVoice playing)
+    private void updateShape(PlayingVoice playing, SoundEmitter emitter)
     {
         final int voice = playing.getVoice();
-        backend.setPan(voice, pan(playing.getEmitter()));
-        backend.setPitch(voice, playing.getEmitter().getPitch());
+        backend.setPan(voice, pan(emitter));
+        backend.setPitch(voice, pitch(emitter));
         backend.setGain(voice, effective(playing));
     }
 
@@ -748,7 +749,7 @@ final class AudioVoices
     private int slot(int voice)
     {
         int slot = NONE;
-        for (int i = 0; i < count && slot == NONE; i++)
+        for (int i = 0; i < total && slot == NONE; i++)
         {
             if (table[i].getVoice() == voice)
             {
@@ -772,9 +773,9 @@ final class AudioVoices
         {
             shortCount--;
         }
-        count--;
-        System.arraycopy(table, slot + 1, table, slot, count - slot);
-        table[count] = removed;
+        total--;
+        System.arraycopy(table, slot + 1, table, slot, total - slot);
+        table[total] = removed;
         removed.release();
         return sound;
     }

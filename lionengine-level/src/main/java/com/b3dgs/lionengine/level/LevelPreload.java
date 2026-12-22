@@ -107,7 +107,7 @@ public final class LevelPreload
                                                                    inbox,
                                                                    () -> LevelPlan.read(loader, key),
                                                                    plan -> plan);
-        return new LevelPreload(loader.createTilesetLoader(), cache, group, workers, inbox, reading);
+        return new LevelPreload(cache, group, workers, inbox, reading);
     }
 
     /** The image cache. */
@@ -126,8 +126,6 @@ public final class LevelPreload
     private final List<TileMap> maps = new ArrayList<>();
     /** The marks of the maps made. */
     private final List<TileMarks> marks = new ArrayList<>();
-    /** The loader making the sheets of the definitions read, on the runtime thread. */
-    private final TilesetLoader loader;
     /** The tile layers of the level. */
     private List<TileLayer> layers = List.of();
     /** The plan, {@code null} until read. */
@@ -146,15 +144,13 @@ public final class LevelPreload
     /**
      * Creates the preload.
      *
-     * @param loader The loader making the sheets of the definitions read.
      * @param cache The image cache.
      * @param group The sheet group.
      * @param workers The worker pool.
      * @param inbox The inbox of the loop.
      * @param reading The reading of the plan, submitted.
      */
-    private LevelPreload(TilesetLoader loader,
-                         ImageCache cache,
+    private LevelPreload(ImageCache cache,
                          SheetGroup group,
                          WorkerPool workers,
                          Inbox inbox,
@@ -167,7 +163,6 @@ public final class LevelPreload
         this.workers = workers;
         this.inbox = inbox;
         this.reading = reading;
-        this.loader = loader;
     }
 
     /**
@@ -391,7 +386,7 @@ public final class LevelPreload
      */
     private void addSheet(ResourceKey key)
     {
-        loader.load(group, key, plan.tilesets().get(tileset));
+        TilesetLoader.load(group, key, plan.tilesets().get(tileset));
         tileset++;
     }
 

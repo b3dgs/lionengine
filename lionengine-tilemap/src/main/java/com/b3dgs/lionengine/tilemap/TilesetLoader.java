@@ -197,7 +197,7 @@ public final class TilesetLoader
      * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the image cannot be decoded.
      * @since 11.0.0
      */
-    public void load(SheetGroup group, ResourceKey key, TilesetDefinition definition)
+    public static void load(SheetGroup group, ResourceKey key, TilesetDefinition definition)
     {
         checkUsable(group, key);
         TiledMapLoader.checkNotNull(definition, "Definition");

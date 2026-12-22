@@ -81,6 +81,21 @@ final class TileCells
     }
 
     /**
+     * Checks that a size is positive.
+     *
+     * @param value The size.
+     * @param name The name of the size, for the message.
+     * @throws IllegalArgumentException If the size is not positive.
+     */
+    static void checkPositive(int value, String name)
+    {
+        if (value < 1)
+        {
+            throw new IllegalArgumentException(name + " not positive: " + value);
+        }
+    }
+
+    /**
      * Checks the size of a map.
      *
      * @param width The width in tiles.

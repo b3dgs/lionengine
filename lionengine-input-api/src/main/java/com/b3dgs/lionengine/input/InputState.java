@@ -174,7 +174,7 @@ public final class InputState
     /** Raw values of the axes, by source: a device index or {@link #DIRECT} (pending state). */
     private final AxisValues axes = new AxisValues(DIRECT + 1);
     /** Positions of the pointers, pending and of the current step. */
-    private final PointerPositions pointers = new PointerPositions();
+    private final PointerPositions positions = new PointerPositions();
     /** Device indices connected since the last step, one bit per index. */
     private int pendingConnected;
     /** Device indices disconnected since the last step, one bit per index. */
@@ -312,11 +312,11 @@ public final class InputState
      */
     public void setValue(Action action, double value)
     {
-        final int id = checkAnalog(action);
         if (Double.isNaN(value))
         {
             throw new IllegalArgumentException("Action value must be a number");
         }
+        final int id = checkAnalog(action);
         gameValues[id] = Math.clamp(value, -1.0, 1.0);
     }
 
@@ -471,7 +471,7 @@ public final class InputState
      */
     public void setPointer(int pointer, double x, double y, boolean inside)
     {
-        pointers.set(pointer, x, y, inside);
+        positions.set(pointer, x, y, inside);
     }
 
     /**
@@ -677,7 +677,7 @@ public final class InputState
      */
     public double getPointerX(int pointer)
     {
-        return pointers.getX(pointer);
+        return positions.getX(pointer);
     }
 
     /**
@@ -690,7 +690,7 @@ public final class InputState
      */
     public double getPointerY(int pointer)
     {
-        return pointers.getY(pointer);
+        return positions.getY(pointer);
     }
 
     /**
@@ -703,7 +703,7 @@ public final class InputState
      */
     public boolean isPointerInside(int pointer)
     {
-        return pointers.isInside(pointer);
+        return positions.isInside(pointer);
     }
 
     /**
@@ -712,7 +712,7 @@ public final class InputState
     private void advanceDevices()
     {
         typedText.advance();
-        pointers.advance();
+        positions.advance();
         connected = pendingConnected;
         disconnected = pendingDisconnected;
         pendingConnected = 0;

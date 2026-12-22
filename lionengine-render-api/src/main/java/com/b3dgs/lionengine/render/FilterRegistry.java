@@ -85,13 +85,12 @@ public final class FilterRegistry
         {
             throw new IllegalArgumentException("Invalid custom filter: " + id);
         }
-        final FilterValues parameters = new FilterValues(filter.getParameters());
         final List<FilterPass> passes = FilterPass.check(filter);
         if (passes.isEmpty() && filter.getFragmentShader() == null && filter.getCpuFilter() == null)
         {
             throw new IllegalArgumentException("Custom filter without shader, pass nor CPU implementation: " + id);
         }
-        return parameters;
+        return new FilterValues(filter.getParameters());
     }
 
     /**

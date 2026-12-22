@@ -53,22 +53,42 @@ public final class FramePacer
     }
 
     /**
-     * Returns the time a frame lasts: the smallest rate of the refresh rate, of the cap when there is one, and of
-     * {@value #BACKGROUND_RATE} Hz in the background.
+     * Returns the frame rate in the foreground: the smallest one of the refresh rate and of the cap when there is one.
+     *
+     * @param mode The display mode.
+     * @param maxFrameRate The frame rate cap of the loop, in Hz, {@link LoopDriver#UNCAPPED} for none.
+     * @return The rate, in Hz.
+     */
+    private static int getRate(DisplayMode mode, int maxFrameRate)
+    {
+        final int rate = getRefreshRate(mode);
+        return maxFrameRate > LoopDriver.UNCAPPED ? Math.min(rate, maxFrameRate) : rate;
+    }
+
+    /**
+     * Returns the time a frame lasts in the foreground: the smallest rate of the refresh rate and of the cap when there
+     * is one.
      *
      * @param mode The display mode in effect (never {@code null}).
      * @param maxFrameRate The frame rate cap of the loop, in Hz, {@link LoopDriver#UNCAPPED} for none.
-     * @param background {@code true} in the background.
      * @return The period, in nanoseconds (positive).
      */
-    public static long getPeriod(DisplayMode mode, int maxFrameRate, boolean background)
+    public static long getPeriod(DisplayMode mode, int maxFrameRate)
     {
-        int rate = getRefreshRate(mode);
-        if (maxFrameRate > LoopDriver.UNCAPPED)
-        {
-            rate = Math.min(rate, maxFrameRate);
-        }
-        return NANOS_PER_SECOND / (background ? Math.min(rate, BACKGROUND_RATE) : rate);
+        return NANOS_PER_SECOND / getRate(mode, maxFrameRate);
+    }
+
+    /**
+     * Returns the time a frame lasts in the background: the smallest rate of the refresh rate, of the cap when there is
+     * one, and of {@value #BACKGROUND_RATE} Hz.
+     *
+     * @param mode The display mode in effect (never {@code null}).
+     * @param maxFrameRate The frame rate cap of the loop, in Hz, {@link LoopDriver#UNCAPPED} for none.
+     * @return The period, in nanoseconds (positive).
+     */
+    public static long getBackgroundPeriod(DisplayMode mode, int maxFrameRate)
+    {
+        return NANOS_PER_SECOND / Math.min(getRate(mode, maxFrameRate), BACKGROUND_RATE);
     }
 
     /**

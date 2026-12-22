@@ -221,26 +221,11 @@ final class ChunkPainter
      */
     private void paintCells()
     {
-        final int[] cells = map.getCells();
-        final Tileset tiles = map.getTileset();
-        final int tileWidth = map.getTileWidth();
-        final int rowPixels = getWidth() * map.getTileHeight();
         try
         {
             for (int ty = firstTy; ty <= lastTy; ty++)
             {
-                final int row = ty * map.getWidth();
-                for (int tx = firstTx; tx <= lastTx; tx++)
-                {
-                    final int cell = cells[row + tx];
-                    final int tile = TileCells.tileOf(cell);
-                    if (tile != TileMap.EMPTY && !tiles.isAnimated(tile))
-                    {
-                        paintCell(tile,
-                                  TileCells.orientationOf(cell),
-                                  (lastTy - ty) * rowPixels + (tx - firstTx) * tileWidth);
-                    }
-                }
+                paintRow(ty);
             }
         }
         finally
@@ -249,6 +234,29 @@ final class ChunkPainter
             pixels = null;
             indexMap = null;
             slots = null;
+        }
+    }
+
+    /**
+     * Paints the cells of a row of the chunk that are neither empty nor animated.
+     *
+     * @param ty The row of the map.
+     */
+    private void paintRow(int ty)
+    {
+        final int[] cells = map.getCells();
+        final Tileset tiles = map.getTileset();
+        final int tileWidth = map.getTileWidth();
+        final int row = ty * map.getWidth();
+        final int offset = (lastTy - ty) * getWidth() * map.getTileHeight();
+        for (int tx = firstTx; tx <= lastTx; tx++)
+        {
+            final int cell = cells[row + tx];
+            final int tile = TileCells.tileOf(cell);
+            if (tile != TileMap.EMPTY && !tiles.isAnimated(tile))
+            {
+                paintCell(tile, TileCells.orientationOf(cell), offset + (tx - firstTx) * tileWidth);
+            }
         }
     }
 

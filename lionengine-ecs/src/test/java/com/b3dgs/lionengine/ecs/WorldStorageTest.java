@@ -127,7 +127,7 @@ final class WorldStorageTest
         final HealthType type = new HealthType();
         final TraitStorage<Health> healths = world.register(type);
         final TraitStorage<Health> others = world.register(new HealthType());
-        final TraitStorage<?>[] both = new TraitStorage<?>[]
+        final TraitStorage<?>[] both =
         {
             healths
         };

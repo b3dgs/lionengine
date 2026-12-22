@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+
 /**
  * Asynchronous request created by {@link AsyncLoading}: the worker task of its work, the inbox event of its result,
  * and the handle of its value (ADR-0018, ADR-0019, ADR-0031, ADR-0040, REQ-RT-004, REQ-RT-010).
@@ -153,31 +156,53 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
      * Runs the work on the worker, then posts its outcome. Nothing the work throws escapes (contract of
      * {@link WorkerTask}): a runtime exception becomes the failure of the request; an error, such as a lack of memory,
      * becomes the cause of its failure, since an outcome never posted would leave the request pending for ever
-     * (ADR-0458).
+     * (ADR-0458). A {@link FutureTask} runs the work and keeps whatever it throws.
      */
     @Override
     public void execute()
     {
+        final FutureTask<R> task = new FutureTask<>(work::execute);
+        task.run();
         try
         {
-            result = work.execute();
+            result = task.get();
             if (result == null)
             {
                 workFailure = new IllegalStateException(ERROR_NULL_RESULT);
             }
         }
-        // CHECKSTYLE IGNORE LINE: IllegalCatch
-        catch (final RuntimeException exception)
+        catch (final ExecutionException exception)
         {
-            workFailure = exception;
+            workFailure = toFailure(exception.getCause());
         }
-        // CHECKSTYLE IGNORE LINE: IllegalCatch
-        catch (final Throwable error)
+        catch (final InterruptedException exception)
         {
-            workFailure = new IllegalStateException(ERROR_WORK, error);
+            // The task is over, so its outcome is read without waiting: kept for the contract of the task only.
+            Thread.currentThread().interrupt();
+            workFailure = new IllegalStateException(ERROR_WORK, exception);
         }
         worked = true;
         post();
+    }
+
+    /**
+     * Returns the failure of the request for what the work threw.
+     *
+     * @param thrown What the work threw.
+     * @return The runtime exception itself; an exception caused by an error.
+     */
+    private static RuntimeException toFailure(Throwable thrown)
+    {
+        final RuntimeException failure;
+        if (thrown instanceof final RuntimeException exception)
+        {
+            failure = exception;
+        }
+        else
+        {
+            failure = new IllegalStateException(ERROR_WORK, thrown);
+        }
+        return failure;
     }
 
     @Override

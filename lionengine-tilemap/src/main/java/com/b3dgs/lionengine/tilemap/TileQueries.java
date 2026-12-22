@@ -266,11 +266,7 @@ final class TileQueries
                 final boolean found = own == null ? has(cells[index], kind) : (marksOf(index, own) & kind) != 0;
                 if (found && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
                 {
-                    if (count < results.length)
-                    {
-                        write(results[count], cells[index], x, y);
-                    }
-                    count++;
+                    count = add(results, count, cells[index], x, y);
                 }
             }
         }
@@ -278,17 +274,44 @@ final class TileQueries
     }
 
     /**
+     * Counts a found cell, and writes it when the results have room for it.
+     *
+     * @param results The boxes, slopes or sided boxes receiving the found cells.
+     * @param count The number of cells found before this one.
+     * @param cell The value of the cell.
+     * @param x The center horizontal coordinate of the cell, in meters.
+     * @param y The center vertical coordinate of the cell, in meters.
+     * @return The number of cells found, this one included.
+     */
+    private int add(Object[] results, int count, int cell, double x, double y)
+    {
+        if (count < results.length)
+        {
+            if (cell == TileMap.EMPTY)
+            {
+                // Found by its own marks: an empty cell has no tile, so no slope and no sides.
+                ((Box) results[count]).set(x, y, tileSize, tileSize);
+            }
+            else
+            {
+                write(results[count], cell, x, y);
+            }
+        }
+        return count + 1;
+    }
+
+    /**
      * Writes a found cell: its box, its slope with the heights of its tile, swapped by the horizontal flip, or its
      * sided box with the sides of its tile, the left and the right swapped by the horizontal flip.
      *
      * @param result The box, slope or sided box receiving the cell.
-     * @param cell The value of the cell.
+     * @param cell The value of the cell, not {@link TileMap#EMPTY}.
      * @param x The center horizontal coordinate of the cell, in meters.
      * @param y The center vertical coordinate of the cell, in meters.
      */
     private void write(Object result, int cell, double x, double y)
     {
-        final int tile = TileCells.tileOf(cell);
+        final int tile = cell & TileCells.TILE_MASK;
         final boolean flipped = (TileCells.orientationOf(cell) & TileOrientation.FLIP_HORIZONTAL) != 0;
         switch (result)
         {

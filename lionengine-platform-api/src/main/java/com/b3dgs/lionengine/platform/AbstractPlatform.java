@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.platform;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.LogSink;
@@ -80,10 +81,10 @@ public abstract class AbstractPlatform implements Platform
     private final LogSink logSink;
     /** Request applied at the next frame boundary, {@code null} if none; runtime thread. */
     private DisplayRequest pending;
-    /** Loop driver, {@code null} until started. */
-    private volatile LoopDriver driver;
-    /** Inbox of the loop, {@code null} until started. */
-    private volatile Inbox inbox;
+    /** Loop driver, holding {@code null} until started. */
+    private final AtomicReference<LoopDriver> driver = new AtomicReference<>();
+    /** Inbox of the loop, holding {@code null} until started. */
+    private final AtomicReference<Inbox> inbox = new AtomicReference<>();
     /** {@code true} from the delivery of a background event to that of a foreground event; runtime thread. */
     private boolean background;
 
@@ -120,8 +121,8 @@ public abstract class AbstractPlatform implements Platform
             throw new IllegalArgumentException("Driver and inbox must not be null");
         }
         checkNotStarted();
-        inbox = events;
-        driver = loop;
+        inbox.set(events);
+        driver.set(loop);
     }
 
     /**
@@ -131,7 +132,7 @@ public abstract class AbstractPlatform implements Platform
      */
     private void checkNotStarted()
     {
-        if (driver != null)
+        if (driver.get() != null)
         {
             throw new IllegalStateException("Platform already started");
         }
@@ -144,7 +145,7 @@ public abstract class AbstractPlatform implements Platform
      */
     protected final void checkStarted()
     {
-        if (driver == null)
+        if (driver.get() == null)
         {
             throw new IllegalStateException("Platform not started");
         }
@@ -192,7 +193,7 @@ public abstract class AbstractPlatform implements Platform
      */
     protected final boolean post(PlatformEvent event)
     {
-        return events.post(inbox, event);
+        return events.post(inbox.get(), event);
     }
 
     /**
@@ -200,7 +201,7 @@ public abstract class AbstractPlatform implements Platform
      */
     protected final void retryEvents()
     {
-        events.retry(inbox);
+        events.retry(inbox.get());
     }
 
     /**
@@ -218,13 +219,13 @@ public abstract class AbstractPlatform implements Platform
             case BACKGROUND ->
             {
                 background = true;
-                driver.pause();
+                driver.get().pause();
                 listeners.lifecycleChanged(false);
             }
             case FOREGROUND ->
             {
                 background = false;
-                driver.resume();
+                driver.get().resume();
                 listeners.lifecycleChanged(true);
             }
             case CLOSE_REQUESTED -> requestClose();
@@ -247,7 +248,7 @@ public abstract class AbstractPlatform implements Platform
     {
         if (display.resize(width, height))
         {
-            display.post(inbox);
+            display.post(inbox.get());
         }
     }
 
@@ -258,7 +259,7 @@ public abstract class AbstractPlatform implements Platform
     {
         if (listeners.isCloseAccepted())
         {
-            driver.stop();
+            driver.get().stop();
         }
     }
 
@@ -299,7 +300,7 @@ public abstract class AbstractPlatform implements Platform
      */
     protected final LoopDriver getDriver()
     {
-        return driver;
+        return driver.get();
     }
 
     /**
@@ -309,7 +310,7 @@ public abstract class AbstractPlatform implements Platform
      */
     protected final Inbox getInbox()
     {
-        return inbox;
+        return inbox.get();
     }
 
     @Override
@@ -425,9 +426,9 @@ public abstract class AbstractPlatform implements Platform
         final int width = display.getLogicalWidth();
         final int height = display.getLogicalHeight();
         final LogicalSize applied = display.setLogicalSize(size);
-        if (inbox != null && (applied.width() != width || applied.height() != height))
+        if (inbox.get() != null && (applied.width() != width || applied.height() != height))
         {
-            display.post(inbox);
+            display.post(inbox.get());
         }
         return applied;
     }

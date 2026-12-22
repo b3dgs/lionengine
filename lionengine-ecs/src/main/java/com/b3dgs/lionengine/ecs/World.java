@@ -124,8 +124,6 @@ public final class World
 
     /** The message of a stale or never-valid ID. */
     static final String ERROR_INVALID = "Stale or invalid object ID: ";
-    /** Initial length of the array of queries. */
-    private static final int INITIAL_QUERIES = 8;
     /** The phase outside an update and a flush. */
     private static final int IDLE = 0;
     /** The phase of the systems of an update. */
@@ -145,10 +143,8 @@ public final class World
     private final int traitCapacity;
     /** The trait storages, by type ID. */
     private final TraitStorages storages = new TraitStorages();
-    /** The queries, in creation order. */
-    private Query[] queries;
-    /** The number of queries. */
-    private int queryCount;
+    /** The queries. */
+    private final WorldQueries queries;
     /** The listeners of the effective changes of the flush. */
     private final WorldListeners listeners = new WorldListeners();
     /** The systems. */
@@ -195,7 +191,7 @@ public final class World
         masks = new TraitMasks(config.objectCapacity());
         traitCapacity = config.traitCapacity();
         random = config.createRandomSource();
-        queries = new Query[INITIAL_QUERIES];
+        queries = new WorldQueries(storages, masks);
     }
 
     /**
@@ -341,21 +337,7 @@ public final class World
         {
             throw new IllegalArgumentException("Query exclude set is null");
         }
-        final int words = Math.max(maxTypeId(include), maxTypeId(exclude)) / TraitMasks.TYPES_PER_WORD + 1;
-        final long[] includeMask = TraitStorages.toMask(include, words);
-        final long[] excludeMask = TraitStorages.toMask(exclude, words);
-        storages.checkDisjoint(includeMask, excludeMask);
-        final Query query = new Query(includeMask, excludeMask, objects.getCapacity());
-        fill(query, include);
-        if (queryCount == queries.length)
-        {
-            final Query[] grown = new Query[queryCount * 2];
-            System.arraycopy(queries, 0, grown, 0, queryCount);
-            queries = grown;
-        }
-        queries[queryCount] = query;
-        queryCount++;
-        return query;
+        return queries.create(this, include, exclude, objects.getCapacity());
     }
 
     /**
@@ -366,12 +348,7 @@ public final class World
      */
     boolean owns(Query query)
     {
-        boolean owned = false;
-        for (int i = 0; i < queryCount && !owned; i++)
-        {
-            owned = queries[i] == query;
-        }
-        return owned;
+        return queries.contains(query);
     }
 
     /**
@@ -381,7 +358,7 @@ public final class World
      */
     public int getQueryCount()
     {
-        return queryCount;
+        return queries.size();
     }
 
     /**
@@ -974,26 +951,25 @@ public final class World
      */
     private void applyAddTrait(long id, int typeId, int slot)
     {
-        final TraitStorage<?> storage = storages.get(typeId);
         if (objects.isAlive(id))
         {
             final int index = ObjectTable.index(id);
-            if (storage.contains(index))
+            if (storages.contains(typeId, index))
             {
                 listeners.traitRemoved(id, typeId);
-                storage.replace(index, slot);
+                storages.replace(typeId, index, slot);
             }
             else
             {
-                storage.attach(id, index, slot);
+                storages.attach(typeId, id, index, slot);
                 masks.set(index, typeId);
-                updateQueries(id, index, typeId);
+                queries.update(id, index, typeId);
             }
             listeners.traitAdded(id, typeId);
         }
         else
         {
-            storage.discard(slot);
+            storages.discard(typeId, slot);
         }
     }
 
@@ -1008,7 +984,7 @@ public final class World
         if (objects.isAlive(id))
         {
             final int index = ObjectTable.index(id);
-            if (storages.get(typeId).contains(index))
+            if (storages.contains(typeId, index))
             {
                 detachTrait(id, index, typeId);
             }
@@ -1026,72 +1002,8 @@ public final class World
     {
         listeners.traitRemoved(id, typeId);
         masks.clear(index, typeId);
-        updateQueries(id, index, typeId);
-        storages.get(typeId).detach(index);
-    }
-
-    /**
-     * Updates the queries that include or exclude a trait type, after a change of its mask bit.
-     *
-     * @param id The object ID.
-     * @param index The object index.
-     * @param typeId The trait type ID.
-     */
-    private void updateQueries(long id, int index, int typeId)
-    {
-        for (int q = 0; q < queryCount; q++)
-        {
-            final Query query = queries[q];
-            if (query.involves(typeId))
-            {
-                query.update(masks, id, index);
-            }
-        }
-    }
-
-    /**
-     * Returns the highest type ID of a set of storages, checking them.
-     *
-     * @param set The storages.
-     * @return The highest type ID, {@code 0} for an empty set.
-     * @throws IllegalArgumentException If the set contains {@code null} or a storage of another world.
-     */
-    private int maxTypeId(TraitStorage<?>[] set)
-    {
-        int max = 0;
-        for (final TraitStorage<?> storage : set)
-        {
-            if (storage == null || !storage.belongsTo(this))
-            {
-                throw new IllegalArgumentException("Query trait storage is null or of another world");
-            }
-            max = Math.max(max, storage.getTypeId());
-        }
-        return max;
-    }
-
-    /**
-     * Fills a new query with the matching alive objects, in the dense order of its smallest include storage.
-     *
-     * @param query The query, empty.
-     * @param include The include storages, at least one.
-     */
-    private void fill(Query query, TraitStorage<?>[] include)
-    {
-        TraitStorage<?> smallest = include[0];
-        for (final TraitStorage<?> storage : include)
-        {
-            if (storage.getCount() < smallest.getCount())
-            {
-                smallest = storage;
-            }
-        }
-        final int count = smallest.getCount();
-        for (int p = 0; p < count; p++)
-        {
-            final long id = smallest.getId(p);
-            query.update(masks, id, ObjectTable.index(id));
-        }
+        queries.update(id, index, typeId);
+        storages.detach(typeId, index);
     }
 
     /**
@@ -1103,9 +1015,6 @@ public final class World
     {
         masks.grow(objectCapacity);
         storages.growObjects(objectCapacity);
-        for (int q = 0; q < queryCount; q++)
-        {
-            queries[q].growObjects(objectCapacity);
-        }
+        queries.growObjects(objectCapacity);
     }
 }

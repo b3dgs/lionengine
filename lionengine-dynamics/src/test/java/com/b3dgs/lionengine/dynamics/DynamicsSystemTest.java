@@ -62,11 +62,11 @@ final class DynamicsSystemTest
         assertThrows(IllegalStateException.class, () -> new DynamicsSystem(world));
         world.register(Transformable.TYPE);
         assertThrows(IllegalStateException.class, () -> new DynamicsSystem(world));
-        final TraitStorage<?>[] needed = new TraitStorage<?>[]
+        final TraitStorage<?>[] needed =
         {
             world.register(RigidBody.TYPE)
         };
-        final TraitStorage<?>[] foreign = new TraitStorage<?>[]
+        final TraitStorage<?>[] foreign =
         {
             new World().register(Movable.TYPE)
         };

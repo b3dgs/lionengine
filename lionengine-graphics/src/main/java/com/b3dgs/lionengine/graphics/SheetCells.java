@@ -201,9 +201,9 @@ final class SheetCells
     }
 
     /** Width of a full frame, in pixels. */
-    private final int width;
+    private final int cellWidth;
     /** Height of a full frame, in pixels. */
-    private final int height;
+    private final int cellHeight;
     /** Number of columns, {@code 0} without grid. */
     private final int columns;
     /** Number of rows, {@code 0} without grid. */
@@ -230,8 +230,8 @@ final class SheetCells
     {
         super();
 
-        this.width = width;
-        this.height = height;
+        cellWidth = width;
+        cellHeight = height;
         this.columns = columns;
         this.rows = rows;
         this.margin = margin;
@@ -246,7 +246,7 @@ final class SheetCells
      */
     int getWidth()
     {
-        return width;
+        return cellWidth;
     }
 
     /**
@@ -256,7 +256,7 @@ final class SheetCells
      */
     int getHeight()
     {
-        return height;
+        return cellHeight;
     }
 
     /**

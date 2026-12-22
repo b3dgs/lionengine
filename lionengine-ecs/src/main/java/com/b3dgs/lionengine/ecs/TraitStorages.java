@@ -162,14 +162,62 @@ final class TraitStorages
     }
 
     /**
-     * Returns the storage of a type ID.
+     * Tells whether an object has a trait.
      *
-     * @param typeId The type ID, in [0, {@link #size()}).
-     * @return The storage.
+     * @param typeId The type ID of the trait, in [0, {@link #size()}).
+     * @param index The object index.
+     * @return {@code true} if the object has a trait of this type.
      */
-    TraitStorage<?> get(int typeId)
+    boolean contains(int typeId, int index)
     {
-        return storages[typeId];
+        return storages[typeId].contains(index);
+    }
+
+    /**
+     * Attaches a staged trait to an object without a trait of its type.
+     *
+     * @param typeId The type ID of the trait, in [0, {@link #size()}).
+     * @param id The object ID.
+     * @param index The object index.
+     * @param slot The staged slot.
+     */
+    void attach(int typeId, long id, int index, int slot)
+    {
+        storages[typeId].attach(id, index, slot);
+    }
+
+    /**
+     * Replaces the trait of an object by a staged one.
+     *
+     * @param typeId The type ID of the trait, in [0, {@link #size()}).
+     * @param index The object index.
+     * @param slot The staged slot.
+     */
+    void replace(int typeId, int index, int slot)
+    {
+        storages[typeId].replace(index, slot);
+    }
+
+    /**
+     * Detaches the trait of an object, reset and pooled.
+     *
+     * @param typeId The type ID of the trait, in [0, {@link #size()}).
+     * @param index The object index.
+     */
+    void detach(int typeId, int index)
+    {
+        storages[typeId].detach(index);
+    }
+
+    /**
+     * Pools a staged trait whose object is no longer alive.
+     *
+     * @param typeId The type ID of the trait, in [0, {@link #size()}).
+     * @param slot The staged slot.
+     */
+    void discard(int typeId, int slot)
+    {
+        storages[typeId].discard(slot);
     }
 
     /**

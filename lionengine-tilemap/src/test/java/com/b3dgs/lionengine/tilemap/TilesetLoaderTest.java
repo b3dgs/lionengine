@@ -375,17 +375,17 @@ final class TilesetLoaderTest
         final TilesetDefinition definition = read(MINIMAL);
         final int opened = provider.getOpened();
 
-        loader.load(group, KEY, definition);
+        TilesetLoader.load(group, KEY, definition);
 
         assertEquals(opened + 1, provider.getOpened());
         assertEquals(IMAGE, group.get(KEY).getImage().getKey());
-        loader.load(group, KEY, definition);
+        TilesetLoader.load(group, KEY, definition);
         assertEquals(opened + 1, provider.getOpened());
 
         final ResourceKey other = new ResourceKey("tiles/other.json");
         group.add(other, IMAGE, new SheetGrid(32, 16, 2, 2, 0, 0));
         final DefinitionException located = assertThrows(DefinitionException.class,
-                                                         () -> loader.load(group, other, definition));
+                                                         () -> TilesetLoader.load(group, other, definition));
         assertEquals(KEY.path(), located.getSource());
         assertEquals("$.columns", located.getPath());
 
@@ -393,13 +393,13 @@ final class TilesetLoaderTest
         final TilesetDefinition own = TilesetDefinition.of(map.getTileset());
         assertEquals(definition, own);
         final DefinitionException named = assertThrows(DefinitionException.class,
-                                                       () -> loader.load(group, other, own));
+                                                       () -> TilesetLoader.load(group, other, own));
         assertEquals(other.path(), named.getSource());
         assertEquals(DefinitionException.UNKNOWN, named.getLine());
         map.close();
-        assertThrows(IllegalArgumentException.class, () -> loader.load(null, KEY, definition));
-        assertThrows(IllegalArgumentException.class, () -> loader.load(group, null, definition));
-        assertThrows(IllegalArgumentException.class, () -> loader.load(group, KEY, null));
+        assertThrows(IllegalArgumentException.class, () -> TilesetLoader.load(null, KEY, definition));
+        assertThrows(IllegalArgumentException.class, () -> TilesetLoader.load(group, null, definition));
+        assertThrows(IllegalArgumentException.class, () -> TilesetLoader.load(group, KEY, null));
     }
 
     /**

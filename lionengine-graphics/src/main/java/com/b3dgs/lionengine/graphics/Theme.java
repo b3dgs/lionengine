@@ -167,7 +167,7 @@ public final class Theme implements ThemeView
         boolean built = false;
         try
         {
-            loaded = definition.getBackground() == null ? null : new Background(definition.getBackground(), cache);
+            loaded = createBackground(definition, cache);
             created = createLinePalette(definition, textures, lines);
             built = true;
         }
@@ -194,6 +194,19 @@ public final class Theme implements ThemeView
         {
             loaded.close();
         }
+    }
+
+    /**
+     * Creates the background, owned and closed by the theme.
+     *
+     * @param definition The definition.
+     * @param cache The image cache.
+     * @return The background, {@code null} if the theme has none.
+     */
+    private static Background createBackground(ThemeDefinition definition, ImageCache cache)
+    {
+        final BackgroundDefinition source = definition.getBackground();
+        return source == null ? null : new Background(source, cache);
     }
 
     /**

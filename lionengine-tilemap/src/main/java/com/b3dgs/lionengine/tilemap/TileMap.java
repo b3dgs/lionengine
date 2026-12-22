@@ -309,21 +309,6 @@ public final class TileMap implements TileShapes
     }
 
     /**
-     * Checks that a size is positive.
-     *
-     * @param value The size.
-     * @param name The name of the size, for the message.
-     * @throws IllegalArgumentException If the size is not positive.
-     */
-    private static void checkPositive(int value, String name)
-    {
-        if (value < 1)
-        {
-            throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
-
-    /**
      * Returns the width.
      *
      * @return The width in tiles, at least {@code 1}.
@@ -860,8 +845,8 @@ public final class TileMap implements TileShapes
     {
         checkOpen();
         checkNotNull(commands, "Commands");
-        checkPositive(width, "Render width");
-        checkPositive(height, "Render height");
+        TileCells.checkPositive(width, "Render width");
+        TileCells.checkPositive(height, "Render height");
         final int firstColumn = (int) TileCells.firstTile(x, tileWidth, renderMargin);
         final long lastColumn = TileCells.lastTile(x, width, tileWidth, renderMargin, this.width);
         final int firstRow = (int) TileCells.firstTile(y, tileHeight, renderMargin);
@@ -1071,7 +1056,7 @@ public final class TileMap implements TileShapes
     {
         if (!closed)
         {
-            checkNotDispatching();
+            listeners.checkNotDispatching();
             tileset.checkReleasable();
             if (chunks != null)
             {
@@ -1247,20 +1232,7 @@ public final class TileMap implements TileShapes
     private void checkChange()
     {
         checkOpen();
-        checkNotDispatching();
-    }
-
-    /**
-     * Checks that no listener is being called.
-     *
-     * @throws IllegalStateException If a listener is being called.
-     */
-    private void checkNotDispatching()
-    {
-        if (listeners.isDispatching())
-        {
-            throw new IllegalStateException("Tile map changed from a tile-changed listener");
-        }
+        listeners.checkNotDispatching();
     }
 
     /**

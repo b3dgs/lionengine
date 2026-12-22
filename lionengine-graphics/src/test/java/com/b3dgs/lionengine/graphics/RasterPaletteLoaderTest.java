@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -103,7 +102,8 @@ final class RasterPaletteLoaderTest
      */
     private DefinitionException mistake()
     {
-        return assertThrows(DefinitionException.class, () -> new RasterPaletteLoader(resources).load(KEY));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        return assertThrows(DefinitionException.class, () -> loader.load(KEY));
     }
 
     /**
@@ -143,8 +143,8 @@ final class RasterPaletteLoaderTest
     @Test
     void testMissing()
     {
-        final ResourceException exception = assertThrows(ResourceException.class,
-                                                         () -> new RasterPaletteLoader(resources).load(KEY));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        final ResourceException exception = assertThrows(ResourceException.class, () -> loader.load(KEY));
 
         assertEquals(ResourceException.Reason.MISSING, exception.getReason());
     }
@@ -158,8 +158,8 @@ final class RasterPaletteLoaderTest
         provider.put(KEY, new byte[8]);
         provider.failOn(KEY);
 
-        final ResourceException exception = assertThrows(ResourceException.class,
-                                                         () -> new RasterPaletteLoader(resources).load(KEY));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        final ResourceException exception = assertThrows(ResourceException.class, () -> loader.load(KEY));
 
         assertEquals(ResourceException.Reason.INACCESSIBLE, exception.getReason());
         assertEquals(0, provider.getUnclosed());
@@ -176,8 +176,8 @@ final class RasterPaletteLoaderTest
             1, 2, 3, 4, 5, 6, 7, 8, 9
         });
 
-        final ImageDecodingException exception = assertThrows(ImageDecodingException.class,
-                                                              () -> new RasterPaletteLoader(resources).load(KEY));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        final ImageDecodingException exception = assertThrows(ImageDecodingException.class, () -> loader.load(KEY));
 
         assertTrue(exception.getMessage().startsWith(KEY.path()), exception.getMessage());
         assertEquals(0, provider.getUnclosed());
@@ -255,10 +255,9 @@ final class RasterPaletteLoaderTest
             }
 
         };
-        final Resources broken = new Resources(failing);
+        final RasterPaletteLoader loader = new RasterPaletteLoader(new Resources(failing));
 
-        final ResourceException exception = assertThrows(ResourceException.class,
-                                                         () -> new RasterPaletteLoader(broken).load(KEY));
+        final ResourceException exception = assertThrows(ResourceException.class, () -> loader.load(KEY));
 
         assertEquals(ResourceException.Reason.INACCESSIBLE, exception.getReason());
     }

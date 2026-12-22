@@ -97,8 +97,7 @@ public final class LevelMaps
         LevelChecks.checkNotNull(group, "Group");
         LevelChecks.checkNotNull(resources, "Resources");
         final List<TileLayer> layers = level.getTileLayers();
-        final TilesetLoader loader = new TilesetLoader(resources);
-        final LevelTilesets tilesets = new LevelTilesets(loader);
+        final LevelTilesets tilesets = new LevelTilesets(new TilesetLoader(resources));
         final List<ResourceKey> keys = new ArrayList<>();
         final Set<ResourceKey> distinct = new HashSet<>();
         final int count = layers.size();
@@ -113,7 +112,7 @@ public final class LevelMaps
         }
         checkExtent(level);
         checkImages(keys, tilesets, group, resources);
-        addSheets(keys, tilesets, group, loader);
+        addSheets(keys, tilesets, group);
         final List<TileMap> maps = new ArrayList<>(count);
         final List<String> names = new ArrayList<>(count);
         final List<TileMarks> marks = new ArrayList<>(count);
@@ -232,12 +231,8 @@ public final class LevelMaps
      * @param keys The keys of the tilesets of the level.
      * @param tilesets The tilesets, read.
      * @param group The group.
-     * @param loader The loader of the tileset files.
      */
-    private static void addSheets(List<ResourceKey> keys,
-                                  LevelTilesets tilesets,
-                                  SheetGroup group,
-                                  TilesetLoader loader)
+    private static void addSheets(List<ResourceKey> keys, LevelTilesets tilesets, SheetGroup group)
     {
         final int count = keys.size();
         final List<ResourceKey> missing = new ArrayList<>();
@@ -246,7 +241,7 @@ public final class LevelMaps
             final ResourceKey key = keys.get(i);
             if (group.has(key))
             {
-                loader.load(group, key, tilesets.get(key));
+                TilesetLoader.load(group, key, tilesets.get(key));
             }
             else
             {
@@ -255,7 +250,7 @@ public final class LevelMaps
         }
         for (int i = 0; i < missing.size(); i++)
         {
-            loader.load(group, missing.get(i), tilesets.get(missing.get(i)));
+            TilesetLoader.load(group, missing.get(i), tilesets.get(missing.get(i)));
         }
     }
 

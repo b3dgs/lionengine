@@ -254,24 +254,6 @@ public final class SceneFlow<C>
     }
 
     /**
-     * Stops the loop for an exit, then calls the listener of an applied transition.
-     *
-     * @param transition The transition.
-     * @param from The id of the scene on top when it was selected, {@code null} if it had none.
-     */
-    private void applied(FlowTransition<C> transition, String from)
-    {
-        if (transition.kind() == TransitionKind.EXIT)
-        {
-            loop.stop();
-        }
-        if (listener != null)
-        {
-            listener.onTransition(from, transition.trigger(), transition.to());
-        }
-    }
-
-    /**
      * Request of the start scene.
      */
     private final class StartRequest implements SceneRequest
@@ -339,10 +321,20 @@ public final class SceneFlow<C>
             return transition.to();
         }
 
+        /**
+         * Stops the loop for an exit, then calls the listener of the flow.
+         */
         @Override
         public void onApplied()
         {
-            applied(transition, from);
+            if (transition.kind() == TransitionKind.EXIT)
+            {
+                loop.stop();
+            }
+            if (listener != null)
+            {
+                listener.onTransition(from, transition.trigger(), transition.to());
+            }
         }
     }
 }

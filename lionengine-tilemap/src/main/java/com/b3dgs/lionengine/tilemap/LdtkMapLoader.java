@@ -176,12 +176,8 @@ public final class LdtkMapLoader
         final JsonArray instances = found.getArray(LAYERS);
         final List<LdtkLayer> layers = LdtkLayer.read(instances, project);
         final List<LdtkEntity> objects = LdtkEntities.read(instances, project);
-        final List<TilesetSheet> sheets = distinct(layers);
-        for (final TilesetSheet sheet : sheets)
-        {
-            sheet.check(group, resources);
-        }
-        for (final TilesetSheet sheet : sheets)
+        // Every sheet is checked before the first one is added: a failed load adds nothing to the group.
+        for (final TilesetSheet sheet : checkSheets(layers, group))
         {
             sheet.addTo(group);
         }
@@ -189,13 +185,15 @@ public final class LdtkMapLoader
     }
 
     /**
-     * Returns the sheets of the layers, one per image, checking that the tilesets of one image have the same grid.
+     * Returns the sheets of the layers, one per image, each checked against its group and its image, after the check
+     * that the tilesets of one image have the same grid.
      *
      * @param layers The layers.
+     * @param group The sheet group that receives the sheets, not changed.
      * @return The sheets, one per image, in the order of their first layer.
-     * @throws DefinitionException If two tilesets of one image have different grids.
+     * @throws DefinitionException If two tilesets of one image have different grids, or a sheet is not valid.
      */
-    private static List<TilesetSheet> distinct(List<LdtkLayer> layers)
+    private List<TilesetSheet> checkSheets(List<LdtkLayer> layers, SheetGroup group)
     {
         final Map<ResourceKey, LdtkTileset> tilesets = new LinkedHashMap<>();
         for (final LdtkLayer layer : layers)
@@ -210,7 +208,9 @@ public final class LdtkMapLoader
         final List<TilesetSheet> sheets = new ArrayList<>();
         for (final LdtkTileset tileset : tilesets.values())
         {
-            sheets.add(tileset.getSheet());
+            final TilesetSheet sheet = tileset.getSheet();
+            sheet.check(group, resources);
+            sheets.add(sheet);
         }
         return sheets;
     }

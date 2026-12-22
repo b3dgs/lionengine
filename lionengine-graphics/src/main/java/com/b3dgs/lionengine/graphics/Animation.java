@@ -173,6 +173,25 @@ public final class Animation
         return result;
     }
 
+    /**
+     * Lists the frames shown by a pass.
+     *
+     * @param count The number of frames, positive.
+     * @param mode The loop mode.
+     * @return The index of each frame shown, in order, those between the two ends given twice for a ping-pong, the
+     *         second time from the last one back.
+     */
+    private static int[] createPass(int count, AnimationLoop mode)
+    {
+        final int shown = mode == AnimationLoop.PING_PONG && count > 1 ? 2 * count - 2 : count;
+        final int[] indexes = new int[shown];
+        for (int i = 0; i < shown; i++)
+        {
+            indexes[i] = i < count ? i : shown - i;
+        }
+        return indexes;
+    }
+
     /** The frames, cell indices. */
     private final int[] frames;
     /** The duration of each frame in seconds. */
@@ -181,8 +200,11 @@ public final class Animation
     private final AnimationLoop loop;
     /** Whether every frame lasts the same: the frame of a time is then found by a division. */
     private final boolean even;
-    /** Number of frames shown by a pass: the frames, and the ones shown again on the way back of a ping-pong. */
-    private final int shown;
+    /**
+     * Index of each frame shown by a pass, in order: the frames, and the ones shown again on the way back of a
+     * ping-pong.
+     */
+    private final int[] pass;
     /** The duration of a pass, in seconds. */
     private final double duration;
 
@@ -204,7 +226,7 @@ public final class Animation
         durations = fill(this.frames.length, frameDuration);
         this.loop = checkLoop(loop);
         even = true;
-        shown = countShown();
+        pass = createPass(this.frames.length, this.loop);
         duration = sumDurations();
     }
 
@@ -227,7 +249,7 @@ public final class Animation
         durations = copyDurations(this.frames.length, frameDurations);
         this.loop = checkLoop(loop);
         even = isEven(durations);
-        shown = countShown();
+        pass = createPass(this.frames.length, this.loop);
         duration = sumDurations();
     }
 
@@ -311,13 +333,13 @@ public final class Animation
         }
         else if (even)
         {
-            rank = (int) ((long) (time / durations[0]) % shown);
+            rank = (int) ((long) (time / durations[0]) % pass.length);
         }
         else
         {
             rank = getRank(time % duration);
         }
-        return getShownFrame(rank);
+        return frames[pass[rank]];
     }
 
     /**
@@ -338,24 +360,13 @@ public final class Animation
         final int rank;
         if (even)
         {
-            rank = Math.min((int) (part * shown), shown - 1);
+            rank = Math.min((int) (part * pass.length), pass.length - 1);
         }
         else
         {
             rank = getRank(part * duration);
         }
-        return getShownFrame(rank);
-    }
-
-    /**
-     * Counts the frames shown by a pass.
-     *
-     * @return The number of frames, those between the two ends counted twice for a ping-pong.
-     */
-    private int countShown()
-    {
-        final int count = frames.length;
-        return loop == AnimationLoop.PING_PONG && count > 1 ? 2 * count - 2 : count;
+        return frames[pass[rank]];
     }
 
     /**
@@ -368,13 +379,13 @@ public final class Animation
         double sum = 0.0;
         if (even)
         {
-            sum = shown * durations[0];
+            sum = pass.length * durations[0];
         }
         else
         {
-            for (int i = 0; i < shown; i++)
+            for (int i = 0; i < pass.length; i++)
             {
-                sum += durations[getIndex(i)];
+                sum += durations[pass[i]];
             }
         }
         return sum;
@@ -384,47 +395,25 @@ public final class Animation
      * Returns the rank in a pass of the frame shown at a time of the pass.
      *
      * @param time The time since the start of the pass, in seconds, zero or positive.
-     * @return The rank, in {@code [0, shown)}, the last one after the end of the pass.
+     * @return The rank, an index of the frames of a pass, the last one after the end of the pass.
      */
     private int getRank(double time)
     {
         int rank = 0;
         if (even)
         {
-            rank = (int) Math.min((long) (time / durations[0]), shown - 1L);
+            rank = (int) Math.min((long) (time / durations[0]), pass.length - 1L);
         }
         else
         {
             double rest = time - durations[0];
-            while (rest >= 0.0 && rank < shown - 1)
+            while (rest >= 0.0 && rank < pass.length - 1)
             {
                 rank++;
-                rest -= durations[getIndex(rank)];
+                rest -= durations[pass[rank]];
             }
         }
         return rank;
-    }
-
-    /**
-     * Returns the index of the frame of a rank in a pass.
-     *
-     * @param rank The rank, in {@code [0, shown)}.
-     * @return The index of the frame, counted back after the last one for a ping-pong.
-     */
-    private int getIndex(int rank)
-    {
-        return rank < frames.length ? rank : shown - rank;
-    }
-
-    /**
-     * Returns the cell of a rank in a pass.
-     *
-     * @param rank The rank, in {@code [0, shown)}.
-     * @return The cell index in the sheet.
-     */
-    private int getShownFrame(int rank)
-    {
-        return frames[getIndex(rank)];
     }
 
     /**

@@ -155,7 +155,7 @@ public final class HangSystem implements SlottedSystem
     /** The marks of the cells queried. */
     private int queriedMarks;
     /** The cells having one of the marks queried, as shapes. */
-    private final ShapeQuery markedCells = (area, results) -> marks.query(area, queriedMarks, results);
+    private final ShapeQuery markedCells = (queried, results) -> marks.query(queried, queriedMarks, results);
     /** The index of the cell of the line found, in {@link #cells}. */
     private int foundCell;
     /** The kind of the line found, {@link Hanger#NO_KIND} for none. */

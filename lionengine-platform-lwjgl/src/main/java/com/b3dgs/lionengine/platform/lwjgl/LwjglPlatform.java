@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.platform.AbstractPlatform;
+import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.FramePacer;
@@ -311,9 +312,7 @@ public final class LwjglPlatform extends AbstractPlatform
                 {
                     getDriver().stop();
                 }
-                FramePacer.waitUntil(begin + FramePacer.getPeriod(display.getDisplayMode(),
-                                                                  getDriver().getMaxFrameRate(),
-                                                                  isBackground()));
+                FramePacer.waitUntil(begin + getPeriod());
             }
             while (getDriver().isRunning());
         }
@@ -321,6 +320,18 @@ public final class LwjglPlatform extends AbstractPlatform
         {
             close();
         }
+    }
+
+    /**
+     * Returns the time a frame lasts now, in the foreground or in the background.
+     *
+     * @return The period, in nanoseconds (positive).
+     */
+    private long getPeriod()
+    {
+        final DisplayMode mode = display.getDisplayMode();
+        final int cap = getDriver().getMaxFrameRate();
+        return isBackground() ? FramePacer.getBackgroundPeriod(mode, cap) : FramePacer.getPeriod(mode, cap);
     }
 
     /**

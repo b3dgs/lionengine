@@ -218,6 +218,26 @@ final class AsyncLoadingTest
     }
 
     /**
+     * A work that interrupts its thread still delivers its result, and the thread stays interrupted.
+     */
+    @Test
+    void testWorkInterruptsThread()
+    {
+        final AsyncHandle<String> handle = AsyncLoading.submit(workers, inbox, () ->
+        {
+            Thread.currentThread().interrupt();
+            return "slime";
+        }, result -> result);
+
+        workers.runAll();
+
+        assertTrue(Thread.interrupted());
+        inbox.deliverAll();
+        assertEquals(AsyncState.READY, handle.getState());
+        assertEquals("slime", handle.get());
+    }
+
+    /**
      * An error of the work, such as an image too large for the memory, fails the request at delivery too, wrapped in an
      * exception that keeps it as its cause; the completion does not run and the worker survives.
      */
