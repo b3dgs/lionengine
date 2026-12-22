@@ -25,14 +25,15 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test.
 
 <p align="center">
-  <img src="docs/images/showcase-bog-and-bone.png" width="16%" alt="Bog and Bone, the real-time strategy game of the showcase"/>
-  <img src="docs/images/showcase-grim-hollow.png" width="16%" alt="Grim Hollow, the hack and slash of the showcase"/>
-  <img src="docs/images/showcase-fox-hop.png" width="16%" alt="Fox Hop, the platform game of the showcase"/>
-  <img src="docs/images/showcase-star-moth.png" width="16%" alt="Star Moth, the shooter of the showcase"/>
-  <img src="docs/images/showcase-pearl-puff.png" width="16%" alt="Pearl Puff, the maze chase of the showcase"/>
-  <img src="docs/images/showcase-neon-rally.png" width="16%" alt="Neon Rally, the ball game of the showcase"/>
+  <img src="docs/images/showcase-copper-coast.png" width="13%" alt="Copper Coast, the road racer of the showcase"/>
+  <img src="docs/images/showcase-bog-and-bone.png" width="13%" alt="Bog and Bone, the real-time strategy game of the showcase"/>
+  <img src="docs/images/showcase-grim-hollow.png" width="13%" alt="Grim Hollow, the hack and slash of the showcase"/>
+  <img src="docs/images/showcase-fox-hop.png" width="13%" alt="Fox Hop, the platform game of the showcase"/>
+  <img src="docs/images/showcase-star-moth.png" width="13%" alt="Star Moth, the shooter of the showcase"/>
+  <img src="docs/images/showcase-pearl-puff.png" width="13%" alt="Pearl Puff, the maze chase of the showcase"/>
+  <img src="docs/images/showcase-neon-rally.png" width="13%" alt="Neon Rally, the ball game of the showcase"/>
 </p>
-<p align="center"><em>The six games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
+<p align="center"><em>The seven games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
 
 ## ✨ Why LionEngine
 
@@ -54,7 +55,7 @@ LionEngine is a library, not an editor: you write a game in Java against small e
 | Tile maps and camera | Tiled maps (JSON) with object layers, auto-tiling, destroyable and one-way tiles, tile collision; a camera that follows, zooms, shakes and stays inside the level |
 | Input | Actions bound to keys, mouse, touch and gamepads, rebinding, several local players, recording and replay |
 | Network | A server as the reference with client prediction and interpolation, player list and chat, local discovery, a simulated bad link for tests |
-| Extras | A distance-map path finder, six small complete games in `lionengine-showcase` |
+| Extras | A distance-map path finder, seven small complete games in `lionengine-showcase` |
 
 The detail, area by area, with what works today: [`docs/engine-features.md`](docs/engine-features.md). How it works, in a few diagrams: [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md).
 
@@ -85,6 +86,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 | Grim Hollow | `hollow.GrimHollow` | a hack and slash with an inventory, bows and a random map |
 | Bog and Bone | `bog.BogAndBone` | a real-time strategy game, goblins against skeletons, against the computer (three levels) or over the network |
 | Moonlit Colonnade | `colonnade.MoonlitColonnade` | a depth demo: an endless night walk between columns (arrows steer, escape quits) |
+| Copper Coast | `coast.CopperCoast` | a road racer on a coast road |
 
 <details>
 <summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>
@@ -92,7 +94,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 - **OpenGL with gamepads**: add `-Dexec.args=--lwjgl` (the LWJGL platform). On macOS it needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified there, as are physical gamepads.
 - **Debug overlay**: add `--debug` to the arguments of Fox Hop, then press `F3` in play (frame times, draw calls, memory, collision boxes, log console; desktop only). The same argument gives the in-game editor: `F4` in play opens and closes it (not in a packaged game).
 - **CRT look**: both platforms offer a CRT setting in the menus.
-- **Android**: the application `android/showcase` runs the six games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
+- **Android**: the application `android/showcase` runs the seven games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
 - **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux x64 or ARM64, Windows x64, 32-bit x86 or ARM64, macOS) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally.
 
 </details>
@@ -135,7 +137,7 @@ Forty-four Maven modules (`lionengine-<name>`), plus the Android library modules
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
 | Editor | `edit`, `edit-live`, `edit-session`, `editor` (desktop), `editor-swing` (desktop), `showcase-editor` (desktop) | Edit documents changed by groups of JSON Patch operations; the editor command line (`schema`, `validate`); the desktop editor window (`SwingLauncher`: file tree, inspectors built from the schemas, particle preview); the editor launchers of the showcase games, which open it |
-| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; six small games |
+| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; seven small games |
 
 Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/architecture/modules.md), checked by `scripts/check-modules.py`.
 

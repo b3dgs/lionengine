@@ -125,6 +125,19 @@ public final class StandardOptions
     }
 
     /**
+     * Creates the option that turns the CRT on and off, for a menu without a page of the CRT; offered where the
+     * platform has the CRT.
+     *
+     * @param <G> The type of the game.
+     * @return The option.
+     */
+    public static <G extends ShowcaseGame> MenuOption<G> crtToggle()
+    {
+        final MenuOption<G> crt = enabled(CRT);
+        return crt.offeredWhen(game -> game.getDisplay().hasCrt());
+    }
+
+    /**
      * Creates the page of the CRT: on or off, then its parameters, which apply while it is on, then the way back.
      *
      * @param <G> The type of the game.

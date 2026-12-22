@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with numpy 2.5.3, and ffmpeg 6.1.1 with libvorbis for music.ogg: lionengine-showcase/src/assets/coast_audio.py, deterministic (fixed seeds)",
+  "model": "none: composed and synthesized by the script, no generative audio model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-21",
+  "comment": "Sound effects and music of the Copper Coast showcase game (ADR-0455). The tune, in D mixolydian, is written as tables of chords and notes in the script; run the script again to regenerate everything."
+}

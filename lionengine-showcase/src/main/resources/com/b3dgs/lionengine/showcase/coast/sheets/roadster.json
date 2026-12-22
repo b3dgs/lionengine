@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The roadster seen from behind, in cells of 144 by 96 pixels: straight, steering left, hard left, right, hard right; the second row is the same with the brake lights lit.",
+  "image": "images/roadster.png",
+  "cellWidth": 144,
+  "cellHeight": 96
+}

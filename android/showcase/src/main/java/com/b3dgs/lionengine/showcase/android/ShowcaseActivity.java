@@ -81,6 +81,8 @@ public abstract class ShowcaseActivity extends Activity
     public static final String NEBULA = "nebula";
     /** Asset folder of Grim Hollow. */
     public static final String HOLLOW = "hollow";
+    /** Asset folder of Copper Coast. */
+    public static final String COAST = "coast";
     /** Asset folder of the files shared by every game, such as the common strings files. */
     public static final String COMMON = "common";
 

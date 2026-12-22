@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Dust raised by the wheels of the roadster on the verge: pale puffs that rise, swell and fade behind it.",
+  "area": {"shape": "RECTANGLE", "width": 1.7, "height": 0.1},
+  "direction": {"angle": 90, "spread": 100},
+  "speed": [0.6, 2.4],
+  "life": [0.3, 0.7],
+  "drag": 2,
+  "size": {"start": [0.25, 0.45], "end": 0.9},
+  "color": {"start": "#E8D8B0", "end": "#C8B890"},
+  "opacity": {"start": 0.75, "end": 0},
+  "easing": "QUAD_OUT",
+  "blend": "NORMAL"
+}

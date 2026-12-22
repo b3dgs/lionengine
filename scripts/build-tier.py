@@ -47,7 +47,7 @@ def first_match(path, listed):
 
 # Each rollout stage adds one kind of selection. The complete candidate plan is always printed.
 STAGES = ("observe", "games", "android", "modules", "all")
-GAMES = {"bog", "colonnade", "hollow", "meadow", "nebula", "rally", "reef"}
+GAMES = {"bog", "coast", "colonnade", "hollow", "meadow", "nebula", "rally", "reef"}
 SHOWCASE = "com/b3dgs/lionengine/showcase/"
 # Editor checks use example and Showcase files directly. The AWT allocation regression of ADR-0253
 # also appeared on a game-only change. Preserve those tests even when the graph has no changed producer.

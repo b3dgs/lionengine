@@ -30,3 +30,14 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   of the window and its hover focuses the button under it, so keys sent from there navigate from that button (to Quit,
   stopping the loop); drive such a test by a mouse event sent to the canvas, its position mapped through the scaling of
   the window, and take its capture with `RenderBackend.capture` right after a present.
+- A showcase game built by parallel agents (Copper Coast, 2026-12-21): commit a scaffold first (the package, stubs of
+  the classes each part calls, placeholder files of the final names and sizes) and give each agent its own files; an
+  agent in a worktree starts from `main`, so tell it to fast-forward to the lead's commit, and to commit there, never to
+  install. The package rule of a module runs at `verify`, not at `compile`. To look at a place a key sequence cannot
+  reach (the third stretch of a road), a scratch launcher outside the repository calls `DesktopLauncher.launch` with the
+  game's factory and moves the game from a daemon thread by reflection; start the run with a click on `PLAY`, the
+  pointer of Xvfb resting on another row.
+- The test rig of a game whose tests play whole runs calls `keepLastFrames(1)` on its `RecordingBackend` (ADR-0396):
+  the 32-bit JVM of `architectures (windows-x86)` gives the tests 256 MB, and that job runs only in the full build. To
+  meet its heap before the push: `mvn -B -pl lionengine-showcase verify
+  -Dshowcase.testLocale="-Duser.language=en -Duser.country=US -Xmx256m"` (the `argLine` property is taken by JaCoCo).

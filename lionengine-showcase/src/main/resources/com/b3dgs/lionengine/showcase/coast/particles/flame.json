@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Flames of the exhausts of the roadster during a turbo: short additive tongues, white-yellow turning orange.",
+  "area": {"shape": "RECTANGLE", "width": 0.08, "height": 0.04},
+  "direction": {"angle": 270, "spread": 40},
+  "speed": [0.6, 2.2],
+  "life": [0.08, 0.2],
+  "drag": 1,
+  "size": {"start": [0.1, 0.18], "end": 0.03},
+  "color": {"start": "#FFF4B0", "end": "#FF5A10"},
+  "opacity": {"start": 0.9, "end": 0},
+  "easing": "QUAD_OUT",
+  "blend": "ADDITIVE"
+}

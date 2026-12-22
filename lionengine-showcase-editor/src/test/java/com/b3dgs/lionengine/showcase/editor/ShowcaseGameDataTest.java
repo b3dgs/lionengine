@@ -52,7 +52,7 @@ final class ShowcaseGameDataTest
     /**
      * Returns the games with the scale of their camera, the logical width of 640 pixels over the view width in meters
      * of the play or match scene (Bog and Bone: the 16 pixels of a tile, the viewport being narrower than the frame;
-     * Neon Rally: a court unit is a pixel).
+     * Neon Rally: a court unit is a pixel; Copper Coast: the scale of its perspective at the roadster).
      *
      * @return The editor launcher of each game and its scale.
      */
@@ -63,7 +63,8 @@ final class ShowcaseGameDataTest
                          Arguments.of(new FoxHopEditor(), 32.0),
                          Arguments.of(new StarMothEditor(), 32.0),
                          Arguments.of(new GrimHollowEditor(), 32.0),
-                         Arguments.of(new BogAndBoneEditor(), 16.0));
+                         Arguments.of(new BogAndBoneEditor(), 16.0),
+                         Arguments.of(new CopperCoastEditor(), 62.5));
     }
 
     /**

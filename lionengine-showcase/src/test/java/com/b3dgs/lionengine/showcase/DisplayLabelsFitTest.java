@@ -86,7 +86,7 @@ final class DisplayLabelsFitTest
     @ParameterizedTest
     @CsvSource(
     {
-        "rally, 368", "reef, 340", "meadow, 320", "nebula, 310", "hollow, 320", "bog, 320"
+        "rally, 368", "reef, 340", "meadow, 320", "nebula, 310", "hollow, 320", "bog, 320", "coast, 320"
     })
     void testDisplayRowsFit(String game, int width)
     {
