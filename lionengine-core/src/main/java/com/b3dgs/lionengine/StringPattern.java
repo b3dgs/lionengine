@@ -163,18 +163,20 @@ final class StringPattern
     static String describePlaceholders(int placeholders)
     {
         final StringBuilder text = new StringBuilder();
+        boolean empty = true;
         for (int i = 0; i <= COUNT_BIT; i++)
         {
             if ((placeholders & 1 << i) != 0)
             {
-                if (!text.isEmpty())
+                if (!empty)
                 {
                     text.append(' ');
                 }
                 text.append(OPEN).append(i == COUNT_BIT ? COUNT : (char) ('0' + i)).append(CLOSE);
+                empty = false;
             }
         }
-        if (text.isEmpty())
+        if (empty)
         {
             text.append("none");
         }

@@ -237,7 +237,7 @@ abstract class SharedTestSources : DefaultTask() {
 val sharedBenchmark = tasks.register<SharedTestSources>("sharedBenchmark") {
     val paths = listOf(
         "lionengine-ecs" to "com/b3dgs/lionengine/ecs/StepHarness.java",
-        "lionengine-ecs" to "com/b3dgs/lionengine/ecs/CountingType.java",
+        "lionengine-ecs" to "com/b3dgs/lionengine/ecs/PoolProbe.java",
         "lionengine-traits" to "com/b3dgs/lionengine/traits/BenchmarkWorld.java",
     )
     sources.from(paths.map { (module, path) -> repositoryRoot.resolve("$module/src/test/java/$path") })
