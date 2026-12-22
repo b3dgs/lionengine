@@ -43,6 +43,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
 import com.b3dgs.lionengine.showcase.MenuOption;
+import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the
@@ -291,7 +292,8 @@ final class LaunchTest
 
     /**
      * Moves the choice of the menu down with the D-pad of a virtual gamepad until it is on {@code PLAY}: the pointer of
-     * the display server may have put it on another option.
+     * the display server may have put it on another option, and a press on {@code OPTIONS} opened that page, which
+     * {@code B} leaves first.
      *
      * @param pad The virtual gamepad.
      * @param running The game.
@@ -300,6 +302,13 @@ final class LaunchTest
     private static boolean select(VirtualGamepad pad, Game running)
     {
         final MenuScene menu = (MenuScene) running.getScenes().getActive();
+        for (int i = 0; i < MAX_STEPS && menu.getPage() != ShowcaseMenu.MAIN; i++)
+        {
+            pad.press(GamepadButton.B);
+            await(() -> menu.getPage() == ShowcaseMenu.MAIN, SHORT);
+            pad.release(GamepadButton.B);
+            LockSupport.parkNanos(RELEASE_NANOS);
+        }
         for (int i = 0; i < MAX_STEPS && menu.getSelected() != Options.PLAY; i++)
         {
             final MenuOption<Game> before = menu.getSelected();
