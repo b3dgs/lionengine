@@ -60,4 +60,4 @@ It also found an API that made each game write the same code: a test of `audio !
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. The limit of 720,000 rows is accepted as the default. Left to the owner: `OQ-282` (the thread that decodes a stream), `OQ-283` (a music prepared on a worker), and whether an `Error` of a decoder should close the backend rather than leave the game silent.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. The limit of 720,000 rows is accepted as the default. Left to the owner: `OQ-282` (the thread that decodes a stream), `OQ-283` (a music prepared on a worker), and whether an `Error` of a decoder should close the backend rather than leave the game silent.

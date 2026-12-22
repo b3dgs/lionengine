@@ -42,4 +42,4 @@ The same reading found a data loss: `SaveStore.write` copied the current content
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. Left to the owner: whether a root under the package of a class (`ClassPathProvider(Class<?>, String)`) is worth a constructor.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. Left to the owner: whether a root under the package of a class (`ClassPathProvider(Class<?>, String)`) is worth a constructor.

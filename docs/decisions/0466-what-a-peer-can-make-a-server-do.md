@@ -63,4 +63,4 @@ The API had traps of its own: one connection callback with two reasons that may 
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. The limits of decisions 2, 4, 5, 6 and 15 are accepted as the defaults. Left to the owner: `OQ-284` (what decision 1 does not close), `OQ-285` (a client at another step rate), and whether a well-formed snapshot whose trait bytes a codec refuses should end the session too: today it throws, since the world is already being written.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. The limits of decisions 2, 4, 5, 6 and 15 are accepted as the defaults. Left to the owner: `OQ-284` (what decision 1 does not close), `OQ-285` (a client at another step rate), and whether a well-formed snapshot whose trait bytes a codec refuses should end the session too: today it throws, since the world is already being written.

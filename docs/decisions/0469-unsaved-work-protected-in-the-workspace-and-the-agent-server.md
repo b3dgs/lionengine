@@ -67,4 +67,4 @@ The review of 2026-12-22 found several ways to lose the work of a session of the
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. Open questions: `OQ-305` (the logic of the level tab out of the Swing module), `OQ-306` (one inspector for both), `OQ-307` (the packages of `editor-swing`) and `OQ-308` (a preview a game registers). `AttachmentListener` still has names without `on`. Not checked in this batch: the window on macOS and Windows.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. Open questions: `OQ-305` (the logic of the level tab out of the Swing module), `OQ-306` (one inspector for both), `OQ-307` (the packages of `editor-swing`) and `OQ-308` (a preview a game registers). `AttachmentListener` still has names without `on`. Not checked in this batch: the window on macOS and Windows.

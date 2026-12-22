@@ -73,4 +73,4 @@ The review of 2026-12-22 found that running the standard systems was mostly cere
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. `Transformable.setPreviousPosition` still accepts a value that is not finite. Open questions: `OQ-291` (rays and tiles of the rigid bodies), `OQ-292` (portable trigonometry in `dynamics`), `OQ-295` (the words of `RigidBody`) and `OQ-309` (what is left of the split of the push-out). Not checked in this batch: the Android build and a device.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. `Transformable.setPreviousPosition` still accepts a value that is not finite. Open questions: `OQ-291` (rays and tiles of the rigid bodies), `OQ-292` (portable trigonometry in `dynamics`), `OQ-295` (the words of `RigidBody`) and `OQ-309` (what is left of the split of the push-out). Not checked in this batch: the Android build and a device.

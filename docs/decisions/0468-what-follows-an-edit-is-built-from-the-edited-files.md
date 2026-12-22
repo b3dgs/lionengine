@@ -60,4 +60,4 @@ The review of 2026-12-22 found that the in-game editor changed only what the gam
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. Open questions: `OQ-303` (the frame size the in-game editor assumes) and `OQ-304` (`LevelEdits` out of the in-game editor module). Not checked in this batch: the Android build, and a socket opened by a `SessionWay`, which no test can see leak.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. Open questions: `OQ-303` (the frame size the in-game editor assumes) and `OQ-304` (`LevelEdits` out of the in-game editor module). Not checked in this batch: the Android build, and a socket opened by a `SessionWay`, which no test can see leak.

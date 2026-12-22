@@ -62,4 +62,4 @@ On AWT, the first iteration of the loop ran before the platform knew the size of
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. Left to the owner: the removal of the `logSink` argument that four platforms no longer use, which touches every game. Not checked in this batch: an exclusive `FULL_SCREEN` with a real change of mode, Windows, macOS and a physical device.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. Left to the owner: the removal of the `logSink` argument that four platforms no longer use, which touches every game. Not checked in this batch: an exclusive `FULL_SCREEN` with a real change of mode, Windows, macOS and a physical device.

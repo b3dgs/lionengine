@@ -1,0 +1,1 @@
+open: | `OQ-319` | `NetworkTime` and `Clock`, one interface twice | Open, recommendation in its row | The next change of the loop clock or of the network time |

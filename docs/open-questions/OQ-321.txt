@@ -1,0 +1,1 @@
+open: | `OQ-321` | The identifiers of the actions of a game | Open, recommendation in its row | The next game, with its first list of actions |

@@ -61,4 +61,4 @@ The review of 2026-12-22 found that the readers of Tiled and LDtk files allocate
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request; the owner confirmed `TileMap.MAX_CELLS` the same day in the session. Open questions: `OQ-286` (an impassable goal of `GridPathFinder.find`, MAP-9) and `OQ-290` (one loaded level, MAP-3). Not checked in this batch: the preload of a map near the limit, and a physical Android device.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request; the owner confirmed `TileMap.MAX_CELLS` the same day in the session. Open questions: `OQ-286` (an impassable goal of `GridPathFinder.find`, MAP-9) and `OQ-290` (one loaded level, MAP-3). Not checked in this batch: the preload of a map near the limit, and a physical Android device.

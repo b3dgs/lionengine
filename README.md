@@ -219,6 +219,7 @@ Reference material:
 - [`presentation/`](presentation/README.md) — the talk on how the engine is specified, built and merged with coding agents: slides in English and French, exported to PDF and HTML.
 - [`docs/logo/`](docs/logo/README.md) — the logo as vector, and its two compact marks.
 - [`REVIEW_REPORT.md`](REVIEW_REPORT.md) — full review of 2026-12-01: findings, CI metrics, proposed batches and the decisions to double-check.
+- [`REVIEW_REPORT_2026-12-22.md`](REVIEW_REPORT_2026-12-22.md) — full review of 2026-12-22: API maturity, complexity, module justification and documents; the findings with their state, the refactors made, the decisions to double-check and the open questions.
 
 ### Statuses used in the documents
 
@@ -227,7 +228,7 @@ Reference material:
 - **TO BE DEFINED**: missing information; do not guess it. Tracked in [`docs/open-questions.md`](docs/open-questions.md).
 - **OUT OF SCOPE**: not planned for the version concerned.
 
-ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today; the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
+ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today but [ADR-0453](docs/decisions/0453-a-streamed-source-goes-on-at-its-own-loop-start.md), which is `PROPOSED`; the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
 
 In case of contradiction, a `VALIDATED` decision prevails over a proposal. If two validated documents contradict each other, stop the work concerned and ask for clarification. Never silently turn a proposal into a decision.
 

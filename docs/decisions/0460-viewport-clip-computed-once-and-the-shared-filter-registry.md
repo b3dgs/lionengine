@@ -48,4 +48,4 @@ The review of 2026-12-22 found in the render contracts and the two renderers tha
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. The batch asked whether to keep the size parameter of the clip getters and `FilterPass.engine`, which no main class calls yet: both are kept. Still open: the second read API of `CommandBuffer` (`OQ-294`) and `ColorCapability` (`OQ-293`). Not checked in this batch: a physical Android device.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. The batch asked whether to keep the size parameter of the clip getters and `FilterPass.engine`, which no main class calls yet: both are kept. Still open: the second read API of `CommandBuffer` (`OQ-294`) and `ColorCapability` (`OQ-293`). Not checked in this batch: a physical Android device.

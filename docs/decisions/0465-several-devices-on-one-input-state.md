@@ -65,4 +65,4 @@ It also found that a game could read its bindings but not write them nor change 
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. The forty-one keys and their names are accepted as they are. Left to the owner: `OQ-280` (a stick or a trigger on a digital action), `OQ-281` (the character printed on a key). Not checked in this batch: the key codes of a remapped keyboard layout on an Android device.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. The forty-one keys and their names are accepted as they are. Left to the owner: `OQ-280` (a stick or a trigger on a digital action), `OQ-281` (the character printed on a key). Not checked in this batch: the key codes of a remapped keyboard layout on an Android device.

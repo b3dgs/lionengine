@@ -1,0 +1,1 @@
+open: | `OQ-315` | The picture of a file and the edits of the other files | Open, recommendation in its row | An agent or a person who edits a tileset and a level in one session |

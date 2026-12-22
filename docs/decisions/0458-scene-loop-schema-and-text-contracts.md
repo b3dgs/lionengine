@@ -70,4 +70,4 @@ The review of 2026-12-22 found contracts of `core` and `runtime` that were hard 
 
 ## Validation
 
-Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. Left to the owner: whether `GameWiring` deserves a `start()` without a scene for a game that uses a flow.
+Decided under the review request of the owner of 2026-12-22, accepted by the owner the same day (his answer in the session to the list of the decision records of the review: "mark all ACCEPTED") and reviewed in its pull request. Left to the owner: whether `GameWiring` deserves a `start()` without a scene for a game that uses a flow.

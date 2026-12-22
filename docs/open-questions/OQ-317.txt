@@ -1,0 +1,1 @@
+open: | `OQ-317` | A custom filter whose shader the driver refuses | Open, recommendation in its row | A game that offers imported shader presets |
