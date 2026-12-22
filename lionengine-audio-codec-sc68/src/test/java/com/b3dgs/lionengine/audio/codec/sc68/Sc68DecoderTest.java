@@ -28,9 +28,12 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
+import com.b3dgs.sc68.Sc68;
 
 /**
  * Tests of {@link Sc68Decoder} and of its sources (ADR-0358): tracks, rates, refused files and arguments, reading in
@@ -50,8 +53,8 @@ final class Sc68DecoderTest
     void testTrack1() throws IOException
     {
         final Sc68Decoder decoder = new Sc68Decoder();
-        assertEquals(Sc68Decoder.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
-        assertEquals(Sc68Decoder.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
+        assertEquals(DecoderSettings.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
+        assertEquals(PcmDecoding.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
 
         final PcmBuffer buffer = decoder.decode(Sc68TestMusic.input(Sc68TestMusic.tone()));
 
@@ -71,8 +74,8 @@ final class Sc68DecoderTest
     {
         final Sc68Decoder decoder = new Sc68Decoder();
         final PcmBuffer track2 = decoder.decode(Sc68TestMusic.input(Sc68TestMusic.tone()), 2);
-        final PcmBuffer slow = new Sc68Decoder(Sc68TestMusic.RATE / 2, Sc68Decoder.DEFAULT_MAX_FRAMES)
-                                                                         .decode(Sc68TestMusic.input(Sc68TestMusic.tone()));
+        final DecoderSettings half = new DecoderSettings(Sc68TestMusic.RATE / 2, PcmDecoding.DEFAULT_MAX_FRAMES);
+        final PcmBuffer slow = new Sc68Decoder(half).decode(Sc68TestMusic.input(Sc68TestMusic.tone()));
         int frames = 0;
         try (PcmSource source = decoder.open(Sc68TestMusic.input(Sc68TestMusic.tone()), 2))
         {
@@ -116,19 +119,19 @@ final class Sc68DecoderTest
     }
 
     /**
-     * A rate outside 8,000 to 96,000 Hz and a frame limit that is not positive are refused.
+     * {@code null} settings are refused; the rates of the settings are those sc68 plays.
      */
     @Test
     void testRefusedSettings()
     {
-        final int rate = Sc68TestMusic.RATE;
-        final int limit = Sc68Decoder.DEFAULT_MAX_FRAMES;
+        final DecoderSettings lowest = new DecoderSettings(8_000, 1);
+        final DecoderSettings highest = new DecoderSettings(96_000, 1);
 
-        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(7_999, limit));
-        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(96_001, limit));
-        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(rate, 0));
-        assertEquals(8_000, new Sc68Decoder(8_000, 1).getSampleRate());
-        assertEquals(96_000, new Sc68Decoder(96_000, 1).getSampleRate());
+        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(null));
+        assertEquals(Sc68.RATE_MIN, DecoderSettings.MIN_SAMPLE_RATE);
+        assertEquals(Sc68.RATE_MAX, DecoderSettings.MAX_SAMPLE_RATE);
+        assertEquals(8_000, new Sc68Decoder(lowest).getSampleRate());
+        assertEquals(96_000, new Sc68Decoder(highest).getSampleRate());
     }
 
     /**

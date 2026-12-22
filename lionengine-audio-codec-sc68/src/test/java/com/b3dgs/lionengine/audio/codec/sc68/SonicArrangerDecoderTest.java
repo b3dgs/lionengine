@@ -31,6 +31,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
@@ -42,6 +43,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
  */
 final class SonicArrangerDecoderTest
 {
+    /** Settings without frame limit. */
+    private static final DecoderSettings UNLIMITED = new DecoderSettings(Sc68TestMusic.RATE, Integer.MAX_VALUE);
     /** The stand-in player. */
     private static final byte[] PLAYER = Sc68TestMusic.player();
     /** The module of two subsongs, alone. */
@@ -93,7 +96,7 @@ final class SonicArrangerDecoderTest
     @Test
     void testSubsong() throws IOException
     {
-        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, Sc68TestMusic.RATE, Integer.MAX_VALUE);
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, UNLIMITED);
         assertEquals(Sc68TestMusic.RATE, decoder.getSampleRate());
         assertEquals(Integer.MAX_VALUE, decoder.getMaxFrames());
 
@@ -130,7 +133,7 @@ final class SonicArrangerDecoderTest
         final SonicArrangerDecoder[] decoders =
         {
             new SonicArrangerDecoder(blinking),
-            new SonicArrangerDecoder(blinking, Sc68TestMusic.RATE, Integer.MAX_VALUE, 709_379.0 / 14_321.0)
+            new SonicArrangerDecoder(blinking, 709_379.0 / 14_321.0, UNLIMITED)
         };
         final byte[] shortModule = Sc68TestMusic.module(3, 50);
         final byte[] longModule = Sc68TestMusic.module(9, 50);
@@ -265,7 +268,7 @@ final class SonicArrangerDecoderTest
 
     /**
      * Bytes without the jump table of a player, a player above the size limit, a {@code null} player, a subsong below
-     * 1, a rate out of range and a frame limit that is not positive are refused.
+     * 1, and {@code null} settings are refused.
      */
     @Test
     void testRefusedSettings()
@@ -273,15 +276,13 @@ final class SonicArrangerDecoderTest
         final byte[] notPlayer = Arrays.copyOf(PLAYER, PLAYER.length);
         notPlayer[0x18] = 0;
         final byte[] bigPlayer = Arrays.copyOf(PLAYER, SonicArrangerDecoder.MAX_PLAYER_BYTES + 2);
-        final int rate = Sc68TestMusic.RATE;
 
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(notPlayer));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(new byte[4]));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(MODULE));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(bigPlayer));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(null));
-        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, 100, 1));
-        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, rate, 0));
+        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, null));
     }
 
     /**

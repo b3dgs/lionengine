@@ -30,7 +30,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
@@ -39,6 +41,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
  */
 final class SonicArrangerReplayRateTest
 {
+    /** Settings without frame limit. */
+    private static final DecoderSettings UNLIMITED = new DecoderSettings(Sc68TestMusic.RATE, Integer.MAX_VALUE);
     /** The rate of the CIA timer of Lionheart: 709,379 / 14,321 Hz. */
     private static final double CIA_RATE = 709_379.0 / 14_321.0;
     /** The ticks of the module of the tests. */
@@ -104,7 +108,7 @@ final class SonicArrangerReplayRateTest
     @Test
     void testTempo() throws IOException
     {
-        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, Sc68TestMusic.RATE, Integer.MAX_VALUE);
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, UNLIMITED);
         final PcmBuffer buffer = decode(decoder);
         final int[] edges = edges(buffer);
 
@@ -131,7 +135,8 @@ final class SonicArrangerReplayRateTest
     })
     void testFractional(int sampleRate) throws IOException
     {
-        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, sampleRate, Integer.MAX_VALUE, CIA_RATE);
+        final DecoderSettings settings = new DecoderSettings(sampleRate, Integer.MAX_VALUE);
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, CIA_RATE, settings);
         final PcmBuffer buffer = decode(decoder);
         final int[] edges = edges(buffer);
         final int pass = SonicArrangerPace.passFrames(SonicArrangerPace.PASS_RATE, sampleRate);
@@ -158,7 +163,7 @@ final class SonicArrangerReplayRateTest
     @Test
     void testInteger() throws IOException
     {
-        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, Sc68TestMusic.RATE, Integer.MAX_VALUE, 25.0);
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, 25.0, UNLIMITED);
         final PcmBuffer buffer = decode(decoder);
         final int[] edges = edges(buffer);
         final PcmBuffer streamed;
@@ -181,8 +186,6 @@ final class SonicArrangerReplayRateTest
     @Test
     void testRefused()
     {
-        final int rate = Sc68TestMusic.RATE;
-        final int max = Integer.MAX_VALUE;
         final double low = Math.nextDown(SonicArrangerDecoder.MIN_REPLAY_RATE);
         final double high = Math.nextUp(SonicArrangerDecoder.MAX_REPLAY_RATE);
         final int[][] notes = new int[64][2];
@@ -198,15 +201,14 @@ final class SonicArrangerReplayRateTest
             }
         }, notes);
         final SonicArrangerDecoder slow = new SonicArrangerDecoder(PLAYER,
-                                                                   rate,
-                                                                   max,
-                                                                   SonicArrangerDecoder.MIN_REPLAY_RATE);
+                                                                   SonicArrangerDecoder.MIN_REPLAY_RATE,
+                                                                   UNLIMITED);
         final ByteArrayInputStream input = Sc68TestMusic.input(long1);
 
-        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, rate, max, low));
+        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, low, UNLIMITED));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, low));
-        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, rate, max, high));
-        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, rate, max, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, high, UNLIMITED));
+        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, Double.NaN, UNLIMITED));
         assertThrows(AudioDecodingException.class, () -> slow.open(input));
     }
 
@@ -220,7 +222,7 @@ final class SonicArrangerReplayRateTest
 
         assertTrue(decoder.hasPlayer());
         assertEquals(CIA_RATE, decoder.getReplayRate());
-        assertEquals(Sc68Decoder.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
-        assertEquals(Sc68Decoder.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
+        assertEquals(DecoderSettings.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
+        assertEquals(PcmDecoding.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
     }
 }

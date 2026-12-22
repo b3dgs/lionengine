@@ -16,15 +16,19 @@
  */
 package com.b3dgs.lionengine.audio;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.management.ManagementFactory;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
@@ -32,8 +36,9 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.sun.management.ThreadMXBean;
 
 /**
- * Tests of {@link StreamBuffer}: frames read in order across the chunks, the end, the failures, the bounded memory of
- * a long stream and the per-chunk path without allocation (ADR-0033, ADR-0068, REQ-AUDIO-006).
+ * Tests of {@link StreamBuffer}: frames read in order across the chunks, the end, the failures, the silence of a late
+ * ring, the bounded memory of a long stream and the per-chunk path without allocation (ADR-0033, ADR-0068, ADR-0473,
+ * REQ-AUDIO-006). The decoding runs on the test thread, by {@link StreamPump} or {@link StreamBuffer#fill()}.
  */
 final class StreamBufferTest
 {
@@ -70,7 +75,7 @@ final class StreamBufferTest
         int read;
         do
         {
-            read = stream.read(target, 0, PIECE);
+            read = StreamPump.read(stream, target, 0, PIECE);
             for (int i = 0; i < read * PcmFormat.STEREO; i++)
             {
                 assertEquals(GeneratedWav.sample(from + frames * PcmFormat.STEREO + i), target[i]);
@@ -172,6 +177,112 @@ final class StreamBufferTest
     }
 
     /**
+     * Reads frames expected to be silent, on an array holding other samples.
+     *
+     * @param stream The stream.
+     * @param frames The frames.
+     */
+    private static void assertSilent(StreamBuffer stream, int frames)
+    {
+        final short[] target = new short[frames * PcmFormat.STEREO];
+        Arrays.fill(target, (short) 1);
+
+        assertEquals(frames, stream.read(target, 0, frames));
+        assertArrayEquals(new short[target.length], target);
+    }
+
+    /**
+     * A ring read faster than it is decoded gives silence, never fewer frames; the sound goes on from its next frame
+     * once decoded, so none is lost, and ends after its last one.
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testLateRing() throws IOException
+    {
+        final StreamBuffer stream = new StreamBuffer(open(new GeneratedWav(RATE, 1_000)), 2, 256);
+        final short[] target = new short[600 * PcmFormat.STEREO];
+        Arrays.fill(target, (short) 1);
+        assertSilent(stream, 10);
+        stream.fill();
+
+        assertEquals(600, stream.read(target, 0, 600));
+
+        for (int i = 0; i < 512 * PcmFormat.STEREO; i++)
+        {
+            assertEquals(GeneratedWav.sample(i), target[i]);
+        }
+        final int silent = (600 - 512) * PcmFormat.STEREO;
+        assertArrayEquals(new short[silent], Arrays.copyOfRange(target, target.length - silent, target.length));
+        assertSilent(stream, 700);
+
+        assertEquals(1_000L - 512L, readChecked(stream, 512L * PcmFormat.STEREO));
+        assertEquals(0, stream.read(target, 0, 1));
+        assertNull(stream.getFailure());
+    }
+
+    /**
+     * A sound whose last chunk is full has not told its end yet: reading on is silent until the decoding finds the end,
+     * then the stream ends. A closed buffer has ended.
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testEndFoundLate() throws IOException
+    {
+        final StreamBuffer stream = new StreamBuffer(open(new GeneratedWav(RATE, 512)), 2, 256);
+        stream.fill();
+        final short[] target = new short[512 * PcmFormat.STEREO];
+
+        assertEquals(512, stream.read(target, 0, 512));
+        assertSilent(stream, 20);
+        stream.fill();
+        assertEquals(0, stream.read(target, 0, 20));
+
+        final StreamBuffer closed = new StreamBuffer(open(new GeneratedWav(RATE, 512)), 2, 256);
+        assertNull(closed.close());
+        assertFalse(closed.decodeAhead());
+        assertEquals(0, closed.read(target, 0, 1));
+        assertNull(closed.close());
+    }
+
+    /**
+     * An error of the decoder leaves the decoding, and ends the stream with a failure after the frames decoded.
+     */
+    @Test
+    void testError()
+    {
+        final AssertionError error = new AssertionError("Decoder error");
+        final StreamBuffer stream = new StreamBuffer(new PcmSource()
+        {
+            /** The reads done. */
+            private int reads;
+
+            @Override
+            public PcmFormat getFormat()
+            {
+                return new PcmFormat(RATE, PcmFormat.MONO);
+            }
+
+            @Override
+            public int read(short[] target, int offset, int frames)
+            {
+                if (reads == 1)
+                {
+                    throw error;
+                }
+                reads++;
+                return frames;
+            }
+        }, 4, 256);
+
+        assertSame(error, assertThrows(AssertionError.class, stream::fill));
+        assertEquals(256, stream.read(new short[300], 0, 300));
+        assertInstanceOf(IllegalStateException.class, stream.getFailure());
+        assertFalse(stream.decodeAhead());
+    }
+
+    /**
      * Invalid ranges are refused.
      *
      * @throws IOException If reading fails.
@@ -210,7 +321,7 @@ final class StreamBufferTest
         int count;
         do
         {
-            count = stream.read(target, 0, PIECE);
+            count = StreamPump.read(stream, target, 0, PIECE);
             read += count;
         }
         while (count == PIECE);
@@ -223,8 +334,8 @@ final class StreamBufferTest
     }
 
     /**
-     * Reading a stream, which decodes a chunk each time one is read to its end, allocates nothing: it runs for every
-     * audio buffer of the backend.
+     * Neither the reading of a stream, which runs for every audio buffer of the backend, nor the decoding of a chunk
+     * each time one is read to its end allocates anything; nor does the silence of a late ring.
      *
      * @throws IOException If reading fails.
      */
@@ -239,6 +350,10 @@ final class StreamBufferTest
         final Runnable workload = () ->
         {
             for (int i = 0; i < 200; i++)
+            {
+                StreamPump.read(stream, target, 0, PIECE);
+            }
+            for (int i = 0; i < 20; i++)
             {
                 stream.read(target, 0, PIECE);
             }

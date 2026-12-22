@@ -46,6 +46,14 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
+ * Decoder thread (ADR-0473): one thread of the loader decodes every streamed sound that plays, so that a slow read or
+ * decoding never holds the mixing of the other sounds: the buffer is the delay it absorbs, and a sound whose buffer
+ * runs out is silent until its next chunk is decoded, then goes on from where it was. The thread, a daemon, is started
+ * by the play of a streamed sound and ends once none plays: a game stops or releases its sounds before it closes its
+ * backend, and no thread is left.
+ * </p>
+ *
+ * <p>
  * Decoders are chosen by the extension of the key among the {@link AudioDecoders} given at the creation, the same as
  * those of the {@link ShortSoundCache} of the game (ADR-0464).
  * </p>
@@ -53,7 +61,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * Threads: runtime thread only (ADR-0018). The thread of the first operation becomes the owner of the loader, and
  * every operation of the loader and of its sounds on another thread throws an {@link IllegalStateException}
- * (ADR-0055). The backend's thread only pulls the streams, which touch nothing else.
+ * (ADR-0055). The backend's thread only pulls the frames decoded; the decoder thread reads the resources and the
+ * decoders, which are thread-safe, and touches nothing else.
  * </p>
  *
  * @since 11.0.0
@@ -69,6 +78,8 @@ public final class LongSoundLoader
     private final Resources resources;
     /** Decoders by extension. */
     private final AudioDecoders decoders;
+    /** The decoder thread of the streamed sounds playing. */
+    private final StreamFeeder feeder = new StreamFeeder();
     /** The runtime thread check. */
     private final ThreadConfinement thread = new ThreadConfinement("LongSoundLoader");
     /** The number of chunks of the stream buffers. */
@@ -109,6 +120,12 @@ public final class LongSoundLoader
     /**
      * Sets the buffer of the sounds streamed from now on, {@code chunks × chunkFrames} frames: the only samples each
      * holds in memory while it plays; the sounds already created keep theirs.
+     *
+     * <p>
+     * The buffer is the longest delay of a read or of a decoding that is not heard (ADR-0473). A chunk is decoded again
+     * once it is read to its end, so the frames always ahead are those of {@code chunks - 1} chunks: they must exceed
+     * what the backend reads at a time, some 1,024 frames, or the sound has holes. A single chunk always has some.
+     * </p>
      *
      * @param chunks The number of chunks of the buffer (positive, {@link #DEFAULT_CHUNKS} by default).
      * @param chunkFrames The frames of a chunk (positive, {@link #DEFAULT_CHUNK_FRAMES} by default).
@@ -205,7 +222,18 @@ public final class LongSoundLoader
     }
 
     /**
-     * Opens the stream of a sound and its source; on failure the stream is closed.
+     * Returns the decoder thread of the sounds playing.
+     *
+     * @return The feeder of the streams of the loader.
+     */
+    StreamFeeder getFeeder()
+    {
+        return feeder;
+    }
+
+    /**
+     * Opens the stream of a sound and its source, on the runtime thread or on a loading worker; on failure the stream
+     * is closed.
      *
      * @param key The resource key.
      * @param decoder The decoder of the key.
@@ -230,7 +258,7 @@ public final class LongSoundLoader
     }
 
     /**
-     * Opens the stream of a sound and its source again, for a new pass of a loop, on the thread that reads it; on
+     * Opens the stream of a sound and its source again, for a new pass of a loop, on the thread that decodes it; on
      * failure the stream is closed. The failures are raw, turned into the reported exception by {@link
      * AudioDecoders#report(ResourceKey, Exception)} at the end of the voice.
      *
@@ -263,7 +291,7 @@ public final class LongSoundLoader
     }
 
     /**
-     * Reads and decodes a sound entirely, and closes its stream.
+     * Reads and decodes a sound entirely, and closes its stream, on the runtime thread or on a loading worker.
      *
      * @param key The resource key.
      * @param decoder The decoder of the key.

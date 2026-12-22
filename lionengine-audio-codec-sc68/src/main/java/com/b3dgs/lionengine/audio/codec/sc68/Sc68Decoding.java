@@ -16,35 +16,13 @@
  */
 package com.b3dgs.lionengine.audio.codec.sc68;
 
-import com.b3dgs.sc68.Sc68;
-
 /**
- * The settings both decoders share (ADR-0358).
+ * What both decoders share (ADR-0358).
  */
 final class Sc68Decoding
 {
     /** Kind of sound, starting the message of a music above the frame limit. */
     static final String MUSIC = "Music";
-
-    /**
-     * Checks the sample rate and frame limit of a decoder.
-     *
-     * @param sampleRate The output rate in Hz.
-     * @param maxFrames The frame limit.
-     * @throws IllegalArgumentException If the rate is outside the range of sc68, or the limit is not positive.
-     */
-    static void checkSettings(int sampleRate, int maxFrames)
-    {
-        if (sampleRate < Sc68.RATE_MIN || sampleRate > Sc68.RATE_MAX)
-        {
-            throw new IllegalArgumentException("Sample rate out of [" + Sc68.RATE_MIN + ", " + Sc68.RATE_MAX + "]: "
-                                               + sampleRate);
-        }
-        if (maxFrames <= 0)
-        {
-            throw new IllegalArgumentException("Frame limit not positive: " + maxFrames);
-        }
-    }
 
     /**
      * Private constructor.

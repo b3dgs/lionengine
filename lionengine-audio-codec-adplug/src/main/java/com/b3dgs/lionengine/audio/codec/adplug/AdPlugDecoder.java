@@ -25,6 +25,7 @@ import java.util.Map;
 import com.b3dgs.adplug.AdPlug;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.AudioStreamDecoder;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
@@ -41,7 +42,7 @@ import com.b3dgs.lionengine.audio.PcmSource;
  *
  * <pre>
  * final AudioDecoders decoders = new AudioDecoders(); decoders.set("lds", new AdPlugDecoder("lds"));
- * decoders.set("ksm", new AdPlugDecoder("ksm", companions, AdPlugEmulator.WOODY, 44_100, maxFrames)); </pre>
+ * decoders.set("ksm", new AdPlugDecoder("ksm", companions, AdPlugEmulator.WOODY, DecoderSettings.DEFAULT)); </pre>
  *
  * <p>
  * A music is the data of a player routine that AdPlug runs on an emulated OPL chip ({@link AdPlugEmulator}): the
@@ -80,13 +81,6 @@ import com.b3dgs.lionengine.audio.PcmSource;
  */
 public final class AdPlugDecoder implements AudioStreamDecoder
 {
-    /** Default sample rate of the decoded frames: 44,100 Hz; the mixer resamples to its own rate. */
-    public static final int DEFAULT_SAMPLE_RATE = 44_100;
-    /**
-     * Default frame limit of {@link #decode(InputStream)}: 1,920,000 frames, the limit of {@code WavDecoder} and
-     * {@code OggVorbisDecoder} (43.5 s at 44.1 kHz).
-     */
-    public static final int DEFAULT_MAX_FRAMES = PcmDecoding.DEFAULT_MAX_FRAMES;
     /** Largest music or companion file accepted: 4,194,304 bytes (4 MiB). */
     public static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
     /** Largest number of companion files: 15. */
@@ -117,14 +111,12 @@ public final class AdPlugDecoder implements AudioStreamDecoder
     private final Map<String, byte[]> companions;
     /** The emulator. */
     private final AdPlugEmulator emulator;
-    /** The sample rate in Hz. */
-    private final int sampleRate;
-    /** The frame limit of {@link #decode(InputStream)}. */
-    private final int maxFrames;
+    /** The sample rate and the frame limit of {@link #decode(InputStream)}. */
+    private final DecoderSettings settings;
 
     /**
-     * Creates a decoder of a format without companion files, on the {@link AdPlugEmulator#NUKED} emulator, at
-     * {@link #DEFAULT_SAMPLE_RATE}, with the {@link #DEFAULT_MAX_FRAMES} limit.
+     * Creates a decoder of a format without companion files, on the {@link AdPlugEmulator#NUKED} emulator, with
+     * the {@link DecoderSettings#DEFAULT} settings.
      *
      * @param extension The extension of the format, one of {@link #getExtensions()}, without dot, case ignored.
      * @throws IllegalArgumentException If the extension is {@code null} or not played by AdPlug.
@@ -132,7 +124,7 @@ public final class AdPlugDecoder implements AudioStreamDecoder
      */
     public AdPlugDecoder(String extension)
     {
-        this(extension, Collections.emptyMap(), AdPlugEmulator.NUKED, DEFAULT_SAMPLE_RATE, DEFAULT_MAX_FRAMES);
+        this(extension, Collections.emptyMap(), AdPlugEmulator.NUKED, DecoderSettings.DEFAULT);
     }
 
     /**
@@ -144,21 +136,18 @@ public final class AdPlugDecoder implements AudioStreamDecoder
      *            each file of 1 to {@link #MAX_FILE_BYTES} bytes); for example {@code insts.dat} for KSM,
      *            {@code standard.bnk} for ROL.
      * @param emulator The emulator of the OPL chip.
-     * @param sampleRate The sample rate of the decoded frames in Hz, from 8,000 to 96,000.
-     * @param maxFrames The frame limit of {@link #decode(InputStream)} (positive).
+     * @param settings The sample rate of the decoded frames, and the frame limit of {@link #decode(InputStream)}.
      * @throws IllegalArgumentException If the extension is {@code null} or not played by AdPlug, a companion file is
-     *             refused, the emulator is {@code null}, the rate is out of range or the limit not positive.
+     *             refused, or the emulator or the settings are {@code null}.
      * @throws UnsatisfiedLinkError If the AdPlug natives of the running system are missing.
      */
     public AdPlugDecoder(String extension,
                          Map<String, byte[]> companions,
                          AdPlugEmulator emulator,
-                         int sampleRate,
-                         int maxFrames)
+                         DecoderSettings settings)
     {
         super();
 
-        AdPlugDecoding.checkSettings(sampleRate, maxFrames);
         if (emulator == null)
         {
             throw new IllegalArgumentException("Emulator must not be null");
@@ -167,8 +156,7 @@ public final class AdPlugDecoder implements AudioStreamDecoder
         this.extension = AdPlugDecoding.extension(extension);
         name = "music." + this.extension;
         this.emulator = emulator;
-        this.sampleRate = sampleRate;
-        this.maxFrames = maxFrames;
+        this.settings = PcmDecoding.checkSettings(settings);
     }
 
     /**
@@ -198,7 +186,7 @@ public final class AdPlugDecoder implements AudioStreamDecoder
      */
     public int getSampleRate()
     {
-        return sampleRate;
+        return settings.sampleRate();
     }
 
     /**
@@ -208,7 +196,7 @@ public final class AdPlugDecoder implements AudioStreamDecoder
      */
     public int getMaxFrames()
     {
-        return maxFrames;
+        return settings.maxFrames();
     }
 
     /**
@@ -236,7 +224,7 @@ public final class AdPlugDecoder implements AudioStreamDecoder
     @Override
     public PcmBuffer decode(InputStream input, int track) throws IOException
     {
-        return PcmDecoding.readAll(openSource(input, track), maxFrames, MUSIC);
+        return PcmDecoding.readAll(openSource(input, track), settings.maxFrames(), MUSIC);
     }
 
     /**
@@ -280,6 +268,6 @@ public final class AdPlugDecoder implements AudioStreamDecoder
     {
         PcmDecoding.checkTrack(track);
         final byte[] data = PcmDecoding.readFile(input, MAX_FILE_BYTES, MUSIC);
-        return AdPlugSource.open(name, data, companions, track, sampleRate, emulator);
+        return AdPlugSource.open(name, data, companions, track, settings.sampleRate(), emulator);
     }
 }

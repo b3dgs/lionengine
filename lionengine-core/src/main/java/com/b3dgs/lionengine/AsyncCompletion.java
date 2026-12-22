@@ -23,8 +23,8 @@ package com.b3dgs.lionengine;
  *
  * <p>
  * It runs only for a request still {@link AsyncState#PENDING}: a result that arrives after a cancellation is
- * discarded without completion, so nothing it would acquire is acquired. A failure is thrown: the request becomes
- * {@link AsyncState#FAILED} with that exception.
+ * discarded without completion ({@link AsyncDiscard}), so nothing it would acquire is acquired. A failure is thrown:
+ * the request becomes {@link AsyncState#FAILED} with that exception.
  * </p>
  *
  * @param <R> The type of the result of the work.

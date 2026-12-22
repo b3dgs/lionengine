@@ -27,8 +27,9 @@ package com.b3dgs.lionengine;
  * becomes {@link AsyncState#READY} with the value of its completion, or {@link AsyncState#FAILED} with the exception
  * of its work or of its completion; an {@link Error} of the work, such as a lack of memory, fails it too, as the cause
  * of an {@link IllegalStateException} (ADR-0458). A request cancelled before then becomes {@link AsyncState#CANCELLED}
- * and its result is discarded without completion. So the state and the progress change only at inbox delivery, even
- * with a pool without worker.
+ * and its result is discarded without completion: it goes to the {@link AsyncDiscard} of the request, if it has one, to
+ * free what it holds (ADR-0473). So the state and the progress change only at inbox delivery, even with a pool without
+ * worker.
  * </p>
  *
  * <p>
@@ -40,7 +41,8 @@ package com.b3dgs.lionengine;
  * A full inbox never loses a completion: a worker retries the post every millisecond until the inbox accepts it, and
  * gives up only when interrupted (the pool is closed, the request stays pending). Without worker the post happens on
  * the submitting thread, which delivers the inbox itself, so a rejected post fails the request at once, before
- * {@link #submit(WorkerPool, Inbox, AsyncWork, AsyncCompletion)} returns, with an {@link IllegalStateException}.
+ * {@link #submit(WorkerPool, Inbox, AsyncWork, AsyncCompletion)} returns, with an {@link IllegalStateException}. The
+ * result is discarded in both cases.
  * </p>
  *
  * <p>
@@ -52,7 +54,7 @@ package com.b3dgs.lionengine;
 public final class AsyncLoading
 {
     /**
-     * Submits a request.
+     * Submits a request whose result holds Java memory only: a discarded result is left to the garbage collector.
      *
      * @param <R> The type of the result of the work.
      * @param <T> The type of the loaded value.
@@ -64,14 +66,48 @@ public final class AsyncLoading
      *         the result.
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws IllegalStateException If the pool is closed.
+     * @see #submit(WorkerPool, Inbox, AsyncWork, AsyncCompletion, AsyncDiscard)
      */
     public static <R, T> AsyncHandle<T> submit(WorkerPool workers,
                                                Inbox inbox,
                                                AsyncWork<R> work,
                                                AsyncCompletion<R, T> completion)
     {
+        return submit(workers, inbox, work, completion, result ->
+        {
+            // Java memory only: nothing to free.
+        });
+    }
+
+    /**
+     * Submits a request whose result holds more than Java memory, such as an open stream: the result goes to its
+     * completion, or to its discard when the request is cancelled before the delivery or its result cannot be delivered
+     * (ADR-0473).
+     *
+     * @param <R> The type of the result of the work.
+     * @param <T> The type of the loaded value.
+     * @param workers The pool running the work (never {@code null}).
+     * @param inbox The inbox delivering the result on the runtime thread (never {@code null}).
+     * @param work The work, run on a worker: reads and decodes only (never {@code null}).
+     * @param completion The completion, run on the runtime thread at delivery (never {@code null}).
+     * @param discard The receiver of a result the completion will not get, which frees it (never {@code null}).
+     * @return The pending handle; {@link AsyncState#FAILED} at once when the pool has no worker and the inbox refused
+     *         the result.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the pool is closed; the work does not run then.
+     */
+    public static <R, T> AsyncHandle<T> submit(WorkerPool workers,
+                                               Inbox inbox,
+                                               AsyncWork<R> work,
+                                               AsyncCompletion<R, T> completion,
+                                               AsyncDiscard<R> discard)
+    {
         AsyncRequest.checkNotNull(workers, "Workers");
-        final AsyncRequest<R, T> request = new AsyncRequest<>(inbox, work, completion, workers.getWorkerCount() == 0);
+        final AsyncRequest<R, T> request = new AsyncRequest<>(inbox,
+                                                              work,
+                                                              completion,
+                                                              discard,
+                                                              workers.getWorkerCount() == 0);
         workers.submit(request);
         return request;
     }

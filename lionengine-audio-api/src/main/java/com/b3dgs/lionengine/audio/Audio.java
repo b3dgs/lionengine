@@ -94,8 +94,9 @@ import java.util.Arrays;
  * <p>
  * Threads: runtime thread only (ADR-0018), not thread-safe; the backend calls the listener at the inbox delivery, on
  * the runtime thread. Playing a sound or a variant set, stopping, the controls and the end of a voice allocate nothing,
- * except the first play of a lazy short sound, which decodes it (ADR-0019), and the play of a long sound that is not
- * prepared.
+ * except the first play of a lazy short sound, which decodes it (ADR-0019), the play of a long sound that is not
+ * prepared, and the play of a streamed sound while no other plays, which starts the decoder thread of its loader
+ * (ADR-0473).
  * </p>
  *
  * @since 11.0.0

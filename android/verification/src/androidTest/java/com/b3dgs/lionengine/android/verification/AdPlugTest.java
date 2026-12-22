@@ -31,6 +31,7 @@ import org.junit.runner.RunWith;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
@@ -87,8 +88,7 @@ public final class AdPlugTest
         return new AdPlugDecoder(extension,
                                  companions,
                                  emulator,
-                                 AdPlugDecoder.DEFAULT_SAMPLE_RATE,
-                                 AdPlugDecoder.DEFAULT_MAX_FRAMES);
+                                 DecoderSettings.DEFAULT);
     }
 
     /**

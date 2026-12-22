@@ -26,26 +26,6 @@ import com.b3dgs.adlmidi.AdlMidi;
 final class AdlMidiDecoding
 {
     /**
-     * Checks the sample rate and frame limit of a decoder.
-     *
-     * @param sampleRate The output rate in Hz.
-     * @param maxFrames The frame limit.
-     * @throws IllegalArgumentException If the rate is outside the range of libADLMIDI, or the limit is not positive.
-     */
-    static void checkSettings(int sampleRate, int maxFrames)
-    {
-        if (sampleRate < AdlMidi.RATE_MIN || sampleRate > AdlMidi.RATE_MAX)
-        {
-            throw new IllegalArgumentException("Sample rate out of [" + AdlMidi.RATE_MIN + ", " + AdlMidi.RATE_MAX
-                                               + "]: " + sampleRate);
-        }
-        if (maxFrames <= 0)
-        {
-            throw new IllegalArgumentException("Frame limit not positive: " + maxFrames);
-        }
-    }
-
-    /**
      * Checks an emulator.
      *
      * @param emulator The emulator.

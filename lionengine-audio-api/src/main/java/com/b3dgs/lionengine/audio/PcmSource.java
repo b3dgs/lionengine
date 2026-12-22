@@ -37,7 +37,8 @@ import java.io.IOException;
  * </p>
  *
  * <p>
- * Threads: not thread-safe; one thread reads it at a time, the backend's while a long sound plays. A source touches
+ * Threads: not thread-safe; one thread reads it at a time, the decoder thread of the {@link LongSoundLoader} while a
+ * long sound plays (ADR-0473), and the thread that prepares or stops the sound otherwise. A source touches
  * nothing but its stream and its own scratch memory, and reading allocates nothing.
  * </p>
  *

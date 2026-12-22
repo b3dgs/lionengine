@@ -200,7 +200,8 @@ final class PlaylistTest
 
     /**
      * A playlist of one track that loops plays it on a looping voice: the voice never ends, the playlist never
-     * advances, and the stream opens the track again at each pass, without gap (ADR-0069).
+     * advances, and the stream opens the track again at each pass, without gap (ADR-0069), the next pass ahead
+     * (ADR-0473).
      */
     @Test
     void testSingleTrackLoop()
@@ -217,8 +218,8 @@ final class PlaylistTest
         assertEquals(voice, playlist.getVoice());
         assertTrue(first.isPlaying());
         assertEquals(2L * FIRST_FRAMES + 2L, backend.getPulledFrames(voice));
-        assertEquals(3, provider.getOpened());
-        assertEquals(1, provider.getUnclosed());
+        assertEquals(4, provider.getOpened());
+        assertEquals(2, provider.getUnclosed());
         assertTrue(failures.isEmpty());
         playlist.stop();
         assertEquals(0, provider.getUnclosed());

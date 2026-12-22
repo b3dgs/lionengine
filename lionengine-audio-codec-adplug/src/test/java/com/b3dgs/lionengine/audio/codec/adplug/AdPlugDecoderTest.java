@@ -32,8 +32,11 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.adplug.AdPlug;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
 
@@ -66,8 +69,7 @@ final class AdPlugDecoderTest
         return new AdPlugDecoder("ksm",
                                  companions,
                                  AdPlugEmulator.NUKED,
-                                 AdPlugDecoder.DEFAULT_SAMPLE_RATE,
-                                 AdPlugDecoder.DEFAULT_MAX_FRAMES);
+                                 DecoderSettings.DEFAULT);
     }
 
     /**
@@ -79,7 +81,8 @@ final class AdPlugDecoderTest
      */
     private static AdPlugDecoder dro(AdPlugEmulator emulator, int rate)
     {
-        return new AdPlugDecoder(DRO, Collections.emptyMap(), emulator, rate, AdPlugDecoder.DEFAULT_MAX_FRAMES);
+        final DecoderSettings settings = new DecoderSettings(rate, PcmDecoding.DEFAULT_MAX_FRAMES);
+        return new AdPlugDecoder(DRO, Collections.emptyMap(), emulator, settings);
     }
 
     /**
@@ -93,8 +96,8 @@ final class AdPlugDecoderTest
         final AdPlugDecoder decoder = new AdPlugDecoder("DRO");
         assertEquals(DRO, decoder.getExtension());
         assertEquals(AdPlugEmulator.NUKED, decoder.getEmulator());
-        assertEquals(AdPlugDecoder.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
-        assertEquals(AdPlugDecoder.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
+        assertEquals(DecoderSettings.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
+        assertEquals(PcmDecoding.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
 
         final PcmBuffer buffer = decoder.decode(AdPlugTestMusic.input(AdPlugTestMusic.tone()));
         final short[] again = AdPlugTestMusic.samples(decoder.decode(AdPlugTestMusic.input(AdPlugTestMusic.tone())));
@@ -220,26 +223,25 @@ final class AdPlugDecoderTest
     }
 
     /**
-     * An extension AdPlug does not play, a rate outside 8,000 to 96,000 Hz, a frame limit that is not positive and a
-     * {@code null} emulator are refused.
+     * An extension AdPlug does not play, a {@code null} emulator and {@code null} settings are refused; the rates of the
+     * settings are those AdPlug plays.
      */
     @Test
     void testRefusedSettings()
     {
-        final int rate = AdPlugTestMusic.RATE;
-        final int limit = AdPlugDecoder.DEFAULT_MAX_FRAMES;
+        final DecoderSettings settings = DecoderSettings.DEFAULT;
         final Map<String, byte[]> none = Collections.emptyMap();
         final AdPlugEmulator nuked = AdPlugEmulator.NUKED;
 
         assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder("ogg"));
         assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder(".dro"));
         assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder(null));
-        assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder(DRO, none, nuked, 7_999, limit));
-        assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder(DRO, none, nuked, 96_001, limit));
-        assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder(DRO, none, nuked, rate, 0));
-        assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder(DRO, none, null, rate, limit));
-        assertEquals(8_000, new AdPlugDecoder(DRO, none, nuked, 8_000, 1).getSampleRate());
-        assertEquals(96_000, new AdPlugDecoder(DRO, none, nuked, 96_000, 1).getSampleRate());
+        assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder(DRO, none, null, settings));
+        assertThrows(IllegalArgumentException.class, () -> new AdPlugDecoder(DRO, none, nuked, null));
+        assertEquals(AdPlug.RATE_MIN, DecoderSettings.MIN_SAMPLE_RATE);
+        assertEquals(AdPlug.RATE_MAX, DecoderSettings.MAX_SAMPLE_RATE);
+        assertEquals(8_000, dro(nuked, 8_000).getSampleRate());
+        assertEquals(96_000, dro(nuked, 96_000).getSampleRate());
     }
 
     /**

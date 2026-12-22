@@ -22,6 +22,7 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.AudioStreamDecoder;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
@@ -84,13 +85,13 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
     /** Largest player accepted: 65,536 bytes (the player of the editor has 6,524). */
     public static final int MAX_PLAYER_BYTES = 65_536;
     /**
-     * Lowest replay rate given to {@link #SonicArrangerDecoder(byte[], int, int, double)}: 1 Hz.
+     * Lowest replay rate given to {@link #SonicArrangerDecoder(byte[], double, DecoderSettings)}: 1 Hz.
      *
      * @since 11.0.0
      */
     public static final double MIN_REPLAY_RATE = 1.0;
     /**
-     * Highest replay rate given to {@link #SonicArrangerDecoder(byte[], int, int, double)}: 200 Hz.
+     * Highest replay rate given to {@link #SonicArrangerDecoder(byte[], double, DecoderSettings)}: 200 Hz.
      *
      * @since 11.0.0
      */
@@ -157,27 +158,25 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
 
     /** The player for the modules alone, empty if none. */
     private final byte[] player;
-    /** The sample rate in Hz. */
-    private final int sampleRate;
-    /** The frame limit of {@link #decode(InputStream)}. */
-    private final int maxFrames;
+    /** The sample rate and the frame limit of {@link #decode(InputStream)}. */
+    private final DecoderSettings settings;
     /** The replay rate in Hz, 0 for the tempo of each subsong. */
     private final double replayRate;
 
     /**
-     * Creates a decoder of the modules with their player only, at
-     * {@link Sc68Decoder#DEFAULT_SAMPLE_RATE}, with the {@link Sc68Decoder#DEFAULT_MAX_FRAMES} limit.
+     * Creates a decoder of the modules with their player only, with the
+     * {@link DecoderSettings#DEFAULT} settings.
      *
      * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
      */
     public SonicArrangerDecoder()
     {
-        this(new byte[0], Sc68Decoder.DEFAULT_SAMPLE_RATE, Sc68Decoder.DEFAULT_MAX_FRAMES);
+        this(new byte[0], DecoderSettings.DEFAULT);
     }
 
     /**
-     * Creates a decoder of the modules with or without their player, at
-     * {@link Sc68Decoder#DEFAULT_SAMPLE_RATE}, with the {@link Sc68Decoder#DEFAULT_MAX_FRAMES} limit.
+     * Creates a decoder of the modules with or without their player, with the
+     * {@link DecoderSettings#DEFAULT} settings.
      *
      * @param player The player for the modules alone: the player, or a module file with its player (copied, never
      *            {@code null}).
@@ -186,12 +185,12 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      */
     public SonicArrangerDecoder(byte[] player)
     {
-        this(player, Sc68Decoder.DEFAULT_SAMPLE_RATE, Sc68Decoder.DEFAULT_MAX_FRAMES);
+        this(player, DecoderSettings.DEFAULT);
     }
 
     /**
-     * Creates a decoder playing every subsong at a replay rate instead of its tempo, at {@link
-     * Sc68Decoder#DEFAULT_SAMPLE_RATE}, with the {@link Sc68Decoder#DEFAULT_MAX_FRAMES} limit (ADR-0464).
+     * Creates a decoder playing every subsong at a replay rate instead of its tempo, with the {@link
+     * DecoderSettings#DEFAULT} settings (ADR-0464).
      *
      * <pre>
      * new SonicArrangerDecoder(player, 709_379.0 / 14_321.0); // a CIA timer of the original </pre>
@@ -202,11 +201,11 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      * @throws IllegalArgumentException If the bytes hold no player, or a player larger than {@link #MAX_PLAYER_BYTES},
      *             or the replay rate is out of range.
      * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
-     * @see #SonicArrangerDecoder(byte[], int, int, double)
+     * @see #SonicArrangerDecoder(byte[], double, DecoderSettings)
      */
     public SonicArrangerDecoder(byte[] player, double replayRate)
     {
-        this(player, Sc68Decoder.DEFAULT_SAMPLE_RATE, Sc68Decoder.DEFAULT_MAX_FRAMES, replayRate);
+        this(player, replayRate, DecoderSettings.DEFAULT);
     }
 
     /**
@@ -214,15 +213,14 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      *
      * @param player The player for the modules alone: the player, or a module file with its player (copied, never
      *            {@code null}); an empty array for none, only the modules with their player being accepted then.
-     * @param sampleRate The sample rate of the decoded frames in Hz, from 8,000 to 96,000.
-     * @param maxFrames The frame limit of {@link #decode(InputStream)} (positive).
+     * @param settings The sample rate of the decoded frames, and the frame limit of {@link #decode(InputStream)}.
      * @throws IllegalArgumentException If the bytes hold no player, or a player larger than {@link #MAX_PLAYER_BYTES},
-     *             the rate is out of range or the limit not positive.
+     *             or the settings are {@code null}.
      * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
      */
-    public SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames)
+    public SonicArrangerDecoder(byte[] player, DecoderSettings settings)
     {
-        this(player, sampleRate, maxFrames, 0.0, true);
+        this(player, 0.0, true, settings);
     }
 
     /**
@@ -236,36 +234,33 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      * </p>
      *
      * <pre>
-     * new SonicArrangerDecoder(player, sampleRate, maxFrames, 709_379.0 / 14_321.0); // a CIA timer of the original
-     * </pre>
+     * new SonicArrangerDecoder(player, 709_379.0 / 14_321.0, settings); // a CIA timer of the original </pre>
      *
      * @param player The player for the modules alone: the player, or a module file with its player (copied, never
      *            {@code null}); an empty array for none, only the modules with their player being accepted then.
-     * @param sampleRate The sample rate of the decoded frames in Hz, from 8,000 to 96,000.
-     * @param maxFrames The frame limit of {@link #decode(InputStream)} (positive).
      * @param replayRate The ticks per second, from {@link #MIN_REPLAY_RATE} to {@link #MAX_REPLAY_RATE}.
+     * @param settings The sample rate of the decoded frames, and the frame limit of {@link #decode(InputStream)}.
      * @throws IllegalArgumentException If the bytes hold no player, or a player larger than {@link #MAX_PLAYER_BYTES},
-     *             the sample rate or the replay rate is out of range or the limit not positive.
+     *             the replay rate is out of range or the settings are {@code null}.
      * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
      * @since 11.0.0
      */
-    public SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames, double replayRate)
+    public SonicArrangerDecoder(byte[] player, double replayRate, DecoderSettings settings)
     {
-        this(player, sampleRate, maxFrames, replayRate, false);
+        this(player, replayRate, false, settings);
     }
 
     /**
      * Creates a decoder.
      *
      * @param player The player for the modules alone, an empty array for none.
-     * @param sampleRate The sample rate of the decoded frames in Hz.
-     * @param maxFrames The frame limit of {@link #decode(InputStream)}.
      * @param replayRate The replay rate in Hz, ignored with {@code tempo}.
      * @param tempo {@code true} to play each subsong at its tempo.
+     * @param settings The sample rate and the frame limit.
      * @throws IllegalArgumentException If a setting is refused.
      * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
      */
-    private SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames, double replayRate, boolean tempo)
+    private SonicArrangerDecoder(byte[] player, double replayRate, boolean tempo, DecoderSettings settings)
     {
         super();
 
@@ -273,7 +268,7 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
         {
             throw new IllegalArgumentException("Player must not be null");
         }
-        Sc68Decoding.checkSettings(sampleRate, maxFrames);
+        this.settings = PcmDecoding.checkSettings(settings);
         if (!tempo && !(replayRate >= MIN_REPLAY_RATE && replayRate <= MAX_REPLAY_RATE))
         {
             throw new IllegalArgumentException("Replay rate out of [" + MIN_REPLAY_RATE + ", " + MAX_REPLAY_RATE
@@ -281,8 +276,6 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
         }
         this.player = player.length == 0 ? player : player(player);
         com.b3dgs.sc68.Sc68.load();
-        this.sampleRate = sampleRate;
-        this.maxFrames = maxFrames;
         this.replayRate = tempo ? 0.0 : replayRate;
     }
 
@@ -303,11 +296,11 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      */
     public int getSampleRate()
     {
-        return sampleRate;
+        return settings.sampleRate();
     }
 
     /**
-     * Returns the replay rate given to {@link #SonicArrangerDecoder(byte[], int, int, double)}.
+     * Returns the replay rate given to {@link #SonicArrangerDecoder(byte[], double, DecoderSettings)}.
      *
      * @return The ticks per second, 0 when each subsong plays at its tempo (no {@code Optional} in a shared public API,
      *         ADR-0037).
@@ -325,7 +318,7 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      */
     public int getMaxFrames()
     {
-        return maxFrames;
+        return settings.maxFrames();
     }
 
     /**
@@ -353,7 +346,7 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
     @Override
     public PcmBuffer decode(InputStream input, int track) throws IOException
     {
-        return PcmDecoding.readAll(openSource(input, track), maxFrames, Sc68Decoding.MUSIC);
+        return PcmDecoding.readAll(openSource(input, track), settings.maxFrames(), Sc68Decoding.MUSIC);
     }
 
     /**
@@ -418,8 +411,8 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
                                                                pace.rate(),
                                                                passes,
                                                                subsong));
-        final long firstFrames = (long) passes * SonicArrangerPace.passFrames(pace.rate(), sampleRate);
-        return Sc68Source.open(music, WRITTEN_TRACK, sampleRate, firstFrames);
+        final long firstFrames = (long) passes * SonicArrangerPace.passFrames(pace.rate(), settings.sampleRate());
+        return Sc68Source.open(music, WRITTEN_TRACK, settings.sampleRate(), firstFrames);
     }
 
     /**
@@ -452,7 +445,16 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      */
     private SonicArrangerPace pace(SonicArrangerModule.Subsong song)
     {
-        return replayRate > 0.0 ? SonicArrangerPace.of(replayRate, sampleRate) : SonicArrangerPace.of(song.tempo());
+        final SonicArrangerPace pace;
+        if (replayRate > 0.0)
+        {
+            pace = SonicArrangerPace.of(replayRate, settings.sampleRate());
+        }
+        else
+        {
+            pace = SonicArrangerPace.of(song.tempo());
+        }
+        return pace;
     }
 
     /**

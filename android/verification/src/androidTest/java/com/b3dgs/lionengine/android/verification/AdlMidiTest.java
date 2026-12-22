@@ -29,6 +29,7 @@ import org.junit.runner.RunWith;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
@@ -84,8 +85,7 @@ public final class AdlMidiTest
         return new AdlMidiDecoder(extension,
                                   bank,
                                   emulator,
-                                  AdlMidiDecoder.DEFAULT_SAMPLE_RATE,
-                                  AdlMidiDecoder.DEFAULT_MAX_FRAMES);
+                                  DecoderSettings.DEFAULT);
     }
 
     /**
@@ -100,8 +100,7 @@ public final class AdlMidiTest
         return new AdlMidiDecoder(extension,
                                   AdlMidiTestMusic.bank(),
                                   emulator,
-                                  AdlMidiDecoder.DEFAULT_SAMPLE_RATE,
-                                  AdlMidiDecoder.DEFAULT_MAX_FRAMES);
+                                  DecoderSettings.DEFAULT);
     }
 
     /**
