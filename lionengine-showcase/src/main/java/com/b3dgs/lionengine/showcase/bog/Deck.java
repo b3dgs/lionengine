@@ -523,7 +523,7 @@ final class Deck
         }
         else if (kind.isUnit())
         {
-            commands.train(match, selection.get(0), kind);
+            Commands.train(match, selection.get(0), kind);
         }
         else
         {
@@ -570,7 +570,7 @@ final class Deck
             case STOP -> commands.stop(match, selection);
             case RETURN -> commands.carry(match, selection);
             case BACK -> screen.closePage();
-            case CANCEL -> commands.cancelSite(match, selection.get(0));
+            case CANCEL -> Commands.cancelSite(match, selection.get(0));
             default -> commands.cancel();
         }
     }

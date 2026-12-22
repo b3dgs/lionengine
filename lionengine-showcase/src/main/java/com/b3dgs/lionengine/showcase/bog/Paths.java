@@ -186,8 +186,9 @@ final class Paths implements GameSystem
         if (unit.getCount() > 0 && unit.getRevision() != ground.getRevision())
         {
             final int index = board.getSteerer(id).getPathIndex();
-            final double[] path = unit.getPoints();
-            blocked = ground.isBlocked((int) Math.floor(path[index * 2]), (int) Math.floor(path[index * 2 + 1]));
+            final double[] waypoints = unit.getPoints();
+            blocked = ground.isBlocked((int) Math.floor(waypoints[index * 2]),
+                                       (int) Math.floor(waypoints[index * 2 + 1]));
         }
         return blocked;
     }

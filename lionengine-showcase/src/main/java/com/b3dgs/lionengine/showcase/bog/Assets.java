@@ -103,11 +103,11 @@ final class Assets
     /** The font. */
     private final BitmapFont font;
     /** The title. */
-    private final Image title;
+    private final Image titleImage;
     /** The backdrop of the menu. */
-    private final Image backdrop;
+    private final Image backdropImage;
     /** The texture of the HUD. */
-    private final Image hud;
+    private final Image hudImage;
     /** The maps. */
     private final Maps maps;
     /** The two layers of the fog. */
@@ -139,9 +139,9 @@ final class Assets
         sprites = new Sprites(resources, sheets, cache);
         font = new FontLoader(resources).load(sheets, FONT_KEY);
         font.setLayer(Paint.TEXT_LAYER);
-        title = cache.load(TITLE);
-        backdrop = cache.load(BACKDROP);
-        hud = cache.load(HUD);
+        titleImage = cache.load(TITLE);
+        backdropImage = cache.load(BACKDROP);
+        hudImage = cache.load(HUD);
         maps = new Maps(resources, sheets);
         veil = Veil.create(resources, sheets);
         effects = Effects.create(resources, sprites.getSpeck());
@@ -162,9 +162,9 @@ final class Assets
         veil.close();
         sprites.release();
         sheets.release();
-        title.release();
-        backdrop.release();
-        hud.release();
+        titleImage.release();
+        backdropImage.release();
+        hudImage.release();
         atlas.release();
     }
 
@@ -215,7 +215,7 @@ final class Assets
      */
     Image getTitle()
     {
-        return title;
+        return titleImage;
     }
 
     /**
@@ -225,7 +225,7 @@ final class Assets
      */
     Image getHud()
     {
-        return hud;
+        return hudImage;
     }
 
     /**
@@ -235,7 +235,7 @@ final class Assets
      */
     Image getBackdrop()
     {
-        return backdrop;
+        return backdropImage;
     }
 
     /**

@@ -50,14 +50,14 @@ final class Noises
     /** Distance at which a sound is silent, in meters: half a view outside it. */
     static final double FAR = Lens.VIEW;
     /** The sounds. */
-    private static final Noise[] NOISES = Noise.values();
+    private static final Noise[] VALUES = Noise.values();
     /** The rank of the sound of each event kind, {@code -1} for none. */
     private static final int[] OF_EVENT = new int[Events.FIRST_MESSAGE];
 
     static
     {
         Arrays.fill(OF_EVENT, -1);
-        for (final Noise noise : NOISES)
+        for (final Noise noise : VALUES)
         {
             OF_EVENT[noise.event] = noise.ordinal();
         }
@@ -72,11 +72,11 @@ final class Noises
      */
     static Noises load(ShortSoundCache cache, Audio audio)
     {
-        final ShortSound[] sounds = new ShortSound[NOISES.length];
-        final SoundEmitter[] emitters = new SoundEmitter[NOISES.length];
-        for (int i = 0; i < NOISES.length; i++)
+        final ShortSound[] sounds = new ShortSound[VALUES.length];
+        final SoundEmitter[] emitters = new SoundEmitter[VALUES.length];
+        for (int i = 0; i < VALUES.length; i++)
         {
-            sounds[i] = cache.load(new ResourceKey("sounds/" + NOISES[i].file + ".wav"));
+            sounds[i] = cache.load(new ResourceKey("sounds/" + VALUES[i].file + ".wav"));
             emitters[i] = new SoundEmitter();
         }
         audio.setSpatialRange(NEAR, FAR);

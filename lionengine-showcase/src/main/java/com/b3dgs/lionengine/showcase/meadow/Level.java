@@ -16,10 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.composition.LevelObjectKind;
@@ -32,7 +29,6 @@ import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelShape;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -76,17 +72,6 @@ final class Level
     /** Its tile layer. */
     static final String TILES = "tiles";
 
-    /** Name of the start. */
-    private static final String TYPE_START = "start";
-    /** Name of the den. */
-    private static final String TYPE_DEN = "den";
-    /** Name of a coin. */
-    private static final String TYPE_COIN = "coin";
-    /** Name of a heart block. */
-    private static final String TYPE_HEART = "heart";
-    /** Name of a loop. */
-    private static final String TYPE_LOOP = "loop";
-
     /**
      * Loads the level of the game, its values checked by the builder of its objects (level-format.md decision 9).
      *
@@ -117,7 +102,7 @@ final class Level
     /** The orientations of the cells as designed, row by row from the bottom. */
     private final int[] orientations;
     /** The level the game follows, as it reads it ({@link #follow(com.b3dgs.lionengine.level.Level)}). */
-    private Content content;
+    private LevelContent content;
 
     /**
      * Reads a level.
@@ -145,7 +130,7 @@ final class Level
                 orientations[y * width + x] = map.getOrientation(x, y);
             }
         }
-        content = new Content(level);
+        content = new LevelContent(level);
     }
 
     /**
@@ -189,7 +174,7 @@ final class Level
             throw new IllegalArgumentException("Not the layer and the size of the level: " + level.width() + " x "
                                                + level.height());
         }
-        content = new Content(level);
+        content = new LevelContent(level);
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -226,7 +211,7 @@ final class Level
      */
     com.b3dgs.lionengine.level.Level getModel()
     {
-        return content.model;
+        return content.getModel();
     }
 
     /**
@@ -329,7 +314,7 @@ final class Level
      */
     boolean hasCoin(int x, int y)
     {
-        return content.coins[y * width + x];
+        return content.hasCoin(y * width + x);
     }
 
     /**
@@ -341,7 +326,7 @@ final class Level
      */
     boolean isHeart(int x, int y)
     {
-        return isInside(x, y) && content.hearts[y * width + x];
+        return isInside(x, y) && content.hasHeart(y * width + x);
     }
 
     /**
@@ -363,7 +348,7 @@ final class Level
      */
     List<Placement> getPlacements()
     {
-        return content.placements;
+        return content.getPlacements();
     }
 
     /**
@@ -373,7 +358,7 @@ final class Level
      */
     List<Loop> getLoops()
     {
-        return content.loops;
+        return content.getLoops();
     }
 
     /**
@@ -384,7 +369,7 @@ final class Level
      */
     List<LevelObject> getObjects()
     {
-        return content.objects;
+        return content.getObjects();
     }
 
     /**
@@ -398,7 +383,7 @@ final class Level
      */
     long[] build(World world, TraitFactoryRegistry traits, Registry<LevelObjectKind> kinds)
     {
-        return build(content.model, world, traits, kinds);
+        return build(content.getModel(), world, traits, kinds);
     }
 
     /**
@@ -426,7 +411,7 @@ final class Level
      */
     Area getStart()
     {
-        return content.start;
+        return content.getStart();
     }
 
     /**
@@ -436,7 +421,7 @@ final class Level
      */
     Area getDen()
     {
-        return content.den;
+        return content.getDen();
     }
 
     /**
@@ -523,133 +508,5 @@ final class Level
     record Loop(double x, double y, double radius)
     {
         // Value type of the level.
-    }
-
-    /**
-     * What the game reads of a level: its objects and its shapes, never changed once read.
-     */
-    private static final class Content
-    {
-        /** The level as read. */
-        private final com.b3dgs.lionengine.level.Level model;
-        /** The objects of the level, in its order. */
-        private final List<LevelObject> objects;
-        /** The coins, by cell. */
-        private final boolean[] coins;
-        /** The heart blocks, by cell. */
-        private final boolean[] hearts;
-        /** The props: moving planks, lifts and crates. */
-        private final List<Placement> placements;
-        /** The loops, in the order of the map. */
-        private final List<Loop> loops;
-        /** The start of the fox. */
-        private final Area start;
-        /** The den. */
-        private final Area den;
-
-        /**
-         * Reads the objects and the shapes of a level.
-         *
-         * @param level The level.
-         * @throws IllegalArgumentException If the start or the den is missing or given twice, or a shape of the game
-         *             neither a point nor a rectangle.
-         */
-        Content(com.b3dgs.lionengine.level.Level level)
-        {
-            model = level;
-            final List<LevelObject> read = new ArrayList<>();
-            final Map<String, List<Area>> areas = new HashMap<>();
-            for (final LevelLayer layer : level.layers())
-            {
-                if (layer instanceof final ObjectLayer objectLayer)
-                {
-                    read.addAll(objectLayer.objects());
-                    for (final LevelShape shape : objectLayer.shapes())
-                    {
-                        areas.computeIfAbsent(shape.name(), name -> new ArrayList<>()).add(Area.of(shape));
-                    }
-                }
-            }
-            objects = List.copyOf(read);
-            start = single(areas, TYPE_START);
-            den = single(areas, TYPE_DEN);
-            placements = readProps(areas);
-            loops = areas(areas, TYPE_LOOP).stream()
-                                           .map(area -> new Loop(area.getCenterX(), area.y(), area.width() / 2.0))
-                                           .toList();
-            coins = mark(areas(areas, TYPE_COIN));
-            hearts = mark(areas(areas, TYPE_HEART));
-        }
-
-        /**
-         * Returns the shapes of a name.
-         *
-         * @param areas The shapes, by name.
-         * @param name The name.
-         * @return The shapes of that name, in the order of the level; empty if none.
-         */
-        private static List<Area> areas(Map<String, List<Area>> areas, String name)
-        {
-            return areas.getOrDefault(name, List.of());
-        }
-
-        /**
-         * Returns the only shape of a name.
-         *
-         * @param areas The shapes, by name.
-         * @param name The name.
-         * @return The shape.
-         * @throws IllegalArgumentException If there is not exactly one shape of that name.
-         */
-        private static Area single(Map<String, List<Area>> areas, String name)
-        {
-            final List<Area> named = areas(areas, name);
-            if (named.size() != 1)
-            {
-                throw new IllegalArgumentException("Not one " + name + ": " + named.size());
-            }
-            return named.get(0);
-        }
-
-        /**
-         * Reads the places of the props.
-         *
-         * @param areas The shapes, by name.
-         * @return The props, kind by kind; unmodifiable.
-         */
-        private static List<Placement> readProps(Map<String, List<Area>> areas)
-        {
-            final List<Placement> props = new ArrayList<>();
-            for (final PropKind kind : PropKind.values())
-            {
-                for (final Area area : areas(areas, kind.getType()))
-                {
-                    props.add(new Placement(kind, area.x(), area.y(), area.width(), area.height()));
-                }
-            }
-            return List.copyOf(props);
-        }
-
-        /**
-         * Marks the cells of shapes of one cell each, those outside the level left out.
-         *
-         * @param areas The shapes.
-         * @return The cells marked, row by row from the bottom.
-         */
-        private boolean[] mark(List<Area> areas)
-        {
-            final int width = model.width();
-            final boolean[] grid = new boolean[width * model.height()];
-            for (final Area area : areas)
-            {
-                final int x = (int) Math.floor(area.getCenterX());
-                final int y = (int) Math.floor(area.getCenterY());
-                if (x >= 0 && x < width && y >= 0 && y < model.height())
-                {
-                    grid[y * width + x] = true;
-                }
-            }
-            return grid;
-        }
     }
 }

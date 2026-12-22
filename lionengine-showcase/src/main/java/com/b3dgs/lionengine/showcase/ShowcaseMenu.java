@@ -184,7 +184,7 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
      *
      * @param option The key option.
      */
-    public final void startCapture(MenuOption<G> option)
+    public final void startCapture(MenuRow<G> option)
     {
         prompt = game.getStrings().append(new StringBuilder(), CAPTURE, option.getLabel(game)).toString();
         input.startCapture();
@@ -239,7 +239,8 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     {
         if (input.isCapturing())
         {
-            final MenuOption.Key<G> key = getSelected() == null ? null : getSelected().key();
+            final MenuOption<G> selected = getSelected();
+            final MenuOption.Key<G> key = selected == null ? null : selected.key();
             if (key != null && capture(input, key.keys().apply(game), key.slot()))
             {
                 onKeyBound();

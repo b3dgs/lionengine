@@ -119,7 +119,7 @@ final class Sprites
     /** The selection marks. */
     private final SpriteSheet marks;
     /** The white pixel of the particles. */
-    private final SpriteSheet speck;
+    private final SpriteSheet speckSheet;
     /** The shots. */
     private final SpriteSheet shots;
 
@@ -149,7 +149,7 @@ final class Sprites
         mine = load(loader, sheets, "mine");
         cursor = load(loader, sheets, "cursor");
         marks = load(loader, sheets, "marks");
-        speck = sheets.add(SPECK_ID, SPECK, SPECK_GRID);
+        speckSheet = sheets.add(SPECK_ID, SPECK, SPECK_GRID);
         shots = load(loader, sheets, "shots");
     }
 
@@ -236,7 +236,7 @@ final class Sprites
      */
     SpriteSheet getSpeck()
     {
-        return speck;
+        return speckSheet;
     }
 
     /**

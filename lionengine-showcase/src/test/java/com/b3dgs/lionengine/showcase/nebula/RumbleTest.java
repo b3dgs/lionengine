@@ -285,7 +285,7 @@ final class RumbleTest
     @Test
     void testOption()
     {
-        final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         choose(Options.RUMBLE);
         assertEquals("ON", Options.RUMBLE.getValue(game));
         assertTrue(game.getRumbles().isEnabled());

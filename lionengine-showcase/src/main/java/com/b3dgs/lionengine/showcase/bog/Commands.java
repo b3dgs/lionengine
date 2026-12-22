@@ -284,7 +284,7 @@ final class Commands
      * @param building The building.
      * @param kind The unit.
      */
-    void train(Match match, long building, Kind kind)
+    static void train(Match match, long building, Kind kind)
     {
         match.give(Order.of(OrderType.TRAIN, match.getPlayer(), building, kind, 0.0, 0.0));
     }
@@ -296,7 +296,7 @@ final class Commands
      * @param building The building.
      * @param slot The slot of the queue, {@code 0} for its head.
      */
-    void cancelTrain(Match match, long building, int slot)
+    static void cancelTrain(Match match, long building, int slot)
     {
         match.give(Order.of(OrderType.CANCEL_TRAIN, match.getPlayer(), building, null, slot, 0.0));
     }
@@ -307,7 +307,7 @@ final class Commands
      * @param match The match.
      * @param site The site.
      */
-    void cancelSite(Match match, long site)
+    static void cancelSite(Match match, long site)
     {
         match.give(Order.of(OrderType.CANCEL_BUILD, match.getPlayer(), site, null, 0.0, 0.0));
     }

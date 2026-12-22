@@ -196,13 +196,13 @@ final class Assets
     /** The layers the random hollows are drawn in. */
     private final List<TileMap> wilds;
     /** The title image. */
-    private final Image title;
+    private final Image titleImage;
     /** The backdrop of the menu. */
-    private final Image backdrop;
+    private final Image backdropImage;
     /** The frame of a gauge. */
-    private final Image gauge;
+    private final Image gaugeImage;
     /** The white pixel. */
-    private final Image white;
+    private final Image whiteImage;
     /** The soldier sheet. */
     private final SpriteSheet soldierSheet;
     /** The effect sheet. */
@@ -257,10 +257,10 @@ final class Assets
         speck = sheets.add(SPECK_ID, WHITE, Particles.SPECK);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
-        title = cache.load(TITLE);
-        backdrop = cache.load(BACKDROP);
-        gauge = cache.load(GAUGE);
-        white = cache.load(WHITE);
+        titleImage = cache.load(TITLE);
+        backdropImage = cache.load(BACKDROP);
+        gaugeImage = cache.load(GAUGE);
+        whiteImage = cache.load(WHITE);
         hollow = Level.load(resources, sheets);
         wilds = Wilds.layers(sheets, hollow.getThings().getTileset());
         wares = Wares.load(resources, cache, bitmapFont);
@@ -328,10 +328,10 @@ final class Assets
         monsterImages.get(Kind.KNIGHT).release();
         monsterImages.get(Kind.BRUTE).release();
         sheets.release();
-        title.release();
-        backdrop.release();
-        gauge.release();
-        white.release();
+        titleImage.release();
+        backdropImage.release();
+        gaugeImage.release();
+        whiteImage.release();
         flash.close();
         atlas.release();
     }
@@ -508,7 +508,7 @@ final class Assets
      */
     Image getTitle()
     {
-        return title;
+        return titleImage;
     }
 
     /**
@@ -518,7 +518,7 @@ final class Assets
      */
     Image getBackdrop()
     {
-        return backdrop;
+        return backdropImage;
     }
 
     /**
@@ -528,7 +528,7 @@ final class Assets
      */
     Image getGauge()
     {
-        return gauge;
+        return gaugeImage;
     }
 
     /**
@@ -538,7 +538,7 @@ final class Assets
      */
     Image getWhite()
     {
-        return white;
+        return whiteImage;
     }
 
     /**

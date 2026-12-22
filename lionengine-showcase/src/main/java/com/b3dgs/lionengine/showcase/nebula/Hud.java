@@ -138,7 +138,7 @@ final class Hud
         for (int i = 0; i < stage.getMaxShields(); i++)
         {
             shield.setFrame(i < stage.getShields() ? Cells.SHIELD_HELD : Cells.SHIELD_LOST);
-            shield.render(commands, SHIELD_X + i * SHIELD_GAP, SHIELD_Y);
+            shield.render(commands, (double) SHIELD_X + i * SHIELD_GAP, SHIELD_Y);
         }
         text.draw(label(POWER, stage.getPower()), POWER_X, POWER_Y, 1, Palette.LILAC);
         renderWeapon(stage.getWeapon());

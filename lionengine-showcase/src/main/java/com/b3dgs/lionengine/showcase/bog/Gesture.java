@@ -193,7 +193,7 @@ final class Gesture
             }
             else
             {
-                selection.tap(match, lens, downX, downY);
+                selection.tapOther(match, lens, downX, downY);
             }
         }
     }

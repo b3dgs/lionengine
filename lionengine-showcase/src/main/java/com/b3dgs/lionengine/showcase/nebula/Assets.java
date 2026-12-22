@@ -121,7 +121,7 @@ final class Assets
     /** Background layers, from the farthest: nebula, far stars, near stars. */
     private final Image[] layers;
     /** The foes in the colors of the wasp, baked by the image cache. */
-    private final Image wasp;
+    private final Image waspImage;
     /** White silhouette of the foes, baked by the image cache. */
     private final Image foeFlash;
     /** White silhouette of the rocks, baked by the image cache. */
@@ -157,7 +157,7 @@ final class Assets
         rockSheet = loader.load(sheets, ROCKS);
         effectSheet = loader.load(sheets, EFFECTS);
         final ColorTransform silhouette = ColorTransform.NONE.withMask(SILHOUETTE, 1.0);
-        wasp = cache.bake(foeSheet.getImage(), ColorTransform.NONE.withMapping(foeSheet.getTemplate(WASP)));
+        waspImage = cache.bake(foeSheet.getImage(), ColorTransform.NONE.withMapping(foeSheet.getTemplate(WASP)));
         foeFlash = cache.bake(foeSheet.getImage(), silhouette);
         rockFlash = cache.bake(rockSheet.getImage(), silhouette);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
@@ -175,7 +175,7 @@ final class Assets
      */
     void release()
     {
-        wasp.release();
+        waspImage.release();
         foeFlash.release();
         rockFlash.release();
         sheets.release();
@@ -235,7 +235,7 @@ final class Assets
      */
     Image getWasp()
     {
-        return wasp;
+        return waspImage;
     }
 
     /**

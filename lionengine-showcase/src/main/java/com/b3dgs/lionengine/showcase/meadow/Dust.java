@@ -70,19 +70,19 @@ final class Dust
                                                         RUN_CAPACITY,
                                                         new RandomSource(RUN_SEED),
                                                         textures);
-        final ParticleEmitter landing = new ParticleEmitter(ParticleLoader.load(resources, LANDING_FILE),
-                                                            LANDING_CAPACITY,
-                                                            new RandomSource(LANDING_SEED),
-                                                            textures);
+        final ParticleEmitter landingEmitter = new ParticleEmitter(ParticleLoader.load(resources, LANDING_FILE),
+                                                                   LANDING_CAPACITY,
+                                                                   new RandomSource(LANDING_SEED),
+                                                                   textures);
         run.setLayer(View.MONSTER_LAYER);
-        landing.setLayer(View.MONSTER_LAYER);
-        return new Dust(run, landing);
+        landingEmitter.setLayer(View.MONSTER_LAYER);
+        return new Dust(run, landingEmitter);
     }
 
     /** The puffs of a run. */
     private final ParticleEmitter run;
     /** The puffs of a landing. */
-    private final ParticleEmitter landing;
+    private final ParticleEmitter landingEmitter;
     /** Fraction of a puff carried to the next step. */
     private double carry;
     /** {@code true} if the fox stood on the ground at the previous step. */
@@ -92,12 +92,12 @@ final class Dust
      * Creates the dust.
      *
      * @param run The puffs of a run.
-     * @param landing The puffs of a landing.
+     * @param landingEmitter The puffs of a landing.
      */
-    private Dust(ParticleEmitter run, ParticleEmitter landing)
+    private Dust(ParticleEmitter run, ParticleEmitter landingEmitter)
     {
         this.run = run;
-        this.landing = landing;
+        this.landingEmitter = landingEmitter;
     }
 
     /**
@@ -106,7 +106,7 @@ final class Dust
     void reset()
     {
         run.clear();
-        landing.clear();
+        landingEmitter.clear();
         carry = 0.0;
         wasGrounded = true;
     }
@@ -126,7 +126,7 @@ final class Dust
     void update(Transformable fox, boolean grounded, boolean playing, double water, double seconds)
     {
         run.update(seconds);
-        landing.update(seconds);
+        landingEmitter.update(seconds);
         final double feet = fox.getY() - fox.getHeight() / 2.0;
         final boolean dry = feet >= water;
         if (playing && grounded && dry)
@@ -162,8 +162,8 @@ final class Dust
         }
         else
         {
-            landing.setPosition(fox.getX(), feet);
-            landing.burst(LANDING);
+            landingEmitter.setPosition(fox.getX(), feet);
+            landingEmitter.burst(LANDING);
         }
     }
 
@@ -177,7 +177,7 @@ final class Dust
     void render(CommandBuffer commands, ViewTransform view, double alpha)
     {
         run.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
-        landing.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
+        landingEmitter.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
     }
 
     /**
@@ -197,7 +197,7 @@ final class Dust
      */
     ParticleEmitter getLandingEmitter()
     {
-        return landing;
+        return landingEmitter;
     }
 
     /**
@@ -206,6 +206,6 @@ final class Dust
     void release()
     {
         run.close();
-        landing.close();
+        landingEmitter.close();
     }
 }

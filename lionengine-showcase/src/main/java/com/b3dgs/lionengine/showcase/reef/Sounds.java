@@ -75,18 +75,18 @@ final class Sounds
     }
 
     /** The sounds of the game. */
-    private final GameSounds sounds;
+    private final GameSounds gameSounds;
     /** {@code true} to play the other pitch at the next pearl. */
     private boolean alternate;
 
     /**
      * Creates the sounds of the rounds.
      *
-     * @param sounds The sounds of the game.
+     * @param gameSounds The sounds of the game.
      */
-    Sounds(GameSounds sounds)
+    Sounds(GameSounds gameSounds)
     {
-        this.sounds = sounds;
+        this.gameSounds = gameSounds;
     }
 
     /**
@@ -99,7 +99,7 @@ final class Sounds
         if (events != 0)
         {
             final boolean pearl = events == Round.EVENT_PEARL;
-            sounds.play(pearl && alternate ? OTHER_PEARL : events);
+            gameSounds.play(pearl && alternate ? OTHER_PEARL : events);
             alternate = pearl && !alternate;
         }
     }

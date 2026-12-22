@@ -59,7 +59,7 @@ final class Match
     /** The computer players, {@code null} in the match a network view reads. */
     private final Rivals rivals;
     /** The side of the player whose view reads the match. */
-    private final int player;
+    private final int viewerSide;
     /** Where the orders given go: the orders of the rules, or the server. */
     private final Consumer<Order> courier;
 
@@ -107,7 +107,7 @@ final class Match
         final Ground ground = Realm.read(level);
         final Board board = Board.simulate(world, replica == null ? Replica.of(world) : replica, ground);
         realm = new Realm(level, first, second, fog, ground, board);
-        player = PLAYER;
+        viewerSide = PLAYER;
         final Moves moves = new Moves(board, ground);
         final Labor labor = new Labor(realm, moves.getPaths());
         minds = new Minds(board, moves.getPaths(), labor, Fights.create(realm, moves.getPaths()));
@@ -141,7 +141,7 @@ final class Match
     Match(Level level, Faction first, Faction second, Fog fog, Board board, int player, Consumer<Order> courier)
     {
         realm = new Realm(level, first, second, fog, Realm.read(level), board);
-        this.player = player;
+        this.viewerSide = player;
         this.courier = courier;
         minds = null;
         rivals = null;
@@ -184,7 +184,7 @@ final class Match
      */
     int getPlayer()
     {
-        return player;
+        return viewerSide;
     }
 
     /**

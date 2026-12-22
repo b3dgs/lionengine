@@ -293,7 +293,7 @@ final class Panel implements UiListener
             }
             else if (slot >= 0)
             {
-                commands.cancelTrain(match, card.getBuilding(), slot);
+                Commands.cancelTrain(match, card.getBuilding(), slot);
             }
         }
     }

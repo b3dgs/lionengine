@@ -77,7 +77,7 @@ final class Actors
     /** The bodies of the units, by the ordinal of the kind. */
     private final Animation[] bodies;
     /** The objects of the frame, sorted from the farthest to the nearest. */
-    private long[] actors = new long[Board.CAPACITY];
+    private long[] sortedIds = new long[Board.CAPACITY];
     /** The height of the base of each sorted object, in meters. */
     private double[] heights = new double[Board.CAPACITY];
     /** Count of sorted objects. */
@@ -147,7 +147,7 @@ final class Actors
         sort(match, board.getBodies(), alpha);
         for (int i = 0; i < count; i++)
         {
-            render(board, actors[i], alpha);
+            render(board, sortedIds[i], alpha);
         }
         renderShots(match, alpha);
     }
@@ -207,24 +207,24 @@ final class Actors
      */
     private void insert(long id, double height)
     {
-        if (count == actors.length)
+        if (count == sortedIds.length)
         {
-            final long[] grownActors = new long[count * 2];
+            final long[] grownIds = new long[count * 2];
             final double[] grownHeights = new double[count * 2];
-            System.arraycopy(actors, 0, grownActors, 0, count);
+            System.arraycopy(sortedIds, 0, grownIds, 0, count);
             System.arraycopy(heights, 0, grownHeights, 0, count);
-            actors = grownActors;
+            sortedIds = grownIds;
             heights = grownHeights;
         }
         int index = count;
         while (index > 0 && heights[index - 1] < height)
         {
             heights[index] = heights[index - 1];
-            actors[index] = actors[index - 1];
+            sortedIds[index] = sortedIds[index - 1];
             index--;
         }
         heights[index] = height;
-        actors[index] = id;
+        sortedIds[index] = id;
         count++;
     }
 

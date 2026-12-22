@@ -126,7 +126,7 @@ final class StringsTest
     void testTexts()
     {
         final GameStrings strings = game.getStrings();
-        final MenuScene menu = menu();
+        menu();
         for (final Language language : Language.values())
         {
             strings.setLanguage(language);

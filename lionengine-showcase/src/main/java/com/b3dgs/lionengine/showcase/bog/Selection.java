@@ -302,7 +302,7 @@ final class Selection
      * @param top The top edge of the box, in meters.
      * @return The building, {@link Board#NONE} if none.
      */
-    private long findBuilding(Match match, double left, double bottom, double right, double top)
+    private static long findBuilding(Match match, double left, double bottom, double right, double top)
     {
         final Board board = match.getBoard();
         final Query buildings = board.getBuildings();
@@ -413,7 +413,7 @@ final class Selection
      * @param id The object.
      * @return {@code true} if a unit of the side of the player.
      */
-    private boolean isOwnUnit(Match match, long id)
+    private static boolean isOwnUnit(Match match, long id)
     {
         final Board board = match.getBoard();
         return id != Board.NONE && board.isUnit(id) && board.getSideOf(id) == match.getPlayer();
@@ -479,7 +479,7 @@ final class Selection
      * @param x The horizontal coordinate of the finger, in pixels of the frame.
      * @param y The vertical coordinate of the finger, in pixels of the frame, Y down.
      */
-    void tap(Match match, Lens lens, double x, double y)
+    void tapOther(Match match, Lens lens, double x, double y)
     {
         pressX = x;
         pressY = y;

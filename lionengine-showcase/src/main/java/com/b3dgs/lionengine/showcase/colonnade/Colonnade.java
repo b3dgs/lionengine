@@ -134,7 +134,7 @@ final class Colonnade
     /** The objects: the columns, the joints, the gates, the cypresses, then the fireflies. */
     private final long[] ids = new long[OBJECTS];
     /** The fireflies. */
-    private final Glow[] glows = new Glow[GLOWS];
+    private final Glow[] fireflies = new Glow[GLOWS];
     /** Number of objects created. */
     private int count;
     /** Time the fireflies have drifted, in seconds. */
@@ -219,8 +219,8 @@ final class Colonnade
         {
             final double x = (random.nextDouble() * 2.0 - 1.0) * GLOW_REACH;
             final double y = GLOW_LOW + random.nextDouble() * GLOW_RANGE;
-            glows[i] = new Glow(x, y, random.nextDouble());
-            create(glow, driftX(glows[i]), driftY(glows[i]), random.nextDouble() * LENGTH, MIDDLE);
+            fireflies[i] = new Glow(x, y, random.nextDouble());
+            create(glow, driftX(fireflies[i]), driftY(fireflies[i]), random.nextDouble() * LENGTH, MIDDLE);
         }
     }
 
@@ -285,7 +285,7 @@ final class Colonnade
         final int first = OBJECTS - GLOWS;
         for (int i = 0; i < GLOWS; i++)
         {
-            transformables.get(ids[first + i]).setPosition(driftX(glows[i]), driftY(glows[i]));
+            transformables.get(ids[first + i]).setPosition(driftX(fireflies[i]), driftY(fireflies[i]));
         }
         final double limit = cameraZ + projection.getNear();
         for (int i = 0; i < OBJECTS; i++)

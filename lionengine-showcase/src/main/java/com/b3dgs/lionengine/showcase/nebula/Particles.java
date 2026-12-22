@@ -80,11 +80,11 @@ final class Particles
     }
 
     /** The sparks of the hits. */
-    private final ParticleEmitter sparks;
+    private final ParticleEmitter sparksEmitter;
     /** The glow of the engine of the moth. */
-    private final ParticleEmitter trail;
+    private final ParticleEmitter trailEmitter;
     /** The shards of the explosions. */
-    private final ParticleEmitter debris;
+    private final ParticleEmitter debrisEmitter;
     /** Fraction of a mote of the glow carried to the next step. */
     private double carry;
 
@@ -96,21 +96,21 @@ final class Particles
      */
     private Particles(Resources resources, TextureStore textures)
     {
-        sparks = new ParticleEmitter(ParticleLoader.load(resources, SPARKS),
-                                     SPARKS_CAPACITY,
-                                     new RandomSource(SPARKS_SEED),
-                                     textures);
-        sparks.setLayer(Layers.HITS);
-        trail = new ParticleEmitter(ParticleLoader.load(resources, TRAIL),
-                                    TRAIL_CAPACITY,
-                                    new RandomSource(TRAIL_SEED),
-                                    textures);
-        trail.setLayer(Layers.FOES);
-        debris = new ParticleEmitter(ParticleLoader.load(resources, DEBRIS),
-                                     DEBRIS_CAPACITY,
-                                     new RandomSource(DEBRIS_SEED),
-                                     textures);
-        debris.setLayer(Layers.BURSTS);
+        sparksEmitter = new ParticleEmitter(ParticleLoader.load(resources, SPARKS),
+                                            SPARKS_CAPACITY,
+                                            new RandomSource(SPARKS_SEED),
+                                            textures);
+        sparksEmitter.setLayer(Layers.HITS);
+        trailEmitter = new ParticleEmitter(ParticleLoader.load(resources, TRAIL),
+                                           TRAIL_CAPACITY,
+                                           new RandomSource(TRAIL_SEED),
+                                           textures);
+        trailEmitter.setLayer(Layers.FOES);
+        debrisEmitter = new ParticleEmitter(ParticleLoader.load(resources, DEBRIS),
+                                            DEBRIS_CAPACITY,
+                                            new RandomSource(DEBRIS_SEED),
+                                            textures);
+        debrisEmitter.setLayer(Layers.BURSTS);
     }
 
     /**
@@ -118,9 +118,9 @@ final class Particles
      */
     void reset()
     {
-        sparks.clear();
-        trail.clear();
-        debris.clear();
+        sparksEmitter.clear();
+        trailEmitter.clear();
+        debrisEmitter.clear();
         carry = 0.0;
     }
 
@@ -135,9 +135,9 @@ final class Particles
         throwSparks(stage.getHits());
         leaveTrail(stage, seconds);
         throwDebris(stage.getBursts());
-        sparks.update(seconds);
-        trail.update(seconds);
-        debris.update(seconds);
+        sparksEmitter.update(seconds);
+        trailEmitter.update(seconds);
+        debrisEmitter.update(seconds);
     }
 
     /**
@@ -149,8 +149,8 @@ final class Particles
     {
         for (int i = 0; i < hits.getCount(); i++)
         {
-            sparks.setPosition(hits.getX(i), hits.getY(i));
-            sparks.burst(SPARKS_PER_HIT);
+            sparksEmitter.setPosition(hits.getX(i), hits.getY(i));
+            sparksEmitter.burst(SPARKS_PER_HIT);
         }
     }
 
@@ -174,8 +174,8 @@ final class Particles
             if (whole > 0)
             {
                 final Transformable moth = stage.getSky().getMothPosition();
-                trail.setPosition(moth.getX() - TRAIL_BEHIND, moth.getY());
-                trail.burst(whole);
+                trailEmitter.setPosition(moth.getX() - TRAIL_BEHIND, moth.getY());
+                trailEmitter.burst(whole);
                 carry -= whole;
             }
         }
@@ -190,8 +190,8 @@ final class Particles
     {
         for (int i = 0; i < bursts.getCount(); i++)
         {
-            debris.setPosition(bursts.getX(i), bursts.getY(i));
-            debris.burst(Math.min(DEBRIS_PER_BURST, (int) (bursts.getSize(i) * DEBRIS_PER_METER)));
+            debrisEmitter.setPosition(bursts.getX(i), bursts.getY(i));
+            debrisEmitter.burst(Math.min(DEBRIS_PER_BURST, (int) (bursts.getSize(i) * DEBRIS_PER_METER)));
         }
     }
 
@@ -204,9 +204,9 @@ final class Particles
      */
     void render(CommandBuffer commands, ViewTransform transform, double alpha)
     {
-        trail.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
-        debris.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
-        sparks.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
+        trailEmitter.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
+        debrisEmitter.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
+        sparksEmitter.render(commands, transform.scale(), transform.offsetX(), transform.offsetY(), alpha);
     }
 
     /**
@@ -216,7 +216,7 @@ final class Particles
      */
     ParticleEmitter getSparks()
     {
-        return sparks;
+        return sparksEmitter;
     }
 
     /**
@@ -226,7 +226,7 @@ final class Particles
      */
     ParticleEmitter getTrail()
     {
-        return trail;
+        return trailEmitter;
     }
 
     /**
@@ -236,7 +236,7 @@ final class Particles
      */
     ParticleEmitter getDebris()
     {
-        return debris;
+        return debrisEmitter;
     }
 
     /**
@@ -244,8 +244,8 @@ final class Particles
      */
     void release()
     {
-        sparks.close();
-        trail.close();
-        debris.close();
+        sparksEmitter.close();
+        trailEmitter.close();
+        debrisEmitter.close();
     }
 }
