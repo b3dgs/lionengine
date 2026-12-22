@@ -293,6 +293,16 @@ final class Sky
     }
 
     /**
+     * Returns the position of the moth.
+     *
+     * @return Its position.
+     */
+    Transformable getMothPosition()
+    {
+        return transformables.get(moth);
+    }
+
+    /**
      * Returns the position of an object.
      *
      * @param id The object.

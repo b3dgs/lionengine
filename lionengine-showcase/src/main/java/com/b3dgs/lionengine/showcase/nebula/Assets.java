@@ -98,8 +98,6 @@ final class Assets
     static final String ORB = "orb";
     /** Animation of a spark. */
     static final String TWINKLE = "spark";
-    /** Layer of the text, above everything else. */
-    static final int TEXT_LAYER = 12;
 
     /** Template of the foes sheet mapping the colors of the drone to those of the wasp. */
     private static final String WASP = "wasp";
@@ -122,8 +120,12 @@ final class Assets
     private final SheetGroup sheets;
     /** Background layers, from the farthest: nebula, far stars, near stars. */
     private final Image[] layers;
-    /** Variants baked by the image cache: the wasp, and the silhouettes of the foes and of the rocks. */
-    private final Image[] variants;
+    /** The foes in the colors of the wasp, baked by the image cache. */
+    private final Image wasp;
+    /** White silhouette of the foes, baked by the image cache. */
+    private final Image foeFlash;
+    /** White silhouette of the rocks, baked by the image cache. */
+    private final Image rockFlash;
     /** Flash of the screen. */
     private final ScreenFlash flash;
     /** White. */
@@ -155,14 +157,11 @@ final class Assets
         rockSheet = loader.load(sheets, ROCKS);
         effectSheet = loader.load(sheets, EFFECTS);
         final ColorTransform silhouette = ColorTransform.NONE.withMask(SILHOUETTE, 1.0);
-        variants = new Image[]
-        {
-            cache.bake(foeSheet.getImage(), ColorTransform.NONE.withMapping(foeSheet.getTemplate(WASP))),
-            cache.bake(foeSheet.getImage(), silhouette),
-            cache.bake(rockSheet.getImage(), silhouette)
-        };
+        wasp = cache.bake(foeSheet.getImage(), ColorTransform.NONE.withMapping(foeSheet.getTemplate(WASP)));
+        foeFlash = cache.bake(foeSheet.getImage(), silhouette);
+        rockFlash = cache.bake(rockSheet.getImage(), silhouette);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
-        bitmapFont.setLayer(TEXT_LAYER);
+        bitmapFont.setLayer(Layers.TEXT);
         layers = new Image[]
         {
             cache.load(NEBULA), cache.load(STARS_FAR), cache.load(STARS_NEAR)
@@ -176,10 +175,9 @@ final class Assets
      */
     void release()
     {
-        for (final Image variant : variants)
-        {
-            variant.release();
-        }
+        wasp.release();
+        foeFlash.release();
+        rockFlash.release();
         sheets.release();
         for (final Image layer : layers)
         {
@@ -221,7 +219,7 @@ final class Assets
 
     /**
      * Returns the effects: six frames of explosion, two of orb, four of spark, the bolt, a held shield and a lost
-     * one; the animations {@link #BURSTING}, {@link #ORB} and {@link #TWINKLE}.
+     * one; the animations {@link #BURSTING}, {@link #ORB} and {@link #TWINKLE}, the other cells being in {@link Cells}.
      *
      * @return The sheet.
      */
@@ -237,7 +235,7 @@ final class Assets
      */
     Image getWasp()
     {
-        return variants[0];
+        return wasp;
     }
 
     /**
@@ -247,7 +245,7 @@ final class Assets
      */
     Image getFoeFlash()
     {
-        return variants[1];
+        return foeFlash;
     }
 
     /**
@@ -257,7 +255,7 @@ final class Assets
      */
     Image getRockFlash()
     {
-        return variants[2];
+        return rockFlash;
     }
 
     /**

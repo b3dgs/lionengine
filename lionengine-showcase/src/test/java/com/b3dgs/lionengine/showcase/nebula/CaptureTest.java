@@ -154,7 +154,7 @@ final class CaptureTest
      */
     private static Transformable moth(Stage stage)
     {
-        return stage.getSky().getPosition(stage.getSky().getMoth());
+        return stage.getSky().getMothPosition();
     }
 
     /**

@@ -30,8 +30,6 @@ import com.b3dgs.lionengine.RandomSource;
  */
 final class Waves
 {
-    /** Percent. */
-    private static final int PERCENT = 100;
     /** Chance of a wasp, in percent, once they come. */
     private static final int WASP_CHANCE = 22;
     /** Chance of a row of drones, in percent, the wasps included. */
@@ -100,7 +98,7 @@ final class Waves
      */
     private void send(double progress)
     {
-        final int draw = random.nextInt(PERCENT);
+        final int draw = random.nextInt(100);
         if (draw < WASP_CHANCE && progress >= WASP_FROM)
         {
             sky.addFoe(Kind.WASP, Tuning.SPAWN_X, between(MARGIN), -Tuning.WASP_SPEED, 0.0);

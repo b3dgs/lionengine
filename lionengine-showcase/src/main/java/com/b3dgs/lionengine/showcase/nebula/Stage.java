@@ -57,8 +57,6 @@ final class Stage
     static final int EVENT_START = 1 << 7;
     /** Event: a weapon pickup was taken. */
     static final int EVENT_PICKUP = 1 << 8;
-    /** Most bursts told in one step. */
-    static final int BURSTS = 16;
 
     /** Slot of the bounds of the moth, after the movement (3000) and before the collision (4000). */
     private static final int BOUNDS_SLOT = 3500;
@@ -68,8 +66,6 @@ final class Stage
     private static final double BREAK_SPEED = 2.6;
     /** Distance of the bolts ahead of the center of the moth, in meters. */
     private static final double MUZZLE = 0.6;
-    /** Percent. */
-    private static final int PERCENT = 100;
     /** Added to the seed of a flight for the generator of the drops, so that it is not the one of the waves. */
     private static final long DROP_SALT = 0x5EED_D20BL;
     /** Weapons a foe drops, in the order of the draw. */
@@ -80,20 +76,10 @@ final class Stage
 
     /** Seed of the flights. */
     private final long seed;
-    /** Horizontal center of each burst of the last step, in meters. */
-    private final double[] burstX = new double[BURSTS];
-    /** Vertical center of each burst of the last step, in meters. */
-    private final double[] burstY = new double[BURSTS];
-    /** Size of each burst of the last step, in meters. */
-    private final double[] burstSize = new double[BURSTS];
     /** Bursts of the last step. */
-    private int burstCount;
-    /** Horizontal place of each bolt that hit a foe in the last step, in meters. */
-    private final double[] hitX = new double[BURSTS];
-    /** Vertical place of each bolt that hit a foe in the last step, in meters. */
-    private final double[] hitY = new double[BURSTS];
-    /** Hits of the last step. */
-    private int hitCount;
+    private final Marks bursts = new Marks();
+    /** Places of the bolts that hit a foe in the last step, without size. */
+    private final Marks hits = new Marks();
     /** The objects of the current flight, once one started. */
     private Sky sky;
     /** The waves of the current flight, once one started. */
@@ -162,8 +148,8 @@ final class Stage
         score = 0;
         kills = 0;
         time = 0.0;
-        burstCount = 0;
-        hitCount = 0;
+        bursts.clear();
+        hits.clear();
         phase = Phase.READY;
         clock = Tuning.READY_TIME;
         pending = EVENT_START;
@@ -182,8 +168,8 @@ final class Stage
     {
         events = pending;
         pending = 0;
-        burstCount = 0;
-        hitCount = 0;
+        bursts.clear();
+        hits.clear();
         clock = Math.max(0.0, clock - seconds);
         safe.update(seconds);
         reload.update(seconds);
@@ -192,7 +178,7 @@ final class Stage
         {
             case READY ->
             {
-                motion.setVelocity(moveX * Tuning.MOTH_SPEED, moveY * Tuning.MOTH_SPEED);
+                steer(motion, moveX, moveY);
                 phase = clock > 0.0 ? Phase.READY : Phase.FLYING;
             }
             case FLYING -> fly(motion, moveX, moveY, fire, seconds);
@@ -207,6 +193,18 @@ final class Stage
     }
 
     /**
+     * Gives the moth the move asked.
+     *
+     * @param motion The velocity of the moth.
+     * @param moveX The horizontal move asked, in moth speeds.
+     * @param moveY The vertical move asked, in moth speeds.
+     */
+    private static void steer(Movable motion, double moveX, double moveY)
+    {
+        motion.setVelocity(moveX * Tuning.MOTH_SPEED, moveY * Tuning.MOTH_SPEED);
+    }
+
+    /**
      * Prepares a step of the flight: the moth takes the move asked and shoots, and the waves come.
      *
      * @param motion The velocity of the moth.
@@ -217,7 +215,7 @@ final class Stage
      */
     private void fly(Movable motion, double moveX, double moveY, boolean fire, double seconds)
     {
-        motion.setVelocity(moveX * Tuning.MOTH_SPEED, moveY * Tuning.MOTH_SPEED);
+        steer(motion, moveX, moveY);
         time += seconds;
         if (fire && !reload.isRunning())
         {
@@ -234,7 +232,7 @@ final class Stage
      */
     private void shoot()
     {
-        final Transformable moth = sky.getPosition(sky.getMoth());
+        final Transformable moth = sky.getMothPosition();
         final double x = moth.getX() + MUZZLE;
         final double y = moth.getY();
         if (weapon == Weapon.BOLT)
@@ -295,7 +293,7 @@ final class Stage
     {
         if (phase == Phase.READY || phase == Phase.FLYING)
         {
-            final Transformable moth = sky.getPosition(sky.getMoth());
+            final Transformable moth = sky.getMothPosition();
             final double x = Math.clamp(moth.getX(), Tuning.MARGIN, Tuning.WIDTH - Tuning.MARGIN);
             final double y = Math.clamp(moth.getY(), Tuning.MARGIN, Tuning.HEIGHT - Tuning.MARGIN);
             moth.setPosition(x, y);
@@ -344,15 +342,7 @@ final class Stage
         else if (layer == Sky.SPARK_LAYER)
         {
             sky.remove(other);
-            events |= EVENT_SPARK;
-            if (power < Tuning.MAX_POWER)
-            {
-                power++;
-            }
-            else
-            {
-                score += Tuning.SPARK_POINTS;
-            }
+            gainPower();
         }
         else if (!safe.isRunning() && !(layer == Sky.FOE_LAYER && sky.getFoe(other).isDestroyed()))
         {
@@ -363,6 +353,22 @@ final class Stage
             }
             sky.remove(other);
             hurt();
+        }
+    }
+
+    /**
+     * Takes a spark: the moth gains a power, or points at full power.
+     */
+    private void gainPower()
+    {
+        events |= EVENT_SPARK;
+        if (power < Tuning.MAX_POWER)
+        {
+            power++;
+        }
+        else
+        {
+            score += Tuning.SPARK_POINTS;
         }
     }
 
@@ -413,13 +419,8 @@ final class Stage
         final Foe foe = sky.getFoe(id);
         if (!foe.isDestroyed())
         {
-            if (hitCount < BURSTS)
-            {
-                final Transformable place = sky.getPosition(bolt);
-                hitX[hitCount] = place.getX();
-                hitY[hitCount] = place.getY();
-                hitCount++;
-            }
+            final Transformable place = sky.getPosition(bolt);
+            hits.add(place.getX(), place.getY(), 0.0);
             sky.remove(bolt);
             foe.hit(sky.getWeapon(bolt).getDamage());
             events |= EVENT_HIT;
@@ -468,7 +469,7 @@ final class Stage
      */
     private void drop(Transformable position, boolean spark)
     {
-        final boolean dropped = drops.nextInt(PERCENT) < Tuning.DROP_CHANCE;
+        final boolean dropped = drops.nextInt(100) < Tuning.DROP_CHANCE;
         final Weapon found = FOUND[drops.nextInt(FOUND.length)];
         if (dropped)
         {
@@ -485,14 +486,8 @@ final class Stage
     private void burst(long id)
     {
         events |= EVENT_BURST;
-        if (burstCount < BURSTS)
-        {
-            final Transformable position = sky.getPosition(id);
-            burstX[burstCount] = position.getX();
-            burstY[burstCount] = position.getY();
-            burstSize[burstCount] = Math.max(1.0, position.getWidth() * 2.0);
-            burstCount++;
-        }
+        final Transformable position = sky.getPosition(id);
+        bursts.add(position.getX(), position.getY(), Math.max(1.0, position.getWidth() * 2.0));
     }
 
     /**
@@ -631,77 +626,22 @@ final class Stage
     }
 
     /**
-     * Returns the number of bolts that hit a foe in the last step.
+     * Returns the bolts that hit a foe in the last step.
      *
-     * @return The hits, at most {@value #BURSTS}.
+     * @return The place of each bolt when it hit, without size.
      */
-    int getHitCount()
+    Marks getHits()
     {
-        return hitCount;
+        return hits;
     }
 
     /**
-     * Returns the horizontal place of a hit of the last step.
+     * Returns the bursts of the last step.
      *
-     * @param index The hit.
-     * @return The place of the bolt when it hit, in meters.
+     * @return The center and the size of each burst.
      */
-    double getHitX(int index)
+    Marks getBursts()
     {
-        return hitX[index];
-    }
-
-    /**
-     * Returns the vertical place of a hit of the last step.
-     *
-     * @param index The hit.
-     * @return The place of the bolt when it hit, in meters.
-     */
-    double getHitY(int index)
-    {
-        return hitY[index];
-    }
-
-    /**
-     * Returns the number of bursts of the last step.
-     *
-     * @return The number, {@value #BURSTS} at most.
-     */
-    int getBurstCount()
-    {
-        return burstCount;
-    }
-
-    /**
-     * Returns the horizontal center of a burst of the last step.
-     *
-     * @param index The burst.
-     * @return The center, in meters.
-     */
-    double getBurstX(int index)
-    {
-        return burstX[index];
-    }
-
-    /**
-     * Returns the vertical center of a burst of the last step.
-     *
-     * @param index The burst.
-     * @return The center, in meters.
-     */
-    double getBurstY(int index)
-    {
-        return burstY[index];
-    }
-
-    /**
-     * Returns the size of a burst of the last step.
-     *
-     * @param index The burst.
-     * @return The size, in meters.
-     */
-    double getBurstSize(int index)
-    {
-        return burstSize[index];
+        return bursts;
     }
 }
