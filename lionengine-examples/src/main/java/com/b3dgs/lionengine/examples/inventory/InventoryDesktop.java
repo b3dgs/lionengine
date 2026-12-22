@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -119,10 +120,11 @@ public final class InventoryDesktop
             final InputState state = new InputState(InventorySetup.bindings());
             final CommandBuffer commands = new CommandBuffer(InventoryScene.WIDTH, InventoryScene.HEIGHT, COMMANDS);
             final Resources resources = InventorySetup.createResources();
+            final TextureStore textures = backend.getTextureStore();
             final InventoryScene screen = new InventoryScene(state,
                                                              resources,
-                                                             InventorySetup.createCache(resources,
-                                                                                        backend.getTextureStore()),
+                                                             InventorySetup.createCache(resources, textures),
+                                                             textures,
                                                              commands);
             final SceneManager scenes = new SceneManager();
             scenes.switchTo(screen);

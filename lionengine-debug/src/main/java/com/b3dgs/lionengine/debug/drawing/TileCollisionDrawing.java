@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.debug;
+package com.b3dgs.lionengine.debug.drawing;
 
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.BitmapFont;
@@ -29,50 +29,52 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Draws what the collision sees of a tile map, for a debug overlay (REQ-DEBUG-005, ADR-0431): the solid sides of the
- * cells, their floors and the marks of their cells, each family switched on or off apart.
+ * Draws what the collision sees of a tile map, for a debug overlay (REQ-DEBUG-005, ADR-0431, ADR-0477): the solid sides
+ * of the cells, their floors and the marks of their cells, each family switched on or off apart.
  *
  * <p>
  * Only the cells in view are read, with one cell of margin, through the queries of the map ({@link TileMap#query},
  * {@link TileMap#queryPlatforms}, {@link TileMap#querySlopes}, {@link TileMap#querySides}) and the mark query given,
- * so the map may come from code, Tiled, LDtk or a level file. The families are the bits of {@link #setFamilies(int)}:
+ * so the map may come from code, Tiled, LDtk or a level file. The families of {@link #setFamilies(int)}:
  * </p>
  * <ul>
  * <li>{@link #SIDES}: a line on each solid side of a cell, after its orientation: the four sides of a solid cell, the
- * top of a one-way cell, each side of a sided cell, in {@link #getSidesColor()};</li>
+ * top of a one-way cell, each side of a sided cell;</li>
  * <li>{@link #FLOORS}: the surface of each slope cell clipped to its cell, as the collision reads it, without the part
- * that has no floor, in {@link #getFloorsColor()}, and the top of each one-way cell in
- * {@link #getPlatformsColor()};</li>
+ * that has no floor;</li>
+ * <li>{@link #PLATFORMS}: the top of each one-way cell;</li>
  * <li>{@link #MARKS}: each cell with marks filled with the translucent color of its lowest mark
  * ({@link #setMarkColor(int, int)}); a cell of several marks has a second square, inset at the center of the cell, in
  * the color of its highest mark;</li>
  * <li>{@link #NAMES}: with {@link #MARKS}, the name of the lowest mark, and of the highest when different, at the top
- * left of the cell, in {@link #getNamesColor()} ({@link #setMarkNames(String[])}).</li>
+ * left of the cell ({@link #setMarkNames(String[])}).</li>
  * </ul>
  *
  * <p>
  * The meters of the map become pixels of the logical frame through the {@link ViewTransform} of a camera. The lines,
  * fills and texts are entries of the {@link Shapes} given, with its line width, layer and blend mode, and of the font,
- * on the layer of the shapes. A family off adds no command and reads nothing; every family off makes
- * {@link #draw(CommandBuffer, ViewTransform, int, int)} return at once. The buffers of the queries grow once, when a
+ * on the layer of the shapes. A family off adds no command and reads nothing; every family off makes {@link
+ * #draw(CommandBuffer, ViewTransform, int, int, double)} return at once. The buffers of the queries grow once, when a
  * view holds more cells than they do; drawing allocates nothing in steady state. Runtime thread only; nothing is owned
  * and nothing is closed.
  * </p>
  *
  * @since 11.0.0
  */
-public final class TileCollisionDrawing
+public final class TileCollisionDrawing implements WorldDrawing
 {
     /** Family: the solid sides of the cells. */
     public static final int SIDES = 1;
-    /** Family: the floors of the slopes and the tops of the one-way cells. */
+    /** Family: the floors of the slopes. */
     public static final int FLOORS = 2;
     /** Family: the cells with marks. */
     public static final int MARKS = 4;
     /** Family: the names of the marks. */
     public static final int NAMES = 8;
+    /** Family: the tops of the one-way cells. */
+    public static final int PLATFORMS = 16;
     /** Every family. */
-    public static final int ALL = SIDES | FLOORS | MARKS | NAMES;
+    public static final int ALL = SIDES | FLOORS | MARKS | NAMES | PLATFORMS;
     /** Default color of the sides: opaque red. */
     public static final int DEFAULT_SIDES = 0xFFFF3030;
     /** Default color of the floors of the slopes: opaque cyan. */
@@ -125,16 +127,8 @@ public final class TileCollisionDrawing
     private Slope[] slopes = new Slope[0];
     /** Sided cells found. */
     private SidedBox[] sided = new SidedBox[0];
-    /** The families drawn. */
-    private int families = ALL;
-    /** Color of the sides. */
-    private int sidesColor = DEFAULT_SIDES;
-    /** Color of the floors. */
-    private int floorsColor = DEFAULT_FLOORS;
-    /** Color of the tops of the one-way cells. */
-    private int platformsColor = DEFAULT_PLATFORMS;
-    /** Color of the names. */
-    private int namesColor = DEFAULT_NAMES;
+    /** The families drawn and their colors, that of the marks unused: each mark has its own. */
+    private final Families families = new Families(DEFAULT_SIDES, DEFAULT_FLOORS, 0, DEFAULT_NAMES, DEFAULT_PLATFORMS);
 
     /**
      * Creates the drawing of a map.
@@ -148,9 +142,9 @@ public final class TileCollisionDrawing
      */
     public TileCollisionDrawing(TileMap map, MarkQuery marks, Shapes shapes, BitmapFont font)
     {
-        CollisionBoxes.checkNotNull(map, "Map");
-        CollisionBoxes.checkNotNull(shapes, "Shapes");
-        CollisionBoxes.checkNotNull(font, "Font");
+        DrawingChecks.checkNotNull(map, "Map");
+        DrawingChecks.checkNotNull(shapes, "Shapes");
+        DrawingChecks.checkNotNull(font, "Font");
         this.map = map;
         this.markQuery = marks;
         this.shapes = shapes;
@@ -162,46 +156,42 @@ public final class TileCollisionDrawing
         }
     }
 
-    /**
-     * Sets the families drawn.
-     *
-     * @param mask The families, the bits {@link #SIDES}, {@link #FLOORS}, {@link #MARKS} and {@link #NAMES}; {@code 0}
-     *            for none. All of them by default.
-     * @throws IllegalArgumentException If the mask has another bit.
-     */
+    @Override
     public void setFamilies(int mask)
     {
-        if ((mask & ~ALL) != 0)
-        {
-            throw new IllegalArgumentException("Families are not a mask of the families of the drawing: " + mask);
-        }
-        families = mask;
+        families.set(mask);
     }
 
-    /**
-     * Returns the families drawn.
-     *
-     * @return The mask of the families.
-     */
+    @Override
     public int getFamilies()
     {
-        return families;
+        return families.get();
     }
 
     /**
-     * Sets the colors of the sides, the floors, the tops of the one-way cells and the names.
+     * {@inheritDoc}
      *
-     * @param sides The color of the sides, packed {@code 0xAARRGGBB}.
-     * @param floors The color of the floors of the slopes, packed {@code 0xAARRGGBB}.
-     * @param platforms The color of the tops of the one-way cells, packed {@code 0xAARRGGBB}.
-     * @param names The color of the names, packed {@code 0xAARRGGBB}.
+     * @throws IllegalArgumentException If it is not the bit of one family, or is {@link #MARKS}, whose marks have a
+     *             color each ({@link #setMarkColor(int, int)}).
      */
-    public void setColors(int sides, int floors, int platforms, int names)
+    @Override
+    public void setColor(int family, int argb)
     {
-        sidesColor = sides;
-        floorsColor = floors;
-        platformsColor = platforms;
-        namesColor = names;
+        checkColored(family);
+        families.setColor(family, argb);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws IllegalArgumentException If it is not the bit of one family, or is {@link #MARKS}, whose marks have a
+     *             color each ({@link #getMarkColor(int)}).
+     */
+    @Override
+    public int getColor(int family)
+    {
+        checkColored(family);
+        return families.getColor(family);
     }
 
     /**
@@ -240,91 +230,53 @@ public final class TileCollisionDrawing
      */
     public void setMarkNames(String[] names)
     {
-        CollisionBoxes.checkNotNull(names, "Names");
+        DrawingChecks.checkNotNull(names, "Names");
         for (int mark = 0; mark < MARK_COUNT; mark++)
         {
             markNames[mark] = mark < names.length ? names[mark] : null;
         }
     }
 
-    /**
-     * Returns the color of the sides.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_SIDES} by default.
-     */
-    public int getSidesColor()
+    @Override
+    public int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
     {
-        return sidesColor;
-    }
-
-    /**
-     * Returns the color of the floors of the slopes.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_FLOORS} by default.
-     */
-    public int getFloorsColor()
-    {
-        return floorsColor;
-    }
-
-    /**
-     * Returns the color of the tops of the one-way cells.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_PLATFORMS} by default.
-     */
-    public int getPlatformsColor()
-    {
-        return platformsColor;
-    }
-
-    /**
-     * Returns the color of the names.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_NAMES} by default.
-     */
-    public int getNamesColor()
-    {
-        return namesColor;
-    }
-
-    /**
-     * Draws the families switched on, for the cells of the map in view.
-     *
-     * @param commands The command buffer of the frame (never {@code null}).
-     * @param view The view of the camera, from meters to pixels of the logical frame (never {@code null}).
-     * @param frameWidth The width of the logical frame, in pixels, positive.
-     * @param frameHeight The height of the logical frame, in pixels, positive.
-     * @return The number of entries added to the buffer; {@code 0}, with nothing read, for every family off.
-     * @throws IllegalArgumentException If an argument is {@code null} or a size is not positive; nothing is drawn then.
-     * @throws IllegalStateException If the map is closed, or the shapes are closed, or the image of the font is
-     *             released.
-     */
-    public int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight)
-    {
-        CollisionBoxes.checkNotNull(commands, "Commands");
-        CollisionBoxes.checkNotNull(view, "View");
-        if (frameWidth <= 0 || frameHeight <= 0)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + frameWidth + " x " + frameHeight);
-        }
+        DrawingChecks.checkDraw(commands, view, frameWidth, frameHeight, alpha);
         final int before = commands.size();
-        if (families != 0)
+        if (families.get() != 0)
         {
             setArea(view, frameWidth, frameHeight);
-            if ((families & SIDES) != 0)
+            if (families.has(SIDES))
             {
                 drawSides(commands, view);
             }
-            if ((families & FLOORS) != 0)
+            if (families.has(FLOORS))
             {
                 drawFloors(commands, view);
             }
-            if ((families & MARKS) != 0 && markQuery != null)
+            if (families.has(PLATFORMS))
+            {
+                drawPlatforms(commands, view);
+            }
+            if (families.has(MARKS) && markQuery != null)
             {
                 drawMarks(commands, view);
             }
         }
         return commands.size() - before;
+    }
+
+    /**
+     * Checks that a family has a color of its own.
+     *
+     * @param family The family.
+     * @throws IllegalArgumentException If it is {@link #MARKS}.
+     */
+    private static void checkColored(int family)
+    {
+        if (family == MARKS)
+        {
+            throw new IllegalArgumentException("The marks have a color each, not their family");
+        }
     }
 
     /**
@@ -390,7 +342,7 @@ public final class TileCollisionDrawing
      */
     private void drawSides(CommandBuffer commands, ViewTransform view)
     {
-        shapes.color(sidesColor);
+        shapes.color(families.getColor(SIDES));
         int count = map.query(area, boxes);
         if (count > boxes.length)
         {
@@ -468,14 +420,14 @@ public final class TileCollisionDrawing
     }
 
     /**
-     * Draws the floors: the clipped surface of each slope cell, the top of each one-way cell.
+     * Draws the floors: the clipped surface of each slope cell.
      *
      * @param commands The command buffer.
      * @param view The view.
      */
     private void drawFloors(CommandBuffer commands, ViewTransform view)
     {
-        shapes.color(floorsColor);
+        shapes.color(families.getColor(FLOORS));
         int count = map.querySlopes(area, slopes);
         if (count > slopes.length)
         {
@@ -486,8 +438,18 @@ public final class TileCollisionDrawing
         {
             surface(commands, view, slopes[i]);
         }
-        shapes.color(platformsColor);
-        count = platforms();
+    }
+
+    /**
+     * Draws the platforms: the top of each one-way cell.
+     *
+     * @param commands The command buffer.
+     * @param view The view.
+     */
+    private void drawPlatforms(CommandBuffer commands, ViewTransform view)
+    {
+        shapes.color(families.getColor(PLATFORMS));
+        final int count = platforms();
         for (int i = 0; i < count; i++)
         {
             sides(commands, view, boxes[i], TileSides.TOP);
@@ -559,8 +521,8 @@ public final class TileCollisionDrawing
             grow(count);
             count = markQuery.query(area, EVERY_MARK, boxes);
         }
-        final boolean names = (families & NAMES) != 0;
-        style.tint(namesColor).layer(shapes.getLayer());
+        final boolean names = families.has(NAMES);
+        style.tint(families.getColor(NAMES)).layer(shapes.getLayer());
         for (int i = 0; i < count; i++)
         {
             final Box cell = boxes[i];

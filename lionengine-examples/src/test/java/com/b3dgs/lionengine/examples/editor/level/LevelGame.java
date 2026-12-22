@@ -30,8 +30,8 @@ import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.composition.LevelObjectKind;
 import com.b3dgs.lionengine.composition.LevelObjects;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -169,8 +169,8 @@ final class LevelGame
             sprite.play(sheet.getAnimation(crate ? ObjectPreviewExample.WALK : LevelPreviewExample.COIN_ANIMATION));
             sprites.add(sprite);
         }
-        boxes = new CollisionBoxes(world, transformables, collidables);
-        outlines = new BodyOutlines(world, transformables, bodies);
+        boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+        outlines = new BodyOutlines(world, transformables, bodies, shapes);
     }
 
     /**
@@ -313,8 +313,8 @@ final class LevelGame
         {
             emitter.render(buffer, view.scale(), view.offsetX(), view.offsetY(), ALPHA);
         }
-        boxes.draw(buffer, shapes, view, ALPHA);
-        outlines.draw(buffer, shapes, view, ALPHA);
+        boxes.draw(buffer, view, width, height, ALPHA);
+        outlines.draw(buffer, view, width, height, ALPHA);
     }
 
     /**

@@ -17,11 +17,11 @@
 package com.b3dgs.lionengine.examples.debug;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.FrameStats;
 import com.b3dgs.lionengine.debug.LogConsole;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -92,7 +92,7 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
         log.setSink(console);
         shapes = new Shapes(backend.getTextureStore());
         overlay = new DebugOverlay(font, shapes, stats, console);
-        crates = new Crates(WIDTH, HEIGHT, log);
+        crates = new Crates(WIDTH, HEIGHT, shapes, log);
         overlay.addLine(line -> line.append(BOUNCES).append(crates.getBounces()));
     }
 
@@ -120,7 +120,7 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
         stats.frame(unscaledDeltaSeconds);
         commands.clear();
         shapes.layer(0).color(BACKGROUND).fillRectangle(commands, 0.0F, 0.0F, WIDTH, HEIGHT);
-        crates.draw(commands, shapes, alpha);
+        crates.draw(commands, alpha);
         commands.resetViewport();
         overlay.draw(commands, backend);
         backend.present(commands);

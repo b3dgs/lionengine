@@ -169,6 +169,16 @@ final class ItemCatalogTest
                                       "Expected a string or an object, found an integer"),
                          Arguments.of("\"inventory/arrow.png\"", "\"\"", 66, "icon", SHORTER + "0"),
                          Arguments.of("\"inventory/arrow.png\"",
+                                      "\"inventory\\\\arrow.png\"",
+                                      66,
+                                      "icon",
+                                      "Invalid resource key: inventory\\arrow.png"),
+                         Arguments.of("\"inventory/arrow.png\"",
+                                      "{\"image\": \"/a.png\", \"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}",
+                                      66,
+                                      "image",
+                                      "Invalid resource key: /a.png"),
+                         Arguments.of("\"inventory/arrow.png\"",
                                       "{\"image\": \"\", \"x\": 0, \"y\": 0, \"width\": 8, \"height\": 8}",
                                       66,
                                       "image",
@@ -247,8 +257,7 @@ final class ItemCatalogTest
         assertEquals(4.0, sword.getNumber(ReferenceItems.LEVEL));
         assertEquals(7.0, sword.getNumber(ReferenceItems.DAMAGE));
         assertEquals(List.of("A light blade, quick in the hand."), sword.getDescription());
-        assertEquals("inventory/short_sword.png", sword.getIcon());
-        assertFalse(sword.hasIconArea());
+        assertEquals(new ItemIcon(new ResourceKey("inventory/short_sword.png")), sword.getIcon());
 
         final ItemDefinition scroll = catalog.getDefinition("scroll");
         assertEquals(1, scroll.getWidth());
@@ -279,7 +288,8 @@ final class ItemCatalogTest
         assertEquals(List.of("potion", "paper"), pouch.getContainerAccepts());
         for (final ItemDefinition definition : catalog.getDefinitions())
         {
-            assertEquals("inventory/" + definition.getId() + ".png", definition.getIcon());
+            assertEquals("inventory/" + definition.getId() + ".png", definition.getIcon().key().path());
+            assertFalse(definition.getIcon().hasArea());
             assertEquals(1, definition.getDescription().size());
         }
     }
@@ -296,12 +306,7 @@ final class ItemCatalogTest
                                                                            + "\"width\": 16, \"height\": 32, "
                                                                            + "\"comment\": \"second icon\"}");
         final ItemDefinition arrow = catalog.getDefinition("arrow");
-        assertEquals("inventory/items.png", arrow.getIcon());
-        assertTrue(arrow.hasIconArea());
-        assertEquals(16, arrow.getIconX());
-        assertEquals(0, arrow.getIconY());
-        assertEquals(16, arrow.getIconWidth());
-        assertEquals(32, arrow.getIconHeight());
+        assertEquals(new ItemIcon(new ResourceKey("inventory/items.png"), 16, 0, 16, 32), arrow.getIcon());
 
         final ItemCatalog text = loadChanged("{\"armor\": 5}", "{\"armor\": \"unknown\"}");
         assertEquals("unknown", text.getDefinition("round_shield").getText(ReferenceItems.ARMOR));

@@ -84,8 +84,8 @@ public record UiActions(Action up, Action down, Action left, Action right, Actio
      * Fills the input of a step from the actions, after {@link InputState#advance()}: the four directions held, or
      * pressed in this step so that a tap shorter than a step still moves once; {@code confirm} and {@code back} pressed
      * in this step; the pointer {@code 0} with the edges of its button. Replaces every value of the input, the shortcut
-     * codes and the scroll included: a game with shortcuts or a wheel adds the codes of the step and sets the rows
-     * scrolled after this call. Allocates nothing.
+     * codes, the scroll and the secondary button included: a game with shortcuts, a wheel or a secondary button adds
+     * the codes of the step, sets the rows scrolled and the secondary press after this call. Allocates nothing.
      *
      * @param state The input state of the game, advanced for the step (never {@code null}).
      * @param input The input of the screen, reused at each step (never {@code null}).
@@ -100,6 +100,7 @@ public record UiActions(Action up, Action down, Action left, Action right, Actio
         Widget.checkNotNull(input, "Input");
         input.clearShortcuts();
         input.setScroll(0);
+        input.setSecondaryPressed(false);
         input.setHeld(Direction.UP, isHeld(state, up));
         input.setHeld(Direction.DOWN, isHeld(state, down));
         input.setHeld(Direction.LEFT, isHeld(state, left));

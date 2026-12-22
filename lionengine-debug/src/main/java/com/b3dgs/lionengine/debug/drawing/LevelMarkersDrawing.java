@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.debug;
+package com.b3dgs.lionengine.debug.drawing;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,39 +33,37 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 
 /**
- * Draws the markers of a level model, for a debug overlay (REQ-DEBUG-005, ADR-0431): the shapes, the entries, the
- * checkpoints and the exits of its object layers, each family switched on or off apart.
+ * Draws the markers of a level model, for a debug overlay (REQ-DEBUG-005, ADR-0431, ADR-0477): the shapes, the entries,
+ * the checkpoints and the exits of its object layers, each family switched on or off apart.
  *
  * <p>
- * The families are the bits of {@link #setFamilies(int)}:
+ * The families of {@link #setFamilies(int)}:
  * </p>
  * <ul>
- * <li>{@link #AREAS}: the rectangles and the polygons of the shapes, outlined, and the points as a small square, in
- * {@link #getAreasColor()};</li>
- * <li>{@link #PATHS}: the polylines of the shapes, each point a small square, in {@link #getPathsColor()};</li>
- * <li>{@link #ENTRIES}: each entry as a cross at its position, in {@link #getEntriesColor()};</li>
- * <li>{@link #CHECKPOINTS}: the area of each checkpoint outlined, its restart point as a cross, in
- * {@link #getCheckpointsColor()};</li>
- * <li>{@link #EXITS}: the area of each exit outlined, in {@link #getExitsColor()};</li>
- * <li>{@link #NAMES}: the name of each marker drawn, at its top left corner, in its first point or at its position,
- * in {@link #getNamesColor()}: the name of a shape or an entry, the name and the order of a checkpoint
- * ({@code name #order}), the name and the target of an exit ({@code name > level:entry}).</li>
+ * <li>{@link #AREAS}: the rectangles and the polygons of the shapes, outlined, and the points as a small square;</li>
+ * <li>{@link #PATHS}: the polylines of the shapes, each point a small square;</li>
+ * <li>{@link #ENTRIES}: each entry as a cross at its position;</li>
+ * <li>{@link #CHECKPOINTS}: the area of each checkpoint outlined, its restart point as a cross;</li>
+ * <li>{@link #EXITS}: the area of each exit outlined;</li>
+ * <li>{@link #NAMES}: the name of each marker drawn, at its top left corner, in its first point or at its position: the
+ * name of a shape or an entry, the name and the order of a checkpoint ({@code name #order}), the name and the target of
+ * an exit ({@code name > level:entry}).</li>
  * </ul>
  *
  * <p>
- * The coordinates of the level are meters from its origin, Y up, which the {@link ViewTransform} of a camera turns
- * into pixels of the logical frame; the origin of the level is the origin of the world, or the offset given at the
- * creation for a level placed elsewhere (ADR-0467). The lines and fills are entries
- * of the {@link Shapes} given, with its line width, layer and blend mode, and the names of the font, on the layer of
- * the shapes. The markers are read from the level when the drawing is created (a level is immutable)
- * and their texts built then, so a family off adds no command and reads nothing, every family off makes
- * {@link #draw(CommandBuffer, ViewTransform)} return at once, and drawing allocates nothing. Runtime thread only;
- * nothing is owned and nothing is closed.
+ * The coordinates of the level are meters from its origin, Y up, which the {@link ViewTransform} of a camera turns into
+ * pixels of the logical frame; the origin of the level is the origin of the world, or the offset given at the creation
+ * for a level placed elsewhere (ADR-0467). The lines and fills are entries of the {@link Shapes} given, with its line
+ * width, layer and blend mode, and the names of the font, on the layer of the shapes. Every marker is drawn, in the
+ * frame or not, and none moves, so the size of the frame and the interpolation factor change nothing. The markers are
+ * read from the level when the drawing is created (a level is immutable) and their texts built then, so a family off
+ * adds no command and reads nothing, every family off makes {@link #draw(CommandBuffer, ViewTransform, int, int,
+ * double)} return at once, and drawing allocates nothing. Runtime thread only; nothing is owned and nothing is closed.
  * </p>
  *
  * @since 11.0.0
  */
-public final class LevelMarkersDrawing
+public final class LevelMarkersDrawing implements WorldDrawing
 {
     /** Family: the rectangles, the polygons and the points of the shapes. */
     public static final int AREAS = 1;
@@ -131,20 +129,13 @@ public final class LevelMarkersDrawing
     private final BitmapFont font;
     /** The style of the names. */
     private final TextStyle style = new TextStyle();
-    /** The families drawn. */
-    private int families = ALL;
-    /** Color of the areas. */
-    private int areasColor = DEFAULT_AREAS;
-    /** Color of the paths. */
-    private int pathsColor = DEFAULT_PATHS;
-    /** Color of the entries. */
-    private int entriesColor = DEFAULT_ENTRIES;
-    /** Color of the checkpoints. */
-    private int checkpointsColor = DEFAULT_CHECKPOINTS;
-    /** Color of the exits. */
-    private int exitsColor = DEFAULT_EXITS;
-    /** Color of the names. */
-    private int namesColor = DEFAULT_NAMES;
+    /** The families drawn and their colors. */
+    private final Families families = new Families(DEFAULT_AREAS,
+                                                   DEFAULT_PATHS,
+                                                   DEFAULT_ENTRIES,
+                                                   DEFAULT_CHECKPOINTS,
+                                                   DEFAULT_EXITS,
+                                                   DEFAULT_NAMES);
 
     /**
      * Creates the drawing of a level whose origin is the origin of the world.
@@ -173,9 +164,9 @@ public final class LevelMarkersDrawing
      */
     public LevelMarkersDrawing(Level level, double offsetX, double offsetY, Shapes shapes, BitmapFont font)
     {
-        CollisionBoxes.checkNotNull(level, "Level");
-        CollisionBoxes.checkNotNull(shapes, "Shapes");
-        CollisionBoxes.checkNotNull(font, "Font");
+        DrawingChecks.checkNotNull(level, "Level");
+        DrawingChecks.checkNotNull(shapes, "Shapes");
+        DrawingChecks.checkNotNull(font, "Font");
         if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY))
         {
             throw new IllegalArgumentException("Offset not finite: " + offsetX + ", " + offsetY);
@@ -190,129 +181,38 @@ public final class LevelMarkersDrawing
         }
     }
 
-    /**
-     * Sets the families drawn.
-     *
-     * @param mask The families, the bits {@link #AREAS}, {@link #PATHS}, {@link #ENTRIES}, {@link #CHECKPOINTS},
-     *            {@link #EXITS} and {@link #NAMES}; {@code 0} for none. All of them by default.
-     * @throws IllegalArgumentException If the mask has another bit.
-     */
+    @Override
     public void setFamilies(int mask)
     {
-        if ((mask & ~ALL) != 0)
-        {
-            throw new IllegalArgumentException("Families are not a mask of the families of the drawing: " + mask);
-        }
-        families = mask;
+        families.set(mask);
     }
 
-    /**
-     * Returns the families drawn.
-     *
-     * @return The mask of the families.
-     */
+    @Override
     public int getFamilies()
     {
-        return families;
+        return families.get();
     }
 
-    /**
-     * Sets the colors of the families.
-     *
-     * @param areas The color of the areas, packed {@code 0xAARRGGBB}.
-     * @param paths The color of the paths, packed {@code 0xAARRGGBB}.
-     * @param entries The color of the entries, packed {@code 0xAARRGGBB}.
-     * @param checkpoints The color of the checkpoints, packed {@code 0xAARRGGBB}.
-     * @param exits The color of the exits, packed {@code 0xAARRGGBB}.
-     * @param names The color of the names, packed {@code 0xAARRGGBB}.
-     */
-    public void setColors(int areas, int paths, int entries, int checkpoints, int exits, int names)
+    @Override
+    public void setColor(int family, int argb)
     {
-        areasColor = areas;
-        pathsColor = paths;
-        entriesColor = entries;
-        checkpointsColor = checkpoints;
-        exitsColor = exits;
-        namesColor = names;
+        families.setColor(family, argb);
     }
 
-    /**
-     * Returns the color of the areas.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_AREAS} by default.
-     */
-    public int getAreasColor()
+    @Override
+    public int getColor(int family)
     {
-        return areasColor;
+        return families.getColor(family);
     }
 
-    /**
-     * Returns the color of the paths.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_PATHS} by default.
-     */
-    public int getPathsColor()
+    @Override
+    public int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
     {
-        return pathsColor;
-    }
-
-    /**
-     * Returns the color of the entries.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_ENTRIES} by default.
-     */
-    public int getEntriesColor()
-    {
-        return entriesColor;
-    }
-
-    /**
-     * Returns the color of the checkpoints.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_CHECKPOINTS} by default.
-     */
-    public int getCheckpointsColor()
-    {
-        return checkpointsColor;
-    }
-
-    /**
-     * Returns the color of the exits.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_EXITS} by default.
-     */
-    public int getExitsColor()
-    {
-        return exitsColor;
-    }
-
-    /**
-     * Returns the color of the names.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_NAMES} by default.
-     */
-    public int getNamesColor()
-    {
-        return namesColor;
-    }
-
-    /**
-     * Draws the families switched on.
-     *
-     * @param commands The command buffer of the frame (never {@code null}).
-     * @param view The view of the camera, from meters to pixels of the logical frame (never {@code null}).
-     * @return The number of entries added to the buffer; {@code 0}, with nothing read, for every family off.
-     * @throws IllegalArgumentException If an argument is {@code null}; nothing is drawn then.
-     * @throws IllegalStateException If the shapes are closed, or the image of the font is released.
-     */
-    public int draw(CommandBuffer commands, ViewTransform view)
-    {
-        CollisionBoxes.checkNotNull(commands, "Commands");
-        CollisionBoxes.checkNotNull(view, "View");
+        DrawingChecks.checkDraw(commands, view, frameWidth, frameHeight, alpha);
         final int before = commands.size();
-        if (families != 0)
+        if (families.get() != 0)
         {
-            style.tint(namesColor).layer(shapes.getLayer());
+            style.tint(families.getColor(NAMES)).layer(shapes.getLayer());
             drawShapes(commands, view);
             drawEntries(commands, view);
             drawCheckpoints(commands, view);
@@ -377,10 +277,10 @@ public final class LevelMarkersDrawing
         for (int i = 0; i < levelShapes.size(); i++)
         {
             final LevelShape shape = levelShapes.get(i);
-            final boolean path = shape.kind() == LevelShape.Kind.POLYLINE;
-            if ((families & (path ? PATHS : AREAS)) != 0)
+            final int family = shape.kind() == LevelShape.Kind.POLYLINE ? PATHS : AREAS;
+            if (families.has(family))
             {
-                shapes.color(path ? pathsColor : areasColor);
+                shapes.color(families.getColor(family));
                 drawShape(commands, view, shape);
                 name(commands, shape.name(), screenX(view, place(shape, 0)), screenY(view, place(shape, 1)));
             }
@@ -542,9 +442,9 @@ public final class LevelMarkersDrawing
      */
     private void drawEntries(CommandBuffer commands, ViewTransform view)
     {
-        if ((families & ENTRIES) != 0)
+        if (families.has(ENTRIES))
         {
-            shapes.color(entriesColor);
+            shapes.color(families.getColor(ENTRIES));
             for (int i = 0; i < levelEntries.size(); i++)
             {
                 final LevelEntry entry = levelEntries.get(i);
@@ -562,9 +462,9 @@ public final class LevelMarkersDrawing
      */
     private void drawCheckpoints(CommandBuffer commands, ViewTransform view)
     {
-        if ((families & CHECKPOINTS) != 0)
+        if (families.has(CHECKPOINTS))
         {
-            shapes.color(checkpointsColor);
+            shapes.color(families.getColor(CHECKPOINTS));
             for (int i = 0; i < levelCheckpoints.size(); i++)
             {
                 final LevelCheckpoint checkpoint = levelCheckpoints.get(i);
@@ -587,9 +487,9 @@ public final class LevelMarkersDrawing
      */
     private void drawExits(CommandBuffer commands, ViewTransform view)
     {
-        if ((families & EXITS) != 0)
+        if (families.has(EXITS))
         {
-            shapes.color(exitsColor);
+            shapes.color(families.getColor(EXITS));
             for (int i = 0; i < levelExits.size(); i++)
             {
                 final LevelArea area = levelExits.get(i).area();
@@ -609,7 +509,7 @@ public final class LevelMarkersDrawing
      */
     private void name(CommandBuffer commands, String text, double x, double y)
     {
-        if ((families & NAMES) != 0)
+        if (families.has(NAMES))
         {
             font.draw(commands, text, x + NAME_OFFSET, y + NAME_OFFSET, style);
         }

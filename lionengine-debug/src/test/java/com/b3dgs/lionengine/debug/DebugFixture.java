@@ -33,20 +33,20 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * The recording backend, its shapes and a monospaced font of 8 by 8 glyphs advancing 6 pixels, built in memory for the
  * tests of the module; {@link #close()} releases the font and the shapes.
  */
-final class DebugFixture implements AutoCloseable
+public final class DebugFixture implements AutoCloseable
 {
     /** Characters of the font. */
-    static final String CHARACTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./-:";
+    public static final String CHARACTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./-:";
     /** Size of a glyph, in pixels: the line height. */
-    static final int GLYPH = 8;
+    public static final int GLYPH = 8;
     /** Advance of a character, in pixels. */
-    static final int ADVANCE = 6;
+    public static final int ADVANCE = 6;
     /** Id of the tileset sheet: eight tiles of 16 by 16 pixels. */
-    static final ResourceKey TILES = new ResourceKey("sheets/tiles");
+    public static final ResourceKey TILES = new ResourceKey("sheets/tiles");
     /** Size of a tile, in pixels. */
-    static final int TILE = 16;
+    public static final int TILE = 16;
     /** Tiles of the tileset. */
-    static final int TILE_COUNT = 8;
+    public static final int TILE_COUNT = 8;
     /** Key of the tileset image. */
     private static final ResourceKey TILES_IMAGE = new ResourceKey("tiles/debug.png");
     /** Key of the font image. */
@@ -66,7 +66,7 @@ final class DebugFixture implements AutoCloseable
     /**
      * Creates the backend, the font and the shapes.
      */
-    DebugFixture()
+    public DebugFixture()
     {
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         final int width = GLYPH * CHARACTERS.length();
@@ -84,7 +84,7 @@ final class DebugFixture implements AutoCloseable
      *
      * @return The sheets.
      */
-    SheetGroup getSheets()
+    public SheetGroup getSheets()
     {
         return sheets;
     }
@@ -94,7 +94,7 @@ final class DebugFixture implements AutoCloseable
      *
      * @return The backend.
      */
-    RecordingBackend getBackend()
+    public RecordingBackend getBackend()
     {
         return backend;
     }
@@ -104,7 +104,7 @@ final class DebugFixture implements AutoCloseable
      *
      * @return The font.
      */
-    BitmapFont getFont()
+    public BitmapFont getFont()
     {
         return font;
     }
@@ -114,7 +114,7 @@ final class DebugFixture implements AutoCloseable
      *
      * @return The shapes over the backend.
      */
-    Shapes getShapes()
+    public Shapes getShapes()
     {
         return shapes;
     }

@@ -19,10 +19,10 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.debug.AllocationCounter;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.FrameStats;
 import com.b3dgs.lionengine.debug.LogConsole;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.Shapes;
@@ -103,10 +103,17 @@ final class DebugProbe implements Probe
         {
             if (actors != boundActors)
             {
-                boxes = new CollisionBoxes(actors.getWorld(), actors.getTransformables(), actors.getCollidables());
+                boxes = new CollisionBoxes(actors.getWorld(),
+                                           actors.getTransformables(),
+                                           actors.getCollidables(),
+                                           shapes);
                 boundActors = actors;
             }
-            boxes.draw(commands, shapes, camera.getViewTransform(alpha), alpha);
+            boxes.draw(commands,
+                       camera.getViewTransform(alpha),
+                       camera.getFrameWidth(),
+                       camera.getFrameHeight(),
+                       alpha);
             overlay.draw(commands, backend);
         }
     }

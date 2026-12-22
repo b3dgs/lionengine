@@ -117,6 +117,21 @@ public final class DebugOverlay
     private static final String GAP = "  ";
 
     /**
+     * Checks that an argument is not {@code null}.
+     *
+     * @param argument The argument.
+     * @param name The name of the argument, for the message.
+     * @throws IllegalArgumentException If the argument is {@code null}.
+     */
+    private static void checkNotNull(Object argument, String name)
+    {
+        if (argument == null)
+        {
+            throw new IllegalArgumentException(name + " must not be null");
+        }
+    }
+
+    /**
      * Appends a positive value with one decimal.
      *
      * @param target The builder.
@@ -178,9 +193,9 @@ public final class DebugOverlay
      */
     public DebugOverlay(BitmapFont font, Shapes shapes, FrameStats stats, LogConsole console)
     {
-        CollisionBoxes.checkNotNull(font, "Font");
-        CollisionBoxes.checkNotNull(shapes, "Shapes");
-        CollisionBoxes.checkNotNull(stats, "Stats");
+        checkNotNull(font, "Font");
+        checkNotNull(shapes, "Shapes");
+        checkNotNull(stats, "Stats");
         this.font = font;
         this.shapes = shapes;
         this.stats = stats;
@@ -207,7 +222,7 @@ public final class DebugOverlay
      */
     public void addLine(DebugLine line)
     {
-        CollisionBoxes.checkNotNull(line, "Line");
+        checkNotNull(line, "Line");
         gameLines.add(line);
         statLines.add(new StringBuilder(STAT_COLUMNS));
     }
@@ -341,8 +356,8 @@ public final class DebugOverlay
      */
     public void draw(CommandBuffer commands, RenderBackend backend)
     {
-        CollisionBoxes.checkNotNull(commands, "Commands");
-        CollisionBoxes.checkNotNull(backend, "Backend");
+        checkNotNull(commands, "Commands");
+        checkNotNull(backend, "Backend");
         if (visible)
         {
             writeStats(commands.size(), backend.getDrawCalls());

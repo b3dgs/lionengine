@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.debug;
+package com.b3dgs.lionengine.debug.drawing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.debug.DebugFixture;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.physics.TileSides;
@@ -146,7 +147,7 @@ final class TileCollisionDrawingTest
     {
         drawing.setFamilies(families);
         commands.clear();
-        drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT);
+        drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
         fixture.getBackend().present(commands);
         return fixture.getBackend().getLastFrame();
     }
@@ -257,7 +258,7 @@ final class TileCollisionDrawingTest
     @Test
     void testFloors()
     {
-        final List<RecordedCommand> frame = frame(TileCollisionDrawing.FLOORS);
+        final List<RecordedCommand> frame = frame(TileCollisionDrawing.FLOORS | TileCollisionDrawing.PLATFORMS);
 
         assertEquals(lines(TileCollisionDrawing.DEFAULT_FLOORS,
                            new float[]
@@ -340,23 +341,30 @@ final class TileCollisionDrawingTest
     }
 
     /**
-     * The colors are set by the game, each family its own.
+     * The colors are set by the game, each family its own; the family of the marks has none, each mark having one.
      */
     @Test
     void testColors()
     {
-        assertEquals(TileCollisionDrawing.DEFAULT_SIDES, drawing.getSidesColor());
-        assertEquals(TileCollisionDrawing.DEFAULT_FLOORS, drawing.getFloorsColor());
-        assertEquals(TileCollisionDrawing.DEFAULT_PLATFORMS, drawing.getPlatformsColor());
-        assertEquals(TileCollisionDrawing.DEFAULT_NAMES, drawing.getNamesColor());
-        drawing.setColors(0xFF000001, 0xFF000002, 0xFF000003, 0xFF000004);
+        final int[] families =
+        {
+            TileCollisionDrawing.SIDES, TileCollisionDrawing.FLOORS, TileCollisionDrawing.PLATFORMS,
+            TileCollisionDrawing.NAMES
+        };
+        final int[] defaults =
+        {
+            TileCollisionDrawing.DEFAULT_SIDES, TileCollisionDrawing.DEFAULT_FLOORS,
+            TileCollisionDrawing.DEFAULT_PLATFORMS, TileCollisionDrawing.DEFAULT_NAMES
+        };
+        for (int i = 0; i < families.length; i++)
+        {
+            assertEquals(defaults[i], drawing.getColor(families[i]));
+            drawing.setColor(families[i], 0xFF000001 + i);
+            assertEquals(0xFF000001 + i, drawing.getColor(families[i]));
+        }
         drawing.setMarkColor(0, 0x80000005);
         final List<RecordedCommand> frame = frame(TileCollisionDrawing.ALL);
 
-        assertEquals(0xFF000001, drawing.getSidesColor());
-        assertEquals(0xFF000002, drawing.getFloorsColor());
-        assertEquals(0xFF000003, drawing.getPlatformsColor());
-        assertEquals(0xFF000004, drawing.getNamesColor());
         assertEquals(0x80000005, drawing.getMarkColor(0));
         assertEquals(9, EntrySignatures.of(frame, 0xFF000001).size() / lineEntries());
         assertEquals(5, EntrySignatures.of(frame, 0xFF000002).size() / lineEntries());
@@ -388,7 +396,7 @@ final class TileCollisionDrawingTest
         drawing.setFamilies(TileCollisionDrawing.SIDES | TileCollisionDrawing.FLOORS);
         commands.clear();
         final ViewTransform shifted = new ViewTransform(10.0, -40.0, 100.0);
-        drawing.draw(commands, shifted, 20, EntrySignatures.HEIGHT);
+        drawing.draw(commands, shifted, 20, EntrySignatures.HEIGHT, 1.0);
         fixture.getBackend().present(commands);
         final List<RecordedCommand> frame = fixture.getBackend().getLastFrame();
 
@@ -425,12 +433,12 @@ final class TileCollisionDrawingTest
                                                                     fixture.getFont());
         assertEquals(TileCollisionDrawing.ALL, plain.getFamilies());
         commands.clear();
-        final int without = plain.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT);
-        drawing.setFamilies(TileCollisionDrawing.SIDES | TileCollisionDrawing.FLOORS);
+        final int without = plain.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
+        drawing.setFamilies(TileCollisionDrawing.SIDES | TileCollisionDrawing.FLOORS | TileCollisionDrawing.PLATFORMS);
         commands.clear();
 
         assertTrue(without > 0);
-        assertEquals(drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT), without);
+        assertEquals(drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0), without);
     }
 
     /**
@@ -444,11 +452,11 @@ final class TileCollisionDrawingTest
         commands.clear();
 
         assertEquals(0, drawing.getFamilies());
-        assertEquals(0, drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT));
+        assertEquals(0, drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0));
         assertEquals(0, commands.size());
         drawing.setFamilies(TileCollisionDrawing.SIDES);
         assertThrows(IllegalStateException.class,
-                     () -> drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT));
+                     () -> drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0));
     }
 
     /**
@@ -473,7 +481,8 @@ final class TileCollisionDrawingTest
         final int added = all.draw(buffer,
                                    new ViewTransform(4.0, 0.0, EntrySignatures.HEIGHT),
                                    EntrySignatures.WIDTH,
-                                   EntrySignatures.HEIGHT);
+                                   EntrySignatures.HEIGHT,
+                                   1.0);
         big.close();
 
         assertEquals(side * side * 4 * lineEntries(), added);
@@ -486,6 +495,8 @@ final class TileCollisionDrawingTest
     void testInvalid()
     {
         assertThrows(IllegalArgumentException.class, () -> drawing.setFamilies(TileCollisionDrawing.ALL + 1));
+        assertThrows(IllegalArgumentException.class, () -> drawing.setColor(TileCollisionDrawing.MARKS, 0));
+        assertThrows(IllegalArgumentException.class, () -> drawing.getColor(TileCollisionDrawing.MARKS));
         assertThrows(IllegalArgumentException.class, () -> drawing.setMarkColor(-1, 0));
         assertThrows(IllegalArgumentException.class, () -> drawing.setMarkColor(TileCollisionDrawing.MARK_COUNT, 0));
         assertThrows(IllegalArgumentException.class, () -> drawing.getMarkColor(TileCollisionDrawing.MARK_COUNT));
@@ -499,11 +510,13 @@ final class TileCollisionDrawingTest
         assertThrows(IllegalArgumentException.class,
                      () -> new TileCollisionDrawing(map, marks, shapes, null));
         assertThrows(IllegalArgumentException.class,
-                     () -> drawing.draw(null, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT));
+                     () -> drawing.draw(null, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0));
         assertThrows(IllegalArgumentException.class,
-                     () -> drawing.draw(commands, null, EntrySignatures.WIDTH, EntrySignatures.HEIGHT));
-        assertThrows(IllegalArgumentException.class, () -> drawing.draw(commands, VIEW, 0, EntrySignatures.HEIGHT));
-        assertThrows(IllegalArgumentException.class, () -> drawing.draw(commands, VIEW, EntrySignatures.WIDTH, 0));
+                     () -> drawing.draw(commands, null, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0));
+        assertThrows(IllegalArgumentException.class,
+                     () -> drawing.draw(commands, VIEW, 0, EntrySignatures.HEIGHT, 1.0));
+        assertThrows(IllegalArgumentException.class,
+                     () -> drawing.draw(commands, VIEW, EntrySignatures.WIDTH, 0, 1.0));
         assertEquals(0, commands.size());
     }
 
@@ -520,7 +533,7 @@ final class TileCollisionDrawingTest
             for (int i = 0; i < FRAMES; i++)
             {
                 commands.clear();
-                drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT);
+                drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
             }
         }, ALLOCATION_TOLERANCE);
         assertTrue(on < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + on);
@@ -532,7 +545,7 @@ final class TileCollisionDrawingTest
             for (int i = 0; i < FRAMES; i++)
             {
                 commands.clear();
-                drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT);
+                drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
             }
         }, ALLOCATION_TOLERANCE);
         assertTrue(off < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + off);

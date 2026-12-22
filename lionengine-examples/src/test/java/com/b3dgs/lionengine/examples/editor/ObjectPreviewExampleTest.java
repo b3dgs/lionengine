@@ -35,8 +35,8 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
@@ -197,8 +197,8 @@ final class ObjectPreviewExampleTest
         }
         final Camera camera = new Camera(width, height, width / EditorRegistry.DEFAULT_PIXELS_PER_METER);
         final Shapes shapes = new Shapes(backend.getTextureStore());
-        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);
-        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
+        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies, shapes);
         final HeroSprite hero = ObjectPreviewExample.HERO.equals(path) ? new HeroSprite(folder, backend) : null;
         final CommandBuffer buffer = new CommandBuffer(width, height, CAPACITY);
         for (int i = 0; i < ObjectPreviewExample.STEPS; i++)
@@ -210,8 +210,8 @@ final class ObjectPreviewExampleTest
                 hero.update();
                 hero.render(buffer, view, transformables.get(object));
             }
-            boxes.draw(buffer, shapes, view, 1.0);
-            outlines.draw(buffer, shapes, view, 1.0);
+            boxes.draw(buffer, view, width, height, 1.0);
+            outlines.draw(buffer, view, width, height, 1.0);
             backend.present(buffer);
         }
         if (hero != null)

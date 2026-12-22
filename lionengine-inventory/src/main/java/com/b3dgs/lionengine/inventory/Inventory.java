@@ -65,6 +65,10 @@ import java.util.List;
  * </p>
  *
  * <p>
+ * Its content is saved with an {@link InventoryWriter} and restored with an {@link InventoryReader} (ADR-0477).
+ * </p>
+ *
+ * <p>
  * Plain data owned by the game, used on one thread at a time (the runtime thread in a game). The queries
  * ({@link #canPlace(Item, int, int)}, {@link #getItemAt(int, int)}, {@link #count(ItemDefinition)}, walking
  * {@link #getItems()}) allocate nothing; the changes may allocate.
@@ -638,6 +642,26 @@ public final class Inventory
     public void removeListener(InventoryListener listener)
     {
         events.removeListener(listener);
+    }
+
+    /**
+     * Takes every item of another inventory, each at its cell, as one change told to the listeners once it is complete
+     * (ADR-0477).
+     *
+     * @param source The other inventory, of the same grid and without listener, emptied; this one is empty.
+     */
+    void adopt(Inventory source)
+    {
+        while (!source.sorted.isEmpty())
+        {
+            final Item item = source.sorted.get(0);
+            final int column = item.getColumn();
+            final int row = item.getRow();
+            source.detach(item);
+            put(item, column, row);
+            events.added(item);
+        }
+        events.flush(this);
     }
 
     /**

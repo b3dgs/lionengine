@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.inventory.Inventory;
+import com.b3dgs.lionengine.inventory.ui.InventoryStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.MemoryProvider;
@@ -89,7 +90,7 @@ final class InventoryUiExampleTest
         final ImageCache cache = new ImageCache(resources, backend);
         final CommandBuffer commands = new CommandBuffer(320, 180, 16);
 
-        final Inventory backpack = InventoryUiExample.run(resources, cache, commands);
+        final Inventory backpack = InventoryUiExample.run(resources, cache, backend, commands);
 
         assertArrayEquals(new String[]
         {
@@ -112,7 +113,7 @@ final class InventoryUiExampleTest
         assertEquals(78.0F + CELL, commands.getY(panel));
         assertEquals(2.0F * CELL, commands.getScaleX(panel));
         assertEquals(2.0F * CELL, commands.getScaleY(panel));
-        assertEquals(0xFF00FF00, commands.getTint(panel));
+        assertEquals(InventoryStyle.DEFAULT_ACCEPT_COLOR, commands.getTint(panel));
         assertEquals(InventoryUiExample.LAYER + 1, commands.getLayer(panel));
         assertEquals(80.0F + 6 * CELL, commands.getX(panel + 1));
         assertEquals(78.0F + CELL, commands.getY(panel + 1));

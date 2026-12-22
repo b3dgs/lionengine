@@ -23,11 +23,11 @@ import com.b3dgs.lionengine.inventory.Item;
  * an item offered outside the panels (REQ-INV-013, ADR-0171 decision 9, ADR-0178).
  *
  * <p>
- * Given to the screen when it is created; called synchronously during {@link InventoryUi#update(double, double,
- * boolean, boolean, boolean, boolean)}, on the runtime thread, once per press at most. A method may change the model
- * (sort an inventory, remove the item used), show or hide panels, or add and remove them: the screen reads the model
- * and its panels again after the call. What a button or a used item does is the game's code. Each method does nothing
- * by default, so that a game overrides only those it needs.
+ * Given to the screen when it is created; called synchronously during {@link
+ * InventoryUi#update(com.b3dgs.lionengine.ui.UiInput, boolean)}, on the runtime thread, once per press at most. A
+ * method may change the model (sort an inventory, remove the item used), show or hide panels, or add and remove them:
+ * the screen reads the model and its panels again after the call. What a button or a used item does is the game's code.
+ * Each method does nothing by default, so that a game overrides only those it needs.
  * </p>
  *
  * @since 11.0.0

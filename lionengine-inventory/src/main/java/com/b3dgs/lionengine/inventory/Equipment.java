@@ -39,6 +39,10 @@ import java.util.List;
  * </p>
  *
  * <p>
+ * Its items are saved with an {@link InventoryWriter} and restored with an {@link InventoryReader} (ADR-0477).
+ * </p>
+ *
+ * <p>
  * Plain data owned by the game, used on one thread at a time (the runtime thread in a game). The queries
  * ({@link #canEquip(String, Item)}, {@link #getItem(String)}, walking {@link #getSlots()}) allocate nothing.
  * </p>
@@ -245,6 +249,49 @@ public final class Equipment
     public void removeListener(EquipmentListener listener)
     {
         events.removeListener(listener);
+    }
+
+    /**
+     * Creates an equipment with the slots of this one, empty and without listener (ADR-0477).
+     *
+     * @return The equipment.
+     * @throws IllegalArgumentException If a slot of this equipment is not empty.
+     */
+    Equipment createEmpty()
+    {
+        final Equipment empty = new Equipment();
+        final int count = names.size();
+        for (int i = 0; i < count; i++)
+        {
+            if (items.get(i) != null)
+            {
+                throw new IllegalArgumentException("Slot is not empty: " + names.get(i));
+            }
+            empty.addSlot(names.get(i), accepts.get(i));
+        }
+        return empty;
+    }
+
+    /**
+     * Takes every item of an equipment made by {@link #createEmpty()}, each in its slot, as one change told to the
+     * listeners once it is complete (ADR-0477).
+     *
+     * @param source The other equipment; this one is empty.
+     */
+    void adopt(Equipment source)
+    {
+        final int count = names.size();
+        for (int i = 0; i < count; i++)
+        {
+            final Item item = source.items.get(i);
+            if (item != null)
+            {
+                items.set(i, item);
+                item.setSlot(this, names.get(i));
+                events.added(i, item);
+            }
+        }
+        events.flush(this);
     }
 
     /**

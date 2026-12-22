@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.edit.EditDocument;

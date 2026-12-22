@@ -23,30 +23,20 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The images of a panel, acquired from the cache when the panel is created and released when it is closed: the
- * background, the cell images of the grid areas and the icons of the item definitions, each key acquired once, and the
- * white pixel of the highlight (REQ-INV-012, ADR-0171 decision 4, ADR-0177, ADR-0178).
+ * background, the cell images of the grid areas and the icons of the item definitions, each key acquired once
+ * (REQ-INV-012, ADR-0171 decision 4, ADR-0177, ADR-0477).
  */
 final class PanelImages
 {
-    /** Opaque white color of the white pixel. */
-    private static final int WHITE = 0xFFFFFFFF;
-    /** Key of the white pixel, from which no resource is read. */
-    private static final ResourceKey WHITE_PIXEL = new ResourceKey("lionengine/inventory-ui/white-pixel");
-    /** Discriminator of the white pixel. */
-    private static final String WHITE_DISCRIMINATOR = "white";
-
     /** The images by resource key. */
-    private final Map<String, Image> images = new HashMap<>();
+    private final Map<ResourceKey, Image> images = new HashMap<>();
     /** The images in the order of their acquisition, released in that order. */
     private final List<Image> acquired = new ArrayList<>();
-    /** The image of one opaque white pixel, {@code null} once released. */
-    private Image whitePixel;
 
     /**
      * Acquires the images of a panel; on a failure, releases those already acquired before the exception propagates.
@@ -54,7 +44,6 @@ final class PanelImages
      * @param cache The image cache.
      * @param layout The layout, giving the background and the cell images.
      * @param definitions The item definitions, giving the icons.
-     * @throws IllegalArgumentException If an image key is not a valid resource key.
      * @throws com.b3dgs.lionengine.resources.ResourceException If an image is missing or cannot be read.
      * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded.
      * @throws IllegalStateException If an image would exceed the limit of the cache, or if called on another thread
@@ -84,9 +73,8 @@ final class PanelImages
             final int count = definitions.size();
             for (int i = 0; i < count; i++)
             {
-                acquire(cache, definitions.get(i).getIcon());
+                acquire(cache, definitions.get(i).getIcon().key());
             }
-            whitePixel = acquireWhite(cache);
             complete = true;
         }
         finally
@@ -104,47 +92,14 @@ final class PanelImages
      * @param cache The image cache.
      * @param key The resource key of the image.
      */
-    private void acquire(ImageCache cache, String key)
+    private void acquire(ImageCache cache, ResourceKey key)
     {
         images.computeIfAbsent(key, k ->
         {
-            final Image image = cache.load(new ResourceKey(k));
+            final Image image = cache.load(k);
             acquired.add(image);
             return image;
         });
-    }
-
-    /**
-     * Acquires the image of one opaque white pixel: adds it to the cache, or acquires it when another panel added it.
-     *
-     * @param cache The image cache.
-     * @return The image.
-     */
-    private Image acquireWhite(ImageCache cache)
-    {
-        final Image image;
-        if (cache.has(WHITE_PIXEL, WHITE_DISCRIMINATOR))
-        {
-            image = cache.acquire(WHITE_PIXEL, WHITE_DISCRIMINATOR);
-        }
-        else
-        {
-            final PixelBuffer pixel = new PixelBuffer(1, 1);
-            pixel.setPixel(0, 0, WHITE);
-            image = cache.add(WHITE_PIXEL, WHITE_DISCRIMINATOR, pixel);
-        }
-        acquired.add(image);
-        return image;
-    }
-
-    /**
-     * Returns the image of one opaque white pixel.
-     *
-     * @return The image, {@code null} once released.
-     */
-    Image getWhite()
-    {
-        return whitePixel;
     }
 
     /**
@@ -153,7 +108,7 @@ final class PanelImages
      * @param key The resource key of the image.
      * @return The image, {@code null} if the panel did not acquire it.
      */
-    Image get(String key)
+    Image get(ResourceKey key)
     {
         return images.get(key);
     }
@@ -170,6 +125,5 @@ final class PanelImages
         }
         acquired.clear();
         images.clear();
-        whitePixel = null;
     }
 }

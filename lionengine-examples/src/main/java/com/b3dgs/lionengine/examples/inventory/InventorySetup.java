@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.ui.UiActions;
 
 /**
  * The input and the files of {@link InventoryScene}: its actions and bindings, its resources and its image cache
@@ -47,6 +48,9 @@ final class InventorySetup
     static final Action SPLIT = new Action(2, "split", ActionKind.DIGITAL);
     /** Toggle action: opens and closes the backpack (the key {@code I}). */
     static final Action TOGGLE = new Action(3, "toggle", ActionKind.DIGITAL);
+
+    /** The actions the screen reads as its input: the pointer with its primary button, no key. */
+    static final UiActions SCREEN = UiActions.pointer(PRIMARY);
 
     /** Root of the files of the examples in the class path. */
     private static final String ROOT = "com/b3dgs/lionengine/examples";

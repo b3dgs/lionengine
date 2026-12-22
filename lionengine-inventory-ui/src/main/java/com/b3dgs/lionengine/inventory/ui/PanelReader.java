@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Reading of a panel layout definition file into a {@link PanelLayout}: the header, the size, the background and the
@@ -86,7 +87,7 @@ final class PanelReader
         PanelSchema.HEADER.read(file);
         final int width = PanelSchema.WIDTH.readInt(file);
         final int height = PanelSchema.HEIGHT.readInt(file);
-        final String background = PanelSchema.BACKGROUND.read(file);
+        final ResourceKey background = ResourceKey.read(file, PanelSchema.BACKGROUND);
         final PanelReader reader = new PanelReader(width, height);
         final List<GridArea> grids = reader.readGrids(file);
         final List<PanelArea> slots = reader.readAreas(PanelSchema.SLOTS.read(file));
@@ -136,7 +137,7 @@ final class PanelReader
                 final int y = PanelSchema.GRID_Y.readInt(entry);
                 final int cellWidth = PanelSchema.CELL_WIDTH.readInt(entry);
                 final int cellHeight = PanelSchema.CELL_HEIGHT.readInt(entry);
-                final String cell = PanelSchema.CELL.read(entry);
+                final ResourceKey cell = ResourceKey.read(entry, PanelSchema.CELL);
                 checkInside(entry, id, x, y, cellWidth, cellHeight);
                 entry.checkAllRead();
                 grids.add(new GridArea(id, x, y, cellWidth, cellHeight, cell));

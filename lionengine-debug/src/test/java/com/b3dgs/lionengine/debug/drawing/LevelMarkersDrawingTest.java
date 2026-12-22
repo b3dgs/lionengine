@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.debug;
+package com.b3dgs.lionengine.debug.drawing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.debug.DebugFixture;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.level.Level;
@@ -124,7 +125,7 @@ final class LevelMarkersDrawingTest
     {
         drawing.setFamilies(families);
         commands.clear();
-        drawing.draw(commands, VIEW);
+        drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
         fixture.getBackend().present(commands);
         return fixture.getBackend().getLastFrame();
     }
@@ -155,7 +156,8 @@ final class LevelMarkersDrawingTest
                                                                    fixture.getFont());
         final List<RecordedCommand> expected = frame(LevelMarkersDrawing.ALL);
         commands.clear();
-        placed.draw(commands, new ViewTransform(10.0, -1000.0, 60.0));
+        final ViewTransform moved = new ViewTransform(10.0, -1000.0, 60.0);
+        placed.draw(commands, moved, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
         fixture.getBackend().present(commands);
         final List<RecordedCommand> frame = fixture.getBackend().getLastFrame();
 
@@ -331,21 +333,21 @@ final class LevelMarkersDrawingTest
     @Test
     void testColors()
     {
-        assertEquals(LevelMarkersDrawing.DEFAULT_AREAS, drawing.getAreasColor());
-        assertEquals(LevelMarkersDrawing.DEFAULT_PATHS, drawing.getPathsColor());
-        assertEquals(LevelMarkersDrawing.DEFAULT_ENTRIES, drawing.getEntriesColor());
-        assertEquals(LevelMarkersDrawing.DEFAULT_CHECKPOINTS, drawing.getCheckpointsColor());
-        assertEquals(LevelMarkersDrawing.DEFAULT_EXITS, drawing.getExitsColor());
-        assertEquals(LevelMarkersDrawing.DEFAULT_NAMES, drawing.getNamesColor());
-        drawing.setColors(0xFF000001, 0xFF000002, 0xFF000003, 0xFF000004, 0xFF000005, 0xFF000006);
+        final int[] defaults =
+        {
+            LevelMarkersDrawing.DEFAULT_AREAS, LevelMarkersDrawing.DEFAULT_PATHS, LevelMarkersDrawing.DEFAULT_ENTRIES,
+            LevelMarkersDrawing.DEFAULT_CHECKPOINTS, LevelMarkersDrawing.DEFAULT_EXITS,
+            LevelMarkersDrawing.DEFAULT_NAMES
+        };
+        for (int i = 0; i < defaults.length; i++)
+        {
+            final int family = LevelMarkersDrawing.AREAS << i;
+            assertEquals(defaults[i], drawing.getColor(family));
+            drawing.setColor(family, 0xFF000001 + i);
+            assertEquals(0xFF000001 + i, drawing.getColor(family));
+        }
         final List<RecordedCommand> frame = frame(LevelMarkersDrawing.ALL);
 
-        assertEquals(0xFF000001, drawing.getAreasColor());
-        assertEquals(0xFF000002, drawing.getPathsColor());
-        assertEquals(0xFF000003, drawing.getEntriesColor());
-        assertEquals(0xFF000004, drawing.getCheckpointsColor());
-        assertEquals(0xFF000005, drawing.getExitsColor());
-        assertEquals(0xFF000006, drawing.getNamesColor());
         for (int color = 0xFF000001; color <= 0xFF000006; color++)
         {
             assertFalse(EntrySignatures.of(frame, color).isEmpty(), () -> "No entry");
@@ -369,9 +371,12 @@ final class LevelMarkersDrawingTest
                      () -> new LevelMarkersDrawing(null, shapes, font));
         assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(empty, null, font));
         assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(empty, shapes, null));
-        assertThrows(IllegalArgumentException.class, () -> drawing.draw(null, VIEW));
-        assertThrows(IllegalArgumentException.class, () -> drawing.draw(commands, null));
-        assertEquals(0, new LevelMarkersDrawing(empty, fixture.getShapes(), fixture.getFont()).draw(commands, VIEW));
+        assertThrows(IllegalArgumentException.class,
+                     () -> drawing.draw(null, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0));
+        assertThrows(IllegalArgumentException.class,
+                     () -> drawing.draw(commands, null, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0));
+        final LevelMarkersDrawing nothing = new LevelMarkersDrawing(empty, shapes, font);
+        assertEquals(0, nothing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0));
     }
 
     /**
@@ -387,7 +392,7 @@ final class LevelMarkersDrawingTest
             for (int i = 0; i < FRAMES; i++)
             {
                 commands.clear();
-                drawing.draw(commands, VIEW);
+                drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
             }
         }, ALLOCATION_TOLERANCE);
         assertTrue(on < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + on);
@@ -399,7 +404,7 @@ final class LevelMarkersDrawingTest
             for (int i = 0; i < FRAMES; i++)
             {
                 commands.clear();
-                drawing.draw(commands, VIEW);
+                drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
             }
         }, ALLOCATION_TOLERANCE);
         assertTrue(off < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + off);

@@ -28,11 +28,13 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
- * Tests of {@link UiStyle}: the default values of the page and the setters (REQ-INV-012, ADR-0171 decision 7).
+ * Tests of {@link InventoryStyle}: its theme, its default colors and its variants (REQ-INV-012, ADR-0171 decision 7,
+ * ADR-0477).
  */
-final class UiStyleTest
+final class InventoryStyleTest
 {
     /**
      * Creates the font of the reference panel.
@@ -50,40 +52,30 @@ final class UiStyleTest
     }
 
     /**
-     * A new style has the default values of the page; each setter changes its value; a scale below 1, a negative
-     * padding and a {@code null} font are refused.
+     * A new style has the default highlight colors; each {@code with} method returns another style with its color and
+     * the rest as it was; a {@code null} theme is refused.
      */
     @Test
     void testValues()
     {
         final SheetGroup sheets = new SheetGroup(new ImageCache(new Resources(ReferencePanel.images()),
                                                                 new RecordingBackend()));
-        final BitmapFont font = font(sheets);
-        final UiStyle style = new UiStyle(font);
+        final UiTheme theme = new UiTheme(font(sheets));
+        final InventoryStyle style = new InventoryStyle(theme);
 
-        assertSame(font, style.getFont());
-        assertEquals(1, style.getScale());
+        assertSame(theme, style.getTheme());
         assertEquals(0x6000FF00, style.getAcceptColor());
         assertEquals(0x60FF0000, style.getRefuseColor());
-        assertEquals(0xC0000000, style.getTooltipBackground());
-        assertEquals(2, style.getTooltipPadding());
 
-        style.setScale(3);
-        style.setAcceptColor(0xFF00FF00);
-        style.setRefuseColor(0xFFFF0000);
-        style.setTooltipBackground(0x80202020);
-        style.setTooltipPadding(0);
+        final InventoryStyle accept = style.withAcceptColor(0xFF00FF00);
+        final InventoryStyle both = accept.withRefuseColor(0xFFFF0000);
 
-        assertEquals(3, style.getScale());
-        assertEquals(0xFF00FF00, style.getAcceptColor());
-        assertEquals(0xFFFF0000, style.getRefuseColor());
-        assertEquals(0x80202020, style.getTooltipBackground());
-        assertEquals(0, style.getTooltipPadding());
-        assertThrows(IllegalArgumentException.class, () -> style.setScale(0));
-        assertThrows(IllegalArgumentException.class, () -> style.setTooltipPadding(-1));
-        assertEquals(3, style.getScale());
-        assertEquals(0, style.getTooltipPadding());
-        assertThrows(IllegalArgumentException.class, () -> new UiStyle(null));
+        assertSame(theme, both.getTheme());
+        assertEquals(0xFF00FF00, both.getAcceptColor());
+        assertEquals(0xFFFF0000, both.getRefuseColor());
+        assertEquals(0x60FF0000, accept.getRefuseColor());
+        assertEquals(0x6000FF00, style.getAcceptColor());
+        assertThrows(IllegalArgumentException.class, () -> new InventoryStyle(null));
         sheets.release();
     }
 }

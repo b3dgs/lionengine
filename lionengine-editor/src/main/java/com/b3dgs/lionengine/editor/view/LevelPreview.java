@@ -22,8 +22,8 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.composition.LevelObjects;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -197,6 +197,7 @@ public final class LevelPreview implements ViewScene
         frame.setPosition(level.width() * level.tileSize() * HALF, level.height() * level.tileSize() * HALF);
         content = new LevelContent(registry, EditorImages.createCache(resources, textures), resources, textures);
         shapes = new Shapes(textures);
+        content.setShapes(shapes);
         show(level);
     }
 
@@ -542,7 +543,7 @@ public final class LevelPreview implements ViewScene
     {
         checkOpen();
         buffer.setViewport(frame.getViewport());
-        content.render(buffer, frame, shapes, alpha, layersVisible);
+        content.render(buffer, frame, alpha, layersVisible);
         buffer.resetViewport();
     }
 

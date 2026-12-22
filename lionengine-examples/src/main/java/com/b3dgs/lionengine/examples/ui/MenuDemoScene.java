@@ -123,8 +123,6 @@ public final class MenuDemoScene implements Scene
     private MenuDemoPages pages;
     /** The screen of the pause dialog. */
     private UiScreen dialog;
-    /** The listener of the pause dialog. */
-    private PauseDialog pause;
     /** The page of the pause dialog. */
     private Page pausePage;
 
@@ -223,9 +221,9 @@ public final class MenuDemoScene implements Scene
         menus.setListener(pages);
         menus.open(pages.createPages());
         dialog = new UiScreen(MenuDemoThemes.createDialogTheme(font), cache, textures);
-        pause = new PauseDialog();
+        final PauseDialog pause = new PauseDialog(this::resume, this::leave);
         dialog.setListener(pause);
-        pausePage = PauseDialog.createPage(dialog);
+        pausePage = pause.createPage(dialog);
     }
 
     @Override
@@ -237,7 +235,7 @@ public final class MenuDemoScene implements Scene
         {
             case MENUS -> updateMenus(stepSeconds);
             case PLAYING -> updatePlay(stepSeconds);
-            default -> updatePause(stepSeconds);
+            default -> dialog.update(ui, stepSeconds);
         }
     }
 
@@ -322,25 +320,22 @@ public final class MenuDemoScene implements Scene
     }
 
     /**
-     * Updates the pause dialog: resume, or {@code back}, closes its page and goes back to the game; the title menu
-     * button closes the pages of the menus down to the title page.
-     *
-     * @param stepSeconds The duration of the step.
+     * Closes the pause dialog and goes back to the game: the action of the resume button and of {@code back}.
      */
-    private void updatePause(double stepSeconds)
+    private void resume()
     {
-        dialog.update(ui, stepSeconds);
-        if (pause.takeTitle())
-        {
-            dialog.closePage();
-            menus.closePages();
-            mode = Mode.MENUS;
-            scroll = 0.0;
-        }
-        else if (pause.takeResume())
-        {
-            dialog.closePage();
-            mode = Mode.PLAYING;
-        }
+        dialog.closePage();
+        mode = Mode.PLAYING;
+    }
+
+    /**
+     * Closes the pause dialog and the pages of the menus down to the title page: the action of the title menu button.
+     */
+    private void leave()
+    {
+        dialog.closePage();
+        menus.closePages();
+        mode = Mode.MENUS;
+        scroll = 0.0;
     }
 }

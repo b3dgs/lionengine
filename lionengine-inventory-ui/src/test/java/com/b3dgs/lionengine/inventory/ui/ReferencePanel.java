@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.inventory.ItemAttribute;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.inventory.ItemDefinitionBuilder;
+import com.b3dgs.lionengine.inventory.ItemIcon;
 import com.b3dgs.lionengine.inventory.ItemQuality;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -86,11 +87,11 @@ final class ReferencePanel
     /** Button of the close. */
     static final String CLOSE = "close";
     /** Key of the background image. */
-    static final String BACKGROUND = "inventory/backpack_panel.png";
+    static final ResourceKey BACKGROUND = new ResourceKey("inventory/backpack_panel.png");
     /** Key of the cell image. */
-    static final String CELL = "inventory/cell.png";
+    static final ResourceKey CELL = new ResourceKey("inventory/cell.png");
     /** Key of the atlas holding the potion icon. */
-    static final String ATLAS = "inventory/items.png";
+    static final ResourceKey ATLAS = new ResourceKey("inventory/items.png");
     /** Key of the font image. */
     static final ResourceKey FONT_IMAGE = new ResourceKey("fonts/digits.png");
     /** Id of the font sheet. */
@@ -125,6 +126,8 @@ final class ReferencePanel
     static final int POTION_X = 16;
     /** Size of the arrow icon. */
     static final int ARROW_SIZE = 8;
+    /** Icon of the potion: a rectangle of the atlas. */
+    static final ItemIcon POTION_ICON = new ItemIcon(ATLAS, POTION_X, 0, CELL_SIZE, CELL_SIZE);
     /** Short sword: weapon, 1 by 3, magic, level 4, damage 7, one description line. */
     static final ItemDefinition SHORT_SWORD = new ItemDefinitionBuilder("short_sword").name("Short sword")
                                                                                      .category("weapon")
@@ -143,11 +146,7 @@ final class ReferencePanel
     static final ItemDefinition HEALTH_POTION = new ItemDefinitionBuilder("health_potion").name("Health potion")
                                                                                          .category("potion")
                                                                                          .quality("common")
-                                                                                         .icon(ATLAS,
-                                                                                               POTION_X,
-                                                                                               0,
-                                                                                               CELL_SIZE,
-                                                                                               CELL_SIZE)
+                                                                                         .icon(POTION_ICON)
                                                                                          .maxStack(20)
                                                                                          .build();
     /** Arrow: ammunition, stacks of 99. */
@@ -183,9 +182,9 @@ final class ReferencePanel
      * @param id The id of the item.
      * @return The key {@code inventory/<id>.png}.
      */
-    static String icon(String id)
+    static ResourceKey icon(String id)
     {
-        return "inventory/" + id + ".png";
+        return new ResourceKey("inventory/" + id + ".png");
     }
 
     /**
@@ -279,8 +278,8 @@ final class ReferencePanel
         put(provider, icon("arrow"), ARROW_SIZE, ARROW_SIZE);
         put(provider, icon("scroll"), CELL_SIZE, 32);
         put(provider, icon("belt_pouch"), 32, 32);
-        put(provider, FONT_IMAGE.path(), GLYPH * DIGITS.length(), GLYPH);
-        put(provider, TEXT_IMAGE.path(), GLYPH * TEXT.length(), GLYPH);
+        put(provider, FONT_IMAGE, GLYPH * DIGITS.length(), GLYPH);
+        put(provider, TEXT_IMAGE, GLYPH * TEXT.length(), GLYPH);
         return provider;
     }
 
@@ -292,9 +291,9 @@ final class ReferencePanel
      * @param width The width.
      * @param height The height.
      */
-    private static void put(FakeResourceProvider provider, String key, int width, int height)
+    private static void put(FakeResourceProvider provider, ResourceKey key, int width, int height)
     {
-        provider.put(new ResourceKey(key), PngWriter.rgba(width, height, new int[width * height]).write());
+        provider.put(key, PngWriter.rgba(width, height, new int[width * height]).write());
     }
 
     /**

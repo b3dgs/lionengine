@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.inventory.ItemDefinitionBuilder;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Fills the reference backpack of 10 by 4 cells with the reference items and prints its cells (REQ-INV-001 to
@@ -143,7 +144,7 @@ public final class InventoryExample
         return new ItemDefinitionBuilder(id).name(name)
                                             .category(category)
                                             .quality(quality)
-                                            .icon("inventory/" + id + ".png");
+                                            .icon(new ResourceKey("inventory/" + id + ".png"));
     }
 
     /**

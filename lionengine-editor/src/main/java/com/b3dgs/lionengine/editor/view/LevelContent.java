@@ -92,6 +92,16 @@ final class LevelContent
     }
 
     /**
+     * Gives the shapes that draw the outlines of the objects, once, before the first frame.
+     *
+     * @param shapes The shapes of the view, which closes them.
+     */
+    void setShapes(Shapes shapes)
+    {
+        world.setShapes(shapes);
+    }
+
+    /**
      * Shows a level in place of the one shown, or leaves the one shown as it is.
      *
      * @param next The level.
@@ -232,11 +242,10 @@ final class LevelContent
      *
      * @param buffer The buffer of the frame, under the viewport of the frame.
      * @param frame The frame.
-     * @param shapes The shapes of the view.
      * @param alpha The presentation factor.
      * @param visible The visibility of the layers by their name, a layer not named drawn.
      */
-    void render(CommandBuffer buffer, LevelFrame frame, Shapes shapes, double alpha, Map<String, Boolean> visible)
+    void render(CommandBuffer buffer, LevelFrame frame, double alpha, Map<String, Boolean> visible)
     {
         if (level != null)
         {
@@ -257,7 +266,7 @@ final class LevelContent
                 }
             }
             backdrop.renderEmitters(buffer, frame, alpha);
-            world.drawShapes(buffer, shapes, frame.getTransform(), alpha);
+            world.drawShapes(buffer, frame, alpha);
         }
     }
 

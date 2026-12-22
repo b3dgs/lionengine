@@ -24,8 +24,9 @@ package com.b3dgs.lionengine.ui;
  * One listener per screen, set by {@link UiScreen#setListener(UiListener)}; called synchronously during
  * {@link UiScreen#update(UiInput, double)}, on the runtime thread. A method may change the widgets, open or close
  * pages, or close the screen: the screen reads its pages again after the call, and an update stops at once when its
- * screen was closed. Widgets are told apart by their id ({@link Widget#getId()}) or by reference. Each method does
- * nothing by default, so that a game overrides only those it needs.
+ * screen was closed. Widgets are told apart by their id ({@link Widget#getId()}) or by reference; a button given a
+ * {@link ButtonAction} needs no such choice (ADR-0477), and the listener hears it too, for what every button does, such
+ * as a sound. Each method does nothing by default, so that a game overrides only those it needs.
  * </p>
  *
  * @since 11.0.0
@@ -46,7 +47,8 @@ public interface UiListener
 
     /**
      * A widget was activated: a {@link Button} confirmed while focused, or pressed and released by the pointer, after
-     * the page it opens, if any, was opened; the selected row of a {@link ListBox}; a {@link CustomWidget} of the game.
+     * the page it opens, if any, was opened and its {@link ButtonAction}, if any, was run; the selected row of a
+     * {@link ListBox}; a {@link CustomWidget} of the game. Not told when the action of the button closed the screen.
      *
      * @param widget The widget activated.
      */

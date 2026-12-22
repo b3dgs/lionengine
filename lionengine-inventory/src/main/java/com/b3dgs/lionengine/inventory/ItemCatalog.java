@@ -84,9 +84,9 @@ import com.b3dgs.lionengine.Schema;
  * <p>
  * Any other member is an error, as are a duplicate id, a quality or an attribute an item names without the catalog
  * declaring it, a size, a stack or a container side below 1, a container of more than {@value Inventory#MAX_CELLS}
- * cells or stackable, a malformed color, an icon rectangle with a negative corner or a side below 1, and a version
- * above {@value #VERSION}: each is a {@link DefinitionException} giving the file, the line, the column, the JSON path
- * and the field.
+ * cells or stackable, a malformed color, an icon key that is not a valid resource key, an icon rectangle with a
+ * negative corner or a side below 1, and a version above {@value #VERSION}: each is a {@link DefinitionException}
+ * giving the file, the line, the column, the JSON path and the field.
  * </p>
  *
  * <p>

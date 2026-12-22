@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.editor.view;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
@@ -189,6 +189,7 @@ public final class ObjectPreview implements ViewScene
         camera.setZoomRange(MIN_ZOOM, MAX_ZOOM);
         view = camera.getViewTransform(0.0);
         shapes = new Shapes(textures);
+        content.setShapes(shapes);
         cache = EditorImages.createCache(resources, textures);
         final ObjectSprite given = registry.getObjectSprite(key);
         if (given != null)
@@ -481,7 +482,7 @@ public final class ObjectPreview implements ViewScene
         }
         if (shapesVisible)
         {
-            content.drawShapes(buffer, shapes, view, alpha);
+            content.drawShapes(buffer, view, logicalWidth, logicalHeight, alpha);
         }
     }
 

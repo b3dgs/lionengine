@@ -17,16 +17,17 @@
 package com.b3dgs.lionengine.examples.ui;
 
 import com.b3dgs.lionengine.ui.Button;
+import com.b3dgs.lionengine.ui.ButtonAction;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
-import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The pause dialog of {@link MenuDemoScene}: the page of a second screen drawn over the game, opened at each pause so
  * that the resume button takes the focus and closed when the game resumes, with the frame of the dialog
  * ({@link Page#setFrame(int, int, int, int)}, the frame image of its theme), a resume button and a button back to the
- * title menu; {@code back} resumes too (REQ-UI-003, REQ-UI-006, ADR-0222, ADR-0467).
+ * title menu, each with the action the scene gives it ({@link Button#setAction(ButtonAction)}), so that no listener
+ * tells the buttons apart; {@code back} resumes too (REQ-UI-003, REQ-UI-005, REQ-UI-006, ADR-0222, ADR-0467, ADR-0477).
  */
 final class PauseDialog implements UiListener
 {
@@ -53,15 +54,23 @@ final class PauseDialog implements UiListener
     /** Space between the buttons. */
     static final int SPACING = 4;
 
-    /** The choice of the player: {@code 0} none, {@code 1} resume, {@code 2} back to the title menu. */
-    private int choice;
+    /** The action of the resume button and of {@code back}. */
+    private final ButtonAction resume;
+    /** The action of the button back to the title menu. */
+    private final ButtonAction title;
 
     /**
      * Creates the listener of the dialog.
+     *
+     * @param resume The action that resumes the game.
+     * @param title The action that goes back to the title menu.
      */
-    PauseDialog()
+    PauseDialog(ButtonAction resume, ButtonAction title)
     {
         super();
+
+        this.resume = resume;
+        this.title = title;
     }
 
     /**
@@ -70,71 +79,24 @@ final class PauseDialog implements UiListener
      * @param screen The screen of the dialog.
      * @return The page, to open.
      */
-    static Page createPage(UiScreen screen)
+    Page createPage(UiScreen screen)
     {
         final Page page = new Page(screen);
         page.setFrame(X, Y, WIDTH, HEIGHT);
-        final Button resume = new Button(RESUME, "Resume");
-        page.add(resume);
-        final Button title = new Button(TITLE_MENU, "Title menu");
-        page.add(title);
-        resume.setBounds(BUTTON_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT);
-        title.setBounds(BUTTON_X, BUTTON_Y + BUTTON_HEIGHT + SPACING, BUTTON_WIDTH, BUTTON_HEIGHT);
+        final Button resumeButton = new Button(RESUME, "Resume");
+        resumeButton.setAction(resume);
+        page.add(resumeButton);
+        final Button titleButton = new Button(TITLE_MENU, "Title menu");
+        titleButton.setAction(title);
+        page.add(titleButton);
+        resumeButton.setBounds(BUTTON_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT);
+        titleButton.setBounds(BUTTON_X, BUTTON_Y + BUTTON_HEIGHT + SPACING, BUTTON_WIDTH, BUTTON_HEIGHT);
         return page;
-    }
-
-    /**
-     * Takes the request to resume.
-     *
-     * @return {@code true} once after the player asked to resume.
-     */
-    boolean takeResume()
-    {
-        return take(1);
-    }
-
-    /**
-     * Takes the request to go back to the title menu.
-     *
-     * @return {@code true} once after the player asked for the title menu.
-     */
-    boolean takeTitle()
-    {
-        return take(2);
-    }
-
-    @Override
-    public void onActivated(Widget widget)
-    {
-        if (RESUME.equals(widget.getId()))
-        {
-            choice = 1;
-        }
-        else if (TITLE_MENU.equals(widget.getId()))
-        {
-            choice = 2;
-        }
     }
 
     @Override
     public void onBack(Page page)
     {
-        choice = 1;
-    }
-
-    /**
-     * Takes a choice.
-     *
-     * @param expected The choice.
-     * @return {@code true} if it was the choice of the player, which is forgotten then.
-     */
-    private boolean take(int expected)
-    {
-        final boolean taken = choice == expected;
-        if (taken)
-        {
-            choice = 0;
-        }
-        return taken;
+        resume.run();
     }
 }

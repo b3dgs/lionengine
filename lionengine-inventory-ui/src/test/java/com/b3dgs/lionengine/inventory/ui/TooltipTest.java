@@ -46,10 +46,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.ui.UiInput;
+import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
  * Tests of the tooltip of {@link InventoryUi}: the description lines of the item under the pointer in their colors on
- * the background of the style, the box kept inside the frame at each edge, no description again while the pointer
+ * the box of the theme, the box kept inside the frame at each edge, no description again while the pointer
  * stays on one item, a description again when the item or its content changes, the inspect mode, and no allocation per
  * frame with the tooltip shown (REQ-INV-014, ADR-0171 decision 8, ADR-0179).
  *
@@ -79,15 +81,13 @@ final class TooltipTest
     /** Height of the box of the sword description. */
     private static final int BOX_HEIGHT = 36;
     /** Padding of the default style. */
-    private static final int PADDING = UiStyle.DEFAULT_TOOLTIP_PADDING;
+    private static final int PADDING = UiTheme.DEFAULT_PADDING;
     /** Horizontal center of the sword. */
     private static final double SWORD_X = 88.0;
     /** Vertical center of the top cell of the sword. */
     private static final double SWORD_Y = 102.0;
-    /** Background of the default style, opaque. */
-    private static final int BACKGROUND = 0xFF000000;
-    /** Alpha of the default background. */
-    private static final float BACKGROUND_ALPHA = 0xC0 / 255.0F;
+    /** Color of the box of the default theme. */
+    private static final int BACKGROUND = UiTheme.DEFAULT_TOOLTIP_COLOR;
     /** Update steps and frames of a round of the allocation test. */
     private static final int STEPS = 1000;
     /** Bytes tolerated for the measurement itself: far below one allocation per step. */
@@ -135,6 +135,8 @@ final class TooltipTest
         return count;
     }
 
+    /** The input of a step, reused. */
+    private final UiInput input = new UiInput();
     /** The recording backend. */
     private RecordingBackend backend;
     /** The cache. */
@@ -144,7 +146,7 @@ final class TooltipTest
     /** The text font. */
     private BitmapFont font;
     /** The style. */
-    private UiStyle style;
+    private InventoryStyle style;
     /** The commands of a frame. */
     private CommandBuffer commands;
     /** The backpack panel, at {@code (72, 14)}. */
@@ -176,7 +178,7 @@ final class TooltipTest
                                          new SheetGrid(ReferencePanel.GLYPH, ReferencePanel.GLYPH)),
                               ReferencePanel.TEXT,
                               ReferencePanel.ADVANCE);
-        style = new UiStyle(font);
+        style = new InventoryStyle(new UiTheme(font));
         commands = new CommandBuffer(WIDTH, HEIGHT, 8);
         panel = new InventoryPanel(ReferencePanel.layout(), style, ReferencePanel.DEFINITIONS, cache);
         panel.setPosition(PANEL_X, PANEL_Y);
@@ -186,15 +188,26 @@ final class TooltipTest
         equipment = ReferencePanel.equipment();
         panel.bind(equipment);
         buttons = new ArrayList<>();
-        ui = new InventoryUi(style, ReferencePanel.catalog(), new InventoryUiListener()
+        ui = createUi(style);
+        ui.add(panel);
+    }
+
+    /**
+     * Creates a screen without panel, whose listener writes the buttons pressed.
+     *
+     * @param look The style.
+     * @return The screen, to close.
+     */
+    private InventoryUi createUi(InventoryStyle look)
+    {
+        return new InventoryUi(look, ReferencePanel.catalog(), new InventoryUiListener()
         {
             @Override
             public void onButtonPressed(InventoryPanel source, String button)
             {
                 buttons.add(button);
             }
-        });
-        ui.add(panel);
+        }, cache, backend);
     }
 
     /**
@@ -203,9 +216,36 @@ final class TooltipTest
     @AfterEach
     void tearDown()
     {
+        ui.close();
         panel.close();
         sheets.release();
         assertEquals(0, cache.size());
+    }
+
+    /**
+     * Updates a screen with the pointer and the presses of a step.
+     *
+     * @param screen The screen.
+     * @param x The horizontal position of the pointer.
+     * @param y The vertical position of the pointer.
+     * @param inside {@code true} if the pointer is inside the frame.
+     * @param primary {@code true} for a primary press.
+     * @param secondary {@code true} for a secondary press.
+     * @param split {@code true} while the split action is held.
+     * @return The result of the update.
+     */
+    private boolean update(InventoryUi screen,
+                           double x,
+                           double y,
+                           boolean inside,
+                           boolean primary,
+                           boolean secondary,
+                           boolean split)
+    {
+        input.setPointer(x, y, inside, true);
+        input.setPrimary(primary, primary, false);
+        input.setSecondaryPressed(secondary);
+        return screen.update(input, split);
     }
 
     /**
@@ -216,7 +256,7 @@ final class TooltipTest
      */
     private void hover(double x, double y)
     {
-        ui.update(x, y, true, false, false, false);
+        update(ui, x, y, true, false, false, false);
     }
 
     /**
@@ -227,7 +267,7 @@ final class TooltipTest
      */
     private void press(double x, double y)
     {
-        ui.update(x, y, true, true, false, false);
+        update(ui, x, y, true, true, false, false);
     }
 
     /**
@@ -257,12 +297,11 @@ final class TooltipTest
      * Returns the texture of an image of the cache.
      *
      * @param key The key of the image.
-     * @param discriminator The discriminator.
      * @return The texture.
      */
-    private int texture(String key, String discriminator)
+    private int texture(ResourceKey key)
     {
-        final Image image = cache.acquire(new ResourceKey(key), discriminator);
+        final Image image = cache.acquire(key, ImageCache.DECODED);
         final int texture = image.getTexture();
         image.release();
         return texture;
@@ -277,7 +316,6 @@ final class TooltipTest
      */
     private void assertBox(RecordedCommand command, int left, int top)
     {
-        assertEquals(texture("lionengine/inventory-ui/white-pixel", "white"), command.getTexture());
         assertEquals(1, command.getSourceWidth());
         assertEquals(1, command.getSourceHeight());
         assertEquals((float) left, command.getX());
@@ -285,7 +323,6 @@ final class TooltipTest
         assertEquals((float) BOX_WIDTH, command.getScaleX());
         assertEquals((float) BOX_HEIGHT, command.getScaleY());
         assertEquals(BACKGROUND, command.getTint());
-        assertEquals(BACKGROUND_ALPHA, command.getAlpha());
     }
 
     /**
@@ -299,7 +336,7 @@ final class TooltipTest
      */
     private void assertGlyph(RecordedCommand command, char character, int x, int y, int tint)
     {
-        assertEquals(texture(ReferencePanel.TEXT_IMAGE.path(), ImageCache.DECODED), command.getTexture());
+        assertEquals(texture(ReferencePanel.TEXT_IMAGE), command.getTexture());
         assertEquals(ReferencePanel.TEXT.indexOf(character) * ReferencePanel.GLYPH, command.getSourceX());
         assertEquals((float) x, command.getX());
         assertEquals((float) y, command.getY());
@@ -349,22 +386,22 @@ final class TooltipTest
     }
 
     /**
-     * The style sets the background color, the padding and the scale of the box and the lines.
+     * The theme of the style sets the box color, the padding and the scale of the box and the lines.
      */
     @Test
     void testStyle()
     {
-        style.setTooltipBackground(0x80102030);
-        style.setTooltipPadding(1);
-        style.setScale(2);
+        ui.close();
+        final UiTheme theme = new UiTheme(font).withTooltipColor(0x80102030).withPadding(1).withScale(2);
+        ui = createUi(new InventoryStyle(theme));
+        ui.add(panel);
         hover(SWORD_X, SWORD_Y);
 
         final List<RecordedCommand> top = frame(WIDTH, HEIGHT);
         final RecordedCommand box = top.get(0);
         assertEquals((float) (2 * 84 + 2), box.getScaleX());
         assertEquals((float) (4 * 16 + 2), box.getScaleY());
-        assertEquals(0xFF102030, box.getTint());
-        assertEquals(0x80 / 255.0F, box.getAlpha());
+        assertEquals(0x80102030, box.getTint());
         assertEquals(2.0F, top.get(1).getScaleX());
         assertEquals(box.getX() + 1.0F, top.get(1).getX());
     }
@@ -463,7 +500,7 @@ final class TooltipTest
         assertNull(ui.getTooltipItem());
         hover(20.0, 20.0);
         assertNull(ui.getTooltipItem());
-        ui.update(SWORD_X, SWORD_Y, false, false, false, false);
+        update(ui, SWORD_X, SWORD_Y, false, false, false, false);
         assertNull(ui.getTooltipItem());
         assertTrue(frame(WIDTH, HEIGHT).isEmpty());
 
@@ -515,7 +552,7 @@ final class TooltipTest
         assertNull(ui.getTooltipItem());
 
         press(SWORD_X, SWORD_Y);
-        ui.update(SWORD_X, SWORD_Y, true, false, true, false);
+        update(ui, SWORD_X, SWORD_Y, true, false, true, false);
         assertNull(ui.getTooltipItem());
 
         press(SWORD_X, SWORD_Y);

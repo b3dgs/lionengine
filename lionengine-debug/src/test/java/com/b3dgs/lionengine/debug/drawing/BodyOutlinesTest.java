@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.debug;
+package com.b3dgs.lionengine.debug.drawing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -87,20 +87,19 @@ final class BodyOutlinesTest
     }
 
     /**
-     * Draws the outlines into a recorded frame.
+     * Draws the outlines of the bodies of the world into a recorded frame.
      *
-     * @param outlines The outlines.
      * @param alpha The interpolation factor.
-     * @param drawn The number of bodies expected to be drawn.
-     * @return The recorded frame.
+     * @return The recorded frame, whose size is the number of commands the drawing told.
      */
-    private static List<RecordedCommand> draw(BodyOutlines outlines, double alpha, int drawn)
+    private List<RecordedCommand> draw(double alpha)
     {
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         try (Shapes shapes = new Shapes(backend))
         {
-            assertEquals(drawn, outlines.draw(commands, shapes, VIEW, alpha));
+            final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies, shapes);
+            assertEquals(outlines.draw(commands, VIEW, WIDTH, HEIGHT, alpha), commands.size());
         }
         backend.present(commands);
         return backend.getLastFrame();
@@ -165,8 +164,7 @@ final class BodyOutlinesTest
         object(4.0, 5.0, 5.0).setShape(new Circle(3.0, 3.0, 1.0));
         object(1.0, 1.0, 1.0);
         world.flush();
-        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
-        final List<RecordedCommand> frame = draw(outlines, 0.5, 1);
+        final List<RecordedCommand> frame = draw(0.5);
 
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer expected = new CommandBuffer(WIDTH, HEIGHT, 1);
@@ -198,8 +196,7 @@ final class BodyOutlinesTest
         body.setAngle(ANGLE);
         body.setSensor(true);
         world.flush();
-        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
-        final List<RecordedCommand> frame = draw(outlines, 1.0, 1);
+        final List<RecordedCommand> frame = draw(1.0);
 
         assertVertices(frame, new double[]
         {
@@ -228,37 +225,53 @@ final class BodyOutlinesTest
         body.setGravityScale(0.0);
         world.addSystem(new DynamicsSystem(world));
         world.flush();
-        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
         final double[] vertices =
         {
             -1.0, -1.0, 2.0, -1.0, -1.0, 2.0
         };
-        assertVertices(draw(outlines, 1.0, 1), vertices, 5.0, 5.0, ANGLE);
+        assertVertices(draw(1.0), vertices, 5.0, 5.0, ANGLE);
 
         world.update(STEP);
 
         assertEquals(ANGLE, body.getConvexShape().getAngle(), 1.0E-9);
-        assertVertices(draw(outlines, 1.0, 1), vertices, 5.0, 5.0, ANGLE);
+        assertVertices(draw(1.0), vertices, 5.0, 5.0, ANGLE);
     }
 
     /**
-     * The colors are set by the game.
+     * The colors are set by the game, each family its own, and each family is switched apart.
      */
     @Test
-    void testColors()
+    void testFamilies()
     {
         object(0.0, 0.0, 5.0).setShape(new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0));
+        final RigidBody sensor = object(4.0, 4.0, 5.0);
+        sensor.setShape(new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0));
+        sensor.setSensor(true);
         world.flush();
-        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
-        outlines.setColors(0xFF0000FF, 0xFFFF00FF);
-        final List<RecordedCommand> frame = draw(outlines, 1.0, 1);
-
-        assertEquals(0xFF0000FF, outlines.getSolidColor());
-        assertEquals(0xFFFF00FF, outlines.getSensorColor());
-        assertEquals(4, frame.size());
-        for (final RecordedCommand command : frame)
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        try (Shapes shapes = new Shapes(backend))
         {
-            assertEquals(0xFF0000FF, command.getTint());
+            final WorldDrawing outlines = new BodyOutlines(world, transformables, bodies, shapes);
+            assertEquals(BodyOutlines.DEFAULT_SOLID, outlines.getColor(BodyOutlines.SOLIDS));
+            assertEquals(BodyOutlines.DEFAULT_SENSOR, outlines.getColor(BodyOutlines.SENSORS));
+            assertEquals(BodyOutlines.ALL, outlines.getFamilies());
+            outlines.setColor(BodyOutlines.SOLIDS, 0xFF0000FF);
+            outlines.setColor(BodyOutlines.SENSORS, 0xFFFF00FF);
+            outlines.setFamilies(BodyOutlines.SOLIDS);
+            assertEquals(4, outlines.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
+            outlines.setFamilies(BodyOutlines.SENSORS);
+            assertEquals(4, outlines.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
+            outlines.setFamilies(0);
+            assertEquals(0, outlines.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
+        }
+        backend.present(commands);
+
+        final List<RecordedCommand> frame = backend.getLastFrame();
+        assertEquals(8, frame.size());
+        for (int i = 0; i < frame.size(); i++)
+        {
+            assertEquals(i < 4 ? 0xFF0000FF : 0xFFFF00FF, frame.get(i).getTint());
         }
     }
 
@@ -270,21 +283,25 @@ final class BodyOutlinesTest
     {
         final World other = new World();
         final TraitStorage<Transformable> otherTransformables = other.register(Transformable.TYPE);
-        assertThrows(IllegalArgumentException.class, () -> new BodyOutlines(null, transformables, bodies));
-        assertThrows(IllegalArgumentException.class, () -> new BodyOutlines(world, null, bodies));
-        assertThrows(IllegalArgumentException.class, () -> new BodyOutlines(world, transformables, null));
-        assertThrows(IllegalArgumentException.class, () -> new BodyOutlines(world, otherTransformables, bodies));
-        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         try (Shapes shapes = new Shapes(backend))
         {
-            assertThrows(IllegalArgumentException.class, () -> outlines.draw(null, shapes, VIEW, 0.0));
-            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, null, VIEW, 0.0));
-            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, shapes, null, 0.0));
-            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, shapes, VIEW, -0.1));
-            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, shapes, VIEW, 1.1));
-            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, shapes, VIEW, Double.NaN));
+            final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies, shapes);
+            assertThrows(IllegalArgumentException.class, () -> new BodyOutlines(null, transformables, bodies, shapes));
+            assertThrows(IllegalArgumentException.class, () -> new BodyOutlines(world, null, bodies, shapes));
+            assertThrows(IllegalArgumentException.class, () -> new BodyOutlines(world, transformables, null, shapes));
+            assertThrows(IllegalArgumentException.class, () -> new BodyOutlines(world, transformables, bodies, null));
+            assertThrows(IllegalArgumentException.class,
+                         () -> new BodyOutlines(world, otherTransformables, bodies, shapes));
+            assertThrows(IllegalArgumentException.class, () -> outlines.draw(null, VIEW, WIDTH, HEIGHT, 0.0));
+            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, VIEW, 0, HEIGHT, 0.0));
+            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, VIEW, WIDTH, 0, 0.0));
+            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, null, WIDTH, HEIGHT, 0.0));
+            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, VIEW, WIDTH, HEIGHT, -0.1));
+            assertThrows(IllegalArgumentException.class, () -> outlines.draw(commands, VIEW, WIDTH, HEIGHT, 1.1));
+            assertThrows(IllegalArgumentException.class,
+                         () -> outlines.draw(commands, VIEW, WIDTH, HEIGHT, Double.NaN));
         }
         assertEquals(0, commands.size());
     }
@@ -317,17 +334,17 @@ final class BodyOutlinesTest
             body.setSensor(i % 2 == 0);
         }
         world.flush();
-        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 256);
         try (Shapes shapes = new Shapes(backend))
         {
+            final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies, shapes);
             final long allocated = AllocationMeasure.steadyState(() ->
             {
                 for (int i = 0; i < FRAMES; i++)
                 {
                     commands.clear();
-                    outlines.draw(commands, shapes, VIEW, 0.5);
+                    outlines.draw(commands, VIEW, WIDTH, HEIGHT, 0.5);
                 }
             }, ALLOCATION_TOLERANCE);
 

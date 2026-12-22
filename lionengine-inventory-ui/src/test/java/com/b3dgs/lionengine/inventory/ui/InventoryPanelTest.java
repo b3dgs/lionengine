@@ -52,6 +52,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
  * Tests of {@link InventoryPanel}: the recorded commands of the reference backpack, a hidden panel, the images released
@@ -79,11 +80,13 @@ final class InventoryPanelTest
     /** Bytes tolerated for the measurement itself: far below one allocation per frame. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
+    /** Key of an icon image that is missing. */
+    private static final ResourceKey RING_ICON = new ResourceKey("inventory/ring.png");
     /** A definition whose icon image is missing. */
     private static final ItemDefinition RING = new ItemDefinitionBuilder("ring").name("Ring")
                                                                                 .category("ring")
                                                                                 .quality("common")
-                                                                                .icon("inventory/ring.png")
+                                                                                .icon(RING_ICON)
                                                                                 .build();
 
     /** The recording backend. */
@@ -95,7 +98,7 @@ final class InventoryPanelTest
     /** The font. */
     private BitmapFont font;
     /** The style. */
-    private UiStyle style;
+    private InventoryStyle style;
     /** The commands of a frame. */
     private CommandBuffer commands;
     /** The panel of the reference backpack, at {@code (72, 14)}. */
@@ -120,7 +123,7 @@ final class InventoryPanelTest
                                          new SheetGrid(ReferencePanel.GLYPH, ReferencePanel.GLYPH)),
                               ReferencePanel.DIGITS,
                               ReferencePanel.ADVANCE);
-        style = new UiStyle(font);
+        style = new InventoryStyle(new UiTheme(font));
         commands = new CommandBuffer(320, 180, 8);
         panel = new InventoryPanel(ReferencePanel.layout(), style, ReferencePanel.DEFINITIONS, cache);
         panel.setPosition(PANEL_X, PANEL_Y);
@@ -147,9 +150,9 @@ final class InventoryPanelTest
      * @param key The key of the image.
      * @return The texture.
      */
-    private int texture(String key)
+    private int texture(ResourceKey key)
     {
-        final Image image = cache.acquire(new ResourceKey(key), ImageCache.DECODED);
+        final Image image = cache.acquire(key, ImageCache.DECODED);
         final int texture = image.getTexture();
         image.release();
         return texture;
@@ -205,7 +208,7 @@ final class InventoryPanelTest
      * @param size The size of the source rectangle: width, then height.
      * @param scale The expected scale.
      */
-    private void assertIcon(RecordedCommand command, String key, int column, int row, int[] size, float scale)
+    private void assertIcon(RecordedCommand command, ResourceKey key, int column, int row, int[] size, float scale)
     {
         final int cell = ReferencePanel.CELL_SIZE;
         assertCommand(command, texture(key), new int[]
@@ -225,7 +228,7 @@ final class InventoryPanelTest
     private void assertDigit(RecordedCommand command, int digit, int x, int y)
     {
         final int glyph = ReferencePanel.GLYPH;
-        assertCommand(command, texture(ReferencePanel.FONT_IMAGE.path()), new int[]
+        assertCommand(command, texture(ReferencePanel.FONT_IMAGE), new int[]
         {
             digit * glyph, 0, glyph, glyph
         }, x, y, 1.0F);
@@ -327,7 +330,11 @@ final class InventoryPanelTest
     @Test
     void testCountScale()
     {
-        style.setScale(2);
+        panel.close();
+        style = new InventoryStyle(style.getTheme().withScale(2));
+        panel = new InventoryPanel(ReferencePanel.layout(), style, ReferencePanel.DEFINITIONS, cache);
+        panel.setPosition(PANEL_X, PANEL_Y);
+        panel.bind(ReferencePanel.BACKPACK, backpack);
 
         final List<RecordedCommand> frame = frame();
 
@@ -354,8 +361,8 @@ final class InventoryPanelTest
     }
 
     /**
-     * The close releases every image of the panel, its white pixel included, and leaves the font; a second close is
-     * harmless; a closed panel is neither drawn nor bound, nor gives its white pixel.
+     * The close releases every image of the panel and leaves the font; a second close is harmless; a closed panel is
+     * neither drawn nor bound.
      */
     @Test
     void testClose()
@@ -365,52 +372,22 @@ final class InventoryPanelTest
         final int sword = texture(ReferencePanel.icon("short_sword"));
         final int pouch = texture(ReferencePanel.icon("belt_pouch"));
         final int atlas = texture(ReferencePanel.ATLAS);
-        final int white = panel.getWhiteTexture();
-        assertEquals(11, cache.size());
+        assertEquals(10, cache.size());
 
         panel.close();
 
         assertEquals(1, cache.size());
-        assertFalse(backend.isAlive(white));
         assertFalse(backend.isAlive(background));
         assertFalse(backend.isAlive(cell));
         assertFalse(backend.isAlive(sword));
         assertFalse(backend.isAlive(pouch));
         assertFalse(backend.isAlive(atlas));
-        assertTrue(backend.isAlive(texture(ReferencePanel.FONT_IMAGE.path())));
+        assertTrue(backend.isAlive(texture(ReferencePanel.FONT_IMAGE)));
         panel.close();
         assertEquals(1, cache.size());
         assertThrows(IllegalStateException.class, () -> panel.render(commands, LAYER));
         assertThrows(IllegalStateException.class, () -> panel.bind(ReferencePanel.BACKPACK, backpack));
         assertThrows(IllegalStateException.class, () -> panel.bind(equipment));
-        assertThrows(IllegalStateException.class, () -> panel.getWhiteTexture());
-    }
-
-    /**
-     * The white pixel is one opaque white image of the cache, shared by the panels of the cache: the close of one panel
-     * keeps it for the other, the close of the last one releases it (ADR-0178).
-     */
-    @Test
-    void testWhitePixel()
-    {
-        final ResourceKey key = new ResourceKey("lionengine/inventory-ui/white-pixel");
-        assertTrue(cache.has(key, "white"));
-        final Image image = cache.acquire(key, "white");
-        assertEquals(1, image.getWidth());
-        assertEquals(1, image.getHeight());
-        assertEquals(0xFFFFFFFF, image.copyToBuffer().getPixel(0, 0));
-        assertEquals(image.getTexture(), panel.getWhiteTexture());
-        image.release();
-        final InventoryPanel other = new InventoryPanel(ReferencePanel.layout(), style, List.of(), cache);
-        assertEquals(panel.getWhiteTexture(), other.getWhiteTexture());
-
-        panel.close();
-
-        assertTrue(backend.isAlive(other.getWhiteTexture()));
-        final int texture = other.getWhiteTexture();
-        other.close();
-        assertFalse(cache.has(key, "white"));
-        assertFalse(backend.isAlive(texture));
     }
 
     /**
@@ -620,19 +597,17 @@ final class InventoryPanelTest
     @Test
     void testPacked()
     {
-        final List<String> keys = new ArrayList<>(List.of(ReferencePanel.BACKGROUND,
-                                                          ReferencePanel.CELL,
-                                                          ReferencePanel.ATLAS));
+        final List<ResourceKey> resources = new ArrayList<>(List.of(ReferencePanel.BACKGROUND,
+                                                                    ReferencePanel.CELL,
+                                                                    ReferencePanel.ATLAS));
         for (final String id : List.of("short_sword", "round_shield", "leather_armor", "arrow", "scroll", "belt_pouch"))
         {
-            keys.add(ReferencePanel.icon(id));
+            resources.add(ReferencePanel.icon(id));
         }
         final Map<Integer, ResourceKey> plainKeys = new HashMap<>();
-        final List<ResourceKey> resources = new ArrayList<>();
-        for (final String key : keys)
+        for (final ResourceKey key : resources)
         {
-            plainKeys.put(Integer.valueOf(texture(key)), new ResourceKey(key));
-            resources.add(new ResourceKey(key));
+            plainKeys.put(Integer.valueOf(texture(key)), key);
         }
         final List<RecordedCommand> expected = frame();
         final ImageCache packedCache = new ImageCache(new Resources(ReferencePanel.images()), backend);

@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.debug;
+package com.b3dgs.lionengine.debug.drawing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -138,12 +138,12 @@ final class CollisionBoxesTest
         object(10.0, 10.0, 3.0, 1.0, 2.0).setTrigger(true);
         object(1.0, 1.0, 1.0, 0.0, 1.0);
         world.flush();
-        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         try (Shapes shapes = new Shapes(backend))
         {
-            assertEquals(2, boxes.draw(commands, shapes, VIEW, 0.5));
+            final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+            assertEquals(8, boxes.draw(commands, VIEW, WIDTH, HEIGHT, 0.5));
         }
         backend.present(commands);
         final List<RecordedCommand> frame = backend.getLastFrame();
@@ -174,14 +174,14 @@ final class CollisionBoxesTest
         circle.setOffset(0.5, 0.0);
         object(1.0, 1.0, 1.0, 0.0, 0.0).setRadius(0.0);
         world.flush();
-        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         final CommandBuffer expected = new CommandBuffer(WIDTH, HEIGHT, 1);
         try (Shapes shapes = new Shapes(backend))
         {
-            assertEquals(1, boxes.draw(commands, shapes, VIEW, 0.5));
+            final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables, shapes);
             shapes.circle(expected, 50.0F, 50.0F, 10.0F);
+            assertEquals(expected.size(), boxes.draw(commands, VIEW, WIDTH, HEIGHT, 0.5));
         }
         backend.present(expected);
         final List<RecordedCommand> reference = backend.getLastFrame();
@@ -198,26 +198,39 @@ final class CollisionBoxesTest
     }
 
     /**
-     * The colors are set by the game.
+     * The colors are set by the game, each family its own, and each family is switched apart.
      */
     @Test
-    void testColors()
+    void testFamilies()
     {
         object(0.0, 0.0, 5.0, 1.0, 1.0);
+        object(3.0, 3.0, 5.0, 1.0, 1.0).setTrigger(true);
         world.flush();
-        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);
-        boxes.setColors(0xFF0000FF, 0xFFFF00FF);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         try (Shapes shapes = new Shapes(backend))
         {
-            boxes.draw(commands, shapes, VIEW, 1.0);
+            final WorldDrawing boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+            assertEquals(CollisionBoxes.DEFAULT_SOLID, boxes.getColor(CollisionBoxes.SOLIDS));
+            assertEquals(CollisionBoxes.DEFAULT_TRIGGER, boxes.getColor(CollisionBoxes.TRIGGERS));
+            assertEquals(CollisionBoxes.ALL, boxes.getFamilies());
+            boxes.setColor(CollisionBoxes.SOLIDS, 0xFF0000FF);
+            boxes.setColor(CollisionBoxes.TRIGGERS, 0xFFFF00FF);
+            boxes.setFamilies(CollisionBoxes.SOLIDS);
+            assertEquals(4, boxes.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
+            boxes.setFamilies(CollisionBoxes.TRIGGERS);
+            assertEquals(4, boxes.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
+            boxes.setFamilies(0);
+            assertEquals(0, boxes.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
+            assertThrows(IllegalArgumentException.class, () -> boxes.setFamilies(CollisionBoxes.ALL + 1));
+            assertThrows(IllegalArgumentException.class, () -> boxes.setColor(CollisionBoxes.ALL, 0));
+            assertThrows(IllegalArgumentException.class, () -> boxes.getColor(CollisionBoxes.ALL + 1));
+            assertThrows(IllegalArgumentException.class, () -> boxes.getColor(0));
         }
         backend.present(commands);
 
-        assertEquals(0xFF0000FF, boxes.getSolidColor());
-        assertEquals(0xFFFF00FF, boxes.getTriggerColor());
         assertEquals(4, count(backend.getLastFrame(), 0xFF0000FF));
+        assertEquals(4, count(backend.getLastFrame(), 0xFFFF00FF));
     }
 
     /**
@@ -228,22 +241,27 @@ final class CollisionBoxesTest
     {
         final World other = new World();
         final TraitStorage<Transformable> otherTransformables = other.register(Transformable.TYPE);
-        assertThrows(IllegalArgumentException.class, () -> new CollisionBoxes(null, transformables, collidables));
-        assertThrows(IllegalArgumentException.class, () -> new CollisionBoxes(world, null, collidables));
-        assertThrows(IllegalArgumentException.class, () -> new CollisionBoxes(world, transformables, null));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new CollisionBoxes(world, otherTransformables, collidables));
-        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         try (Shapes shapes = new Shapes(backend))
         {
-            assertThrows(IllegalArgumentException.class, () -> boxes.draw(null, shapes, VIEW, 0.0));
-            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, null, VIEW, 0.0));
-            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, shapes, null, 0.0));
-            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, shapes, VIEW, -0.1));
-            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, shapes, VIEW, 1.1));
-            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, shapes, VIEW, Double.NaN));
+            final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+            assertThrows(IllegalArgumentException.class,
+                         () -> new CollisionBoxes(null, transformables, collidables, shapes));
+            assertThrows(IllegalArgumentException.class, () -> new CollisionBoxes(world, null, collidables, shapes));
+            assertThrows(IllegalArgumentException.class,
+                         () -> new CollisionBoxes(world, transformables, null, shapes));
+            assertThrows(IllegalArgumentException.class,
+                         () -> new CollisionBoxes(world, transformables, collidables, null));
+            assertThrows(IllegalArgumentException.class,
+                         () -> new CollisionBoxes(world, otherTransformables, collidables, shapes));
+            assertThrows(IllegalArgumentException.class, () -> boxes.draw(null, VIEW, WIDTH, HEIGHT, 0.0));
+            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, VIEW, 0, HEIGHT, 0.0));
+            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, VIEW, WIDTH, 0, 0.0));
+            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, null, WIDTH, HEIGHT, 0.0));
+            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, VIEW, WIDTH, HEIGHT, -0.1));
+            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, VIEW, WIDTH, HEIGHT, 1.1));
+            assertThrows(IllegalArgumentException.class, () -> boxes.draw(commands, VIEW, WIDTH, HEIGHT, Double.NaN));
         }
         assertEquals(0, commands.size());
     }
@@ -264,17 +282,17 @@ final class CollisionBoxesTest
             }
         }
         world.flush();
-        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 128);
         try (Shapes shapes = new Shapes(backend))
         {
+            final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables, shapes);
             final long allocated = AllocationMeasure.steadyState(() ->
             {
                 for (int i = 0; i < FRAMES; i++)
                 {
                     commands.clear();
-                    boxes.draw(commands, shapes, VIEW, 0.5);
+                    boxes.draw(commands, VIEW, WIDTH, HEIGHT, 0.5);
                 }
             }, ALLOCATION_TOLERANCE);
 

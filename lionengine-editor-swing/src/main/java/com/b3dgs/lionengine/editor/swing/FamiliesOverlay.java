@@ -20,8 +20,8 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.List;
 
-import com.b3dgs.lionengine.debug.LevelMarkersDrawing;
-import com.b3dgs.lionengine.debug.TileCollisionDrawing;
+import com.b3dgs.lionengine.debug.drawing.LevelMarkersDrawing;
+import com.b3dgs.lionengine.debug.drawing.TileCollisionDrawing;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;

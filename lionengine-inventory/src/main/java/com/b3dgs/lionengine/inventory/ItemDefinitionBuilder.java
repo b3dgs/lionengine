@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.inventory;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.resources.ResourceKey;
+
 /**
  * Builds an {@link ItemDefinition} in code (ADR-0170, ADR-0172).
  *
@@ -39,14 +41,10 @@ public final class ItemDefinitionBuilder
     private static final int NONE = -1;
     /** Words between a field and the id of its item, for the messages. */
     private static final String OF_ITEM = " of item ";
-    /** Name of the icon, for the messages. */
-    private static final String ICON_NAME = "Icon";
     /** End of a message about a value that is {@code null}. */
     private static final String IS_NULL = " is null";
     /** Middle of a message about a value below 1. */
     private static final String BELOW_ONE = " below 1: ";
-    /** Separator of the values of a message. */
-    private static final String SEPARATOR = ", ";
 
     /** Id; the fields are read by {@link ItemDefinition}. */
     final String id;
@@ -64,8 +62,8 @@ public final class ItemDefinitionBuilder
     String category;
     /** Quality id, {@code null} until set. */
     String quality;
-    /** Icon resource key, {@code null} until set. */
-    String icon;
+    /** Icon, {@code null} until set. */
+    ItemIcon icon;
     /** Width in cells. */
     int width = ItemDefinition.DEFAULT_WIDTH;
     /** Height in cells. */
@@ -78,14 +76,6 @@ public final class ItemDefinitionBuilder
     int containerRows;
     /** Categories the container accepts, {@code null} for every category. */
     List<String> containerAccepts;
-    /** Left of the icon source rectangle. */
-    int iconX;
-    /** Top of the icon source rectangle. */
-    int iconY;
-    /** Width of the icon source rectangle, {@code 0} for the whole image. */
-    int iconWidth;
-    /** Height of the icon source rectangle, {@code 0} for the whole image. */
-    int iconHeight;
 
     /**
      * Creates a builder for a definition.
@@ -276,45 +266,29 @@ public final class ItemDefinitionBuilder
     /**
      * Sets the icon (required): the whole image of a resource.
      *
-     * @param key The resource key of the image (never {@code null}, never empty).
+     * @param key The resource key of the image (never {@code null}).
      * @return This builder.
-     * @throws IllegalArgumentException If the key is {@code null} or empty.
+     * @throws IllegalArgumentException If the key is {@code null}; nothing is changed.
      */
-    public ItemDefinitionBuilder icon(String key)
+    public ItemDefinitionBuilder icon(ResourceKey key)
     {
-        icon = ItemDefinition.checkText(key, ICON_NAME + OF_ITEM + id);
-        iconX = 0;
-        iconY = 0;
-        iconWidth = 0;
-        iconHeight = 0;
-        return this;
+        return icon(new ItemIcon(key));
     }
 
     /**
-     * Sets the icon (required): a source rectangle of the image of a resource.
+     * Sets the icon (required): an image, with a source rectangle for an icon of a sheet.
      *
-     * @param key The resource key of the image (never {@code null}, never empty).
-     * @param x The left of the rectangle, in pixels of the image, at least {@code 0}.
-     * @param y The top of the rectangle, in pixels of the image (rows downward), at least {@code 0}.
-     * @param width The width of the rectangle, in pixels, at least {@code 1}.
-     * @param height The height of the rectangle, in pixels, at least {@code 1}.
+     * @param icon The icon (never {@code null}).
      * @return This builder.
-     * @throws IllegalArgumentException If the key is {@code null} or empty, or the rectangle is not valid; nothing
-     *             is changed.
+     * @throws IllegalArgumentException If the icon is {@code null}; nothing is changed.
      */
-    public ItemDefinitionBuilder icon(String key, int x, int y, int width, int height)
+    public ItemDefinitionBuilder icon(ItemIcon icon)
     {
-        ItemDefinition.checkText(key, ICON_NAME + OF_ITEM + id);
-        if (x < 0 || y < 0 || width < 1 || height < 1)
+        if (icon == null)
         {
-            throw new IllegalArgumentException(ICON_NAME + " area" + OF_ITEM + id + " not valid: " + x + SEPARATOR + y
-                                               + SEPARATOR + width + SEPARATOR + height);
+            throw new IllegalArgumentException("Icon" + OF_ITEM + id + IS_NULL);
         }
-        icon = key;
-        iconX = x;
-        iconY = y;
-        iconWidth = width;
-        iconHeight = height;
+        this.icon = icon;
         return this;
     }
 
@@ -371,7 +345,7 @@ public final class ItemDefinitionBuilder
      * @param field The name of the value, for the message.
      * @throws IllegalStateException If the value is not set.
      */
-    private void checkSet(String value, String field)
+    private void checkSet(Object value, String field)
     {
         if (value == null)
         {

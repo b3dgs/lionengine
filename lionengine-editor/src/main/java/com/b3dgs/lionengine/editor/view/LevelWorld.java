@@ -21,8 +21,9 @@ import java.util.List;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.composition.LevelObjects;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.WorldDrawing;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -75,10 +76,14 @@ final class LevelWorld
     private final TraitStorage<Transformable> transformables;
     /** The builder of the objects of files. */
     private final LevelObjects builder;
-    /** Outlines of the collision shapes. */
-    private final CollisionBoxes boxes;
-    /** Outlines of the rigid bodies. */
-    private final BodyOutlines outlines;
+    /** Collision shapes of the objects of the world. */
+    private final TraitStorage<Collidable> collidables;
+    /** Rigid bodies of the objects of the world. */
+    private final TraitStorage<RigidBody> bodies;
+    /** Outlines of the collision shapes, {@code null} until the shapes are given. */
+    private WorldDrawing boxes;
+    /** Outlines of the rigid bodies, {@code null} until the shapes are given. */
+    private WorldDrawing outlines;
     /** The objects of the level, in its order, {@link World#NO_OBJECT} for an object of a registry id. */
     private long[] ids = new long[0];
 
@@ -97,10 +102,19 @@ final class LevelWorld
         traits = source.copy(world);
         builder = new LevelObjects(resources, traits, new Registry<>(), world);
         transformables = traits.getStorage(Transformable.TYPE);
-        final TraitStorage<Collidable> collidables = getStorage(world, traits, Collidable.TYPE);
-        final TraitStorage<RigidBody> bodies = getStorage(world, traits, RigidBody.TYPE);
-        boxes = new CollisionBoxes(world, transformables, collidables);
-        outlines = new BodyOutlines(world, transformables, bodies);
+        collidables = getStorage(world, traits, Collidable.TYPE);
+        bodies = getStorage(world, traits, RigidBody.TYPE);
+    }
+
+    /**
+     * Gives the shapes that draw the outlines, once, before the first frame.
+     *
+     * @param shapes The shapes of the view, which closes them.
+     */
+    void setShapes(Shapes shapes)
+    {
+        boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+        outlines = new BodyOutlines(world, transformables, bodies, shapes);
     }
 
     /**
@@ -207,14 +221,14 @@ final class LevelWorld
      * {@link RigidBody}s.
      *
      * @param buffer The buffer of the frame.
-     * @param shapes The shapes of the view.
-     * @param view The transform of the frame.
+     * @param frame The frame of the view.
      * @param alpha The presentation factor.
      */
-    void drawShapes(CommandBuffer buffer, Shapes shapes, ViewTransform view, double alpha)
+    void drawShapes(CommandBuffer buffer, LevelFrame frame, double alpha)
     {
-        boxes.draw(buffer, shapes, view, alpha);
-        outlines.draw(buffer, shapes, view, alpha);
+        final ViewTransform view = frame.getTransform();
+        boxes.draw(buffer, view, frame.getWidth(), frame.getHeight(), alpha);
+        outlines.draw(buffer, view, frame.getWidth(), frame.getHeight(), alpha);
     }
 
     /**

@@ -33,8 +33,8 @@ import org.junit.runner.RunWith;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.debug.LevelMarkersDrawing;
-import com.b3dgs.lionengine.debug.TileCollisionDrawing;
+import com.b3dgs.lionengine.debug.drawing.LevelMarkersDrawing;
+import com.b3dgs.lionengine.debug.drawing.TileCollisionDrawing;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
@@ -266,7 +266,7 @@ public final class DebugTest
             final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
 
             drawing.setFamilies(TileCollisionDrawing.SIDES);
-            final int sides = drawing.draw(commands, VIEW, WIDTH, HEIGHT);
+            final int sides = drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final List<String> expectedSides = lines(fixture,
                                                      TileCollisionDrawing.DEFAULT_SIDES,
                                                      new float[]{0.0F, 90.0F, 0.0F, 100.0F},
@@ -282,9 +282,9 @@ public final class DebugTest
             assertEquals(commands.size(), sides);
             assertEquals(expectedSides.size(), commands.size());
 
-            drawing.setFamilies(TileCollisionDrawing.FLOORS);
+            drawing.setFamilies(TileCollisionDrawing.FLOORS | TileCollisionDrawing.PLATFORMS);
             commands.clear();
-            drawing.draw(commands, VIEW, WIDTH, HEIGHT);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final List<String> floors = lines(fixture,
                                               TileCollisionDrawing.DEFAULT_FLOORS,
                                               new float[]{30.0F, 100.0F, 40.0F, 90.0F},
@@ -301,7 +301,7 @@ public final class DebugTest
 
             drawing.setFamilies(TileCollisionDrawing.MARKS);
             commands.clear();
-            drawing.draw(commands, VIEW, WIDTH, HEIGHT);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final int first = drawing.getMarkColor(0);
             final int second = drawing.getMarkColor(1);
             final int third = drawing.getMarkColor(3);
@@ -324,7 +324,7 @@ public final class DebugTest
 
             drawing.setFamilies(TileCollisionDrawing.MARKS | TileCollisionDrawing.NAMES);
             commands.clear();
-            drawing.draw(commands, VIEW, WIDTH, HEIGHT);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             assertEquals(texts(fixture,
                                TileCollisionDrawing.DEFAULT_NAMES,
                                new String[]{"HURT", "SPIKE", "LAVA"},
@@ -335,13 +335,16 @@ public final class DebugTest
             assertEquals(13, entries(commands, TileCollisionDrawing.DEFAULT_NAMES).size());
             drawing.setFamilies(TileCollisionDrawing.NAMES);
             commands.clear();
-            assertEquals(0, drawing.draw(commands, VIEW, WIDTH, HEIGHT));
+            assertEquals(0, drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
 
-            drawing.setColors(0xFF000001, 0xFF000002, 0xFF000003, 0xFF000004);
+            drawing.setColor(TileCollisionDrawing.SIDES, 0xFF000001);
+            drawing.setColor(TileCollisionDrawing.FLOORS, 0xFF000002);
+            drawing.setColor(TileCollisionDrawing.PLATFORMS, 0xFF000003);
+            drawing.setColor(TileCollisionDrawing.NAMES, 0xFF000004);
             drawing.setMarkColor(0, 0x80000005);
             drawing.setFamilies(TileCollisionDrawing.ALL);
             commands.clear();
-            drawing.draw(commands, VIEW, WIDTH, HEIGHT);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final int lineEntries = lines(fixture, 1, new float[]{0.0F, 0.0F, 10.0F, 0.0F}).size();
             assertEquals(9 * lineEntries, entries(commands, 0xFF000001).size());
             assertEquals(5 * lineEntries, entries(commands, 0xFF000002).size());
@@ -350,12 +353,10 @@ public final class DebugTest
             assertEquals(13, entries(commands, 0xFF000004).size());
 
             drawing.setFamilies(TileCollisionDrawing.SIDES | TileCollisionDrawing.FLOORS);
-            drawing.setColors(TileCollisionDrawing.DEFAULT_SIDES,
-                              TileCollisionDrawing.DEFAULT_FLOORS,
-                              TileCollisionDrawing.DEFAULT_PLATFORMS,
-                              TileCollisionDrawing.DEFAULT_NAMES);
+            drawing.setColor(TileCollisionDrawing.SIDES, TileCollisionDrawing.DEFAULT_SIDES);
+            drawing.setColor(TileCollisionDrawing.FLOORS, TileCollisionDrawing.DEFAULT_FLOORS);
             commands.clear();
-            drawing.draw(commands, new ViewTransform(10.0, -40.0, 100.0), 20, HEIGHT);
+            drawing.draw(commands, new ViewTransform(10.0, -40.0, 100.0), 20, HEIGHT, 1.0);
             assertTrue(entries(commands, TileCollisionDrawing.DEFAULT_SIDES).isEmpty());
             assertEquals(lines(fixture,
                                TileCollisionDrawing.DEFAULT_FLOORS,
@@ -380,7 +381,8 @@ public final class DebugTest
             final int added = all.draw(new CommandBuffer(WIDTH, HEIGHT, CAPACITY),
                                        new ViewTransform(4.0, 0.0, HEIGHT),
                                        WIDTH,
-                                       HEIGHT);
+                                       HEIGHT,
+                                       1.0);
             assertEquals(side * side * 4 * lineEntries, added);
             big.close();
             map.close();
@@ -430,7 +432,7 @@ public final class DebugTest
             assertEquals(LevelMarkersDrawing.ALL, drawing.getFamilies());
 
             drawing.setFamilies(LevelMarkersDrawing.AREAS);
-            final int areas = drawing.draw(commands, VIEW);
+            final int areas = drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final int color = LevelMarkersDrawing.DEFAULT_AREAS;
             final List<String> rectangles = expected(color, buffer ->
             {
@@ -447,7 +449,7 @@ public final class DebugTest
 
             drawing.setFamilies(LevelMarkersDrawing.PATHS);
             commands.clear();
-            drawing.draw(commands, VIEW);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final int paths = LevelMarkersDrawing.DEFAULT_PATHS;
             final List<String> polylines = expected(paths, buffer ->
             {
@@ -463,7 +465,7 @@ public final class DebugTest
 
             drawing.setFamilies(LevelMarkersDrawing.ENTRIES);
             commands.clear();
-            drawing.draw(commands, VIEW);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final List<String> cross = lines(fixture,
                                              LevelMarkersDrawing.DEFAULT_ENTRIES,
                                              new float[]{7.0F, 90.0F, 13.0F, 90.0F},
@@ -473,7 +475,7 @@ public final class DebugTest
 
             drawing.setFamilies(LevelMarkersDrawing.CHECKPOINTS);
             commands.clear();
-            drawing.draw(commands, VIEW);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final int checkpoints = LevelMarkersDrawing.DEFAULT_CHECKPOINTS;
             final List<String> gate = expected(checkpoints, buffer ->
             {
@@ -487,7 +489,7 @@ public final class DebugTest
 
             drawing.setFamilies(LevelMarkersDrawing.EXITS);
             commands.clear();
-            drawing.draw(commands, VIEW);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final int exits = LevelMarkersDrawing.DEFAULT_EXITS;
             final List<String> warp = expected(exits, buffer ->
             {
@@ -499,7 +501,7 @@ public final class DebugTest
 
             drawing.setFamilies(LevelMarkersDrawing.ALL);
             commands.clear();
-            drawing.draw(commands, VIEW);
+            drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0);
             final List<String> names = texts(fixture,
                                              LevelMarkersDrawing.DEFAULT_NAMES,
                                              new String[]{"ZONE", "TRI", "PATH", "SPOT", "START", "GATE #2",
@@ -515,9 +517,9 @@ public final class DebugTest
             assertTrue(names.size() > 7);
             drawing.setFamilies(LevelMarkersDrawing.NAMES);
             commands.clear();
-            assertEquals(0, drawing.draw(commands, VIEW));
+            assertEquals(0, drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
             drawing.setFamilies(0);
-            assertEquals(0, drawing.draw(commands, VIEW));
+            assertEquals(0, drawing.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
         }
     }
 

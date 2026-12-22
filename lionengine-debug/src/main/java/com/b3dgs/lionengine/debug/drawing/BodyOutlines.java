@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.debug;
+package com.b3dgs.lionengine.debug.drawing;
 
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.dynamics.RigidBody;
@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Outlines the shapes of the rigid bodies of a world, for a debug overlay (ADR-0377, REQ-DEBUG-004).
+ * Outlines the shapes of the rigid bodies of a world, for a debug overlay (ADR-0377, ADR-0477, REQ-DEBUG-004).
  *
  * <p>
  * Every object having a {@link Transformable} and a {@link RigidBody} with a shape is drawn as the outline of its
@@ -37,23 +37,29 @@ import com.b3dgs.lionengine.traits.Transformable;
  * polygon as one line per edge between its vertices, in body coordinates, turned by the current angle of the body
  * ({@link RigidBody#getAngle()}, degrees counter-clockwise, not interpolated). The vertices are taken from the shape
  * whatever its last pose, so a body that no {@code DynamicsSystem} stepped yet is drawn at its position and angle too.
- * A body without a shape draws nothing. The outlines are in {@link #getSolidColor()} for a body that is not a sensor,
- * in {@link #getSensorColor()} for a sensor, by default the colors of {@link CollisionBoxes}. The meters of the world,
- * Y up, become pixels of the logical frame, Y down, through the {@link ViewTransform} of a camera. The objects are
- * those of the query as of the last flush of the world.
+ * A body without a shape draws nothing. The outlines are in the color of {@link #SOLIDS} for a body that is not a
+ * sensor, of {@link #SENSORS} for a sensor, by default the colors of {@link CollisionBoxes}. The meters of the world, Y
+ * up, become pixels of the logical frame, Y down, through the {@link ViewTransform} of a camera. The objects are those
+ * of the query as of the last flush of the world.
  * </p>
  *
  * <p>
- * The outlines are entries of the {@link Shapes} given to {@link #draw(CommandBuffer, Shapes, ViewTransform, double)},
- * with its line width, layer and blend mode; their color is set by the drawing and left at the color of the last body.
- * The query of the objects is created with this object and lives with the world. Runtime thread only; drawing
- * allocates nothing.
+ * The outlines are entries of the {@link Shapes} given at the creation, with its line width, layer and blend mode;
+ * their color is set by the drawing and left at the color of the last body. Every body is drawn, in the frame or not.
+ * The query of the objects is created with this object and lives with the world. Runtime thread only; drawing allocates
+ * nothing.
  * </p>
  *
  * @since 11.0.0
  */
-public final class BodyOutlines
+public final class BodyOutlines implements WorldDrawing
 {
+    /** Family: the bodies that are not sensors. */
+    public static final int SOLIDS = 1;
+    /** Family: the sensors. */
+    public static final int SENSORS = 2;
+    /** Every family. */
+    public static final int ALL = SOLIDS | SENSORS;
     /** Default color of a body that is not a sensor: the solid color of {@link CollisionBoxes}. */
     public static final int DEFAULT_SOLID = CollisionBoxes.DEFAULT_SOLID;
     /** Default color of a sensor: the trigger color of {@link CollisionBoxes}. */
@@ -65,10 +71,10 @@ public final class BodyOutlines
     private final TraitReader<Transformable> transformables;
     /** Rigid bodies of the objects of the query. */
     private final TraitReader<RigidBody> bodies;
-    /** Color of a body that is not a sensor. */
-    private int solid = DEFAULT_SOLID;
-    /** Color of a sensor. */
-    private int sensor = DEFAULT_SENSOR;
+    /** The shapes. */
+    private final Shapes shapes;
+    /** The families drawn and their colors. */
+    private final Families families = new Families(DEFAULT_SOLID, DEFAULT_SENSOR);
 
     /**
      * Creates the outlines of the rigid bodies of a world.
@@ -76,108 +82,106 @@ public final class BodyOutlines
      * @param world The world (never {@code null}).
      * @param transformables The storage of {@link Transformable#TYPE} in the world (never {@code null}).
      * @param bodies The storage of {@link RigidBody#TYPE} in the world (never {@code null}).
+     * @param shapes The shapes that draw the outlines, with their width, layer and blend mode (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
      * @throws IllegalStateException If called during a flush, or if the world failed.
      */
-    public BodyOutlines(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies)
+    public BodyOutlines(World world,
+                        TraitStorage<Transformable> transformables,
+                        TraitStorage<RigidBody> bodies,
+                        Shapes shapes)
     {
-        CollisionBoxes.checkNotNull(world, "World");
-        CollisionBoxes.checkNotNull(transformables, "Transformables");
-        CollisionBoxes.checkNotNull(bodies, "Bodies");
+        DrawingChecks.checkNotNull(world, "World");
+        DrawingChecks.checkNotNull(transformables, "Transformables");
+        DrawingChecks.checkNotNull(bodies, "Bodies");
+        DrawingChecks.checkNotNull(shapes, "Shapes");
         query = world.createQuery(transformables, bodies);
         this.transformables = transformables.createReader(query);
         this.bodies = bodies.createReader(query);
+        this.shapes = shapes;
     }
 
-    /**
-     * Sets the colors of the outlines.
-     *
-     * @param solidColor The color of a body that is not a sensor, packed {@code 0xAARRGGBB}.
-     * @param sensorColor The color of a sensor, packed {@code 0xAARRGGBB}.
-     */
-    public void setColors(int solidColor, int sensorColor)
+    @Override
+    public void setFamilies(int mask)
     {
-        solid = solidColor;
-        sensor = sensorColor;
+        families.set(mask);
     }
 
-    /**
-     * Returns the color of a body that is not a sensor.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_SOLID} by default.
-     */
-    public int getSolidColor()
+    @Override
+    public int getFamilies()
     {
-        return solid;
+        return families.get();
     }
 
-    /**
-     * Returns the color of a sensor.
-     *
-     * @return The color, packed {@code 0xAARRGGBB}, {@link #DEFAULT_SENSOR} by default.
-     */
-    public int getSensorColor()
+    @Override
+    public void setColor(int family, int argb)
     {
-        return sensor;
+        families.setColor(family, argb);
     }
 
-    /**
-     * Draws the outline of the shape of each rigid body: a circle as a circle, a box or a polygon as its edges.
-     *
-     * @param commands The command buffer of the frame (never {@code null}).
-     * @param shapes The shapes that draw the outlines, with their width, layer and blend mode (never {@code null}).
-     * @param view The view of the camera, from meters to pixels of the logical frame (never {@code null}).
-     * @param alpha The interpolation factor of the render callback, in [0, 1].
-     * @return The number of bodies drawn: the bodies having a shape.
-     * @throws IllegalArgumentException If an argument is {@code null} or {@code alpha} is outside [0, 1]; nothing is
-     *             drawn then.
-     * @throws IllegalStateException If the shapes are closed.
-     */
-    public int draw(CommandBuffer commands, Shapes shapes, ViewTransform view, double alpha)
+    @Override
+    public int getColor(int family)
     {
-        CollisionBoxes.checkDraw(commands, shapes, view, alpha);
-        int drawn = 0;
-        final int size = query.getCount();
+        return families.getColor(family);
+    }
+
+    @Override
+    public int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+    {
+        DrawingChecks.checkDraw(commands, view, frameWidth, frameHeight, alpha);
+        final int before = commands.size();
+        final int size = families.get() == 0 ? 0 : query.getCount();
         for (int position = 0; position < size; position++)
         {
             final RigidBody body = bodies.get(position);
-            if (body.hasShape())
+            final int family = body.isSensor() ? SENSORS : SOLIDS;
+            if (families.has(family) && body.hasShape())
             {
-                final Transformable transformable = transformables.get(position);
-                final double x = transformable.getX(alpha);
-                final double y = transformable.getY(alpha);
-                shapes.color(body.isSensor() ? sensor : solid);
-                if (body.isCircle())
-                {
-                    final double radius = body.getCircle().getRadius() * view.scale();
-                    shapes.circle(commands, (float) view.toScreenX(x), (float) view.toScreenY(y), (float) radius);
-                }
-                else
-                {
-                    outline(commands, shapes, view, body, x, y);
-                }
-                drawn++;
+                shapes.color(families.getColor(family));
+                drawBody(commands, view, transformables.get(position), body, alpha);
             }
         }
-        return drawn;
+        return commands.size() - before;
+    }
+
+    /**
+     * Draws the outline of a body: a circle as a circle, a box or a polygon as its edges.
+     *
+     * @param commands The command buffer of the frame.
+     * @param view The view of the camera.
+     * @param position The position of the object.
+     * @param body The rigid body, with a shape.
+     * @param alpha The interpolation factor.
+     */
+    private void drawBody(CommandBuffer commands,
+                          ViewTransform view,
+                          Transformable position,
+                          RigidBody body,
+                          double alpha)
+    {
+        final double x = position.getX(alpha);
+        final double y = position.getY(alpha);
+        if (body.isCircle())
+        {
+            final double radius = body.getCircle().getRadius() * view.scale();
+            shapes.circle(commands, (float) view.toScreenX(x), (float) view.toScreenY(y), (float) radius);
+        }
+        else
+        {
+            outline(commands, view, body, x, y);
+        }
     }
 
     /**
      * Draws the edges of the box or the polygon of a body, at its center of mass and angle.
      *
      * @param commands The command buffer of the frame.
-     * @param shapes The shapes.
      * @param view The view of the camera.
      * @param body The rigid body, with a box or a polygon.
      * @param x The horizontal position of the center of mass, in meters.
      * @param y The vertical position of the center of mass, in meters, Y up.
      */
-    private static void outline(CommandBuffer commands,
-                                Shapes shapes,
-                                ViewTransform view,
-                                RigidBody body,
-                                double x,
-                                double y)
+    private void outline(CommandBuffer commands, ViewTransform view, RigidBody body, double x, double y)
     {
         final ConvexShape shape = body.getConvexShape();
         final double turn = Math.toRadians(body.getAngle() - shape.getAngle());

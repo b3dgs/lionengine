@@ -20,25 +20,27 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.ui.InventoryPanel;
+import com.b3dgs.lionengine.inventory.ui.InventoryStyle;
 import com.b3dgs.lionengine.inventory.ui.InventoryUi;
 import com.b3dgs.lionengine.inventory.ui.InventoryUiListener;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
 import com.b3dgs.lionengine.inventory.ui.PanelLayoutLoader;
-import com.b3dgs.lionengine.inventory.ui.UiStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.ui.UiInput;
 
 /**
  * Picks and places items of the reference backpack with the pointer: the sword is picked and exchanged with the
  * shield, the shield put down, a stack of arrows poured into the other one, then the {@code sort} button is pressed
- * (REQ-INV-013, REQ-INV-015, ADR-0171, ADR-0178).
+ * (REQ-INV-013, REQ-INV-015, ADR-0171, ADR-0178, ADR-0477).
  *
  * <p>
  * The backpack panel of {@link InventoryPanelExample} is added to an {@link InventoryUi}, the screen that holds the
- * item picked and handles the presses. A game reads the pointer and the presses from its own actions
- * ({@code InputState.getPointerX(0)}, {@code getPointerY(0)}, {@code isPointerInside(0)} and {@code wasPressed} of
- * its primary, secondary and split actions) and hands them to {@link InventoryUi#update(double, double, boolean,
- * boolean, boolean, boolean)} once per update step; here the steps are scripted, the pointer at the center of a cell
+ * item picked and handles the presses. A game fills one {@link UiInput} per update step from its
+ * own actions, as for a menu ({@link com.b3dgs.lionengine.ui.UiActions}, then
+ * {@link UiInput#setSecondaryPressed(boolean)}), and hands it to {@link InventoryUi#update(UiInput, boolean)} with the
+ * state of its split action ({@link InventoryScene}); here the steps are scripted, the pointer at the center of a cell
  * of the panel at {@code (72, 14)}, or at the corner shared by four cells to aim a shield of 2 by 2 cells at them, so
  * the example runs headless. The game's {@link InventoryUiListener} sorts the
  * backpack when its {@code sort} button is pressed. After the exchange, one frame is drawn while the shield is held
@@ -111,55 +113,65 @@ public final class InventoryUiExample
     }
 
     /**
-     * Plays one update step with a primary press, the pointer inside the frame.
+     * Plays one update step, the pointer inside the frame.
      *
      * @param ui The screen.
      * @param x The horizontal position of the pointer.
      * @param y The vertical position of the pointer.
+     * @param pressed {@code true} for a primary press.
      */
-    private static void press(InventoryUi ui, double x, double y)
+    private static void step(InventoryUi ui, double x, double y, boolean pressed)
     {
-        ui.update(x, y, true, true, false, false);
+        final UiInput input = new UiInput();
+        input.setPointer(x, y, true, true);
+        input.setPrimary(pressed, pressed, false);
+        ui.update(input, false);
     }
 
     /**
-     * Plays the script on the reference backpack, draws one frame while the shield is held, then closes the panel and
-     * releases the font: every image acquired is released.
+     * Plays the script on the reference backpack, draws one frame while the shield is held, then closes the screen and
+     * the panel and releases the font: every image acquired is released.
      *
      * @param resources The resources holding {@link InventoryPanelExample#LAYOUT} and
      *            {@link ItemCatalogExample#CATALOG}, whose default describer the screen keeps for its tooltip.
      * @param cache The image cache of the game, whose resources hold {@link InventoryPanelExample#FONT_IMAGE} and the
      *            images of the panel.
+     * @param textures The texture store of the render backend of the cache, for the fills of the screen.
      * @param commands The command buffer of the frame.
      * @return The backpack at the end of the script: sorted, as {@link InventorySortExample} sorts it.
      */
-    public static Inventory run(Resources resources, ImageCache cache, CommandBuffer commands)
+    public static Inventory run(Resources resources,
+                                ImageCache cache,
+                                TextureStore textures,
+                                CommandBuffer commands)
     {
         final SheetGroup sheets = new SheetGroup(cache);
-        final UiStyle style = new UiStyle(InventoryPanelExample.createFont(sheets));
+        final InventoryStyle style = DigitsStyle.create(sheets);
         final PanelLayout layout = new PanelLayoutLoader(resources).load(InventoryPanelExample.LAYOUT);
         final Inventory backpack = InventoryExample.fill();
 
-        try (InventoryPanel panel = new InventoryPanel(layout, style, InventoryPanelExample.DEFINITIONS, cache))
+        try (InventoryPanel panel = new InventoryPanel(layout, style, InventoryPanelExample.DEFINITIONS, cache);
+             InventoryUi ui = new InventoryUi(style,
+                                              ItemCatalogExample.load(resources),
+                                              new SortButton(backpack),
+                                              cache,
+                                              textures))
         {
             panel.setPosition(InventoryPanelExample.X, InventoryPanelExample.Y);
             panel.bind(InventoryPanelExample.BACKPACK, backpack);
             panel.bind(PocketExample.createEquipment());
-            final InventoryUi ui = new InventoryUi(style,
-                                                   ItemCatalogExample.load(resources),
-                                                   new SortButton(backpack));
             ui.add(panel);
 
             final int cornerX = GRID_LEFT + (ARROWS_COLUMN + 1) * CELL;
             final int cornerY = GRID_TOP + 2 * CELL;
-            press(ui, cellX(SWORD_COLUMN), cellY(1));
-            press(ui, cellX(SHIELD_COLUMN), cellY(1));
-            ui.update(cornerX, cornerY, true, false, false, false);
+            step(ui, cellX(SWORD_COLUMN), cellY(1), true);
+            step(ui, cellX(SHIELD_COLUMN), cellY(1), true);
+            step(ui, cornerX, cornerY, false);
             ui.render(commands, WIDTH, HEIGHT, LAYER);
-            press(ui, cornerX, cornerY);
-            press(ui, cellX(MORE_ARROWS_COLUMN), cellY(0));
-            press(ui, cellX(ARROWS_COLUMN), cellY(0));
-            press(ui, SORT_X, SORT_Y);
+            step(ui, cornerX, cornerY, true);
+            step(ui, cellX(MORE_ARROWS_COLUMN), cellY(0), true);
+            step(ui, cellX(ARROWS_COLUMN), cellY(0), true);
+            step(ui, SORT_X, SORT_Y, true);
         }
         sheets.release();
         return backpack;
