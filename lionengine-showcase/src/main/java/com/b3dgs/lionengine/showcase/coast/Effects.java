@@ -39,11 +39,11 @@ import com.b3dgs.lionengine.resources.Resources;
 final class Effects
 {
     /** Definition of the dust. */
-    static final ResourceKey DUST = new ResourceKey("particles/dust.json");
+    static final ResourceKey DUST_FILE = new ResourceKey("particles/dust.json");
     /** Definition of the flames. */
-    static final ResourceKey FLAME = new ResourceKey("particles/flame.json");
+    static final ResourceKey FLAME_FILE = new ResourceKey("particles/flame.json");
     /** Definition of the sparks. */
-    static final ResourceKey SPARKS = new ResourceKey("particles/sparks.json");
+    static final ResourceKey SPARKS_FILE = new ResourceKey("particles/sparks.json");
 
     /** Largest number of particles of an emitter. */
     private static final int CAPACITY = 96;
@@ -80,9 +80,9 @@ final class Effects
         final RandomSource random = new RandomSource(SEED);
         final ParticleEmitter[] made =
         {
-            new ParticleEmitter(ParticleLoader.load(resources, DUST), CAPACITY, random, textures),
-            new ParticleEmitter(ParticleLoader.load(resources, FLAME), CAPACITY, random, textures),
-            new ParticleEmitter(ParticleLoader.load(resources, SPARKS), CAPACITY, random, textures)
+            new ParticleEmitter(ParticleLoader.load(resources, DUST_FILE), CAPACITY, random, textures),
+            new ParticleEmitter(ParticleLoader.load(resources, FLAME_FILE), CAPACITY, random, textures),
+            new ParticleEmitter(ParticleLoader.load(resources, SPARKS_FILE), CAPACITY, random, textures)
         };
         made[0].setLayer(RoadView.CAR_LAYER);
         made[1].setLayer(RoadView.NEAR_LAYER);

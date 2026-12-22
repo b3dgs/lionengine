@@ -156,7 +156,7 @@ final class Motor
             pitch += (target - pitch) * Math.min(1.0, PITCH_RATE * stepSeconds);
             engineEmitter.setPitch(Math.clamp(pitch, Audio.MIN_PITCH, Audio.MAX_PITCH));
             engine.setGain(pushing ? GAIN_LOAD : GAIN_IDLE);
-            squeal(race, stepSeconds);
+            updateTyres(race, stepSeconds);
             pass(race);
         }
     }
@@ -167,7 +167,7 @@ final class Motor
      * @param race The run.
      * @param stepSeconds The step, in seconds.
      */
-    private void squeal(Race race, double stepSeconds)
+    private void updateTyres(Race race, double stepSeconds)
     {
         final double ratio = race.getSpeed() / Tuning.MAX_SPEED;
         final boolean sliding = Math.abs(race.getSteer()) > SKID_STEER && ratio > SKID_SPEED;

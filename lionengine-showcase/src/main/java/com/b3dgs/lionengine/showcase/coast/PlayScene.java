@@ -79,9 +79,7 @@ final class PlayScene implements Scene
     /** {@code true} while paused. */
     private boolean paused;
     /** {@code true} if the run ended on a new best score. */
-    private boolean record;
-    /** {@code true} while the throttle is held. */
-    private boolean gas;
+    private boolean newBest;
     /** Real time left of the slow motion, in seconds. */
     private double slow;
 
@@ -108,8 +106,7 @@ final class PlayScene implements Scene
         game.getAssets().getEffects().reset();
         game.getAssets().getFlash().clear();
         paused = false;
-        record = false;
-        gas = false;
+        newBest = false;
         slow = 0.0;
         game.getMotor().start();
     }
@@ -133,7 +130,7 @@ final class PlayScene implements Scene
         }
         if (!paused)
         {
-            gas = controls.isGas();
+            final boolean gas = controls.isGas();
             race.update(controls.getSteer(), gas, controls.isBrake(), controls.wasTurbo(), stepSeconds);
             backdrop.update(race, stepSeconds);
             game.getAssets().getEffects().update(race, stepSeconds);
@@ -193,7 +190,7 @@ final class PlayScene implements Scene
      */
     private void end(boolean won)
     {
-        record = race.getScore() > game.getBest();
+        newBest = race.getScore() > game.getBest();
         game.keepBest(race.getScore());
         game.getMotor().stop();
         if (won)
@@ -218,7 +215,7 @@ final class PlayScene implements Scene
         backdrop.render(game.getCommands(), race.getStage(), blend);
         view.render(blend, true);
         game.getAssets().getEffects().render(game.getCommands(), view.getCarRow(), blend);
-        hud.render(race, paused, record, unscaledDeltaSeconds);
+        hud.render(race, paused, newBest, unscaledDeltaSeconds);
         game.getControls().renderTouch(game);
         final ScreenFlash flash = game.getAssets().getFlash();
         flash.update(unscaledDeltaSeconds);
@@ -278,7 +275,7 @@ final class PlayScene implements Scene
      */
     boolean isRecord()
     {
-        return record;
+        return newBest;
     }
 
     /**

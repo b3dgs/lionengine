@@ -395,8 +395,8 @@ final class RoadView
         {
             final int lights = row - CAR_TAIL_Y;
             final float opacity = race.isBraking() ? 1.0F : CAR_TAIL_ALPHA;
-            tail(middle - CAR_TAIL_X, lights, opacity);
-            tail(middle + CAR_TAIL_X, lights, opacity);
+            addTailLight(middle - CAR_TAIL_X, lights, opacity);
+            addTailLight(middle + CAR_TAIL_X, lights, opacity);
         }
     }
 
@@ -428,7 +428,7 @@ final class RoadView
      * @param y The vertical position of the light, in pixels of the frame.
      * @param opacity The opacity of the glow.
      */
-    private void tail(int x, int y, float opacity)
+    private void addTailLight(int x, int y, float opacity)
     {
         final Image image = assets.getGlow();
         commands.add(image.getTexture(), 0, 0, image.getWidth(), image.getHeight())

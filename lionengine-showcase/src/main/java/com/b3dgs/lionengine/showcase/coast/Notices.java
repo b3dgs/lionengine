@@ -37,9 +37,9 @@ final class Notices
     /** Key of a checkpoint. */
     private static final String CHECKPOINT = "hud.checkpoint";
     /** Key of the time a checkpoint gives. */
-    private static final String EXTENDED = "hud.extended";
+    private static final String EXTENDED_KEY = "hud.extended";
     /** Key of a close pass. */
-    private static final String CLOSE = "hud.close";
+    private static final String CLOSE_KEY = "hud.close";
     /** Key of a turbo. */
     private static final String TURBO = "hud.turbo";
     /** Key of the clock at zero. */
@@ -49,11 +49,11 @@ final class Notices
     /** Key of the goal. */
     private static final String GOAL = "hud.goal";
     /** Key of the seconds left at the goal. */
-    private static final String BONUS = "hud.bonus";
+    private static final String BONUS_KEY = "hud.bonus";
     /** Key of a new best score. */
     private static final String RECORD = "hud.record";
     /** Key of the score. */
-    private static final String SCORE = "hud.score";
+    private static final String SCORE_KEY = "hud.score";
     /** Key of the best score. */
     private static final String BEST = "hud.best";
     /** Key of the pause. */
@@ -183,12 +183,12 @@ final class Notices
         if ((events & Race.EVENT_CHECKPOINT) != 0)
         {
             checkTime = CHECK_TIME;
-            write(extended, EXTENDED, race.getLastBonus());
+            write(extended, EXTENDED_KEY, race.getLastBonus());
         }
         if ((events & Race.EVENT_CLOSE) != 0)
         {
             closeTime = CLOSE_TIME;
-            write(close, CLOSE, race.getLastClose());
+            write(close, CLOSE_KEY, race.getLastClose());
         }
         if ((events & Race.EVENT_TURBO) != 0)
         {
@@ -196,7 +196,7 @@ final class Notices
         }
         if ((events & Race.EVENT_GOAL) != 0)
         {
-            write(bonus, BONUS, race.getLastBonus());
+            write(bonus, BONUS_KEY, race.getLastBonus());
         }
         if (race.getPhase() == Phase.RACING && race.getStage() != stage)
         {
@@ -321,7 +321,7 @@ final class Notices
             text.centered(bonus, center, DETAIL_Y, 2, MenuScene.SAND);
         }
         score.setLength(0);
-        score.append(strings.get(SCORE)).append(SPACE).append(race.getScore());
+        score.append(strings.get(SCORE_KEY)).append(SPACE).append(race.getScore());
         text.centered(score, center, SECOND_Y, 2, MenuScene.WHITE);
         if (best < 0)
         {

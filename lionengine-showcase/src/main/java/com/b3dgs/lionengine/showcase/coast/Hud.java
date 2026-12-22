@@ -39,7 +39,7 @@ final class Hud
     /** Key of the label of the score. */
     private static final String SCORE = "hud.score";
     /** Key of the label of the clock. */
-    private static final String TIME = "hud.time";
+    private static final String TIME_KEY = "hud.time";
     /** Key of the unit of the speed. */
     private static final String SPEED = "hud.speed";
     /** Left edge of the score, in pixels. */
@@ -151,10 +151,10 @@ final class Hud
      *
      * @param race The run.
      * @param paused {@code true} while the run is paused.
-     * @param record {@code true} if the run ended on a new best score.
+     * @param newBest {@code true} if the run ended on a new best score.
      * @param seconds The real time since the last frame, in seconds.
      */
-    void render(Race race, boolean paused, boolean record, double seconds)
+    void render(Race race, boolean paused, boolean newBest, double seconds)
     {
         time += seconds;
         final boolean touch = game.getControls().isTouch();
@@ -177,7 +177,7 @@ final class Hud
         text.right(write((int) Math.round(race.getSpeed() * Tuning.KMH)), right, SPEED_Y, SPEED_SCALE,
                        race.isTurbo() ? MenuScene.COPPER : MenuScene.WHITE);
         text.right(strings.get(SPEED), right, UNIT_Y, 1, MenuScene.SAND);
-        notices.render(race, paused, record ? -1 : game.getBest(), touch, seconds);
+        notices.render(race, paused, newBest ? -1 : game.getBest(), touch, seconds);
     }
 
     /**
@@ -191,7 +191,7 @@ final class Hud
         final double clock = race.getClock();
         final boolean low = clock <= LOW && race.getPhase() != Phase.GOAL;
         final boolean lit = !low || time % BLINK < BLINK / 2.0;
-        text.centered(strings.get(TIME), center, LABEL_Y, 1, MenuScene.SAND);
+        text.centered(strings.get(TIME_KEY), center, LABEL_Y, 1, MenuScene.SAND);
         text.centered(write((int) Math.ceil(clock)), center, CLOCK_Y, CLOCK_SCALE, lit ? MenuScene.WHITE : Notices.RED);
         final Course course = race.getCourse();
         final double start = course.getLine(0);

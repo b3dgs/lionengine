@@ -112,7 +112,7 @@ final class Course
     /** Height of the road at the start of each segment, one more than the segments, in meters. */
     private final double[] heights;
     /** Segment of each line: the start, the checkpoints and the goal. */
-    private final int[] lines = new int[LINES];
+    private final int[] lineSegments = new int[LINES];
     /** Number of segments written so far, then the number of segments. */
     private int size;
 
@@ -124,10 +124,10 @@ final class Course
         final int total = count(SEASIDE) + count(CANYON) + count(HARBOR) + RUN_OUT;
         bends = new double[total];
         heights = new double[total + 1];
-        lines[0] = START_SEGMENT;
-        lines[1] = add(SEASIDE);
-        lines[2] = add(CANYON);
-        lines[STAGES] = add(HARBOR);
+        lineSegments[0] = START_SEGMENT;
+        lineSegments[1] = add(SEASIDE);
+        lineSegments[2] = add(CANYON);
+        lineSegments[STAGES] = add(HARBOR);
         final int[] end =
         {
             0, RUN_OUT, 0, 0, 0
@@ -251,7 +251,7 @@ final class Course
      */
     double getLine(int line)
     {
-        return lines[line] * Tuning.SEGMENT;
+        return lineSegments[line] * Tuning.SEGMENT;
     }
 
     /**
@@ -262,7 +262,7 @@ final class Course
      */
     int getLineSegment(int line)
     {
-        return lines[line];
+        return lineSegments[line];
     }
 
     /**

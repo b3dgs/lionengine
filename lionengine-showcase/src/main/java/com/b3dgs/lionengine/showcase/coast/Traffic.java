@@ -61,9 +61,9 @@ final class Traffic
     /** Distances of the vehicles before the last step. */
     private final double[] previous = new double[CAPACITY];
     /** Lanes of the vehicles, {@code 0} the left one. */
-    private final int[] lanes = new int[CAPACITY];
+    private final int[] vehicleLanes = new int[CAPACITY];
     /** Kinds of the vehicles. */
-    private final int[] kinds = new int[CAPACITY];
+    private final int[] vehicleKinds = new int[CAPACITY];
     /** Vehicle ahead of each vehicle in its lane, {@code -1} for none. */
     private final int[] leaders = new int[CAPACITY];
     /** Last vehicle placed in each lane, {@code -1} for none. */
@@ -127,8 +127,8 @@ final class Traffic
             lane = kind >= HEAVY && free == 0 ? 1 + next(LANES - 1) : free;
             distances[count] = z;
             previous[count] = z;
-            lanes[count] = lane;
-            kinds[count] = kind;
+            vehicleLanes[count] = lane;
+            vehicleKinds[count] = kind;
             leaders[count] = -1;
             if (last[lane] >= 0)
             {
@@ -163,7 +163,7 @@ final class Traffic
         for (int i = count - 1; i >= 0; i--)
         {
             previous[i] = distances[i];
-            final double moved = distances[i] + getLaneSpeed(lanes[i]) * stepSeconds;
+            final double moved = distances[i] + getLaneSpeed(vehicleLanes[i]) * stepSeconds;
             distances[i] = leaders[i] < 0 ? moved : Math.min(moved, distances[leaders[i]] - QUEUE);
         }
     }
@@ -219,7 +219,7 @@ final class Traffic
      */
     double getX(int index)
     {
-        return getLaneX(lanes[index]);
+        return getLaneX(vehicleLanes[index]);
     }
 
     /**
@@ -230,7 +230,7 @@ final class Traffic
      */
     int getLane(int index)
     {
-        return lanes[index];
+        return vehicleLanes[index];
     }
 
     /**
@@ -241,7 +241,7 @@ final class Traffic
      */
     double getSpeed(int index)
     {
-        return getLaneSpeed(lanes[index]);
+        return getLaneSpeed(vehicleLanes[index]);
     }
 
     /**
@@ -252,6 +252,6 @@ final class Traffic
      */
     int getKind(int index)
     {
-        return kinds[index];
+        return vehicleKinds[index];
     }
 }
