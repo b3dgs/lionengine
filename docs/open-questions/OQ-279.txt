@@ -1,0 +1,1 @@
+open: | `OQ-279` | Showcase games in two packages: the rules in `showcase.<game>`, the application (scenes, drawing, sounds, input, `Game`, launcher) in `showcase.<game>.app`, the only layout the package rule allows; it renames the entry points named outside the showcase | Open, opened by ADR-0454; the owner decides | Before a batch that reorganizes the packages of the showcase |
