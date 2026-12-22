@@ -48,8 +48,12 @@ final class StreamTransportTest
     private static final String LOOPBACK = "127.0.0.1";
     /** Value written in the datagrams. */
     private static final int VALUE = 0x5EA1_0C0D;
-    /** Port announced by the raw peers. */
-    private static final int RAW_PORT = 40_000;
+    /**
+     * First port announced by the raw peers: below the ports a system gives to a socket bound to port 0 (from 32,768
+     * on Linux, from 49,152 elsewhere), so that the address a raw peer announces is never that of a transport of the
+     * test, which a send would then reach through the raw connection.
+     */
+    private static final int RAW_PORT = 20_000;
     /** Size of an oversized datagram. */
     private static final int OVERSIZED = 900;
     /** Sends at most before the output buffer is full. */
