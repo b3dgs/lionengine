@@ -32,9 +32,7 @@ package com.b3dgs.lionengine.physics;
  * </p>
  *
  * <p>
- * Allocates nothing once its buffer fits: the buffer of the found shapes starts empty and grows to
- * {@code max(count, 2 * length)} boxes when a query finds more shapes than it holds (a warm-up cost), then the query
- * is repeated, as the tile push-out does (ADR-0083).
+ * Allocates nothing once its {@link BoxBuffer} of the found shapes fits (a warm-up cost).
  * </p>
  *
  * <p>
@@ -51,12 +49,8 @@ public final class RayCaster
     /** The maximum number of pieces of one ray. */
     public static final int MAX_PIECES = 1 << 16;
 
-    /** No box. */
-    private static final Box[] NO_BOXES = new Box[0];
     /** No contact. */
     private static final double NONE = Double.POSITIVE_INFINITY;
-    /** Half of a size. */
-    private static final double HALF = 0.5;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
     /** Ulps of the coordinates added around a queried piece. */
@@ -73,7 +67,7 @@ public final class RayCaster
     /** The shape of the nearest hit. */
     private final Box nearestShape = new Box();
     /** The found shapes. */
-    private Box[] shapes = NO_BOXES;
+    private final BoxBuffer shapes = new BoxBuffer();
     /** The fraction of the nearest hit, {@link #NONE} for none. */
     private double nearestFraction;
     /** The origin horizontal coordinate of the cast ray. */
@@ -182,19 +176,15 @@ public final class RayCaster
     private boolean castPiece(ShapeQuery query, double start, double end)
     {
         setArea(rayX + start * rayDx, rayY + start * rayDy, rayX + end * rayDx, rayY + end * rayDy);
-        int count = query.query(area, shapes);
-        if (count > shapes.length)
-        {
-            grow(count);
-            count = query.query(area, shapes);
-        }
+        final int count = shapes.query(query, area);
         for (int i = 0; i < count; i++)
         {
-            if (Ray.box(rayX, rayY, rayDx, rayDy, shapes[i], probe) && probe.getFraction() < nearestFraction)
+            final Box shape = shapes.get(i);
+            if (Ray.box(rayX, rayY, rayDx, rayDy, shape, probe) && probe.getFraction() < nearestFraction)
             {
                 nearestFraction = probe.getFraction();
                 nearest.set(probe);
-                nearestShape.set(shapes[i]);
+                nearestShape.set(shape);
             }
         }
         return nearestFraction <= end;
@@ -212,11 +202,10 @@ public final class RayCaster
     {
         final double magnitude = Math.max(Math.max(Math.abs(ax), Math.abs(bx)), Math.max(Math.abs(ay), Math.abs(by)));
         final double margin = Math.ulp(magnitude) * MARGIN_ULPS;
-        final double minX = Math.min(ax, bx) - margin;
-        final double maxX = Math.max(ax, bx) + margin;
-        final double minY = Math.min(ay, by) - margin;
-        final double maxY = Math.max(ay, by) + margin;
-        area.set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+        area.setBounds(Math.min(ax, bx) - margin,
+                       Math.min(ay, by) - margin,
+                       Math.max(ax, bx) + margin,
+                       Math.max(ay, by) + margin);
     }
 
     /**
@@ -241,21 +230,5 @@ public final class RayCaster
                                                + SEPARATOR
                                                + dy);
         }
-    }
-
-    /**
-     * Grows the buffer of the found shapes.
-     *
-     * @param count The number of shapes a query found.
-     */
-    private void grow(int count)
-    {
-        final Box[] grown = new Box[Math.max(count, shapes.length * 2)];
-        System.arraycopy(shapes, 0, grown, 0, shapes.length);
-        for (int i = shapes.length; i < grown.length; i++)
-        {
-            grown[i] = new Box();
-        }
-        shapes = grown;
     }
 }

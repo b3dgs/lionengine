@@ -56,8 +56,6 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class Coupling implements SolidBodies, TraitListener
 {
-    /** Half of a size. */
-    private static final double HALF = 0.5;
     /** Values of a box: min X, min Y, max X, max Y. */
     private static final int BOX = 4;
     /** Offset of the min Y of a box. */
@@ -331,8 +329,10 @@ final class Coupling implements SolidBodies, TraitListener
      */
     private boolean isStill(RigidBody body)
     {
-        final double speed = Math.hypot(body.getVelocityX(), body.getVelocityY());
-        return speed < settings.getSleepSpeed() && Math.abs(body.getAngularVelocity()) < settings.getSleepSpin();
+        final double vx = body.getVelocityX();
+        final double vy = body.getVelocityY();
+        final double limit = settings.getSleepSpeed();
+        return vx * vx + vy * vy < limit * limit && Math.abs(body.getAngularVelocity()) < settings.getSleepSpin();
     }
 
     /**
@@ -426,10 +426,7 @@ final class Coupling implements SolidBodies, TraitListener
     private static void set(double[] boxes, int index, Box box)
     {
         final int at = index * BOX;
-        box.set((boxes[at] + boxes[at + MAX_X]) * HALF,
-                (boxes[at + MIN_Y] + boxes[at + MAX_Y]) * HALF,
-                boxes[at + MAX_X] - boxes[at],
-                boxes[at + MAX_Y] - boxes[at + MIN_Y]);
+        box.setBounds(boxes[at], boxes[at + MIN_Y], boxes[at + MAX_X], boxes[at + MAX_Y]);
     }
 
     /**

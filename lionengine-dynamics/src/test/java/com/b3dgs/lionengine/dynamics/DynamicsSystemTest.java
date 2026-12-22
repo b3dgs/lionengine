@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
@@ -300,17 +301,18 @@ final class DynamicsSystemTest
     }
 
     /**
-     * The normalization gives {@code [0, 360)}, a value that rounds to a full turn giving {@code 0}.
+     * The normalization of the angles written back gives {@code [0, 360)}, a value that rounds to a full turn giving
+     * {@code 0}.
      */
     @Test
     void testNormalize()
     {
-        assertEquals(0.0, Bodies.normalize(0.0));
-        assertEquals(0.0, Bodies.normalize(360.0));
-        assertEquals(0.0, Bodies.normalize(-1e-20));
-        assertEquals(350.0, Bodies.normalize(-10.0));
-        assertEquals(0.5, Bodies.normalize(720.5), EPSILON);
-        assertEquals(359.5, Bodies.normalize(-0.5));
+        assertEquals(0.0, Angles.normalize(0.0));
+        assertEquals(0.0, Angles.normalize(360.0));
+        assertEquals(0.0, Angles.normalize(-1e-20));
+        assertEquals(350.0, Angles.normalize(-10.0));
+        assertEquals(0.5, Angles.normalize(720.5), EPSILON);
+        assertEquals(359.5, Angles.normalize(-0.5));
     }
 
     /**

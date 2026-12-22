@@ -110,8 +110,8 @@ final class SolidPass
     private final Box start = new Box();
     /** The box of an object at its end X and previous Y. */
     private final Box probe = new Box();
-    /** The boxes of the found objects, as seen from the area of the last query (ADR-0307). */
-    private Box[] seen = new Box[0];
+    /** The boxes of the found objects, by index, as seen from the area of the last query (ADR-0307). */
+    private final FoundBoxes seen = new FoundBoxes();
     /** The box of the object moving the mover at the start of the step, as seen from the mover. */
     private final Box seenBefore = new Box();
     /** The box of the object moving the mover at the end of the step, as seen from the mover. */
@@ -129,10 +129,8 @@ final class SolidPass
     private final Box seenStart = new Box();
     /** The box of the object moving the mover at the start of the step: its box, or {@link #seenBefore}. */
     private Box before = seenBefore;
-    /** The entries found by the last query. */
+    /** The entries found by the last query, as many as {@link #seen}. */
     private int[] found = new int[0];
-    /** The number of entries found by the last query. */
-    private int foundCount;
     /** {@code true} if the step has a solid or platform object. */
     private boolean active;
     /** The bodies of the step seen as solid objects, {@code null} for none. */
@@ -214,13 +212,7 @@ final class SolidPass
         {
             found = new int[Math.max(entries, found.length * 2)];
             shoved = new int[found.length];
-            final Box[] grown = new Box[found.length];
-            System.arraycopy(seen, 0, grown, 0, seen.length);
-            for (int i = seen.length; i < grown.length; i++)
-            {
-                grown[i] = new Box();
-            }
-            seen = grown;
+            seen.reserve(found.length);
         }
         solidGrid.clear();
         for (int entry = 0; entry < entries; entry++)
@@ -420,7 +412,7 @@ final class SolidPass
      */
     int findSolids(Box area, Collidable mover, int position, boolean excludeCarrier)
     {
-        foundCount = 0;
+        seen.clear();
         if (active)
         {
             final int excluded = excludeCarrier ? slots.getCarrier(position) : SolidObjects.NONE;
@@ -432,12 +424,12 @@ final class SolidPass
                 final boolean other = entry != excluded && entry != self && !isInside(entry, position);
                 if (other && !solids.isPlatform(entry) && solids.accepts(entry, mover) && isSeen(entry, area))
                 {
-                    found[foundCount] = entry;
-                    foundCount++;
+                    found[seen.getCount()] = entry;
+                    seen.add();
                 }
             }
         }
-        return foundCount;
+        return seen.getCount();
     }
 
     /**
@@ -456,19 +448,18 @@ final class SolidPass
     int keepAhead(int position, boolean vertical, boolean positive)
     {
         int kept = 0;
-        for (int i = 0; i < foundCount; i++)
+        final int count = seen.getCount();
+        for (int i = 0; i < count; i++)
         {
             final int entry = found[i];
             if (isBeyond(entry, position, vertical, positive))
             {
-                final Box keep = seen[i];
-                seen[i] = seen[kept];
-                seen[kept] = keep;
+                seen.keep(i, kept);
                 found[kept] = entry;
                 kept++;
             }
         }
-        foundCount = kept;
+        seen.truncate(kept);
         return kept;
     }
 
@@ -481,10 +472,8 @@ final class SolidPass
      * @param mover The collidable of the mover.
      * @param position The query position of the mover.
      * @param bottom The bottom of the mover at its vertical reference, in meters.
-     * @return The number of objects found, those of the last {@link #findSolids(Box, Collidable, int, boolean)}
-     *         included.
      */
-    int addPlatforms(Box area, Collidable mover, int position, double bottom)
+    void addPlatforms(Box area, Collidable mover, int position, double bottom)
     {
         if (active)
         {
@@ -494,13 +483,12 @@ final class SolidPass
                 final int entry = candidates[i];
                 if (solids.isPlatform(entry) && solids.accepts(entry, mover) && isUnder(entry, position, bottom))
                 {
-                    seen[foundCount].set(solids.getEnd(entry));
-                    found[foundCount] = entry;
-                    foundCount++;
+                    seen.getFree().set(solids.getEnd(entry));
+                    found[seen.getCount()] = entry;
+                    seen.add();
                 }
             }
         }
-        return foundCount;
     }
 
     /**
@@ -516,7 +504,8 @@ final class SolidPass
     int findShoved(double minX, double maxX, boolean right)
     {
         int count = 0;
-        for (int i = 0; i < foundCount; i++)
+        final int solidCount = seen.getCount();
+        for (int i = 0; i < solidCount; i++)
         {
             final int entry = found[i];
             final Box pushable = solids.getEnd(entry);
@@ -572,49 +561,15 @@ final class SolidPass
     }
 
     /**
-     * Returns the lowest lower bound of the found objects on an axis, among those whose lower bound is at or over a
-     * value.
+     * Returns the boxes of the found objects.
      *
-     * @param vertical {@code true} for Y, {@code false} for X.
-     * @param over The lowest lower bound accepted, {@link Double#NEGATIVE_INFINITY} for every object.
-     * @return The lowest lower bound, in meters, {@link Double#POSITIVE_INFINITY} if none.
+     * @return The boxes of the objects of the last {@link #findSolids(Box, Collidable, int, boolean)}, less those not
+     *         kept by {@link #keepAhead(int, boolean, boolean)}, plus those of {@link #addPlatforms(Box, Collidable,
+     *         int, double)}, as seen from its area.
      */
-    double lowest(boolean vertical, double over)
+    FoundBoxes getSeen()
     {
-        double limit = Double.POSITIVE_INFINITY;
-        for (int i = 0; i < foundCount; i++)
-        {
-            final Box shape = seen[i];
-            final double bound = vertical ? shape.getMinY() : shape.getMinX();
-            if (bound >= over)
-            {
-                limit = Math.min(limit, bound);
-            }
-        }
-        return limit;
-    }
-
-    /**
-     * Returns the highest upper bound of the found objects on an axis, among those whose upper bound is at or under a
-     * value.
-     *
-     * @param vertical {@code true} for Y, {@code false} for X.
-     * @param under The highest upper bound accepted, {@link Double#POSITIVE_INFINITY} for every object.
-     * @return The highest upper bound, in meters, {@link Double#NEGATIVE_INFINITY} if none.
-     */
-    double highest(boolean vertical, double under)
-    {
-        double limit = Double.NEGATIVE_INFINITY;
-        for (int i = 0; i < foundCount; i++)
-        {
-            final Box shape = seen[i];
-            final double bound = vertical ? shape.getMaxY() : shape.getMaxX();
-            if (bound <= under)
-            {
-                limit = Math.max(limit, bound);
-            }
-        }
-        return limit;
+        return seen;
     }
 
     /**
@@ -632,8 +587,9 @@ final class SolidPass
         {
             return;
         }
-        final int nearest = nearest(side == MoverSide.FLOOR || side == MoverSide.CEILING, limit, center);
-        if (nearest != SolidObjects.NONE)
+        final boolean vertical = side == MoverSide.FLOOR || side == MoverSide.CEILING;
+        final int nearest = seen.nearest(vertical, limit, center, Double.POSITIVE_INFINITY);
+        if (nearest != FoundBoxes.NONE)
         {
             report(id, found[nearest], side);
         }
@@ -652,41 +608,15 @@ final class SolidPass
      */
     boolean push(long id, double velocityX, double limit, Box mover)
     {
-        final int nearest = nearest(false, limit, mover.getY());
-        if (nearest == SolidObjects.NONE || solids.getBodyIndex(found[nearest]) == SolidObjects.NONE)
+        final int nearest = seen.nearest(false, limit, mover.getY(), Double.POSITIVE_INFINITY);
+        if (nearest == FoundBoxes.NONE || solids.getBodyIndex(found[nearest]) == SolidObjects.NONE)
         {
             return false;
         }
-        final Box shape = seen[nearest];
+        final Box shape = seen.get(nearest);
         final double bottom = Math.max(mover.getMinY(), shape.getMinY());
         final double top = Math.min(mover.getMaxY(), shape.getMaxY());
         return bodies.push(solids.getBodyIndex(found[nearest]), id, velocityX, limit, (bottom + top) * HALF);
-    }
-
-    /**
-     * Returns the found object whose bound on an axis is a limit, the nearest to a center on the other axis, the
-     * lower ID on a tie.
-     *
-     * @param vertical {@code true} for a bound on Y, {@code false} on X.
-     * @param limit The bound, in meters.
-     * @param center The center on the other axis, in meters.
-     * @return The index among the found objects, {@link SolidObjects#NONE} if none.
-     */
-    private int nearest(boolean vertical, double limit, double center)
-    {
-        int nearest = SolidObjects.NONE;
-        double distance = Double.POSITIVE_INFINITY;
-        for (int i = 0; i < foundCount; i++)
-        {
-            final Box shape = seen[i];
-            final double gap = Math.abs((vertical ? shape.getX() : shape.getY()) - center);
-            if (SolidShift.isAt(shape, vertical, limit) && gap < distance)
-            {
-                distance = gap;
-                nearest = i;
-            }
-        }
-        return nearest;
     }
 
     /**
@@ -1045,8 +975,9 @@ final class SolidPass
      */
     private boolean isSeen(int entry, Box area)
     {
-        solids.toSeen(entry, true, area, seen[foundCount]);
-        return !solids.hasOutline(entry) || seen[foundCount].overlaps(area);
+        final Box seenBox = seen.getFree();
+        solids.toSeen(entry, true, area, seenBox);
+        return !solids.hasOutline(entry) || seenBox.overlaps(area);
     }
 
     /**
@@ -1195,11 +1126,10 @@ final class SolidPass
      */
     private void union(Box a, Box b)
     {
-        final double minX = Math.min(a.getMinX(), b.getMinX()) - TOLERANCE;
-        final double maxX = Math.max(a.getMaxX(), b.getMaxX()) + TOLERANCE;
-        final double minY = Math.min(a.getMinY(), b.getMinY()) - TOLERANCE;
-        final double maxY = Math.max(a.getMaxY(), b.getMaxY()) + TOLERANCE;
-        area.set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+        area.setBounds(Math.min(a.getMinX(), b.getMinX()) - TOLERANCE,
+                       Math.min(a.getMinY(), b.getMinY()) - TOLERANCE,
+                       Math.max(a.getMaxX(), b.getMaxX()) + TOLERANCE,
+                       Math.max(a.getMaxY(), b.getMaxY()) + TOLERANCE);
     }
 
     /**

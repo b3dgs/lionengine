@@ -41,12 +41,8 @@ final class ObjectRayCaster
     private static final int[] NO_INDICES = new int[0];
     /** No contact. */
     private static final double NONE = Double.POSITIVE_INFINITY;
-    /** Half of a size. */
-    private static final double HALF = 0.5;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
-    /** Ulps of the coordinates added around a queried piece. */
-    private static final double MARGIN_ULPS = 4.0;
 
     /** The broad phase holding the boxes of the objects (bounding or path boxes), by index. */
     private final BroadPhase broadPhase;
@@ -226,12 +222,10 @@ final class ObjectRayCaster
      */
     private void setArea(double ax, double ay, double bx, double by)
     {
-        final double magnitude = Math.max(Math.max(Math.abs(ax), Math.abs(bx)), Math.max(Math.abs(ay), Math.abs(by)));
-        final double margin = Math.ulp(magnitude) * MARGIN_ULPS;
-        final double minX = Math.min(ax, bx) - margin;
-        final double maxX = Math.max(ax, bx) + margin;
-        final double minY = Math.min(ay, by) - margin;
-        final double maxY = Math.max(ay, by) + margin;
-        area.set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+        final double margin = PathBox.getMargin(ax, ay, bx, by);
+        area.setBounds(Math.min(ax, bx) - margin,
+                       Math.min(ay, by) - margin,
+                       Math.max(ax, bx) + margin,
+                       Math.max(ay, by) + margin);
     }
 }

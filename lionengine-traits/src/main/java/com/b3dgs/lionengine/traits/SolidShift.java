@@ -87,21 +87,6 @@ final class SolidShift
     }
 
     /**
-     * Tells whether a bound of a shape is a limit.
-     *
-     * @param shape The shape.
-     * @param vertical {@code true} for the bounds on Y, {@code false} on X.
-     * @param limit The limit.
-     * @return {@code true} if its lower or its upper bound on the axis is the limit.
-     */
-    static boolean isAt(Box shape, boolean vertical, double limit)
-    {
-        final double min = vertical ? shape.getMinY() : shape.getMinX();
-        final double max = vertical ? shape.getMaxY() : shape.getMaxX();
-        return Double.compare(min, limit) == 0 || Double.compare(max, limit) == 0;
-    }
-
-    /**
      * Tells whether a push toward the positive side wins: it applies and the push toward the negative side does not,
      * or both apply (a mover inside a growing box) and the center of the object does not move toward the negative
      * side.

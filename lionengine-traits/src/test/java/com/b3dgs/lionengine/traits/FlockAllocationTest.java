@@ -47,16 +47,6 @@ final class FlockAllocationTest
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
     /**
-     * Steady steps of 200 objects with every behavior of the flock allocate nothing, measured by
-     * {@link AllocationMeasure}.
-     */
-    @Test
-    void testFlockAllocatesNothing()
-    {
-        assertAllocatesNothing(null);
-    }
-
-    /**
      * Steady steps of 200 objects with every behavior of the flock, the neighbours read through a grid built each
      * step, allocate nothing, measured by {@link AllocationMeasure}.
      */
@@ -69,7 +59,7 @@ final class FlockAllocationTest
     /**
      * Steps 200 objects in a room with pillars and checks that the steady steps allocate nothing.
      *
-     * @param grid The neighbour grid, {@code null} to walk the whole query.
+     * @param grid The neighbour grid.
      */
     private static void assertAllocatesNothing(NeighbourGrid grid)
     {

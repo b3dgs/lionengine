@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The game system of the flock tests: each object of the flock separates from, aligns with and keeps with its
- * neighbours, avoids the walls and the pillars, and flies to the right (REQ-STD-020, REQ-STD-021, ADR-0262,
- * ADR-0279): over the whole query, or through a {@link NeighbourGrid} built at the start of each update.
+ * neighbours, read through a {@link NeighbourGrid} built at the start of each update, avoids the walls and the
+ * pillars, and flies to the right (REQ-STD-020, REQ-STD-021, ADR-0262, ADR-0279).
  *
  * <p>
  * The ray of the avoidance keeps the heading of an object off the shapes, not its body: the pillars are given a
@@ -79,7 +79,7 @@ final class FlockSystem implements GameSystem
     private final ShapeQuery walls;
     /** The collision system holding the pillars. */
     private final CollisionSystem pillars;
-    /** The neighbour grid, {@code null} to walk the whole query. */
+    /** The neighbour grid. */
     private final NeighbourGrid grid;
 
     /**
@@ -90,7 +90,7 @@ final class FlockSystem implements GameSystem
      * @param steerers The steerers of the flock, of the same query.
      * @param walls The walls.
      * @param pillars The collision system holding the pillars.
-     * @param grid The neighbour grid, {@code null} to walk the whole query.
+     * @param grid The neighbour grid.
      */
     FlockSystem(TraitReader<Transformable> positions,
                 TraitReader<Movable> velocities,
@@ -111,27 +111,15 @@ final class FlockSystem implements GameSystem
     @Override
     public void update(double stepSeconds)
     {
-        if (grid != null)
-        {
-            grid.build(positions);
-        }
+        grid.build(positions);
         final int count = flock.getCount();
         for (int i = 0; i < count; i++)
         {
             final Transformable position = positions.get(i);
             steering.start(position, velocities.get(i), steerers.get(i), stepSeconds);
-            if (grid == null)
-            {
-                steering.separate(positions, SEPARATION_RADIUS, SEPARATION);
-                steering.align(positions, velocities, NEIGHBOUR_RADIUS, ALIGNMENT);
-                steering.cohere(positions, NEIGHBOUR_RADIUS, COHESION);
-            }
-            else
-            {
-                steering.separate(grid, SEPARATION_RADIUS, SEPARATION);
-                steering.align(grid, velocities, NEIGHBOUR_RADIUS, ALIGNMENT);
-                steering.cohere(grid, NEIGHBOUR_RADIUS, COHESION);
-            }
+            steering.separate(grid, SEPARATION_RADIUS, SEPARATION);
+            steering.align(grid, velocities, NEIGHBOUR_RADIUS, ALIGNMENT);
+            steering.cohere(grid, NEIGHBOUR_RADIUS, COHESION);
             steering.avoid(caster, walls, pillars, PILLAR_LAYER, LOOK_AHEAD, MINIMUM, AVOIDANCE);
             steering.seek(position.getX() + AHEAD, position.getY(), FLIGHT);
             steering.apply();

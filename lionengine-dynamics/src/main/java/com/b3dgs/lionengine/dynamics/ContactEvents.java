@@ -35,6 +35,8 @@ final class ContactEvents
 {
     /** No listener. */
     private static final RigidContactListener[] NO_LISTENERS = new RigidContactListener[0];
+    /** The name of the listeners in the messages. */
+    private static final String LISTENER = "Contact";
     /** Walk that wakes the bodies. */
     private static final int WAKE = 0;
     /** Walk that delivers the ends. */
@@ -63,14 +65,7 @@ final class ContactEvents
      */
     void add(RigidContactListener listener)
     {
-        if (listener == null || indexOf(listener) >= 0)
-        {
-            throw new IllegalArgumentException("Contact listener is null or already registered");
-        }
-        final RigidContactListener[] grown = new RigidContactListener[listeners.length + 1];
-        System.arraycopy(listeners, 0, grown, 0, listeners.length);
-        grown[listeners.length] = listener;
-        listeners = grown;
+        listeners = ListenerArrays.add(listeners, listener, LISTENER);
     }
 
     /**
@@ -81,15 +76,7 @@ final class ContactEvents
      */
     void remove(RigidContactListener listener)
     {
-        final int index = indexOf(listener);
-        if (index < 0)
-        {
-            throw new IllegalArgumentException("Contact listener not registered");
-        }
-        final RigidContactListener[] shrunk = new RigidContactListener[listeners.length - 1];
-        System.arraycopy(listeners, 0, shrunk, 0, index);
-        System.arraycopy(listeners, index + 1, shrunk, index, shrunk.length - index);
-        listeners = shrunk;
+        listeners = ListenerArrays.remove(listeners, listener, LISTENER);
     }
 
     /**
@@ -250,24 +237,5 @@ final class ContactEvents
                 listener.onEnd(contact);
             }
         }
-    }
-
-    /**
-     * Returns the position of a listener, by identity.
-     *
-     * @param listener The listener looked for, possibly {@code null}.
-     * @return The position, {@code -1} if absent.
-     */
-    private int indexOf(RigidContactListener listener)
-    {
-        int index = -1;
-        for (int i = 0; index < 0 && i < listeners.length; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                index = i;
-            }
-        }
-        return index;
     }
 }

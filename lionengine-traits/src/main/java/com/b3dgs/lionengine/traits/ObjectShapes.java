@@ -47,8 +47,6 @@ final class ObjectShapes
 {
     /** Half of a size. */
     private static final double HALF = 0.5;
-    /** Ulps of the bounds added around a path box. */
-    private static final double MARGIN_ULPS = 4.0;
 
     /** Object IDs. */
     private long[] ids;
@@ -154,17 +152,6 @@ final class ObjectShapes
     }
 
     /**
-     * Tells whether a swept object was added since the last {@link #clear()}: the boxes of the broad phase are then the
-     * path boxes.
-     *
-     * @return {@code true} if an object is swept.
-     */
-    boolean hasSwept()
-    {
-        return sweptCount > 0;
-    }
-
-    /**
      * Writes the box of an object for the broad phase: its bounding box at the end of the step or, with a swept object
      * in the step, its path box, the union of its bounding boxes at the previous and the end positions, grown by a few
      * ulps of their bounds, so that two objects crossing by their relative motion are a candidate pair.
@@ -194,17 +181,11 @@ final class ObjectShapes
     private void setPath(int index, Box bounds)
     {
         box.set(previousX[index], previousY[index], widths[index], heights[index]);
-        final double minX = Math.min(bounds.getMinX(), box.getMinX());
-        final double maxX = Math.max(bounds.getMaxX(), box.getMaxX());
-        final double minY = Math.min(bounds.getMinY(), box.getMinY());
-        final double maxY = Math.max(bounds.getMaxY(), box.getMaxY());
-        final double magnitude = Math.max(Math.max(Math.abs(minX), Math.abs(maxX)),
-                                          Math.max(Math.abs(minY), Math.abs(maxY)));
-        final double margin = Math.ulp(magnitude) * MARGIN_ULPS;
-        bounds.set((minX + maxX) * HALF,
-                   (minY + maxY) * HALF,
-                   maxX - minX + margin * 2.0,
-                   maxY - minY + margin * 2.0);
+        PathBox.set(bounds,
+                    Math.min(bounds.getMinX(), box.getMinX()),
+                    Math.min(bounds.getMinY(), box.getMinY()),
+                    Math.max(bounds.getMaxX(), box.getMaxX()),
+                    Math.max(bounds.getMaxY(), box.getMaxY()));
     }
 
     /**

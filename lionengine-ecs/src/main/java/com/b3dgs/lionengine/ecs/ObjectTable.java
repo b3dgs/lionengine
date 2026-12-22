@@ -171,12 +171,10 @@ final class ObjectTable
      * retired after the highest generation. An ID that is not alive any more, removed twice, is ignored.
      *
      * @param id The ID.
-     * @return {@code true} if the object was alive and is released, {@code false} if nothing changed.
      */
-    boolean release(long id)
+    void release(long id)
     {
-        final boolean released = isAlive(id);
-        if (released)
+        if (isAlive(id))
         {
             final int index = index(id);
             states[index] = FREE;
@@ -189,7 +187,6 @@ final class ObjectTable
                 freeCount++;
             }
         }
-        return released;
     }
 
     /**

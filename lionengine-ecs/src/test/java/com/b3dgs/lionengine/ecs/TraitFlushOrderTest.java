@@ -216,7 +216,7 @@ final class TraitFlushOrderTest
         }
         for (int i = 0; i < health.getCount(); i++)
         {
-            changes.add(health.getId(i) + "=" + health.getAt(i).points);
+            changes.add(health.getId(i) + "=" + health.get(health.getId(i)).points);
         }
         return changes;
     }

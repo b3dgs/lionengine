@@ -83,6 +83,50 @@ final class BoxTest
     }
 
     /**
+     * Bounds give the center between them and the size from one to the other, the same values as computing them for
+     * {@link Box#set(double, double, double, double)}.
+     */
+    @Test
+    void testSetBounds()
+    {
+        final Box box = new Box();
+
+        box.setBounds(-1.0, 2.0, 3.0, 2.5);
+
+        assertEquals(1.0, box.getX());
+        assertEquals(2.25, box.getY());
+        assertEquals(4.0, box.getWidth());
+        assertEquals(0.5, box.getHeight());
+
+        box.setBounds(0.1, 0.3, 0.7, 0.3);
+
+        assertEquals((0.1 + 0.7) * 0.5, box.getX());
+        assertEquals(0.7 - 0.1, box.getWidth());
+        assertEquals(0.0, box.getHeight());
+    }
+
+    /**
+     * Bounds that are not finite or not in their order are refused and leave the box unchanged.
+     *
+     * @param minX The left bound.
+     * @param minY The bottom bound.
+     * @param maxX The right bound.
+     * @param maxY The top bound.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "1, 0, 0, 1", "0, 1, 1, 0", "NaN, 0, 1, 1", "0, 0, Infinity, 1", "0, -Infinity, 1, 1"
+    })
+    void testInvalidBounds(double minX, double minY, double maxX, double maxY)
+    {
+        final Box box = new Box(1.0, 2.0, 3.0, 4.0);
+
+        assertThrows(IllegalArgumentException.class, () -> box.setBounds(minX, minY, maxX, maxY));
+        assertEquals("Box[x=1.0, y=2.0, width=3.0, height=4.0]", box.toString());
+    }
+
+    /**
      * A center that is not finite, or a size negative or not finite, is refused and leaves the box unchanged.
      *
      * @param x The center X.

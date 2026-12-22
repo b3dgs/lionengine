@@ -36,16 +36,13 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * </p>
  *
  * <p>
- * Allocates nothing per step: the result buffer starts empty and grows to {@code max(count, 2 * length)} slopes when
- * a query returns more slopes than it holds (a warm-up cost), then the query is repeated. Runtime thread only.
+ * Allocates nothing per step once its {@link SlopeBuffer} fits (a warm-up cost). Runtime thread only.
  * </p>
  */
 final class SlopePass
 {
     /** The margin of the slope tests, in meters. */
     static final double TOLERANCE = SolidPass.TOLERANCE;
-    /** No slope. */
-    private static final Slope[] NO_SLOPES = new Slope[0];
     /** Half of a size. */
     private static final double HALF = 0.5;
     /** The steepness of the steepest slope, of heights {@code -1} and {@code 2}. */
@@ -54,7 +51,7 @@ final class SlopePass
     /** The queried area. */
     private final Box area = new Box();
     /** The slopes found. */
-    private Slope[] slopes = NO_SLOPES;
+    private final SlopeBuffer slopes = new SlopeBuffer();
     /** The slopes, {@code null} for none. */
     private SlopeQuery query;
     /** The slope of the last surface or contact found, {@code -1} if none. */
@@ -143,13 +140,13 @@ final class SlopePass
         final double low = grounded ? bottom - (MAX_STEEPNESS * span + TOLERANCE) : bottom;
         final double top = end.getMaxY();
         area.set(end.getX(), (low + top) * HALF, end.getWidth(), top - low);
-        final int count = find();
+        final int count = slopes.query(query, area);
         final double x = end.getX();
         double surface = Double.NEGATIVE_INFINITY;
         found = -1;
         for (int i = 0; i < count; i++)
         {
-            final Slope slope = slopes[i];
+            final Slope slope = slopes.get(i);
             if (x >= slope.getMinX() && x <= slope.getMaxX() && slope.hasFloor(x))
             {
                 final double height = slope.getSurfaceY(x);
@@ -192,12 +189,12 @@ final class SlopePass
     boolean isOn(double x, double y, double width)
     {
         area.set(x, y, width, 2 * TOLERANCE);
-        final int count = find();
+        final int count = slopes.query(query, area);
         steepness = 1.0;
         boolean on = false;
         for (int i = 0; i < count; i++)
         {
-            final Slope slope = slopes[i];
+            final Slope slope = slopes.get(i);
             final boolean inside = x >= slope.getMinX() && x <= slope.getMaxX() && slope.hasFloor(x);
             if (inside && Math.abs(slope.getSurfaceY(x) - y) <= TOLERANCE)
             {
@@ -256,7 +253,7 @@ final class SlopePass
                  start.getY() + dy * HALF,
                  start.getWidth() + Math.abs(dx),
                  start.getHeight() + Math.abs(dy));
-        final int count = find();
+        final int count = slopes.query(query, area);
         castX = start.getX();
         castY = start.getMinY();
         castDx = dx;
@@ -265,7 +262,7 @@ final class SlopePass
         found = -1;
         for (int i = 0; i < count; i++)
         {
-            final double fraction = cast(slopes[i]);
+            final double fraction = cast(slopes.get(i));
             if (fraction < first)
             {
                 first = fraction;
@@ -380,7 +377,7 @@ final class SlopePass
      */
     double getSurfaceY(double x)
     {
-        return slopes[found].getSurfaceY(x);
+        return slopes.get(found).getSurfaceY(x);
     }
 
     /**
@@ -391,54 +388,7 @@ final class SlopePass
      */
     void toBox(Box box)
     {
-        final Slope slope = slopes[found];
+        final Slope slope = slopes.get(found);
         box.set(slope.getX(), slope.getY(), slope.getWidth(), slope.getHeight());
-    }
-
-    /**
-     * Keeps the shapes whose top is above a height, first in the buffer, in their order; the others follow them, so
-     * every box of the buffer stays in it.
-     *
-     * @param shapes The found shapes.
-     * @param count The number of found shapes.
-     * @param top The highest top removed, in meters, {@link Double#NEGATIVE_INFINITY} to keep every shape.
-     * @return The number of shapes kept.
-     */
-    static int keepAbove(Box[] shapes, int count, double top)
-    {
-        int kept = 0;
-        for (int i = 0; i < count; i++)
-        {
-            final Box shape = shapes[i];
-            if (shape.getMaxY() > top)
-            {
-                shapes[i] = shapes[kept];
-                shapes[kept] = shape;
-                kept++;
-            }
-        }
-        return kept;
-    }
-
-    /**
-     * Finds the slopes overlapping the area, growing the buffer when they do not fit.
-     *
-     * @return The number of slopes found, all in the buffer, {@code 0} without slopes.
-     */
-    private int find()
-    {
-        int count = query == null ? 0 : query.query(area, slopes);
-        if (count > slopes.length)
-        {
-            final Slope[] grown = new Slope[Math.max(count, slopes.length * 2)];
-            System.arraycopy(slopes, 0, grown, 0, slopes.length);
-            for (int i = slopes.length; i < grown.length; i++)
-            {
-                grown[i] = new Slope();
-            }
-            slopes = grown;
-            count = query.query(area, slopes);
-        }
-        return count;
     }
 }

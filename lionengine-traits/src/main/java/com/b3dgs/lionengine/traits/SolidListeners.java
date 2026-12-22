@@ -24,6 +24,8 @@ final class SolidListeners
 {
     /** No listener. */
     private static final SolidContactListener[] NO_LISTENERS = new SolidContactListener[0];
+    /** The name of the listeners in the messages. */
+    private static final String LISTENER = "Solid contact";
 
     /** The listeners, in registration order, replaced on each change. */
     private SolidContactListener[] listeners = NO_LISTENERS;
@@ -54,14 +56,7 @@ final class SolidListeners
      */
     void add(SolidContactListener listener)
     {
-        if (listener == null || indexOf(listener) >= 0)
-        {
-            throw new IllegalArgumentException("Solid contact listener is null or already registered");
-        }
-        final SolidContactListener[] grown = new SolidContactListener[listeners.length + 1];
-        System.arraycopy(listeners, 0, grown, 0, listeners.length);
-        grown[listeners.length] = listener;
-        listeners = grown;
+        listeners = ListenerArrays.add(listeners, listener, LISTENER);
     }
 
     /**
@@ -72,15 +67,7 @@ final class SolidListeners
      */
     void remove(SolidContactListener listener)
     {
-        final int index = indexOf(listener);
-        if (index < 0)
-        {
-            throw new IllegalArgumentException("Solid contact listener not registered");
-        }
-        final SolidContactListener[] shrunk = new SolidContactListener[listeners.length - 1];
-        System.arraycopy(listeners, 0, shrunk, 0, index);
-        System.arraycopy(listeners, index + 1, shrunk, index, shrunk.length - index);
-        listeners = shrunk;
+        listeners = ListenerArrays.remove(listeners, listener, LISTENER);
     }
 
     /**
@@ -110,23 +97,5 @@ final class SolidListeners
         {
             listener.onCrushed(mover, solid);
         }
-    }
-
-    /**
-     * Returns the position of a listener, by identity.
-     *
-     * @param listener The listener looked for, possibly {@code null}.
-     * @return The position, {@code -1} if absent.
-     */
-    private int indexOf(SolidContactListener listener)
-    {
-        for (int i = 0; i < listeners.length; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                return i;
-            }
-        }
-        return -1;
     }
 }

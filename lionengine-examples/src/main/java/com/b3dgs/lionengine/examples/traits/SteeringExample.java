@@ -277,22 +277,11 @@ public final class SteeringExample
             steering.apply();
 
             hunter.start(steering, stepSeconds);
-            steering.pursue(runner.transformable.getX(),
-                            runner.transformable.getY(),
-                            runner.movable.getVelocityX(),
-                            runner.movable.getVelocityY(),
-                            PREDICTION,
-                            1.0);
+            steering.pursue(runner.transformable, runner.movable, PREDICTION, 1.0);
             steering.apply();
 
             runner.start(steering, stepSeconds);
-            steering.evade(hunter.transformable.getX(),
-                           hunter.transformable.getY(),
-                           hunter.movable.getVelocityX(),
-                           hunter.movable.getVelocityY(),
-                           PREDICTION,
-                           FLIGHT_RADIUS,
-                           1.0);
+            steering.evade(hunter.transformable, hunter.movable, PREDICTION, FLIGHT_RADIUS, 1.0);
             steering.apply();
         }
     }

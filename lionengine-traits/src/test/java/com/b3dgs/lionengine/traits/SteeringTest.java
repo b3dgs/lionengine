@@ -51,6 +51,9 @@ final class SteeringTest
     /** The steering under test. */
     private Steering steering;
 
+    /** The velocity of an object pursued or evaded. */
+    private final Movable targetMovable = new Movable();
+
     /**
      * Creates an object at the origin, at rest, with a maximum speed of {@link #SPEED} and no acceleration limit.
      */
@@ -70,6 +73,23 @@ final class SteeringTest
     private void start()
     {
         steering.start(transformable, movable, steerer, STEP);
+    }
+
+    /**
+     * Creates the position of an object pursued or evaded and sets {@link #targetMovable} to its velocity.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @param velocityX The horizontal velocity.
+     * @param velocityY The vertical velocity.
+     * @return The position.
+     */
+    private Transformable target(double x, double y, double velocityX, double velocityY)
+    {
+        final Transformable target = new Transformable();
+        target.place(x, y);
+        targetMovable.setVelocity(velocityX, velocityY);
+        return target;
     }
 
     /**
@@ -166,12 +186,12 @@ final class SteeringTest
     void testPursue()
     {
         start();
-        steering.pursue(4.0, 0.0, 0.0, 1.5, 10.0, 1.0);
+        steering.pursue(target(4.0, 0.0, 0.0, 1.5), targetMovable, 10.0, 1.0);
         assertApplied(1.6, 1.2);
 
         movable.setVelocity(0.0, 0.0);
         start();
-        steering.pursue(4.0, 0.0, 0.0, 3.0, 1.0, 1.0);
+        steering.pursue(target(4.0, 0.0, 0.0, 3.0), targetMovable, 1.0, 1.0);
         assertApplied(1.6, 1.2);
     }
 
@@ -184,13 +204,13 @@ final class SteeringTest
     {
         movable.setVelocity(1.0, 1.0);
         start();
-        steering.pursue(0.0, 0.0, 5.0, 0.0, 10.0, 1.0);
+        steering.pursue(target(0.0, 0.0, 5.0, 0.0), targetMovable, 10.0, 1.0);
         assertApplied(0.0, 0.0);
 
         movable.setMaxSpeed(0.0);
         movable.setVelocity(1.0, 1.0);
         start();
-        steering.pursue(4.0, 0.0, 0.0, 3.0, 1.0, 1.0);
+        steering.pursue(target(4.0, 0.0, 0.0, 3.0), targetMovable, 1.0, 1.0);
         assertApplied(0.0, 0.0);
     }
 
@@ -201,12 +221,12 @@ final class SteeringTest
     void testEvade()
     {
         start();
-        steering.evade(4.0, 0.0, 0.0, 1.5, 10.0, 10.0, 1.0);
+        steering.evade(target(4.0, 0.0, 0.0, 1.5), targetMovable, 10.0, 10.0, 1.0);
         assertApplied(-1.6, -1.2);
 
         movable.setVelocity(0.0, 0.0);
         start();
-        steering.evade(4.0, 0.0, 0.0, 1.5, 10.0, 5.0, 1.0);
+        steering.evade(target(4.0, 0.0, 0.0, 1.5), targetMovable, 10.0, 5.0, 1.0);
         assertApplied(0.0, 0.0);
     }
 
@@ -465,6 +485,28 @@ final class SteeringTest
     }
 
     /**
+     * The pursuit and the evasion refuse a missing trait of their target, and a negative or not finite time, radius or
+     * weight; nothing is summed then.
+     */
+    @Test
+    void testTargetRefusals()
+    {
+        final Transformable place = target(1.0, 0.0, 0.0, 0.0);
+        start();
+
+        assertThrows(IllegalArgumentException.class, () -> steering.pursue(null, targetMovable, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.pursue(place, null, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.pursue(place, targetMovable, -1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.pursue(place, targetMovable, 1.0, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> steering.evade(null, targetMovable, 1.0, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.evade(place, null, 1.0, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.evade(place, targetMovable, -1.0, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.evade(place, targetMovable, 1.0, -1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> steering.evade(place, targetMovable, 1.0, 1.0, -1.0));
+        assertApplied(0.0, 0.0);
+    }
+
+    /**
      * The behaviors refuse values that are not finite, negative lengths, times and weights, and a {@code null}
      * random source; nothing is summed then.
      */
@@ -482,11 +524,6 @@ final class SteeringTest
         assertThrows(IllegalArgumentException.class, () -> steering.flee(Double.NaN, 0.0, 1.0, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.arrive(1.0, 0.0, Double.NaN, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.arrive(1.0, Double.NaN, 1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.pursue(1.0, 0.0, Double.NaN, 0.0, 1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.pursue(1.0, 0.0, 0.0, Double.NaN, 1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.pursue(1.0, 0.0, 0.0, 0.0, -1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.evade(1.0, 0.0, 0.0, 0.0, 1.0, -1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.evade(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, -1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.wander(-1.0, 1.0, 1.0, random, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.wander(1.0, -1.0, 1.0, random, 1.0));
         assertThrows(IllegalArgumentException.class, () -> steering.wander(1.0, 1.0, -1.0, random, 1.0));

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Sorts;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
 import com.b3dgs.lionengine.physics.ContactManifold;
@@ -188,7 +189,7 @@ final class NarrowPhase
                 kept++;
             }
         }
-        sort(pairs, kept);
+        Sorts.sort(pairs, kept);
         return kept;
     }
 
@@ -369,58 +370,5 @@ final class NarrowPhase
         final boolean moving = a.getType() == BodyType.DYNAMIC || b.getType() == BodyType.DYNAMIC;
         final boolean seen = (a.getMask() & b.getLayer()) != 0;
         return moving && seen && (b.getMask() & a.getLayer()) != 0;
-    }
-
-    /**
-     * Sorts the first values of an array in ascending order, in place (heapsort, no allocation).
-     *
-     * @param values The values.
-     * @param count The number of values sorted.
-     */
-    static void sort(long[] values, int count)
-    {
-        for (int i = count / 2 - 1; i >= 0; i--)
-        {
-            sift(values, i, count);
-        }
-        for (int end = count - 1; end > 0; end--)
-        {
-            final long top = values[0];
-            values[0] = values[end];
-            values[end] = top;
-            sift(values, 0, end);
-        }
-    }
-
-    /**
-     * Moves a value down a heap.
-     *
-     * @param values The heap.
-     * @param start The index of the value.
-     * @param end The end of the heap, exclusive.
-     */
-    private static void sift(long[] values, int start, int end)
-    {
-        int root = start;
-        int child = root * 2 + 1;
-        while (child < end)
-        {
-            if (child + 1 < end && values[child + 1] > values[child])
-            {
-                child++;
-            }
-            if (values[root] >= values[child])
-            {
-                child = end;
-            }
-            else
-            {
-                final long swap = values[root];
-                values[root] = values[child];
-                values[child] = swap;
-                root = child;
-                child = root * 2 + 1;
-            }
-        }
     }
 }

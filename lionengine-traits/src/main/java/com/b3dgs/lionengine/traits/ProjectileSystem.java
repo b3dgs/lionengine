@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Sorts;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
@@ -136,8 +137,6 @@ public final class ProjectileSystem
     private final TraitReader<Projectile> reader;
     /** The projectiles ending in the step. */
     private long[] ended = new long[CAPACITY];
-    /** The positions moved with the ends by the sort, unused. */
-    private int[] positions = new int[CAPACITY];
     /** The listeners, in registration order, replaced on each change. */
     private ProjectileListener[] listeners = new ProjectileListener[0];
 
@@ -336,7 +335,7 @@ public final class ProjectileSystem
                 endCount++;
             }
         }
-        HeapSort.sort(ended, positions, endCount);
+        Sorts.sort(ended, endCount);
         for (int i = 0; i < endCount; i++)
         {
             end(ended[i], stepSeconds);
@@ -423,6 +422,5 @@ public final class ProjectileSystem
         final long[] grownEnds = new long[ended.length * 2];
         System.arraycopy(ended, 0, grownEnds, 0, ended.length);
         ended = grownEnds;
-        positions = new int[grownEnds.length];
     }
 }

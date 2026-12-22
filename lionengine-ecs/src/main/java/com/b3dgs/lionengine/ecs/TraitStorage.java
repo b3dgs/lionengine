@@ -422,17 +422,6 @@ public final class TraitStorage<T>
     }
 
     /**
-     * Returns the trait at a dense position, for the queries.
-     *
-     * @param position The position, in [0, {@link #getCount()}).
-     * @return The trait.
-     */
-    T getAt(int position)
-    {
-        return dense.get(position);
-    }
-
-    /**
      * Tells whether an object index has a trait of this type, at the flush.
      *
      * @param index The object index, within the object capacity.

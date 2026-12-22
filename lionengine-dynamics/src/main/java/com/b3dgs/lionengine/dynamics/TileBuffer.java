@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.dynamics;
 
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.BoxBuffer;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
@@ -24,17 +25,13 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * REQ-DYN-003, ADR-0227, ADR-0233).
  *
  * <p>
- * The boxes are reused; the buffer doubles when a query finds more tiles than it holds, then never shrinks, so a steady
- * step allocates nothing.
+ * The boxes are those of a {@link BoxBuffer}, reused: a steady step allocates nothing.
  * </p>
  */
 final class TileBuffer
 {
-    /** No box. */
-    private static final Box[] NO_BOXES = new Box[0];
-
     /** The tiles found. */
-    private Box[] tiles = NO_BOXES;
+    private final BoxBuffer tiles = new BoxBuffer();
     /** The order of the tiles found, by center. */
     private int[] order = new int[0];
 
@@ -47,7 +44,7 @@ final class TileBuffer
     }
 
     /**
-     * Finds the tiles overlapping an area, growing the buffer when they do not fit, and sorts them by center.
+     * Finds the tiles overlapping an area and sorts them by center.
      *
      * @param query The solid tiles.
      * @param area The area.
@@ -55,17 +52,10 @@ final class TileBuffer
      */
     int query(ShapeQuery query, Box area)
     {
-        int count = query.query(area, tiles);
-        if (count > tiles.length)
+        final int count = tiles.query(query, area);
+        if (count > order.length)
         {
-            final Box[] larger = new Box[Math.max(count, tiles.length * 2)];
-            for (int i = 0; i < larger.length; i++)
-            {
-                larger[i] = new Box();
-            }
-            tiles = larger;
-            order = new int[larger.length];
-            count = query.query(area, tiles);
+            order = new int[Math.max(count, order.length * 2)];
         }
         for (int t = 0; t < count; t++)
         {
@@ -88,7 +78,7 @@ final class TileBuffer
      */
     Box get(int rank)
     {
-        return tiles[order[rank]];
+        return tiles.get(order[rank]);
     }
 
     /**
@@ -100,10 +90,10 @@ final class TileBuffer
      */
     private boolean before(int t, int other)
     {
-        int comparison = Double.compare(tiles[t].getY(), tiles[other].getY());
+        int comparison = Double.compare(tiles.get(t).getY(), tiles.get(other).getY());
         if (comparison == 0)
         {
-            comparison = Double.compare(tiles[t].getX(), tiles[other].getX());
+            comparison = Double.compare(tiles.get(t).getX(), tiles.get(other).getX());
         }
         return comparison < 0;
     }

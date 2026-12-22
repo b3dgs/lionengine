@@ -243,16 +243,13 @@ public final class CollisionSystem implements SlottedSystem
     {
         checkMovers(tiles);
         this.tiles = tiles;
-        pushOut.setShapeQuery(tiles);
         if (tiles == null)
         {
-            clearKinds();
+            pushOut.getTiles().setQueries(null, null, null, null);
         }
         else
         {
-            pushOut.setPlatformQuery(tiles::queryPlatforms);
-            pushOut.setSlopeQuery(tiles::querySlopes);
-            pushOut.getSides().setQuery(tiles::querySides);
+            pushOut.getTiles().setQueries(tiles, tiles::queryPlatforms, tiles::querySlopes, tiles::querySides);
         }
     }
 
@@ -274,19 +271,8 @@ public final class CollisionSystem implements SlottedSystem
         {
             checkMovers(tiles);
             this.tiles = tiles;
-            pushOut.setShapeQuery(tiles);
-            clearKinds();
+            pushOut.getTiles().setQueries(tiles, null, null, null);
         }
-    }
-
-    /**
-     * Removes the platforms, the slopes and the sided cells.
-     */
-    private void clearKinds()
-    {
-        pushOut.setPlatformQuery(null);
-        pushOut.setSlopeQuery(null);
-        pushOut.getSides().setQuery(null);
     }
 
     /**

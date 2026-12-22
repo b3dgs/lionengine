@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.EighthTurn;
 
 /**
@@ -123,30 +124,10 @@ public final class Track
         }
         startX = x;
         startY = y;
-        startAngle = normalize(angle);
+        startAngle = Angles.normalize(angle);
         endX = x;
         endY = y;
         endAngle = startAngle;
-    }
-
-    /**
-     * Returns an angle brought into {@code [0, 360)}.
-     *
-     * @param degrees The angle, in degrees, finite.
-     * @return The same direction, in degrees in {@code [0, 360)}.
-     */
-    private static double normalize(double degrees)
-    {
-        double normalized = degrees % FULL_TURN;
-        if (normalized < 0.0)
-        {
-            normalized += FULL_TURN;
-        }
-        if (normalized >= FULL_TURN)
-        {
-            normalized = 0.0;
-        }
-        return normalized;
     }
 
     /**
@@ -256,7 +237,7 @@ public final class Track
         final int piece = add(centerX, centerY, arcLength, radius, turn);
         total += arcLength;
         pieces[piece + START] = total - arcLength;
-        endAngle = normalize(endAngle + sweep);
+        endAngle = Angles.normalize(endAngle + sweep);
         endX = centerX + turn * radius * sin(endAngle);
         endY = centerY - turn * radius * cos(endAngle);
         return this;
@@ -508,7 +489,7 @@ public final class Track
             final double fraction = Math.clamp((-b + turn * root) / a, 0.0, 1.0);
             final double x = relativeX + moveX * fraction;
             final double y = relativeY + moveY * fraction;
-            final double reached = normalize(turn * (heading(turn, x, y) - pieces[piece + ANGLE]));
+            final double reached = Angles.normalize(turn * (heading(turn, x, y) - pieces[piece + ANGLE]));
             if (reached * RADIANS * radius <= pieces[piece + LENGTH])
             {
                 crossing = fraction;
@@ -527,7 +508,7 @@ public final class Track
      */
     private static double heading(double turn, double x, double y)
     {
-        return normalize(StrictMath.atan2(turn * x, -turn * y) * DEGREES);
+        return Angles.normalize(StrictMath.atan2(turn * x, -turn * y) * DEGREES);
     }
 
     /**
@@ -545,7 +526,7 @@ public final class Track
         if (pieces[piece + RADIUS] > 0.0)
         {
             final double turn = pieces[piece + TURN];
-            final double reached = normalize(turn
+            final double reached = Angles.normalize(turn
                                              * (heading(turn, x - pieces[piece + X], y - pieces[piece + Y])
                                                 - angle));
             along = reached * RADIANS * pieces[piece + RADIUS];
@@ -597,7 +578,7 @@ public final class Track
         final double radius = pieces[piece + RADIUS];
         if (radius > 0.0)
         {
-            return normalize(pieces[piece + ANGLE] + pieces[piece + TURN] * along / radius * DEGREES);
+            return Angles.normalize(pieces[piece + ANGLE] + pieces[piece + TURN] * along / radius * DEGREES);
         }
         return pieces[piece + ANGLE];
     }

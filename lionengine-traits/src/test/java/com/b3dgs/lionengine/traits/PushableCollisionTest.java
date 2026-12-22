@@ -29,7 +29,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.SideListQuery;
+import com.b3dgs.lionengine.physics.SideQuery;
+import com.b3dgs.lionengine.physics.SidedBox;
+import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * Tests of the pushable objects of {@link CollisionSystem}: a crate pushed along a floor until a wall stops it and its
@@ -199,6 +204,26 @@ final class PushableCollisionTest
     private double y(long id)
     {
         return transformables.get(id).getY();
+    }
+
+    /**
+     * A mover pushing a crate over the solid side of a sided cell, which does not stop the crate, is stopped by that
+     * side and reports both contacts: the crate it pushed and the cell.
+     */
+    @Test
+    void testPushedOverSide()
+    {
+        final SideQuery sides = new SideListQuery(new SidedBox(2.78, 0.0, 1.0, 1.0, TileSides.LEFT));
+        pipeline(new ComposedTiles(null, null, null, sides));
+        final long crate = object(2.76, 0.0, 1.0, CollisionRole.PUSHABLE, 0.0, false);
+        final long mover = object(2.0, 0.0, SIZE, CollisionRole.NONE, 3.0, false);
+
+        run(1);
+
+        assertEquals(2.28 - HALF, x(mover), TOLERANCE);
+        assertEquals(2.8, x(crate), TOLERANCE);
+        assertEquals(List.of("1 " + mover + " " + crate + " RIGHT"), events);
+        assertEquals(List.of("1 " + mover + " RIGHT"), tileContacts);
     }
 
     /**

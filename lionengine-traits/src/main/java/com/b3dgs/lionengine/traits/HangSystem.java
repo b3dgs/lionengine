@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.BoxBuffer;
 import com.b3dgs.lionengine.physics.MarkQuery;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
@@ -117,7 +118,7 @@ public final class HangSystem implements SlottedSystem
     private static final String LISTENER = "Hang";
     /** Half of a size. */
     private static final double HALF = 0.5;
-    /** Cells and objects before the first growth. */
+    /** Objects before the first growth. */
     private static final int CAPACITY = 8;
 
     /** The positions. */
@@ -139,9 +140,9 @@ public final class HangSystem implements SlottedSystem
     /** The area queried. */
     private final Box area = new Box();
     /** The solid shapes found around a box put on a line or hanging from it. */
-    private Box[] solids = createBoxes(1);
+    private final BoxBuffer solids = new BoxBuffer();
     /** The cells found by a catch. */
-    private Box[] cells = createBoxes(CAPACITY);
+    private final BoxBuffer cells = new BoxBuffer();
     /** The IDs of the step, ascending. */
     private long[] ids = new long[CAPACITY];
     /** The listeners, in registration order, replaced on each change. */
@@ -150,6 +151,10 @@ public final class HangSystem implements SlottedSystem
     private MarkQuery marks;
     /** The solid shapes, {@code null} for none. */
     private ShapeQuery tiles;
+    /** The marks of the cells queried. */
+    private int queriedMarks;
+    /** The cells having one of the marks queried, as shapes. */
+    private final ShapeQuery markedCells = (area, results) -> marks.query(area, queriedMarks, results);
     /** The index of the cell of the line found, in {@link #cells}. */
     private int foundCell;
     /** The kind of the line found, {@link Hanger#NO_KIND} for none. */
@@ -243,22 +248,6 @@ public final class HangSystem implements SlottedSystem
             }
         }
         return mask;
-    }
-
-    /**
-     * Creates boxes.
-     *
-     * @param count The number of boxes.
-     * @return The boxes.
-     */
-    private static Box[] createBoxes(int count)
-    {
-        final Box[] boxes = new Box[count];
-        for (int i = 0; i < count; i++)
-        {
-            boxes[i] = new Box();
-        }
-        return boxes;
     }
 
     /**
@@ -460,7 +449,7 @@ public final class HangSystem implements SlottedSystem
         boolean started = false;
         if (standing && marks != null && findUnder(objectId, hanger))
         {
-            final Box cell = cells[foundCell];
+            final Box cell = cells.get(foundCell);
             final int mask = kinds[foundKind].marks();
             final double width = cell.getWidth();
             final double minX = HangLines.left(marks, mask, cell.getX(), cell.getY(), width);
@@ -620,8 +609,7 @@ public final class HangSystem implements SlottedSystem
     }
 
     /**
-     * Finds the solid shapes that overlap a box less the margin at its top and its bottom, the buffer grown to hold
-     * them.
+     * Finds the solid shapes that overlap a box less the margin at its top and its bottom.
      *
      * @param x The horizontal center of the box, in meters.
      * @param y The vertical center of the box, in meters.
@@ -635,12 +623,7 @@ public final class HangSystem implements SlottedSystem
         if (tiles != null)
         {
             area.set(x, y, width, Math.max(height - 2.0 * MARGIN, 0.0));
-            count = tiles.query(area, solids);
-            if (count > solids.length)
-            {
-                solids = createBoxes(Math.max(count, solids.length * 2));
-                count = tiles.query(area, solids);
-            }
+            count = solids.query(tiles, area);
         }
         return count;
     }
@@ -663,8 +646,8 @@ public final class HangSystem implements SlottedSystem
         double clear = x;
         for (int i = 0; i < count; i++)
         {
-            final double left = solids[i].getMinX();
-            final double right = solids[i].getMaxX();
+            final double left = solids.get(i).getMinX();
+            final double right = solids.get(i).getMaxX();
             if (x + offset + half - left <= 2.0 * MARGIN)
             {
                 clear = TilePushOut.below(left, offset, half);
@@ -817,7 +800,7 @@ public final class HangSystem implements SlottedSystem
         final boolean falling = movable.getVelocityY() <= 0.0 && low <= high;
         if (falling && find(hanger, handsX, low, high))
         {
-            final Box cell = cells[foundCell];
+            final Box cell = cells.get(foundCell);
             final int mask = kinds[foundKind].marks();
             final double width = cell.getWidth();
             final double minX = HangLines.left(marks, mask, cell.getX(), cell.getY(), width);
@@ -846,7 +829,7 @@ public final class HangSystem implements SlottedSystem
         final int count = queryCells(allowed, handsX, 2.0 * MARGIN, low - MARGIN, high + MARGIN);
         for (int i = 0; i < count; i++)
         {
-            final Box cell = cells[i];
+            final Box cell = cells.get(i);
             if (handsX >= cell.getMinX() && handsX <= cell.getMaxX())
             {
                 consider(allowed, i, marks.getMarks(cell.getX(), cell.getY()), low, high);
@@ -879,14 +862,14 @@ public final class HangSystem implements SlottedSystem
         final int count = allowed == 0 ? 0 : queryCells(allowed, x, collidable.getWidth(), low, high);
         for (int i = 0; i < count; i++)
         {
-            final Box cell = cells[i];
+            final Box cell = cells.get(i);
             consider(allowed, i, marks.getMarks(cell.getX(), cell.getY()), low, high);
         }
         return foundKind != Hanger.NO_KIND;
     }
 
     /**
-     * Queries the cells of the kinds allowed in an area, the buffer grown to hold them, and clears the line found.
+     * Queries the cells of the kinds allowed in an area, and clears the line found.
      *
      * @param allowed The mask of the indexes of the kinds allowed.
      * @param x The horizontal center of the area, in meters.
@@ -897,21 +880,16 @@ public final class HangSystem implements SlottedSystem
      */
     private int queryCells(int allowed, double x, double width, double low, double high)
     {
-        int mask = 0;
+        queriedMarks = 0;
         for (int k = 0; k < kinds.length; k++)
         {
             if ((allowed & 1 << k) != 0)
             {
-                mask |= kinds[k].marks();
+                queriedMarks |= kinds[k].marks();
             }
         }
         area.set(x, (low + high) * HALF, width, high - low);
-        int count = marks.query(area, mask, cells);
-        if (count > cells.length)
-        {
-            cells = createBoxes(Math.max(count, cells.length * 2));
-            count = marks.query(area, mask, cells);
-        }
+        final int count = cells.query(markedCells, area);
         foundKind = Hanger.NO_KIND;
         foundY = Double.NEGATIVE_INFINITY;
         return count;
@@ -929,7 +907,7 @@ public final class HangSystem implements SlottedSystem
      */
     private void consider(int allowed, int index, int cellMarks, double low, double high)
     {
-        final Box cell = cells[index];
+        final Box cell = cells.get(index);
         for (int k = 0; k < kinds.length; k++)
         {
             final HangKind kind = kinds[k];
