@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Type of a packet, the fifth byte of its header (REQ-NET-003, ADR-0039 section 2, ADR-0100).
+ * Type of a packet, the fifth byte of its header (REQ-NET-003, ADR-0039 section 2, ADR-0100, ADR-0474).
  *
  * <p>
  * The wire code of a type is its position in this list, the order of ADR-0039, from {@code 0}: the constants are
@@ -39,7 +39,9 @@ enum PacketType
     /** Entries of the channels of a connection, or a keepalive when empty. */
     DATA,
     /** Leaving, with its reason. */
-    DISCONNECT;
+    DISCONNECT,
+    /** Asks the sender of a connect request to send it again with a cookie (protocol version 2, ADR-0474). */
+    CONNECT_CHALLENGE;
 
     /** The types by code. */
     private static final PacketType[] TYPES = values();

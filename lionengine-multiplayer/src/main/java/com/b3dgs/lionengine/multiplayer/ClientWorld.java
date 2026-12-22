@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.input.InputState;
@@ -27,7 +29,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, mirrors the replicated
  * objects of the server as proxies, and sends the input frames of the local player (REQ-MP-004, REQ-MP-006, REQ-MP-007,
  * REQ-MP-008, REQ-MP-009, REQ-MP-010, REQ-MP-011, REQ-MP-015, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118,
- * ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0466).
+ * ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0466, ADR-0474).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -46,8 +48,8 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * <li>updates the session ({@link NetworkClient#update()}): the snapshots received are kept, the newest only;</li>
  * <li>if a snapshot newer than the last applied one was received, takes its complete form: the snapshot itself, or for
  * a delta the snapshot rebuilt from its baseline, one of the last 64 snapshots applied (a delta whose baseline is not
- * kept is dropped, counted by {@link #getDroppedSnapshots()}, and a reset is sent so that the server sends a complete
- * snapshot next);</li>
+ * kept is dropped, counted by {@link ClientWorldStats#getDroppedSnapshots()}, and a reset is sent so that the server
+ * sends a complete snapshot next);</li>
  * <li>applies that complete form between two world updates: the changes game code recorded since the last update are
  * flushed first; then the replicated objects absent from the snapshot are removed and those it brings are created with
  * {@link Replicated}, {@link NetProxy} (unless predicted) and the traits of their factory, and the world is flushed;
@@ -108,9 +110,9 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * <li>different (bytes, masks, or which objects are predicted): the server values of tick {@code T} are written into
  * every predicted object, then the world is updated again for the ticks {@code T + 1} to the last tick run, each with
  * its recorded frame driving {@link #getInput()} and shown by {@link #getFrame()}, while {@link #isReplaying()} is
- * {@code true}, and the state of these ticks is recorded again ({@link #getCorrections()});</li>
+ * {@code true}, and the state of these ticks is recorded again ({@link ClientWorldStats#getCorrections()});</li>
  * <li>{@code T} not in the history (older, not reached, or cleared): the server values of tick {@code T} are written
- * without replay ({@link #getSnaps()}, counted when the snapshot holds a predicted object).</li>
+ * without replay ({@link ClientWorldStats#getSnaps()}, counted when the snapshot holds a predicted object).</li>
  * </ul>
  *
  * <p>
@@ -131,21 +133,30 @@ import com.b3dgs.lionengine.network.NetworkClient;
  *
  * <p>
  * <b>Tick alignment.</b> The client runs ahead of the server so that its frame of a tick reaches the server before the
- * tick runs. The client tick starts at the first update that applies a snapshot once the session measured a round
- * trip, at the destination tick: the tick of that snapshot, plus one, plus the round trip in ticks rounded up, plus the
+ * tick runs. The client tick starts at the first update that applies a snapshot once the session measured a round trip,
+ * at the destination tick: the tick of that snapshot, plus one, plus the round trip in ticks rounded up, plus the
  * target input lead ({@link #setTargetInputLead(int)}); it advances by one per world tick. With each snapshot the
- * server reports the input lead of this client ({@link #getInputLead()}): the smallest margin, in ticks, by which the
- * frames it took since the previous snapshot arrived before their tick ran ({@code 0} for a frame applied at once,
- * negative for a late one). With a lead arrived since the previous update, an update runs two world ticks when the
- * lead is below {@code 1} ({@link #getDoubleUpdates()}), none when it is above the target plus {@code 3}
- * ({@link #getSkippedUpdates()}), and at most one update in {@code 10} runs other than one tick. The extra tick of a
- * two-tick update runs first, its frame repeating the held states of the previous frame without edges; an update
- * without tick sends its message all the same, and the edges of the input source it captured go into the next frame,
- * so that no press is lost. At each update that applies a snapshot, a client tick more than {@code 60} ticks away from
- * the destination jumps there ({@link #getJumps()}): the frames kept are no longer sent, the prediction history is
- * cleared, and the leads that arrive during one round trip plus two snapshot intervals are ignored, since they measure
- * frames sent before the jump. The interpolation counts updates, not world ticks: a two-tick update, an update without
- * tick and a jump each advance the presentation tick by one update.
+ * server reports the input lead of this client ({@link ClientWorldStats#getInputLead()}): the smallest margin, in
+ * ticks, by which the frames it took since the previous snapshot arrived before their tick ran ({@code 0} for a frame
+ * applied at once, negative for a late one). With a lead arrived since the previous update, an update runs two world
+ * ticks when the lead is below {@code 1} ({@link ClientWorldStats#getDoubleUpdates()}), none when it is above the
+ * target plus {@code 3} ({@link ClientWorldStats#getSkippedUpdates()}), and at most one update in {@code 10} runs other
+ * than one tick. The extra tick of a two-tick update runs first, its frame repeating the held states of the previous
+ * frame without edges; an update without tick sends its message all the same, and the edges of the input source it
+ * captured go into the next frame, so that no press is lost. At each update that applies a snapshot, a client tick more
+ * than {@code 60} ticks away from the destination jumps there ({@link ClientWorldStats#getJumps()}): the frames kept
+ * are no longer sent, the prediction history is cleared, and the leads that arrive during one round trip plus two
+ * snapshot intervals are ignored, since they measure frames sent before the jump. The interpolation counts updates, not
+ * world ticks: a two-tick update, an update without tick and a jump each advance the presentation tick by one update.
+ * </p>
+ *
+ * <p>
+ * <b>Step rate.</b> The alignment and the interpolation count in ticks of the server, whose step rate the session
+ * announces ({@link NetworkClient#getStepRate()}): the loop of the client runs at the same rate. When the step given to
+ * {@link #update(double)} differs from it by more than 1 %, {@link #hasStepRateMismatch()} is {@code true} from the
+ * first update after the join, and a warning is logged once per connection; the client goes on, with a wrong alignment
+ * and a wrong interpolation delay, and the game decides whether to leave ({@link NetworkClient#disconnect()}). A server
+ * cannot stop its clients with a rate (ADR-0474).
  * </p>
  *
  * <p>
@@ -153,7 +164,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * ({@link ServerWorld#FIRST_EPOCH} by default), which the game carries in its level-change message and in what it sends
  * a player joining during the level. A snapshot of another epoch, sent by the previous server world of the session or
  * arriving late after a level change, is dropped whole, its acknowledgement of the input frames and its input lead
- * included, and counted by {@link #getForeignSnapshots()}.
+ * included, and counted by {@link ClientWorldStats#getForeignSnapshots()}.
  * </p>
  *
  * <p>
@@ -194,8 +205,6 @@ public final class ClientWorld implements AutoCloseable
     public static final int DEFAULT_TARGET_INPUT_LEAD = TickPacer.DEFAULT_TARGET;
     /** The largest target input lead, in ticks. */
     public static final int MAX_TARGET_INPUT_LEAD = TickPacer.MAX_TARGET;
-    /** The input lead before the server reported one. */
-    public static final int NO_LEAD = SnapshotMessage.NO_LEAD;
     /** The number of client ticks the prediction history keeps. */
     public static final int PREDICTION_HISTORY = PredictionHistory.SIZE;
 
@@ -213,6 +222,10 @@ public final class ClientWorld implements AutoCloseable
     private final WorldTraits traits;
     /** The structural rule. */
     private final StructuralGuard guard;
+    /** The measurements. */
+    private final ClientWorldStats stats;
+    /** The log of the step rate mismatch. */
+    private final Log log;
     /** The snapshots received, applied and acknowledged. */
     private final ClientSnapshots snapshots;
     /** The application of the snapshots. */
@@ -222,7 +235,7 @@ public final class ClientWorld implements AutoCloseable
     /** The interpolation of the proxies. */
     private final ProxyInterpolator interpolator;
     /** The tick alignment. */
-    private final TickPacer pacer = new TickPacer();
+    private final TickPacer pacer;
     /** The prediction history. */
     private final PredictionHistory history;
     /** The interpolation delay set, in seconds. */
@@ -235,10 +248,10 @@ public final class ClientWorld implements AutoCloseable
     private boolean started;
     /** {@code true} while the predicted ticks are run again. */
     private boolean replaying;
-    /** The snapshots whose prediction was wrong. */
-    private int corrections;
-    /** The snapshots taken without replay. */
-    private int snaps;
+    /** {@code true} while the step of this client is not the one of its server. */
+    private boolean mismatched;
+    /** {@code true} once the mismatch was logged for this connection. */
+    private boolean warned;
     /** The world epoch. */
     private final int epoch;
     /** {@code true} once closed. */
@@ -278,9 +291,35 @@ public final class ClientWorld implements AutoCloseable
      */
     public ClientWorld(World world, NetworkClient client, ReplicationSchema schema, int epoch)
     {
+        this(world, client, schema, epoch, new Log());
+    }
+
+    /**
+     * Creates the client world of a world and a session, of a world epoch, which logs to the log of the game; the other
+     * constructors log to a {@link Log} of their own, whose warnings go to {@code System.err}.
+     *
+     * @param world The world (never {@code null}), {@link Replicated} and {@link NetProxy} not registered in it yet.
+     * @param client The session (never {@code null}), created with the configuration returned by the
+     *            {@code configure} method of this schema.
+     * @param schema The schema (never {@code null}).
+     * @param epoch The world epoch of the server world this world mirrors ({@link ServerWorld#getEpoch()}), not
+     *            negative: only its snapshots are applied.
+     * @param log The log of the runtime thread (never {@code null}), which receives the warning of a step rate that is
+     *            not the one of the server.
+     * @throws IllegalArgumentException If an argument is {@code null}, the epoch is negative, or the configuration of
+     *             the session does not come from this schema.
+     * @throws IllegalStateException If the world failed or is flushing.
+     * @since 11.0.0
+     */
+    public ClientWorld(World world, NetworkClient client, ReplicationSchema schema, int epoch, Log log)
+    {
         if (world == null || client == null || schema == null)
         {
             throw new IllegalArgumentException("Missing world, client or schema");
+        }
+        if (log == null)
+        {
+            throw new IllegalArgumentException("Missing log");
         }
         if (epoch < 0)
         {
@@ -295,15 +334,18 @@ public final class ClientWorld implements AutoCloseable
             throw new IllegalArgumentException("Message type of the inputs not registered in the client configuration");
         }
         snapshots = new ClientSnapshots(schema, epoch);
+        stats = snapshots.getStats();
+        pacer = new TickPacer(stats);
         this.epoch = epoch;
+        this.log = log;
         client.addMessageListener(schema.getSnapshotType(), snapshots.getInbox());
         this.world = world;
         this.client = client;
         this.schema = schema;
         replicated = world.register(Replicated.TYPE);
         proxies = world.register(NetProxy.TYPE);
-        traits = new WorldTraits(world, schema);
-        applier = new SnapshotApplier(world, schema, traits, replicated, proxies);
+        applier = new SnapshotApplier(world, schema, replicated, proxies);
+        traits = applier.getTraits();
         guard = applier.getGuard();
         world.addTraitListener(guard);
         input = new ClientInput(schema.getLayout());
@@ -330,7 +372,8 @@ public final class ClientWorld implements AutoCloseable
     /**
      * Runs one step: the session, the newest snapshot, the input, the world (see the class description).
      *
-     * @param stepSeconds The step duration, in seconds, as {@link World#update(double)} takes it.
+     * @param stepSeconds The step duration, in seconds, as {@link World#update(double)} takes it: one second divided by
+     *            the step rate of the server ({@link #hasStepRateMismatch()} otherwise).
      * @throws IllegalStateException If closed, if the session is closed, if a snapshot is read back wrongly by a codec,
      *             if game code broke the structural rule, if the input source was rebound to bindings
      *             lacking an action of the schema, or if the world fails.
@@ -348,6 +391,7 @@ public final class ClientWorld implements AutoCloseable
             started = true;
         }
         client.update();
+        checkStepRate(stepSeconds);
         final SnapshotMessage complete = receive();
         boolean aligned = false;
         if (complete != null)
@@ -383,6 +427,27 @@ public final class ClientWorld implements AutoCloseable
     }
 
     /**
+     * Tells whether this client runs at another step rate than its server: the step of the last {@link #update(double)}
+     * is not the one of the step rate the server announced, within 1 %. Known at the first update after the join.
+     *
+     * @return {@code true} while connected with another step rate, {@code false} otherwise and while not connected.
+     */
+    public boolean hasStepRateMismatch()
+    {
+        return mismatched;
+    }
+
+    /**
+     * Returns the measurements of this client world: the prediction, the tick alignment and the snapshots dropped.
+     *
+     * @return The measurements, the same instance for the life of this client world, updated in place.
+     */
+    public ClientWorldStats getStats()
+    {
+        return stats;
+    }
+
+    /**
      * Tells whether the world update running is a replay of a predicted tick, after a snapshot that corrected the
      * prediction. A game system that plays sounds, spawns effects or does anything else that must happen once per
      * predicted tick skips it while this is {@code true}.
@@ -392,29 +457,6 @@ public final class ClientWorld implements AutoCloseable
     public boolean isReplaying()
     {
         return replaying;
-    }
-
-    /**
-     * Returns the corrections of the prediction: the snapshots whose predicted objects differed from the state recorded
-     * at their tick, each followed by a replay.
-     *
-     * @return The count since the creation.
-     */
-    public int getCorrections()
-    {
-        return corrections;
-    }
-
-    /**
-     * Returns the snaps of the prediction: the snapshots holding a predicted object whose tick was not in the
-     * prediction history, taken without replay (the first snapshot after a start or a jump of the client tick, a client
-     * tick behind the snapshot, or a snapshot older than the history).
-     *
-     * @return The count since the creation.
-     */
-    public int getSnaps()
-    {
-        return snaps;
     }
 
     /**
@@ -439,48 +481,6 @@ public final class ClientWorld implements AutoCloseable
     public int getTargetInputLead()
     {
         return pacer.getTarget();
-    }
-
-    /**
-     * Returns the input lead the server reported last: the smallest margin, in ticks, by which the frames of this
-     * client it took between two snapshots arrived before their tick ran.
-     *
-     * @return The lead of the newest snapshot received that carried one ({@code 0} for a frame applied at once,
-     *         negative for a late one, at most {@code 63}), or {@link #NO_LEAD} before any.
-     */
-    public int getInputLead()
-    {
-        return snapshots.getLead();
-    }
-
-    /**
-     * Returns the updates that ran two world ticks to bring the frames of this client earlier.
-     *
-     * @return The count since the creation.
-     */
-    public int getDoubleUpdates()
-    {
-        return pacer.getDoubles();
-    }
-
-    /**
-     * Returns the updates that ran no world tick to bring the frames of this client later.
-     *
-     * @return The count since the creation.
-     */
-    public int getSkippedUpdates()
-    {
-        return pacer.getSkipped();
-    }
-
-    /**
-     * Returns the jumps of the client tick, more than {@code 60} ticks away from its destination.
-     *
-     * @return The count since the creation.
-     */
-    public int getJumps()
-    {
-        return pacer.getJumps();
     }
 
     /**
@@ -624,17 +624,6 @@ public final class ClientWorld implements AutoCloseable
     }
 
     /**
-     * Returns the delta snapshots dropped because their baseline was not among the snapshots this client world applied
-     * (a delta meant for a previous client world on the same session, for example); a reset follows each.
-     *
-     * @return The count since the creation.
-     */
-    public int getDroppedSnapshots()
-    {
-        return snapshots.getDropped();
-    }
-
-    /**
      * Returns the world epoch: only the snapshots of this epoch are applied.
      *
      * @return The epoch given at construction.
@@ -645,14 +634,25 @@ public final class ClientWorld implements AutoCloseable
     }
 
     /**
-     * Returns the snapshots dropped because they carried another world epoch than this client world's: snapshots of
-     * the previous server world of the session, arriving after a level change.
+     * Compares the step of this client with the step rate its server announced, while connected, and logs a warning
+     * the first time they differ in a connection.
      *
-     * @return The count since the creation.
+     * @param stepSeconds The step duration, in seconds.
      */
-    public int getForeignSnapshots()
+    private void checkStepRate(double stepSeconds)
     {
-        return snapshots.getInbox().getForeign();
+        final int rate = client.getStepRate();
+        final boolean connected = client.getState() == ConnectionState.CONNECTED;
+        mismatched = connected && !ServerWorld.isStep(stepSeconds, rate);
+        warned &= connected;
+        if (mismatched && !warned)
+        {
+            warned = true;
+            log.log(LogLevel.WARNING,
+                    "Client loop and server at different step rates (server, then client, in steps per second):",
+                    rate,
+                    Math.round(1.0 / stepSeconds));
+        }
     }
 
     /**
@@ -695,12 +695,12 @@ public final class ClientWorld implements AutoCloseable
         interpolator.applied(snapshotTick);
         if (kept && !right)
         {
-            corrections++;
+            stats.correct();
             replay(stepSeconds);
         }
         else if (!kept && applier.getPredicted().size() > 0)
         {
-            snaps++;
+            stats.snap();
         }
         return aligned;
     }

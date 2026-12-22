@@ -19,16 +19,19 @@ package com.b3dgs.lionengine.network;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Content hash of a session: the 32-bit FNV-1a hash compared by the server at the join (REQ-NET-005, REQ-NET-011,
- * ADR-0039 sections 4 and 8, ADR-0103, ADR-0109).
+ * 32-bit FNV-1a hash fed value by value, for what a server and its clients must share: the content hash a server
+ * compares at the join ({@link ServerConfig#getContentHash()}, REQ-NET-005, REQ-NET-011, ADR-0039 sections 4 and 8,
+ * ADR-0103, ADR-0109), the hash of a replication schema of {@code multiplayer}, and the extra content hash of a game
+ * ({@link ServerConfig#withExtraContentHash(int)}), such as the one of its rules or of its level (ADR-0474).
  *
  * <p>
- * Over the registered message types (ids, deliveries, order), then the extra content hash of the configuration as 4
- * big-endian bytes (ADR-0109). Computed the same way by the client from {@link ClientConfig} and by the server from
- * {@link ServerConfig}.
+ * The same values added in the same order give the same hash on every platform. It finds a difference between two
+ * honest sides; it protects from nothing, since a content of any hash is easy to build. Any thread; not thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class ContentHash
+public final class ContentHash
 {
     /** Offset basis of the 32-bit FNV-1a hash. */
     private static final int OFFSET_BASIS = 0x811C_9DC5;
@@ -36,9 +39,9 @@ final class ContentHash
     private static final int PRIME = 0x0100_0193;
 
     /**
-     * Computes the content hash: the 32-bit FNV-1a hash of each type in registration order (the UTF-8 bytes of its id,
-     * a {@code 0} byte, the position of its delivery as one byte), then of the 4 big-endian bytes of the extra content
-     * hash; without type, the hash of the extra content hash alone (ADR-0103 decision 5, ADR-0109).
+     * Computes the content hash of a configuration: each type in registration order (its id as
+     * {@link #addText(String)}, the position of its delivery as one byte), then the extra content hash as
+     * {@link #addInt(int)}; without type, the hash of the extra content hash alone (ADR-0103 decision 5, ADR-0109).
      *
      * @param types The registered message types.
      * @param extraContentHash The extra content hash of the configuration.
@@ -46,40 +49,77 @@ final class ContentHash
      */
     static int of(MessageTypes types, int extraContentHash)
     {
-        int hash = OFFSET_BASIS;
+        final ContentHash hash = new ContentHash();
         for (int i = 0; i < types.size(); i++)
         {
-            for (final byte value : types.getId(i).getBytes(StandardCharsets.UTF_8))
-            {
-                hash = mix(hash, value);
-            }
-            hash = mix(hash, 0);
-            hash = mix(hash, types.getDelivery(i).ordinal());
+            hash.addText(types.getId(i));
+            hash.addByte(types.getDelivery(i).ordinal());
         }
+        hash.addInt(extraContentHash);
+        return hash.get();
+    }
+
+    /** Current value. */
+    private int current = OFFSET_BASIS;
+
+    /**
+     * Creates the hash of nothing, the offset basis of FNV-1a ({@code 0x811C9DC5}).
+     */
+    public ContentHash()
+    {
+        super();
+    }
+
+    /**
+     * Adds a byte.
+     *
+     * @param value The byte, its low 8 bits.
+     */
+    public void addByte(int value)
+    {
+        current = (current ^ (value & NetWriter.BYTE_MASK)) * PRIME;
+    }
+
+    /**
+     * Adds an integer: its 4 bytes, big-endian.
+     *
+     * @param value The integer.
+     */
+    public void addInt(int value)
+    {
         for (int i = NetWriter.INT_BYTES - 1; i >= 0; i--)
         {
-            hash = mix(hash, extraContentHash >>> (i * NetWriter.BYTE_BITS));
+            addByte(value >>> (i * NetWriter.BYTE_BITS));
         }
-        return hash;
     }
 
     /**
-     * Mixes one byte into a hash.
+     * Adds a text: its UTF-8 bytes, then a {@code 0} byte, so that two texts added in a row differ from their
+     * concatenation.
      *
-     * @param hash The hash.
-     * @param value The byte, its low 8 bits.
-     * @return The hash.
+     * @param text The text, such as the id of a type.
+     * @throws IllegalArgumentException If {@code text} is {@code null}.
      */
-    private static int mix(int hash, int value)
+    public void addText(String text)
     {
-        return (hash ^ (value & NetWriter.BYTE_MASK)) * PRIME;
+        if (text == null)
+        {
+            throw new IllegalArgumentException("Missing text");
+        }
+        for (final byte value : text.getBytes(StandardCharsets.UTF_8))
+        {
+            addByte(value);
+        }
+        addByte(0);
     }
 
     /**
-     * Private constructor.
+     * Returns the hash of what was added so far.
+     *
+     * @return The hash, any {@code int}.
      */
-    private ContentHash()
+    public int get()
     {
-        throw new UnsupportedOperationException();
+        return current;
     }
 }

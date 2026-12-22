@@ -38,7 +38,7 @@ final class PacketCodec
     /** Protocol id, {@code "LION"} in ASCII, part of every checksum. */
     static final int PROTOCOL_ID = 0x4C494F4E;
     /** Protocol version, part of every checksum. */
-    static final int PROTOCOL_VERSION = 1;
+    static final int PROTOCOL_VERSION = 2;
 
     /** Bytes of the salt: the protocol id and version. */
     private static final int SALT_BYTES = 2 * NetWriter.INT_BYTES;

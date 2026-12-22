@@ -319,7 +319,7 @@ final class ConvergenceTest
                 final int count = applied[i];
                 assertTrue(count > MIN_APPLIED, () -> "Applied: " + count);
                 assertTrue(client.kinds.getDelta() > client.kinds.getComplete());
-                assertEquals(0, client.replica.getDroppedSnapshots());
+                assertEquals(0, client.replica.getStats().getDroppedSnapshots());
             }
             assertEquals(0, server.replica.getOversizedSnapshots());
         }

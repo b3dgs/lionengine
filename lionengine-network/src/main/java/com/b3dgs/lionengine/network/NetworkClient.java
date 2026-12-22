@@ -30,7 +30,9 @@ package com.b3dgs.lionengine.network;
  * <ul>
  * <li>Joining: {@link #connect()} moves from {@link ConnectionState#DISCONNECTED} to {@link ConnectionState#CONNECTING}
  * and sends a connect request padded to the maximum payload of the transport, with a new random nonce; it is resent
- * every 0.5 s until the server answers with this nonce: {@code CONNECT_ACCEPT} moves to
+ * every 0.5 s until the server answers with this nonce: {@code CONNECT_CHALLENGE} gives a cookie, with which the
+ * request is sent again at once and from then on, the proof that this client receives what is sent to its address;
+ * {@code CONNECT_ACCEPT} moves to
  * {@link ConnectionState#CONNECTED} and is answered at once, which makes the client a player of the server,
  * {@code CONNECT_REJECT} back to {@link ConnectionState#DISCONNECTED} with its {@link RejectReason}; without answer for
  * the timeout ({@link ClientConfig#getTimeout()}) the attempt ends with {@link DisconnectReason#TIMEOUT}.</li>
@@ -106,6 +108,8 @@ public final class NetworkClient implements AutoCloseable
     private ConnectionState state = ConnectionState.DISCONNECTED;
     /** Time of the start of the join attempt, in nanoseconds. */
     private long connectStart;
+    /** Cookie of the last challenge of the join attempt, {@code 0} before. */
+    private long cookie;
     /** Step rate given at the acceptance, in Hz. */
     private int stepRate;
     /** Snapshot interval given at the acceptance, in ticks. */
@@ -152,7 +156,7 @@ public final class NetworkClient implements AutoCloseable
         players = new ClientPlayers(connection, config.getMessageTypes());
         link = new SessionLink(players);
         buffers = link.getBuffers();
-        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, 0L, transport.getMaxPayload());
+        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, 0L, 0L, transport.getMaxPayload());
     }
 
     /**
@@ -352,6 +356,7 @@ public final class NetworkClient implements AutoCloseable
         final long now = time.nanoTime();
         connection.start(transport, config.getServer(), now);
         connection.setNonce(drawNonce());
+        cookie = 0L;
         stepRate = 0;
         snapshotInterval = 0;
         players.setServerName(NO_TEXT);
@@ -612,11 +617,38 @@ public final class NetworkClient implements AutoCloseable
         final DropCause cause;
         switch (link.getType())
         {
+            case CONNECT_CHALLENGE -> cause = challenged(now);
             case CONNECT_ACCEPT -> cause = accepted(now);
             case CONNECT_REJECT -> cause = rejected();
             case DATA -> cause = data(now);
             case DISCONNECT -> cause = disconnected(now);
             default -> cause = DropCause.UNEXPECTED;
+        }
+        return cause;
+    }
+
+    /**
+     * Processes a {@code CONNECT_CHALLENGE} while connecting: sends the request again at once with its cookie; a
+     * repeated challenge, of the cookie already sent, changes nothing.
+     *
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause challenged(long now)
+    {
+        DropCause cause = DropCause.UNEXPECTED;
+        if (state == ConnectionState.CONNECTING)
+        {
+            cause = checkJoinPacket();
+            if (cause == null)
+            {
+                cause = checkNonce(packet.readChallenge(buffers.getReader()));
+            }
+        }
+        if (cause == null && packet.getCookie() != cookie)
+        {
+            cookie = packet.getCookie();
+            sendRequest(now);
         }
         return cause;
     }
@@ -770,7 +802,7 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Sends a connect request.
+     * Sends a connect request, with the cookie of the last challenge.
      *
      * @param now The current time, in nanoseconds.
      */
@@ -779,6 +811,7 @@ public final class NetworkClient implements AutoCloseable
         JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST),
                           config,
                           connection.getNonce(),
+                          cookie,
                           transport.getMaxPayload());
         buffers.seal();
         connection.send(buffers.getWriter(), now);

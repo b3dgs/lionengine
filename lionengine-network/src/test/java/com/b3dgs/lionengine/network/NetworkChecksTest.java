@@ -60,7 +60,7 @@ final class NetworkChecksTest
              RawPeer stranger = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
             final NetAddress server = rig.getAddress();
-            peer.request(server, rig.clientConfig("Ann"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            peer.prove(rig.getServer(), server, rig.clientConfig("Ann"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
             final long token = peer.pollAccept().getToken();
 
@@ -183,14 +183,15 @@ final class NetworkChecksTest
     }
 
     /**
-     * Session tokens are random and distinct; a drawn {@code 0} or the token of another connection is drawn again.
+     * Session tokens are random and distinct; a drawn {@code 0} or the token of another connection is drawn again. The
+     * first four values are the secret of the cookies.
      */
     @Test
     void testTokensDrawnAgain()
     {
         final long[] values =
         {
-            0L, TOKEN, TOKEN, 0L, TOKEN + 1L
+            1L, 2L, 3L, 4L, 0L, TOKEN, TOKEN, 0L, TOKEN + 1L
         };
         final int[] next = new int[1];
         final TokenSource source = () -> values[next[0]++];
@@ -202,8 +203,8 @@ final class NetworkChecksTest
              RawPeer bob = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
             final NetAddress address = NetAddress.parse("100::", UdpTransport.DEFAULT_PORT + 1);
-            ann.request(address, rig.clientConfig("Ann"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
-            bob.request(address, rig.clientConfig("Bob"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            ann.prove(server, address, rig.clientConfig("Ann"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            bob.prove(server, address, rig.clientConfig("Bob"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             server.update();
 
             assertEquals(TOKEN, ann.pollAccept().getToken());

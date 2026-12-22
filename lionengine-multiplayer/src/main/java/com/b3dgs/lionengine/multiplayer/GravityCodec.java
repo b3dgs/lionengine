@@ -47,7 +47,7 @@ final class GravityCodec implements TraitCodec<Gravity>
     {
         final double acceleration = reader.readDouble();
         final double terminal = reader.readDouble();
-        if (Double.isFinite(acceleration) && StandardCodecs.isPositive(terminal))
+        if (Double.isFinite(acceleration) && StandardCodecs.isNotNegative(terminal))
         {
             trait.setAcceleration(acceleration);
             trait.setTerminalVelocity(terminal);

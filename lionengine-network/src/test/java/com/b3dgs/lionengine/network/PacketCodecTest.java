@@ -46,13 +46,15 @@ final class PacketCodecTest
     /**
      * Reference packet: {@code DATA}, token {@code 0x0123456789ABCDEF}, sequence {@code 0x1234}, ack {@code 0xFFFF},
      * ack bits {@code 0x80000001}, content varint {@code 300} and string {@code "LionEngine"}; checksum computed with
-     * an independent CRC32 (Python {@code zlib.crc32}) over {@code "LION"}, version {@code 1} on 4 bytes, then the
+     * an independent CRC32 (Python {@code zlib.crc32}) over {@code "LION"}, version {@code 2} on 4 bytes, then the
      * bytes after the checksum.
      */
-    private static final String REFERENCE = "BD934EBF" + "05" + "0123456789ABCDEF" + "1234" + "FFFF" + "80000001"
+    private static final String REFERENCE = "AEBB77CC" + "05" + "0123456789ABCDEF" + "1234" + "FFFF" + "80000001"
                                             + "AC02" + "0A4C696F6E456E67696E65";
     /** Token of the reference packet. */
     private static final long TOKEN = 0x0123456789ABCDEFL;
+    /** Another protocol version. */
+    private static final int OTHER = PacketCodec.PROTOCOL_VERSION + 1;
     /** Capacity of the test packets. */
     private static final int CAPACITY = 1200;
 
@@ -251,7 +253,7 @@ final class PacketCodecTest
     }
 
     /**
-     * The wire codes follow the order of ADR-0039, from {@code 0}; other codes are unknown.
+     * The wire codes follow the order of ADR-0039 then ADR-0474, from {@code 0}; other codes are unknown.
      */
     @Test
     void testTypeCodes()
@@ -259,7 +261,7 @@ final class PacketCodecTest
         final PacketType[] order =
         {
             PacketType.INFO_REQUEST, PacketType.INFO_RESPONSE, PacketType.CONNECT_REQUEST, PacketType.CONNECT_ACCEPT,
-            PacketType.CONNECT_REJECT, PacketType.DATA, PacketType.DISCONNECT
+            PacketType.CONNECT_REJECT, PacketType.DATA, PacketType.DISCONNECT, PacketType.CONNECT_CHALLENGE
         };
         for (int code = 0; code < order.length; code++)
         {
@@ -336,19 +338,19 @@ final class PacketCodecTest
     void testForeignRequest()
     {
         final PacketCodec ours = new PacketCodec();
-        final PacketCodec foreign = new PacketCodec(PacketCodec.PROTOCOL_ID, 2);
+        final PacketCodec foreign = new PacketCodec(PacketCodec.PROTOCOL_ID, OTHER);
         for (final PacketType type : PacketType.values())
         {
             final NetReader reader = new NetReader(UdpTransport.HIGHEST_MAX_PAYLOAD);
-            reader.load(request(foreign, type, 2, Protocol.MIN_REQUEST));
+            reader.load(request(foreign, type, OTHER, Protocol.MIN_REQUEST));
             final boolean request = type == PacketType.CONNECT_REQUEST || type == PacketType.INFO_REQUEST;
             assertEquals(request ? type : null, ours.getForeignRequest(reader));
 
-            reader.load(request(foreign, type, 2, Protocol.MIN_REQUEST - 1));
+            reader.load(request(foreign, type, OTHER, Protocol.MIN_REQUEST - 1));
             assertNull(ours.getForeignRequest(reader));
             reader.load(request(ours, type, PacketCodec.PROTOCOL_VERSION, Protocol.MIN_REQUEST));
             assertNull(ours.getForeignRequest(reader));
-            reader.load(request(foreign, type, 3, Protocol.MIN_REQUEST));
+            reader.load(request(foreign, type, OTHER + 1, Protocol.MIN_REQUEST));
             assertNull(ours.getForeignRequest(reader));
         }
     }
@@ -404,7 +406,7 @@ final class PacketCodecTest
     @ParameterizedTest
     @ValueSource(ints =
     {
-        7, 8, 127, 128, 255
+        8, 9, 127, 128, 255
     })
     void testUnknownType(int code)
     {

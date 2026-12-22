@@ -164,8 +164,9 @@ public final class ConnectionStats
     /**
      * Returns the connection attempts.
      *
-     * @return The connect requests sent by the client (the first and each one resent), or received by the server for
-     *         this player (the first and each one repeated).
+     * @return The connect requests sent by the client (the first, the one that answers the challenge of the server and
+     *         each one resent: {@code 2} for a join without loss), or received by the server for this player (the one
+     *         accepted and each one repeated).
      */
     public int getConnectionAttempts()
     {

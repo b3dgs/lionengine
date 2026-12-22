@@ -16,12 +16,15 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.multiplayer.ClientWorld;
 import com.b3dgs.lionengine.multiplayer.ReplicationSchema;
+import com.b3dgs.lionengine.multiplayer.ServerWorld;
 import com.b3dgs.lionengine.network.ClientConfig;
+import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkTime;
@@ -68,6 +71,20 @@ final class Guest
      */
     Guest(String name, NetAddress server, Transport transport, NetworkTime time)
     {
+        this(name, server, transport, time, new Log());
+    }
+
+    /**
+     * Creates the guest: the session with the schema of the client, the world and its systems.
+     *
+     * @param name The player name.
+     * @param server The address of the server.
+     * @param transport The transport of the session.
+     * @param time The time of the session.
+     * @param log The log of the game, for the warnings of the client world.
+     */
+    Guest(String name, NetAddress server, Transport transport, NetworkTime time, Log log)
+    {
         final int[] counter = new int[1];
         final ReplicationSchema schema = BallTraits.schema((objectId, ownerId) -> counter[0]++);
         created = counter;
@@ -77,7 +94,7 @@ final class Guest
                                                      ReplicationExample.VERSION);
         client = new NetworkClient(schema.configure(config), transport, time);
         final World world = new World();
-        replica = new ClientWorld(world, client, schema);
+        replica = new ClientWorld(world, client, schema, ServerWorld.FIRST_EPOCH, log);
         positions = replica.register(BallTraits.POSITION);
         replica.register(BallTraits.VELOCITY);
         final TraitStorage<?>[] excluded =
@@ -104,6 +121,32 @@ final class Guest
     void update(double stepSeconds)
     {
         replica.update(stepSeconds);
+    }
+
+    /**
+     * Leaves the server if the loop of this guest runs at another step rate: its proxies and its inputs would be
+     * wrongly timed.
+     *
+     * @return {@code true} if it left.
+     */
+    boolean leaveOtherRate()
+    {
+        final boolean other = replica.hasStepRateMismatch();
+        if (other)
+        {
+            client.disconnect();
+        }
+        return other;
+    }
+
+    /**
+     * Tells whether the guest plays on the server.
+     *
+     * @return {@code true} while connected.
+     */
+    boolean isConnected()
+    {
+        return client.getState() == ConnectionState.CONNECTED;
     }
 
     /**
@@ -162,7 +205,7 @@ final class Guest
      */
     int getInputLead()
     {
-        return replica.getInputLead();
+        return replica.getStats().getInputLead();
     }
 
     /**
@@ -172,7 +215,7 @@ final class Guest
      */
     int getDoubleUpdates()
     {
-        return replica.getDoubleUpdates();
+        return replica.getStats().getDoubleUpdates();
     }
 
     /**
@@ -182,7 +225,7 @@ final class Guest
      */
     int getSkippedUpdates()
     {
-        return replica.getSkippedUpdates();
+        return replica.getStats().getSkippedUpdates();
     }
 
     /**
@@ -192,7 +235,7 @@ final class Guest
      */
     int getJumps()
     {
-        return replica.getJumps();
+        return replica.getStats().getJumps();
     }
 
     /**

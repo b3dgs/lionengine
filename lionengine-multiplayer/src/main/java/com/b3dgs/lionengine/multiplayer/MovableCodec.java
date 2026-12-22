@@ -49,7 +49,7 @@ final class MovableCodec implements TraitCodec<Movable>
         final double velocityX = reader.readDouble();
         final double velocityY = reader.readDouble();
         final double maxSpeed = reader.readDouble();
-        if (Double.isFinite(velocityX + velocityY) && StandardCodecs.isPositive(maxSpeed))
+        if (Double.isFinite(velocityX + velocityY) && StandardCodecs.isNotNegative(maxSpeed))
         {
             trait.setVelocity(velocityX, velocityY);
             trait.setMaxSpeed(maxSpeed);

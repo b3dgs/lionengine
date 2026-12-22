@@ -159,7 +159,7 @@ final class FragmentationTest
                                    SessionRig.seeded(SessionRig.SERVER_SEED + 1L));
         ByteChannels.listen(client, clientLog);
         client.connect();
-        run(1);
+        run(SessionRig.JOIN_STEPS);
         server.update();
         assertEquals(ConnectionState.CONNECTED, client.getState());
     }

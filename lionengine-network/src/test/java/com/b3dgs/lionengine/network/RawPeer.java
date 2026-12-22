@@ -32,6 +32,10 @@ final class RawPeer implements AutoCloseable
     private final InfoPacket info = new InfoPacket();
     /** Transport. */
     private final Transport transport;
+    /** Cookie of the last challenge polled, {@code 0} before. */
+    private long cookie;
+    /** Nonce of the last challenge polled. */
+    private long challenged;
     /** Sender of the last packet polled. */
     private NetAddress sender;
 
@@ -46,7 +50,8 @@ final class RawPeer implements AutoCloseable
     }
 
     /**
-     * Sends a connect request of protocol version 1, padded to {@code size}.
+     * Sends a connect request of the protocol version of the engine, padded to {@code size}, with the cookie of the last
+     * challenge polled if it answered the same nonce.
      *
      * @param target The destination.
      * @param config The configuration whose values the request carries.
@@ -55,9 +60,61 @@ final class RawPeer implements AutoCloseable
      */
     void request(NetAddress target, ClientConfig config, long nonce, int size)
     {
-        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, nonce, size);
+        long sent = 0L;
+        if (nonce == challenged)
+        {
+            sent = cookie;
+        }
+        request(target, config, nonce, sent, size);
+    }
+
+    /**
+     * Sends a connect request with a cookie.
+     *
+     * @param target The destination.
+     * @param config The configuration whose values the request carries.
+     * @param nonce The nonce.
+     * @param sent The cookie.
+     * @param size The size of the request with its padding.
+     */
+    void request(NetAddress target, ClientConfig config, long nonce, long sent, int size)
+    {
+        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, nonce, sent, size);
         buffers.seal();
         transport.send(buffers.getWriter(), target);
+    }
+
+    /**
+     * Sends a connect request, updates the server and answers its challenge, as a client does: the server receives a
+     * request with its cookie at its next update.
+     *
+     * @param server The server, updated once.
+     * @param target Its address.
+     * @param config The configuration whose values the request carries.
+     * @param nonce The nonce.
+     * @param size The size of the request with its padding.
+     */
+    void prove(NetworkServer server, NetAddress target, ClientConfig config, long nonce, int size)
+    {
+        request(target, config, nonce, 0L, size);
+        server.update();
+        pollChallenge();
+        request(target, config, nonce, size);
+    }
+
+    /**
+     * Polls one datagram and reads it as a challenge, whose cookie the next requests carry.
+     *
+     * @return The challenge read.
+     * @throws AssertionError If the next datagram is not a challenge.
+     */
+    SessionPacket pollChallenge()
+    {
+        expect(PacketType.CONNECT_CHALLENGE);
+        packet.readChallenge(buffers.getReader());
+        cookie = packet.getCookie();
+        challenged = packet.getNonce();
+        return packet;
     }
 
     /**
@@ -170,7 +227,7 @@ final class RawPeer implements AutoCloseable
     }
 
     /**
-     * Polls one datagram and opens it with protocol version 1.
+     * Polls one datagram and opens it with the protocol version of the engine.
      *
      * @return Its type, or {@code null} if none waits or it does not open.
      */

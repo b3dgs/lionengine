@@ -17,11 +17,12 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Content of the session packets after their header, written and read here: {@code CONNECT_ACCEPT},
- * {@code CONNECT_REJECT} and {@code DISCONNECT} (REQ-NET-005, REQ-NET-006, REQ-NET-014, ADR-0039 sections 4 and 5,
- * ADR-0103).
+ * Content of the session packets after their header, written and read here: {@code CONNECT_CHALLENGE},
+ * {@code CONNECT_ACCEPT}, {@code CONNECT_REJECT} and {@code DISCONNECT} (REQ-NET-005, REQ-NET-006, REQ-NET-014,
+ * ADR-0039 sections 4 and 5, ADR-0103, ADR-0474).
  *
  * <ul>
+ * <li>{@code CONNECT_CHALLENGE}: nonce ({@code long}), cookie ({@code long}).</li>
  * <li>{@code CONNECT_ACCEPT}: nonce ({@code long}), player id (varint), session token ({@code long}), server tick
  * ({@code int}), step rate (varint), snapshot interval (varint), server name (string).</li>
  * <li>{@code CONNECT_REJECT}: nonce ({@code long}), reason (byte, frozen at this position for every protocol
@@ -36,6 +37,19 @@ package com.b3dgs.lionengine.network;
  */
 final class SessionPacket
 {
+    /**
+     * Writes the content of a {@code CONNECT_CHALLENGE}.
+     *
+     * @param writer The writer, after the header.
+     * @param nonce The nonce of the challenged request.
+     * @param cookie The cookie the request must carry.
+     */
+    static void writeChallenge(NetWriter writer, long nonce, long cookie)
+    {
+        writer.writeLong(nonce);
+        writer.writeLong(cookie);
+    }
+
     /**
      * Writes the content of a {@code CONNECT_ACCEPT}.
      *
@@ -119,6 +133,8 @@ final class SessionPacket
 
     /** Nonce. */
     private long nonce;
+    /** Cookie of a challenge. */
+    private long cookie;
     /** Player id. */
     private int playerId;
     /** Session token. */
@@ -144,6 +160,19 @@ final class SessionPacket
     SessionPacket()
     {
         super();
+    }
+
+    /**
+     * Reads the content of a {@code CONNECT_CHALLENGE}.
+     *
+     * @param reader The reader, after the header.
+     * @return {@code null} if well-formed, {@link DropCause#MALFORMED} otherwise.
+     */
+    DropCause readChallenge(NetReader reader)
+    {
+        nonce = reader.readLong();
+        cookie = reader.readLong();
+        return PacketCodec.close(reader);
     }
 
     /**
@@ -212,6 +241,16 @@ final class SessionPacket
     long getNonce()
     {
         return nonce;
+    }
+
+    /**
+     * Returns the cookie read.
+     *
+     * @return The cookie of a challenge.
+     */
+    long getCookie()
+    {
+        return cookie;
     }
 
     /**

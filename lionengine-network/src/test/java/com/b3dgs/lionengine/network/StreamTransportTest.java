@@ -316,6 +316,86 @@ final class StreamTransportTest
     }
 
     /**
+     * A second connection that announces the address of a live one is refused: its datagram is not read, and a
+     * datagram sent to that address still goes to the first peer (ADR-0474).
+     *
+     * @throws IOException If a raw connection fails.
+     */
+    @Test
+    void testAnnouncedAddressHeld() throws IOException
+    {
+        final StreamTransport transport = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final StreamTransport peer = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetReader reader = new NetReader(transport.getMaxPayload());
+        final int port = peer.getLocalAddress().getPort();
+        peer.send(datagram(VALUE), transport.getLocalAddress());
+        assertEquals(peer.getLocalAddress(), receive(transport, reader));
+
+        final SocketChannel thief = raw(transport);
+        write(thief, 0x4C, 0x53, port >>> 8, port & 0xFF, 0, 1, 7);
+
+        assertNothing(transport, reader);
+        assertEquals(1, transport.getConnectionCount());
+        assertEquals(1, transport.getRefusedConnections());
+        assertEquals(-1, thief.read(ByteBuffer.allocate(1)));
+        transport.send(datagram(VALUE + 1), peer.getLocalAddress());
+        assertEquals(transport.getLocalAddress(), receive(peer, reader));
+        assertEquals(VALUE + 1, reader.readInt());
+    }
+
+    /**
+     * A peer whose connection ended is not refused when it comes back with the address it announced before, even when
+     * the transport did not see the end of the first connection yet.
+     *
+     * @throws IOException If a raw connection fails.
+     */
+    @Test
+    void testAnnouncedAddressReleased() throws IOException
+    {
+        final StreamTransport transport = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetReader reader = new NetReader(transport.getMaxPayload());
+        final NetAddress peer = NetAddress.parse(LOOPBACK, RAW_PORT);
+        final SocketChannel first = raw(transport);
+        write(first, 0x4C, 0x53, RAW_PORT >>> 8, RAW_PORT & 0xFF, 0, 1, 7);
+        assertEquals(peer, receive(transport, reader));
+
+        first.close();
+        final SocketChannel second = raw(transport);
+        write(second, 0x4C, 0x53, RAW_PORT >>> 8, RAW_PORT & 0xFF, 0, 1, 9);
+
+        assertEquals(peer, receive(transport, reader));
+        assertEquals(9, reader.readByte());
+        assertEquals(0, transport.getRefusedConnections());
+        assertEquals(1, transport.getConnectionCount());
+    }
+
+    /**
+     * Two transports that open a connection to each other before any of them polls may lose their first datagrams; sent
+     * again, as a session does, they pass both ways.
+     */
+    @Test
+    void testOpenedByBoth()
+    {
+        final StreamTransport a = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final StreamTransport b = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetReader reader = new NetReader(a.getMaxPayload());
+        final long start = System.nanoTime();
+        boolean atA = false;
+        boolean atB = false;
+        while (!(atA && atB) && System.nanoTime() - start < TIMEOUT)
+        {
+            a.send(datagram(VALUE), b.getLocalAddress());
+            b.send(datagram(VALUE), a.getLocalAddress());
+            atA |= b.getLocalAddress().equals(a.poll(reader));
+            atB |= a.getLocalAddress().equals(b.poll(reader));
+            LockSupport.parkNanos(PAUSE);
+        }
+
+        assertTrue(atA);
+        assertTrue(atB);
+    }
+
+    /**
      * A connection closed by its peer is dropped; a later datagram to that peer opens a new one.
      */
     @Test

@@ -113,7 +113,8 @@ final class TickAlignmentTest
     @Test
     void testLeadBelowOne()
     {
-        final TickPacer pacer = new TickPacer();
+        final ClientWorldStats stats = new ClientWorldStats();
+        final TickPacer pacer = new TickPacer(stats);
 
         assertEquals(2, pacer.next(0));
         for (int i = 1; i < TickPacer.SPACING; i++)
@@ -122,9 +123,9 @@ final class TickAlignmentTest
         }
         assertEquals(2, pacer.next(-5));
         assertEquals(1, pacer.next(-5));
-        assertEquals(2, pacer.getDoubles());
-        assertEquals(0, pacer.getSkipped());
-        assertEquals(0, pacer.getJumps());
+        assertEquals(2, stats.getDoubleUpdates());
+        assertEquals(0, stats.getSkippedUpdates());
+        assertEquals(0, stats.getJumps());
     }
 
     /**
@@ -134,7 +135,8 @@ final class TickAlignmentTest
     @Test
     void testLeadAboveTarget()
     {
-        final TickPacer pacer = new TickPacer();
+        final ClientWorldStats stats = new ClientWorldStats();
+        final TickPacer pacer = new TickPacer(stats);
 
         assertEquals(1, pacer.next(1));
         assertEquals(1, pacer.next(TickPacer.DEFAULT_TARGET + TickPacer.HIGH_MARGIN));
@@ -144,8 +146,8 @@ final class TickAlignmentTest
             assertEquals(1, pacer.next(SnapshotMessage.MAX_LEAD));
         }
         assertEquals(0, pacer.next(SnapshotMessage.MAX_LEAD));
-        assertEquals(0, pacer.getDoubles());
-        assertEquals(2, pacer.getSkipped());
+        assertEquals(0, stats.getDoubleUpdates());
+        assertEquals(2, stats.getSkippedUpdates());
     }
 
     /**
@@ -155,12 +157,13 @@ final class TickAlignmentTest
     @Test
     void testNoLead()
     {
-        final TickPacer pacer = new TickPacer();
+        final ClientWorldStats stats = new ClientWorldStats();
+        final TickPacer pacer = new TickPacer(stats);
         for (int i = 0; i < 2 * TickPacer.SPACING; i++)
         {
             assertEquals(1, pacer.next(SnapshotMessage.NO_LEAD));
         }
-        assertEquals(0, pacer.getDoubles() + pacer.getSkipped());
+        assertEquals(0, stats.getDoubleUpdates() + stats.getSkippedUpdates());
         assertEquals(2, pacer.next(0));
     }
 
@@ -170,7 +173,8 @@ final class TickAlignmentTest
     @Test
     void testTarget()
     {
-        final TickPacer pacer = new TickPacer();
+        final ClientWorldStats stats = new ClientWorldStats();
+        final TickPacer pacer = new TickPacer(stats);
         assertEquals(ClientWorld.DEFAULT_TARGET_INPUT_LEAD, pacer.getTarget());
         assertThrows(IllegalArgumentException.class, () -> pacer.setTarget(-1));
         assertThrows(IllegalArgumentException.class, () -> pacer.setTarget(ClientWorld.MAX_TARGET_INPUT_LEAD + 1));
@@ -181,7 +185,7 @@ final class TickAlignmentTest
         assertEquals(1, pacer.next(TickPacer.HIGH_MARGIN));
         assertEquals(0, pacer.next(TickPacer.HIGH_MARGIN + 1));
 
-        final TickPacer far = new TickPacer();
+        final TickPacer far = new TickPacer(new ClientWorldStats());
         far.setTarget(ClientWorld.MAX_TARGET_INPUT_LEAD);
         assertEquals(117, far.destination(100, 6));
         assertEquals(1, far.next(ClientWorld.MAX_TARGET_INPUT_LEAD + TickPacer.HIGH_MARGIN));
@@ -195,7 +199,8 @@ final class TickAlignmentTest
     @Test
     void testJump()
     {
-        final TickPacer pacer = new TickPacer();
+        final ClientWorldStats stats = new ClientWorldStats();
+        final TickPacer pacer = new TickPacer(stats);
         assertEquals(6, TickPacer.toTicks(0.1, RATE));
         assertEquals(7, TickPacer.toTicks(0.1001, RATE));
         assertEquals(0, TickPacer.toTicks(0.0, RATE));
@@ -204,9 +209,9 @@ final class TickAlignmentTest
 
         assertFalse(pacer.jump(destination + TickPacer.JUMP_DISTANCE, destination, 6, 3));
         assertFalse(pacer.jump(destination - TickPacer.JUMP_DISTANCE, destination, 6, 3));
-        assertEquals(0, pacer.getJumps());
+        assertEquals(0, stats.getJumps());
         assertTrue(pacer.jump(destination + TickPacer.JUMP_DISTANCE + 1, destination, 6, 3));
-        assertEquals(1, pacer.getJumps());
+        assertEquals(1, stats.getJumps());
         for (int i = 0; i < 6 + 2 * 3; i++)
         {
             assertEquals(1, pacer.next(-20));
@@ -214,8 +219,8 @@ final class TickAlignmentTest
         assertEquals(2, pacer.next(-20));
         assertTrue(pacer.jump(destination - TickPacer.JUMP_DISTANCE - 1, destination, 6, 3));
         assertTrue(pacer.jump(Integer.MAX_VALUE, 0, 0, 1));
-        assertEquals(3, pacer.getJumps());
-        assertEquals(1, pacer.getDoubles());
+        assertEquals(3, stats.getJumps());
+        assertEquals(1, stats.getDoubleUpdates());
     }
 
     /**
@@ -351,27 +356,28 @@ final class TickAlignmentTest
     @Test
     void testInboxLead()
     {
-        final SnapshotInbox inbox = new SnapshotInbox(ServerWorld.FIRST_EPOCH);
-        assertEquals(SnapshotMessage.NO_LEAD, inbox.getLead());
+        final ClientWorldStats stats = new ClientWorldStats();
+        final SnapshotInbox inbox = new SnapshotInbox(ServerWorld.FIRST_EPOCH, stats);
+        assertEquals(SnapshotMessage.NO_LEAD, stats.getInputLead());
         assertEquals(SnapshotMessage.NO_LEAD, inbox.takeLead());
 
         inbox.onMessage(1, snapshot(6, 3));
         assertEquals(3, inbox.takeLead());
         assertEquals(SnapshotMessage.NO_LEAD, inbox.takeLead());
-        assertEquals(3, inbox.getLead());
+        assertEquals(3, stats.getInputLead());
 
         inbox.onMessage(1, snapshot(3, -2));
         inbox.onMessage(1, snapshot(9, SnapshotMessage.NO_LEAD));
         inbox.onMessage(1, snapshot(6, 7));
         assertEquals(SnapshotMessage.NO_LEAD, inbox.takeLead());
-        assertEquals(3, inbox.getLead());
+        assertEquals(3, stats.getInputLead());
 
         inbox.onMessage(1, snapshot(12, 0));
         inbox.onMessage(1, snapshot(15, 4));
         inbox.onMessage(1, snapshot(15, 1));
         inbox.onMessage(1, snapshot(14, -9));
         assertEquals(4, inbox.takeLead());
-        assertEquals(4, inbox.getLead());
+        assertEquals(4, stats.getInputLead());
         final SnapshotMessage invalid = new SnapshotMessage(1);
         invalid.setLead(-1);
         inbox.onMessage(1, invalid);
@@ -389,7 +395,7 @@ final class TickAlignmentTest
         client = rig.join("Ann");
         final ClientWorld replica = client.replica;
         assertEquals(ClientWorld.DEFAULT_TARGET_INPUT_LEAD, replica.getTargetInputLead());
-        assertEquals(ClientWorld.NO_LEAD, replica.getInputLead());
+        assertEquals(ClientWorldStats.NO_LEAD, replica.getStats().getInputLead());
         assertThrows(IllegalArgumentException.class, () -> replica.setTargetInputLead(-1));
         assertThrows(IllegalArgumentException.class,
                      () -> replica.setTargetInputLead(ClientWorld.MAX_TARGET_INPUT_LEAD + 1));
@@ -399,8 +405,8 @@ final class TickAlignmentTest
         startTick();
         final double roundTrip = client.session.getStats().getRoundTrip();
         run(SETTLE);
-        assertEquals(0, replica.getDoubleUpdates() + replica.getSkippedUpdates() + replica.getJumps());
-        final int lead = replica.getInputLead();
+        assertEquals(0, replica.getStats().getDoubleUpdates() + replica.getStats().getSkippedUpdates() + replica.getStats().getJumps());
+        final int lead = replica.getStats().getInputLead();
         assertTrue(lead >= 1 && lead <= ClientWorld.MAX_TARGET_INPUT_LEAD + TickPacer.HIGH_MARGIN,
                    () -> "Lead: " + lead + ", round trip: " + roundTrip);
     }
@@ -420,21 +426,21 @@ final class TickAlignmentTest
         run(SETTLE);
         checkOnTime();
 
-        final int doubles = client.replica.getDoubleUpdates();
+        final int doubles = client.replica.getStats().getDoubleUpdates();
         rig.setDelay(HIGH_LATENCY);
         run(SETTLE);
-        final int caughtUp = client.replica.getDoubleUpdates() - doubles;
+        final int caughtUp = client.replica.getStats().getDoubleUpdates() - doubles;
         assertTrue(caughtUp >= 5, () -> "Two-tick updates: " + caughtUp);
         checkOnTime();
 
-        final int skipped = client.replica.getSkippedUpdates();
+        final int skipped = client.replica.getStats().getSkippedUpdates();
         rig.setDelay(LATENCY);
         run(SETTLE);
-        final int heldBack = client.replica.getSkippedUpdates() - skipped;
+        final int heldBack = client.replica.getStats().getSkippedUpdates() - skipped;
         assertTrue(heldBack >= 4, () -> "Updates without tick: " + heldBack);
         checkOnTime();
 
-        assertEquals(0, client.replica.getJumps());
+        assertEquals(0, client.replica.getStats().getJumps());
         assertTrue(doublesChecked > 0);
         assertTrue(skippedChecked > 0);
         assertEquals(0, rig.getServer().replica.getDroppedFrames());
@@ -460,12 +466,12 @@ final class TickAlignmentTest
         }
         stepUntilJump();
 
-        assertEquals(1, client.replica.getJumps());
+        assertEquals(1, client.replica.getStats().getJumps());
         checkDestination();
         assertTrue(client.replica.getFrame().getTick() - before > TickPacer.JUMP_DISTANCE);
         run(SETTLE);
         checkOnTime();
-        assertEquals(1, client.replica.getJumps());
+        assertEquals(1, client.replica.getStats().getJumps());
     }
 
     /**
@@ -487,12 +493,12 @@ final class TickAlignmentTest
         final int before = client.replica.getFrame().getTick();
         stepUntilJump();
 
-        assertEquals(1, client.replica.getJumps());
+        assertEquals(1, client.replica.getStats().getJumps());
         checkDestination();
         assertTrue(before - client.replica.getFrame().getTick() > TickPacer.JUMP_DISTANCE);
         run(SETTLE);
         checkOnTime();
-        assertEquals(1, client.replica.getJumps());
+        assertEquals(1, client.replica.getStats().getJumps());
     }
 
     /**
@@ -500,7 +506,7 @@ final class TickAlignmentTest
      */
     private void stepUntilJump()
     {
-        for (int i = 0; i < SNAPSHOTS && client.replica.getJumps() == 0; i++)
+        for (int i = 0; i < SNAPSHOTS && client.replica.getStats().getJumps() == 0; i++)
         {
             step();
         }
@@ -539,7 +545,7 @@ final class TickAlignmentTest
         run(WINDOW);
         assertEquals(late, player.getLate());
         assertEquals(missing, player.getMissing());
-        final int lead = client.replica.getInputLead();
+        final int lead = client.replica.getStats().getInputLead();
         assertTrue(lead >= 1 && lead <= client.replica.getTargetInputLead() + TickPacer.HIGH_MARGIN,
                    () -> "Lead: " + lead);
     }
@@ -578,8 +584,8 @@ final class TickAlignmentTest
         final ClientWorld replica = client.replica;
         final double presented = replica.getPresentationTick();
         final int snapshot = replica.getSnapshotTick();
-        final int doubles = replica.getDoubleUpdates();
-        final int skipped = replica.getSkippedUpdates();
+        final int doubles = replica.getStats().getDoubleUpdates();
+        final int skipped = replica.getStats().getSkippedUpdates();
         script.step();
         if (server)
         {
@@ -605,8 +611,8 @@ final class TickAlignmentTest
             final double target = newest + (double) updates - DELAY;
             final double expected = Math.clamp(Math.max(presented, target), applied.getFirst().intValue(), newest);
             assertEquals(expected, replica.getPresentationTick());
-            doublesChecked += replica.getDoubleUpdates() - doubles;
-            skippedChecked += replica.getSkippedUpdates() - skipped;
+            doublesChecked += replica.getStats().getDoubleUpdates() - doubles;
+            skippedChecked += replica.getStats().getSkippedUpdates() - skipped;
         }
         updates++;
     }

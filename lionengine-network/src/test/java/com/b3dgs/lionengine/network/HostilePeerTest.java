@@ -32,6 +32,8 @@ import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Regression tests of a server facing a hostile peer: a sender of port 0, a join from an address that never answers
@@ -146,11 +148,17 @@ final class HostilePeerTest
     }
 
     /**
-     * An address that never answers its acceptance receives fewer bytes than its request, whatever the players, and
-     * its player is never told to anybody.
+     * An address that never answers its challenge, or its acceptance, receives fewer bytes than its request, whatever
+     * the players, and its player is never told to anybody.
+     *
+     * @param proven {@code true} to answer the challenge and not the acceptance.
      */
-    @Test
-    void testSilentJoinIsNotAmplified()
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        false, true
+    })
+    void testSilentJoinIsNotAmplified(boolean proven)
     {
         for (int i = 0; i < PLAYERS; i++)
         {
@@ -166,7 +174,14 @@ final class HostilePeerTest
         rig.getServer().addPlayerListener(log);
         final Transport silent = rig.open(0);
         final RawPeer peer = new RawPeer(silent);
-        peer.request(rig.getAddress(), rig.clientConfig("Eve"), NONCE, REQUEST);
+        if (proven)
+        {
+            peer.prove(rig.getServer(), rig.getAddress(), rig.clientConfig("Eve"), NONCE, REQUEST);
+        }
+        else
+        {
+            peer.request(rig.getAddress(), rig.clientConfig("Eve"), NONCE, REQUEST);
+        }
 
         final int bytes = bytesReceived(silent, 15 * SECOND);
 
@@ -176,7 +191,8 @@ final class HostilePeerTest
     }
 
     /**
-     * Joins that never answer hold the player slots for two seconds at most, also when their requests are repeated.
+     * Joins that answer their challenge and never their acceptance hold the player slots for two seconds at most, also
+     * when their requests are repeated.
      */
     @Test
     void testSilentJoinsHoldNoSlot()
@@ -185,6 +201,7 @@ final class HostilePeerTest
         for (int i = 0; i < peers.length; i++)
         {
             peers[i] = new RawPeer(rig.open(0));
+            peers[i].prove(rig.getServer(), rig.getAddress(), rig.clientConfig("Eve" + i), NONCE, REQUEST);
         }
         for (int step = 0; step < 2 * SECOND + 2; step++)
         {
@@ -201,6 +218,39 @@ final class HostilePeerTest
         final EventLog log = new EventLog();
         final NetworkClient client = rig.join("Ann", log);
         rig.run(2);
+
+        assertEquals(ConnectionState.CONNECTED, client.getState(), log.getEvents().toString());
+        assertEquals(1, rig.getServer().getPlayers().size());
+    }
+
+    /**
+     * Requests from spoofed addresses, which never receive what the server answers, sent at every step in the name of
+     * more addresses than the server has player slots, hold none: a client joins meanwhile (finding NET-2 of the
+     * review, ADR-0474).
+     */
+    @Test
+    void testSpoofedJoinsHoldNoSlot()
+    {
+        final RawPeer[] peers = new RawPeer[2 * ServerConfig.DEFAULT_MAX_PLAYERS];
+        for (int i = 0; i < peers.length; i++)
+        {
+            peers[i] = new RawPeer(rig.open(0));
+        }
+        final EventLog log = new EventLog();
+        final NetworkClient client = rig.client(rig.clientConfig("Ann"));
+        client.addConnectionListener(log);
+        for (int step = 0; step < SECOND; step++)
+        {
+            for (int i = 0; i < peers.length; i++)
+            {
+                peers[i].request(rig.getAddress(), rig.clientConfig("Eve" + i), NONCE + step, REQUEST);
+            }
+            rig.step();
+            if (step == 1)
+            {
+                client.connect();
+            }
+        }
 
         assertEquals(ConnectionState.CONNECTED, client.getState(), log.getEvents().toString());
         assertEquals(1, rig.getServer().getPlayers().size());
@@ -347,7 +397,7 @@ final class HostilePeerTest
     private boolean admit(Admission admission, PacketBuffers buffers, Connections connections, int sender, long now)
     {
         final NetWriter writer = new NetWriter(REQUEST);
-        JoinRequest.write(writer, rig.clientConfig("Eve"), sender + 1L, REQUEST);
+        JoinRequest.write(writer, rig.clientConfig("Eve"), sender + 1L, 0L, REQUEST);
         buffers.getReader().load(writer.getBuffer(), 0, writer.getSize());
         assertTrue(admission.read(buffers.getReader()));
         return admission.admit(rig.getAddress().withPort(UdpTransport.LOWEST_PORT + sender), connections, now);
@@ -425,12 +475,15 @@ final class HostilePeerTest
         bob.addConnectionListener(late);
         bob.connect();
         rig.getServer().update();
-        ann.requestName("bob");
-        rig.getServer().setServerName("Other");
         final EventLog twin = new EventLog();
         final NetworkClient other = rig.client(rig.clientConfig("BOB"));
         other.addConnectionListener(twin);
         other.connect();
+        bob.update();
+        rig.getServer().update();
+        ann.requestName("bob");
+        rig.getServer().setServerName("Other");
+        other.update();
         ann.update();
         rig.getServer().update();
 
@@ -447,7 +500,7 @@ final class HostilePeerTest
 
         try (RawPeer peer = new RawPeer(rig.open(0)))
         {
-            peer.request(rig.getAddress(), rig.clientConfig("Eve"), NONCE, REQUEST);
+            peer.prove(rig.getServer(), rig.getAddress(), rig.clientConfig("Eve"), NONCE, REQUEST);
             rig.getServer().update();
             peer.pollAccept();
             rig.getServer().close();
@@ -502,7 +555,7 @@ final class HostilePeerTest
             }
         });
         client.connect();
-        rig.run(2);
+        rig.run(SessionRig.JOIN_STEPS + 1);
         final PlayerLog players = new PlayerLog();
         client.addPlayerListener(players);
         final PlayerLog atServer = new PlayerLog();
@@ -513,7 +566,7 @@ final class HostilePeerTest
 
         assertEquals(List.of("property 2 key null value", "left 2 PROTOCOL_ERROR"), players.getEvents());
 
-        rig.run(2);
+        rig.run(SessionRig.JOIN_STEPS + 1);
 
         assertTrue(atServer.getEvents().contains("left 2 PROTOCOL_ERROR"), atServer.getEvents().toString());
         assertEquals(ConnectionState.CONNECTED, client.getState());

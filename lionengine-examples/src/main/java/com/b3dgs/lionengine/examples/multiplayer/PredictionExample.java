@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.examples.multiplayer;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.multiplayer.ClientWorld;
+import com.b3dgs.lionengine.multiplayer.ClientWorldStats;
 import com.b3dgs.lionengine.multiplayer.ReplicationSchemaBuilder;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
@@ -34,17 +35,17 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * <p>
  * The schema declares the sprinter type predicted ({@link ReplicationSchemaBuilder#addPredictedObjectType}), and the
  * server ({@code Stadium}) gives the sprinter to the player who joins: on that player's client it carries no
- * {@code NetProxy}, so the client's running system moves it with the client world's input in the very update the
- * stick moves, while the server sees the same input a few ticks later. Both sides run the same game code
- * ({@code Sprinter}). At each snapshot the client world compares the bytes of the sprinter with those it predicted for
- * that tick: equal, nothing happens. Then a gust of wind, a rule only the server knows, pushes the sprinter by
- * {@value Stadium#GUST} m: the next snapshot differs, the client world writes the server position and runs the ticks
- * since that snapshot again with the frames it recorded ({@link ClientWorld#getCorrections()}), the client's running
- * system playing the jump sound only while {@link ClientWorld#isReplaying()} is {@code false}, so that no jump sounds
- * twice. The first snapshots after the client tick starts are older than its first predicted tick and are taken as
- * they are ({@link ClientWorld#getSnaps()}). At rest, the client and the server hold the same position. The run is
- * that of {@link ReplicationExample}: a "LAN" {@link LoopbackNetwork} with {@link ConditionedTransport}, a time
- * advanced by the run, the same result for the same conditions.
+ * {@code NetProxy}, so the client's running system moves it with the client world's input in the very update the stick
+ * moves, while the server sees the same input a few ticks later. Both sides run the same game code ({@code Sprinter}).
+ * At each snapshot the client world compares the bytes of the sprinter with those it predicted for that tick: equal,
+ * nothing happens. Then a gust of wind, a rule only the server knows, pushes the sprinter by {@value Stadium#GUST} m:
+ * the next snapshot differs, the client world writes the server position and runs the ticks since that snapshot again
+ * with the frames it recorded ({@link ClientWorldStats#getCorrections()}), the client's running system playing the jump
+ * sound only while {@link ClientWorld#isReplaying()} is {@code false}, so that no jump sounds twice. The first
+ * snapshots after the client tick starts are older than its first predicted tick and are taken as they are
+ * ({@link ClientWorldStats#getSnaps()}). At rest, the client and the server hold the same position. The run is that of
+ * {@link ReplicationExample}: a "LAN" {@link LoopbackNetwork} with {@link ConditionedTransport}, a time advanced by the
+ * run, the same result for the same conditions.
  * </p>
  *
  * @since 11.0.0

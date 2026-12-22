@@ -358,8 +358,8 @@ final class DeltaReplicationTest
             bob.replica.update(ReplicationRig.STEP);
         }
 
-        assertTrue(replica.getDroppedSnapshots() > 0);
+        assertTrue(replica.getStats().getDroppedSnapshots() > 0);
         assertEquals(server.state(), next.state());
-        assertEquals(0, ann.replica.getDroppedSnapshots());
+        assertEquals(0, ann.replica.getStats().getDroppedSnapshots());
     }
 }

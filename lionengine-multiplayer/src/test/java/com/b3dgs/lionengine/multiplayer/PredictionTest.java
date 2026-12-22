@@ -114,7 +114,7 @@ final class PredictionTest
         assertTrue(client.replica.getProxies().has(client.replica.findObject(networkId(ball))));
         assertEquals(2.0, client.transforms.get(mine).getX());
 
-        final int corrections = client.replica.getCorrections();
+        final int corrections = client.replica.getStats().getCorrections();
         server.replicated.get(crate).setOwner(0);
         server.replicated.get(other).setOwner(local);
         rig.run(WAIT);
@@ -122,7 +122,7 @@ final class PredictionTest
         assertEquals(mine, client.replica.findObject(networkId(crate)));
         assertTrue(client.replica.getProxies().has(mine));
         assertFalse(client.replica.getProxies().has(client.replica.findObject(networkId(other))));
-        assertEquals(corrections + 1, client.replica.getCorrections());
+        assertEquals(corrections + 1, client.replica.getStats().getCorrections());
     }
 
     /**
@@ -135,14 +135,14 @@ final class PredictionTest
     {
         start(new ReplicationRig(ServerConfig.DEFAULT_SNAPSHOT_INTERVAL, LATENCY));
         play(SETTLE);
-        final int corrections = client.replica.getCorrections();
-        final int snaps = client.replica.getSnaps();
+        final int corrections = client.replica.getStats().getCorrections();
+        final int snaps = client.replica.getStats().getSnaps();
         final int replays = clientAvatars.getReplays();
         final int first = server.replica.getTick();
         play(RUN);
 
-        assertEquals(corrections, client.replica.getCorrections());
-        assertEquals(snaps, client.replica.getSnaps());
+        assertEquals(corrections, client.replica.getStats().getCorrections());
+        assertEquals(snaps, client.replica.getStats().getSnaps());
         assertEquals(replays, clientAvatars.getReplays());
         checkPositions(first);
         rest();
@@ -161,20 +161,20 @@ final class PredictionTest
     {
         start(new ReplicationRig(ServerConfig.DEFAULT_SNAPSHOT_INTERVAL, LATENCY));
         play(SETTLE);
-        final int corrections = client.replica.getCorrections();
+        final int corrections = client.replica.getStats().getCorrections();
         final int replays = clientAvatars.getReplays();
         clientAvatars.takeReplayed();
         final int pushTick = server.replica.getTick() + 2;
         serverAvatars.pushAt(pushTick);
         int last = client.replica.getFrame().getTick();
-        for (int i = 0; i < WAIT && client.replica.getCorrections() == corrections; i++)
+        for (int i = 0; i < WAIT && client.replica.getStats().getCorrections() == corrections; i++)
         {
             last = client.replica.getFrame().getTick();
             script.step();
             rig.step();
         }
 
-        assertEquals(corrections + 1, client.replica.getCorrections());
+        assertEquals(corrections + 1, client.replica.getStats().getCorrections());
         final int tick = client.replica.getSnapshotTick();
         assertTrue(tick >= pushTick);
         assertTrue(last > tick);
@@ -188,7 +188,7 @@ final class PredictionTest
         assertFalse(client.replica.isReplaying());
 
         play(RUN);
-        assertEquals(corrections + 1, client.replica.getCorrections());
+        assertEquals(corrections + 1, client.replica.getStats().getCorrections());
         checkPositions(tick + 1);
         rest();
         assertEquals(serverAvatars.getEffects(), clientAvatars.getEffects());
@@ -209,8 +209,8 @@ final class PredictionTest
             script.step();
             client.replica.update(ReplicationRig.STEP);
         }
-        final int corrections = client.replica.getCorrections();
-        final int snaps = client.replica.getSnaps();
+        final int corrections = client.replica.getStats().getCorrections();
+        final int snaps = client.replica.getStats().getSnaps();
         final int replays = clientAvatars.getReplays();
         final int applied = client.replica.getSnapshotTick();
         int last = client.replica.getFrame().getTick();
@@ -221,9 +221,9 @@ final class PredictionTest
         }
 
         assertTrue(last - client.replica.getSnapshotTick() >= ClientWorld.PREDICTION_HISTORY);
-        assertEquals(0, client.replica.getJumps());
-        assertEquals(snaps + 1, client.replica.getSnaps());
-        assertEquals(corrections, client.replica.getCorrections());
+        assertEquals(0, client.replica.getStats().getJumps());
+        assertEquals(snaps + 1, client.replica.getStats().getSnaps());
+        assertEquals(corrections, client.replica.getStats().getCorrections());
         assertEquals(replays, clientAvatars.getReplays());
     }
 
@@ -280,7 +280,7 @@ final class PredictionTest
         start(new ReplicationRig(ServerConfig.DEFAULT_SNAPSHOT_INTERVAL, conditions));
         play(PLAY);
 
-        assertTrue(client.replica.getCorrections() > 0);
+        assertTrue(client.replica.getStats().getCorrections() > 0);
         rest();
         final Transformable expected = server.transforms.get(crate);
         final Transformable actual = client.transforms.get(client.replica.findObject(networkId(crate)));
@@ -364,19 +364,19 @@ final class PredictionTest
         int snaps = 0;
         int replays = 0;
         int before = 0;
-        for (int i = 0; i < WAIT && client.replica.getJumps() == 0; i++)
+        for (int i = 0; i < WAIT && client.replica.getStats().getJumps() == 0; i++)
         {
-            corrections = client.replica.getCorrections();
-            snaps = client.replica.getSnaps();
+            corrections = client.replica.getStats().getCorrections();
+            snaps = client.replica.getStats().getSnaps();
             replays = clientAvatars.getReplays();
             before = client.replica.getFrame().getTick();
             play(1);
         }
 
-        assertEquals(1, client.replica.getJumps());
+        assertEquals(1, client.replica.getStats().getJumps());
         assertEquals(forward, client.replica.getFrame().getTick() > before);
-        assertEquals(snaps + 1, client.replica.getSnaps());
-        assertEquals(corrections, client.replica.getCorrections());
+        assertEquals(snaps + 1, client.replica.getStats().getSnaps());
+        assertEquals(corrections, client.replica.getStats().getCorrections());
         assertEquals(replays, clientAvatars.getReplays());
     }
 

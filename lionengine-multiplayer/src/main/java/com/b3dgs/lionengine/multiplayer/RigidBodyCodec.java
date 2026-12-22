@@ -210,9 +210,10 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
         final int layer = reader.readInt();
         final int mask = reader.readInt();
         final int flags = reader.readByte();
-        final boolean surface = StandardCodecs.isFinitePositive(friction)
-                                && StandardCodecs.isFinitePositive(restitution);
-        final boolean damping = StandardCodecs.isFinitePositive(linear) && StandardCodecs.isFinitePositive(angular);
+        final boolean surface = StandardCodecs.isFiniteNotNegative(friction)
+                                && StandardCodecs.isFiniteNotNegative(restitution);
+        final boolean damping = StandardCodecs.isFiniteNotNegative(linear)
+                                && StandardCodecs.isFiniteNotNegative(angular);
         final boolean known = (flags & ~FLAGS) == 0;
         if (surface && damping && known && Double.isFinite(gravityScale))
         {
@@ -281,7 +282,7 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
      */
     private static boolean isDensity(int type, double density)
     {
-        return StandardCodecs.isFinitePositive(density) && (TYPES[type] != BodyType.DYNAMIC || density > 0.0);
+        return StandardCodecs.isFiniteNotNegative(density) && (TYPES[type] != BodyType.DYNAMIC || density > 0.0);
     }
 
     /**

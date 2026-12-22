@@ -139,7 +139,7 @@ final class Hilltop implements AutoCloseable
      */
     int getCorrections()
     {
-        return host.getClientWorld().getCorrections();
+        return host.getClientWorld().getStats().getCorrections();
     }
 
     @Override

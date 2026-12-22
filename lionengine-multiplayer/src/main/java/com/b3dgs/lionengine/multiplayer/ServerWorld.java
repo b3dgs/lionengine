@@ -534,12 +534,23 @@ public final class ServerWorld implements AutoCloseable
     private void checkStep(double stepSeconds)
     {
         final int rate = server.getConfig().getStepRate();
-        final double error = Math.abs(stepSeconds * rate - 1.0);
-        if (error > STEP_TOLERANCE || Double.isNaN(error))
+        if (!isStep(stepSeconds, rate))
         {
             throw new IllegalArgumentException("Step of " + stepSeconds + " s, but the clients are told " + rate
                                                + " steps per second: set ServerConfig.withStepRate");
         }
+    }
+
+    /**
+     * Tells whether a duration is the one of a step at a step rate, for the server world and its client worlds.
+     *
+     * @param stepSeconds The duration, in seconds.
+     * @param rate The step rate, in Hz.
+     * @return {@code true} if it is, within {@value #STEP_TOLERANCE} of it.
+     */
+    static boolean isStep(double stepSeconds, int rate)
+    {
+        return Math.abs(stepSeconds * rate - 1.0) <= STEP_TOLERANCE;
     }
 
     /**

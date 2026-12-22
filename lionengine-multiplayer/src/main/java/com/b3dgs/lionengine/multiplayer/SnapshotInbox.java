@@ -39,6 +39,8 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
 
     /** The world epoch of the client world. */
     private final int epoch;
+    /** The measurements, where the foreign snapshots are counted and the input lead is recorded. */
+    private final ClientWorldStats stats;
     /** The snapshot kept. */
     private final SnapshotMessage pending = new SnapshotMessage();
     /** The tick of the snapshot kept, {@link #NONE} if none. */
@@ -55,18 +57,18 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     private boolean freshLead;
     /** {@code true} once a malformed snapshot arrived. */
     private boolean invalid;
-    /** The snapshots of another world epoch, dropped. */
-    private int foreign;
 
     /**
      * Creates an empty inbox.
      *
      * @param epoch The world epoch of the client world, not negative.
+     * @param stats The measurements of the client world.
      */
-    SnapshotInbox(int epoch)
+    SnapshotInbox(int epoch, ClientWorldStats stats)
     {
         super();
         this.epoch = epoch;
+        this.stats = stats;
     }
 
     @Override
@@ -78,18 +80,8 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
         }
         else
         {
-            foreign++;
+            stats.dropForeign();
         }
-    }
-
-    /**
-     * Returns the snapshots of another world epoch, dropped.
-     *
-     * @return The count since the creation.
-     */
-    int getForeign()
-    {
-        return foreign;
     }
 
     /**
@@ -117,18 +109,9 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
                 leadTick = tick;
                 lead = message.getLead();
                 freshLead = true;
+                stats.setInputLead(lead);
             }
         }
-    }
-
-    /**
-     * Returns the input lead of the newest snapshot received that carried one.
-     *
-     * @return The lead, or {@link SnapshotMessage#NO_LEAD} if none arrived yet.
-     */
-    int getLead()
-    {
-        return lead;
     }
 
     /**

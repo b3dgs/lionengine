@@ -21,7 +21,7 @@ package com.b3dgs.lionengine.network;
  *
  * <p>
  * The position of a constant from {@code 0} is part of the content hash ({@link ServerConfig#getContentHash()}), so
- * that the order of the constants is frozen for protocol version 1.
+ * that the order of the constants is frozen within a protocol version.
  * </p>
  *
  * @since 11.0.0

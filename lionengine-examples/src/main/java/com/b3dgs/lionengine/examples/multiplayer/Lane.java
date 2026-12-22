@@ -147,7 +147,7 @@ final class Lane
      */
     int getCorrections()
     {
-        return replica.getCorrections();
+        return replica.getStats().getCorrections();
     }
 
     /**
@@ -157,7 +157,7 @@ final class Lane
      */
     int getSnaps()
     {
-        return replica.getSnaps();
+        return replica.getStats().getSnaps();
     }
 
     /**

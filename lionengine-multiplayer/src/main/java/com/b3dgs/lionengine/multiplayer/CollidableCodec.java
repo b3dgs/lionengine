@@ -85,7 +85,7 @@ final class CollidableCodec implements TraitCodec<Collidable>
         final boolean trigger = reader.readBoolean();
         final boolean swept = reader.readBoolean();
         final int role = reader.readByte();
-        final boolean size = StandardCodecs.isFinitePositive(width) && StandardCodecs.isFinitePositive(height);
+        final boolean size = StandardCodecs.isFiniteNotNegative(width) && StandardCodecs.isFiniteNotNegative(height);
         if (size && Double.isFinite(offsetX + offsetY) && role >= 0 && role < ROLES.length)
         {
             setShape(trait, circle, width, height);

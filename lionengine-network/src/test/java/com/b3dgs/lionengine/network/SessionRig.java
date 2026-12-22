@@ -35,6 +35,8 @@ final class SessionRig implements AutoCloseable
     static final String SERVER_NAME = "Test server";
     /** One step at 60 Hz, in nanoseconds. */
     static final long STEP = 16_666_667L;
+    /** Steps after which a client is connected or refused, without loss: the challenge, then the answer. */
+    static final int JOIN_STEPS = 2;
     /** Seed of the server tokens. */
     static final long SERVER_SEED = 1L;
 
@@ -199,7 +201,7 @@ final class SessionRig implements AutoCloseable
         final NetworkClient client = client(clientConfig(name));
         client.addConnectionListener(log);
         client.connect();
-        for (int i = 0; i < 2 && client.getState() == ConnectionState.CONNECTING; i++)
+        for (int i = 0; i < JOIN_STEPS && client.getState() == ConnectionState.CONNECTING; i++)
         {
             step();
         }

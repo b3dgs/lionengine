@@ -21,6 +21,7 @@ import java.util.List;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.network.ClientConfig;
+import com.b3dgs.lionengine.network.ContentHash;
 import com.b3dgs.lionengine.network.Delivery;
 import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.ServerConfig;
@@ -63,6 +64,16 @@ public final class ReplicationSchema
 
     /** Number of message types of {@code multiplayer}, registered before the game types. */
     private static final int MULTIPLAYER_TYPES = 2;
+    /** Kind byte of a replicated trait in the hash. */
+    private static final int KIND_TRAIT = 1;
+    /** Kind byte of an object type in the hash. */
+    private static final int KIND_OBJECT_TYPE = 2;
+    /** Kind byte of a predicted object type in the hash. */
+    private static final int KIND_PREDICTED_TYPE = 3;
+    /** Kind byte of a digital action in the hash. */
+    private static final int KIND_DIGITAL_ACTION = 4;
+    /** Kind byte of an analog action in the hash. */
+    private static final int KIND_ANALOG_ACTION = 5;
     /** Error message of a missing argument. */
     private static final String ERROR_NULL = "Missing configuration or game message types";
 
@@ -345,25 +356,25 @@ public final class ReplicationSchema
      */
     private int computeHash()
     {
-        final SchemaHash fnv = new SchemaHash();
+        final ContentHash registrations = new ContentHash();
         for (final ReplicatedTrait<?> trait : traits)
         {
-            fnv.add(SchemaHash.TRAIT);
-            fnv.addName(trait.id());
+            registrations.addByte(KIND_TRAIT);
+            registrations.addText(trait.id());
         }
         for (int i = 0; i < typeIds.length; i++)
         {
             final int kind;
             if (predicted[i])
             {
-                kind = SchemaHash.PREDICTED_TYPE;
+                kind = KIND_PREDICTED_TYPE;
             }
             else
             {
-                kind = SchemaHash.OBJECT_TYPE;
+                kind = KIND_OBJECT_TYPE;
             }
-            fnv.add(kind);
-            fnv.addName(typeIds[i]);
+            registrations.addByte(kind);
+            registrations.addText(typeIds[i]);
         }
         for (int i = 0; i < actions.size(); i++)
         {
@@ -371,16 +382,16 @@ public final class ReplicationSchema
             final int kind;
             if (action.kind() == ActionKind.DIGITAL)
             {
-                kind = SchemaHash.DIGITAL_ACTION;
+                kind = KIND_DIGITAL_ACTION;
             }
             else
             {
-                kind = SchemaHash.ANALOG_ACTION;
+                kind = KIND_ANALOG_ACTION;
             }
-            fnv.add(kind);
-            fnv.add(action.id());
-            fnv.addName(action.name());
+            registrations.addByte(kind);
+            registrations.addByte(action.id());
+            registrations.addText(action.name());
         }
-        return fnv.get();
+        return registrations.get();
     }
 }

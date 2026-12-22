@@ -18,14 +18,15 @@ package com.b3dgs.lionengine.network;
 
 /**
  * Content of a {@code CONNECT_REQUEST} after its header (REQ-NET-005, REQ-NET-014, ADR-0039 sections 4 and 12,
- * ADR-0103).
+ * ADR-0103, ADR-0474).
  *
  * <p>
  * Layout: protocol version ({@code int}) and nonce ({@code long}), the frozen prefix that every protocol version keeps
- * at the same place; game id (string), game version ({@code int}), content hash ({@code int}), player name (string),
- * authentication data (varint length of at most {@value ClientConfig#MAX_AUTH_DATA}, then the bytes); then zeros up to
- * the maximum payload of the client, at least {@value Protocol#MIN_REQUEST} bytes in all, so that no answer is larger
- * than the request. The padding is not read.
+ * at the same place; cookie of the challenge answered ({@code long}, {@code 0} in the first request); game id (string),
+ * game version ({@code int}), content hash ({@code int}), player name (string), authentication data (varint length of
+ * at most {@value ClientConfig#MAX_AUTH_DATA}, then the bytes); then zeros up to the maximum payload of the client, at
+ * least {@value Protocol#MIN_REQUEST} bytes in all, so that no answer is larger than the request. The padding is not
+ * read.
  * </p>
  *
  * <p>
@@ -41,14 +42,16 @@ final class JoinRequest
      * @param writer The writer, after the header.
      * @param config The configuration of the client.
      * @param nonce The nonce of the join.
+     * @param cookie The cookie of the challenge answered, {@code 0} for none.
      * @param size The size of the request with its padding, the maximum payload of the client transport.
      * @throws IllegalArgumentException If the request does not fit {@code size}, or a string holds an unpaired
      *             surrogate.
      */
-    static void write(NetWriter writer, ClientConfig config, long nonce, int size)
+    static void write(NetWriter writer, ClientConfig config, long nonce, long cookie, int size)
     {
         writer.writeInt(PacketCodec.PROTOCOL_VERSION);
         writer.writeLong(nonce);
+        writer.writeLong(cookie);
         writer.writeString(config.getGameId(), config.getGameId().length());
         writer.writeInt(config.getGameVersion());
         writer.writeInt(config.getContentHash());
@@ -72,6 +75,8 @@ final class JoinRequest
     private int version;
     /** Nonce. */
     private long nonce;
+    /** Cookie. */
+    private long cookie;
     /** Game id. */
     private String gameId = "";
     /** Game version. */
@@ -99,6 +104,7 @@ final class JoinRequest
     {
         version = reader.readInt();
         nonce = reader.readLong();
+        cookie = reader.readLong();
         gameId = reader.readString(reader.getRemaining());
         gameVersion = reader.readInt();
         contentHash = reader.readInt();
@@ -134,6 +140,16 @@ final class JoinRequest
     long getNonce()
     {
         return nonce;
+    }
+
+    /**
+     * Returns the cookie read.
+     *
+     * @return The cookie, {@code 0} for none.
+     */
+    long getCookie()
+    {
+        return cookie;
     }
 
     /**

@@ -42,6 +42,15 @@ import java.util.List;
  * </p>
  *
  * <p>
+ * An address has one connection: a second one that announces the address of a live connection is closed, and the
+ * datagrams it carried are lost, so that no peer takes the datagrams meant for another peer of the same host
+ * (ADR-0474). A peer whose connection ended announces its address again without being refused, as soon as the system
+ * tells this side of that end: a link cut without a word holds the address until a datagram sent through it fails. Two
+ * transports that open a connection to each other at the same instant may both lose their first datagrams, which a
+ * session sends again, and a transport receives nothing it sends to its own address.
+ * </p>
+ *
+ * <p>
  * At most {@link #MAX_CONNECTIONS} connections are open at once; beyond, a new connection takes the place of the oldest
  * accepted one whose peer never sent a whole datagram, which is closed (ADR-0466); when every connection was used, a
  * connection accepted is closed at once, and a datagram to a new peer is counted in {@link #getSendFailures()}, as one
@@ -198,6 +207,8 @@ public final class StreamTransport implements Transport
     private int oversizedDrops;
     /** Datagrams not sent. */
     private int sendFailures;
+    /** Connections closed for announcing the address of another one. */
+    private int refusedConnections;
     /** Last failure of a connection accepted, kept for diagnosis, {@code null} if none. */
     private IOException acceptFailure;
     /** Closed flag. */
@@ -238,6 +249,40 @@ public final class StreamTransport implements Transport
     int getConnectionCount()
     {
         return connections.size();
+    }
+
+    /**
+     * Returns the number of connections refused because they announced the address of a live one, for the tests of the
+     * package.
+     *
+     * @return The number of connections.
+     */
+    int getRefusedConnections()
+    {
+        return refusedConnections;
+    }
+
+    /**
+     * Tells whether the address an accepted connection announced is the one of another live connection, whichever side
+     * opened it. The other one is flushed and read first, so that the end of a peer that comes back is seen.
+     *
+     * @param announced The connection whose opening was just read.
+     * @return {@code true} if another live connection has this address.
+     */
+    private boolean isHeld(StreamConnection announced)
+    {
+        boolean held = false;
+        for (int i = 0; i < connections.size() && !held; i++)
+        {
+            final StreamConnection other = connections.get(i);
+            if (other != announced && announced.getPeer().equals(other.getPeer()))
+            {
+                other.flush();
+                other.receive();
+                held = !other.isClosed();
+            }
+        }
+        return held;
     }
 
     /**
@@ -439,7 +484,12 @@ public final class StreamTransport implements Transport
         {
             final int index = (next + i) % count;
             final StreamConnection connection = connections.get(index);
-            if (connection.read(into))
+            if (connection.readOpening() && isHeld(connection))
+            {
+                connection.close();
+                refusedConnections++;
+            }
+            else if (connection.read(into))
             {
                 sender = connection.getPeer();
                 next = index + 1;

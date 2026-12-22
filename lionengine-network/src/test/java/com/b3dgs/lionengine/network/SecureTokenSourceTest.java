@@ -74,9 +74,12 @@ final class SecureTokenSourceTest
             final EventLog log = new EventLog();
             client.addConnectionListener(log);
             client.connect();
-            time.advance(SessionRig.STEP);
-            server.update();
-            client.update();
+            for (int i = 0; i < SessionRig.JOIN_STEPS; i++)
+            {
+                time.advance(SessionRig.STEP);
+                server.update();
+                client.update();
+            }
 
             assertEquals(List.of("CONNECTING", "CONNECTED"), log.getEvents());
             assertTrue(client.getPlayerId() > 0);

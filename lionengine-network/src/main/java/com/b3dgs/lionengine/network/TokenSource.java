@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Source of the random 64-bit values of the sessions: session tokens and join nonces (REQ-NET-014, ADR-0039 sections 4
- * and 12, ADR-0103).
+ * Source of the random 64-bit values of the sessions: session tokens, join nonces and the secret of the join cookies
+ * (REQ-NET-014, ADR-0039 sections 4 and 12, ADR-0103, ADR-0474).
  *
  * <p>
  * The sessions use {@link #secure()}; tests of this package pass a seeded source to a package-private constructor,

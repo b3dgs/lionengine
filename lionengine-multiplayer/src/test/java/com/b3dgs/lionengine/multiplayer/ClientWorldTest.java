@@ -562,7 +562,7 @@ final class ClientWorldTest
         sendAndPump(ann, delta);
 
         assertEquals(base, ann.replica.getSnapshotTick());
-        assertEquals(0, ann.replica.getDroppedSnapshots());
+        assertEquals(0, ann.replica.getStats().getDroppedSnapshots());
         assertLeft(ann, log);
     }
 
@@ -581,7 +581,7 @@ final class ClientWorldTest
         sendAndPump(ann, delta);
 
         assertEquals(base, ann.replica.getSnapshotTick());
-        assertEquals(1, ann.replica.getDroppedSnapshots());
+        assertEquals(1, ann.replica.getStats().getDroppedSnapshots());
     }
 
     /**

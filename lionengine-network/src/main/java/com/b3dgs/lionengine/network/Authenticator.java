@@ -24,7 +24,7 @@ package com.b3dgs.lionengine.network;
  * Called by {@link NetworkServer#update()} on the runtime thread, only for a request that passed every other check
  * (protocol, game, content, joinable, capacity, name). Without an authenticator every such request is accepted. The
  * data is opaque to the engine: a password, or a token of an external service, written by the client with
- * {@link ClientConfig#withAuthData(byte[])}. Protocol version 1 does not encrypt it.
+ * {@link ClientConfig#withAuthData(byte[])}. The protocol does not encrypt it.
  * </p>
  *
  * @since 11.0.0

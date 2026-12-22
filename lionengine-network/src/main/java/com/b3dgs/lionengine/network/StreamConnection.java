@@ -250,10 +250,30 @@ final class StreamConnection
     }
 
     /**
+     * Reads the opening of an accepted connection, once it is received whole. The transport calls it before
+     * {@link #read(NetReader)}, so that it knows the announced address before the first datagram of the connection.
+     *
+     * @return {@code true} if this call read the opening, and so named the peer.
+     */
+    boolean readOpening()
+    {
+        final boolean waiting = peer == null;
+        if (waiting)
+        {
+            receive();
+            inputView.flip();
+            opening();
+            input.compact();
+        }
+        return waiting && peer != null;
+    }
+
+    /**
      * Reads the next datagram received, after the opening of an accepted connection, skipping oversized datagrams.
      *
      * @param into The reader receiving the datagram.
-     * @return {@code true} if a datagram was loaded into {@code into}, {@code false} if none is complete.
+     * @return {@code true} if a datagram was loaded into {@code into}, {@code false} if none is complete, or while the
+     *         opening of the connection was not read.
      */
     boolean read(NetReader into)
     {
@@ -310,13 +330,9 @@ final class StreamConnection
         {
             read = skipped();
         }
-        else if (peer == null)
-        {
-            read = opening();
-        }
         else
         {
-            read = datagram(into);
+            read = peer != null && datagram(into);
         }
         return read;
     }
@@ -335,14 +351,11 @@ final class StreamConnection
     }
 
     /**
-     * Reads the opening of an accepted connection; a wrong magic or a port {@code 0}, which nothing can answer, closes
-     * it.
-     *
-     * @return {@code true} once read.
+     * Reads the opening of an accepted connection from the input buffer, in read mode, when it is whole; a wrong magic
+     * or a port {@code 0}, which nothing can answer, closes the connection.
      */
-    private boolean opening()
+    private void opening()
     {
-        boolean read = false;
         if (input.remaining() >= OPENING)
         {
             final int magic = getShort(input);
@@ -351,7 +364,6 @@ final class StreamConnection
             {
                 final InetSocketAddress remote = (InetSocketAddress) channel.socket().getRemoteSocketAddress();
                 peer = NetAddress.of(new InetSocketAddress(remote.getAddress(), port));
-                read = true;
             }
             else
             {
@@ -359,7 +371,6 @@ final class StreamConnection
                 close();
             }
         }
-        return read;
     }
 
     /**

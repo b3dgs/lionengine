@@ -92,6 +92,16 @@ final class Admission
     }
 
     /**
+     * Returns the cookie of the request read.
+     *
+     * @return The cookie, {@code 0} for none.
+     */
+    long getCookie()
+    {
+        return request.getCookie();
+    }
+
+    /**
      * Returns the player name of the last request whose checks all passed.
      *
      * @return The name, trimmed and valid; empty before.

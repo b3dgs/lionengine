@@ -383,7 +383,7 @@ final class ReliableChannelTest
         try (RawPeer peer = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
             final NetAddress server = rig.getAddress();
-            peer.request(server, rig.clientConfig("Ann"), 1L, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            peer.prove(rig.getServer(), server, rig.clientConfig("Ann"), 1L, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
             final long token = peer.pollAccept().getToken();
             peer.answer(server, token);

@@ -169,7 +169,7 @@ final class Viewer
      */
     int getDropped()
     {
-        return replica.getDroppedSnapshots();
+        return replica.getStats().getDroppedSnapshots();
     }
 
     /**

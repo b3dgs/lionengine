@@ -75,27 +75,35 @@ final class SnapshotApplier
     private boolean recorded;
 
     /**
-     * Creates an applier.
+     * Creates an applier, with the replicated traits of the world.
      *
      * @param world The world.
      * @param schema The schema.
-     * @param traits The replicated traits.
      * @param replicated The replication traits.
      * @param proxies The proxy markers.
      */
     SnapshotApplier(World world,
                     ReplicationSchema schema,
-                    WorldTraits traits,
                     TraitStorage<Replicated> replicated,
                     TraitStorage<NetProxy> proxies)
     {
         this.world = world;
         this.schema = schema;
-        this.traits = traits;
         this.replicated = replicated;
         this.proxies = proxies;
+        traits = new WorldTraits(world, schema);
         guard = new StructuralGuard(replicated, proxies, traits);
         decoder = new SnapshotDecoder(schema);
+    }
+
+    /**
+     * Returns the replicated traits of the schema in the world.
+     *
+     * @return The traits, registered by the client world.
+     */
+    WorldTraits getTraits()
+    {
+        return traits;
     }
 
     /**

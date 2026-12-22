@@ -39,17 +39,20 @@ import java.util.Set;
  * </p>
  *
  * <ul>
- * <li>Joining: a connect request is checked in the order of {@link RejectReason}; the first failure is answered by
+ * <li>Joining: a connect request without the cookie of this server for its address and nonce is answered by
+ * {@code CONNECT_CHALLENGE} with this cookie, and nothing is kept of it, since its address may be spoofed; the cookie
+ * is computed from the address, the nonce, a secret of the server and the time, and lasts 5 s to 10 s. The request sent
+ * again with its cookie is checked in the order of {@link RejectReason}; the first failure is answered by
  * {@code CONNECT_REJECT} with its reason, the last 256 refusals being kept for the timeout so that the same request
  * (same address and nonce) receives the same answer; an accepted request is answered by {@code CONNECT_ACCEPT} with the
  * player id (from {@code 1}, never reused), a random session token, the server tick, the step rate, the snapshot
  * interval and the server name, and a repeated request receives the same acceptance. The player joins when its client
  * answers the acceptance with a packet carrying the token, which a {@link NetworkClient} sends at once: until then
- * nothing else is sent to the address of the request, which may be spoofed, and without answer for 2 s (or the timeout
- * if shorter) its player slot is free again. One connection per address of a transport: another request from the
- * address of a connection is dropped ({@link DropCause#TOKEN}) until that connection ends; the same address on two
- * transports (two loopback networks) is two peers. A request of another protocol version is refused with
- * {@link RejectReason#PROTOCOL_MISMATCH}; a request shorter than 512 bytes (not padded) is dropped.</li>
+ * nothing else is sent to it, and without answer for 2 s (or the timeout if shorter) its player slot is free again. One
+ * connection per address of a transport: another request from the address of a connection is dropped
+ * ({@link DropCause#TOKEN}) until that connection ends; the same address on two transports (two loopback networks) is
+ * two peers. A request of another protocol version is refused with {@link RejectReason#PROTOCOL_MISMATCH}; a request
+ * shorter than 512 bytes (not padded) is dropped.</li>
  * <li>Liveness: an empty {@code DATA} packet is sent to a connection when nothing was sent to it for 0.1 s; a
  * connection without any valid packet for the timeout ({@link ServerConfig#getTimeout()}) ends with
  * {@link DisconnectReason#TIMEOUT}, sent three times; a {@code DISCONNECT} of a client ends its connection.</li>

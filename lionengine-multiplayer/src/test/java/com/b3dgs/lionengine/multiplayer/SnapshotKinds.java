@@ -24,6 +24,8 @@ import com.b3dgs.lionengine.network.MessageListener;
  */
 final class SnapshotKinds implements MessageListener<SnapshotMessage>
 {
+    /** Copy of the last complete snapshot received. */
+    private final SnapshotMessage lastComplete = new SnapshotMessage();
     /** Complete snapshots received. */
     private int complete;
     /** Delta snapshots received. */
@@ -54,6 +56,7 @@ final class SnapshotKinds implements MessageListener<SnapshotMessage>
         else
         {
             complete++;
+            lastComplete.copyFrom(message);
         }
         largest = Math.max(largest, message.getLength());
         last = message.getLength();
@@ -67,6 +70,16 @@ final class SnapshotKinds implements MessageListener<SnapshotMessage>
     int getLast()
     {
         return last;
+    }
+
+    /**
+     * Returns the last complete snapshot received.
+     *
+     * @return The copy kept, empty before the first one.
+     */
+    SnapshotMessage getLastComplete()
+    {
+        return lastComplete;
     }
 
     /**

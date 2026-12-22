@@ -103,7 +103,7 @@ final class Climber implements AutoCloseable
      */
     int getCorrections()
     {
-        return replica.getCorrections();
+        return replica.getStats().getCorrections();
     }
 
     @Override
