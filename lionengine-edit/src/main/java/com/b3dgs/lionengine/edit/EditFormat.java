@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.Schema;
  * <pre>
  * new EditFormat(ParticleLoader.FORMAT,
  *                ParticleLoader.getSchema(),
- *                (root, resources, key) -&gt; ParticleLoader.load(resources, key));
+ *                (root, resources, key) -&gt; new ParticleLoader(resources).load(key));
  * </pre>
  *
  * <p>
@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.Schema;
  * </p>
  *
  * @param name The name of the format, the text of the {@code format} member of its files (never {@code null}).
- * @param schema The schema of the format, {@code null} if the format has none ({@link #hasSchema()}).
+ * @param schema The schema of the format, {@code null} if the format has none.
  * @param check The check of the format, its engine reader (never {@code null}).
  * @since 11.0.0
  */
@@ -60,15 +60,5 @@ public record EditFormat(String name, Schema schema, DocumentCheck check)
         {
             throw new IllegalArgumentException("Name and check must not be null");
         }
-    }
-
-    /**
-     * Tells whether the format has a schema.
-     *
-     * @return {@code true} if {@link #schema()} gives one.
-     */
-    public boolean hasSchema()
-    {
-        return schema != null;
     }
 }

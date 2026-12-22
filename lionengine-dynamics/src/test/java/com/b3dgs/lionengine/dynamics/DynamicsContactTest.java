@@ -94,7 +94,7 @@ final class DynamicsContactTest
         final Scene scene = new Scene();
         final ContactRecorder recorder = new ContactRecorder();
         scene.system.addContactListener(recorder);
-        scene.system.setShapeQuery(new BoxListQuery(new Box(0.0, -0.5, 2.0, 1.0)));
+        scene.system.setTiles(new BoxListQuery(new Box(0.0, -0.5, 2.0, 1.0)));
         final long box = scene.addBox(BodyType.DYNAMIC, 0.0, 1.0, 0.5, 0.5);
 
         scene.run(RATE, STEP);
@@ -252,7 +252,7 @@ final class DynamicsContactTest
         final Scene scene = new Scene();
         final ContactRecorder recorder = new ContactRecorder();
         scene.system.addContactListener(recorder);
-        scene.system.setShapeQuery(new BoxListQuery(new Box(0.0, -5.0, 4.0, 1.0)));
+        scene.system.setTiles(new BoxListQuery(new Box(0.0, -5.0, 4.0, 1.0)));
         final long ground = scene.addBox(BodyType.STATIC, 0.0, -0.5, 2.0, 0.5);
         final long zone = scene.addBox(BodyType.STATIC, 0.0, -2.5, 2.0, 0.5);
         final long falling = scene.addBox(BodyType.DYNAMIC, 0.0, 1.0, 0.25, 0.25);

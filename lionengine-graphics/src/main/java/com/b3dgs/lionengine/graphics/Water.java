@@ -16,7 +16,10 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 
 /**
  * A water over the bottom of a level, built from its definition file: a surface moved by a tide, bands of colors under
@@ -36,10 +39,10 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * after it wrote its own segments and set the camera line of the program to the one given to {@code resolve}: from the
  * surface down, the deepest row of the water, then the bands of {@code band} lines, one row each, over it; the program
  * then gives its rows to the line palettes of the game;</li>
- * <li>calls {@link #render(CommandBuffer, Image, int)} after drawing the layers the water covers: the stage of the
- * ripple runs after the layer of the definition, a white image tinted by the color of the tint covers the frame from
- * the surface down and a line of one pixel tinted by the color of the surface marks it, both in that layer. Nothing is
- * added when the surface is under the frame.</li>
+ * <li>calls {@link #render(CommandBuffer, int)} after drawing the layers the water covers: the stage of the
+ * ripple runs after the layer of the definition, a rectangle of the color of the tint covers the frame from the surface
+ * down and a line of one pixel of the color of the surface marks it, both in that layer. Nothing is added when the
+ * surface is under the frame.</li>
  * </ol>
  *
  * <p>
@@ -52,16 +55,18 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * <p>
  * <b>A new definition.</b> {@link #setDefinition(WaterDefinition)} replaces the definition: the next
  * {@link #resolve(int, double)} takes its rest line, its tide and the speed of its ripple, and the next
- * {@link #render(CommandBuffer, Image, int)} its ripple, its colors, its opacities and its layer, the next
+ * {@link #render(CommandBuffer, int)} its ripple, its colors, its opacities and its layer, the next
  * {@link #apply(LineProgram, int, int, int)} its bands. A {@code null} definition is refused and changes nothing.
  * </p>
  *
  * <p>
- * Lifecycle and threads: the water owns its line scroll and no image (the game gives the white image at each render),
- * so it may be built on any thread; it is resolved, applied, rendered and given a new definition on the runtime thread,
- * a new definition at the start of a turn, never during a render. Every method but {@link #close()} and
- * {@link #isClosed()} throws {@link IllegalStateException} once closed. Resolving, applying and rendering allocate
- * nothing once the command buffer fits the frame; a new definition allocates nothing either.
+ * Lifecycle and threads: the water draws through the {@link Shapes} given at its creation, whose color, layer and blend
+ * mode are left as it set them. The shapes stay owned by the caller, who closes them after the water: the water owns no
+ * texture, and {@link #close()} only ends its use (ADR-0461). It may be built on any thread; it is resolved, applied,
+ * rendered and given a new definition on the runtime thread, a new definition at the start of a turn, never during a
+ * render. Every method but {@link #close()} and {@link #isClosed()} throws {@link IllegalStateException} once closed.
+ * Resolving, applying and rendering allocate nothing once the command buffer fits the frame; a new definition allocates
+ * nothing either.
  * </p>
  *
  * @since 11.0.0
@@ -100,6 +105,8 @@ public final class Water implements AutoCloseable
 
     /** Number of lines of the logical frame. */
     private final int lines;
+    /** The shapes drawing the tint and the surface line, owned by the caller. */
+    private final Shapes shapes;
     /** The tables of the ripple. */
     private final LineScroll scroll;
     /** The definition the water follows. */
@@ -119,14 +126,19 @@ public final class Water implements AutoCloseable
      *
      * @param definition The definition (never {@code null}).
      * @param lines The number of lines of the logical frame: its height in pixels (positive).
-     * @throws IllegalArgumentException If the definition is {@code null} or {@code lines} is not positive.
+     * @param shapes The shapes to draw with, such as those of the heads-up display of the game (never {@code null});
+     *            they stay owned by the caller, who closes them once the water is no longer drawn.
+     * @throws IllegalArgumentException If the definition or the shapes are {@code null}, or {@code lines} is not
+     *             positive.
      */
-    public Water(WaterDefinition definition, int lines)
+    public Water(WaterDefinition definition, int lines, Shapes shapes)
     {
         ImageCache.checkNotNull(definition, NAME_DEFINITION);
         LineProgram.checkPositive(lines, "Lines");
+        ImageCache.checkNotNull(shapes, "Shapes");
         this.definition = definition;
         this.lines = lines;
+        this.shapes = shapes;
         scroll = new LineScroll(lines);
         surface = definition.line;
         waterLine = lines;
@@ -135,7 +147,7 @@ public final class Water implements AutoCloseable
     /**
      * Places the water of a frame: computes the surface at a time, its line in the frame and the phase of the wave.
      * Call it once per frame, before {@link #apply(LineProgram, int, int, int)} and
-     * {@link #render(CommandBuffer, Image, int)}.
+     * {@link #render(CommandBuffer, int)}.
      *
      * @param cameraLine The level line shown by the top line of the frame, in pixels from the top of the level, Y
      *            down.
@@ -153,7 +165,7 @@ public final class Water implements AutoCloseable
         {
             throw new IllegalArgumentException("Time not finite for the water: " + time);
         }
-        final long tide = Math.round(definition.tideLines * ParticleAngles.sin(angle));
+        final long tide = Math.round(definition.tideLines * Angles.sin(angle));
         surface = Math.clamp(definition.line + tide, Integer.MIN_VALUE, Integer.MAX_VALUE);
         waterLine = Math.clamp((long) surface - cameraLine, 0, lines);
         phase = nextPhase;
@@ -184,32 +196,31 @@ public final class Water implements AutoCloseable
 
     /**
      * Draws the water of the last {@link #resolve(int, double)}: the stage of the ripple after the layer of the
-     * definition, then the tint from the surface down and the surface line, both across the frame in that layer, made
-     * from a white image the game owns. Nothing is added when the surface is under the frame; the shifts of the ripple
+     * definition, then the tint from the surface down and the surface line, both across the frame in that layer.
+     * Nothing is added when the surface is under the frame; the shifts of the ripple
      * are then {@code 0}.
      *
      * @param commands The render commands of the frame (never {@code null}), of a logical frame no higher than the
      *            lines of the water.
-     * @param white A white image, stretched over the frame (never {@code null}).
      * @param width The width of the frame, in pixels (positive).
-     * @throws IllegalArgumentException If the commands or the image are {@code null}, the width is not positive, or the
-     *             logical frame of the commands is higher than the lines of the water; nothing is added then.
-     * @throws IllegalStateException If the water is closed, or the image is released; nothing is added then.
+     * @throws IllegalArgumentException If the commands are {@code null}, the width is not positive, or the logical
+     *             frame of the commands is higher than the lines of the water; nothing is added then.
+     * @throws IllegalStateException If the water or its shapes are closed.
      */
-    public void render(CommandBuffer commands, Image white, int width)
+    public void render(CommandBuffer commands, int width)
     {
         checkOpen();
         ImageCache.checkNotNull(commands, "Commands");
-        ImageCache.checkNotNull(white, "White");
         LineProgram.checkPositive(width, "Width");
         scroll.clear();
         if (waterLine < lines)
         {
-            final int texture = white.getTexture();
             scroll.wave(waterLine, lines, definition.amplitude, definition.length, phase, definition.strip);
             // The stage first: a frame higher than the water is refused before an entry is added.
             scroll.render(commands, definition.layer);
-            addQuads(commands, white, texture, width);
+            shapes.layer(definition.layer).blend(BlendMode.NORMAL);
+            addQuad(commands, width, lines - waterLine, definition.tintColor, definition.tintOpacity);
+            addQuad(commands, width, 1, definition.surfaceColor, definition.surfaceOpacity);
         }
     }
 
@@ -240,7 +251,7 @@ public final class Water implements AutoCloseable
     }
 
     /**
-     * Returns the shift of a line of the frame by the ripple of the last {@link #render(CommandBuffer, Image, int)}.
+     * Returns the shift of a line of the frame by the ripple of the last {@link #render(CommandBuffer, int)}.
      *
      * @param line The frame line, in {@code [0, lines)}.
      * @return The shift in pixels, positive to the right, {@code 0} above the surface.
@@ -290,7 +301,8 @@ public final class Water implements AutoCloseable
     }
 
     /**
-     * Ends the use of the water: it owns no image, so nothing is released but its state. Idempotent.
+     * Ends the use of the water. It owns nothing to release: the shapes given at its creation stay open, for their
+     * owner to close. Idempotent.
      */
     @Override
     public void close()
@@ -299,33 +311,18 @@ public final class Water implements AutoCloseable
     }
 
     /**
-     * Adds the tint and the surface line.
+     * Adds a rectangle of the width of the frame from the surface down.
      *
      * @param commands The render commands of the frame.
-     * @param white The white image.
-     * @param texture The texture of the white image.
      * @param width The width of the frame.
+     * @param height The height of the rectangle, in lines, positive.
+     * @param color The opaque color.
+     * @param opacity The opacity.
      */
-    private void addQuads(CommandBuffer commands, Image white, int texture, int width)
+    private void addQuad(CommandBuffer commands, int width, int height, int color, float opacity)
     {
-        final int sourceX = white.getTextureX();
-        final int sourceY = white.getTextureY();
-        final int imageWidth = white.getWidth();
-        final int imageHeight = white.getHeight();
-        final float scaleX = (float) ((double) width / imageWidth);
-        final int depth = lines - waterLine;
-        commands.add(texture, sourceX, sourceY, imageWidth, imageHeight)
-                .position(0.0F, (float) waterLine)
-                .scale(scaleX, (float) ((double) depth / imageHeight))
-                .tint(definition.tintColor)
-                .alpha(definition.tintOpacity)
-                .layer(definition.layer);
-        commands.add(texture, sourceX, sourceY, imageWidth, imageHeight)
-                .position(0.0F, (float) waterLine)
-                .scale(scaleX, (float) (1.0 / imageHeight))
-                .tint(definition.surfaceColor)
-                .alpha(definition.surfaceOpacity)
-                .layer(definition.layer);
+        shapes.color(color).fillRectangle(commands, 0.0F, (float) waterLine, (float) width, (float) height);
+        commands.alpha(opacity);
     }
 
     /**

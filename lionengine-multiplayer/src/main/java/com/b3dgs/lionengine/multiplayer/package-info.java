@@ -23,11 +23,16 @@
  * {@link com.b3dgs.lionengine.multiplayer.TraitCodec}), the replicated object types with their
  * {@link com.b3dgs.lionengine.multiplayer.ReplicatedTypeFactory} and the input action layout; its hash joins the
  * content hash checked when a client joins. A {@link com.b3dgs.lionengine.multiplayer.ServerWorld} marks objects
- * {@link com.b3dgs.lionengine.multiplayer.Replicated} and sends complete snapshots of them; a
- * {@link com.b3dgs.lionengine.multiplayer.ClientWorld} mirrors them as proxies carrying
- * {@link com.b3dgs.lionengine.multiplayer.NetProxy}, applied with an explicit flush between two world updates, and
- * refuses the structural changes game code makes to them. Each client sends the input of its player every tick as
- * {@link com.b3dgs.lionengine.multiplayer.InputFrame}s, and the server world drives the {@code InputState} of each
- * player from them (ADR-0118). Everything runs on the runtime thread; no thread is started.
+ * {@link com.b3dgs.lionengine.multiplayer.Replicated} and sends each player a snapshot of those relevant to it
+ * ({@link com.b3dgs.lionengine.multiplayer.RelevanceFilter}), a delta against the last one it acknowledged or a
+ * complete one (ADR-0115); a {@link com.b3dgs.lionengine.multiplayer.ClientWorld} mirrors them as proxies carrying
+ * {@link com.b3dgs.lionengine.multiplayer.NetProxy}, applied with an explicit flush between two world updates, refuses
+ * the structural changes game code makes to them, shows them interpolated (ADR-0123) and predicts those of its player
+ * (ADR-0128). {@link com.b3dgs.lionengine.multiplayer.StandardCodecs} replicates the standard traits, and
+ * {@link com.b3dgs.lionengine.multiplayer.DynamicsCodecs} those of the optional module {@code dynamics}. Each client
+ * sends the input of its player every tick as {@link com.b3dgs.lionengine.multiplayer.InputFrame}s, and the server
+ * world drives the {@code InputState} of each player from them (ADR-0118). A
+ * {@link com.b3dgs.lionengine.multiplayer.Host} runs the server and the client of a player who hosts the game in one
+ * process (ADR-0130). Everything runs on the runtime thread; no thread is started.
  */
 package com.b3dgs.lionengine.multiplayer;

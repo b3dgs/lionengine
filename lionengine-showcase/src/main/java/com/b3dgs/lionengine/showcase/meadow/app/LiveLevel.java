@@ -67,6 +67,8 @@ final class LiveLevel implements LiveReloader, LevelGame
     private final ResourceKey key;
     /** The level as the file gave it, which the game takes back when the editor closes. */
     private final com.b3dgs.lionengine.level.Level original;
+    /** The resources of the game. */
+    private final Resources resources;
     /** Told when the objects of the level were built again. */
     private final Runnable rebuilt;
     /** The check of the values of the objects of the level, which the level format reads with. */
@@ -89,6 +91,7 @@ final class LiveLevel implements LiveReloader, LevelGame
     {
         this.level = level;
         this.key = key;
+        this.resources = resources;
         this.rebuilt = rebuilt;
         check = Physics.check(resources);
         original = level.getModel();
@@ -115,17 +118,31 @@ final class LiveLevel implements LiveReloader, LevelGame
     {
         return new EditFormat(LevelReader.FORMAT,
                               LevelReader.getSchema(),
-                              (root, resources, file) -> LevelReader.read(root, null, check));
+                              (root, files, file) -> LevelReader.read(root, null, check));
     }
 
     /**
-     * Registers this follower for the level format.
+     * Registers this follower for the level format; the bodies of the next lives are built from the definition files as
+     * edited.
      *
      * @param editor The editor.
      */
     void register(LiveEditor editor)
     {
         editor.register(LevelReader.FORMAT, this);
+        level.setResources(edited(editor, resources));
+    }
+
+    /**
+     * Returns the files of the game as an editor changed them.
+     *
+     * @param editor The editor.
+     * @param resources The resources of the game.
+     * @return The resources: the documents the editor opened, then the files of the game.
+     */
+    static Resources edited(LiveEditor editor, Resources resources)
+    {
+        return new Resources(editor.getProvider(), new ReadOnlyFiles(resources));
     }
 
     /**
@@ -227,10 +244,12 @@ final class LiveLevel implements LiveReloader, LevelGame
     }
 
     /**
-     * Gives the game the level of the file back, when the play scene ends and the editor closes.
+     * Gives the game the level and the definition files of the game back, when the play scene ends and the editor
+     * closes.
      */
     void close()
     {
+        level.setResources(resources);
         if (level.getModel() != original)
         {
             level.follow(original);

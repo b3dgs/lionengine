@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.audio.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -145,7 +146,7 @@ final class SoftwareMixerEffectsTest
         mix();
         assertAll(VALUE, 0);
         mixer.setPan(voice, 0.5);
-        assertEquals(0.5, mixer.getPan(voice));
+        assertEquals(0.5, mixer.find(voice).getPan());
         mix();
         assertAll(VALUE / 2, VALUE);
         mixer.setPan(voice, Audio.CENTER_PAN);
@@ -177,7 +178,7 @@ final class SoftwareMixerEffectsTest
         final int voice = mixer.play(ramp(8 * FRAMES), 1.0, Audio.CENTER_PAN, Audio.MAX_PITCH, Audio.NO_LOW_PASS, false);
 
         mix();
-        assertEquals(2.0, mixer.getPitch(voice));
+        assertEquals(2.0, mixer.find(voice).getPitch());
         for (int i = 0; i < FRAMES; i++)
         {
             assertEquals(2 * i, sample(bytes, i, 0), "Frame " + i);
@@ -294,12 +295,11 @@ final class SoftwareMixerEffectsTest
         mixer.setLowPass(1, CUTOFF);
 
         assertEquals(0, stream.getCalls());
-        assertTrue(Double.isNaN(mixer.getPan(1)));
-        assertTrue(Double.isNaN(mixer.getPitch(1)));
+        assertNull(mixer.find(1));
         final int voice = mixer.play(sound, 1.0, false);
         assertEquals(1, voice);
-        assertEquals(Audio.CENTER_PAN, mixer.getPan(voice));
-        assertEquals(Audio.NORMAL_PITCH, mixer.getPitch(voice));
+        assertEquals(Audio.CENTER_PAN, mixer.find(voice).getPan());
+        assertEquals(Audio.NORMAL_PITCH, mixer.find(voice).getPitch());
     }
 
     /**

@@ -50,18 +50,19 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@link #toBytes()} gives them; writing them to a file or a store is the caller's. The first save of a file written
  * by hand rewrites it in that layout without changing a value the engine reads ({@code 1.50} becomes {@code 1.5}, an
  * integer stays an integer); later saves change only the lines of the changed values. The hash is
- * {@value #HASH_PREFIX} followed by the 64 lower-case hexadecimal digits of the SHA-256 digest of the canonical
+ * {@code sha-256:} followed by the 64 lower-case hexadecimal digits of the SHA-256 digest of the canonical
  * bytes, so a file written by hand and the same file saved have the same hash.
  * </p>
  *
  * <p>
  * Applying a group: its operations apply in order to a copy of the tree, with the rules of RFC 6902 and a subset: no
- * operation but {@code test} uses the root pointer {@code ""}, and no operation changes, removes or moves the
- * {@value Configuration#FORMAT} member of the root. The copy is written by the writer, read again by the reader, its
- * header checked as at the opening, then given to the check of the format with resources that serve the new bytes
- * under the key of the document before the resources of the game. Only when all of this passes does the document
- * take the new content, and its revision grow by one; a refused group changes nothing. A new member is appended to
- * its object, a member set again keeps its place, and the order of the other members never changes.
+ * operation but {@code test} uses the root pointer {@code ""}, no operation changes, removes or moves the
+ * {@value Configuration#FORMAT} member of the root, and the {@code copy} operations of a group add at most the size of
+ * the largest document the {@link JsonReader} accepts (ADR-0468). The copy is written by the writer, read again by the
+ * reader, its header checked as at the opening, then given to the check of the format with resources that serve the
+ * new bytes under the key of the document before the resources of the game. Only when all of this passes does the
+ * document take the new content, and its revision grow by one; a refused group changes nothing. A new member is
+ * appended to its object, a member set again keeps its place, and the order of the other members never changes.
  * </p>
  *
  * <p>
@@ -91,10 +92,10 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class EditDocument
 {
-    /** Start of a hash, before the hexadecimal digits of the digest. */
-    public static final String HASH_PREFIX = "sha-256:";
     /** Default largest number of groups the undo stack holds. */
     public static final int DEFAULT_HISTORY_LIMIT = 256;
+    /** Start of a hash, before the hexadecimal digits of the digest. */
+    private static final String HASH_PREFIX = "sha-256:";
 
     /** Name of the digest algorithm, present on every Java platform and on Android since API 1. */
     private static final String ALGORITHM = "SHA-256";
@@ -138,7 +139,7 @@ public final class EditDocument
      * Computes the hash of canonical bytes.
      *
      * @param bytes The bytes.
-     * @return {@value #HASH_PREFIX} followed by the 64 lower-case hexadecimal digits of their SHA-256 digest.
+     * @return {@code sha-256:} followed by the 64 lower-case hexadecimal digits of their SHA-256 digest.
      */
     private static String hash(byte[] bytes)
     {
@@ -169,8 +170,8 @@ public final class EditDocument
     private final ResourceKey key;
     /** Format of the file, with its check. */
     private final EditFormat format;
-    /** Resources given to the check. */
-    private final ServedResources served;
+    /** Resources of the game, read by the check behind the content to check. */
+    private final Resources resources;
     /** Private tree of the content. */
     private Node tree;
     /** Canonical bytes of the tree. */
@@ -195,7 +196,7 @@ public final class EditDocument
     {
         this.key = key;
         this.format = format;
-        served = new ServedResources(resources, key);
+        this.resources = resources;
     }
 
     /**
@@ -222,8 +223,7 @@ public final class EditDocument
     /**
      * Returns the schema of the format of the file.
      *
-     * @return The schema of its {@link EditFormat}, {@code null} if the format has none
-     *         ({@link EditFormat#hasSchema()}).
+     * @return The schema of its {@link EditFormat}, {@code null} if the format has none.
      */
     public Schema getSchema()
     {
@@ -253,7 +253,7 @@ public final class EditDocument
     /**
      * Returns the hash of the content.
      *
-     * @return {@value #HASH_PREFIX} followed by the 64 lower-case hexadecimal digits of the SHA-256 digest of the
+     * @return {@code sha-256:} followed by the 64 lower-case hexadecimal digits of the SHA-256 digest of the
      *         canonical bytes (never {@code null}).
      */
     public String getHash()
@@ -280,6 +280,26 @@ public final class EditDocument
     public byte[] toBytes()
     {
         return Arrays.copyOf(bytes, bytes.length);
+    }
+
+    /**
+     * Returns resources that serve this file as edited: the canonical bytes of this revision under the key of the
+     * document, every other key from other resources. A game reads the file through its own loader, or the engine's,
+     * that takes resources and a key: {@code new ParticleLoader(document.over(resources)).load(document.getKey())}
+     * gives the definition after the change, and the files it names come from the game (ADR-0468).
+     *
+     * @param game The resources that serve the other files, those of the game (never {@code null}); also read by the
+     *            resources returned when they are used, so it stays open.
+     * @return The resources, read only: a later change of the document does not change what they serve.
+     * @throws IllegalArgumentException If {@code game} is {@code null}.
+     */
+    public Resources over(Resources game)
+    {
+        if (game == null)
+        {
+            throw new IllegalArgumentException("Resources must not be null");
+        }
+        return EditedResources.over(game, key, bytes);
     }
 
     /**
@@ -398,17 +418,8 @@ public final class EditDocument
     }
 
     /**
-     * Returns the largest number of groups the undo stack holds.
-     *
-     * @return The limit, {@link #DEFAULT_HISTORY_LIMIT} unless set.
-     */
-    public int getHistoryLimit()
-    {
-        return history.getLimit();
-    }
-
-    /**
-     * Sets the largest number of groups the undo stack holds; its oldest groups beyond it are dropped.
+     * Sets the largest number of groups the undo stack holds, {@link #DEFAULT_HISTORY_LIMIT} at the opening; its
+     * oldest groups beyond it are dropped.
      *
      * @param limit The limit, at least {@code 1}.
      * @throws IllegalArgumentException If {@code limit} is below {@code 1}.
@@ -490,7 +501,7 @@ public final class EditDocument
      */
     private void check(byte[] content, JsonObject object)
     {
-        format.check().check(object, served.serve(content), key);
+        format.check().check(object, EditedResources.over(resources, key, content), key);
     }
 
     /**

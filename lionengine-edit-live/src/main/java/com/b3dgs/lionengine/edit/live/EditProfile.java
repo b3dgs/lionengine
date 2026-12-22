@@ -30,8 +30,8 @@ public enum EditProfile
     DEVELOPMENT,
     /**
      * The profile of a player, in a release build: only the parameters flagged {@code player-editable} and the level
-     * operations the game declares, kept in the writable storage of the platform. Named only: built in phase E7, so
-     * a {@link LiveEditor} refuses it until then.
+     * operations the game declares ({@link PlayerScope}), kept in the writable storage of the platform
+     * ({@link PlayerPatches}).
      */
     PLAYER;
 }

@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
@@ -33,6 +34,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -49,22 +51,64 @@ final class DynamicsSystemTest
     private static final double REST = 0.02;
 
     /**
-     * A {@code null} argument or a storage of another world is refused.
+     * A {@code null} argument, a cell size not positive, a world without the types needed and an excluded set that is
+     * not one of the world are refused.
      */
     @Test
     void testConstructorRefused()
     {
         final World world = new World();
+        final TraitStorage<?>[] none = new TraitStorage<?>[0];
+        assertThrows(IllegalStateException.class, () -> new DynamicsSystem(world));
+        world.register(Transformable.TYPE);
+        assertThrows(IllegalStateException.class, () -> new DynamicsSystem(world));
+        final TraitStorage<?>[] needed =
+        {
+            world.register(RigidBody.TYPE)
+        };
+        final TraitStorage<?>[] foreign =
+        {
+            new World().register(Movable.TYPE)
+        };
+
+        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(null));
+        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(world, needed));
+        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(world, foreign));
+        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(world, 0.0, none));
+    }
+
+    /**
+     * An object that has an excluded trait is not stepped (REQ-STD-011, ADR-0463); the system carries its slot.
+     */
+    @Test
+    void testExcluded()
+    {
+        final World world = new World();
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<RigidBody> bodies = world.register(RigidBody.TYPE);
-        final World other = new World();
-        final TraitStorage<RigidBody> foreign = other.register(RigidBody.TYPE);
+        final TraitStorage<Movable> proxies = world.register(Movable.TYPE);
+        final DynamicsSystem system = new DynamicsSystem(world, new TraitStorage<?>[]
+        {
+            proxies
+        });
+        world.addSystem(system);
+        final long[] ids = new long[2];
+        for (int i = 0; i < ids.length; i++)
+        {
+            ids[i] = world.create();
+            transformables.add(ids[i]).place(i * 4.0, 5.0);
+            bodies.add(ids[i]).setShape(new OrientedBox(0.0, 0.0, 0.5, 0.5, 0.0));
+        }
+        proxies.add(ids[1]);
+        world.flush();
 
-        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(null, transformables, bodies));
-        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(world, null, bodies));
-        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(world, transformables, null));
-        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(world, transformables, foreign));
-        assertThrows(IllegalArgumentException.class, () -> new DynamicsSystem(world, transformables, bodies, 0.0));
+        world.update(1.0 / 60.0);
+
+        assertEquals(DynamicsSystem.SLOT, system.getSlot());
+        assertEquals(1, system.getQuery().getCount());
+        assertTrue(transformables.get(ids[0]).getY() < 5.0);
+        assertEquals(5.0, transformables.get(ids[1]).getY());
     }
 
     /**
@@ -78,9 +122,9 @@ final class DynamicsSystemTest
 
         assertNotNull(scene.system.getSettings());
         assertNotNull(scene.system.getQuery());
-        assertNull(scene.system.getShapeQuery());
-        scene.system.setShapeQuery(tiles);
-        assertSame(tiles, scene.system.getShapeQuery());
+        assertNull(scene.system.getTiles());
+        scene.system.setTiles(tiles);
+        assertSame(tiles, scene.system.getTiles());
         assertEquals(3500, DynamicsSystem.SLOT);
     }
 
@@ -257,17 +301,18 @@ final class DynamicsSystemTest
     }
 
     /**
-     * The normalization gives {@code [0, 360)}, a value that rounds to a full turn giving {@code 0}.
+     * The normalization of the angles written back gives {@code [0, 360)}, a value that rounds to a full turn giving
+     * {@code 0}.
      */
     @Test
     void testNormalize()
     {
-        assertEquals(0.0, Bodies.normalize(0.0));
-        assertEquals(0.0, Bodies.normalize(360.0));
-        assertEquals(0.0, Bodies.normalize(-1e-20));
-        assertEquals(350.0, Bodies.normalize(-10.0));
-        assertEquals(0.5, Bodies.normalize(720.5), EPSILON);
-        assertEquals(359.5, Bodies.normalize(-0.5));
+        assertEquals(0.0, Angles.normalize(0.0));
+        assertEquals(0.0, Angles.normalize(360.0));
+        assertEquals(0.0, Angles.normalize(-1e-20));
+        assertEquals(350.0, Angles.normalize(-10.0));
+        assertEquals(0.5, Angles.normalize(720.5), EPSILON);
+        assertEquals(359.5, Angles.normalize(-0.5));
     }
 
     /**
@@ -373,7 +418,7 @@ final class DynamicsSystemTest
     void testMasksAndTiles()
     {
         final Scene scene = new Scene();
-        scene.system.setShapeQuery(new BoxListQuery(new Box(0.0, -0.5, 20.0, 1.0)));
+        scene.system.setTiles(new BoxListQuery(new Box(0.0, -0.5, 20.0, 1.0)));
         final long lower = scene.addBox(BodyType.DYNAMIC, 0.0, 0.5, 0.5, 0.5);
         final long ghost = scene.addBox(BodyType.DYNAMIC, 0.0, 3.0, 0.5, 0.5);
         final long upper = scene.addBox(BodyType.DYNAMIC, 5.0, 0.5, 0.5, 0.5);
@@ -436,7 +481,7 @@ final class DynamicsSystemTest
         }
         tiles[tiles.length - 2] = new Box(-6.0, 2.0, 1.0, 4.0);
         tiles[tiles.length - 1] = new Box(6.0, 2.0, 1.0, 4.0);
-        scene.system.setShapeQuery(new BoxListQuery(tiles));
+        scene.system.setTiles(new BoxListQuery(tiles));
         final long[] ids = Pile.create(scene);
         scene.world.flush();
 

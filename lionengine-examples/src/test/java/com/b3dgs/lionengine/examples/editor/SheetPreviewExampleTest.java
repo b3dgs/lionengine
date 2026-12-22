@@ -44,13 +44,12 @@ import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.FileProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -150,7 +149,7 @@ final class SheetPreviewExampleTest
         final CommandBuffer buffer = new CommandBuffer(width, height, CAPACITY);
         final SheetGroup group = new SheetGroup(new ImageCache(resources, backend.getTextureStore()));
         final SpriteSheet hero = new SheetLoader(resources).load(group, AnimationDefinitionExample.HERO);
-        final AnimatedSprite sprite = new AnimatedSprite(new Sprite(hero));
+        final AnimatedSprite sprite = new AnimatedSprite(hero);
         sprite.play(hero.getAnimation(animation));
         for (int i = 0; i < STEPS; i++)
         {

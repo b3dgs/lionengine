@@ -131,7 +131,19 @@ final class LiveInterface implements AutoCloseable
             bar.refresh();
         }
         final boolean pointed = input.isPrimaryPressed() || input.isPrimaryHeld() || input.isPrimaryReleased();
-        return taken || pointed && input.isPointerInside();
+        return taken || pointed && isRead(input);
+    }
+
+    /**
+     * Tells whether the position of the pointer counts in a step: inside the frame, or at a release, since a finger
+     * lifted is outside the frame at that step, its position being the last one it touched (ADR-0467).
+     *
+     * @param input The input of the step.
+     * @return {@code true} if the position is read.
+     */
+    private static boolean isRead(UiInput input)
+    {
+        return input.isPointerInside() || input.isPrimaryReleased();
     }
 
     /**
@@ -144,7 +156,7 @@ final class LiveInterface implements AutoCloseable
      */
     private void select(UiInput input, ViewTransform view, boolean taken)
     {
-        if (!taken && input.isPrimaryPressed() && input.isPointerInside())
+        if (!taken && input.isPrimaryPressed() && isRead(input))
         {
             picker.select(view, input.getPointerX(), input.getPointerY());
             inspector.show(level.press(view, input.getPointerX(), input.getPointerY()));

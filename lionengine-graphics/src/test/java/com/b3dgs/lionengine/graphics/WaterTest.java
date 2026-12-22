@@ -35,9 +35,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.render.RenderStage;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -56,12 +58,6 @@ final class WaterTest
 {
     /** Key of the files. */
     private static final ResourceKey KEY = new ResourceKey("water/river.json");
-    /** Key of the white image: 4 by 2 pixels. */
-    private static final ResourceKey WHITE = new ResourceKey("water/white.png");
-    /** Key of a white image packed in an atlas, not loaded before. */
-    private static final ResourceKey PACKED = new ResourceKey("water/packed.png");
-    /** Key of an image packed before the white one. */
-    private static final ResourceKey OTHER = new ResourceKey("water/other.png");
     /** Width of the frame. */
     private static final int WIDTH = WaterReference.WIDTH;
     /** Height of the frame. */
@@ -162,10 +158,8 @@ final class WaterTest
     private FakeResourceProvider provider;
     /** Resources. */
     private Resources resources;
-    /** Image cache. */
-    private ImageCache cache;
-    /** The white image. */
-    private Image white;
+    /** The shapes the water draws with. */
+    private Shapes shapes;
     /** Commands of the water. */
     private CommandBuffer commands;
     /** Commands of the reference. */
@@ -186,20 +180,14 @@ final class WaterTest
     }
 
     /**
-     * Stores the white image and creates the cache, the commands and the line programs.
+     * Creates the provider, the shapes, the commands and the line programs.
      */
     @BeforeEach
     void prepare()
     {
         provider = new FakeResourceProvider(false);
-        final int[] pixels = new int[4 * 2];
-        Arrays.fill(pixels, 0xFFFFFFFF);
-        provider.put(WHITE, PngWriter.rgba(4, 2, pixels).write());
-        provider.put(PACKED, PngWriter.rgba(4, 2, pixels).write());
-        provider.put(OTHER, PngWriter.rgba(16, 16, new int[16 * 16]).write());
         resources = new Resources(provider);
-        cache = new ImageCache(resources, new RecordingBackend());
-        white = cache.load(WHITE);
+        shapes = new Shapes(new RecordingBackend());
         commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
         expected = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
         program = new LineProgram(HEIGHT);
@@ -207,7 +195,7 @@ final class WaterTest
     }
 
     /**
-     * Closes the water and releases the white image.
+     * Closes the water, then the shapes.
      */
     @AfterEach
     void release()
@@ -216,7 +204,7 @@ final class WaterTest
         {
             water.close();
         }
-        white.release();
+        shapes.close();
     }
 
     /**
@@ -228,7 +216,7 @@ final class WaterTest
     private WaterDefinition define(String text)
     {
         provider.put(KEY, text.getBytes(StandardCharsets.UTF_8));
-        return WaterLoader.load(resources, KEY);
+        return new WaterLoader(resources).load(KEY);
     }
 
     /**
@@ -250,7 +238,7 @@ final class WaterTest
         sheet.setCameraY(cameraLine);
         water.apply(sheet, WaterReference.WATER_BANDS, 1, WaterReference.WATER_BANDS);
         commands.clear();
-        water.render(commands, white, WIDTH);
+        water.render(commands, WIDTH);
     }
 
     /**
@@ -264,7 +252,7 @@ final class WaterTest
     {
         reference.resolve(cameraLine, time);
         expected.clear();
-        reference.renderWater(expected, white);
+        reference.renderWater(expected, shapes.getTexture());
         frame(cameraLine, time);
 
         final String where = "Camera " + cameraLine + " at " + time;
@@ -293,7 +281,7 @@ final class WaterTest
     void testSameAsFoxHop(boolean foxHop)
     {
         final int layer = foxHop ? EFFECT_LAYER : 0;
-        water = new Water(define(foxHop ? FOX_HOP : DEFAULTS), HEIGHT);
+        water = new Water(define(foxHop ? FOX_HOP : DEFAULTS), HEIGHT, shapes);
         final WaterReference reference = new WaterReference(layer);
         int drawn = 0;
         for (final int camera : CAMERAS)
@@ -317,7 +305,7 @@ final class WaterTest
     @Test
     void testTideAndCommands()
     {
-        water = new Water(define(FOX_HOP), HEIGHT);
+        water = new Water(define(FOX_HOP), HEIGHT, shapes);
 
         frame(BOTTOM, 0.0);
         assertEquals(440, water.getSurface());
@@ -330,7 +318,7 @@ final class WaterTest
         assertEquals(442, water.getSurface());
         assertEquals(442 - BOTTOM, water.getWaterLine());
         assertEquals(2, commands.size());
-        assertEquals(white.getTexture(), commands.getTexture(0));
+        assertEquals(shapes.getTexture(), commands.getTexture(0));
         assertEquals((float) (442 - BOTTOM), commands.getY(0));
         assertEquals((float) WIDTH, commands.getScaleX(0) * commands.getSourceWidth(0));
         assertEquals((float) (HEIGHT - 442 + BOTTOM), commands.getScaleY(0) * commands.getSourceHeight(0));
@@ -358,7 +346,7 @@ final class WaterTest
     @Test
     void testNewDefinition()
     {
-        water = new Water(define(DEFAULTS), HEIGHT);
+        water = new Water(define(DEFAULTS), HEIGHT, shapes);
         frame(BOTTOM, 1.5);
         final WaterDefinition tuned = define(TUNED);
 
@@ -397,7 +385,7 @@ final class WaterTest
     void testRefused()
     {
         final WaterDefinition first = define(FOX_HOP);
-        water = new Water(first, HEIGHT);
+        water = new Water(first, HEIGHT, shapes);
         frame(BOTTOM, 2.0);
         final List<Integer> before = describe(commands);
         final int[] rowsBefore = rows(program);
@@ -418,10 +406,10 @@ final class WaterTest
     @Test
     void testUnderAndOverFrame()
     {
-        water = new Water(define(DEFAULTS), HEIGHT);
+        water = new Water(define(DEFAULTS), HEIGHT, shapes);
         assertEquals(440, water.getSurface());
         assertEquals(HEIGHT, water.getWaterLine());
-        water.render(commands, white, WIDTH);
+        water.render(commands, WIDTH);
         assertEquals(0, commands.size());
 
         frame(0, 0.0);
@@ -442,31 +430,20 @@ final class WaterTest
     }
 
     /**
-     * A white image packed in an atlas is drawn from its place in the page.
+     * The water shares the shapes of the game: it draws its own color, layer and blend mode whatever the game set.
      */
     @Test
-    void testPackedImage()
+    void testSharedShapes()
     {
-        water = new Water(define(DEFAULTS), HEIGHT);
-        final ImageAtlas atlas = cache.pack(List.of(OTHER, PACKED));
-        try
-        {
-            final Image packed = atlas.get(PACKED);
-            assertTrue(atlas.isPacked(PACKED));
-            assertTrue(packed.getTextureX() + packed.getTextureY() > 0);
-            water.resolve(BOTTOM, 0.0);
+        water = new Water(define(FOX_HOP), HEIGHT, shapes);
+        shapes.color(0x80123456).layer(77).blend(BlendMode.ADDITIVE);
 
-            water.render(commands, packed, WIDTH);
+        frame(BOTTOM, 1.5);
 
-            assertEquals(packed.getTexture(), commands.getTexture(0));
-            assertEquals(packed.getTextureX(), commands.getSourceX(0));
-            assertEquals(packed.getTextureY(), commands.getSourceY(1));
-            assertEquals(packed.getWidth(), commands.getSourceWidth(1));
-        }
-        finally
-        {
-            atlas.release();
-        }
+        assertEquals(0xFF3896E6, commands.getTint(0));
+        assertEquals(EFFECT_LAYER, commands.getLayer(0));
+        assertSame(BlendMode.NORMAL, commands.getBlend(0));
+        assertSame(BlendMode.NORMAL, commands.getBlend(1));
     }
 
     /**
@@ -476,9 +453,10 @@ final class WaterTest
     void testArguments()
     {
         final WaterDefinition definition = define(DEFAULTS);
-        assertThrows(IllegalArgumentException.class, () -> new Water(null, HEIGHT));
-        assertThrows(IllegalArgumentException.class, () -> new Water(definition, 0));
-        water = new Water(definition, HEIGHT);
+        assertThrows(IllegalArgumentException.class, () -> new Water(null, HEIGHT, shapes));
+        assertThrows(IllegalArgumentException.class, () -> new Water(definition, 0, shapes));
+        assertThrows(IllegalArgumentException.class, () -> new Water(definition, HEIGHT, null));
+        water = new Water(definition, HEIGHT, shapes);
         frame(BOTTOM, 1.5);
         final int[] before = rows(program);
         commands.clear();
@@ -494,31 +472,33 @@ final class WaterTest
         assertThrows(IllegalArgumentException.class, () -> water.apply(program, 1, 1, 0));
         assertThrows(IllegalArgumentException.class, () -> water.apply(program, 1, Integer.MAX_VALUE, 2));
         assertEquals(Arrays.toString(before), Arrays.toString(rows(program)));
-        assertThrows(IllegalArgumentException.class, () -> water.render(null, white, WIDTH));
-        assertThrows(IllegalArgumentException.class, () -> water.render(commands, null, WIDTH));
-        assertThrows(IllegalArgumentException.class, () -> water.render(commands, white, 0));
+        assertThrows(IllegalArgumentException.class, () -> water.render(null, WIDTH));
+        assertThrows(IllegalArgumentException.class, () -> water.render(commands, 0));
         final CommandBuffer higher = new CommandBuffer(WIDTH, HEIGHT + 1, CAPACITY);
-        assertThrows(IllegalArgumentException.class, () -> water.render(higher, white, WIDTH));
+        assertThrows(IllegalArgumentException.class, () -> water.render(higher, WIDTH));
         assertEquals(0, higher.size());
         assertEquals(0, commands.size());
         assertThrows(IndexOutOfBoundsException.class, () -> water.getShift(HEIGHT));
     }
 
     /**
-     * A released white image is refused before anything is added.
+     * The shapes belong to their owner: closing the water leaves them open, and a water whose shapes are closed adds no
+     * entry.
      */
     @Test
-    void testReleasedImage()
+    void testShapesOwned()
     {
-        water = new Water(define(DEFAULTS), HEIGHT);
-        final Image other = cache.load(OTHER);
-        other.release();
+        water = new Water(define(DEFAULTS), HEIGHT, shapes);
+        new Water(water.getDefinition(), HEIGHT, shapes).close();
         water.resolve(BOTTOM, 0.0);
+        water.render(commands, WIDTH);
+        assertEquals(2, commands.size());
 
-        assertThrows(IllegalStateException.class, () -> water.render(commands, other, WIDTH));
+        commands.clear();
+        shapes.close();
 
+        assertThrows(IllegalStateException.class, () -> water.render(commands, WIDTH));
         assertEquals(0, commands.size());
-        assertEquals(0, commands.getStageCount());
     }
 
     /**
@@ -527,7 +507,7 @@ final class WaterTest
     @Test
     void testClose()
     {
-        water = new Water(define(DEFAULTS), HEIGHT);
+        water = new Water(define(DEFAULTS), HEIGHT, shapes);
         final WaterDefinition definition = water.getDefinition();
         assertFalse(water.isClosed());
 
@@ -537,7 +517,7 @@ final class WaterTest
         assertTrue(water.isClosed());
         assertThrows(IllegalStateException.class, () -> water.resolve(0, 0.0));
         assertThrows(IllegalStateException.class, () -> water.apply(program, 1, 1, 1));
-        assertThrows(IllegalStateException.class, () -> water.render(commands, white, WIDTH));
+        assertThrows(IllegalStateException.class, () -> water.render(commands, WIDTH));
         assertThrows(IllegalStateException.class, () -> water.setDefinition(definition));
         assertThrows(IllegalStateException.class, water::getDefinition);
         assertThrows(IllegalStateException.class, water::getSurface);
@@ -554,7 +534,7 @@ final class WaterTest
     {
         final WaterDefinition first = define(FOX_HOP);
         final WaterDefinition second = define(TUNED);
-        water = new Water(first, HEIGHT);
+        water = new Water(first, HEIGHT, shapes);
         frame(BOTTOM, 0.0);
 
         final long allocated = AllocationMeasure.steadyState(() ->

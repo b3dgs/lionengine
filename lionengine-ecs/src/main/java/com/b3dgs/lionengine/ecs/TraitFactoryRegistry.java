@@ -210,6 +210,17 @@ public final class TraitFactoryRegistry
     }
 
     /**
+     * Tells whether a trait registry id is registered.
+     *
+     * @param id The registry id, may be {@code null} or invalid.
+     * @return {@code true} if a factory was registered for it.
+     */
+    public boolean has(String id)
+    {
+        return registry.has(id);
+    }
+
+    /**
      * Returns the registered trait registry ids.
      *
      * @return The ids, in registration order; an unmodifiable view that follows the registrations.
@@ -224,7 +235,7 @@ public final class TraitFactoryRegistry
      *
      * @return The world whose trait storages the factories fill.
      */
-    World getWorld()
+    public World getWorld()
     {
         return world;
     }

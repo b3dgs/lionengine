@@ -17,9 +17,11 @@
 package com.b3dgs.lionengine.network;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -221,8 +223,8 @@ final class MessageTypeTest
 
         assertEquals(16_352, MessageTypes.MAX_RELIABLE);
         assertEquals(255, MessageTypes.MAX_UNRELIABLE);
-        assertEquals(MessageTypes.MAX_RELIABLE, client.withMessageTypes(mostReliable).getMessageTypeCount());
-        assertEquals(MessageTypes.MAX_UNRELIABLE, client.withMessageTypes(mostUnreliable).getMessageTypeCount());
+        assertEquals(MessageTypes.MAX_RELIABLE, client.withMessageTypes(mostReliable).getMessageTypes().size());
+        assertEquals(MessageTypes.MAX_UNRELIABLE, client.withMessageTypes(mostUnreliable).getMessageTypes().size());
         assertEquals(2, NetWriter.varIntBytes(MessageTypes.MAX_RELIABLE - 1 + Protocol.SESSION_KINDS));
         assertThrows(IllegalArgumentException.class, () -> client.withMessageTypes(reliable));
         assertThrows(IllegalArgumentException.class, () -> client.withMessageTypes(unreliable));
@@ -241,7 +243,7 @@ final class MessageTypeTest
 
         assertEquals(fnv(extra), ContentHash.of(MessageTypes.NONE, EXTRA));
         assertEquals(fnv(extra), SessionRig.serverConfig().withExtraContentHash(EXTRA).getContentHash());
-        assertEquals(0, SessionRig.serverConfig().getMessageTypeCount());
+        assertEquals(0, SessionRig.serverConfig().getMessageTypes().size());
     }
 
     /**
@@ -269,8 +271,8 @@ final class MessageTypeTest
 
         assertEquals(fnv(expected.toByteArray()), server.getContentHash());
         assertEquals(server.getContentHash(), typed.getContentHash());
-        assertEquals(5, server.getMessageTypeCount());
-        assertEquals(5, typed.getMessageTypeCount());
+        assertEquals(5, server.getMessageTypes().size());
+        assertEquals(5, typed.getMessageTypes().size());
     }
 
     /**
@@ -331,6 +333,38 @@ final class MessageTypeTest
         assertNotEquals(hash, SessionRig.serverConfig().withMessageTypes(TestMessages.TEXT).getContentHash());
         assertEquals(hash, base.withMessageTypes(TestMessages.TEXT, TestMessages.POSITION).getContentHash());
         assertEquals(SessionRig.serverConfig().getContentHash(), base.withMessageTypes().getContentHash());
-        assertEquals(0, base.withMessageTypes().getMessageTypeCount());
+        assertEquals(0, base.withMessageTypes().getMessageTypes().size());
+    }
+
+    /**
+     * Both configurations tell the registered types, by equality; the client configuration of a server joins it: same
+     * game, types, content and timeout.
+     */
+    @Test
+    void testClientOfServer()
+    {
+        final ServerConfig server = SessionRig.serverConfig()
+                                              .withExtraContentHash(EXTRA)
+                                              .withTimeout(2.0)
+                                              .withMessageTypes(TestMessages.TEXT);
+        final NetAddress address = NetAddress.parse("127.0.0.1", 1);
+        final ClientConfig client = server.toClient(address, "Ann");
+
+        assertEquals(address, client.getServer());
+        assertEquals("Ann", client.getPlayerName());
+        assertEquals(server.getGameId(), client.getGameId());
+        assertEquals(server.getGameVersion(), client.getGameVersion());
+        assertEquals(server.getContentHash(), client.getContentHash());
+        assertEquals(EXTRA, client.getExtraContentHash());
+        assertEquals(2.0, client.getTimeout());
+        assertTrue(server.isRegistered(TestMessages.TEXT));
+        assertTrue(client.isRegistered(TestMessages.TEXT));
+        assertFalse(server.isRegistered(TestMessages.BLOB));
+        assertFalse(client.isRegistered(TestMessages.BLOB));
+        assertFalse(client.isRegistered(null));
+        assertThrows(IllegalArgumentException.class, () -> server.toClient(null, "Ann"));
+        assertThrows(IllegalArgumentException.class, () -> server.toClient(address, null));
+        final NetAddress noPort = address.withPort(0);
+        assertThrows(IllegalArgumentException.class, () -> server.toClient(noPort, "Ann"));
     }
 }

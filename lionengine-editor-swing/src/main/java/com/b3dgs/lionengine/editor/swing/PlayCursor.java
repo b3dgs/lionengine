@@ -67,7 +67,7 @@ final class PlayCursor
      */
     static String play(Workspace workspace, File file, Level level, Point cell)
     {
-        final PlayFrom hook = workspace.getRegistry().getLevelHooks().getPlayFrom();
+        final PlayFrom hook = workspace.getRegistry().getLevels().getPlayFrom();
         final EditDocument document = workspace.getDocument(file);
         String refused = null;
         if (hook == null)

@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.RenderCallback;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
@@ -40,6 +41,18 @@ final class BackgroundReloadGame implements UpdateCallback, RenderCallback, Auto
 {
     /** Capacity of the commands. */
     private static final int CAPACITY = 16;
+
+    /**
+     * Reads a background file with the reader of the engine: for the game, and to check the file the editor changed.
+     *
+     * @param resources The resources of the file.
+     * @param key The key of the file.
+     * @return The definition.
+     */
+    static BackgroundDefinition load(Resources resources, ResourceKey key)
+    {
+        return new BackgroundLoader(resources).load(key);
+    }
 
     /** The clock of the loop. */
     private final SimulatedClock clock = new SimulatedClock();
@@ -78,7 +91,7 @@ final class BackgroundReloadGame implements UpdateCallback, RenderCallback, Auto
      */
     BackgroundReloadGame(Resources resources, TextureStore textures)
     {
-        final BackgroundDefinition definition = BackgroundLoader.load(resources, BackgroundReloadExample.VALLEY);
+        final BackgroundDefinition definition = load(resources, BackgroundReloadExample.VALLEY);
         background = new Background(definition, new ImageCache(resources, textures));
         reloader = new BackgroundReloader(resources);
         reloader.add(BackgroundReloadExample.VALLEY, background);
@@ -169,9 +182,9 @@ final class BackgroundReloadGame implements UpdateCallback, RenderCallback, Auto
     {
         steps++;
         final BackgroundDefinition before = background.getDefinition();
-        if (editor.stepsWorld())
+        if (editor.beginStep())
         {
-            background.advance(seconds);
+            background.update(seconds);
             scroll += BackgroundReloadExample.SCROLL_SPEED * seconds;
         }
         changedDuringStep |= before != background.getDefinition();

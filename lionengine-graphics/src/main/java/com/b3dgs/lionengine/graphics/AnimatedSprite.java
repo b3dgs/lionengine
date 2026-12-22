@@ -68,7 +68,22 @@ public final class AnimatedSprite
     }
 
     /**
-     * Returns the sprite, to move, scale, rotate, color or layer it in the update phase.
+     * Creates an animated sprite over a new sprite showing the cells of a sheet, stopped, without animation, on the
+     * first cell; the sprite is reached by {@link #getSprite()}. For a variant of the image of the sheet, give a
+     * {@link Sprite#Sprite(SpriteSheet, Image)} to the other constructor.
+     *
+     * @param sheet The sheet whose cells are the frames, its image owned by its group (never {@code null}).
+     * @throws IllegalArgumentException If the sheet is {@code null}.
+     * @throws IllegalStateException If the image of the sheet is released, with its group.
+     */
+    public AnimatedSprite(SpriteSheet sheet)
+    {
+        this(new Sprite(sheet));
+    }
+
+    /**
+     * Returns the sprite, to move, scale, rotate, color or layer it and to give it a normal map or a raster, in the
+     * update phase.
      *
      * @return The sprite.
      */
@@ -218,67 +233,6 @@ public final class AnimatedSprite
     public double getFrameTime()
     {
         return animator.getFrameTime();
-    }
-
-    /**
-     * Returns the normal map of the sprite.
-     *
-     * @return The image of the normals, or {@code null} for none, the default.
-     */
-    public Image getNormalMap()
-    {
-        return sprite.getNormalMap();
-    }
-
-    /**
-     * Sets the normal map of the sprite, written on every entry of every frame: an image of the size of the sheet, the
-     * cells of the normals being those of the colors (see {@link Sprite#setNormalMap(Image)}).
-     *
-     * @param normalMap The image of the normals, owned by its acquirer, or {@code null} for none.
-     * @throws IllegalArgumentException If the image is not of the size of the image of the sprite; nothing is changed.
-     * @throws IllegalStateException If the image is released; nothing is changed.
-     */
-    public void setNormalMap(Image normalMap)
-    {
-        sprite.setNormalMap(normalMap);
-    }
-
-    /**
-     * Returns the index map of the raster of the sprite.
-     *
-     * @return The index map, or {@code null} for none, the default.
-     */
-    public IndexMap getIndexMap()
-    {
-        return sprite.getIndexMap();
-    }
-
-    /**
-     * Returns the line palette of the raster of the sprite.
-     *
-     * @return The line palette, or {@code null} for none, the default.
-     */
-    public LinePalette getLinePalette()
-    {
-        return sprite.getLinePalette();
-    }
-
-    /**
-     * Sets the raster of the sprite, written on every entry of every frame: the index map of the image of the sheet
-     * and a line palette (see {@link Sprite#setRaster(IndexMap, LinePalette)}).
-     *
-     * @param indexMap The index map, owned by the code that baked it, or {@code null} with a {@code null} line
-     *            palette for no raster.
-     * @param linePalette The line palette, owned by the code that created it, or {@code null} with a {@code null}
-     *            index map for no raster.
-     * @throws IllegalArgumentException If only one of the two is {@code null}, if the index map is not of the size
-     *             and at the place of the image of the sprite, or if it does not have as many colors as the line
-     *             palette; nothing is changed.
-     * @throws IllegalStateException If the index map is released or the line palette is closed; nothing is changed.
-     */
-    public void setRaster(IndexMap indexMap, LinePalette linePalette)
-    {
-        sprite.setRaster(indexMap, linePalette);
     }
 
     /**

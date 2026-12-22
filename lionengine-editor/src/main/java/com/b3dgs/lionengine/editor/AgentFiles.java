@@ -35,7 +35,7 @@ final class AgentFiles
      *
      * @param workspace The workspace.
      * @param path The path, relative to a folder of the project or absolute.
-     * @return The file, {@code null} if it is not a data file of the project.
+     * @return The file, absolute and normalized, {@code null} if it is not a data file of the project.
      */
     static File find(Workspace workspace, String path)
     {
@@ -43,7 +43,7 @@ final class AgentFiles
         File found = null;
         if (given.isAbsolute())
         {
-            found = workspace.getFile(given) == null ? null : given;
+            found = normalized(workspace, given);
         }
         else
         {
@@ -51,14 +51,23 @@ final class AgentFiles
             final int count = folders.size();
             for (int i = 0; found == null && i < count; i++)
             {
-                final File file = new File(folders.get(i), path);
-                if (workspace.getFile(file) != null)
-                {
-                    found = file;
-                }
+                found = normalized(workspace, new File(folders.get(i), path));
             }
         }
         return found;
+    }
+
+    /**
+     * Gives a file as the workspace lists it.
+     *
+     * @param workspace The workspace.
+     * @param file The file.
+     * @return The file, absolute and normalized, {@code null} if it is not a data file of the project.
+     */
+    private static File normalized(Workspace workspace, File file)
+    {
+        final ProjectFile data = workspace.getFile(file);
+        return data == null ? null : data.file();
     }
 
     /**

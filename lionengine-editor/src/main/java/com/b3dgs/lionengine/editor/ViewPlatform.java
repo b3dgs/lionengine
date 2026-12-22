@@ -23,23 +23,15 @@ import java.util.List;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
-import com.b3dgs.lionengine.platform.CloseListener;
-import com.b3dgs.lionengine.platform.DisplayListener;
+import com.b3dgs.lionengine.platform.AbstractPlatform;
 import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.DisplayModePolicy;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
-import com.b3dgs.lionengine.platform.EffectiveResult;
-import com.b3dgs.lionengine.platform.FocusListener;
-import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.LogicalSize;
-import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.platform.PlatformListeners;
-import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
-import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
  * Platform of a view of the engine in the desktop editor and in the command {@code render} (desktop-editor.md decision
@@ -61,41 +53,34 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  *
  * @since 11.0.0
  */
-public final class ViewPlatform implements Platform
+public final class ViewPlatform extends AbstractPlatform
 {
     /** Number of workers of the pool, as the desktop default. */
     private static final int WORKERS = 2;
-    /** The request applied at the start: the logical frame in a window of its size, scaled to fit, no filter. */
-    private static final DisplayRequest INITIAL = new DisplayRequest(ScreenMode.WINDOWED,
-                                                                     null,
-                                                                     null,
-                                                                     ScalingPolicy.FIT,
-                                                                     List.of());
-    /** Reasons of the platform: none. */
-    private static final String NO_REASON = "";
+
+    /**
+     * Creates the display state of a view: one screen mode, one display mode and a window of the logical frame size.
+     *
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     * @return The display state, a windowed request applied.
+     * @throws IllegalArgumentException If a size is not positive.
+     */
+    private static DisplayState createDisplay(int width, int height)
+    {
+        final DisplayMode mode = new DisplayMode(width, height, DisplayMode.UNKNOWN, DisplayMode.UNKNOWN);
+        final DisplayState state = new DisplayState(width, height, DisplayModePolicy.VIRTUAL, mode);
+        state.setSupported(EnumSet.of(ScreenMode.WINDOWED));
+        state.setDisplayModes(List.of(mode));
+        state.setFixedWindowSize(width, height);
+        state.apply(DisplayRequest.of(ScreenMode.WINDOWED));
+        return state;
+    }
 
     /** Surface of the canvas never shown. */
     private final AwtSurface surface;
-    /** Display state. */
-    private final DisplayState display;
-    /** The only display mode. */
-    private final DisplayMode mode;
-    /** Close, focus and lifecycle listeners, never told. */
-    private final PlatformListeners listeners = new PlatformListeners();
     /** Worker pool. */
     private final ThreadWorkerPool workerPool = new ThreadWorkerPool(WORKERS);
-    /** Log sink. */
-    private final LogSink logSink;
-    /** Logical frame width in pixels. */
-    private final int logicalWidth;
-    /** Logical frame height in pixels. */
-    private final int logicalHeight;
-    /** Request applied at the next frame boundary, {@code null} if none. */
-    private DisplayRequest pending;
-    /** Loop driver, {@code null} until started. */
-    private LoopDriver driver;
-    /** Inbox of the loop, {@code null} until started. */
-    private Inbox inbox;
 
     /**
      * Creates the platform of a view.
@@ -107,21 +92,9 @@ public final class ViewPlatform implements Platform
      */
     public ViewPlatform(int logicalWidth, int logicalHeight, LogSink logSink)
     {
-        if (logSink == null)
-        {
-            throw new IllegalArgumentException("Log sink must not be null");
-        }
-        display = new DisplayState(logicalWidth, logicalHeight);
-        this.logicalWidth = logicalWidth;
-        this.logicalHeight = logicalHeight;
-        this.logSink = logSink;
+        super(createDisplay(logicalWidth, logicalHeight), logSink);
         final Canvas canvas = new Canvas();
         surface = () -> canvas;
-        mode = new DisplayMode(logicalWidth, logicalHeight, DisplayMode.UNKNOWN, DisplayMode.UNKNOWN);
-        display.setSupported(EnumSet.of(ScreenMode.WINDOWED));
-        display.setDisplayModes(List.of(mode));
-        display.setFixedWindowSize(logicalWidth, logicalHeight);
-        display.resolve(INITIAL, mode, NO_REASON);
     }
 
     /**
@@ -131,18 +104,13 @@ public final class ViewPlatform implements Platform
      */
     public void iterate()
     {
-        if (driver == null)
+        checkStarted();
+        if (takeRequest())
         {
-            throw new IllegalStateException("View platform not started");
+            getDisplay().post(getInbox());
         }
-        if (pending != null)
-        {
-            final DisplayRequest request = pending;
-            pending = null;
-            display.resolve(request, mode, NO_REASON);
-            display.post(inbox);
-        }
-        driver.iterate();
+        getDriver().iterate();
+        retryEvents();
     }
 
     /**
@@ -168,156 +136,25 @@ public final class ViewPlatform implements Platform
         return capability;
     }
 
-    @Override
-    public boolean hasCapability(Class<?> type)
-    {
-        return AwtSurface.class.equals(type);
-    }
-
     /**
      * {@inheritDoc}
      *
      * <p>
-     * Returns at once: the view runs the frames with {@link #iterate()}. The initial request is applied again with the
-     * render backend attached, and its result told to the display listeners at the first iteration.
+     * Returns at once: the view runs the frames with {@link #iterate()}. The result of the initial request is told to
+     * the display listeners at the first iteration.
      * </p>
      */
     @Override
     public void start(LoopDriver driver, Inbox inbox)
     {
-        if (driver == null || inbox == null)
-        {
-            throw new IllegalArgumentException("Driver and inbox must not be null");
-        }
-        if (this.driver != null)
-        {
-            throw new IllegalStateException("View platform already started");
-        }
-        this.driver = driver;
-        this.inbox = inbox;
-        display.resolve(INITIAL, mode, NO_REASON);
-        display.post(inbox);
-    }
-
-    @Override
-    public void attach(RenderBackend backend)
-    {
-        if (backend == null)
-        {
-            throw new IllegalArgumentException("Render backend must not be null");
-        }
-        if (driver != null)
-        {
-            throw new IllegalStateException("Render backend attached after the start");
-        }
-        display.setBackend(backend);
+        begin(driver, inbox);
+        getDisplay().post(inbox);
     }
 
     @Override
     public ThreadWorkerPool getWorkerPool()
     {
         return workerPool;
-    }
-
-    @Override
-    public LogSink getLogSink()
-    {
-        return logSink;
-    }
-
-    @Override
-    public void addCloseListener(CloseListener listener)
-    {
-        listeners.addClose(listener);
-    }
-
-    @Override
-    public void removeCloseListener(CloseListener listener)
-    {
-        listeners.removeClose(listener);
-    }
-
-    @Override
-    public void addDisplayListener(DisplayListener listener)
-    {
-        display.addListener(listener);
-    }
-
-    @Override
-    public void removeDisplayListener(DisplayListener listener)
-    {
-        display.removeListener(listener);
-    }
-
-    @Override
-    public void addFocusListener(FocusListener listener)
-    {
-        listeners.addFocus(listener);
-    }
-
-    @Override
-    public void removeFocusListener(FocusListener listener)
-    {
-        listeners.removeFocus(listener);
-    }
-
-    @Override
-    public void addLifecycleListener(LifecycleListener listener)
-    {
-        listeners.addLifecycle(listener);
-    }
-
-    @Override
-    public void removeLifecycleListener(LifecycleListener listener)
-    {
-        listeners.removeLifecycle(listener);
-    }
-
-    @Override
-    public boolean isSupported(ScreenMode screenMode)
-    {
-        if (screenMode == null)
-        {
-            throw new IllegalArgumentException("Screen mode must not be null");
-        }
-        return display.isSupported(screenMode);
-    }
-
-    @Override
-    public List<DisplayMode> getDisplayModes()
-    {
-        return display.getDisplayModes();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * The surface keeps the logical frame size: a request for another screen mode or window size is reported as
-     * degraded.
-     * </p>
-     */
-    @Override
-    public DisplayRequest apply(DisplayRequest request)
-    {
-        if (request == null)
-        {
-            throw new IllegalArgumentException("Display request must not be null");
-        }
-        pending = request;
-        return request;
-    }
-
-    @Override
-    public EffectiveResult getEffectiveResult()
-    {
-        return display.getResult();
-    }
-
-    @Override
-    public PresentationGeometry getPresentationGeometry()
-    {
-        return display.getGeometry();
     }
 
     /**
@@ -335,30 +172,6 @@ public final class ViewPlatform implements Platform
         {
             throw new IllegalArgumentException("Logical size must not be null");
         }
-        return new LogicalSize(logicalWidth, logicalHeight);
-    }
-
-    @Override
-    public int getLogicalWidth()
-    {
-        return logicalWidth;
-    }
-
-    @Override
-    public int getLogicalHeight()
-    {
-        return logicalHeight;
-    }
-
-    @Override
-    public int getSurfaceWidth()
-    {
-        return display.getSurfaceWidth();
-    }
-
-    @Override
-    public int getSurfaceHeight()
-    {
-        return display.getSurfaceHeight();
+        return new LogicalSize(getLogicalWidth(), getLogicalHeight());
     }
 }

@@ -165,7 +165,7 @@ final class TypedTextTest
     {
         final InputState state = new InputState(BINDINGS);
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 1);
+        final DeviceEvents events = new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, true);
         final TypedText text = state.getTypedText();
         final StringBuilder none = null;
 
@@ -186,7 +186,7 @@ final class TypedTextTest
     void testDevice()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 8);
+        final DeviceEvents events = new DeviceEvents(inbox, 8, DeviceEvents.IDENTITY, 0, true);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
@@ -209,7 +209,7 @@ final class TypedTextTest
     void testDeviceLifecycle()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 8, new PointerConversionStub(), 1, false);
+        final DeviceEvents events = new DeviceEvents(inbox, 1, false);
         final InputState state = new InputState(BINDINGS);
 
         assertTrue(events.type('x'));
@@ -237,7 +237,7 @@ final class TypedTextTest
     void testDrop()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 1);
+        final DeviceEvents events = new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, true);
 
         assertTrue(events.type('a'));
         assertFalse(events.type('b'));
@@ -257,7 +257,7 @@ final class TypedTextTest
         {
             // No rendering in this test.
         }).getInbox();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents events = new DeviceEvents(inbox);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
         final StringBuilder builder = new StringBuilder(STEPS * 2);
@@ -296,37 +296,5 @@ final class TypedTextTest
             count += state.getTypedText().getCount();
         }
         return count;
-    }
-
-    /**
-     * Conversion of the lifecycle test: positions are not used.
-     */
-    private static final class PointerConversionStub implements PointerConversion
-    {
-        /**
-         * Creates the conversion.
-         */
-        PointerConversionStub()
-        {
-            // Nothing to keep.
-        }
-
-        @Override
-        public boolean contains(double deviceX, double deviceY)
-        {
-            return true;
-        }
-
-        @Override
-        public double toLogicalX(double deviceX)
-        {
-            return deviceX;
-        }
-
-        @Override
-        public double toLogicalY(double deviceY)
-        {
-            return deviceY;
-        }
     }
 }

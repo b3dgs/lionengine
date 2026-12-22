@@ -23,7 +23,7 @@ There are two kinds of sound:
 | `ShortSound` | effects: steps, shots | decoded once, kept in memory |
 | `LongSound` | music, ambience | streamed from its file |
 
-A game creates one `Audio` over an audio backend, and plays every sound through it. Playing a sound gives a **voice**, a number you use to stop or pause it.
+A game creates one `Audio` over an audio backend, and plays every sound through it. Playing a sound gives a **voice**, a number you use to stop or pause a short sound.
 
 ## Short sounds
 
@@ -41,7 +41,7 @@ Release the sounds when the scene ends.
 
 ## Music
 
-A `LongSound` is streamed, so music can be as long as you want. Prepare it first, so that it starts at once, then play it. To stop it, give its voice to `Audio.stop`.
+A `LongSound` is streamed, so music can be as long as you want. Prepare it first, so that it starts at once, then play it. Keep the `LongSound`: it stops, pauses and fades out by itself, without its voice.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/audio/LongSoundExample.java#long-sound-theme{java}
 

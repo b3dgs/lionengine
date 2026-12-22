@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.runtime;
 
-import static com.b3dgs.lionengine.runtime.RecordingScene.DISPOSE;
 import static com.b3dgs.lionengine.runtime.RecordingScene.ENTER;
 import static com.b3dgs.lionengine.runtime.RecordingScene.EXIT;
 import static com.b3dgs.lionengine.runtime.RecordingScene.RENDER;
@@ -24,6 +23,7 @@ import static com.b3dgs.lionengine.runtime.RecordingScene.UPDATE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -94,6 +94,8 @@ final class SceneFlowTest
     private final List<RecordingScene> created = new ArrayList<>();
     /** The game context. */
     private final Game game = new Game();
+    /** The scene manager of the game. */
+    private final SceneManager scenes = new SceneManager();
     /** The loop. */
     private final StopCountingLoop loop = new StopCountingLoop();
 
@@ -131,41 +133,112 @@ final class SceneFlowTest
     /**
      * Runs a frame: updates then a render.
      *
-     * @param flow The flow.
+     * @param manager The scene manager.
      * @param updates The number of updates.
      */
-    private static void frame(SceneFlow<?> flow, int updates)
+    private static void frame(SceneManager manager, int updates)
     {
         for (int i = 0; i < updates; i++)
         {
-            flow.update(STEP);
+            manager.update(STEP);
         }
-        flow.render(ALPHA, STEP);
+        manager.render(ALPHA, STEP);
     }
 
     /**
      * The start scene is created with the context and entered at the first frame boundary; the flow refuses triggers
-     * and calls before it is started, and a second start.
+     * before it is started, and a second start.
      */
     @Test
     void testStart()
     {
-        final SceneFlow<Game> flow = builder().build();
+        final SceneFlow<Game> flow = builder().switchTo(INTRO, FINISHED, MENU).build();
 
         assertThrows(IllegalStateException.class, () -> flow.trigger(FINISHED));
-        assertThrows(IllegalStateException.class, () -> flow.update(STEP));
-        assertThrows(IllegalArgumentException.class, () -> flow.start(game, null));
-        flow.start(game, loop);
-        assertThrows(IllegalStateException.class, () -> flow.start(game, loop));
+        assertFalse(flow.isTransitionPending());
+        assertTrue(flow.getSceneIds().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> flow.start(game, scenes, null));
+        assertThrows(IllegalArgumentException.class, () -> flow.start(game, null, loop));
+        flow.start(game, scenes, loop);
+        assertThrows(IllegalStateException.class, () -> flow.start(game, scenes, loop));
         assertTrue(flow.isTransitionPending());
         assertFalse(flow.trigger(FINISHED));
         assertTrue(flow.getSceneIds().isEmpty());
 
-        frame(flow, 1);
+        frame(scenes, 1);
 
         assertEquals(List.of(INTRO + ' ' + ENTER, INTRO + ' ' + UPDATE, INTRO + ' ' + RENDER), calls);
         assertEquals(List.of(INTRO), flow.getSceneIds());
         assertEquals(1, game.created);
+        assertFalse(flow.isTransitionPending());
+    }
+
+    /**
+     * A flow is not started while a change of the game is pending in the manager; started afterwards, its start scene
+     * replaces the scenes of the game.
+     */
+    @Test
+    void testStartWhileChangePending()
+    {
+        final SceneFlow<Game> flow = builder().build();
+        final RecordingScene title = new RecordingScene("title", calls);
+        scenes.switchTo(title);
+
+        assertThrows(IllegalStateException.class, () -> flow.start(game, scenes, loop));
+        frame(scenes, 0);
+        assertSame(title, scenes.getActive());
+        flow.start(game, scenes, loop);
+        frame(scenes, 0);
+
+        assertEquals(List.of(INTRO), flow.getSceneIds());
+        assertEquals(1, scenes.getSceneCount());
+        assertTrue(calls.contains(title.entry(EXIT)));
+    }
+
+    /**
+     * A scene the game pushes itself has no id: the flow does not list it, only the transitions of any scene apply
+     * while it is on top, and the listener gets no source. A change of the game keeps the triggers waiting.
+     */
+    @Test
+    void testSceneOfTheGame()
+    {
+        final List<String> transitions = new ArrayList<>();
+        final SceneFlow<Game> flow = builder().switchTo(INTRO, FINISHED, MENU)
+                                              .switchTo(SceneFlowBuilder.ANY_SCENE, START, LEVEL)
+                                              .listener((from, trigger, to) -> transitions.add(from + ' ' + to))
+                                              .build();
+        flow.start(game, scenes, loop);
+        frame(scenes, 1);
+        assertTrue(scenes.push(new RecordingScene("tool", calls)));
+        assertTrue(flow.isTransitionPending());
+        assertFalse(flow.trigger(START));
+        frame(scenes, 1);
+
+        assertEquals(List.of(INTRO), flow.getSceneIds());
+        assertFalse(flow.trigger(FINISHED));
+        assertTrue(flow.trigger(START));
+        assertFalse(scenes.pop());
+        frame(scenes, 1);
+
+        assertEquals(List.of("null " + LEVEL), transitions);
+        assertEquals(List.of(LEVEL), flow.getSceneIds());
+        assertEquals(1, scenes.getSceneCount());
+    }
+
+    /**
+     * A trigger no transition of the flow has is refused: a misspelled name does not go unseen.
+     */
+    @Test
+    void testUnknownTrigger()
+    {
+        final SceneFlow<Game> flow = builder().switchTo(MENU, START, LEVEL).build();
+        flow.start(game, scenes, loop);
+        frame(scenes, 1);
+
+        assertFalse(flow.trigger(START));
+        assertThrows(IllegalArgumentException.class, () -> flow.trigger("strat"));
+        assertThrows(IllegalArgumentException.class, () -> flow.trigger("Start"));
+        assertThrows(IllegalArgumentException.class, () -> flow.trigger(null));
         assertFalse(flow.isTransitionPending());
     }
 
@@ -177,7 +250,7 @@ final class SceneFlowTest
     void testSwitchAtFrameBoundary()
     {
         final List<String> transitions = new ArrayList<>();
-        final SceneFlow<Game> flow = builder().transition(INTRO, FINISHED, TransitionKind.SWITCH, MENU)
+        final SceneFlow<Game> flow = builder().switchTo(INTRO, FINISHED, MENU)
                                               .listener((from, trigger, to) -> transitions.add(from
                                                                                                + ' '
                                                                                                + trigger
@@ -186,24 +259,23 @@ final class SceneFlowTest
                                                                                                + ' '
                                                                                                + calls.size()))
                                               .build();
-        flow.start(game, loop);
-        frame(flow, 1);
+        flow.start(game, scenes, loop);
+        frame(scenes, 1);
         calls.clear();
         created.get(0).setAction(UPDATE, () -> flow.trigger(FINISHED));
 
-        frame(flow, 2);
-        frame(flow, 1);
+        frame(scenes, 2);
+        frame(scenes, 1);
 
         assertEquals(List.of(INTRO + ' ' + UPDATE,
                              INTRO + ' ' + UPDATE,
                              INTRO + ' ' + RENDER,
                              INTRO + ' ' + EXIT,
-                             INTRO + ' ' + DISPOSE,
                              MENU + ' ' + ENTER,
                              MENU + ' ' + UPDATE,
                              MENU + ' ' + RENDER),
                      calls);
-        assertEquals(List.of(INTRO + ' ' + FINISHED + ' ' + MENU + " 6"), transitions);
+        assertEquals(List.of(INTRO + ' ' + FINISHED + ' ' + MENU + " 5"), transitions);
         assertEquals(List.of(MENU), flow.getSceneIds());
     }
 
@@ -213,17 +285,17 @@ final class SceneFlowTest
     @Test
     void testNewInstancePerEntry()
     {
-        final SceneFlow<Game> flow = builder().transition(INTRO, FINISHED, TransitionKind.SWITCH, MENU)
-                                              .transition(MENU, START, TransitionKind.SWITCH, LEVEL)
-                                              .transition(LEVEL, FINISHED, TransitionKind.SWITCH, MENU)
+        final SceneFlow<Game> flow = builder().switchTo(INTRO, FINISHED, MENU)
+                                              .switchTo(MENU, START, LEVEL)
+                                              .switchTo(LEVEL, FINISHED, MENU)
                                               .build();
-        flow.start(game, loop);
-        frame(flow, 1);
+        flow.start(game, scenes, loop);
+        frame(scenes, 1);
 
         for (final String trigger : List.of(FINISHED, START, FINISHED))
         {
             assertTrue(flow.trigger(trigger));
-            frame(flow, 1);
+            frame(scenes, 1);
         }
 
         assertEquals(4, game.created);
@@ -233,45 +305,37 @@ final class SceneFlowTest
 
     /**
      * Resolution tries the transitions of the top scene in declaration order, then those of any scene; a false
-     * condition is skipped; no match returns {@code false} and changes nothing.
+     * condition is skipped.
      */
     @Test
     void testResolutionOrder()
     {
-        final SceneFlow<Game> flow = builder().transition(SceneFlowBuilder.ANY_SCENE,
-                                                          START,
-                                                          TransitionKind.SWITCH,
-                                                          CREDITS)
-                                              .transition(INTRO, FINISHED, TransitionKind.SWITCH, MENU)
-                                              .transition(MENU, START, g -> g.slot, TransitionKind.SWITCH, LEVEL)
-                                              .transition(MENU, START, TransitionKind.SWITCH, INTRO)
-                                              .transition(SceneFlowBuilder.ANY_SCENE,
-                                                          FINISHED,
-                                                          TransitionKind.EXIT,
-                                                          null)
+        final SceneFlow<Game> flow = builder().switchTo(SceneFlowBuilder.ANY_SCENE, START, CREDITS)
+                                              .switchTo(INTRO, FINISHED, MENU)
+                                              .switchTo(MENU, START, LEVEL, g -> g.slot)
+                                              .switchTo(MENU, START, INTRO)
+                                              .exit(SceneFlowBuilder.ANY_SCENE, FINISHED)
                                               .build();
-        flow.start(game, loop);
-        frame(flow, 1);
+        flow.start(game, scenes, loop);
+        frame(scenes, 1);
 
-        assertFalse(flow.trigger("unknown"));
-        assertFalse(flow.isTransitionPending());
         assertTrue(flow.trigger(FINISHED));
-        frame(flow, 1);
+        frame(scenes, 1);
         assertEquals(List.of(MENU), flow.getSceneIds());
 
         assertTrue(flow.trigger(START));
-        frame(flow, 1);
+        frame(scenes, 1);
         assertEquals(List.of(INTRO), flow.getSceneIds());
 
         flow.trigger(FINISHED);
-        frame(flow, 1);
+        frame(scenes, 1);
         game.slot = true;
         assertTrue(flow.trigger(START));
-        frame(flow, 1);
+        frame(scenes, 1);
         assertEquals(List.of(LEVEL), flow.getSceneIds());
 
         assertTrue(flow.trigger(START));
-        frame(flow, 1);
+        frame(scenes, 1);
         assertEquals(List.of(CREDITS), flow.getSceneIds());
         assertEquals(0, loop.getStops());
     }
@@ -282,17 +346,17 @@ final class SceneFlowTest
     @Test
     void testOnePending()
     {
-        final SceneFlow<Game> flow = builder().transition(INTRO, FINISHED, TransitionKind.SWITCH, MENU)
-                                              .transition(INTRO, START, TransitionKind.SWITCH, LEVEL)
+        final SceneFlow<Game> flow = builder().switchTo(INTRO, FINISHED, MENU)
+                                              .switchTo(INTRO, START, LEVEL)
                                               .build();
-        flow.start(game, loop);
-        frame(flow, 1);
+        flow.start(game, scenes, loop);
+        frame(scenes, 1);
 
         assertTrue(flow.trigger(FINISHED));
         assertFalse(flow.trigger(START));
         assertFalse(flow.trigger(FINISHED));
         assertTrue(flow.isTransitionPending());
-        frame(flow, 3);
+        frame(scenes, 3);
 
         assertEquals(List.of(MENU), flow.getSceneIds());
         assertEquals(2, game.created);
@@ -306,50 +370,50 @@ final class SceneFlowTest
     void testExit()
     {
         final List<String> transitions = new ArrayList<>();
-        final SceneFlow<Game> flow = builder().transition(SceneFlowBuilder.ANY_SCENE, QUIT, TransitionKind.EXIT, null)
+        final SceneFlow<Game> flow = builder().exit(SceneFlowBuilder.ANY_SCENE, QUIT)
                                               .listener((from, trigger, to) -> transitions.add(from
                                                                                                + ' '
                                                                                                + trigger
                                                                                                + ' '
                                                                                                + to))
                                               .build();
-        flow.start(game, loop);
-        frame(flow, 1);
+        flow.start(game, scenes, loop);
+        frame(scenes, 1);
         calls.clear();
 
         assertTrue(flow.trigger(QUIT));
-        frame(flow, 1);
+        frame(scenes, 1);
 
-        assertEquals(List.of(INTRO + ' ' + EXIT, INTRO + ' ' + DISPOSE), calls);
+        assertEquals(List.of(INTRO + ' ' + EXIT), calls);
         assertEquals(1, loop.getStops());
         assertEquals(List.of(INTRO + ' ' + QUIT + " null"), transitions);
         assertTrue(flow.getSceneIds().isEmpty());
         assertFalse(flow.trigger(QUIT));
-        flow.clear();
+        scenes.clear();
     }
 
     /**
-     * Clear leaves the remaining scene and cancels a pending transition.
+     * Clearing the scene manager leaves the remaining scene and cancels a pending transition.
      */
     @Test
     void testClear()
     {
-        final SceneFlow<Game> flow = builder().transition(INTRO, FINISHED, TransitionKind.SWITCH, MENU).build();
-        flow.start(game, loop);
-        frame(flow, 1);
+        final SceneFlow<Game> flow = builder().switchTo(INTRO, FINISHED, MENU).build();
+        flow.start(game, scenes, loop);
+        frame(scenes, 1);
         flow.trigger(FINISHED);
         calls.clear();
 
-        flow.clear();
-        flow.clear();
+        scenes.clear();
+        scenes.clear();
 
-        assertEquals(List.of(INTRO + ' ' + EXIT, INTRO + ' ' + DISPOSE), calls);
+        assertEquals(List.of(INTRO + ' ' + EXIT), calls);
         assertFalse(flow.isTransitionPending());
         assertTrue(flow.getSceneIds().isEmpty());
     }
 
     /**
-     * A factory returning {@code null} or throwing fails the frame boundary; an invalid trigger name is refused.
+     * A factory returning {@code null} or throwing fails the frame boundary, before any scene is left.
      */
     @Test
     void testFactoryFailures()
@@ -357,21 +421,16 @@ final class SceneFlowTest
         final SceneFlow<Game> nullFactory = new SceneFlowBuilder<Game>().scene(INTRO, context -> null)
                                                                         .start(INTRO)
                                                                         .build();
-        nullFactory.start(game, loop);
-        assertThrows(IllegalStateException.class, () -> nullFactory.update(STEP));
+        nullFactory.start(game, scenes, loop);
+        assertThrows(IllegalStateException.class, () -> scenes.update(STEP));
+        scenes.render(ALPHA, STEP);
 
         final SceneFlow<Game> failing = new SceneFlowBuilder<Game>().scene(INTRO, context ->
         {
             throw new IllegalArgumentException("factory");
         }).start(INTRO).build();
-        failing.start(game, loop);
-        assertEquals("factory", assertThrows(IllegalArgumentException.class, () -> failing.render(ALPHA, STEP))
-                                                                                                    .getMessage());
-
-        final SceneFlow<Game> flow = builder().build();
-        flow.start(game, loop);
-        assertThrows(IllegalArgumentException.class, () -> flow.trigger("Finished"));
-        assertThrows(IllegalArgumentException.class, () -> flow.trigger(null));
+        failing.start(game, scenes, loop);
+        assertEquals("factory", assertThrows(IllegalArgumentException.class, () -> scenes.render(ALPHA, STEP)).getMessage());
     }
 
     /**
@@ -389,31 +448,12 @@ final class SceneFlowTest
         cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.scene(MENU, c -> null),
                                "Scene id declared twice"));
         cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.start(MENU), "Start scene given twice"));
-        cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.transition("game:pause",
-                                                                                       FINISHED,
-                                                                                       TransitionKind.SWITCH,
-                                                                                       MENU),
+        cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.switchTo("game:pause", FINISHED, MENU),
                                "Source scene not declared"));
-        cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.transition(INTRO,
-                                                                                       "Finished",
-                                                                                       TransitionKind.SWITCH,
-                                                                                       MENU),
+        cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.switchTo(INTRO, "Finished", MENU),
                                "Invalid trigger name"));
-        cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.transition(INTRO,
-                                                                                       FINISHED,
-                                                                                       TransitionKind.SWITCH,
-                                                                                       null),
-                               "No target for SWITCH"));
-        cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.transition(INTRO,
-                                                                                       FINISHED,
-                                                                                       TransitionKind.SWITCH,
-                                                                                       "game:pause"),
+        cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.switchTo(INTRO, FINISHED, "game:pause"),
                                "Target scene not declared"));
-        cases.add(Arguments.of((Consumer<SceneFlowBuilder<Object>>) b -> b.transition(INTRO,
-                                                                                       QUIT,
-                                                                                       TransitionKind.EXIT,
-                                                                                       MENU),
-                               "Target given to EXIT"));
         return cases.stream();
     }
 
@@ -451,11 +491,14 @@ final class SceneFlowTest
         assertThrows(IllegalArgumentException.class, () -> none.scene(null, c -> null));
         assertThrows(IllegalArgumentException.class, () -> none.scene(MENU, null));
         assertThrows(IllegalArgumentException.class, () -> none.start(null));
-        assertThrows(IllegalArgumentException.class, () -> none.transition(null, QUIT, TransitionKind.EXIT, null));
-        assertThrows(IllegalArgumentException.class, () -> none.transition(INTRO, null, TransitionKind.EXIT, null));
-        assertThrows(IllegalArgumentException.class, () -> none.transition(INTRO, QUIT, null, null));
-        assertThrows(IllegalArgumentException.class,
-                     () -> none.transition(INTRO, QUIT, null, TransitionKind.EXIT, null));
+        assertThrows(IllegalArgumentException.class, () -> none.exit(null, QUIT));
+        assertThrows(IllegalArgumentException.class, () -> none.exit(INTRO, null));
+        assertThrows(IllegalArgumentException.class, () -> none.exit(INTRO, QUIT, null));
+        assertThrows(IllegalArgumentException.class, () -> none.pop(INTRO, QUIT, null));
+        assertThrows(IllegalArgumentException.class, () -> none.switchTo(INTRO, QUIT, null));
+        assertThrows(IllegalArgumentException.class, () -> none.push(INTRO, QUIT, null));
+        assertThrows(IllegalArgumentException.class, () -> none.switchTo(INTRO, QUIT, MENU, null));
+        assertThrows(IllegalArgumentException.class, () -> none.push(INTRO, QUIT, MENU, null));
     }
 
     /**
@@ -464,16 +507,17 @@ final class SceneFlowTest
     @Test
     void testSeveralFlows()
     {
-        final SceneFlowBuilder<Game> builder = builder().transition(INTRO, FINISHED, TransitionKind.SWITCH, MENU);
+        final SceneFlowBuilder<Game> builder = builder().switchTo(INTRO, FINISHED, MENU);
         final SceneFlow<Game> first = builder.build();
         final SceneFlow<Game> second = builder.build();
-        first.start(game, loop);
-        second.start(game, loop);
-        frame(first, 1);
-        frame(second, 1);
+        final SceneManager others = new SceneManager();
+        first.start(game, scenes, loop);
+        second.start(game, others, loop);
+        frame(scenes, 1);
+        frame(others, 1);
 
         first.trigger(FINISHED);
-        frame(first, 1);
+        frame(scenes, 1);
 
         assertEquals(List.of(MENU), first.getSceneIds());
         assertEquals(List.of(INTRO), second.getSceneIds());
@@ -487,13 +531,9 @@ final class SceneFlowTest
     {
         final SceneFlow<Game> flow = new SceneFlowBuilder<Game>().scene(INTRO, context -> new EmptyScene())
                                                                  .start(INTRO)
-                                                                 .transition(INTRO,
-                                                                             FINISHED,
-                                                                             g -> g.slot,
-                                                                             TransitionKind.SWITCH,
-                                                                             INTRO)
+                                                                 .switchTo(INTRO, FINISHED, INTRO, g -> g.slot)
                                                                  .build();
-        flow.start(game, loop);
+        flow.start(game, scenes, loop);
         frames(flow);
 
         final long allocated = AllocationMeasure.steadyState(() -> frames(flow), ALLOCATION_TOLERANCE);
@@ -506,12 +546,12 @@ final class SceneFlowTest
      *
      * @param flow The flow.
      */
-    private static void frames(SceneFlow<Game> flow)
+    private void frames(SceneFlow<Game> flow)
     {
         for (int i = 0; i < FRAMES; i++)
         {
             flow.trigger(FINISHED);
-            frame(flow, 1);
+            frame(scenes, 1);
         }
     }
 }

@@ -56,7 +56,6 @@ import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
@@ -416,7 +415,7 @@ public final class AndroidPlatformTest
             platform = new AndroidPlatform(activity, WIDTH, HEIGHT, request(), sink);
             context = platform.getCapability(GlContext.class);
             keyboard = platform.getCapability(HardwareKeyboard.class);
-            backend = new GlRenderBackend(platform, new Resources());
+            backend = new GlRenderBackend(platform);
             platform.attach(backend);
             texture = backend.getTextureStore().create(2, 2, new int[]
             {

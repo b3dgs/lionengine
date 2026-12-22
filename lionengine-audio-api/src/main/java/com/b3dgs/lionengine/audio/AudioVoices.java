@@ -19,9 +19,14 @@ package com.b3dgs.lionengine.audio;
 import java.util.Arrays;
 
 /**
- * The voices an {@link Audio} plays: the short voices within its limit and the long voices, with the sound, priority,
- * pause, mixer group and emitter of each, the master gain and the listener; it gives the backend the effective gain,
- * pan and pitch of each voice (ADR-0066, ADR-0069, ADR-0071, ADR-0213). The arguments are checked by {@link Audio}.
+ * The voices an {@link Audio} plays: the short voices within its limit and the long voices, each a {@link
+ * PlayingVoice}, the master gain and the listener; it gives the backend the effective gain, pan and pitch of each voice
+ * (ADR-0066, ADR-0069, ADR-0071, ADR-0213, ADR-0464). The arguments are checked by {@link Audio}.
+ *
+ * <p>
+ * The voices of both kinds are in one table, in start order. A voice that ends moves after the playing ones, free, and
+ * the next play takes it: the table allocates only when more long sounds than ever play at once.
+ * </p>
  *
  * <p>
  * Threads: runtime thread only (ADR-0018), as its audio system.
@@ -33,7 +38,7 @@ final class AudioVoices
     private static final int NONE = -1;
     /** End of the messages of busy voices. */
     private static final String ERROR_PLAYING = " voices playing";
-    /** Initial capacity of the long voices, grown when more play at once. */
+    /** Voices of the long sounds in the initial capacity, grown when more play at once. */
     private static final int INITIAL_LONG_VOICES = 2;
 
     /** The backend. */
@@ -42,34 +47,12 @@ final class AudioVoices
     private final VoicePolicy policy;
     /** The voice limit. */
     private final int maxVoices;
-    /** Voices playing, in start order, the oldest first. */
-    private final int[] voices;
-    /** Priority of each voice playing. */
-    private final int[] priorities;
-    /** Sound of each voice playing, {@code null} in the free slots. */
-    private final ShortSound[] sounds;
-    /** {@code true} for each voice playing that loops. */
-    private final boolean[] loops;
-    /** {@code true} for each voice playing that is paused on its own. */
-    private final boolean[] paused;
-    /** Mixer group of each voice playing, {@code null} in the free slots. */
-    private final MixerGroup[] groups;
-    /** Emitter of each voice playing, {@code null} for none and in the free slots. */
-    private final SoundEmitter[] emitters;
-    /** Number of voices playing. */
-    private int count;
-    /** Voices playing long sounds, in start order. */
-    private int[] longVoices = new int[INITIAL_LONG_VOICES];
-    /** The long sound of each long voice. */
-    private LongSound[] longSounds = new LongSound[INITIAL_LONG_VOICES];
-    /** {@code true} for each long voice that is paused on its own. */
-    private boolean[] longPaused = new boolean[INITIAL_LONG_VOICES];
-    /** The mixer group of each long voice. */
-    private MixerGroup[] longGroups = new MixerGroup[INITIAL_LONG_VOICES];
-    /** The emitter of each long voice, {@code null} for none. */
-    private SoundEmitter[] longEmitters = new SoundEmitter[INITIAL_LONG_VOICES];
-    /** Number of long voices playing. */
-    private int longCount;
+    /** The voices: those playing in {@code [0, total)}, in start order, the oldest first, then the free ones. */
+    private PlayingVoice[] table;
+    /** Number of voices playing, short and long. */
+    private int total;
+    /** Number of voices playing a short sound. */
+    private int shortCount;
     /** The master gain. */
     private double masterGain = Audio.MAX_GAIN;
     /** The horizontal position of the listener, in meters. */
@@ -95,13 +78,11 @@ final class AudioVoices
         this.backend = backend;
         this.maxVoices = maxVoices;
         this.policy = policy;
-        voices = new int[maxVoices];
-        priorities = new int[maxVoices];
-        sounds = new ShortSound[maxVoices];
-        loops = new boolean[maxVoices];
-        paused = new boolean[maxVoices];
-        groups = new MixerGroup[maxVoices];
-        emitters = new SoundEmitter[maxVoices];
+        table = new PlayingVoice[maxVoices + INITIAL_LONG_VOICES];
+        for (int i = 0; i < table.length; i++)
+        {
+            table[i] = new PlayingVoice();
+        }
     }
 
     /**
@@ -111,7 +92,7 @@ final class AudioVoices
      */
     int getCount()
     {
-        return count;
+        return shortCount;
     }
 
     /**
@@ -121,7 +102,7 @@ final class AudioVoices
      */
     int getLongCount()
     {
-        return longCount;
+        return total - shortCount;
     }
 
     /**
@@ -135,15 +116,10 @@ final class AudioVoices
         if (slot != NONE)
         {
             backend.stop(voice);
-            remove(slot);
-        }
-        else
-        {
-            final int longSlot = longSlot(voice);
-            if (longSlot != NONE)
+            final LongSound sound = remove(slot);
+            if (sound != null)
             {
-                backend.stop(voice);
-                removeLong(longSlot).stopped();
+                sound.stopped();
             }
         }
     }
@@ -153,13 +129,13 @@ final class AudioVoices
      */
     void stopAll()
     {
-        while (count > 0)
+        for (int i = total - 1; i >= 0; i--)
         {
-            backend.stop(voices[count - 1]);
-            count--;
-            sounds[count] = null;
-            groups[count] = null;
-            emitters[count] = null;
+            if (table[i].isShort())
+            {
+                backend.stop(table[i].getVoice());
+                remove(i);
+            }
         }
     }
 
@@ -171,7 +147,7 @@ final class AudioVoices
      */
     boolean isPlaying(int voice)
     {
-        return slot(voice) != NONE || longSlot(voice) != NONE;
+        return slot(voice) != NONE;
     }
 
     /**
@@ -183,17 +159,7 @@ final class AudioVoices
     boolean isPaused(int voice)
     {
         final int slot = slot(voice);
-        final boolean result;
-        if (slot != NONE)
-        {
-            result = paused[slot];
-        }
-        else
-        {
-            final int longSlot = longSlot(voice);
-            result = longSlot != NONE && longPaused[longSlot];
-        }
-        return result;
+        return slot != NONE && table[slot].isPaused();
     }
 
     /**
@@ -204,13 +170,9 @@ final class AudioVoices
     void setMasterGain(double gain)
     {
         masterGain = gain;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
-            backend.setGain(voices[i], effective(groups[i], sounds[i].getGain(), emitters[i]));
-        }
-        for (int i = 0; i < longCount; i++)
-        {
-            backend.setGain(longVoices[i], effective(longGroups[i], longSounds[i].getGain(), longEmitters[i]));
+            backend.setGain(table[i].getVoice(), effective(table[i]));
         }
     }
 
@@ -297,18 +259,11 @@ final class AudioVoices
      */
     void update(SoundEmitter emitter)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
-            if (emitters[i] == emitter)
+            if (table[i].getEmitter() == emitter)
             {
-                updateVoice(voices[i], groups[i], sounds[i].getGain(), emitter);
-            }
-        }
-        for (int i = 0; i < longCount; i++)
-        {
-            if (longEmitters[i] == emitter)
-            {
-                updateVoice(longVoices[i], longGroups[i], longSounds[i].getGain(), emitter);
+                updateShape(table[i], emitter);
             }
         }
     }
@@ -320,131 +275,83 @@ final class AudioVoices
      */
     void updateLowPass(MixerGroup group)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
-            if (groups[i] == group)
+            if (table[i].getGroup() == group)
             {
-                backend.setLowPass(voices[i], group.getLowPass());
-            }
-        }
-        for (int i = 0; i < longCount; i++)
-        {
-            if (longGroups[i] == group)
-            {
-                backend.setLowPass(longVoices[i], group.getLowPass());
+                backend.setLowPass(table[i].getVoice(), group.getLowPass());
             }
         }
     }
 
     /**
-     * Gives the voices playing a short sound its new gain, at a change of its gain.
+     * Gives the voices of a sound or of a mixer group their new gain, at a change of its gain.
      *
-     * @param sound The sound.
+     * @param source The short sound, the long sound or the group.
      */
-    void updateGain(ShortSound sound)
+    void updateGain(Object source)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
-            if (sounds[i] == sound)
+            if (table[i].hasGainOf(source))
             {
-                backend.setGain(voices[i], effective(groups[i], sound.getGain(), emitters[i]));
+                backend.setGain(table[i].getVoice(), effective(table[i]));
             }
         }
     }
 
     /**
-     * Gives the voice of a long sound its new gain, at a change of its gain.
+     * Ramps the voices of a short sound or of a mixer group to their new gain, at a fade of the sound or of the group.
+     * A voice fading out keeps its own ramp.
      *
-     * @param sound The sound, playing.
-     * @param voice The voice playing it.
+     * @param source The short sound or the group, its gain set to the target.
+     * @param seconds The duration, checked.
      */
-    void updateGain(LongSound sound, int voice)
+    void fade(Object source, double seconds)
     {
-        final int slot = longSlot(voice);
+        for (int i = 0; i < total; i++)
+        {
+            if (table[i].hasGainOf(source) && !table[i].isFadingOut())
+            {
+                backend.fade(table[i].getVoice(), effective(table[i]), seconds);
+            }
+        }
+    }
+
+    /**
+     * Ramps the voice of a long sound to its new gain, at a fade of the sound, which replaces its fade-out, or to
+     * silence, at a fade-out.
+     *
+     * @param voice The voice playing the sound, its gain set to the target of a fade.
+     * @param seconds The duration, checked.
+     * @param out {@code true} to fade out: the voice is stopped once silent.
+     */
+    void fadeLong(int voice, double seconds, boolean out)
+    {
+        final int slot = slot(voice);
         if (slot != NONE)
         {
-            backend.setGain(voice, effective(longGroups[slot], sound.getGain(), longEmitters[slot]));
+            table[slot].setFadingOut(out);
+            backend.fade(voice, effective(table[slot]), seconds);
         }
     }
 
     /**
-     * Gives the voices of a mixer group their new gain, at a change of its gain.
+     * Stops a voice whose fade ended if it fades out, at the inbox delivery of the end of its ramp.
      *
-     * @param group The group.
+     * @param voice The voice.
+     * @return {@code true} if the voice still plays, {@code false} if it is stopped now, or was not playing.
      */
-    void updateGain(MixerGroup group)
+    boolean faded(int voice)
     {
-        for (int i = 0; i < count; i++)
+        final int slot = slot(voice);
+        final boolean out = slot != NONE && table[slot].isFadingOut();
+        if (out)
         {
-            if (groups[i] == group)
-            {
-                backend.setGain(voices[i], effective(group, sounds[i].getGain(), emitters[i]));
-            }
+            backend.stop(voice);
+            remove(slot).ended(true);
         }
-        for (int i = 0; i < longCount; i++)
-        {
-            if (longGroups[i] == group)
-            {
-                backend.setGain(longVoices[i], effective(group, longSounds[i].getGain(), longEmitters[i]));
-            }
-        }
-    }
-
-    /**
-     * Ramps the voices playing a short sound to their new gain, at a fade of the sound.
-     *
-     * @param sound The sound, its gain set to the target.
-     * @param seconds The duration, checked.
-     */
-    void fade(ShortSound sound, double seconds)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            if (sounds[i] == sound)
-            {
-                backend.fade(voices[i], effective(groups[i], sound.getGain(), emitters[i]), seconds);
-            }
-        }
-    }
-
-    /**
-     * Ramps the voice of a long sound to its new gain, at a fade of the sound.
-     *
-     * @param sound The sound, its gain set to the target, playing.
-     * @param voice The voice playing it.
-     * @param seconds The duration, checked.
-     */
-    void fade(LongSound sound, int voice, double seconds)
-    {
-        final int slot = longSlot(voice);
-        if (slot != NONE)
-        {
-            backend.fade(voice, effective(longGroups[slot], sound.getGain(), longEmitters[slot]), seconds);
-        }
-    }
-
-    /**
-     * Ramps the voices of a mixer group to their new gain, at a fade of the group.
-     *
-     * @param group The group, its gain set to the target.
-     * @param seconds The duration, checked.
-     */
-    void fade(MixerGroup group, double seconds)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            if (groups[i] == group)
-            {
-                backend.fade(voices[i], effective(group, sounds[i].getGain(), emitters[i]), seconds);
-            }
-        }
-        for (int i = 0; i < longCount; i++)
-        {
-            if (longGroups[i] == group)
-            {
-                backend.fade(longVoices[i], effective(group, longSounds[i].getGain(), longEmitters[i]), seconds);
-            }
-        }
+        return slot != NONE && !out;
     }
 
     /**
@@ -454,17 +361,12 @@ final class AudioVoices
      */
     void stopLooping(ShortSound sound)
     {
-        int i = 0;
-        while (i < count)
+        for (int i = total - 1; i >= 0; i--)
         {
-            if (sounds[i] == sound && loops[i])
+            if (table[i].hasGainOf(sound) && table[i].isLooping())
             {
-                backend.stop(voices[i]);
+                backend.stop(table[i].getVoice());
                 remove(i);
-            }
-            else
-            {
-                i++;
             }
         }
     }
@@ -490,12 +392,12 @@ final class AudioVoices
             layer.getBuffer();
             owner.groupOf(layer.getGroup());
         }
-        if (policy == VoicePolicy.REFUSE && maxVoices - count < layers)
+        if (policy == VoicePolicy.REFUSE && maxVoices - shortCount < layers)
         {
             throw new IllegalStateException("Short voices too few for a composed set of "
                                             + layers
                                             + " layers: "
-                                            + count
+                                            + shortCount
                                             + " of "
                                             + maxVoices
                                             + ERROR_PLAYING);
@@ -503,8 +405,8 @@ final class AudioVoices
         int started = 0;
         for (int i = 0; i < layers; i++)
         {
-            // The voices of this play are the last slots: only the slots before them may be stolen.
-            voices[i] = start(owner, set.getSound(i), priority, count - started, emitter);
+            // The voices of this play are the last short ones: only the short voices before them may be stolen.
+            voices[i] = start(owner, set.getSound(i), priority, shortCount - started, emitter);
             if (voices[i] != AudioBackend.NO_VOICE)
             {
                 started++;
@@ -514,19 +416,19 @@ final class AudioVoices
     }
 
     /**
-     * Plays a long sound, through an emitter, for a playlist that listens to its end or for the game.
+     * Plays a long sound, through an emitter, for a playlist or for the game.
      *
      * @param owner The audio system playing it.
      * @param sound The sound, not {@code null}.
      * @param emitter The emitter, {@code null} for none.
-     * @param listener The listener of its end, {@code null} for none.
+     * @param playlist The playlist playing it, told of its end, {@code null} for none.
      * @param loop {@code true} to loop the voice even if the sound does not loop.
      * @return The voice, or {@link AudioBackend#NO_VOICE}.
      * @throws IllegalStateException As {@link Audio#play(LongSound)}.
      * @throws com.b3dgs.lionengine.resources.ResourceException As {@link Audio#play(LongSound)}.
      * @throws AudioDecodingException As {@link Audio#play(LongSound)}.
      */
-    int play(Audio owner, LongSound sound, SoundEmitter emitter, TrackListener listener, boolean loop)
+    int play(Audio owner, LongSound sound, SoundEmitter emitter, Playlist playlist, boolean loop)
     {
         if (sound.isPlaying())
         {
@@ -541,32 +443,30 @@ final class AudioVoices
                                       loop || sound.isLooping());
         if (voice != AudioBackend.NO_VOICE)
         {
-            if (longCount == longVoices.length)
-            {
-                growLong();
-            }
-            longVoices[longCount] = voice;
-            longSounds[longCount] = sound;
-            longPaused[longCount] = false;
-            longGroups[longCount] = group;
-            longEmitters[longCount] = emitter;
-            longCount++;
-            sound.started(owner, voice, listener);
+            free().start(voice, sound, group, emitter);
+            sound.started(owner, voice, playlist);
             played(owner, emitter);
         }
         return voice;
     }
 
     /**
-     * Doubles the capacity of the long voices.
+     * Takes the first free voice of the table, which grows if every one plays.
+     *
+     * @return The voice, counted as playing.
      */
-    private void growLong()
+    private PlayingVoice free()
     {
-        longVoices = Arrays.copyOf(longVoices, longCount * 2);
-        longSounds = Arrays.copyOf(longSounds, longCount * 2);
-        longPaused = Arrays.copyOf(longPaused, longCount * 2);
-        longGroups = Arrays.copyOf(longGroups, longCount * 2);
-        longEmitters = Arrays.copyOf(longEmitters, longCount * 2);
+        if (total == table.length)
+        {
+            table = Arrays.copyOf(table, total * 2);
+            for (int i = total; i < table.length; i++)
+            {
+                table[i] = new PlayingVoice();
+            }
+        }
+        total++;
+        return table[total - 1];
     }
 
     /**
@@ -588,18 +488,12 @@ final class AudioVoices
      */
     private void updatePositional()
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < total; i++)
         {
-            if (emitters[i] != null && emitters[i].isPositional())
+            final SoundEmitter emitter = table[i].getEmitter();
+            if (emitter != null && emitter.isPositional())
             {
-                updateVoice(voices[i], groups[i], sounds[i].getGain(), emitters[i]);
-            }
-        }
-        for (int i = 0; i < longCount; i++)
-        {
-            if (longEmitters[i] != null && longEmitters[i].isPositional())
-            {
-                updateVoice(longVoices[i], longGroups[i], longSounds[i].getGain(), longEmitters[i]);
+                updateShape(table[i], emitter);
             }
         }
     }
@@ -607,16 +501,35 @@ final class AudioVoices
     /**
      * Gives a voice the pan, the pitch and the gain of its emitter.
      *
-     * @param voice The voice.
-     * @param group The mixer group of the voice.
-     * @param soundGain The gain of its sound.
-     * @param emitter The emitter, not {@code null}.
+     * @param playing The voice.
+     * @param emitter The emitter of the voice.
      */
-    private void updateVoice(int voice, MixerGroup group, double soundGain, SoundEmitter emitter)
+    private void updateShape(PlayingVoice playing, SoundEmitter emitter)
     {
+        final int voice = playing.getVoice();
         backend.setPan(voice, pan(emitter));
-        backend.setPitch(voice, emitter.getPitch());
-        backend.setGain(voice, effective(group, soundGain, emitter));
+        backend.setPitch(voice, pitch(emitter));
+        backend.setGain(voice, effective(playing));
+    }
+
+    /**
+     * Returns the gain a voice has or ramps to: its effective gain, or silence while it fades out.
+     *
+     * @param playing The voice.
+     * @return The gain, in {@code [0, 1]}.
+     */
+    private double effective(PlayingVoice playing)
+    {
+        final double gain;
+        if (playing.isFadingOut())
+        {
+            gain = Audio.MIN_GAIN;
+        }
+        else
+        {
+            gain = effective(playing.getGroup(), playing.getSoundGain(), playing.getEmitter());
+        }
+        return gain;
     }
 
     /**
@@ -698,22 +611,10 @@ final class AudioVoices
     void setPaused(int voice, boolean pause)
     {
         final int slot = slot(voice);
-        if (slot != NONE)
+        if (slot != NONE && table[slot].isPaused() != pause)
         {
-            if (paused[slot] != pause)
-            {
-                paused[slot] = pause;
-                pauseBackend(voice, pause);
-            }
-        }
-        else
-        {
-            final int longSlot = longSlot(voice);
-            if (longSlot != NONE && longPaused[longSlot] != pause)
-            {
-                longPaused[longSlot] = pause;
-                pauseBackend(voice, pause);
-            }
+            table[slot].setPaused(pause);
+            pauseBackend(voice, pause);
         }
     }
 
@@ -741,7 +642,7 @@ final class AudioVoices
      * @param owner The audio system playing it.
      * @param sound The sound.
      * @param priority The priority of the voice, checked.
-     * @param candidates The number of the oldest slots that may be stolen.
+     * @param candidates The number of the oldest short voices that may be stolen.
      * @param emitter The emitter of the voice, {@code null} for none.
      * @return The voice, or {@link AudioBackend#NO_VOICE}.
      * @throws IllegalStateException If every voice is busy under {@link VoicePolicy#REFUSE}, or for the errors of the
@@ -752,25 +653,18 @@ final class AudioVoices
         final PcmBuffer buffer = sound.getBuffer();
         final MixerGroup group = owner.groupOf(sound.getGroup());
         int voice = AudioBackend.NO_VOICE;
-        if (count < maxVoices || freeVoice(priority, candidates))
+        if (shortCount < maxVoices || freeVoice(priority, candidates))
         {
-            final boolean looping = sound.isLooping();
             voice = backend.play(buffer,
                                  effective(group, sound.getGain(), emitter),
                                  pan(emitter),
                                  pitch(emitter),
                                  group.getLowPass(),
-                                 looping);
+                                 sound.isLooping());
             if (voice != AudioBackend.NO_VOICE)
             {
-                voices[count] = voice;
-                priorities[count] = priority;
-                sounds[count] = sound;
-                loops[count] = looping;
-                paused[count] = false;
-                groups[count] = group;
-                emitters[count] = emitter;
-                count++;
+                free().start(voice, sound, priority, group, emitter);
+                shortCount++;
                 sound.played(owner);
                 played(owner, emitter);
             }
@@ -782,7 +676,7 @@ final class AudioVoices
      * Frees a voice for a new sound when every voice is busy, according to the policy.
      *
      * @param priority The priority of the new sound.
-     * @param candidates The number of the oldest slots that may be stolen.
+     * @param candidates The number of the oldest short voices that may be stolen.
      * @return {@code true} if a voice was stolen, {@code false} if the new sound is dropped.
      * @throws IllegalStateException Under {@link VoicePolicy#REFUSE}.
      */
@@ -796,34 +690,39 @@ final class AudioVoices
     }
 
     /**
-     * Stops the oldest voice of the lowest priority among the oldest slots, if that priority is not above a new
-     * sound's.
+     * Stops the oldest short voice of the lowest priority among the oldest ones, if that priority is not above a new
+     * sound's; a long voice is never stolen.
      *
      * @param priority The priority of the new sound.
-     * @param candidates The number of the oldest slots that may be stolen, positive.
+     * @param candidates The number of the oldest short voices that may be stolen, positive.
      * @return {@code true} if a voice was stopped.
      */
     private boolean steal(int priority, int candidates)
     {
-        int victim = 0;
-        for (int i = 1; i < candidates; i++)
+        int victim = NONE;
+        int left = candidates;
+        for (int i = 0; left > 0; i++)
         {
-            if (priorities[i] < priorities[victim])
+            if (table[i].isShort())
             {
-                victim = i;
+                left--;
+                if (victim == NONE || table[i].getPriority() < table[victim].getPriority())
+                {
+                    victim = i;
+                }
             }
         }
-        final boolean stolen = priorities[victim] <= priority;
+        final boolean stolen = table[victim].getPriority() <= priority;
         if (stolen)
         {
-            backend.stop(voices[victim]);
+            backend.stop(table[victim].getVoice());
             remove(victim);
         }
         return stolen;
     }
 
     /**
-     * Frees the slot of a voice that ended by itself, at the inbox delivery of its end.
+     * Frees a voice that ended by itself, at the inbox delivery of its end.
      *
      * @param voice The voice.
      */
@@ -832,61 +731,17 @@ final class AudioVoices
         final int slot = slot(voice);
         if (slot != NONE)
         {
-            remove(slot);
-        }
-        else
-        {
-            final int longSlot = longSlot(voice);
-            if (longSlot != NONE)
+            final boolean fadingOut = table[slot].isFadingOut();
+            final LongSound sound = remove(slot);
+            if (sound != null)
             {
-                removeLong(longSlot).ended();
+                sound.ended(fadingOut);
             }
         }
     }
 
     /**
-     * Finds the slot of a long voice.
-     *
-     * @param voice The voice.
-     * @return The index of its slot, {@link #NONE} if it is not playing.
-     */
-    private int longSlot(int voice)
-    {
-        int slot = NONE;
-        for (int i = 0; i < longCount && slot == NONE; i++)
-        {
-            if (longVoices[i] == voice)
-            {
-                slot = i;
-            }
-        }
-        return slot;
-    }
-
-    /**
-     * Removes a long slot, keeping the start order of the others.
-     *
-     * @param slot The index of the slot.
-     * @return The long sound of the slot.
-     */
-    private LongSound removeLong(int slot)
-    {
-        final LongSound sound = longSounds[slot];
-        final int moved = longCount - slot - 1;
-        System.arraycopy(longVoices, slot + 1, longVoices, slot, moved);
-        System.arraycopy(longSounds, slot + 1, longSounds, slot, moved);
-        System.arraycopy(longPaused, slot + 1, longPaused, slot, moved);
-        System.arraycopy(longGroups, slot + 1, longGroups, slot, moved);
-        System.arraycopy(longEmitters, slot + 1, longEmitters, slot, moved);
-        longCount--;
-        longSounds[longCount] = null;
-        longGroups[longCount] = null;
-        longEmitters[longCount] = null;
-        return sound;
-    }
-
-    /**
-     * Finds the slot of a voice.
+     * Finds a voice playing.
      *
      * @param voice The voice.
      * @return The index of its slot, {@link #NONE} if it is not playing.
@@ -894,9 +749,9 @@ final class AudioVoices
     private int slot(int voice)
     {
         int slot = NONE;
-        for (int i = 0; i < count && slot == NONE; i++)
+        for (int i = 0; i < total && slot == NONE; i++)
         {
-            if (voices[i] == voice)
+            if (table[i].getVoice() == voice)
             {
                 slot = i;
             }
@@ -905,23 +760,23 @@ final class AudioVoices
     }
 
     /**
-     * Removes a slot, keeping the start order of the others.
+     * Removes a voice, keeping the start order of the others: its object goes after them, free.
      *
      * @param slot The index of the slot.
+     * @return The long sound it played, {@code null} for a short one.
      */
-    private void remove(int slot)
+    private LongSound remove(int slot)
     {
-        final int moved = count - slot - 1;
-        System.arraycopy(voices, slot + 1, voices, slot, moved);
-        System.arraycopy(priorities, slot + 1, priorities, slot, moved);
-        System.arraycopy(sounds, slot + 1, sounds, slot, moved);
-        System.arraycopy(loops, slot + 1, loops, slot, moved);
-        System.arraycopy(paused, slot + 1, paused, slot, moved);
-        System.arraycopy(groups, slot + 1, groups, slot, moved);
-        System.arraycopy(emitters, slot + 1, emitters, slot, moved);
-        count--;
-        sounds[count] = null;
-        groups[count] = null;
-        emitters[count] = null;
+        final PlayingVoice removed = table[slot];
+        final LongSound sound = removed.getLongSound();
+        if (removed.isShort())
+        {
+            shortCount--;
+        }
+        total--;
+        System.arraycopy(table, slot + 1, table, slot, total - slot);
+        table[total] = removed;
+        removed.release();
+        return sound;
     }
 }

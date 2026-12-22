@@ -17,9 +17,11 @@
 package com.b3dgs.lionengine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -51,6 +53,10 @@ final class RegistrySchemaTest
         assertSame(schema, registry.getSchema(SWORD));
         assertNull(registry.getSchema(BOW));
         assertEquals(List.of(SWORD, BOW), registry.getIds());
+        assertTrue(registry.has(BOW));
+        assertFalse(registry.has("game:none"));
+        assertFalse(registry.has("Game"));
+        assertFalse(registry.has(null));
         assertEquals(Integer.valueOf(3),
                      registry.create(SWORD,
                                      new Configuration(new JsonReader().read("{\"damage\": 3}", "a.json")

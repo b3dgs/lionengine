@@ -263,6 +263,7 @@ public abstract class TransportContract
         a.send(datagram(1), b.getLocalAddress());
         final NetAddress sender = receive(b, reader);
         assertNotNull(sender);
+        assertNotEquals(0, sender.getPort());
 
         b.send(datagram(2), sender);
 

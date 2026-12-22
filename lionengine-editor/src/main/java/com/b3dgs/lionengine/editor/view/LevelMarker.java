@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.level.LevelObject;
  * @param index The index of the object in its layer.
  * @param object The record of the object, of a registry id.
  * @param drawn {@code true} if the view draws the sprite the launcher pairs with its object kind at its position
- *            ({@link com.b3dgs.lionengine.editor.EditorRegistry#getKindSprite(String)}), {@code false} if the marker
+ *            ({@link com.b3dgs.lionengine.editor.LevelData#getSprite(String)}), {@code false} if the marker
  *            alone shows it.
  * @since 11.0.0
  */

@@ -43,9 +43,9 @@ final class ProjectileAllocationTest
     void testSteadyStateAllocatesNothing()
     {
         final ProjectileScene scene = new ProjectileScene();
-        scene.system.removeListener(scene.recorder);
+        scene.system.removeProjectileListener(scene.recorder);
         final int[] ends = new int[1];
-        scene.system.addListener((id, end, x, y, other, effect) -> ends[0]++);
+        scene.system.addProjectileListener((id, end, x, y, other, effect) -> ends[0]++);
         for (int i = 0; i < SHOTS / 3; i++)
         {
             scene.target(38.0, 1.0 + i, 0.5);

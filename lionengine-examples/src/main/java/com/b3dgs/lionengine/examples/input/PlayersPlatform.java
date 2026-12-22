@@ -22,7 +22,6 @@ import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
-import com.b3dgs.lionengine.input.PointerConversion;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
@@ -52,27 +51,6 @@ final class PlayersPlatform
     private static final int UNPLUG = 50;
     /** Step that releases right on the keyboard. */
     private static final int KEYBOARD_STOP = 60;
-    /** Conversion of the gamepad slot, which has no pointer. */
-    private static final PointerConversion NO_POINTER = new PointerConversion()
-    {
-        @Override
-        public boolean contains(double deviceX, double deviceY)
-        {
-            return false;
-        }
-
-        @Override
-        public double toLogicalX(double deviceX)
-        {
-            return deviceX;
-        }
-
-        @Override
-        public double toLogicalY(double deviceY)
-        {
-            return deviceY;
-        }
-    };
 
     /** Inbox of the loop. */
     private final Inbox inbox;
@@ -95,12 +73,8 @@ final class PlayersPlatform
         {
             // No rendering in this example.
         }).getInbox();
-        keyboard = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
-        gamepad = new DeviceEvents(inbox,
-                                   DeviceEvents.DEFAULT_CAPACITY,
-                                   NO_POINTER,
-                                   PlayersExample.GAMEPAD_INDEX,
-                                   false);
+        keyboard = new DeviceEvents(inbox);
+        gamepad = new DeviceEvents(inbox, PlayersExample.GAMEPAD_INDEX, false);
     }
 
     /**

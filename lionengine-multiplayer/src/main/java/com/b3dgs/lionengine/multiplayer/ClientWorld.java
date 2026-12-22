@@ -20,14 +20,14 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.network.ConnectionState;
-import com.b3dgs.lionengine.network.MessageListener;
+import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.NetworkClient;
 
 /**
  * The client side of a replicated world: wraps a {@link World} and a {@link NetworkClient}, mirrors the replicated
  * objects of the server as proxies, and sends the input frames of the local player (REQ-MP-004, REQ-MP-006, REQ-MP-007,
  * REQ-MP-008, REQ-MP-009, REQ-MP-010, REQ-MP-011, REQ-MP-015, ADR-0030, ADR-0038, ADR-0113, ADR-0115, ADR-0118,
- * ADR-0123, ADR-0125, ADR-0128, ADR-0130).
+ * ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0466).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -165,10 +165,17 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * </p>
  *
  * <p>
- * A snapshot whose structure is invalid, delta included, fails the update with {@link IllegalStateException} before
- * the world changes; a codec that reads back more or fewer bytes than it wrote, or fails its reader, fails it while
- * the traits are written. The steady state of the application allocates nothing. The session stays open after
- * {@link #close()}, for the next world. Not thread-safe: created and used on the runtime thread only (ADR-0018).
+ * <b>Invalid snapshot.</b> A snapshot whose structure is invalid, delta included, comes from a server that breaks the
+ * protocol: it is dropped before the world changes and the session leaves the server with
+ * {@link DisconnectReason#PROTOCOL_ERROR}, told to its {@link com.b3dgs.lionengine.network.ConnectionListener}s like
+ * any other end; the world keeps its last state and its updates go on, without snapshot. A codec that reads back more
+ * or fewer bytes than it wrote, or fails its reader, is an error of the game: it fails the update with
+ * {@link IllegalStateException} while the traits are written, the world then being undefined.
+ * </p>
+ *
+ * <p>
+ * The steady state of the application allocates nothing. The session stays open after {@link #close()}, for the next
+ * world. Not thread-safe: created and used on the runtime thread only (ADR-0018).
  * </p>
  *
  * @since 11.0.0
@@ -283,12 +290,10 @@ public final class ClientWorld implements AutoCloseable
         {
             throw new IllegalArgumentException("Client configuration not made by the configure method of the schema");
         }
-        final MessageListener<InputMessage> probe = (senderId, message) ->
+        if (!client.getConfig().isRegistered(schema.getInputType()))
         {
-            // Only checks the registration of the inputs: added then removed at once.
-        };
-        client.addMessageListener(schema.getInputType(), probe);
-        client.removeMessageListener(schema.getInputType(), probe);
+            throw new IllegalArgumentException("Message type of the inputs not registered in the client configuration");
+        }
         snapshots = new ClientSnapshots(schema, epoch);
         this.epoch = epoch;
         client.addMessageListener(schema.getSnapshotType(), snapshots.getInbox());
@@ -326,8 +331,8 @@ public final class ClientWorld implements AutoCloseable
      * Runs one step: the session, the newest snapshot, the input, the world (see the class description).
      *
      * @param stepSeconds The step duration, in seconds, as {@link World#update(double)} takes it.
-     * @throws IllegalStateException If closed, if the session is closed, if a snapshot is invalid or read back wrongly
-     *             by a codec, if game code broke the structural rule, if the input source was rebound to bindings
+     * @throws IllegalStateException If closed, if the session is closed, if a snapshot is read back wrongly by a codec,
+     *             if game code broke the structural rule, if the input source was rebound to bindings
      *             lacking an action of the schema, or if the world fails.
      * @throws IllegalArgumentException If the step duration is refused by the world.
      */
@@ -343,11 +348,7 @@ public final class ClientWorld implements AutoCloseable
             started = true;
         }
         client.update();
-        if (snapshots.getInbox().isInvalid())
-        {
-            throw new IllegalStateException("Malformed snapshot from the server");
-        }
-        final SnapshotMessage complete = snapshots.next();
+        final SnapshotMessage complete = receive();
         boolean aligned = false;
         if (complete != null)
         {
@@ -655,17 +656,37 @@ public final class ClientWorld implements AutoCloseable
     }
 
     /**
+     * Takes the newest snapshot received, checked; an invalid one is dropped and the server that sent it left.
+     *
+     * @return The complete form of the snapshot to apply, or {@code null} if none.
+     */
+    private SnapshotMessage receive()
+    {
+        SnapshotMessage complete = snapshots.next();
+        if (snapshots.isInvalid() || complete != null && !applier.check(complete, client.getPlayerId()))
+        {
+            complete = null;
+            snapshots.drop();
+            if (client.getState() == ConnectionState.CONNECTED)
+            {
+                client.disconnect(DisconnectReason.PROTOCOL_ERROR);
+            }
+        }
+        return complete;
+    }
+
+    /**
      * Applies a snapshot and reconciles the prediction: the client tick starts or jumps first, then the predicted
      * objects are kept, corrected and replayed, or snapped.
      *
-     * @param complete The complete form of the snapshot.
+     * @param complete The complete form of the snapshot, checked last by {@link #receive()}.
      * @param stepSeconds The step duration, in seconds.
      * @return {@code true} if the client tick started or jumped at this update.
-     * @throws IllegalStateException If the snapshot is invalid or read back wrongly, or the world fails.
+     * @throws IllegalStateException If the snapshot is read back wrongly, or the world fails.
      */
     private boolean apply(SnapshotMessage complete, double stepSeconds)
     {
-        snapshotTick = applier.check(complete, client.getPlayerId());
+        snapshotTick = applier.getDecoder().getTick();
         final boolean aligned = align();
         final boolean kept = history.contains(snapshotTick);
         final boolean right = kept && history.matches(snapshotTick, applier, complete);

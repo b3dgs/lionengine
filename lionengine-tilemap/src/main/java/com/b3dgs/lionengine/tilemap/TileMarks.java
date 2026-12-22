@@ -49,13 +49,8 @@ import com.b3dgs.lionengine.physics.MarkQuery;
  */
 public final class TileMarks implements MarkQuery
 {
-    /** Half of a cell. */
-    private static final double HALF = 0.5;
-
     /** The map. */
     private final TileMap map;
-    /** The cells of the map, shared. */
-    private final int[] cells;
     /** The width of the map in tiles. */
     private final int width;
     /** The height of the map in tiles. */
@@ -82,7 +77,6 @@ public final class TileMarks implements MarkQuery
         this.map = map;
         width = map.getWidth();
         height = map.getHeight();
-        cells = map.getCells();
         marks = new int[width * height];
     }
 
@@ -124,7 +118,7 @@ public final class TileMarks implements MarkQuery
      */
     public int get(int tx, int ty)
     {
-        return marksOf(index(tx, ty));
+        return map.getQueries().marksOf(index(tx, ty), marks);
     }
 
     /**
@@ -191,7 +185,7 @@ public final class TileMarks implements MarkQuery
         int found = 0;
         if (tx >= 0 && ty >= 0)
         {
-            found = marksOf(ty * width + tx);
+            found = map.getQueries().marksOf(ty * width + tx, marks);
         }
         return found;
     }
@@ -212,70 +206,7 @@ public final class TileMarks implements MarkQuery
     public int query(Box area, int mask, Box[] results)
     {
         checkOpen();
-        if (area == null || results == null)
-        {
-            throw new IllegalArgumentException("Area or results are null");
-        }
-        final double tileSize = map.getTileSize();
-        final double originX = map.getOriginX();
-        final double originY = map.getOriginY();
-        final int firstRow = first(area.getMinY(), originY, tileSize, height);
-        final int lastRow = last(area.getMaxY(), originY, tileSize, height);
-        final int firstColumn = first(area.getMinX(), originX, tileSize, width);
-        final int lastColumn = last(area.getMaxX(), originX, tileSize, width);
-        final double half = tileSize * HALF;
-        int count = 0;
-        for (int ty = firstRow; ty <= lastRow; ty++)
-        {
-            final double y = originY + (ty + HALF) * tileSize;
-            final boolean row = Box.overlaps(y - half, y + half, area.getMinY(), area.getMaxY());
-            for (int tx = firstColumn; row && tx <= lastColumn; tx++)
-            {
-                final double x = originX + (tx + HALF) * tileSize;
-                final boolean overlaps = Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX());
-                if (overlaps && (marksOf(ty * width + tx) & mask) != 0)
-                {
-                    count = found(results, count, x, y, tileSize);
-                }
-            }
-        }
-        return count;
-    }
-
-    /**
-     * Writes a found cell when the buffer has room.
-     *
-     * @param results The boxes receiving the found cells.
-     * @param count The cells found before this one.
-     * @param x The horizontal center of the cell, in meters.
-     * @param y The vertical center of the cell, in meters.
-     * @param size The side of the cell, in meters.
-     * @return The cells found with this one.
-     */
-    private static int found(Box[] results, int count, double x, double y, double size)
-    {
-        if (count < results.length)
-        {
-            results[count].set(x, y, size, size);
-        }
-        return count + 1;
-    }
-
-    /**
-     * Returns the marks of a cell, own and of its tile.
-     *
-     * @param index The index of the cell.
-     * @return The mask of the marks.
-     */
-    private int marksOf(int index)
-    {
-        final int cell = cells[index];
-        int found = marks[index];
-        if (cell != TileMap.EMPTY)
-        {
-            found |= map.getTileset().getMarksUnchecked(cell & TileCells.TILE_MASK);
-        }
-        return found;
+        return map.getQueries().queryMarks(area, results, mask, marks);
     }
 
     /**
@@ -328,35 +259,5 @@ public final class TileMarks implements MarkQuery
             found = (int) cell;
         }
         return found;
-    }
-
-    /**
-     * Returns the first cell to visit on an axis for the lower bound of an area, one before the cell holding it.
-     *
-     * @param min The lower bound, in meters (may be infinite).
-     * @param origin The origin of the map on the axis, in meters.
-     * @param tileSize The side of a cell, in meters.
-     * @param count The number of cells on the axis.
-     * @return The first cell, in {@code [0, count]}.
-     */
-    private static int first(double min, double origin, double tileSize, int count)
-    {
-        final double cell = Math.floor((min - origin) / tileSize) - 1.0;
-        return (int) Math.clamp(cell, 0.0, count);
-    }
-
-    /**
-     * Returns the last cell to visit on an axis for the upper bound of an area, one after the cell holding it.
-     *
-     * @param max The upper bound, in meters (may be infinite).
-     * @param origin The origin of the map on the axis, in meters.
-     * @param tileSize The side of a cell, in meters.
-     * @param count The number of cells on the axis.
-     * @return The last cell, in {@code [-1, count - 1]}.
-     */
-    private static int last(double max, double origin, double tileSize, int count)
-    {
-        final double cell = Math.floor((max - origin) / tileSize) + 1.0;
-        return (int) Math.clamp(cell, -1.0, count - 1.0);
     }
 }

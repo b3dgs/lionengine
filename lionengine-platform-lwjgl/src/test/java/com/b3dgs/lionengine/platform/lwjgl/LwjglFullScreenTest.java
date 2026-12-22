@@ -26,7 +26,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
-import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -39,7 +38,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  * Tests of the exclusive full screen and the display modes of the LWJGL platform over a fake GLFW, without natives nor
  * display (ADR-0061, ADR-0127): the list of video modes, the nearest selection, the change only in
  * {@code FULL_SCREEN}, a refusal, the desktop mode back when leaving full screen and when the window closes, and the
- * pacing at the mode in effect.
+ * frame rate cap compared with the mode in effect.
  */
 final class LwjglFullScreenTest
 {
@@ -47,6 +46,10 @@ final class LwjglFullScreenTest
     private static final int WIDTH = 320;
     /** Logical frame height. */
     private static final int HEIGHT = 240;
+    /** Reason of a display mode requested outside {@code FULL_SCREEN}. */
+    private static final String REASON_WINDOWED = "Display mode change needs FULL_SCREEN, the desktop mode is kept";
+    /** Reason of a display mode the system did not set. */
+    private static final String REASON_REFUSED = "Display mode change refused by the system, the current mode is kept";
     /** Color depth of the modes. */
     private static final int DEPTH = FakeGlfw.DEPTH;
     /** Desktop mode. */
@@ -139,7 +142,7 @@ final class LwjglFullScreenTest
         EffectiveResult result = platform.getEffectiveResult();
         assertEquals(DESKTOP, result.effective().displayMode());
         assertTrue(result.degraded());
-        assertTrue(result.reason().endsWith(LwjglDisplay.REASON_WINDOWED), result.reason());
+        assertTrue(result.reason().endsWith(REASON_WINDOWED), result.reason());
         assertEquals(0, glfw.getFullScreens());
 
         result = apply(platform, request(ScreenMode.FULL_SCREEN, MEDIUM_FAST));
@@ -192,7 +195,7 @@ final class LwjglFullScreenTest
         final EffectiveResult result = apply(platform, request(ScreenMode.FULL_WINDOW, SMALL));
         assertEquals(ScreenMode.FULL_WINDOW, result.effective().screenMode());
         assertEquals(DESKTOP, result.effective().displayMode());
-        assertTrue(result.reason().endsWith(LwjglDisplay.REASON_WINDOWED), result.reason());
+        assertTrue(result.reason().endsWith(REASON_WINDOWED), result.reason());
         assertFalse(glfw.isFullScreen());
         assertFalse(glfw.isDecorated());
         assertArrayEquals(new int[]
@@ -216,7 +219,7 @@ final class LwjglFullScreenTest
         assertEquals(ScreenMode.FULL_SCREEN, result.effective().screenMode());
         assertEquals(DESKTOP, result.effective().displayMode());
         assertEquals("Display mode 1280x720 60Hz 24bits not available, 1920x1080 60Hz 24bits used; "
-                     + LwjglDisplay.REASON_REFUSED,
+                     + REASON_REFUSED,
                      result.reason());
         assertTrue(glfw.isFullScreen());
         platform.close();
@@ -250,21 +253,28 @@ final class LwjglFullScreenTest
     }
 
     /**
-     * The frames are paced at the refresh rate of the mode in effect.
+     * The frame rate cap is compared with the refresh rate of the mode in effect, not with that of the desktop mode.
      */
     @Test
-    void testPacing()
+    void testCapOfModeInEffect()
     {
-        final LwjglDisplay display = new LwjglDisplay(WIDTH,
-                                                      HEIGHT,
-                                                      MODES,
-                                                      DESKTOP,
-                                                      request(ScreenMode.FULL_SCREEN, MEDIUM_FAST));
-        assertEquals(1_000_000_000L / FakeGlfw.RATE, display.getFramePeriod(false, LoopDriver.UNCAPPED));
-        assertEquals(MEDIUM_FAST, display.getTarget());
+        final FakeGlfw glfw = new FakeGlfw();
+        glfw.setVideoModes(MODES);
+        final LwjglPlatform platform = new LwjglPlatform(WIDTH,
+                                                         HEIGHT,
+                                                         request(ScreenMode.FULL_SCREEN, MEDIUM_FAST),
+                                                         LwjglFixtures.SINK,
+                                                         glfw,
+                                                         true);
+        final ManualLoopDriver driver = new ManualLoopDriver();
+        driver.setMaxFrameRate(MEDIUM_FAST.refreshRate() - 1);
+        platform.start(driver, new InboxSpy());
+        platform.iterate();
+        assertTrue(platform.isCapped());
 
-        display.setCurrent(MEDIUM_FAST);
-        assertEquals(1_000_000_000L / 75, display.getFramePeriod(false, LoopDriver.UNCAPPED));
-        assertFalse(display.getResult().degraded());
+        platform.apply(request(ScreenMode.WINDOWED, null));
+        platform.iterate();
+        assertFalse(platform.isCapped());
+        platform.close();
     }
 }

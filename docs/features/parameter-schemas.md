@@ -204,6 +204,8 @@ Free JSON value added on 2026-12-11 ([ADR-0346](../decisions/0346-free-json-valu
 
 - Settled (owner decision, 2026-12-10): a game factory may register without a schema once every engine module is migrated. Every engine factory declares its schema (`REQ-EDIT-002`); the editor shows a game factory without schema with no inspector, and the completeness suite still reports it ("registered without a schema") in a registry that a game binds to the suite.
 
+2026-12-22, review ([ADR-0471](../decisions/0471-shared-helpers-adopted-and-the-file-header-declared-once.md)): the header of a format is declared once, `SCHEMA.header(format, maxVersion)`, and read through the `FormatHeader` it returns; the 15 formats with a schema use it in place of their parameters `format` and `version`, and refuse an unknown format and an unsupported version with the messages of `Configuration.checkFormat`. The exported JSON Schemas are the same. Tests: `FormatHeaderTest`.
+
 ## Acceptance criteria
 
 - [ ] Requirements covered.

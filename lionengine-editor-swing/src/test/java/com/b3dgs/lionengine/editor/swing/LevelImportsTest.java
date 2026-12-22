@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor.swing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.event.InputEvent;
@@ -32,12 +33,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelMarker;
 
 /**
  * Test the import of a level from the menu of the window without display (level-format.md "The importers and the
  * command import", decision 15, ADR-0391): the same importer as the command, its questions, its report shown, the
- * project opened again and the level imported opened; a cancel and a refusal write nothing.
+ * new files listed and the level imported opened; a cancel and a refusal write nothing.
  */
 final class LevelImportsTest
 {
@@ -75,8 +77,9 @@ final class LevelImportsTest
     }
 
     /**
-     * Test the import of the hills from the menu: the questions, the report, the project opened again with the level
-     * written, the level opened in its tab with the runner the import table names.
+     * Test the import of the hills from the menu: the questions, the report, the project listing the level written
+     * with its other documents and its journal kept (ADR-0469), the level opened in its tab with the runner the import
+     * table names.
      *
      * @param temp The folder of the project.
      * @throws IOException If a file cannot be copied.
@@ -89,10 +92,16 @@ final class LevelImportsTest
                                                   name -> dialogs.getCalls().add(name));
         shell.setChanged(menus::update);
         assertFalse(menus.getItem(EditorMenus.IMPORT).isEnabled());
+        Files.writeString(temp.resolve("dust.json"),
+                          "{\"format\": \"lionengine.particles\", \"version\": 1, \"drag\": 2}");
         final File map = open(temp);
         assertTrue(menus.getItem(EditorMenus.IMPORT).isEnabled());
         dialogs.setImport(map, temp.toFile());
         dialogs.setTexts("1.0");
+        final File other = Projects.getFile(temp, "dust.json");
+        shell.openFile(other);
+        final Workspace workspace = shell.getWorkspace();
+        workspace.apply(other, Projects.drag(Projects.NEW_DRAG));
 
         menus.getItem(EditorMenus.IMPORT).doClick(0);
 
@@ -108,6 +117,10 @@ final class LevelImportsTest
         final List<LevelMarker> markers = tab.getPreview().getMarkers();
         assertEquals(1, markers.size());
         assertEquals(LevelFiles.RUNNER, markers.get(0).object().id());
+        assertSame(workspace, shell.getWorkspace());
+        assertTrue(workspace.isChanged(other));
+        assertEquals(1, workspace.getJournal().size());
+        assertTrue(shell.getTree().getText().contains(level.getName()), shell.getTree()::getText);
     }
 
     /**

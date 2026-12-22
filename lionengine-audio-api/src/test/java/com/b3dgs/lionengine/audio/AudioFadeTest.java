@@ -373,7 +373,7 @@ final class AudioFadeTest
     @Test
     void testAllocatesNothing()
     {
-        final SilentAudioBackend silent = new SilentAudioBackend();
+        final NoOpAudioBackend silent = new NoOpAudioBackend();
         final Audio quiet = new Audio(silent, 4, VoicePolicy.STEAL);
         final int[] heard = new int[1];
         quiet.setFadeListener(voice -> heard[0]++);

@@ -19,11 +19,14 @@ package com.b3dgs.lionengine.composition;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,11 +45,12 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelExit;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelPreload;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.LevelRequest;
 import com.b3dgs.lionengine.level.ObjectLayer;
+import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -60,8 +64,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Tests {@link LevelChange} and {@link LevelOffset}: the change to a preloaded level in one step (the objects of the
- * old level removed, those of the new one built at the offset, the maps placed, the queries of the collision set, the IDs
- * returned), a refusal leaving the old level whole, the release of the old maps one per step, and the offset of a
+ * old level removed, those of the new one built at the offset, the maps placed, the queries of the collision set, the
+ * IDs returned), a refusal leaving the old level whole, the release of the old maps one per step, and the offset of a
  * seamless exit (REQ-SCENE-009, ADR-0443).
  */
 final class LevelChangeTest
@@ -117,6 +121,11 @@ final class LevelChangeTest
     private CollisionSystem collision;
     /** The builder of the objects. */
     private LevelObjects builder;
+    /** Called at the creation of each coin. */
+    private Runnable onCoin = () ->
+    {
+        // Nothing by default
+    };
 
     /**
      * Creates the test.
@@ -151,12 +160,12 @@ final class LevelChangeTest
         inbox = new InboxSpy();
         world = new World();
         transformables = world.register(Transformable.TYPE);
-        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        world.register(Collidable.TYPE);
+        world.register(Movable.TYPE);
+        world.register(Jumpable.TYPE);
         final TraitFactoryRegistry traits = new TraitFactoryRegistry(world);
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, null);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        collision = new CollisionSystem(world);
         final Registry<LevelObjectKind> kinds = new Registry<>();
         kinds.register("game:coin", values -> this::coin);
         builder = new LevelObjects(resources, traits, kinds, world);
@@ -191,6 +200,7 @@ final class LevelChangeTest
      */
     private long coin(double x, double y)
     {
+        onCoin.run();
         final long id = world.create();
         transformables.add(id).setPosition(x, y);
         return id;
@@ -204,7 +214,8 @@ final class LevelChangeTest
      */
     private LevelPreload preload(ResourceKey key)
     {
-        final LevelPreload preload = LevelPreload.start(new LevelRequest(resources, key, null, null),
+        final LevelPreload preload = LevelPreload.start(new LevelLoader(resources),
+                                                        key,
                                                         cache,
                                                         group,
                                                         workers,
@@ -255,7 +266,7 @@ final class LevelChangeTest
         assertEquals(10.0, map.getOriginX());
         assertEquals(2.0, map.getOriginY());
         assertEquals(1.0, map.getTileSize());
-        assertSame(map, collision.getShapeQuery());
+        assertSame(map, collision.getTiles());
         assertNotNull(collision.getMarkQuery());
         assertEquals(1, oldMaps.getMaps().size());
         assertEquals(1, change.getReleasing());
@@ -266,6 +277,59 @@ final class LevelChangeTest
         assertEquals(0, change.getReleasing());
         assertFalse(change.update());
         assertFalse(map.isClosed());
+        second.getMaps().close();
+    }
+
+    /**
+     * The maps are placed at the offset before the objects are built, so that a kind that reads its map while its
+     * object is created finds it there (KIT-24, ADR-0467).
+     */
+    @Test
+    void testMapsPlacedFirst()
+    {
+        final LevelPreload second = preload(SECOND);
+        final TileMap map = second.getMaps().getMap("ground");
+        final List<Double> origins = new ArrayList<>();
+        onCoin = () -> origins.add(Double.valueOf(map.getOriginX()));
+        final LevelChange change = new LevelChange(world, builder, collision, "ground");
+
+        change.change(second, null, null, new LevelOffset(10.0, 2.0));
+
+        assertEquals(List.of(10.0, 10.0, 10.0), origins);
+        second.getMaps().close();
+    }
+
+    /**
+     * A level changed at an offset has its checkpoints, its exits and its restart points there: the character that
+     * enters its areas, in world coordinates, reaches them (KIT-3, ADR-0467).
+     */
+    @Test
+    void testProgressAtOffset()
+    {
+        final String places = ", \"entries\": [{\"name\": \"start\", \"point\": [2.0, 0.5]}],"
+                              + " \"checkpoints\": [{\"name\": \"flag\", \"area\": [2.0, 1.0, 1.0, 2.0],"
+                              + " \"restart\": [2.5, 1.0], \"order\": 1}],"
+                              + " \"exits\": [{\"name\": \"door\", \"area\": [7.0, 1.0, 1.0, 2.0],"
+                              + " \"level\": \"levels/second.json\", \"entry\": \"start\","
+                              + " \"transition\": \"SEAMLESS\"}]";
+        put(SECOND, level(1, places));
+        final LevelOffset offset = new LevelOffset(100.0, -4.0);
+        final LevelPreload second = preload(SECOND);
+        new LevelChange(world, builder, collision, "ground").change(second, null, null, offset);
+        final LevelProgress progress = new LevelProgress(second.getLevel(), "start", offset);
+
+        assertEquals(102.0, progress.getRestartX());
+        assertEquals(-3.5, progress.getRestartY());
+        progress.update(new Box(2.5, 2.0, 0.5, 1.0));
+        assertNull(progress.getReached());
+        progress.update(new Box(102.5, -2.0, 0.5, 1.0));
+        assertEquals(1, progress.getOrder());
+        assertEquals(102.5, progress.getRestartX());
+        assertEquals(-3.0, progress.getRestartY());
+        progress.update(new Box(107.5, -2.0, 0.5, 1.0));
+        assertEquals("door", progress.getExit().name());
+        final Level level = second.getLevel();
+        assertThrows(IllegalArgumentException.class, () -> new LevelProgress(level, "start", null));
         second.getMaps().close();
     }
 
@@ -325,7 +389,7 @@ final class LevelChangeTest
         assertEquals(3, world.getObjectCount());
         assertTrue(world.isAlive(oldIds[0]));
         assertEquals(0.0, second.getMaps().getMap("ground").getOriginX());
-        assertSame(first.getMaps().getMap("ground"), collision.getShapeQuery());
+        assertSame(first.getMaps().getMap("ground"), collision.getTiles());
         assertEquals(0, change.getReleasing());
         second.getMaps().close();
         first.getMaps().close();
@@ -338,7 +402,8 @@ final class LevelChangeTest
     void testRefusals()
     {
         final LevelChange change = new LevelChange(world, builder, collision, "ground");
-        final LevelPreload pending = LevelPreload.start(new LevelRequest(resources, FIRST, null, null),
+        final LevelPreload pending = LevelPreload.start(new LevelLoader(resources),
+                                                        FIRST,
                                                         cache,
                                                         group,
                                                         workers,
@@ -372,8 +437,8 @@ final class LevelChangeTest
                               + " \"transition\": \"SEAMLESS\"}]";
         put(FIRST, level(1, places));
         put(SECOND, level(1, places));
-        final Level first = LevelReader.load(resources, FIRST, null, null);
-        final Level second = LevelReader.load(resources, SECOND, null, null);
+        final Level first = new LevelLoader(resources).load(FIRST);
+        final Level second = new LevelLoader(resources).load(SECOND);
         final LevelExit exit = ((ObjectLayer) first.layers().get(1)).exits().get(0);
 
         final LevelOffset offset = LevelChange.seamless(exit, second);

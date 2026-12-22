@@ -22,7 +22,9 @@ import java.util.List;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
+import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
@@ -132,6 +134,19 @@ public final class JsonWriterExample
                                              levels);
         settings.checkAllRead();
         return loaded;
+    }
+
+    /**
+     * Changes the music volume of a document already read, its other members kept as they are, comments included: a
+     * tool that edits one member of a file made by hand need not read it whole into {@link Settings}.
+     *
+     * @param settings The settings document.
+     * @param volume The music volume, from 0 to 1.
+     * @return The changed document, in UTF-8.
+     */
+    public static byte[] withMusicVolume(JsonObject settings, double volume)
+    {
+        return new JsonWriter().value(settings.with(MUSIC_VOLUME, JsonValue.of(volume))).toBytes();
     }
 
     /**

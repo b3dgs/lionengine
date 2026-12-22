@@ -56,7 +56,7 @@ final class SessionConditionsTest
             {
                 final EventLog log = new EventLog();
                 final NetworkClient client = rig.client(rig.clientConfig(name));
-                client.addListener(log);
+                client.addConnectionListener(log);
                 client.connect();
                 logs.add(log);
                 clients.add(client);

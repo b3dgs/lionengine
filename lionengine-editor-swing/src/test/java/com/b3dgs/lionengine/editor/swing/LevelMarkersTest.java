@@ -132,7 +132,7 @@ final class LevelMarkersTest
      */
     LevelMarkersTest()
     {
-        registry.setMarkNames(NAMES);
+        registry.getLevels().setMarkNames(NAMES);
         shell = new EditorShell(registry, new EditorState(), dialogs);
     }
 
@@ -554,7 +554,7 @@ final class LevelMarkersTest
 
         assertTrue(shell.save());
         final Level saved = LevelReader.read(new JsonReader().read(Files.readAllBytes(level.toPath()), MEADOW),
-                                             registry.getLevelProperties(),
+                                             registry.getLevels().getProperties(),
                                              null);
         final ObjectLayer after = (ObjectLayer) saved.layers().get(THINGS);
         assertEquals(before.entries(), after.entries());

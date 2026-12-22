@@ -20,9 +20,7 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Schema;
-import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -69,7 +67,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * The definition read ({@link TilesetDefinition}) gives the properties of the tiles to the tileset of each map created
  * over the sheet ({@link TilesetDefinition#apply(Tileset)}), so that several maps and several levels share one sheet.
  * The loader keeps no state between loads. {@link #read(ResourceKey)} reads no image and may run on a loading worker
- * (ADR-0019); {@link #load(SheetGroup, ResourceKey)} runs on the runtime thread, like the group.
+ * (ADR-0019); {@link #load(SheetGroup, ResourceKey)} runs on the runtime thread, like the group, and so does
+ * {@link #load(SheetGroup, ResourceKey, TilesetDefinition)}, which makes the sheet of a definition read before.
  * </p>
  *
  * @since 11.0.0
@@ -174,34 +173,63 @@ public final class TilesetLoader
      */
     public TilesetDefinition load(SheetGroup group, ResourceKey key)
     {
-        TiledMapLoader.checkNotNull(group, "Group");
-        TiledMapLoader.checkNotNull(key, NAME_KEY);
-        TiledMapLoader.checkUsable(group);
-        final Configuration root = readRoot(key);
-        final TilesetDefinition definition = readDefinition(root);
+        checkUsable(group, key);
+        final TilesetDefinition definition = read(key);
+        load(group, key, definition);
+        return definition;
+    }
+
+    /**
+     * Puts the sheet of a tileset file already read in a group under the key of the file, as
+     * {@link #load(SheetGroup, ResourceKey)} does, without reading the file or its rules file again: for a definition
+     * read on a loading worker ({@link #read(ResourceKey)}), whose sheet is made on the runtime thread (ADR-0462).
+     * Reads the image only, and only when the cache of the group does not hold it.
+     *
+     * @param group The sheet group of the caller, receiving the sheet (never {@code null}).
+     * @param key The key of the tileset file, also the id of the sheet (never {@code null}).
+     * @param definition The definition read from that file (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the group is released, used on another thread than its owner, or the image
+     *             would exceed the limit of the cache.
+     * @throws DefinitionException If the sheet of the group under the key differs from the definition, or the grid does
+     *             not fit in the image; located in the file the definition was read from.
+     * @throws ResourceException If the image is missing or cannot be read.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the image cannot be decoded.
+     * @since 11.0.0
+     */
+    public static void load(SheetGroup group, ResourceKey key, TilesetDefinition definition)
+    {
+        checkUsable(group, key);
+        TiledMapLoader.checkNotNull(definition, "Definition");
+        final TilesetSheet sheet = new TilesetSheet(key,
+                                                    definition,
+                                                    true,
+                                                    definition.getSource(),
+                                                    TilesetSchema.COLUMNS.getName(),
+                                                    TilesetSchema.IMAGE.getName());
         if (group.has(key))
         {
-            checkSheet(root, group.get(key), definition);
+            sheet.checkSheet(group.get(key));
         }
         else
         {
-            if (!resources.exists(definition.getImage()))
-            {
-                throw new ResourceException(definition.getImage(), ResourceException.Reason.MISSING, null);
-            }
-            try
-            {
-                group.add(key, definition.getImage(), definition.getGrid());
-            }
-            catch (final IllegalArgumentException exception)
-            {
-                final DefinitionException error = root.createError(TilesetSchema.IMAGE.getName(),
-                                                                   exception.getMessage());
-                error.initCause(exception);
-                throw error;
-            }
+            sheet.addTo(group);
         }
-        return definition;
+    }
+
+    /**
+     * Checks the group and the key of a load.
+     *
+     * @param group The sheet group.
+     * @param key The key of the tileset file.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the group is released or used on another thread than its owner.
+     */
+    private static void checkUsable(SheetGroup group, ResourceKey key)
+    {
+        TiledMapLoader.checkNotNull(group, "Group");
+        TiledMapLoader.checkNotNull(key, NAME_KEY);
+        TiledMapLoader.checkUsable(group);
     }
 
     /**
@@ -227,38 +255,6 @@ public final class TilesetLoader
      */
     private Configuration readRoot(ResourceKey key)
     {
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return new Configuration(reader.read(bytes, key.path()).asObject());
-    }
-
-    /**
-     * Checks that the sheet a group holds under the key of a tileset file is the one of the file.
-     *
-     * @param root The root of the file, for the error.
-     * @param sheet The sheet of the group.
-     * @param definition The definition read.
-     * @throws DefinitionException If the sheet is not a grid sheet, or has another cell size or number of cells.
-     */
-    private static void checkSheet(Configuration root, SpriteSheet sheet, TilesetDefinition definition)
-    {
-        if (!sheet.isGrid() || !isSameCells(sheet, definition))
-        {
-            throw root.createError(TilesetSchema.COLUMNS.getName(),
-                                   "Tileset differs from the sheet of the group: " + sheet.getId());
-        }
-    }
-
-    /**
-     * Tells whether a grid sheet has the cell size and the number of cells of a tileset.
-     *
-     * @param sheet The grid sheet.
-     * @param definition The definition of the tileset.
-     * @return {@code true} if the sheet has the cell size and as many cells as the tileset has tiles.
-     */
-    private static boolean isSameCells(SpriteSheet sheet, TilesetDefinition definition)
-    {
-        final SheetGrid grid = definition.getGrid();
-        final boolean size = sheet.getCellWidth() == grid.cellWidth() && sheet.getCellHeight() == grid.cellHeight();
-        return size && sheet.getCellCount() == definition.getTileCount();
+        return new Configuration(resources.readJson(key, reader).asObject());
     }
 }

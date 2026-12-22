@@ -17,13 +17,10 @@
 package com.b3dgs.lionengine.showcase.hollow.app;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.graphics.Animation;
-import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Viewport;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.hollow.Tuning;
 
 /**
@@ -43,21 +40,6 @@ final class Brush
 {
     /** Half of a size. */
     private static final double HALF = 0.5;
-
-    /**
-     * Returns the cell an animation shows after a time.
-     *
-     * @param animation The animation.
-     * @param time The time since its start, in seconds.
-     * @return The cell: an animation that does not loop keeps its last one.
-     */
-    static int frame(Animation animation, double time)
-    {
-        final int frames = animation.getFrameCount();
-        final int index = (int) (Math.max(0.0, time) / animation.getFrameDuration(0));
-        final boolean loop = animation.getLoop() == AnimationLoop.LOOP;
-        return animation.getFrame(loop ? index % frames : Math.min(index, frames - 1));
-    }
 
     /** The command buffer. */
     private final CommandBuffer commands;
@@ -120,8 +102,7 @@ final class Brush
      *
      * <p>
      * The image drawn may be another one than the image of the sheet, packed elsewhere or with a texture of its own (a
-     * thing worn, a baked monster): the cell is read at the same place in the image, so from the place of the image in
-     * its texture rather than from the place of the image of the sheet (ADR-0228).
+     * thing worn, a baked monster): the cell is read at the same place in the image.
      * </p>
      *
      * @param sheet The sheet.
@@ -133,14 +114,9 @@ final class Brush
      */
     CommandBuffer draw(SpriteSheet sheet, Image image, int cell, double x, double y)
     {
-        final Image laid = sheet.getImage();
-        return commands.add(image.getTexture(),
-                            sheet.getCellX(cell) - laid.getTextureX() + image.getTextureX(),
-                            sheet.getCellY(cell) - laid.getTextureY() + image.getTextureY(),
-                            sheet.getCellWidth(),
-                            sheet.getCellHeight())
-                       .position(screenX(x), screenY(y))
-                       .pivot((float) sheet.getPivotX(), (float) sheet.getPivotY());
+        return sheet.draw(commands, cell, image)
+                    .position(screenX(x), screenY(y))
+                    .pivot((float) sheet.getPivotX(), (float) sheet.getPivotY());
     }
 
     /**
@@ -154,9 +130,9 @@ final class Brush
      */
     CommandBuffer drawCentered(SpriteSheet sheet, int cell, double x, double y)
     {
-        return Draw.cell(commands, sheet, cell)
-                   .position(screenX(x), screenY(y))
-                   .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF));
+        return sheet.draw(commands, cell)
+                    .position(screenX(x), screenY(y))
+                    .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF));
     }
 
     /**
@@ -170,7 +146,7 @@ final class Brush
      */
     CommandBuffer drawCorner(SpriteSheet sheet, int cell, double x, double y)
     {
-        return Draw.cell(commands, sheet, cell).position(screenX(x), screenY(y));
+        return sheet.draw(commands, cell).position(screenX(x), screenY(y));
     }
 
     /**
@@ -212,15 +188,13 @@ final class Brush
     }
 
     /**
-     * Returns a coordinate between two steps.
+     * Returns the interpolation factor of the frame.
      *
-     * @param previous The coordinate at the previous step.
-     * @param current The coordinate at the current step.
-     * @return The coordinate shown.
+     * @return The factor between the previous and the current step, in {@code [0, 1]}.
      */
-    double interpolate(double previous, double current)
+    double getAlpha()
     {
-        return previous + (current - previous) * alpha;
+        return alpha;
     }
 
     /**

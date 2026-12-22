@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * </p>
  *
  * <pre>
- * new MovementSystem(world, transformables, movables, new TraitStorage&lt;?&gt;[]
+ * new MovementSystem(world, new TraitStorage&lt;?&gt;[]
  * {
  *     clientWorld.getProxies()
  * });

@@ -225,6 +225,8 @@ final class PlayerProtocolTest
         peer.request(rig.getAddress(), rig.clientConfig(name), nextPort, UdpTransport.DEFAULT_MAX_PAYLOAD);
         rig.step();
         final long token = peer.pollAccept().getToken();
+        peer.answer(rig.getAddress(), token);
+        rig.step();
         peer.drain();
         return token;
     }
@@ -242,7 +244,7 @@ final class PlayerProtocolTest
                                                                  "Ann",
                                                                  SessionRig.GAME,
                                                                  SessionRig.VERSION));
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.addPlayerListener(log);
         client.connect();
         final Connection accepted = new Connection();

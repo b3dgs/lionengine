@@ -117,8 +117,7 @@ final class Controls
                .bind(LEFT, Key.LEFT)
                .bind(RIGHT, Key.RIGHT)
                .bind(CONFIRM, Key.ENTER)
-               .bind(BACK, Key.ESCAPE)
-               .bind(BACK, Key.BACK)
+               .bind(BACK, Key.ESCAPE, Key.BACK)
                .bind(PAUSE, Key.P)
                .bind(CLICK, PointerButton.LEFT)
                .bind(UP, GamepadButton.DPAD_UP)
@@ -126,8 +125,7 @@ final class Controls
                .bind(LEFT, GamepadButton.DPAD_LEFT)
                .bind(RIGHT, GamepadButton.DPAD_RIGHT)
                .bind(CONFIRM, GamepadButton.A)
-               .bind(BACK, GamepadButton.B)
-               .bind(BACK, GamepadButton.BACK)
+               .bind(BACK, GamepadButton.B, GamepadButton.BACK)
                .bind(PAUSE, GamepadButton.START);
         return bindPad(builder).build();
     }
@@ -151,11 +149,11 @@ final class Controls
     private static BindingsBuilder bindPad(BindingsBuilder builder)
     {
         return builder.bind(PAD_X, GamepadAxis.LEFT_X)
-                      .bind(PAD_X, GamepadButton.DPAD_LEFT, -1)
-                      .bind(PAD_X, GamepadButton.DPAD_RIGHT, 1)
+                      .bindNegative(PAD_X, GamepadButton.DPAD_LEFT)
+                      .bind(PAD_X, GamepadButton.DPAD_RIGHT)
                       .bind(PAD_Y, GamepadAxis.LEFT_Y)
-                      .bind(PAD_Y, GamepadButton.DPAD_UP, -1)
-                      .bind(PAD_Y, GamepadButton.DPAD_DOWN, 1);
+                      .bindNegative(PAD_Y, GamepadButton.DPAD_UP)
+                      .bind(PAD_Y, GamepadButton.DPAD_DOWN);
     }
 
     /**

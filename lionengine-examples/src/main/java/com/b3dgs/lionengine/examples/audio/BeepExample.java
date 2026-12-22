@@ -29,9 +29,10 @@ import com.b3dgs.lionengine.audio.VoiceListener;
  * <p>
  * Sounds are 16-bit signed PCM, interleaved by frame ({@link PcmFormat}, {@link PcmBuffer}); a decoder turns a file
  * into a buffer, and code can build one directly as here. The backend plays it on a voice, an {@code int}; when the
- * sound ends, the backend posts an event to the inbox, and the {@link VoiceListener} is called on the runtime thread
- * at its delivery. Games will use the engine's audio system of the next batches, which drives the backend; this
- * example shows the layer below it.
+ * sound ends, the backend posts an event to the inbox, and the {@link VoiceListener} is called on the runtime thread at
+ * its delivery. This is the example of the backend SPI, the layer below the audio system: a game plays its sounds
+ * through one {@link Audio}, the only user and the only listener of the backend, as {@link JavaSoundExample} shows, and
+ * never does both on the same backend.
  * </p>
  *
  * @since 11.0.0

@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngEncoder;
@@ -41,8 +40,8 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * Exit codes: {@link CommandLine#SUCCESS} written; {@link CommandLine#INVALID} the file is invalid, its problem
  * printed on the standard output as {@code validate} prints it; {@link CommandLine#USAGE} a usage, input or output
  * error (a launcher without pictures, a file outside the project, a format without picture, a size out of
- * [1, {@value DocumentPicture#MAX_SIZE}], an output that cannot be written), on the standard error. Nothing is
- * written unless the picture is drawn.
+ * [1, {@value DocumentPicture#MAX_SIZE}], more steps than one hour at the default rate, an output that cannot be
+ * written), on the standard error. Nothing is written unless the picture is drawn.
  * </p>
  */
 final class RenderCommand
@@ -51,14 +50,28 @@ final class RenderCommand
     static final String OPTION_SIZE = "--size";
     /** The steps option. */
     static final String OPTION_STEPS = "--steps";
-    /** Prefix of an option. */
-    private static final String OPTION = "--";
     /** Positional arguments at least: the file, the output and a folder. */
-    private static final int MIN_POSITIONALS = 3;
+    private static final int FEWEST = 3;
     /** Separator of a message. */
     private static final String COLON = ": ";
+    /** End of the refusal of a number out of its range, before the value given. */
+    private static final String RANGE_END = "]: ";
     /** Separator of the width and the height. */
     private static final char BY = 'x';
+
+    /**
+     * Runs the command.
+     *
+     * @param args The arguments after the command name.
+     * @param registry The registry, filled by the extensions.
+     * @param out The standard output.
+     * @param err The standard error.
+     * @return The exit code.
+     */
+    static int run(List<String> args, EditorRegistry registry, PrintStream out, PrintStream err)
+    {
+        return new RenderCommand(registry, out, err).run(args);
+    }
 
     /** The registry. */
     private final EditorRegistry registry;
@@ -66,14 +79,14 @@ final class RenderCommand
     private final PrintStream out;
     /** The standard error. */
     private final PrintStream err;
-    /** The positional arguments: the file, the output, then the folders. */
-    private final List<String> positionals = new ArrayList<>();
-    /** The size given, {@code null} for the default. */
-    private int[] size;
+    /** The paths: the file, the output, then the folders. */
+    private List<String> paths = List.of();
+    /** The width given, {@code 0} for the default. */
+    private int width;
+    /** The height given, {@code 0} for the default. */
+    private int height;
     /** The steps. */
     private int steps;
-    /** {@code true} once the steps are given. */
-    private boolean stepsGiven;
 
     /**
      * Creates the command.
@@ -82,7 +95,7 @@ final class RenderCommand
      * @param out The standard output.
      * @param err The standard error.
      */
-    RenderCommand(EditorRegistry registry, PrintStream out, PrintStream err)
+    private RenderCommand(EditorRegistry registry, PrintStream out, PrintStream err)
     {
         this.registry = registry;
         this.out = out;
@@ -95,111 +108,62 @@ final class RenderCommand
      * @param args The arguments after the command name.
      * @return The exit code.
      */
-    int run(List<String> args)
+    private int run(List<String> args)
     {
-        final String error = parse(args);
-        final int code;
-        if (error != null)
+        final CommandArguments arguments = CommandArguments.parse(args, List.of(OPTION_SIZE, OPTION_STEPS));
+        String error = arguments.check(FEWEST, Integer.MAX_VALUE, "The file, the output and a folder must be given");
+        if (error == null)
         {
-            err.println(error);
-            err.println(CommandLine.HELP);
-            code = CommandLine.USAGE;
+            paths = arguments.getPaths();
+            error = readSize(arguments.get(OPTION_SIZE));
         }
-        else
+        if (error == null)
         {
-            code = render();
+            error = readSteps(arguments.get(OPTION_STEPS));
         }
-        return code;
+        return error == null ? render() : CommandArguments.refuse(err, error);
     }
 
     /**
-     * Reads the arguments.
+     * Reads the size.
      *
-     * @param args The arguments.
+     * @param value The value, as {@code 320x240}, {@code null} if not given.
      * @return The error, {@code null} if none.
      */
-    private String parse(List<String> args)
+    private String readSize(String value)
     {
         String error = null;
-        final int count = args.size();
-        int i = 0;
-        while (error == null && i < count)
+        if (value != null)
         {
-            final String arg = args.get(i);
-            if (arg.startsWith(OPTION))
+            final int by = Math.max(0, value.indexOf(BY));
+            width = parseCount(value.substring(0, by));
+            height = parseCount(value.substring(Math.min(by + 1, value.length())));
+            if (!isSide(width) || !isSide(height))
             {
-                error = option(arg, i + 1 < count ? args.get(i + 1) : null);
-                i += 2;
+                error = "Size not <width>x<height> in [1, " + DocumentPicture.MAX_SIZE + RANGE_END + value;
             }
-            else
-            {
-                positionals.add(arg);
-                i++;
-            }
-        }
-        if (error == null && positionals.size() < MIN_POSITIONALS)
-        {
-            error = "The file, the output and a folder must be given";
         }
         return error;
     }
 
     /**
-     * Reads an option.
+     * Reads the steps.
      *
-     * @param name The option.
-     * @param value Its value, {@code null} if none.
+     * @param value The value, {@code null} if not given.
      * @return The error, {@code null} if none.
      */
-    private String option(String name, String value)
+    private String readSteps(String value)
     {
-        final String error;
-        if (value == null)
+        String error = null;
+        if (value != null)
         {
-            error = "Missing value of " + name;
-        }
-        else if (OPTION_SIZE.equals(name) && size == null)
-        {
-            size = parseSize(value);
-            error = size == null ? "Size not <width>x<height> in [1, " + DocumentPicture.MAX_SIZE + "]" + COLON + value
-                    : null;
-        }
-        else if (OPTION_STEPS.equals(name) && !stepsGiven)
-        {
-            stepsGiven = true;
             steps = parseCount(value);
-            error = steps < 0 ? "Steps not a count" + COLON + value : null;
-        }
-        else
-        {
-            error = "Unknown or repeated option" + COLON + name;
-        }
-        return error;
-    }
-
-    /**
-     * Reads a size.
-     *
-     * @param value The value, as {@code 320x240}.
-     * @return The width and height, {@code null} if not a size in [1, {@value DocumentPicture#MAX_SIZE}].
-     */
-    private static int[] parseSize(String value)
-    {
-        final int by = value.indexOf(BY);
-        int[] parsed = null;
-        if (by > 0)
-        {
-            final int width = parseCount(value.substring(0, by));
-            final int height = parseCount(value.substring(by + 1));
-            if (isSide(width) && isSide(height))
+            if (steps < 0 || steps > DocumentPicture.MAX_STEPS)
             {
-                parsed = new int[]
-                {
-                    width, height
-                };
+                error = "Steps not in [0, " + DocumentPicture.MAX_STEPS + RANGE_END + value;
             }
         }
-        return parsed;
+        return error;
     }
 
     /**
@@ -243,13 +207,13 @@ final class RenderCommand
      */
     private int render()
     {
-        final String source = positionals.get(0);
+        final String source = paths.get(0);
         final File file = new File(source);
         int code = CommandLine.USAGE;
         try
         {
             final List<File> folders = new ArrayList<>();
-            for (final String folder : positionals.subList(2, positionals.size()))
+            for (final String folder : paths.subList(2, paths.size()))
             {
                 folders.add(new File(folder));
             }
@@ -268,9 +232,9 @@ final class RenderCommand
                 out.println(Diagnostics.line(source, data.problem()));
                 code = CommandLine.INVALID;
             }
-            else if (!DocumentPicture.isDrawn(data.format()))
+            else if (DocumentPicture.getRefusal(registry, data.format()) != null)
             {
-                err.println("No picture of the format " + data.format() + COLON + source);
+                err.println(DocumentPicture.getRefusal(registry, data.format()) + COLON + source);
             }
             else
             {
@@ -279,7 +243,7 @@ final class RenderCommand
         }
         catch (final IllegalArgumentException exception)
         {
-            err.println(ValidateCommand.describe(exception));
+            err.println(Diagnostics.describe(exception));
         }
         return code;
     }
@@ -297,10 +261,8 @@ final class RenderCommand
         int code = CommandLine.INVALID;
         try
         {
-            final EditDocument document = workspace.open(file);
-            final int[] drawn = size == null
-                    ? DocumentPicture.getDefaultSize(document, registry, workspace.getResources(file))
-                    : size;
+            workspace.open(file);
+            final int[] drawn = DocumentPicture.getSize(workspace, file, width, height);
             final PixelBuffer picture = DocumentPicture.draw(workspace, file, drawn[0], drawn[1], steps);
             final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             new PngEncoder().encode(picture, bytes);
@@ -312,11 +274,11 @@ final class RenderCommand
         }
         catch (final ResourceException | ImageDecodingException | IllegalArgumentException exception)
         {
-            out.println(source + COLON + ValidateCommand.describe(exception));
+            out.println(source + COLON + Diagnostics.describe(exception));
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + source + COLON + ValidateCommand.describe(exception));
+            err.println("Cannot read " + source + COLON + Diagnostics.describe(exception));
             code = CommandLine.USAGE;
         }
         return code;
@@ -330,7 +292,7 @@ final class RenderCommand
      */
     private int write(byte[] png)
     {
-        final String output = positionals.get(1);
+        final String output = paths.get(1);
         int code;
         try
         {
@@ -340,7 +302,7 @@ final class RenderCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot write " + output + COLON + ValidateCommand.describe(exception));
+            err.println("Cannot write " + output + COLON + Diagnostics.describe(exception));
             code = CommandLine.USAGE;
         }
         return code;

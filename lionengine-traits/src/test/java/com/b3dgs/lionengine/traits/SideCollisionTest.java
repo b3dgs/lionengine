@@ -31,6 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.SideListQuery;
 import com.b3dgs.lionengine.physics.SideQuery;
 import com.b3dgs.lionengine.physics.SidedBox;
@@ -123,17 +124,11 @@ final class SideCollisionTest
      */
     private CollisionSystem pipeline()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              solids);
-        collision.setSideQuery(sides);
-        collision.setSlopeQuery(new SlopeListQuery(slope));
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new ComposedTiles(solids, null, new SlopeListQuery(slope), sides));
         collision.addTileContactListener((object, side, shape) -> contacts.add(object
                                                                               + " "
                                                                               + side
@@ -141,7 +136,7 @@ final class SideCollisionTest
                                                                               + shape.getX()
                                                                               + " "
                                                                               + shape.getY()));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         return collision;
     }
 
@@ -421,17 +416,17 @@ final class SideCollisionTest
     }
 
     /**
-     * The side and mark queries are kept by the system; a system without sides blocks nothing more than before.
+     * Without marks by default; a system given solid shapes alone has no side left, which blocks nothing more than
+     * before.
      */
     @Test
     void testAccessors()
     {
         final CollisionSystem collision = pipeline();
 
-        assertSame(sides, collision.getSideQuery());
         assertNull(collision.getMarkQuery());
-        collision.setSideQuery(null);
-        assertNull(collision.getSideQuery());
+        collision.setTiles(solids);
+        assertSame(solids, collision.getTiles());
         final long id = jumper(8.0, FLOOR, SPEED, 0.0, false);
         run(60);
 

@@ -24,9 +24,9 @@ import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
-import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
+import com.b3dgs.lionengine.physics.TileShapes;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -57,9 +57,11 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * Orientation (REQ-MAP-012, ADR-0229, ADR-0231): each non-empty cell draws its tile in one of the eight orientations of
  * {@link TileOrientation}, upright ({@link TileOrientation#NONE}) by default; an empty cell has none.
  * {@link #set(int, int, int, int)} places a tile with an orientation, {@link #set(int, int, int)} places it upright.
- * The orientation changes the drawing of the cell only: {@link #get(int, int)} returns the tile, and the collision and
- * the auto-tiling rules see the tile as placed. An orientation with {@link TileOrientation#FLIP_DIAGONAL} needs square
- * tiles. A tileset has at most {@link #MAX_TILES} tiles, the orientation being stored above the tile in its cell.
+ * The orientation changes the drawing of the cell: {@link #get(int, int)} returns the tile, the auto-tiling rules see
+ * the tile as placed, and the collision ignores the orientation, except the horizontal flip, which mirrors the heights
+ * of a slope and the left and right sides of a sided tile. An orientation with {@link TileOrientation#FLIP_DIAGONAL}
+ * needs square tiles. A tileset has at most {@link #MAX_TILES} tiles, the orientation being stored above the tile in
+ * its cell.
  * </p>
  *
  * <p>
@@ -67,7 +69,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * ({@link Tileset#setAnimation(int, com.b3dgs.lionengine.graphics.Animation)}) is drawn as the current frame of its
  * animation in every cell that holds it, with the orientation of the cell. {@link #update(double)}, called by the game
  * in the update phase with the step of its loop, advances the animations; rendering never does. The frame changes the
- * drawing only: {@link #get(int, int)}, the collision, the auto-tiling and the listener see the tile placed in the
+ * drawing only: {@link #get(int, int)}, the collision, the auto-tiling and the listeners see the tile placed in the
  * cell, and a frame change is not reported.
  * </p>
  *
@@ -76,8 +78,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * changes made at runtime by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)},
  * {@link #destroy(int, int)}, {@link #autoTile(int, int, int, int)}, {@link #autoTile()} and
  * {@link #place(int, int, int)} are its dynamic content, written into the same cells. Every change is seen by the next
- * rendering and reported at once to the {@link TileChangedListener} of the map, if any
- * ({@link #setTileChangedListener(TileChangedListener)}), with the cell, the old and the new tile; a change of the
+ * rendering and reported at once to each {@link TileChangedListener} of the map
+ * ({@link #addTileChangedListener(TileChangedListener)}), with the cell, the old and the new tile; a change of the
  * orientation alone is reported with the same old and new tile, and a call that leaves the tile and the orientation as
  * they were reports nothing.
  * </p>
@@ -139,25 +141,24 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * Collision (REQ-MAP-008, ADR-0028, ADR-0090): the map is the {@link ShapeQuery} of its solid tiles, for the
- * collision system of the standard traits, which never sees the map otherwise ({@code tilemap} does not depend on
- * {@code ecs}). A cell is solid when its tile has the property {@link TileCollision#SOLID} in the tileset
- * ({@link Tileset#setCollision(int, TileCollision)}, or the Tiled tile property {@code collision}). The world placement
- * of the map, used only by collision, puts the bottom-left corner of the cell {@code (0, 0)} at an origin in meters
- * and gives each cell a square of a tile size in meters, {@code (0, 0)} and {@link #DEFAULT_TILE_SIZE} (1 m) by default
- * ({@link #setPlacement(double, double, double)}); rendering stays in pixels. The cell {@code (tx, ty)} is the box
- * centered on {@code (originX + (tx + 0.5) * tileSize, originY + (ty + 0.5) * tileSize)} of side {@code tileSize}.
- * {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and each row
- * from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query reads
- * the cells, every change by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)},
- * {@link #destroy(int, int)} and the auto-tiling changes the collision at once, for the next query; the orientation of
- * a cell does not change its collision. The one-way platforms (REQ-MAP-009, ADR-0132), the cells whose tile has the
- * property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
- * the same rules; {@code map::queryPlatforms} is the shape query of the platforms of the collision system. The floor
- * slopes (REQ-MAP-014, ADR-0240), the cells whose tile has the property {@link TileCollision#SLOPE}, are found apart
- * too, by {@link #querySlopes(Box, Slope[])}, each as its box with the surface heights of its tile, swapped by the
- * horizontal flip of the cell; {@code map::querySlopes} is the {@link com.b3dgs.lionengine.physics.SlopeQuery} of the
- * collision system. The solid and the platform queries never find a slope cell.
+ * Collision (REQ-MAP-008, ADR-0028, ADR-0090): the map is the {@link TileShapes} of its solid, one-way, slope and
+ * sided cells, given whole to the collision system of the standard traits, which never sees the map otherwise ({@code
+ * tilemap} does not depend on {@code ecs}). A cell is solid when its tile has the property {@link TileCollision#SOLID}
+ * in the tileset ({@link Tileset#setCollision(int, TileCollision)}, or the Tiled tile property {@code collision}). The
+ * world placement of the map, used only by collision, puts the bottom-left corner of the cell {@code (0, 0)} at an
+ * origin in meters and gives each cell a square of a tile size in meters, {@code (0, 0)} and {@link #DEFAULT_TILE_SIZE}
+ * (1 m) by default ({@link #setPlacement(double, double, double)}); rendering stays in pixels. The cell {@code (tx,
+ * ty)} is the box centered on {@code (originX + (tx + 0.5) * tileSize, originY + (ty + 0.5) * tileSize)} of side {@code
+ * tileSize}. {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and
+ * each row from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query
+ * reads the cells, every change by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int,
+ * int)}, {@link #destroy(int, int)} and the auto-tiling changes the collision at once, for the next query. The
+ * one-way platforms (REQ-MAP-009, ADR-0132), the cells whose
+ * tile has the property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
+ * the same rules. The floor slopes (REQ-MAP-014, ADR-0240), the cells whose tile has the property {@link
+ * TileCollision#SLOPE}, are found apart too, by {@link #querySlopes(Box, Slope[])}, each as its box with the surface
+ * heights of its tile, swapped by the horizontal flip of the cell. The solid and the platform queries never find a
+ * slope cell.
  * </p>
  *
  * <p>
@@ -177,7 +178,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * @since 11.0.0
  */
-public final class TileMap implements ShapeQuery
+public final class TileMap implements TileShapes
 {
     /** Value of an empty cell, below every tile of the tileset. */
     public static final int EMPTY = -1;
@@ -191,6 +192,11 @@ public final class TileMap implements ShapeQuery
      * orientation (ADR-0231).
      */
     public static final int MAX_TILES = 0x1000_0000;
+    /**
+     * Largest number of cells of a map: {@code 2^26}, a map of 8192 &times; 8192 cells, 256 MB of cells (ADR-0462). A
+     * loader refuses a file that gives a larger size before it allocates the cells.
+     */
+    public static final int MAX_CELLS = 0x400_0000;
 
     /** Error message of a closed map, shared with its tileset. */
     static final String ERROR_CLOSED = "Tile map closed";
@@ -230,18 +236,14 @@ public final class TileMap implements ShapeQuery
     private boolean closed;
     /** Cached chunks of the map, {@code null} without them. */
     private TileMapChunks chunks;
-    /** The overview showing the map, {@code null} without one. */
-    private TileMapOverview overview;
     /** The normal map of the tileset, {@code null} for none. */
     private Image normalMap;
     /** The index map of the raster of the tileset image, {@code null} for none. */
     private IndexMap indexMap;
     /** The line palette of the raster, {@code null} for none. */
     private LinePalette linePalette;
-    /** The tile-changed listener, {@code null} if none. */
-    private TileChangedListener listener;
-    /** {@code true} while the listener is called. */
-    private boolean dispatching;
+    /** The tile-changed listeners: the chunks and the overviews of the map, then those of the game. */
+    private final TileListeners listeners = new TileListeners();
 
     /**
      * Creates an empty map over a sheet of a group, and acquires a handle on the group for the map.
@@ -253,7 +255,7 @@ public final class TileMap implements ShapeQuery
      * @param width The width in tiles (positive).
      * @param height The height in tiles (positive).
      * @throws IllegalArgumentException If an argument is {@code null}, a size is not positive,
-     *             {@code width * height} exceeds {@link Integer#MAX_VALUE}, the largest number of cells of one map, the
+     *             {@code width * height} exceeds {@link #MAX_CELLS}, the largest number of cells of one map, the
      *             tileset is a frame sheet (ADR-0237), or it has more than {@link #MAX_TILES} tiles; no handle is
      *             acquired then.
      * @throws IllegalStateException If the tileset is not in the group, if the group handle is released, or if called
@@ -303,21 +305,6 @@ public final class TileMap implements ShapeQuery
         if (value == null)
         {
             throw new IllegalArgumentException(name + " is null");
-        }
-    }
-
-    /**
-     * Checks that a size is positive.
-     *
-     * @param value The size.
-     * @param name The name of the size, for the message.
-     * @throws IllegalArgumentException If the size is not positive.
-     */
-    private static void checkPositive(int value, String name)
-    {
-        if (value < 1)
-        {
-            throw new IllegalArgumentException(name + " not positive: " + value);
         }
     }
 
@@ -438,7 +425,7 @@ public final class TileMap implements ShapeQuery
      * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
      * @throws IllegalArgumentException If the tile is neither {@link #EMPTY} nor a tile of the tileset; nothing is
      *             changed.
-     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      */
     public void set(int tx, int ty, int tile)
@@ -448,7 +435,7 @@ public final class TileMap implements ShapeQuery
 
     /**
      * Sets the tile of a cell and its orientation, in the update phase (REQ-MAP-012, ADR-0229). A change of the
-     * orientation alone is a change of the cell: its chunk is baked again and the tile-changed listener receives the
+     * orientation alone is a change of the cell: its chunk is baked again and the tile-changed listeners receive the
      * same old and new tile; a call that leaves the tile and the orientation as they were reports nothing. The
      * arguments are checked in order: the cell, the tile, the orientation. Allocates nothing.
      *
@@ -463,7 +450,7 @@ public final class TileMap implements ShapeQuery
      *             is outside {@code [0, 7]}, an orientation other than {@link TileOrientation#NONE} is given with
      *             {@link #EMPTY}, or an orientation with {@link TileOrientation#FLIP_DIAGONAL} is given on a map whose
      *             tiles are not square; nothing is changed.
-     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      * @since 11.0.0
      */
@@ -473,7 +460,7 @@ public final class TileMap implements ShapeQuery
         final int index = index(tx, ty);
         TileCells.checkTile(tile, tileCount);
         TileCells.checkOrientation(tile, orientation, tileWidth, tileHeight);
-        change(listener, tx, ty, index, TileCells.cellOf(tile, orientation));
+        change(listeners.get(), tx, ty, index, TileCells.cellOf(tile, orientation));
     }
 
     /**
@@ -482,13 +469,13 @@ public final class TileMap implements ShapeQuery
      * @param tx The horizontal tile coordinate, from {@code 0} on the left.
      * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
      * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
-     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      */
     public void clear(int tx, int ty)
     {
         checkChange();
-        change(listener, tx, ty, index(tx, ty), EMPTY);
+        change(listeners.get(), tx, ty, index(tx, ty), EMPTY);
     }
 
     /**
@@ -503,7 +490,7 @@ public final class TileMap implements ShapeQuery
      * matches ({@link AutoTileRules#match(int)}) gives its new tile; without a match it is unchanged. With rules of
      * terrains, the mask and the rule are those of the terrain of the neighbor, the destroyed cell, empty, joining no
      * terrain, and a neighbor of no terrain is unchanged (REQ-MAP-018, ADR-0318). A neighbor that holds a variant of
-     * the tile of its rule keeps its tile, set upright. The listener receives the destroyed cell first, then each
+     * the tile of its rule keeps its tile, set upright. The listeners receive the destroyed cell first, then each
      * neighbor that changed, in the order of the visit. The re-evaluation does not cascade beyond the 8 neighbors.
      * Allocates nothing.
      * </p>
@@ -511,7 +498,7 @@ public final class TileMap implements ShapeQuery
      * @param tx The horizontal tile coordinate, from {@code 0} on the left.
      * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
      * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
-     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      */
     public void destroy(int tx, int ty)
@@ -520,7 +507,7 @@ public final class TileMap implements ShapeQuery
         final int index = index(tx, ty);
         if (cells[index] != EMPTY)
         {
-            final TileChangedListener current = listener;
+            final TileChangedListener[] current = listeners.get();
             final AutoTileRules rules = tileset.getRules();
             change(current, tx, ty, index, EMPTY);
             autoTiling.destroyed(this, current, rules, tx, ty);
@@ -531,14 +518,14 @@ public final class TileMap implements ShapeQuery
      * Auto-tiles the whole map, in the update phase: like {@link #autoTile(int, int, int, int)} over every cell
      * (REQ-MAP-016, ADR-0272, ADR-0275). Allocates nothing.
      *
-     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      * @since 11.0.0
      */
     public void autoTile()
     {
         checkChange();
-        autoTiling.autoTile(this, listener, tileset.getRules(), 0, 0, width, height);
+        autoTiling.autoTile(this, listeners.get(), tileset.getRules(), 0, 0, width, height);
     }
 
     /**
@@ -554,11 +541,11 @@ public final class TileMap implements ShapeQuery
      * outside the map, the neighbors outside the area read as they are. A rule never empties a cell, so the masks do
      * not change during the call and the result does not depend on the order of the cells (a rule of a terrain never
      * changes the terrain of a cell either); the cells are visited by rows from the bottom one, each from the left, and
-     * the listener receives each real change in that order. A cell whose tile is the one of its rule, or a variant of
+     * the listeners receive each real change in that order. A cell whose tile is the one of its rule, or a variant of
      * it, is left as it is, its orientation included, and reports nothing; so a map whose cells already follow the
      * rules is unchanged. Every change goes through the path of {@link #set(int, int, int)}:
-     * the collision at once, the chunks baked again, the listener told. A tileset without rules
-     * ({@link AutoTileRules#NONE}) changes nothing. The rules and the listener are read once at the start of the call;
+     * the collision at once, the chunks baked again, the listeners told. A tileset without rules
+     * ({@link AutoTileRules#NONE}) changes nothing. The rules and the listeners are read once at the start of the call;
      * an exception of the listener propagates, the map left as changed so far. Allocates nothing.
      * </p>
      *
@@ -568,7 +555,7 @@ public final class TileMap implements ShapeQuery
      * @param height The height of the area in tiles (positive).
      * @throws IllegalArgumentException If a size is not positive; nothing is changed.
      * @throws IndexOutOfBoundsException If the area does not overlap the map; nothing is changed.
-     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      * @since 11.0.0
      */
@@ -576,7 +563,7 @@ public final class TileMap implements ShapeQuery
     {
         checkChange();
         autoTiling.checkArea(tx, ty, width, height);
-        autoTiling.autoTile(this, listener, tileset.getRules(), tx, ty, width, height);
+        autoTiling.autoTile(this, listeners.get(), tileset.getRules(), tx, ty, width, height);
     }
 
     /**
@@ -590,10 +577,10 @@ public final class TileMap implements ShapeQuery
      * a tile of no terrain placed as given (REQ-MAP-018, ADR-0318). Then its non-empty neighbors among the 8 are
      * re-evaluated in the order of {@link #destroy(int, int)}, north ({@code ty + 1}) then clockwise: each takes the
      * tile of its rule upright, and one without a match, or whose tile is the one of its rule or a variant of it, is
-     * left as it is, its orientation included. The listener receives the cell first, then
+     * left as it is, its orientation included. The listeners receive the cell first, then
      * each neighbor that changed, in the order of the visit. Every change goes through the path of
      * {@link #set(int, int, int)}. Without rules ({@link AutoTileRules#NONE}) it is {@link #set(int, int, int)}. The
-     * rules and the listener are read once at the start of the call; an exception of the listener propagates, the
+     * rules and the listeners are read once at the start of the call; an exception of the listener propagates, the
      * place stopping before its remaining neighbors. Allocates nothing.
      * </p>
      *
@@ -603,7 +590,7 @@ public final class TileMap implements ShapeQuery
      *            refused ({@link #destroy(int, int)} empties a cell).
      * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
      * @throws IllegalArgumentException If the tile is not a tile of the tileset; nothing is changed.
-     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      * @since 11.0.0
      */
@@ -616,24 +603,41 @@ public final class TileMap implements ShapeQuery
             throw new IllegalArgumentException("Empty tile placed, destroy the cell instead");
         }
         TileCells.checkTile(tile, tileCount);
-        autoTiling.place(this, listener, tileset.getRules(), tx, ty, tile);
+        autoTiling.place(this, listeners.get(), tileset.getRules(), tx, ty, tile);
     }
 
     /**
-     * Sets the listener of the changes of the cells, called synchronously on each real change by
-     * {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)},
+     * Adds a listener of the changes of the cells, called synchronously on each real change, after the listeners added
+     * before it, by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)},
      * {@link #destroy(int, int)}, {@link #autoTile(int, int, int, int)}, {@link #autoTile()} and
-     * {@link #place(int, int, int)} (REQ-MAP-007, ADR-0018), a change of the orientation alone included. One listener
-     * per map; a new one replaces the previous one. Set during a notification, it receives the
-     * notifications from the next change of the map on.
+     * {@link #place(int, int, int)} (REQ-MAP-007, ADR-0018, ADR-0155, ADR-0462), a change of the orientation alone
+     * included. A map has any number of listeners: the rules of a game, its passability, its network replication, an
+     * editor. Added during a notification, it receives the changes of the next call that changes the map.
      *
-     * @param listener The listener, or {@code null} to remove it.
+     * @param listener The listener (never {@code null}), not added to this map yet.
+     * @throws IllegalArgumentException If the listener is {@code null} or already added to this map.
      * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
      */
-    public void setTileChangedListener(TileChangedListener listener)
+    public void addTileChangedListener(TileChangedListener listener)
     {
         checkOpen();
-        this.listener = listener;
+        listeners.addLast(listener);
+    }
+
+    /**
+     * Removes a listener of the changes of the cells. Removed during a notification, it still receives the other
+     * changes of the call that changes the map, and none after it. Closing the map removes its listeners.
+     *
+     * @param listener The listener, the instance added to this map.
+     * @throws IllegalArgumentException If the listener was not added to this map, {@code null} included.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public void removeTileChangedListener(TileChangedListener listener)
+    {
+        checkOpen();
+        listeners.remove(listener);
     }
 
     /**
@@ -794,7 +798,7 @@ public final class TileMap implements ShapeQuery
         checkOpen();
         if (indexMap != null || linePalette != null)
         {
-            TileIndexChunk.check(tileset, indexMap, linePalette);
+            RasterCheck.check(tileset, indexMap, linePalette);
         }
         final boolean changed = this.indexMap != indexMap;
         this.indexMap = indexMap;
@@ -841,8 +845,8 @@ public final class TileMap implements ShapeQuery
     {
         checkOpen();
         checkNotNull(commands, "Commands");
-        checkPositive(width, "Render width");
-        checkPositive(height, "Render height");
+        TileCells.checkPositive(width, "Render width");
+        TileCells.checkPositive(height, "Render height");
         final int firstColumn = (int) TileCells.firstTile(x, tileWidth, renderMargin);
         final long lastColumn = TileCells.lastTile(x, width, tileWidth, renderMargin, this.width);
         final int firstRow = (int) TileCells.firstTile(y, tileHeight, renderMargin);
@@ -963,9 +967,8 @@ public final class TileMap implements ShapeQuery
      * Finds the one-way platform cells overlapping an area (REQ-MAP-009, ADR-0132): the cells whose tile has the
      * property {@link TileCollision#ONE_WAY}, each as its full box in the world placement of the map, by the rules of
      * {@link #query(Box, Box[])}: the strict overlap test, rows from the bottom up and each row from the left, one box
-     * per cell, the area clipped to the map, nothing allocated. The method reference {@code map::queryPlatforms} is the
-     * {@link ShapeQuery} of the platforms given to the collision system of the standard traits, which decides that an
-     * object lands on a platform only when falling onto its top.
+     * per cell, the area clipped to the map, nothing allocated. The collision system of the standard traits decides
+     * that an object lands on a platform only when falling onto its top.
      *
      * @param area The queried area, in world meters, read only and not kept.
      * @param results The boxes receiving the found cells, none {@code null} up to the written count, not kept.
@@ -974,6 +977,7 @@ public final class TileMap implements ShapeQuery
      * @throws IllegalStateException If the map is closed (checked first).
      * @since 11.0.0
      */
+    @Override
     public int queryPlatforms(Box area, Box[] results)
     {
         checkOpen();
@@ -989,9 +993,8 @@ public final class TileMap implements ShapeQuery
      * overlaps the area by the strict test, wherever its surface is; rows from the bottom up and each row from the
      * left, one slope per cell, into the first {@code min(count, results.length)} slopes of {@code results}, the others
      * left unchanged; the area clipped to the map; nothing allocated. A slope tile drawn by an animation keeps the
-     * slope of the tile placed in the cell. The method reference {@code map::querySlopes} is the
-     * {@link com.b3dgs.lionengine.physics.SlopeQuery} given to the collision system of the standard traits, which
-     * decides how a mover meets the surface.
+     * slope of the tile placed in the cell. The collision system of the standard traits decides how a mover meets the
+     * surface.
      *
      * @param area The queried area, in world meters, read only and not kept.
      * @param results The slopes receiving the found cells, none {@code null} up to the written count, not kept.
@@ -1000,6 +1003,7 @@ public final class TileMap implements ShapeQuery
      * @throws IllegalStateException If the map is closed (checked first).
      * @since 11.0.0
      */
+    @Override
     public int querySlopes(Box area, Slope[] results)
     {
         checkOpen();
@@ -1014,9 +1018,8 @@ public final class TileMap implements ShapeQuery
      * those of {@link #query(Box, Box[])}: the strict overlap test, rows from the bottom up and each row from the left,
      * one box per cell, into the first {@code min(count, results.length)} boxes of {@code results}, the others left
      * unchanged; the area clipped to the map; nothing allocated. The solid and one-way cells are not found here: their
-     * sides are fixed, found by {@link #query(Box, Box[])} and {@link #queryPlatforms(Box, Box[])}. The method
-     * reference {@code map::querySides} is the {@link com.b3dgs.lionengine.physics.SideQuery} given to the collision
-     * system of the standard traits, which blocks a mover crossing a solid side from outside.
+     * sides are fixed, found by {@link #query(Box, Box[])} and {@link #queryPlatforms(Box, Box[])}. The collision
+     * system of the standard traits blocks a mover crossing a solid side from outside.
      *
      * @param area The queried area, in world meters, read only and not kept.
      * @param results The sided boxes receiving the found cells, none {@code null} up to the written count, not kept.
@@ -1025,6 +1028,7 @@ public final class TileMap implements ShapeQuery
      * @throws IllegalStateException If the map is closed (checked first).
      * @since 11.0.0
      */
+    @Override
     public int querySides(Box area, SidedBox[] results)
     {
         checkOpen();
@@ -1046,24 +1050,27 @@ public final class TileMap implements ShapeQuery
      * the group. Idempotent: a second call has no effect. Called by the scene that owns the map, on exit.
      *
      * @throws IllegalStateException If called on another thread than the owner of the image cache, or from the
-     *             tile-changed listener; the map stays open then.
+     *             tile-changed listener; the map stays open then, with its chunks.
      */
     public void close()
     {
         if (!closed)
         {
-            checkNotDispatching();
+            listeners.checkNotDispatching();
+            tileset.checkReleasable();
             if (chunks != null)
             {
                 chunks.close();
             }
             tileset.release();
+            listeners.clear();
             closed = true;
         }
     }
 
     /**
-     * Attaches or detaches the cached chunks of the map, told of each changed cell and closed with the map (ADR-0158).
+     * Attaches or detaches the cached chunks of the map, told of each changed cell as a listener, of a change of the
+     * normal map or the index map, and closed with the map (ADR-0158).
      *
      * @param chunks The chunks, {@code null} to detach them.
      * @throws IllegalStateException If the map is closed, or chunks are given while the map already has some.
@@ -1077,29 +1084,33 @@ public final class TileMap implements ShapeQuery
             {
                 throw new IllegalStateException("Tile map already has chunks");
             }
+            listeners.addFirst(chunks.getListener());
+        }
+        else if (this.chunks != null)
+        {
+            listeners.remove(this.chunks.getListener());
         }
         this.chunks = chunks;
     }
 
     /**
-     * Hooks or unhooks the overview showing the map, told of each changed cell (REQ-MAP-017, ADR-0282). Closing the map
-     * does not close it.
+     * Returns the listeners of the map, for its overviews, called before those of the game (REQ-MAP-017, ADR-0282).
      *
-     * @param overview The overview, {@code null} to unhook it (on an open or a closed map).
-     * @throws IllegalArgumentException If an overview is given while the map already has one.
-     * @throws IllegalStateException If an overview is given while the map is closed.
+     * @return The listeners, empty once the map is closed.
      */
-    void setOverview(TileMapOverview overview)
+    TileListeners getListeners()
     {
-        if (overview != null)
-        {
-            checkOpen();
-            if (this.overview != null)
-            {
-                throw new IllegalArgumentException("Tile map already has an overview");
-            }
-        }
-        this.overview = overview;
+        return listeners;
+    }
+
+    /**
+     * Returns the queries of the map, for its marks.
+     *
+     * @return The queries, over the placement of the map.
+     */
+    TileQueries getQueries()
+    {
+        return queries;
     }
 
     /**
@@ -1127,39 +1138,23 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Changes a cell and notifies the listener if the tile or the orientation differs.
+     * Changes a cell and notifies the listeners if the tile or the orientation differs.
      *
-     * @param current The listener to notify, {@code null} if none.
+     * @param current The listeners to notify, taken once at the start of the call that changes the map.
      * @param tx The horizontal tile coordinate.
      * @param ty The vertical tile coordinate.
      * @param index The index of the cell.
      * @param cell The new value of the cell, checked: an upright tile is its own value.
      */
-    void change(TileChangedListener current, int tx, int ty, int index, int cell)
+    void change(TileChangedListener[] current, int tx, int ty, int index, int cell)
     {
         final int old = cells[index];
         if (old != cell)
         {
             cells[index] = cell;
-            if (chunks != null)
+            if (current.length > 0)
             {
-                chunks.invalidate(tx, ty);
-            }
-            if (overview != null)
-            {
-                overview.mark(tx, ty);
-            }
-            if (current != null)
-            {
-                dispatching = true;
-                try
-                {
-                    current.onTileChanged(tx, ty, TileCells.tileOf(old), TileCells.tileOf(cell));
-                }
-                finally
-                {
-                    dispatching = false;
-                }
+                listeners.dispatch(current, tx, ty, TileCells.tileOf(old), TileCells.tileOf(cell));
             }
         }
     }
@@ -1230,27 +1225,14 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Checks that the map can change: open, and not inside its listener.
+     * Checks that the map can change: open, and not inside a listener.
      *
-     * @throws IllegalStateException If the map is closed or the listener is being called.
+     * @throws IllegalStateException If the map is closed or a listener is being called.
      */
     private void checkChange()
     {
         checkOpen();
-        checkNotDispatching();
-    }
-
-    /**
-     * Checks that the listener is not being called.
-     *
-     * @throws IllegalStateException If the listener is being called.
-     */
-    private void checkNotDispatching()
-    {
-        if (dispatching)
-        {
-            throw new IllegalStateException("Tile map changed from its tile-changed listener");
-        }
+        listeners.checkNotDispatching();
     }
 
     /**

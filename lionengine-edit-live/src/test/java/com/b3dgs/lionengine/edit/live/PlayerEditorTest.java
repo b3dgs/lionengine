@@ -40,7 +40,6 @@ import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.StringTableBuilder;
-import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.Operation;
@@ -380,15 +379,11 @@ final class PlayerEditorTest
     void testArguments()
     {
         final InboxSpy inbox = new InboxSpy();
-        final Resources resources = new Resources();
-        final List<EditFormat> formats = List.of();
         final PlayerPatches patches = fixture.patches;
         final Log log = new Log();
-        assertThrows(IllegalArgumentException.class,
-                     () -> new LiveEditor(null, resources, formats, patches, STRINGS, log));
-        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(inbox, resources, formats, null, STRINGS, log));
-        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(inbox, resources, formats, patches, null, log));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new LiveEditor(inbox, resources, formats, patches, STRINGS, null));
+        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(null, patches, STRINGS, log));
+        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(inbox, null, STRINGS, log));
+        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(inbox, patches, null, log));
+        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(inbox, patches, STRINGS, null));
     }
 }

@@ -27,10 +27,10 @@ import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Decodes a PNG image read by key, changes a pixel of the decoded copy, and turns it into a texture (REQ-SPRITE-009,

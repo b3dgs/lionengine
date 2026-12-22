@@ -188,7 +188,6 @@ final class Assets
         iconSheet = sheets.add(ICONS, ICONS_IMAGE, new SheetGrid(ICON, ICON));
         sparkleSheet = sheets.add(SPARKLES, SPARKLES_IMAGE, new SheetGrid(SPARKLE, SPARKLE));
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
-        bitmapFont.setLayer(TEXT_LAYER);
         whiteImage = cache.load(WHITE);
         flash = new ScreenFlash(textures);
     }

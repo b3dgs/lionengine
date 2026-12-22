@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.bog.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,7 +29,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Match;
@@ -107,8 +106,9 @@ final class MusicTest
             assertNull(failure.get());
             sounds.getMusic().playMenu();
             sounds.getMusic().playMarch();
-            assertNotEquals(AudioBackend.NO_VOICE, sounds.getMusic().getMarchVoice());
-            assertNotEquals(AudioBackend.NO_VOICE, sounds.getMusic().getBattleVoice());
+            assertEquals(2, sounds.getMusic().getPlaying());
+            assertTrue(sounds.getMusic().getBattle().isPlaying());
+            assertEquals(2, backend.getStreamVoices().size());
         }
         finally
         {
@@ -165,10 +165,9 @@ final class MusicTest
     {
         final Soundboard sounds = harness.getGame().getSounds();
         final FakeAudioBackend audio = harness.getAudio();
-        final int march = sounds.getMusic().getMarchVoice();
-        final int battle = sounds.getMusic().getBattleVoice();
-        assertNotEquals(AudioBackend.NO_VOICE, march);
-        assertNotEquals(AudioBackend.NO_VOICE, battle);
+        final int march = audio.getStreamVoices().get(0);
+        final int battle = audio.getStreamVoices().get(1);
+        assertTrue(sounds.getMusic().getBattle().isPlaying());
         harness.frames(Harness.SECOND);
         assertTrue(audio.getPlayedFrames(march) > 0);
         assertEquals(audio.getPlayedFrames(march), audio.getPlayedFrames(battle));
@@ -201,7 +200,7 @@ final class MusicTest
             frames++;
         }
         assertEquals(1.0, sounds.getMusic().getBattleGain());
-        assertTrue(harness.getAudio().isFading(sounds.getMusic().getBattleVoice()));
+        assertTrue(harness.getAudio().isFading(harness.getAudio().getStreamVoices().get(1)));
         match.getRealm().getGraves().kill(thrall, Match.PLAYER);
         match.getBoard().getUnit(raider).getFight().reset();
         harness.frames(CALM + Harness.SECOND);
@@ -216,13 +215,14 @@ final class MusicTest
     void testEnd()
     {
         final Soundboard sounds = harness.getGame().getSounds();
-        final int march = sounds.getMusic().getMarchVoice();
+        final int march = harness.getAudio().getStreamVoices().get(0);
         scene.surrender();
         harness.frames(2);
         assertTrue(harness.getAudio().isFading(march));
         assertEquals(2, sounds.getMusic().getPlaying());
         harness.frames(Harness.SECOND + 2);
         assertEquals(Music.THEME, sounds.getMusic().getPlaying());
-        assertEquals(AudioBackend.NO_VOICE, sounds.getMusic().getBattleVoice());
+        assertFalse(sounds.getMusic().getBattle().isPlaying());
+        assertEquals(1, harness.getAudio().getStreamVoices().size());
     }
 }

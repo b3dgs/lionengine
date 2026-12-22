@@ -28,10 +28,13 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * Registered on a {@link LiveEditor} for the name of a format ({@link LiveEditor#register(String, LiveReloader)}), it
  * is called on the runtime thread at the start of a turn, before any step, each time a group, an undo or a redo
  * changed a document of that format. It reads the new content with the engine reader of the format, from the root of
- * the document or through resources that serve its bytes first, and updates the objects of the game built from the
- * file of the document; a document of a file it knows nothing of is left alone. A game registers the reloaders of its
- * own formats; {@link ParticleReloader}, {@link ObjectReloader} and {@link SheetReloader} are those of the particles,
- * of the object definitions and of the sprite sheets.
+ * the document ({@link EditDocument#getRoot()}) or, for a loader that takes resources and a key, through resources
+ * that serve the file as edited ({@link EditDocument#over}), and updates the objects of the game built from the file
+ * of the document; a document of a file it knows nothing of is left alone. What the game builds later reads the edited
+ * file through {@link LiveEditor#getProvider()}. A game registers the reloaders of its own formats;
+ * {@link ParticleReloader}, {@link ObjectReloader}, {@link SheetReloader}, {@link BackgroundReloader},
+ * {@link WaterReloader} and {@link LevelReloader} are those of the particles, of the object definitions, of the sprite
+ * sheets, of the backgrounds, of the waters and of the levels.
  * </p>
  *
  * @since 11.0.0

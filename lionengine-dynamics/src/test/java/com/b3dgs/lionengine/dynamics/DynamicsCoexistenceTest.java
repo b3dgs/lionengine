@@ -17,11 +17,20 @@
 package com.b3dgs.lionengine.dynamics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Test;
+import java.util.ArrayList;
+import java.util.List;
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.traits.CollisionRole;
+import com.b3dgs.lionengine.traits.Projectile;
+import com.b3dgs.lionengine.traits.ProjectileSystem;
 
 /**
  * Tests of the coexistence of the rigid bodies with the kinematic collision (REQ-DYN-005, ADR-0221, ADR-0257): a
@@ -335,5 +344,42 @@ final class DynamicsCoexistenceTest
         {
             arena.walk(1, hero, WALK);
         }
+    }
+
+    /**
+     * A projectile, swept or not, stopped by a rigid body that has no {@link com.b3dgs.lionengine.traits.Collidable}
+     * ends on it, though no pair is ever reported (ADR-0428, ADR-0463).
+     *
+     * @param swept {@code true} for a swept projectile.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testProjectileEndsOnBody(boolean swept)
+    {
+        final Arena arena = new Arena();
+        final TraitStorage<Projectile> projectiles = arena.world.register(Projectile.TYPE);
+        final ProjectileSystem system = new ProjectileSystem(arena.world);
+        final List<Long> hits = new ArrayList<>();
+        system.addProjectileListener((id, end, x, y, other, effect) -> hits.add(Long.valueOf(other)));
+        arena.collision.addCollisionListener(system);
+        arena.collision.addSolidContactListener(system);
+        arena.collision.addTileContactListener(system);
+        arena.world.addSystem(system);
+        final long crate = arena.box(BodyType.DYNAMIC, 3.0, 0.5, 0.5, 0.5);
+        final long shot = arena.create(0.0, 0.5);
+        arena.movables.add(shot);
+        arena.collidables.add(shot).setSize(0.1, 0.1);
+        arena.collidables.getStaged(shot).setSwept(swept);
+        projectiles.add(shot).setSpeed(10.0);
+        arena.world.flush();
+        system.fire(shot, 1.0, 0.0);
+
+        arena.run(60);
+
+        assertEquals(List.of(Long.valueOf(crate)), hits);
+        assertFalse(arena.world.isAlive(shot));
     }
 }

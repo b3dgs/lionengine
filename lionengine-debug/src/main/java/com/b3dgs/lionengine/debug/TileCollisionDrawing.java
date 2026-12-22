@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.debug;
 
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.MarkQuery;
 import com.b3dgs.lionengine.physics.SidedBox;
@@ -53,7 +53,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The meters of the map become pixels of the logical frame through the {@link ViewTransform} of a camera. The lines,
  * fills and texts are entries of the {@link Shapes} given, with its line width, layer and blend mode, and of the font,
- * put on the layer of the shapes while drawing. A family off adds no command and reads nothing; every family off makes
+ * on the layer of the shapes. A family off adds no command and reads nothing; every family off makes
  * {@link #draw(CommandBuffer, ViewTransform, int, int)} return at once. The buffers of the queries grow once, when a
  * view holds more cells than they do; drawing allocates nothing in steady state. Runtime thread only; nothing is owned
  * and nothing is closed.
@@ -109,6 +109,8 @@ public final class TileCollisionDrawing
     private final Shapes shapes;
     /** The font. */
     private final BitmapFont font;
+    /** The style of the names. */
+    private final TextStyle style = new TextStyle();
     /** Color of each mark, packed {@code 0xAARRGGBB}. */
     private final int[] markColors = new int[MARK_COUNT];
     /** Name of each mark, {@code null} for none. */
@@ -353,7 +355,7 @@ public final class TileCollisionDrawing
         final double maxX = view.toWorldX(frameWidth) + margin;
         final double minY = view.toWorldY(frameHeight) - margin;
         final double maxY = view.toWorldY(0.0) + margin;
-        area.set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+        area.setBounds(minX, minY, maxX, maxY);
     }
 
     /**
@@ -558,8 +560,7 @@ public final class TileCollisionDrawing
             count = markQuery.query(area, EVERY_MARK, boxes);
         }
         final boolean names = (families & NAMES) != 0;
-        final int previousLayer = font.getLayer();
-        font.setLayer(shapes.getLayer());
+        style.tint(namesColor).layer(shapes.getLayer());
         for (int i = 0; i < count; i++)
         {
             final Box cell = boxes[i];
@@ -569,7 +570,6 @@ public final class TileCollisionDrawing
                 mark(commands, view, cell, mask, names);
             }
         }
-        font.setLayer(previousLayer);
     }
 
     /**
@@ -626,7 +626,7 @@ public final class TileCollisionDrawing
             final double offset = NAME_OFFSET;
             final float x = (float) (left + offset);
             final float y = (float) (top + offset + line);
-            font.draw(commands, name, x, y, TextAlign.LEFT, 1, namesColor);
+            font.draw(commands, name, x, y, style);
         }
     }
 }

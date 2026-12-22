@@ -27,9 +27,9 @@ import java.util.Map;
  * REQ-DEF-003).
  *
  * <p>
- * A registry id has the form {@code namespace:name}, each part matching {@code [a-z][a-z0-9_-]*}; the engine uses
- * the namespace {@link #ENGINE_NAMESPACE}, a game its own. Definition files name ids, never Java classes: there is no
- * reflection, {@code ServiceLoader} or class scanning.
+ * A registry id has the form {@code namespace:name}, each part matching {@code [a-z][a-z0-9_-]*} ({@link RegistryIds});
+ * the engine uses the namespace {@link #ENGINE_NAMESPACE}, a game its own. Definition files name ids, never Java
+ * classes: there is no reflection, {@code ServiceLoader} or class scanning.
  * </p>
  *
  * <p>
@@ -59,56 +59,6 @@ public final class Registry<T>
     static final String ERROR_DUPLICATE_ID = "Duplicate registry id";
     /** Error: an id without factory. */
     static final String ERROR_UNKNOWN_ID = "Unknown registry id";
-
-    /** Separator between the namespace and the name. */
-    private static final char SEPARATOR = ':';
-
-    /**
-     * Tells whether an id has the {@code namespace:name} form, each part matching {@code [a-z][a-z0-9_-]*}.
-     *
-     * @param id The id to check, may be {@code null}.
-     * @return {@code true} if the id is valid.
-     */
-    static boolean isValidId(String id)
-    {
-        boolean valid = id != null;
-        if (valid)
-        {
-            final int separator = id.indexOf(SEPARATOR);
-            valid = separator > 0 && isValidPart(id, 0, separator) && isValidPart(id, separator + 1, id.length());
-        }
-        return valid;
-    }
-
-    /**
-     * Tells whether a part of an id matches {@code [a-z][a-z0-9_-]*}.
-     *
-     * @param id The id.
-     * @param start The index of the first character of the part.
-     * @param end The index after the last character of the part.
-     * @return {@code true} if the part is valid.
-     */
-    private static boolean isValidPart(String id, int start, int end)
-    {
-        boolean valid = end > start && isLowerCase(id.charAt(start));
-        for (int i = start + 1; valid && i < end; i++)
-        {
-            final char c = id.charAt(i);
-            valid = isLowerCase(c) || JsonPath.isDigit(c) || c == '_' || c == '-';
-        }
-        return valid;
-    }
-
-    /**
-     * Tells whether a character is an ASCII lower-case letter.
-     *
-     * @param c The character.
-     * @return {@code true} for {@code a-z}.
-     */
-    private static boolean isLowerCase(char c)
-    {
-        return c >= 'a' && c <= 'z';
-    }
 
     /** Factories by id. */
     private final Map<String, RegistryFactory<? extends T>> factories = new HashMap<>();
@@ -177,7 +127,7 @@ public final class Registry<T>
      */
     public Schema getSchema(String id)
     {
-        if (!isValidId(id))
+        if (!RegistryIds.isValid(id))
         {
             throw new DefinitionException(ERROR_INVALID_ID, id, null);
         }
@@ -199,6 +149,17 @@ public final class Registry<T>
     }
 
     /**
+     * Tells whether an id is registered.
+     *
+     * @param id The registry id, may be {@code null} or invalid.
+     * @return {@code true} if a factory was registered for it.
+     */
+    public boolean has(String id)
+    {
+        return factories.containsKey(id);
+    }
+
+    /**
      * Creates an instance: calls the factory of the id, then checks that it read every member of the configuration
      * except {@link Configuration#COMMENT}.
      *
@@ -217,7 +178,7 @@ public final class Registry<T>
         {
             throw new IllegalArgumentException("Configuration must not be null");
         }
-        if (!isValidId(id))
+        if (!RegistryIds.isValid(id))
         {
             throw new DefinitionException(ERROR_INVALID_ID, configuration.getJson(), id, null);
         }
@@ -244,7 +205,7 @@ public final class Registry<T>
      */
     private void checkNew(String id)
     {
-        if (!isValidId(id))
+        if (!RegistryIds.isValid(id))
         {
             throw new DefinitionException(ERROR_INVALID_ID, id, null);
         }

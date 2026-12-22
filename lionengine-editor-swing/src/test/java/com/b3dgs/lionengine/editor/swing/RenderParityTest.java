@@ -30,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorExtension;
+import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
@@ -59,7 +60,7 @@ final class RenderParityTest
         final EditorRegistry registry = LevelFiles.registry();
         final Workspace workspace = new Workspace(registry, List.of(temp.toFile()));
         final EditDocument document = workspace.open(level);
-        final ViewPanel panel = PreviewViews.level(workspace, level, () -> 0L);
+        final ViewPanel panel = PreviewViews.open(workspace, level, () -> 0L);
         try
         {
             panel.iterate();
@@ -105,6 +106,6 @@ final class RenderParityTest
             extension.register(registry);
         }
         assertTrue(registry.getPictures() instanceof ViewPictures);
-        assertTrue(SwingLauncher.register().getPictures() instanceof ViewPictures);
+        assertTrue(EditorLauncher.createRegistry(new ViewPictures()).getPictures() instanceof ViewPictures);
     }
 }

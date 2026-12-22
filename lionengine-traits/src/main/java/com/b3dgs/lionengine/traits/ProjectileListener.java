@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ecs.World;
+
 /**
  * Listener of the ends of the projectiles of a {@link ProjectileSystem} (REQ-STD-025, ADR-0428).
  *
@@ -38,7 +40,7 @@ public interface ProjectileListener
      * @param end Why it ended, not {@code null}.
      * @param x The horizontal position of the projectile at its end, in meters.
      * @param y The vertical position of the projectile at its end, in meters.
-     * @param other The object hit for {@link ProjectileEnd#HIT_OBJECT}, else {@link ProjectileSystem#NO_OBJECT}.
+     * @param other The object hit for {@link ProjectileEnd#HIT_OBJECT}, else {@link World#NO_OBJECT}.
      * @param effect The id of the effect of the projectile, {@code null} for none.
      */
     void onEnd(long projectile, ProjectileEnd end, double x, double y, long other, String effect);

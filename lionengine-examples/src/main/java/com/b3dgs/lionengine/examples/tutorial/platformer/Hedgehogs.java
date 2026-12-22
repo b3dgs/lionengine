@@ -83,8 +83,7 @@ public final class Hedgehogs implements GameSystem
             ids[i] = world.getWorld().create();
             final Transformable transformable = transformables.add(ids[i]);
             transformable.setSize(WIDTH, HEIGHT);
-            transformable.setPosition(patrols[i].getRight(), path.y() + HEIGHT / 2.0);
-            transformable.setPreviousPosition(patrols[i].getRight(), path.y() + HEIGHT / 2.0);
+            transformable.place(patrols[i].getRight(), path.y() + HEIGHT / 2.0);
             movables.add(ids[i]).setVelocity(-SPEED, 0.0);
         }
     }

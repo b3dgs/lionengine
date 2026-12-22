@@ -1008,8 +1008,8 @@ final class DepthObjectsTest
     }
 
     /**
-     * A position that is not finite is refused by the layer: the update fails, the object keeps its last place, the
-     * object that was gone before it has left, and once the position is a number again the feed goes on.
+     * A position between two that overflows is not finite, refused by the layer: the update fails, the object keeps its last place, the
+     * object that was gone before it has left, and once the position is finite again the feed goes on.
      */
     @Test
     void testPositionNotFinite()
@@ -1024,10 +1024,11 @@ final class DepthObjectsTest
         objects.update(1.0);
         world.remove(gone);
         world.flush();
-        transformables.get(broken).setPosition(Double.NaN, 0.0);
+        transformables.get(broken).place(-Double.MAX_VALUE, 0.0);
+        transformables.get(broken).setPosition(Double.MAX_VALUE, 0.0);
         transformables.get(after).setPosition(4.0, 0.0);
 
-        assertThrows(IllegalArgumentException.class, () -> objects.update(1.0));
+        assertThrows(IllegalArgumentException.class, () -> objects.update(0.5));
 
         assertFalse(objects.isAttached(gone));
         assertEquals(2, objects.size());

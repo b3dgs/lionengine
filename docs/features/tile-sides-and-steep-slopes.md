@@ -47,7 +47,7 @@ The test of the page: a box walks up and down slopes of 2 for 1, 1 for 1 and 1 f
 
 - **Four sides.** A tile of a tileset has a set of solid sides among `LEFT`, `RIGHT`, `TOP` (a floor) and `BOTTOM` (a ceiling), as an `int` mask (the batch proposes the constants, a starting point: a final class `TileSides` of `int` constants in `physics`). A tile `SOLID` has its four sides, a tile `ONE_WAY` its top alone: both keep their rules of today exactly (a full box pushing out what overlaps it, ADR-0083; the one-way top, ADR-0132). Any other set, and any set on a slope tile, makes a **sided** tile, new.
 - **A sided cell blocks a mover crossing one of its solid sides from outside**, and nothing else. For the box of the mover at its previous position and at its end position:
-  - `LEFT`: moving right, the right edge of the box was at or left of the left edge of the cell (within `1e-6` m) and the box overlaps the cell at the end: the mover is put at the left of the cell, its velocity to the right set to `0`, a contact `RIGHT` of the mover reported (the `TileSide` of today, [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md));
+  - `LEFT`: moving right, the right edge of the box was at or left of the left edge of the cell (within `1e-6` m) and the box overlaps the cell at the end: the mover is put at the left of the cell, its velocity to the right set to `0`, a contact `RIGHT` of the mover reported (its `MoverSide`, named `TileSide` by [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md));
   - `RIGHT`: the same to the left;
   - `TOP`: the one-way rule (the bottom of the box at or above the top of the cell at the previous position, moving down): landed, grounded, a contact `FLOOR`;
   - `BOTTOM`: moving up, the top of the box was at or under the bottom of the cell: put under it, its upward velocity set to `0`, a contact `CEILING`.
@@ -55,7 +55,7 @@ The test of the page: a box walks up and down slopes of 2 for 1, 1 for 1 and 1 f
 - **A slope tile with sides** keeps the slope as its floor: `TOP` is refused on a slope tile (`IllegalArgumentException`), `LEFT`, `RIGHT` and `BOTTOM` block as above, whatever its surface.
 - **Orientation.** The horizontal flip of a cell swaps `LEFT` and `RIGHT`; the vertical and the diagonal bits change nothing, as for slopes and full tiles.
 - **Movers.** The movers of the push-out (role `NONE` and `PUSHABLE`) meet the sides; a swept mover casts its box against them as against the platforms, meeting a side only from outside; solid and platform objects are never moved by them.
-- **The query.** `TileMap` gives the sided cells overlapping an area strictly, each its box and its solid sides after the orientation, rows from the bottom up, each from the left, allocating nothing (a starting point: a value `SidedBox` of `physics`, a query interface `SideQuery` with a contract suite in the `physics` test JAR, `TileMap.querySides`; `TileMap` has room for one more method under the quality gate, `java:S1448`, ADR-0240); `query` and `queryPlatforms` return what they return today (the full and the one-way cells). `CollisionSystem` takes the query beside the others (a starting point: `setSideQuery`).
+- **The query.** `TileMap` gives the sided cells overlapping an area strictly, each its box and its solid sides after the orientation, rows from the bottom up, each from the left, allocating nothing (a starting point: a value `SidedBox` of `physics`, a query interface `SideQuery` with a contract suite in the `physics` test JAR, `TileMap.querySides`; `TileMap` has room for one more method under the quality gate, `java:S1448`, ADR-0240); `query` and `queryPlatforms` return what they return today (the full and the one-way cells). `CollisionSystem` takes it with the other kinds of tiles (`setTiles`, ADR-0463).
 - **Files.** The tileset file gives a tile `sides`, a list of `"left"`, `"right"`, `"top"`, `"bottom"`, each at most once, with its `collision` `empty` or `slope`; with `solid` or `one-way` it is refused (their sides are fixed). The writer writes them. Tiled and LDtk give no sides (out of scope).
 
 ### Cell marks (`REQ-MAP-023`)
@@ -74,7 +74,7 @@ The test of the page: a box walks up and down slopes of 2 for 1, 1 for 1 and 1 f
 
 ## Envisaged APIs / contracts
 
-Starting points, the names reviewed in the pull request: in `physics`, the gradient and the floor test of `Slope`, `TileSides`, `SidedBox` and `SideQuery` with `SideQueryContract` in the test JAR, `MarkQuery` with `MarkQueryContract`; in `tilemap`, `Tileset.setSides`, `getSides`, `setMarks`, `getMarks`, `TileMap.querySides`, `TileMarks` (implements `MarkQuery`), the tileset file members `sides` and `marks`; in `traits`, `CollisionSystem.setSideQuery`, `setMarkQuery` and their getters, `GroundProbe`, `GroundContact`; in `level`, the marks of `TileLayer` and of `LevelMaps`. No frontend type; `traits` stays free of `tilemap` (the queries are the seam, as today).
+Starting points, the names reviewed in the pull request: in `physics`, the gradient and the floor test of `Slope`, `TileSides`, `SidedBox` and `SideQuery` with `SideQueryContract` in the test JAR, `MarkQuery` with `MarkQueryContract`; in `tilemap`, `Tileset.setSides`, `getSides`, `setMarks`, `getMarks`, `TileMap.querySides`, `TileMarks` (implements `MarkQuery`), the tileset file members `sides` and `marks`; in `traits`, `CollisionSystem.setTiles` (ADR-0463), `setMarkQuery` and their getters, `GroundProbe`, `GroundContact`; in `level`, the marks of `TileLayer` and of `LevelMaps`. No frontend type; `traits` stays free of `tilemap` (the queries are the seam, as today).
 
 ## Batches (order)
 
@@ -111,6 +111,8 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 ## State (2026-12-17)
 
 Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0424](../decisions/0424-tile-sides-steep-slopes-cell-marks-and-the-ground-probe.md), which records the final names and the details the batch fixed): the steep slope value, the sides, the marks and the ground probe over `physics`, `tilemap`, `traits` and `level`, with the example `TileSidesExample`. The follow-up is done (2026-12-17): the device tests of `android/verification` (`PhysicsTest`, `TileMapTest`, run on the API 26 emulator) and the marks kept by the editor tool that resizes a level (`edit-live` `TileEdits`).
+
+2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `CollisionSystem.setTiles(map)` gives the sides and the slopes with the other tiles, in place of `setSideQuery` and `setSlopeQuery`; the marks stay apart (`setMarkQuery`); `GroundProbe` reads any collision system; `LevelMaps.getMarks(name)` is never `null`.
 
 ## Acceptance criteria
 

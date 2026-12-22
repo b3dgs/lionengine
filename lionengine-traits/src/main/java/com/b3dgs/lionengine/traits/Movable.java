@@ -56,6 +56,9 @@ import com.b3dgs.lionengine.ecs.TraitType;
  */
 public final class Movable
 {
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:movable";
+
     /**
      * The trait type to register in a world: creates instances with a zero velocity and no speed limit, and resets
      * them to that state on removal. Shared by every world, which each register it once.
@@ -128,11 +131,16 @@ public final class Movable
     /**
      * Sets the velocity; {@link MovementSystem} clamps it to the maximum speed when it moves the object.
      *
-     * @param velocityX The horizontal velocity, in meters per second.
-     * @param velocityY The vertical velocity, in meters per second, Y up.
+     * @param velocityX The horizontal velocity, in meters per second, finite.
+     * @param velocityY The vertical velocity, in meters per second, Y up, finite.
+     * @throws IllegalArgumentException If a component is not finite; nothing is changed.
      */
     public void setVelocity(double velocityX, double velocityY)
     {
+        if (!Double.isFinite(velocityX) || !Double.isFinite(velocityY))
+        {
+            throw new IllegalArgumentException("Velocity is not finite: " + velocityX + ", " + velocityY);
+        }
         this.velocityX = velocityX;
         this.velocityY = velocityY;
     }

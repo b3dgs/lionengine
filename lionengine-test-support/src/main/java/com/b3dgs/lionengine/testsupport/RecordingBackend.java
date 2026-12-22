@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
-import com.b3dgs.lionengine.render.FilterPass;
+import com.b3dgs.lionengine.render.FilterRegistry;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -102,10 +102,8 @@ public final class RecordingBackend implements RenderBackend, TextureStore
 
     /** Filters implemented. */
     private final Set<OutputFilter> filters = new HashSet<>();
-    /** Registered custom filters by registry id. */
-    private final Map<String, CustomFilter> custom = new HashMap<>();
-    /** Values of the parameters of the standard CRT and of the registered custom filters, by identifier and kind. */
-    private final Map<OutputFilter, FilterValues> values = new HashMap<>();
+    /** Registered custom filters, with the values of their parameters and of those of the standard CRT. */
+    private final FilterRegistry registry = new FilterRegistry();
     /** Color effects applied per frame, by ordinal. */
     private final boolean[] effects = new boolean[ColorEffect.values().length];
     /** Recorded frames kept, oldest first. */
@@ -144,7 +142,6 @@ public final class RecordingBackend implements RenderBackend, TextureStore
             throw new IllegalArgumentException("Filters must not be null");
         }
         Arrays.fill(effects, true);
-        values.put(OutputFilter.CRT, new FilterValues(FilterParameter.standard(OutputFilter.CRT)));
         filters.add(OutputFilter.NONE);
         for (final OutputFilter filter : supported)
         {
@@ -418,51 +415,30 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     @Override
     public void register(CustomFilter filter)
     {
-        final OutputFilter id = filter == null ? null : filter.getFilter();
-        if (id == null || id.isStandard() || custom.containsKey(id.id()))
+        final FilterValues parameters = registry.check(filter);
+        registry.add(filter, parameters);
+        if (filter.getFragmentShader() != null || !filter.getPasses().isEmpty())
         {
-            throw new IllegalArgumentException("Invalid custom filter: " + id);
-        }
-        final FilterValues parameters = new FilterValues(filter.getParameters());
-        final List<FilterPass> passes = FilterPass.check(filter);
-        custom.put(id.id(), filter);
-        values.put(id, parameters);
-        if (filter.getFragmentShader() != null || !passes.isEmpty())
-        {
-            filters.add(id);
+            filters.add(filter.getFilter());
         }
     }
 
     @Override
     public List<FilterParameter> getParameters(OutputFilter filter)
     {
-        return valuesOf(filter).getParameters();
+        return registry.getValues(filter).getParameters();
     }
 
     @Override
     public void setParameter(OutputFilter filter, String name, float value)
     {
-        valuesOf(filter).setValue(name, value);
+        registry.getValues(filter).setValue(name, value);
     }
 
     @Override
     public float getParameter(OutputFilter filter, String name)
     {
-        return valuesOf(filter).getValue(name);
-    }
-
-    /**
-     * Returns the values of the parameters of a filter.
-     *
-     * @param filter The filter.
-     * @return The values of the CRT or of the registered custom filter of the same identifier and kind,
-     *         {@link FilterValues#NONE} otherwise.
-     * @throws IllegalArgumentException If {@code filter} is {@code null}.
-     */
-    private FilterValues valuesOf(OutputFilter filter)
-    {
-        checkFilter(filter);
-        return values.getOrDefault(filter, FilterValues.NONE);
+        return registry.getValues(filter).getValue(name);
     }
 
     @Override

@@ -43,6 +43,32 @@ public record HangKind(int marks, boolean move, boolean climb, double height)
     public static final double TOP = 1.0;
 
     /**
+     * Creates the kind of a rope: a hanger moves along it and does not climb onto it, its line at the top of its cells
+     * (ADR-0463).
+     *
+     * @param marks The marks that make a cell of the kind, a mask, not {@code 0}.
+     * @return The kind.
+     * @throws IllegalArgumentException If the marks are {@code 0}.
+     */
+    public static HangKind rope(int marks)
+    {
+        return new HangKind(marks, true, false);
+    }
+
+    /**
+     * Creates the kind of a ledge: a hanger is held still on it and climbs up onto it, its line at the top of its cells
+     * (ADR-0463).
+     *
+     * @param marks The marks that make a cell of the kind, a mask, not {@code 0}.
+     * @return The kind.
+     * @throws IllegalArgumentException If the marks are {@code 0}.
+     */
+    public static HangKind ledge(int marks)
+    {
+        return new HangKind(marks, false, true);
+    }
+
+    /**
      * Creates a kind, checking its values.
      *
      * @param marks The marks that make a cell of the kind, not {@code 0}.
@@ -65,7 +91,8 @@ public record HangKind(int marks, boolean move, boolean climb, double height)
     }
 
     /**
-     * Creates a kind whose line is at the top of its cells.
+     * Creates a kind whose line is at the top of its cells; {@link #rope(int)} and {@link #ledge(int)} name the usual
+     * ones.
      *
      * @param marks The marks that make a cell of the kind, not {@code 0}.
      * @param move {@code true} if a hanger moves along the line.

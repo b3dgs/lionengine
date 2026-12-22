@@ -21,9 +21,11 @@ import android.hardware.input.InputManager;
 import android.view.View;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.input.AdapterDevice;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.Gamepads;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
@@ -35,7 +37,7 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 /**
  * Keys, touches and gamepads of the Android platform: the keys and touches as one {@link InputDevice}, and one device
  * per gamepad slot (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0040, ADR-0046, ADR-0097,
- * ADR-0098, ADR-0099, ADR-0122, ADR-0202, ADR-0351).
+ * ADR-0098, ADR-0099, ADR-0122, ADR-0202, ADR-0351, ADR-0465).
  *
  * <p>
  * Created with the platform and the inbox of the loop, on the main thread, in the {@code onCreate} of the activity,
@@ -48,13 +50,14 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
  * </p>
  *
  * <p>
- * Keys: the key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, as on
- * the desktop (the letters, digits, function keys, arrows, editing keys, the left and right modifiers, the minus and
- * equals keys and the add and subtract keys of the numeric keypad, ADR-0351); key repeat is not posted; a key without
- * engine code (the other keys of the numeric keypad, the other punctuation, media, volume, {@code MENU}) is passed on
- * to the system. The back key, or the back callback from API 33, is {@link Key#BACK}, a press then a release, and stays
- * the close request of the platform unless the state this device is attached to binds {@link Key#BACK}: a game that
- * binds it plays it as a key and stops the loop itself to quit, a game that does not quits on it.
+ * Keys: the key of a keyboard maps by its Android key code to the engine key at the same position on a US layout,
+ * unless the keyboard layout chosen in the system maps the keys again ({@link Key}, ADR-0465): the letters, digits,
+ * function keys, arrows, editing keys, the left and right modifiers, the punctuation and the numeric keypad
+ * (ADR-0351); key repeat is not posted; a key without engine code (media, volume,
+ * {@code MENU}) is passed on to the system. The back key, or the back callback from API 33, is {@link Key#BACK}, a
+ * press then a release, and stays the close request of the platform unless the state this device is attached to binds
+ * {@link Key#BACK}: a game that binds it plays it as a key and stops the loop itself to quit, a game that does not
+ * quits on it.
  * </p>
  *
  * <p>
@@ -68,11 +71,14 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
  * </p>
  *
  * <p>
- * Gamepads: {@link #GAMEPADS} slots, slot {@code s} being the device of index {@code s + 1} ({@link #getGamepad(int)}),
- * created detached and disconnected. A plugged gamepad takes the lowest free slot and keeps it while it stays
- * connected: the attached state gets {@link InputState#wasConnected(int)} and, when it is unplugged,
- * {@link InputState#wasDisconnected(int)} after the release of what it held. Its buttons are the {@link GamepadButton}
- * at the same position of the standard layout, its sticks, triggers and hat the {@link GamepadAxis} and the D-pad.
+ * Gamepads: {@link #getGamepadCount()} slots, one per device index after this device, slot {@code s} being the device
+ * of index {@code s + 1} ({@link #getGamepad(int)}), created detached and disconnected. A plugged gamepad takes the
+ * lowest free slot and keeps it while it stays connected: the attached state gets {@link InputState#wasConnected(int)}
+ * and, when it is unplugged, {@link InputState#wasDisconnected(int)} after the release of what it held. Its buttons are
+ * the {@link GamepadButton} at the same position of the standard layout, its sticks, triggers and hat the {@link
+ * GamepadAxis} and the D-pad, which is also read from the directional keys of the gamepads that send them. The triggers
+ * are read from their axes only: a gamepad that sends its triggers as keys ({@code BUTTON_L2} and {@code BUTTON_R2})
+ * without the axes has none here (ADR-0465).
  * </p>
  *
  * <p>
@@ -95,19 +101,33 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
  * <p>
  * Threads: the constructor and the Android events on the main thread; {@link #attach(InputState)}, {@link #detach()},
  * {@link #isAttached()}, {@link #isAttachedTo(InputState)} and {@link #isConnected()} on the runtime thread, or before
- * the start; the rumble methods on the runtime thread; {@link #getIndex()}, {@link #getGamepad(int)} and
- * {@link #getDroppedCount()} from any thread.
+ * the start; the rumble methods on the runtime thread; {@link #getIndex()}, {@link #getGamepad(int)},
+ * {@link #getGamepadCount()} and {@link #getDroppedCount()} from any thread.
  * </p>
  *
  * @since 11.0.0
  */
-public final class AndroidInput implements InputDevice
+public final class AndroidInput extends AdapterDevice implements Gamepads
 {
-    /** Number of gamepad slots: every device index after this device ({@link InputState#DEVICES} minus one). */
-    public static final int GAMEPADS = AndroidGamepads.SLOTS;
+    /**
+     * Creates the routing of the events of a platform to the devices.
+     *
+     * @param platform The platform.
+     * @param inbox The inbox of the loop.
+     * @return The routing.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    private static AndroidRouter createRouter(AndroidPlatform platform, Inbox inbox)
+    {
+        if (platform == null)
+        {
+            throw new IllegalArgumentException("Platform must not be null");
+        }
+        final MotorSource motors = new AndroidMotorSource(platform.getView().getContext());
+        final DeviceEvents events = new DeviceEvents(inbox, new AndroidPointer(platform));
+        return new AndroidRouter(events, new AndroidGamepads(inbox, motors), motors.getPhone());
+    }
 
-    /** Events of the keys and touches. */
-    private final DeviceEvents events;
     /** Routing of the Android events. */
     private final AndroidRouter router;
 
@@ -122,14 +142,19 @@ public final class AndroidInput implements InputDevice
      */
     public AndroidInput(AndroidPlatform platform, Inbox inbox)
     {
-        if (platform == null)
-        {
-            throw new IllegalArgumentException("Platform must not be null");
-        }
-        final AndroidPointer conversion = new AndroidPointer(platform);
-        events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, conversion);
-        final MotorSource motors = new AndroidMotorSource(platform.getView().getContext());
-        router = new AndroidRouter(events, new AndroidGamepads(inbox, conversion, motors), motors.getPhone());
+        this(platform, createRouter(platform, inbox));
+    }
+
+    /**
+     * Creates the device of a routing and registers its listeners on the platform.
+     *
+     * @param platform The platform.
+     * @param router The routing of the Android events.
+     */
+    private AndroidInput(AndroidPlatform platform, AndroidRouter router)
+    {
+        super(router.getKeys());
+        this.router = router;
         platform.addInputListener(new AndroidListener(router));
         platform.addCloseListener(router);
         final View view = platform.getView();
@@ -142,13 +167,13 @@ public final class AndroidInput implements InputDevice
         }
     }
 
-    /**
-     * Returns the device of a gamepad slot.
-     *
-     * @param slot The slot, in {@code [0, }{@link #GAMEPADS}{@code )}.
-     * @return The device of the slot, of index {@code slot + 1}, detached and disconnected until a gamepad takes it.
-     * @throws IllegalArgumentException If the slot is out of range.
-     */
+    @Override
+    public int getGamepadCount()
+    {
+        return AndroidGamepads.SLOTS;
+    }
+
+    @Override
     public InputDevice getGamepad(int slot)
     {
         return router.getGamepads().getDevice(slot);
@@ -159,48 +184,25 @@ public final class AndroidInput implements InputDevice
      *
      * @return The number of dropped events since the creation (zero or more).
      */
+    @Override
     public long getDroppedCount()
     {
-        return events.getDroppedCount() + router.getGamepads().getDroppedCount();
+        return super.getDroppedCount() + router.getGamepads().getDroppedCount();
     }
 
     @Override
     public void attach(InputState state)
     {
-        events.attach(state);
+        super.attach(state);
         router.setState(state);
     }
 
     @Override
     public void detach()
     {
-        events.detach();
+        super.detach();
         router.setState(null);
         router.getPhone().stop();
-    }
-
-    @Override
-    public boolean isAttached()
-    {
-        return events.isAttached();
-    }
-
-    @Override
-    public boolean isAttachedTo(InputState state)
-    {
-        return events.isAttachedTo(state);
-    }
-
-    @Override
-    public int getIndex()
-    {
-        return events.getIndex();
-    }
-
-    @Override
-    public boolean isConnected()
-    {
-        return events.isConnected();
     }
 
     @Override
@@ -212,7 +214,7 @@ public final class AndroidInput implements InputDevice
     @Override
     public void rumble(double low, double high, double seconds)
     {
-        InputDevice.super.rumble(low, high, seconds);
+        super.rumble(low, high, seconds);
         if (router.getGamepads().isFocused())
         {
             AndroidGamepads.start(router.getPhone(), low, high, seconds);

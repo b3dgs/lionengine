@@ -220,7 +220,7 @@ final class Inspector implements UiListener
                 file = level.isLevel(key) ? level.build(builder) : builder.build(key, document);
                 files.put(key, file);
             }
-            if (editor.getDocumentSet().getPlayer() == null || level.isLevel(key) || !file.isEmpty())
+            if (editor.getChanges().getPlayer() == null || level.isLevel(key) || !file.isEmpty())
             {
                 file.refresh(document);
                 screen.open(file.getPage());

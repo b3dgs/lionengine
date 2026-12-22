@@ -26,9 +26,8 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -78,16 +77,9 @@ final class LevelLinks
      */
     private static void addEntries(List<String> names, Level level)
     {
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        for (final LevelEntry entry : level.getEntries())
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                for (int j = 0; j < objects.entries().size(); j++)
-                {
-                    names.add(objects.entries().get(j).name());
-                }
-            }
+            names.add(entry.name());
         }
     }
 
@@ -103,7 +95,8 @@ final class LevelLinks
         final List<String> names = new ArrayList<>();
         final Refusals.Attempt<Level> level = Refusals.attempt(() -> LevelReader.read(getRoot(key),
                                                                                        workspace.getRegistry()
-                                                                                                .getLevelProperties(),
+                                                                                                .getLevels()
+                                                                                                .getProperties(),
                                                                                        null));
         if (!level.isRefused())
         {
@@ -133,8 +126,7 @@ final class LevelLinks
         else
         {
             final Resources resources = workspace.getResources(file);
-            final JsonReader reader = new JsonReader();
-            root = reader.read(resources.readBytes(new ResourceKey(key), reader.getMaxDocumentSize()), key);
+            root = resources.readJson(new ResourceKey(key), new JsonReader());
         }
         return root;
     }

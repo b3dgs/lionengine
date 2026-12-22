@@ -163,7 +163,7 @@ final class DynamicsDeterminismTest
     private static double[] run(int steps, int after)
     {
         final Scene scene = new Scene();
-        scene.system.setShapeQuery(new BoxListQuery(new Box(0.0, -0.5, 30.0, 1.0),
+        scene.system.setTiles(new BoxListQuery(new Box(0.0, -0.5, 30.0, 1.0),
                                                     new Box(-6.0, 2.0, 1.0, 4.0),
                                                     new Box(6.0, 2.0, 1.0, 4.0)));
         final long[] pile = Pile.create(scene);

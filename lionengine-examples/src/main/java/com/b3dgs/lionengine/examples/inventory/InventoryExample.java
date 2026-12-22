@@ -263,6 +263,18 @@ public final class InventoryExample
     }
 
     /**
+     * Drops a belt pouch held by the cursor on the second shield of the backpack: the pouch takes its cells and the
+     * shield is held in its place ({@link Inventory#exchange(Item, int, int)}).
+     *
+     * @param backpack The backpack of {@link #fill()}.
+     * @return What the cursor holds afterwards: the shield, in no inventory.
+     */
+    public static Item swap(Inventory backpack)
+    {
+        return backpack.exchange(new Item(BELT_POUCH), SHIELD_COLUMN, SHIELD_ROW);
+    }
+
+    /**
      * Returns the cells of an inventory of reference items, one text per row.
      *
      * @param inventory The inventory.

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.tilemap;
 
 import java.util.Objects;
 
+import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -118,7 +119,8 @@ public final class TilesetDefinition
                                      grid,
                                      tiles,
                                      tileset.getAutoTileRulesKey(),
-                                     tileset.getAutoTileRules());
+                                     tileset.getAutoTileRules(),
+                                     null);
     }
 
     /** The key of the image. */
@@ -131,21 +133,27 @@ public final class TilesetDefinition
     private final ResourceKey rulesKey;
     /** The auto-tiling rules, {@link AutoTileRules#NONE} for none. */
     private final AutoTileRules rules;
+    /** The object the definition was read from, for the location of the errors, {@code null} for none. */
+    private final Configuration source;
 
     /**
      * Creates a definition.
      *
      * @param image The key of the image.
      * @param grid The grid of the sheet, its columns and rows given.
-     * @param tiles The properties of the tiles, one per cell of the grid, owned by the definition.
+     * @param tiles The properties of the tiles, owned by the definition: one per cell of the grid, or fewer for a
+     *            Tiled tileset whose last row is not full.
      * @param rulesKey The key of the auto-tiling rules file, {@code null} for none.
      * @param rules The auto-tiling rules, {@link AutoTileRules#NONE} for none.
+     * @param source The object the definition was read from, for the location of the errors of its sheet, {@code null}
+     *            for a definition that comes from no file; plays no part in the equality.
      */
     TilesetDefinition(ResourceKey image,
                       SheetGrid grid,
                       TileProperties tiles,
                       ResourceKey rulesKey,
-                      AutoTileRules rules)
+                      AutoTileRules rules,
+                      Configuration source)
     {
         super();
 
@@ -154,6 +162,17 @@ public final class TilesetDefinition
         this.tiles = tiles;
         this.rulesKey = rulesKey;
         this.rules = rules;
+        this.source = source;
+    }
+
+    /**
+     * Returns the object the definition was read from.
+     *
+     * @return The object, for the location of the errors, {@code null} for a definition that comes from no file.
+     */
+    Configuration getSource()
+    {
+        return source;
     }
 
     /**
@@ -318,6 +337,18 @@ public final class TilesetDefinition
                                                + ", definition "
                                                + count);
         }
+        applyTiles(target);
+    }
+
+    /**
+     * Sets the properties of the tiles, as {@link #apply(Tileset)}, on a tileset that may have more tiles: those above
+     * the tiles of the definition are left as they are.
+     *
+     * @param target The tileset of an open map, of at least {@link #getTileCount()} tiles.
+     */
+    void applyTiles(Tileset target)
+    {
+        final int count = getTileCount();
         target.setAutoTileRules(rules, rulesKey);
         for (int tile = 0; tile < count; tile++)
         {

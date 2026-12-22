@@ -22,7 +22,7 @@ Drawing is separate from storing. The map draws **only the tiles of a rectangle*
 
 ## Load a map from a file
 
-You rarely write a level in code. A `TileMapLoader` reads it from a file: `TiledMapLoader` reads the maps made with the Tiled editor. The map file points to its tileset, and the loader finds the image through your `Resources`.
+You rarely write a level in code. A loader reads it from a file: `TiledMapLoader` reads the maps made with the Tiled editor. The map file points to its tileset, and the loader finds the image through your `Resources`.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/tilemap/TileMapLoadExample.java#map-load{java}
 
@@ -56,7 +56,7 @@ Then, at each update step: remember the previous position, move the world, and u
 
 ## Stay inside the map
 
-Without limits, the camera shows empty space when the hero reaches the edge of the level. Give it bounds and it stops at the edges. The same example adds a dead zone, so the camera waits while the target stays near the center, and an offset to look ahead of the hero.
+Without limits, the camera shows empty space when the hero reaches the edge of the level. Give it bounds and it stops at the edges. The same example adds a dead zone, so the camera waits while the target stays near the center, and an offset to look ahead of the hero. Its hero is not an object of a world, so it gives the camera a point with `setTarget`, and needs no lookup.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/camera/CameraBoundsExample.java#camera-bounds{java}
 

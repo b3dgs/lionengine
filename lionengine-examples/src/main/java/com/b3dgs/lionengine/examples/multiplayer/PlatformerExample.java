@@ -114,12 +114,7 @@ public final class PlatformerExample
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport hostTransport = new ConditionedTransport(network.open(UdpTransport.DEFAULT_PORT), lan, time);
         final MulticastLock lock = platform.getCapability(MulticastLock.class);
-        final NetworkConditions guestLan = new NetworkConditions(lan.latency(),
-                                                                 lan.jitter(),
-                                                                 lan.loss(),
-                                                                 lan.duplication(),
-                                                                 lan.reordering(),
-                                                                 lan.seed() + GUEST_SEED);
+        final NetworkConditions guestLan = lan.withSeed(lan.seed() + GUEST_SEED);
         final PlatformerResult result;
         try (Hilltop host = new Hilltop(hostTransport, time, platform);
              Climber guest = new Climber(hostTransport.getLocalAddress(),

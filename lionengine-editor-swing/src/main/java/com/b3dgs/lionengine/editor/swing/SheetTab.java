@@ -16,9 +16,6 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.GraphicsEnvironment;
-import java.awt.Toolkit;
-import java.awt.event.InputEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
@@ -61,12 +58,6 @@ final class SheetTab implements PreviewTab
     static final String NAME_VIEW = "view";
     /** The name of the bar of the controls. */
     static final String NAME_CONTROLS = "controls";
-    /** The name of the label of the refusal. */
-    static final String NAME_REFUSAL = "refusal";
-    /** The text before the message of a refusal of the preview. */
-    static final String REFUSED = ParticleTab.REFUSED;
-    /** The text before the message of a click the document refused. */
-    static final String NOT_APPLIED = "Not applied: ";
 
     /**
      * Creates the tab of a sprite sheet document: its inspector beside the view of its {@link SheetPreview}
@@ -84,7 +75,7 @@ final class SheetTab implements PreviewTab
     static SheetTab open(JComponent inspector, Workspace workspace, File file, InspectorDialogs dialogs, Clock clock)
     {
         final SheetTab tab = new SheetTab(inspector,
-                                          PreviewViews.sheet(workspace, file, clock),
+                                          PreviewViews.open(workspace, file, clock),
                                           workspace,
                                           file,
                                           dialogs);
@@ -103,27 +94,6 @@ final class SheetTab implements PreviewTab
         return TabContents.getTab(content) instanceof final SheetTab sheet ? sheet : null;
     }
 
-    /**
-     * Tells whether a click asks to remove a frame: the modifier of the system is down.
-     *
-     * @param modifiers The extended modifiers of the click ({@link InputEvent#getModifiersEx()}).
-     * @return {@code true} with the menu shortcut key of the toolkit ({@link InputEvent#CTRL_DOWN_MASK} without a
-     *         display).
-     */
-    static boolean isRemove(int modifiers)
-    {
-        final int mask;
-        if (GraphicsEnvironment.isHeadless())
-        {
-            mask = InputEvent.CTRL_DOWN_MASK;
-        }
-        else
-        {
-            mask = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
-        }
-        return (modifiers & mask) != 0;
-    }
-
     /** The inspector. */
     private final JComponent inspector;
     /** The view. */
@@ -140,8 +110,8 @@ final class SheetTab implements PreviewTab
     private final SheetOverlay overlay;
     /** The list of the animations. */
     private final AnimationList animations;
-    /** The label of the refusal. */
-    private final JLabel refusal = new JLabel();
+    /** The line of the refusal. */
+    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
     /** The content: the inspector and the preview. */
     private final JSplitPane split;
 
@@ -165,13 +135,11 @@ final class SheetTab implements PreviewTab
         overlay = new SheetOverlay(preview);
         animations = new AnimationList(preview).bind();
         view.setName(NAME_VIEW);
-        refusal.setName(NAME_REFUSAL);
-        refusal.setVisible(false);
         split = TabContents.createSplit(inspector,
                                         controls.getComponent(),
                                         animations.getComponent(),
                                         overlay.over(view),
-                                        refusal);
+                                        refusal.getLabel());
         split.setName(NAME_SHEET);
     }
 
@@ -210,7 +178,7 @@ final class SheetTab implements PreviewTab
     public boolean reload(EditDocument document)
     {
         final boolean reloaded = preview.reload(document);
-        showRefusal(reloaded ? null : REFUSED + preview.getRefusal());
+        refusal.showPreview(reloaded ? null : preview.getRefusal());
         animations.show();
         return reloaded;
     }
@@ -294,7 +262,7 @@ final class SheetTab implements PreviewTab
      */
     JLabel getRefusal()
     {
-        return refusal;
+        return refusal.getLabel();
     }
 
     /**
@@ -309,7 +277,7 @@ final class SheetTab implements PreviewTab
             {
                 if (SwingUtilities.isLeftMouseButton(event))
                 {
-                    click(event.getX(), event.getY(), isRemove(event.getModifiersEx()));
+                    click(event.getX(), event.getY(), ShortcutKey.isHeld(event.getModifiersEx()));
                 }
             }
         });
@@ -343,17 +311,6 @@ final class SheetTab implements PreviewTab
      */
     private void refuse(RuntimeException refused)
     {
-        showRefusal(NOT_APPLIED + refused.getMessage());
-    }
-
-    /**
-     * Shows a refusal below the view, or hides it.
-     *
-     * @param message The message, {@code null} to hide the label.
-     */
-    private void showRefusal(String message)
-    {
-        refusal.setText(message == null ? "" : message);
-        refusal.setVisible(message != null);
+        refusal.show(RefusalLine.NOT_APPLIED + refused.getMessage());
     }
 }

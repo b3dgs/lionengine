@@ -59,9 +59,9 @@ final class LevelTab implements PreviewTab
     /** The name of the content of the tab. */
     static final String NAME_LEVEL = "level";
     /** The text before the message of a refusal of the view. */
-    static final String REFUSED = ParticleTab.REFUSED;
+    static final String REFUSED = RefusalLine.NOT_SHOWN;
     /** The text before the message of a gesture the document refused. */
-    static final String NOT_APPLIED = SheetTab.NOT_APPLIED;
+    static final String NOT_APPLIED = RefusalLine.NOT_APPLIED;
 
     /**
      * Creates the tab of a level document: its inspector below the list of its layers, beside the view of its
@@ -84,7 +84,7 @@ final class LevelTab implements PreviewTab
                          Clock clock,
                          EditorState state)
     {
-        final ViewPanel view = PreviewViews.level(workspace, file, clock);
+        final ViewPanel view = PreviewViews.open(workspace, file, clock);
         final LevelTab tab = new LevelTab(inspector, view, workspace, file, dialogs);
         tab.bind();
         tab.controls.setSeed(state.getBrushSeed());
@@ -121,8 +121,8 @@ final class LevelTab implements PreviewTab
     private final LevelControls controls;
     /** The view with its overlay, its scroll bars and its tools. */
     private final LevelCanvas canvas;
-    /** The label of the refusal. */
-    private final JLabel refusal = new JLabel();
+    /** The line of the refusal. */
+    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
     /** The content: the layers and the inspector, the view and the palette. */
     private final JSplitPane split;
 
@@ -145,10 +145,8 @@ final class LevelTab implements PreviewTab
         sides = new LevelSides(inspector, preview, dialogs, workspace, file, this::apply, this::showSelection);
         layers = new LayerList(preview, dialogs, this::getTilesets, this::post, this::showPalette);
         controls = new LevelControls(view.getView(), dialogs, this::setZoom);
-        canvas = new LevelCanvas(view, sides, controls, layers::getLayer, this::post);
+        canvas = new LevelCanvas(view, sides, controls, layers::getLayer);
         view.setName(ParticleTab.NAME_VIEW);
-        refusal.setName(ParticleTab.NAME_REFUSAL);
-        refusal.setVisible(false);
         final JSplitPane left = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
                                                layers.getComponent(),
                                                sides.getInspectors());
@@ -156,7 +154,7 @@ final class LevelTab implements PreviewTab
                                         controls.getComponent(),
                                         null,
                                         canvas.createCenter(sides.getPalettes()),
-                                        refusal);
+                                        refusal.getLabel());
         split.setName(NAME_LEVEL);
     }
 
@@ -209,7 +207,7 @@ final class LevelTab implements PreviewTab
         catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
         {
             refused = Refusals.describe(exception);
-            showRefusal(NOT_APPLIED + refused);
+            refusal.show(NOT_APPLIED + refused);
         }
         return refused;
     }
@@ -223,7 +221,7 @@ final class LevelTab implements PreviewTab
     boolean playFromCursor()
     {
         final String refused = PlayCursor.play(workspace, file, preview.getLevel(), canvas.getCursor());
-        showRefusal(refused == null ? null : PlayCursor.NOT_PLAYED + refused);
+        refusal.show(refused == null ? null : PlayCursor.NOT_PLAYED + refused);
         return refused == null;
     }
 
@@ -238,7 +236,7 @@ final class LevelTab implements PreviewTab
     public boolean reload(EditDocument document)
     {
         final boolean reloaded = preview.reload(document);
-        showRefusal(reloaded ? null : REFUSED + preview.getRefusal());
+        refusal.showPreview(reloaded ? null : preview.getRefusal());
         layers.show();
         canvas.update();
         showSelection();
@@ -356,7 +354,7 @@ final class LevelTab implements PreviewTab
      */
     JLabel getRefusal()
     {
-        return refusal;
+        return refusal.getLabel();
     }
 
     /**
@@ -402,7 +400,7 @@ final class LevelTab implements PreviewTab
         layers.bind();
         controls.bind(this::resize, canvas::repaint, this::changeTool);
         canvas.bind();
-        showRefusal(preview.getRefusal() == null ? null : REFUSED + preview.getRefusal());
+        refusal.showPreview(preview.getRefusal());
         layers.show();
     }
 
@@ -432,7 +430,7 @@ final class LevelTab implements PreviewTab
     private void showPalette()
     {
         sides.setTool(controls.getTool());
-        sides.showLayer(layers.getLayer(), getObjectFiles(), workspace.getRegistry().getLevelObjectIds());
+        sides.showLayer(layers.getLayer(), getObjectFiles(), workspace.getRegistry().getLevels().getObjectIds());
     }
 
     /**
@@ -446,16 +444,5 @@ final class LevelTab implements PreviewTab
             layers.select(layer);
         }
         canvas.repaint();
-    }
-
-    /**
-     * Shows a refusal below the view, or hides it.
-     *
-     * @param message The message, {@code null} to hide the label.
-     */
-    private void showRefusal(String message)
-    {
-        refusal.setText(message == null ? "" : message);
-        refusal.setVisible(message != null);
     }
 }

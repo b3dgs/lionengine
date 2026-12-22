@@ -28,11 +28,13 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
+import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.ReplayResult;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * The project of the desktop editor, without a window: its data files by format with their problems, the documents
@@ -47,7 +49,8 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
  * listed once. Each file is checked when the project opens, by the code of {@code validate} ({@link Validator}), read
  * with the resources of its resource root, else of the folder of the project holding it: {@link #getFiles()} gives
  * each with its format and its problem, {@link #getProblems()} the problems. A file that cannot be read has a problem
- * without location. The list of the files is the one found at the opening.
+ * without location. The list of the files is the one found at the opening, until {@link #refresh()} looks for the files
+ * created and deleted since.
  * </p>
  *
  * <p>
@@ -66,7 +69,8 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
  * document ({@link EditDocument#toBytes()}) are opened again by the engine reader of the format, then written to a
  * temporary file of the folder of the file moved over it; a failure leaves the file unchanged. A document is changed
  * ({@link #isChanged(File)}) while the hash of its content differs from the one it had when opened or last saved, so
- * a group undone back to that content is no longer a change. A saved file is checked again. {@link #checkDisk()}
+ * a group undone back to that content is no longer a change. A saved file is checked again. A save never drops a change
+ * made on the disk since the file was read: it is refused once ({@link SaveConflictException}). {@link #checkDisk()}
  * compares each opened file with the bytes last read or written: a file changed on the disk is checked again, and its
  * document opened again when it is not changed, or closed when the file can no longer be opened; when it is changed,
  * the user is asked ({@link WorkspaceChange#CONFLICT}), and answers with {@link #reload(File)} or by keeping it.
@@ -152,10 +156,7 @@ public final class Workspace
             list.add(path);
         }
         this.folders = Collections.unmodifiableList(list);
-        for (final File folder : this.folders)
-        {
-            scan(folder);
-        }
+        list(new HashMap<>(), new ArrayList<>());
     }
 
     /**
@@ -430,6 +431,29 @@ public final class Workspace
     }
 
     /**
+     * Applies a group made elsewhere (the game of an attached session) to the document of a file by the replay rule,
+     * through the journal of the session, as a new undo step ({@link Journal#replay(EditDocument, JournalGroup)},
+     * ADR-0468): applied when its base is the hash of the document, otherwise only if it holds a {@code test} and every
+     * test passes. A group skipped or refused changes nothing.
+     *
+     * @param file An opened data file (never {@code null}).
+     * @param group The group (never {@code null}); refused if it names another document.
+     * @return The report of the group: applied, or why not.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the file is not opened.
+     */
+    public ReplayResult.Entry replay(File file, JournalGroup group)
+    {
+        final OpenedFile document = require(file);
+        final ReplayResult.Entry entry = journal.replay(document.getDocument(), group);
+        if (entry.status() == ReplayResult.Status.APPLIED)
+        {
+            fire(WorkspaceChange.CHANGED, document.getFile());
+        }
+        return entry;
+    }
+
+    /**
      * Undoes the last group of the document of a file, through the journal of the session.
      *
      * @param file An opened data file (never {@code null}).
@@ -495,11 +519,15 @@ public final class Workspace
 
     /**
      * Saves the document of a file: its canonical bytes opened again by the engine reader of its format, then
-     * written over the file; the file is then checked again.
+     * written over the file; the file is then checked again. A file changed on the disk since it was last read or
+     * written is not written over: the change is notified ({@link WorkspaceChange#CONFLICT}) and the save refused, its
+     * content taken as seen so that it is asked once, and the next save writes over it.
      *
      * @param file An opened data file (never {@code null}).
      * @throws IllegalArgumentException If the file is {@code null}.
      * @throws IllegalStateException If the file is not opened.
+     * @throws SaveConflictException If the file was changed on the disk and no conflict told it yet; the file is
+     *             unchanged.
      * @throws IOException If the file cannot be written; the file is unchanged. A file that no longer exists is
      *             written again.
      * @throws com.b3dgs.lionengine.DefinitionException If the reader refuses the bytes; the file is unchanged.
@@ -508,6 +536,7 @@ public final class Workspace
     public void save(File file) throws IOException
     {
         final OpenedFile document = require(file);
+        refuseConflict(document);
         final byte[] bytes = document.save();
         fire(WorkspaceChange.SAVED, document.getFile());
         update(check(document.getFile(), document.getFolder(), bytes));
@@ -518,6 +547,7 @@ public final class Workspace
      * documents saved before it staying saved.
      *
      * @return The number of documents saved.
+     * @throws SaveConflictException If a file was changed on the disk and no conflict told it yet.
      * @throws IOException If a file cannot be written.
      * @throws com.b3dgs.lionengine.DefinitionException If the reader of a format refuses the bytes of a document.
      * @throws ResourceException If a reader cannot read a resource it needs.
@@ -548,6 +578,46 @@ public final class Workspace
         final OpenedFile document = require(file);
         opened.remove(document.getFile());
         fire(WorkspaceChange.CLOSED, document.getFile());
+    }
+
+    /**
+     * Looks for the data files created and deleted in the folders of the project since it was opened or last refreshed
+     * (ADR-0469): a new file is checked and added, a file that no longer exists is dropped unless its document is
+     * opened (its next save writes it again). The change is notified once ({@link WorkspaceChange#FILES}). When a file
+     * was added, the files with a problem that are not opened are checked again, since the file they miss may be there.
+     * The content of the other files is not read again.
+     *
+     * @return The files added, in the order of the list; empty if none.
+     */
+    public List<File> refresh()
+    {
+        final List<ProjectFile> before = List.copyOf(fileList);
+        final List<File> beforeFolders = List.copyOf(fileFolders);
+        final Map<File, ProjectFile> known = new HashMap<>();
+        for (final ProjectFile file : before)
+        {
+            known.put(file.file(), file);
+        }
+        final List<File> added = new ArrayList<>();
+        list(known, added);
+        final int count = before.size();
+        for (int i = 0; i < count; i++)
+        {
+            final File file = before.get(i).file();
+            if (!indexes.containsKey(file) && opened.containsKey(file))
+            {
+                add(before.get(i), beforeFolders.get(i));
+            }
+        }
+        if (!added.isEmpty() || fileList.size() < count)
+        {
+            fire(WorkspaceChange.FILES, folders.get(0));
+        }
+        if (!added.isEmpty())
+        {
+            checkProblems();
+        }
+        return added;
     }
 
     /**
@@ -613,15 +683,16 @@ public final class Workspace
     }
 
     /**
-     * Writes the journal of the session to a file the user chose, which the command {@code apply} reads.
+     * Writes the journal of the session to a file the user chose, which the command {@code apply} reads; an existing
+     * file is replaced as a saved one, by a temporary file moved over it.
      *
      * @param file The file, created or replaced (never {@code null}).
      * @throws IllegalArgumentException If the file is {@code null}.
-     * @throws IOException If the file cannot be written.
+     * @throws IOException If the file cannot be written; an existing file is unchanged.
      */
     public void writeJournal(File file) throws IOException
     {
-        Files.write(normalize(file).toPath(), journal.toBytes());
+        DataFiles.write(normalize(file), journal.toBytes());
     }
 
     /**
@@ -662,21 +733,66 @@ public final class Workspace
     }
 
     /**
-     * Adds the data files of a folder of the project not listed yet, each checked.
+     * Lists the data files of the folders of the project, in the place of the files listed before. The new files are
+     * checked first, so that an unexpected exception of the code of a game leaves the list as it was.
      *
-     * @param folder The folder, absolute and normalized.
+     * @param known The files checked before, taken as they are, filled with the new ones.
+     * @param added Receives the files checked by this call, in the order of the list.
      */
-    private void scan(File folder)
+    private void list(Map<File, ProjectFile> known, List<File> added)
     {
-        final List<File> found = new ArrayList<>();
-        DataFiles.collectProject(folder, found);
-        for (final File child : found)
+        final Map<File, File> found = new LinkedHashMap<>();
+        for (final File folder : folders)
         {
-            final File file = normalize(child);
-            if (indexes.putIfAbsent(file, Integer.valueOf(fileList.size())) == null)
+            final List<File> children = new ArrayList<>();
+            DataFiles.collectProject(folder, children);
+            for (final File child : children)
             {
-                fileList.add(read(file, folder));
-                fileFolders.add(folder);
+                found.putIfAbsent(normalize(child), folder);
+            }
+        }
+        for (final Map.Entry<File, File> entry : found.entrySet())
+        {
+            if (!known.containsKey(entry.getKey()))
+            {
+                known.put(entry.getKey(), read(entry.getKey(), entry.getValue()));
+                added.add(entry.getKey());
+            }
+        }
+        fileList.clear();
+        fileFolders.clear();
+        indexes.clear();
+        for (final Map.Entry<File, File> entry : found.entrySet())
+        {
+            add(known.get(entry.getKey()), entry.getValue());
+        }
+    }
+
+    /**
+     * Adds a data file to the list.
+     *
+     * @param checked The file checked, not listed yet.
+     * @param folder The folder of the project holding it.
+     */
+    private void add(ProjectFile checked, File folder)
+    {
+        indexes.put(checked.file(), Integer.valueOf(fileList.size()));
+        fileList.add(checked);
+        fileFolders.add(folder);
+    }
+
+    /**
+     * Checks again the files with a problem that are not opened: a file they name may be there now.
+     */
+    private void checkProblems()
+    {
+        final int count = fileList.size();
+        for (int i = 0; i < count; i++)
+        {
+            final ProjectFile file = fileList.get(i);
+            if (file.hasProblem() && !opened.containsKey(file.file()))
+            {
+                update(read(file.file(), fileFolders.get(i)));
             }
         }
     }
@@ -697,7 +813,7 @@ public final class Workspace
         }
         catch (final IOException exception)
         {
-            final String message = CANNOT_READ + ValidateCommand.describe(exception);
+            final String message = CANNOT_READ + Diagnostics.describe(exception);
             checked = new ProjectFile(file, null, Problem.unlocated(file, message));
         }
         return checked;
@@ -720,7 +836,7 @@ public final class Workspace
         }
         catch (final ResourceException exception)
         {
-            checked = new ProjectFile(file, null, Problem.unlocated(file, ValidateCommand.describe(exception)));
+            checked = new ProjectFile(file, null, Problem.unlocated(file, Diagnostics.describe(exception)));
         }
         return checked;
     }
@@ -757,14 +873,47 @@ public final class Workspace
         final boolean conflict = document.isChanged();
         if (conflict)
         {
-            document.seen(bytes);
-            fire(WorkspaceChange.CONFLICT, document.getFile());
+            notifyConflict(document, bytes);
         }
         else
         {
             reopen(document, checked, bytes);
         }
         return conflict;
+    }
+
+    /**
+     * Takes the content of the disk as seen, and notifies the conflict.
+     *
+     * @param document The opened file, changed on the disk.
+     * @param bytes The content of the file on the disk.
+     */
+    private void notifyConflict(OpenedFile document, byte[] bytes)
+    {
+        document.seen(bytes);
+        fire(WorkspaceChange.CONFLICT, document.getFile());
+    }
+
+    /**
+     * Refuses to write over the file of a document changed on the disk since it was last read or written.
+     *
+     * @param document The opened file.
+     * @throws SaveConflictException If the file changed on the disk: its content is seen from now on.
+     * @throws IOException If the file cannot be read.
+     */
+    private void refuseConflict(OpenedFile document) throws IOException
+    {
+        final File file = document.getFile();
+        if (file.isFile())
+        {
+            final byte[] bytes = Files.readAllBytes(file.toPath());
+            if (document.isChangedOnDisk(bytes))
+            {
+                update(check(file, document.getFolder(), bytes));
+                notifyConflict(document, bytes);
+                throw new SaveConflictException(file);
+            }
+        }
     }
 
     /**
@@ -819,17 +968,16 @@ public final class Workspace
     }
 
     /**
-     * Notifies the listeners of a change.
+     * Notifies the listeners of a change: those of the moment of the change, so that a listener may add or remove one.
      *
      * @param change The change.
      * @param file The file concerned.
      */
     private void fire(WorkspaceChange change, File file)
     {
-        final int count = listeners.size();
-        for (int i = 0; i < count; i++)
+        for (final WorkspaceListener listener : List.copyOf(listeners))
         {
-            listeners.get(i).notifyWorkspaceChanged(change, file);
+            listener.notifyWorkspaceChanged(change, file);
         }
     }
 }

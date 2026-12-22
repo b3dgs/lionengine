@@ -72,6 +72,28 @@ final class KeyCaptureExampleTest
     }
 
     /**
+     * The key chosen by a player is saved and read back by the next run.
+     */
+    @Test
+    void testSaveAndLoad()
+    {
+        final KeyCaptureExample menu = new KeyCaptureExample();
+        menu.getInput().press(Key.ENTER);
+        step(menu);
+        menu.getInput().press(Key.W);
+        step(menu);
+        final KeyCaptureExample next = new KeyCaptureExample();
+        assertEquals("KEY_SPACE", next.getJumpKeyName());
+
+        next.load(menu.save());
+
+        assertEquals("KEY_W", next.getJumpKeyName());
+        next.getInput().press(Key.ENTER);
+        step(next);
+        assertTrue(next.isCapturing());
+    }
+
+    /**
      * {@code ESCAPE} cancels the capture and keeps the key.
      */
     @Test

@@ -57,7 +57,7 @@ final class LevelPreviewData
     static void register(EditorRegistry registry)
     {
         registry.setPixelsPerMeter(LevelPreviewExample.PIXELS_PER_METER);
-        registry.setLevelProperties(createProperties());
+        registry.getLevels().setProperties(createProperties());
         final Schema coin = new Schema();
         coin.integer("points")
             .description("Points given when taken.")
@@ -65,10 +65,10 @@ final class LevelPreviewData
             .defaultValue(Integer.valueOf(1));
         final Registry<Object> kinds = new Registry<>();
         kinds.register(LevelPreviewExample.COIN, coin, LevelPreviewData::notBuilt);
-        registry.setLevelObjects(kinds);
+        registry.getLevels().setObjects(kinds);
         final ResourceKey sheet = new ResourceKey(LevelPreviewExample.SHEET);
         registry.addObjectSprite(new ResourceKey(LevelPreviewExample.CRATE), sheet, ObjectPreviewExample.WALK);
-        registry.addKindSprite(LevelPreviewExample.COIN, sheet, LevelPreviewExample.COIN_ANIMATION);
+        registry.getLevels().addSprite(LevelPreviewExample.COIN, sheet, LevelPreviewExample.COIN_ANIMATION);
     }
 
     /**

@@ -45,18 +45,18 @@ final class ThemeResources implements ThemeFiles
     @Override
     public RasterPalette palette(ResourceKey key)
     {
-        return RasterPaletteLoader.load(resources, key);
+        return new RasterPaletteLoader(resources).load(key);
     }
 
     @Override
     public BackgroundDefinition background(ResourceKey key)
     {
-        return BackgroundLoader.load(resources, key, reader);
+        return new BackgroundLoader(resources, reader).load(key);
     }
 
     @Override
     public WaterDefinition water(ResourceKey key)
     {
-        return WaterLoader.load(resources, key, reader);
+        return new WaterLoader(resources, reader).load(key);
     }
 }

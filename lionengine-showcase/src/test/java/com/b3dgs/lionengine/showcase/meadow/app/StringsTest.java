@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameStrings;
@@ -69,7 +70,7 @@ final class StringsTest
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
         game = Game.create(platform, renderer, () -> now[0], new Log());
-        game.attach(null);
+        game.attach(new SilentAudioBackend());
         game.start();
         frames(2);
     }

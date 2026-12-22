@@ -23,8 +23,13 @@ package com.b3dgs.lionengine.runtime;
  * <p>
  * The scene manager calls, in this order: {@link #enter()} once before the first update; {@link #update(double)} once
  * per fixed step while the scene is on top of the stack; {@link #render(double, double)} once per presentation while
- * the scene is in the stack, bottom to top; {@link #exit()} once when it leaves the stack; {@link #dispose()} once
- * after {@link #exit()}, after which the instance is never used again.
+ * the scene is in the stack, bottom to top; {@link #exit()} once when it leaves the stack.
+ * </p>
+ *
+ * <p>
+ * {@link #exit()} is called exactly once for each call of {@link #enter()}, also when that {@link #enter()} threw
+ * (ADR-0458): what a scene acquires in {@link #enter()} is released in {@link #exit()}, and only there. An instance
+ * that left the stack may be entered again, so {@link #enter()} starts a new life of the scene each time.
  * </p>
  *
  * <p>
@@ -37,7 +42,8 @@ package com.b3dgs.lionengine.runtime;
 public interface Scene
 {
     /**
-     * Called once before the first update: acquire resources and start asynchronous loads.
+     * Called once before the first update: acquire resources and start asynchronous loads. If it throws, the scene is
+     * not added to the stack and {@link #exit()} is called, to release what was acquired before the failure.
      */
     void enter();
 
@@ -58,12 +64,9 @@ public interface Scene
     void render(double alpha, double unscaledDeltaSeconds);
 
     /**
-     * Called once when the scene leaves the stack: stop sounds, release acquired resources.
+     * Called once for each call of {@link #enter()}, when the scene leaves the stack or when {@link #enter()} threw:
+     * stop the sounds and the loads, then release the acquired resources. After a failed {@link #enter()}, only what
+     * was acquired before the failure exists: check the rest for {@code null}.
      */
     void exit();
-
-    /**
-     * Called once after {@link #exit()}; the instance is never used again.
-     */
-    void dispose();
 }

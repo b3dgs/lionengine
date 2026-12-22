@@ -75,7 +75,7 @@ final class Sparks
         final ParticleEmitter[] emitters = new ParticleEmitter[FILES.length];
         for (int i = 0; i < emitters.length; i++)
         {
-            emitters[i] = new ParticleEmitter(ParticleLoader.load(resources, FILES[i]),
+            emitters[i] = new ParticleEmitter(new ParticleLoader(resources).load(FILES[i]),
                                               CAPACITY,
                                               new RandomSource(SEED + i),
                                               textures);

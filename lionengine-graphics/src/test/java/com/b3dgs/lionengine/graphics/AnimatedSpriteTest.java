@@ -78,7 +78,7 @@ final class AnimatedSpriteTest
         backend = new RecordingBackend();
         group = new SheetGroup(new ImageCache(new Resources(provider), backend));
         final SpriteSheet sheet = group.add(HERO_SHEET, HERO, new SheetGrid(16, 16));
-        hero = new AnimatedSprite(new Sprite(sheet));
+        hero = new AnimatedSprite(sheet);
         commands = new CommandBuffer(160, 120, 4);
     }
 
@@ -111,7 +111,7 @@ final class AnimatedSpriteTest
         hero.stop();
         assertEquals(2, hero.getSprite().getFrame());
         assertEquals(32, render().getSourceX());
-        assertThrows(IllegalArgumentException.class, () -> new AnimatedSprite(null));
+        assertThrows(IllegalArgumentException.class, () -> new AnimatedSprite((Sprite) null));
     }
 
     /**
@@ -259,5 +259,21 @@ final class AnimatedSpriteTest
         final long allocated = AllocationMeasure.steadyState(this::steps, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated + " bytes");
+    }
+
+    /**
+     * An animated sprite created over a sheet has its own sprite, showing the first cell with the pivot of the sheet.
+     */
+    @Test
+    void testSheet()
+    {
+        final SpriteSheet sheet = group.get(HERO_SHEET);
+        final AnimatedSprite animated = new AnimatedSprite(sheet);
+
+        assertSame(sheet.getImage(), animated.getSprite().getImage());
+        assertEquals(sheet.getCellCount(), animated.getSprite().getFrameCount());
+        assertEquals(sheet.getPivotX(), animated.getSprite().getPivotX());
+        assertEquals(AnimatorState.STOPPED, animated.getState());
+        assertThrows(IllegalArgumentException.class, () -> new AnimatedSprite((SpriteSheet) null));
     }
 }

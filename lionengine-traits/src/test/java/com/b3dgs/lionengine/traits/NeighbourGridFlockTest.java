@@ -26,9 +26,10 @@ import com.b3dgs.lionengine.ecs.World;
 
 /**
  * Test the neighbour grid in a world: seeded flocks of 200 and 1,000 objects crossing a room with pillars, steered by
- * {@link FlockSystem} once over the whole query and once through a {@link NeighbourGrid}, give equal velocities, bit
- * for bit, at every one of 600 steps, the objects leaving the rectangle of the grid included (REQ-STD-021, ADR-0272,
- * ADR-0279).
+ * {@link FlockSystem} once over the whole query, through a {@link NeighbourGrid} of one cell, and once through a grid
+ * of many cells, give equal velocities, bit for bit, at every one of 600 steps, the objects leaving the rectangle of
+ * the grid included (REQ-STD-021, ADR-0272, ADR-0279). {@link NeighbourGridTest} checks each behavior against a
+ * reference walk of the whole query.
  */
 final class NeighbourGridFlockTest
 {

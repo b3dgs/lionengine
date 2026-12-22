@@ -330,7 +330,7 @@ final class JsonSchemaMappingTest
     {
         final World world = new World();
         final TraitFactoryRegistry traits = new TraitFactoryRegistry(world);
-        traits.register("lionengine:movable", world.register(Movable.TYPE), Movable.FACTORY);
+        traits.register(Movable.ID, world.register(Movable.TYPE), Movable.FACTORY);
         final Schema schema = new Schema();
         schema.registeredObject("traits").map(Parameter.Type.REGISTRY_ID).description(DESCRIPTION).required();
 

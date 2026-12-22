@@ -132,8 +132,8 @@ final class BindingsTest
         "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 0.2, "x": 1}]|Unknown field|8:68, $.actions.move[0].x, x
         "jump":|"jmup":|Missing value|5:14, $.actions, jump
         "move": []|"move": [], "dash": []|Action not declared by the game|8:25, $.actions.dash, dash
-        "lionengine.bindings"|"x.y"|Unknown value x.y, expected one of lionengine.bindings|2:13, $.format, format
-        "version": 1|"version": 2|Above the maximum 1: 2|3:14, $.version, version
+        "lionengine.bindings"|"x.y"|Unknown format x.y, expected lionengine.bindings|2:13, $.format, format
+        "version": 1|"version": 2|Unsupported version 2, supported from 1 to 1|3:14, $.version, version
         "comment"|"commentary"|Unknown field|4:17, $.commentary, commentary
         "actions"|"action"|Missing value|1:1, $, actions
         """)
@@ -218,7 +218,7 @@ final class BindingsTest
         final List<Action> sameName = List.of(JUMP, new Action(3, "jump", ActionKind.DIGITAL));
 
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(null, ACTIONS));
-        assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, null));
+        assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, (List<Action>) null));
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, sameName));
     }
 

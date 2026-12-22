@@ -54,8 +54,8 @@ final class MovementAllocationTest
         final World world = new World();
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
         final long first = world.create();
         for (int i = 0; i < OBJECTS; i++)
         {

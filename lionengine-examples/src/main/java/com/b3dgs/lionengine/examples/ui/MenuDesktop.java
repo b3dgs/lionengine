@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.ui;
 
-import java.util.Collections;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.b3dgs.lionengine.Log;
@@ -30,7 +29,6 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -78,11 +76,7 @@ public final class MenuDesktop
     {
         final AwtPlatform platform = new AwtPlatform(MenuDemoScene.WIDTH,
                                                      MenuDemoScene.HEIGHT,
-                                                     new DisplayRequest(ScreenMode.WINDOWED,
-                                                                        null,
-                                                                        null,
-                                                                        ScalingPolicy.FIT,
-                                                                        Collections.emptyList()),
+                                                     DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);

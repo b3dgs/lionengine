@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.audio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Canvas;
@@ -157,7 +158,7 @@ final class SoundCheckDesktopTest
 
         assertEquals(LoopState.STOPPED, game.loop().getState());
         assertTrue(game.scene().getChimes() >= CHIMES);
-        assertFalse(game.scenes().hasActive());
+        assertNull(game.scenes().getActive());
         assertTrue(game.scene().getMusic().isReleased());
         assertTrue(((FakeAudioBackend) game.audio()).isClosed());
         EventQueue.invokeAndWait(() -> assertFalse(canvas.isDisplayable()));

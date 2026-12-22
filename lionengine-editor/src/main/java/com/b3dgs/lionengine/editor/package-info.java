@@ -16,10 +16,15 @@
  */
 
 /**
- * Headless engine editor (ADR-0330, ADR-0334, ADR-0337): the editor registry that the engine and each game fill
- * through their {@link com.b3dgs.lionengine.editor.EditorExtension}, the command line ({@code schema},
- * {@code validate}, {@code apply}, {@code import}) of {@link com.b3dgs.lionengine.editor.EditorLauncher}, and the
- * importers of Tiled maps and LDtk levels ({@link com.b3dgs.lionengine.editor.LevelImporter}). Desktop only; no user
- * interface toolkit; no engine module depends on it.
+ * Headless engine editor (ADR-0330, ADR-0334, ADR-0337): the editor registry that a launcher fills with the engine
+ * formats, then with the {@link com.b3dgs.lionengine.editor.EditorExtension} of a game; the
+ * {@link com.b3dgs.lionengine.editor.Workspace} of a project, with its documents and their journal; the command line of
+ * {@link com.b3dgs.lionengine.editor.EditorLauncher} ({@code schema}, {@code validate}, {@code apply}, {@code import},
+ * {@code import-picture}, {@code render}, {@code playtest}, {@code serve}); the importers of Tiled maps, LDtk levels
+ * ({@link com.b3dgs.lionengine.editor.LevelImporter}) and pictures
+ * ({@link com.b3dgs.lionengine.editor.PictureImporter}); the playtest hook of a game
+ * ({@link com.b3dgs.lionengine.editor.PlaytestGame}); the server of an agent; the level brush and the stage map.
+ * Desktop only; no user interface toolkit but the hidden AWT canvas of {@link
+ * com.b3dgs.lionengine.editor.ViewPlatform}; no engine module depends on it.
  */
 package com.b3dgs.lionengine.editor;

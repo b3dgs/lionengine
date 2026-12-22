@@ -190,6 +190,34 @@ final class OperationTest
     }
 
     /**
+     * An operation made at a pointer is the one made at its text.
+     */
+    @Test
+    void testPointers()
+    {
+        final JsonPointer pointer = JsonPointer.ROOT.child("a/b").child(1);
+        final JsonValue value = json("[1]");
+        final String text = "/a~1b/1";
+        final OperationGroup built = new OperationGroup(List.of(Operation.test(pointer, value),
+                                                                Operation.add(pointer, value),
+                                                                Operation.replace(pointer, value),
+                                                                Operation.remove(pointer),
+                                                                Operation.move(pointer, JsonPointer.parse("/b")),
+                                                                Operation.copy(pointer, JsonPointer.parse("/b"))));
+        final OperationGroup parsed = new OperationGroup(List.of(Operation.test(text, value),
+                                                                 Operation.add(text, value),
+                                                                 Operation.replace(text, value),
+                                                                 Operation.remove(text),
+                                                                 Operation.move(text, "/b"),
+                                                                 Operation.copy(text, "/b")));
+
+        assertEquals(EditTesting.text(parsed), EditTesting.text(built));
+        assertThrows(IllegalArgumentException.class, () -> Operation.remove((JsonPointer) null));
+        assertThrows(IllegalArgumentException.class, () -> Operation.add(pointer, null));
+        assertThrows(IllegalArgumentException.class, () -> Operation.copy(null, pointer));
+    }
+
+    /**
      * The factories refuse a {@code null} or invalid pointer, a {@code null} value and a value the writer refuses.
      */
     @Test
@@ -198,12 +226,12 @@ final class OperationTest
         final JsonValue value = json("1");
 
         assertThrows(IllegalArgumentException.class, () -> Operation.add("a", value));
-        assertThrows(IllegalArgumentException.class, () -> Operation.add(null, value));
+        assertThrows(IllegalArgumentException.class, () -> Operation.add((String) null, value));
         assertThrows(IllegalArgumentException.class, () -> Operation.add("/a", (JsonValue) null));
         assertThrows(IllegalArgumentException.class, () -> Operation.replace("/a", (String) null));
         assertThrows(IllegalArgumentException.class, () -> Operation.test("/a", Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> Operation.add("/a", Double.POSITIVE_INFINITY));
-        assertThrows(IllegalArgumentException.class, () -> Operation.move(null, "/b"));
+        assertThrows(IllegalArgumentException.class, () -> Operation.move((String) null, "/b"));
         assertThrows(IllegalArgumentException.class, () -> Operation.copy("/a", "b"));
         assertThrows(IllegalArgumentException.class, () -> Operation.read(null));
         final Operation operation = Operation.remove("/a");

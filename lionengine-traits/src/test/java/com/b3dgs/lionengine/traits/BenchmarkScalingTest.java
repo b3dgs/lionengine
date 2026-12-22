@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.ecs.CountingType;
 import com.b3dgs.lionengine.ecs.ObjectListener;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitListener;
@@ -34,8 +33,8 @@ import com.b3dgs.lionengine.ecs.World;
  * <p>
  * The counts are those the world produces for the scene: the objects visited through the four queries of the standard
  * systems, the creations and removals requested, the events delivered by the flush to an object listener and a trait
- * listener (one per effective change, so each command is applied once), and the creations and resets of the trait
- * pools (a steady step creates no instance and resets one instance per removed trait).
+ * listener (one per effective change, so each command is applied once), and the creations of the trait pools (a
+ * steady step creates no instance: each removed one came back, reset).
  * </p>
  */
 final class BenchmarkScalingTest
@@ -74,8 +73,8 @@ final class BenchmarkScalingTest
      * Runs the scene and returns its operation counts over the measured steps.
      *
      * @param objects The population.
-     * @return The visits, the creations requested, the created, destroyed, trait added and trait removed events, the
-     *         resets and, last, the pool creations.
+     * @return The visits, the creations requested, the created, destroyed, trait added and trait removed events, and,
+     *         last, the pool creations.
      */
     private static long[] count(int objects)
     {
@@ -139,16 +138,9 @@ final class BenchmarkScalingTest
      */
     private static long[] snapshot(BenchmarkWorld scene, long[] events)
     {
-        long resets = 0L;
-        long created = 0L;
-        for (final CountingType<?> type : scene.getTypes())
-        {
-            resets += type.getResets();
-            created += type.getCreated();
-        }
         return new long[]
         {
-            scene.getVisits(), scene.getSpawned(), events[0], events[1], events[2], events[3], resets, created
+            scene.getVisits(), scene.getSpawned(), events[0], events[1], events[2], events[3], scene.getCreated()
         };
     }
 }

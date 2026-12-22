@@ -87,20 +87,19 @@ final class HillsHero
         hero = world.create();
         final Transformable transformable = transformables.add(hero);
         transformable.setSize(WIDTH, HEIGHT);
-        transformable.setPosition(x, y + HEIGHT / 2.0);
-        transformable.setPreviousPosition(x, y + HEIGHT / 2.0);
+        transformable.place(x, y + HEIGHT / 2.0);
         movables.add(hero);
         gravities.add(hero).setAcceleration(GRAVITY);
         collidables.add(hero).setSize(WIDTH, HEIGHT);
         jumpables.add(hero).setImpulse(JUMP_IMPULSE);
         control = new HillsControl(input, movables, jumpables, hero, SPEED);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
         world.addSystem(control, HillsControl.SLOT);
-        world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, null);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new JumpSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        collision = new CollisionSystem(world);
+        world.addSystem(collision);
         world.flush();
     }
 

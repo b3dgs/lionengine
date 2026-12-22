@@ -111,11 +111,11 @@ final class TileMapOverviewBenchmarkTest
         }
         final Store store = new Store();
 
-        final TileMapOverview one = TileMapOverview.create(store, List.of(maps.get(LAYERS - 1)));
+        final TileMapOverview one = TileMapOverview.create(List.of(maps.get(LAYERS - 1)), store);
         final double single = median(one, maps.get(LAYERS - 1));
         final int updates = store.created;
         one.close();
-        final TileMapOverview four = TileMapOverview.create(store, maps);
+        final TileMapOverview four = TileMapOverview.create(maps, store);
         final double layered = median(four, maps.get(LAYERS - 1));
         four.close();
 

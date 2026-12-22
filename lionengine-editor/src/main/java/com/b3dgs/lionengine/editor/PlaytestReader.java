@@ -51,8 +51,7 @@ final class PlaytestReader implements FormatReader
     static PlaytestScript read(JsonValue root, EditorRegistry registry)
     {
         final Configuration file = new Configuration(root.asObject());
-        PlaytestSchema.KIND.read(file);
-        PlaytestSchema.FILE_VERSION.readInt(file);
+        PlaytestSchema.HEADER.read(file);
         final String level = PlaytestSchema.LEVEL.read(file);
         final Long seed = PlaytestSchema.SEED.isPresent(file) ? PlaytestSchema.SEED.read(file) : null;
         final int steps = checkSteps(file, PlaytestSchema.STEPS.readInt(file), registry.getPlaytest());

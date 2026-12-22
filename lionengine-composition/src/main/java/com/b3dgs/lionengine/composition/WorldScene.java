@@ -17,12 +17,11 @@
 package com.b3dgs.lionengine.composition;
 
 import com.b3dgs.lionengine.audio.Audio;
-import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
-import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.TileShapes;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
@@ -44,8 +43,9 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * Step ({@link #update(double)}, after the input states advanced, {@link GameWiring}): each camera captures its
  * position ({@link Camera#capture()}), the world updates (its systems in their slots, then the flush), the step hook
  * runs, each camera updates with the step (its follow target sampled there), then each background layer advances
- * ({@link ParallaxLayer#advance(double)}). The step hook therefore sees the world after the flush and may change the
- * follow target before the cameras sample it.
+ * ({@link ParallaxLayer#update(double)}) and the animated tiles of the tile map ({@link TileMap#update(double)},
+ * REQ-MAP-013), which the game does not advance itself. The step hook therefore sees the world after the flush and may
+ * change the follow target before the cameras sample it.
  * </p>
  *
  * <p>
@@ -60,15 +60,15 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * </p>
  *
  * <p>
- * Lifecycle: {@link #enter()} hands the tile map to the collision system, if both are given, as its shape query and its
- * one-way platform query ({@link CollisionSystem#setShapeQuery(ShapeQuery)},
- * {@link CollisionSystem#setPlatformQuery(ShapeQuery)}, ADR-0083, ADR-0090), then plays the music
- * ({@link Audio#play(LongSound)}); {@link #exit()} stops the music and removes the queries it set, if still set.
+ * Lifecycle: {@link #enter()} hands the tile map to the collision system, if both are given, with all its tiles, solid,
+ * one-way, slopes and sided cells ({@link CollisionSystem#setTiles(TileShapes)}, ADR-0083, ADR-0090, ADR-0463), then
+ * plays the music ({@link Audio#play(LongSound)}); {@link #exit()} stops it ({@link LongSound#stop()}) and removes the
+ * map from the collision system, if it still has it.
  * </p>
  *
  * <p>
  * Ownership: the game owns the world, the cameras, the tile map, the collision system, the images of the layers, the
- * audio system and the music, and releases them; this scene holds references only and {@link #dispose()} releases
+ * audio system and the music, and releases them; this scene holds references only and {@link #exit()} releases
  * nothing. The game prepares and sets the looping of its music.
  * </p>
  *
@@ -106,8 +106,6 @@ public final class WorldScene implements Scene
     private final TileMap map;
     /** The collision system given the tile map, {@code null} if none. */
     private final CollisionSystem collision;
-    /** The one-way platform query of the tile map, {@code null} without collision hand-over. */
-    private final ShapeQuery platforms;
     /** The background layers, in render order. */
     private final ParallaxLayer[] background;
     /** The audio system of the music, {@code null} if no music. */
@@ -120,8 +118,6 @@ public final class WorldScene implements Scene
     private final ViewRenderer layers;
     /** The renderer of one view. */
     private final ViewRenderer viewRenderer;
-    /** The voice of the music, {@link AudioBackend#NO_VOICE} when not playing. */
-    private int voice = AudioBackend.NO_VOICE;
 
     /**
      * Creates the scene from its builder.
@@ -142,27 +138,10 @@ public final class WorldScene implements Scene
         music = builder.getMusic();
         step = builder.getStep();
         layers = builder.getLayers();
-        platforms = createPlatforms(map, collision);
         final TileMap tiles = map;
         final ParallaxLayer[] backdrop = background;
         final ViewRenderer game = layers;
         viewRenderer = (buffer, frame) -> renderView(buffer, frame, backdrop, tiles, game);
-    }
-
-    /**
-     * Creates the platform query of the tile map when it is handed to a collision system.
-     *
-     * @param map The tile map, {@code null} if none.
-     * @param collision The collision system, {@code null} if none.
-     * @return The query, {@code null} without hand-over.
-     */
-    private static ShapeQuery createPlatforms(TileMap map, CollisionSystem collision)
-    {
-        if (collision == null)
-        {
-            return null;
-        }
-        return map::queryPlatforms;
     }
 
     /**
@@ -216,17 +195,6 @@ public final class WorldScene implements Scene
     }
 
     /**
-     * Returns the voice of the music.
-     *
-     * @return The voice playing the music since {@link #enter()}, {@link AudioBackend#NO_VOICE} without music, before
-     *         the entry, after the exit, or when no voice was free.
-     */
-    public int getMusicVoice()
-    {
-        return voice;
-    }
-
-    /**
      * Hands the tile map to the collision system, if both are given, then plays the music, if any.
      */
     @Override
@@ -234,18 +202,17 @@ public final class WorldScene implements Scene
     {
         if (collision != null)
         {
-            collision.setShapeQuery(map);
-            collision.setPlatformQuery(platforms);
+            collision.setTiles(map);
         }
         if (music != null)
         {
-            voice = audio.play(music);
+            audio.play(music);
         }
     }
 
     /**
      * Runs one step: the cameras capture, the world updates, the step hook runs, the cameras update, the background
-     * advances.
+     * and the animated tiles of the tile map advance.
      *
      * @param stepSeconds The constant step duration in seconds.
      */
@@ -265,7 +232,11 @@ public final class WorldScene implements Scene
         }
         for (final ParallaxLayer layer : background)
         {
-            layer.advance(stepSeconds);
+            layer.update(stepSeconds);
+        }
+        if (map != null)
+        {
+            map.update(stepSeconds);
         }
     }
 
@@ -283,35 +254,18 @@ public final class WorldScene implements Scene
     }
 
     /**
-     * Stops the music, then removes the tile map from the collision system if it is still its query.
+     * Stops the music, then removes the tile map from the collision system if it still has it.
      */
     @Override
     public void exit()
     {
-        if (voice != AudioBackend.NO_VOICE)
+        if (music != null)
         {
-            audio.stop(voice);
-            voice = AudioBackend.NO_VOICE;
+            music.stop();
         }
-        if (collision != null)
+        if (collision != null && collision.getTiles() == map)
         {
-            if (collision.getShapeQuery() == map)
-            {
-                collision.setShapeQuery(null);
-            }
-            if (collision.getPlatformQuery() == platforms)
-            {
-                collision.setPlatformQuery(null);
-            }
+            collision.setTiles(null);
         }
-    }
-
-    /**
-     * Releases nothing: the game owns everything the scene holds.
-     */
-    @Override
-    public void dispose()
-    {
-        // The world, the views, the map, the layers and the music belong to the game.
     }
 }

@@ -151,8 +151,8 @@ final class UiThemeTest
     }
 
     /**
-     * {@code withImage} gives a state its image, kept by the next {@code with} methods, and {@code withoutImage} takes
-     * it away; the theme they are called on does not change; the image of a state has no fallback in the theme.
+     * {@code withImage} gives a state its image, kept by the next {@code with} methods; the theme they are called on
+     * does not change; the image of a state has no fallback in the theme.
      */
     @Test
     void testImages()
@@ -169,10 +169,6 @@ final class UiThemeTest
         assertNull(changed.getImage(WidgetState.PRESSED));
         assertNull(changed.getImage(WidgetState.DISABLED));
         assertNull(theme.getImage(WidgetState.NORMAL));
-        final UiTheme without = changed.withoutImage(WidgetState.FOCUSED);
-        assertNull(without.getImage(WidgetState.FOCUSED));
-        assertSame(frame, without.getImage(WidgetState.NORMAL));
-        assertSame(focused, changed.getImage(WidgetState.FOCUSED));
         assertEquals(1, frame.left());
         assertEquals(2, frame.top());
         assertEquals(3, frame.right());
@@ -191,7 +187,6 @@ final class UiThemeTest
 
         assertThrows(IllegalArgumentException.class, () -> theme.withImage(null, frame));
         assertThrows(IllegalArgumentException.class, () -> theme.withImage(WidgetState.NORMAL, null));
-        assertThrows(IllegalArgumentException.class, () -> theme.withoutImage(null));
         assertThrows(IllegalArgumentException.class, () -> theme.getImage(null));
         assertThrows(IllegalArgumentException.class, () -> new NineSlice(null, 0, 0, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> new NineSlice(key, -1, 0, 0, 0));
@@ -202,7 +197,7 @@ final class UiThemeTest
 
     /**
      * The look of the command panels: the hint color, the disabled icon tint and the tooltip color by default, each
-     * {@code with} method changing one of them in a new theme, the tooltip image set and removed, and the refusal of a
+     * {@code with} method changing one of them in a new theme, the tooltip image set, and the refusal of a
      * {@code null} image.
      */
     @Test
@@ -229,10 +224,6 @@ final class UiThemeTest
         assertSame(box, imaged.getTooltipImage());
         assertEquals(COLOR, imaged.getHintColor());
         assertNull(tooltip.getTooltipImage());
-        final UiTheme plain = imaged.withoutTooltipImage();
-        assertNotSame(imaged, plain);
-        assertNull(plain.getTooltipImage());
-        assertEquals(UiTheme.NO_FILL, plain.getTooltipColor());
         assertThrows(IllegalArgumentException.class, () -> theme.withTooltipImage(null));
     }
 

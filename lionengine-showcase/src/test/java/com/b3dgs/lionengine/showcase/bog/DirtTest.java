@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
+import com.b3dgs.lionengine.tilemap.TileChangedListener;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
@@ -268,7 +269,7 @@ final class DirtTest
                           | AutoTileRules.WEST;
         assertEquals(north, getMask(ground, 5, 6));
         final int[] changes = new int[1];
-        ground.setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+        ground.addTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
         ground.autoTile();
         assertEquals(0, changes[0]);
     }
@@ -362,9 +363,10 @@ final class DirtTest
             }
             assertTrue(shaped > 0);
             final int[] changes = new int[1];
-            layer.setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+            final TileChangedListener counter = (tx, ty, oldTile, newTile) -> changes[0]++;
+            layer.addTileChangedListener(counter);
             layer.autoTile();
-            layer.setTileChangedListener(null);
+            layer.removeTileChangedListener(counter);
             assertEquals(0, changes[0]);
         }
     }

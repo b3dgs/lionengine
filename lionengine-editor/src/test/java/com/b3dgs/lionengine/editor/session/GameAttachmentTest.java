@@ -175,7 +175,7 @@ final class GameAttachmentTest
     }
 
     /**
-     * A group of a different base and no test is skipped.
+     * A group of a different base, one of whose tests fails, is skipped, the reason naming the test.
      *
      * @throws IOException If the fixture fails.
      */
@@ -189,7 +189,8 @@ final class GameAttachmentTest
             fixture.editor.post(AttachmentFixture.DUST, AttachmentFixture.drag(5L));
             fixture.pump();
 
-            assertTrue(fixture.events.lines.stream().anyMatch(line -> line.startsWith("skipped")),
+            assertTrue(fixture.events.lines.contains("skipped " + AttachmentFixture.DUST.path()
+                                                     + ": the base differs and a test failed at /drag"),
                        fixture.events.lines.toString());
         }
     }
@@ -367,12 +368,37 @@ final class GameAttachmentTest
         };
         assertDoesNotThrow(() ->
         {
-            listener.attached(null);
-            listener.linked(List.of(), List.of());
-            listener.skipped("key", "reason");
-            listener.refused(new File("file"), "message", false);
-            listener.state(false, 1);
-            listener.ended("reason");
+            listener.onAttached(null);
+            listener.onLinked(List.of(), List.of());
+            listener.onSkipped("key", "reason");
+            listener.onRefused(new File("file"), "message", false);
+            listener.onState(false, 1);
+            listener.onEnded("reason");
         });
+    }
+
+    /**
+     * Test the project version of a file whose content in the game is not known: it was opened by the group of the
+     * window that the game refused. The command does not fail, and the refusal of the game is told (ADR-0469).
+     *
+     * @throws IOException If the copy fails.
+     */
+    @Test
+    void testProjectVersionUnknownInGame() throws IOException
+    {
+        try (AttachmentFixture fixture = new AttachmentFixture(temp))
+        {
+            fixture.attach();
+            fixture.workspace.open(fixture.dust);
+            fixture.workspace.apply(fixture.dust, AttachmentFixture.drag(AttachmentFixture.MAX_DRAG + 1L));
+            fixture.pump();
+            assertEquals(List.of(fixture.dust), fixture.attachment.getDifferent());
+            fixture.events.lines.clear();
+
+            fixture.attachment.sendProjectVersion(fixture.dust);
+            fixture.pump();
+
+            assertEquals(List.of("refused dust.json false"), fixture.events.lines);
+        }
     }
 }

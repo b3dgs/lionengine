@@ -42,6 +42,17 @@ public interface LoopControl
     void resume();
 
     /**
+     * Requests that the real time elapsed since the last measure of the clock is dropped, once, instead of being caught
+     * up (ADR-0458): call it after work that lasts longer than a frame, such as the load of a level in an update step,
+     * so that the simulation goes on from where it was. The next measure restarts from its own time: an elapsed time of
+     * {@code 0}, so neither a step nor a dropped lag comes from the work. The next measure is the one of the current
+     * iteration for a request made by an inbox event, the one of the next iteration for a request made by an update or
+     * a render; the steps the current iteration already owes still run. The pause state does not change: a paused loop
+     * stays paused.
+     */
+    void dropLag();
+
+    /**
      * Requests a stop, honored at the end of the current iteration; never interrupts a step. Idempotent.
      */
     void stop();

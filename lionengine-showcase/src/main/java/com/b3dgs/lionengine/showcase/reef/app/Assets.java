@@ -139,7 +139,6 @@ final class Assets
         bubbleSheet = sheets.add(BUBBLES, BUBBLES_IMAGE, new SheetGrid(BUBBLE, BUBBLE));
         wallMap = new TileMap(sheets, WALLS, Maze.WIDTH, Maze.HEIGHT);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
-        bitmapFont.setLayer(Layers.TEXT);
         backgroundImage = cache.load(BACKGROUND);
         floorImage = cache.load(FLOOR);
         rayImage = cache.load(RAY);

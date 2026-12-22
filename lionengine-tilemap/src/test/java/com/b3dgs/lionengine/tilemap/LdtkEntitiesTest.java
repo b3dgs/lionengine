@@ -324,9 +324,9 @@ final class LdtkEntitiesTest
                                                     "Gold");
         assertEquals(expected, chest.fields());
         assertTrue(chest.arrays().isEmpty());
-        assertEquals("Crystal", chest.getField("loot", "None"));
-        assertEquals("None", chest.getField("note", "None"));
-        assertEquals("none", chest.getField("kind", "none"));
+        assertEquals("Crystal", chest.getProperty("loot", "None"));
+        assertEquals("None", chest.getProperty("note", "None"));
+        assertEquals("none", chest.getProperty("kind", "none"));
     }
 
     /**
@@ -366,11 +366,11 @@ final class LdtkEntitiesTest
         final LdtkLevel level = load(withEntity(chest + ", " + lever));
 
         final LdtkEntity found = level.getObject("chest");
-        assertEquals("2.5,1.5", found.getField("target", null));
-        assertEquals("lever", found.getField("lever", null));
-        assertEquals("Lever", level.getObject(found.getField("lever", null)).identifier());
-        assertEquals("4", found.getField("icon", null));
-        assertEquals("3", found.getField("mark", null));
+        assertEquals("2.5,1.5", found.getProperty("target", null));
+        assertEquals("lever", found.getProperty("lever", null));
+        assertEquals("Lever", level.getObject(found.getProperty("lever", null)).identifier());
+        assertEquals("4", found.getProperty("icon", null));
+        assertEquals("3", found.getProperty("mark", null));
         level.close();
     }
 
@@ -397,7 +397,7 @@ final class LdtkEntitiesTest
                                                                                                              RECT)))));
 
         final LdtkLevel level = load(json.replace(RECT, rect(1, 37, 19, TILE)));
-        assertEquals("5", level.getObject("chest").getField(NAME, null));
+        assertEquals("5", level.getObject("chest").getProperty(NAME, null));
         assertRefused(json.replace(RECT, rect(1, 36, 19, TILE)),
                       "Tile not one cell of the tileset Terrain: 36, 19, 16, 16",
                       VALUE + ".x");

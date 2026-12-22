@@ -28,11 +28,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.inventory.DescriptionLine;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
+import com.b3dgs.lionengine.inventory.ItemDescriber;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.Language;
@@ -84,7 +86,7 @@ final class StringsTest
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
         game = Game.create(platform, renderer, () -> now[0], new Log());
-        game.attach(null);
+        game.attach(new SilentAudioBackend());
         game.start();
         frames(2);
     }
@@ -224,14 +226,15 @@ final class StringsTest
     void testItems()
     {
         final GameStrings strings = game.getStrings();
-        final ItemTexts items = game.getItems();
+        final ItemStrings items = game.getItems();
         final ItemCatalog catalog = game.getAssets().getWares().getCatalog();
+        final ItemDescriber describer = ItemDescriber.createDefault(catalog, items);
         for (final Language language : Language.values())
         {
             strings.setLanguage(language);
             for (final ItemDefinition definition : catalog.getDefinitions())
             {
-                final List<DescriptionLine> lines = items.describe(new Item(definition));
+                final List<DescriptionLine> lines = describer.describe(new Item(definition));
                 assertEquals(items.getName(definition), lines.get(0).text());
                 assertEquals(2 + definition.getAttributeIds().size(), lines.size(), definition.getId());
                 for (final DescriptionLine line : lines)
@@ -241,7 +244,7 @@ final class StringsTest
             }
         }
         strings.setLanguage(Language.FRENCH);
-        final List<DescriptionLine> bow = items.describe(new Item(catalog.getDefinition("short_bow")));
+        final List<DescriptionLine> bow = describer.describe(new Item(catalog.getDefinition("short_bow")));
         assertTrue(bow.stream().anyMatch(line -> "TIRE : FLÈCHE".equals(line.text())), bow::toString);
         assertEquals("ARC COURT", bow.get(0).text());
         strings.setLanguage(Language.ENGLISH);

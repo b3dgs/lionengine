@@ -22,6 +22,7 @@ import java.io.InputStream;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.AudioStreamDecoder;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
@@ -33,10 +34,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * </p>
  *
  * <pre>
- * final Sc68Decoder sc68 = new Sc68Decoder();
- * loader.setDecoder("sc68", sc68);
- * loader.setDecoder("sndh", sc68);
- * </pre>
+ * final AudioDecoders decoders = new AudioDecoders(); final Sc68Decoder sc68 = new Sc68Decoder(); decoders.set("sc68",
+ * sc68); decoders.set("sndh", sc68); </pre>
  *
  * <p>
  * A music is 68000 code and data that sc68 runs on an emulated Atari ST (YM-2149 sound chip, STE DMA sound) or Amiga
@@ -78,9 +77,7 @@ public final class Sc68Decoder implements AudioStreamDecoder
      * Default frame limit of {@link #decode(InputStream)}: 1,920,000 frames, the limit of {@code WavDecoder} and
      * {@code OggVorbisDecoder} (43.5 s at 44.1 kHz).
      */
-    public static final int DEFAULT_MAX_FRAMES = 1_920_000;
-    /** Frames of a block of {@link #decode(InputStream)}: 16,384, 64 KB of stereo samples. */
-    public static final int BLOCK_FRAMES = 16_384;
+    public static final int DEFAULT_MAX_FRAMES = PcmDecoding.DEFAULT_MAX_FRAMES;
     /** Largest file accepted: 4,194,304 bytes (4 MiB), above the memory of the emulated machines. */
     public static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
 
@@ -141,8 +138,8 @@ public final class Sc68Decoder implements AudioStreamDecoder
      * {@inheritDoc}
      *
      * <p>
-     * The track is emulated in blocks of at most {@link #BLOCK_FRAMES} frames, each allocated only within the frame
-     * limit, then copied into the returned buffer.
+     * The track is emulated in blocks, each allocated only within the frame limit, then copied into the returned
+     * buffer.
      * </p>
      */
     @Override
@@ -155,14 +152,14 @@ public final class Sc68Decoder implements AudioStreamDecoder
      * {@inheritDoc}
      *
      * <p>
-     * The track is emulated in blocks of at most {@link #BLOCK_FRAMES} frames, each allocated only within the frame
-     * limit, then copied into the returned buffer.
+     * The track is emulated in blocks, each allocated only within the frame limit, then copied into the returned
+     * buffer.
      * </p>
      */
     @Override
     public PcmBuffer decode(InputStream input, int track) throws IOException
     {
-        return Sc68Decoding.decode(openSource(input, track), maxFrames);
+        return PcmDecoding.readAll(openSource(input, track), maxFrames, Sc68Decoding.MUSIC);
     }
 
     /**
@@ -205,8 +202,8 @@ public final class Sc68Decoder implements AudioStreamDecoder
      */
     private Sc68Source openSource(InputStream input, int track) throws IOException
     {
-        Sc68Decoding.checkTrack(track);
-        final byte[] data = Sc68Decoding.readAll(input, MAX_FILE_BYTES, "SC68");
+        PcmDecoding.checkTrack(track);
+        final byte[] data = PcmDecoding.readFile(input, MAX_FILE_BYTES, "SC68");
         Sc68File.checkComplete(data);
         return Sc68Source.open(data, track, sampleRate);
     }

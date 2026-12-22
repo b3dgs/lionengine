@@ -22,7 +22,6 @@ import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
-import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -128,7 +127,7 @@ public final class RasterTiles
         super();
 
         sheets = new SheetGroup(cache);
-        sheets.add(TILES, RasterArt.TILES_IMAGE, new SheetGrid(TILE, TILE));
+        RasterArt.addTiles(sheets, TILES);
         map = new TileMap(sheets, TILES, COLUMNS, ROWS);
         for (int tx = 0; tx < COLUMNS; tx++)
         {
@@ -138,7 +137,7 @@ public final class RasterTiles
         chunks = TileMapChunks.create(map, textures, CHUNK_TILES, MAX_CHUNKS);
 
         // Once: the palette, the index map of the tileset image for its source colors, the colors of each line.
-        final RasterPalette colors = RasterPaletteLoader.load(resources, RasterArt.TILES_PALETTE);
+        final RasterPalette colors = new RasterPaletteLoader(resources).load(RasterArt.TILES_PALETTE);
         indexMap = cache.bakeIndexMap(map.getTileset().getSheet().getImage(), colors);
         palette = new LinePalette(textures, colors, RasterEffectsExample.HEIGHT);
         program = new LineProgram(RasterEffectsExample.HEIGHT);

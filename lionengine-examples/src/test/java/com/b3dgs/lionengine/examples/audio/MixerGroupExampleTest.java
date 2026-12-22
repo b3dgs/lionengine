@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
 import com.b3dgs.lionengine.audio.WavWriter;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@link MixerGroupExample} on WAV files built in memory and the fake audio backend, headless (REQ-DOC-001,
@@ -89,7 +89,7 @@ final class MixerGroupExampleTest
         final MixerGroupExample.Town town = MixerGroupExample.enter(new ShortSoundCache(resources),
                                                                     new LongSoundLoader(resources),
                                                                     audio);
-        final int theme = town.themeVoice();
+        final int theme = backend.getPlayingVoices().get(0);
         assertEquals(MixerGroup.MUSIC, town.theme().getGroup());
         assertEquals(MixerGroup.UI, town.click().getGroup());
         final int click = MixerGroupExample.playClick(audio, town);
@@ -99,7 +99,7 @@ final class MixerGroupExampleTest
         backend.advance(CLICK_FRAMES);
         inbox.deliverAll();
 
-        MixerGroupExample.exit(audio, town);
+        MixerGroupExample.exit(town);
         backend.advance(FADE_FRAMES / 2);
         inbox.deliverAll();
         assertEquals(0.5, backend.getGain(theme), EPSILON);
@@ -109,6 +109,7 @@ final class MixerGroupExampleTest
         inbox.deliverAll();
 
         assertFalse(audio.isPlaying(theme));
+        assertEquals(Audio.MAX_GAIN, town.theme().getGain());
         assertTrue(town.theme().isReleased());
         assertTrue(town.click().isReleased());
         assertEquals(0, backend.getPlayingCount());

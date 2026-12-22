@@ -22,7 +22,7 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 
 ---
 
-LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test.
+LionEngine is a library (an optional editor edits its data files): you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test.
 
 <p align="center">
   <img src="docs/images/showcase-copper-coast.png" width="13%" alt="Copper Coast, the road racer of the showcase"/>
@@ -55,7 +55,7 @@ LionEngine is a library, not an editor: you write a game in Java against small e
 | Tile maps and camera | Tiled maps (JSON) with object layers, auto-tiling, destroyable and one-way tiles, tile collision; a camera that follows, zooms, shakes and stays inside the level |
 | Input | Actions bound to keys, mouse, touch and gamepads, rebinding, several local players, recording and replay |
 | Network | A server as the reference with client prediction and interpolation, player list and chat, local discovery, a simulated bad link for tests |
-| Extras | A distance-map path finder, seven small complete games in `lionengine-showcase` |
+| Extras | Path finding (distance maps, A* with costs), seven small complete games in `lionengine-showcase` |
 
 The detail, area by area, with what works today: [`docs/engine-features.md`](docs/engine-features.md). How it works, in a few diagrams: [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md).
 
@@ -104,9 +104,9 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
 ```java
-final AwtPlatform platform = new AwtPlatform(320, 240,
-                                             new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT,
-                                                                Collections.emptyList()),
+final AwtPlatform platform = new AwtPlatform(WIDTH,
+                                             HEIGHT,
+                                             DisplayRequest.of(ScreenMode.WINDOWED),
                                              log.getSink());
 final AwtRenderBackend backend = new AwtRenderBackend(platform);
 platform.attach(backend);
@@ -122,17 +122,16 @@ Where to go next:
 
 ## 📦 Modules
 
-Forty-four Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
+Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
 
 | Group | Modules | Role |
 |---|---|---|
-| Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key |
+| Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key (folders, ZIP archives, memory, packaged files), saves |
 | Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
 | Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `audio-codec-adlmidi`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); MIDI music on an emulated OPL3 chip (libADLMIDI); libretro shader files |
-| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned), `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
+| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (optional), `level`, `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
-| Resource providers | `resources-file`, `resources-memory`, `resources-archive` | Folders, memory, ZIP archives |
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
@@ -220,6 +219,7 @@ Reference material:
 - [`presentation/`](presentation/README.md) — the talk on how the engine is specified, built and merged with coding agents: slides in English and French, exported to PDF and HTML.
 - [`docs/logo/`](docs/logo/README.md) — the logo as vector, and its two compact marks.
 - [`REVIEW_REPORT.md`](REVIEW_REPORT.md) — full review of 2026-12-01: findings, CI metrics, proposed batches and the decisions to double-check.
+- [`REVIEW_REPORT_2026-12-22.md`](REVIEW_REPORT_2026-12-22.md) — full review of 2026-12-22: API maturity, complexity, module justification and documents; the findings with their state, the refactors made, the decisions to double-check and the open questions.
 
 ### Statuses used in the documents
 
@@ -228,7 +228,7 @@ Reference material:
 - **TO BE DEFINED**: missing information; do not guess it. Tracked in [`docs/open-questions.md`](docs/open-questions.md).
 - **OUT OF SCOPE**: not planned for the version concerned.
 
-ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today; the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
+ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today but [ADR-0453](docs/decisions/0453-a-streamed-source-goes-on-at-its-own-loop-start.md), which is `PROPOSED`; the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
 
 In case of contradiction, a `VALIDATED` decision prevails over a proposal. If two validated documents contradict each other, stop the work concerned and ask for clarification. Never silently turn a proposal into a decision.
 

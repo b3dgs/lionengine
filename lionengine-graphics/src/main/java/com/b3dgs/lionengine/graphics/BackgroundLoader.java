@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -45,8 +44,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * offset, default {@code 0}), {@code anchor} ({@code TOP}: {@code y} from the top of the frame, the default;
  * {@code HORIZON}: from {@code horizon}), {@code align} ({@code TOP}: {@code y} places the top edge of the image, the
  * default; {@code BOTTOM}: its bottom edge), {@code drift} ({@code x} and {@code y} in pixels per second, default
- * {@code 0}), {@code repeat} ({@code x} and {@code y}, defaults {@code true} and {@code false}) and {@code layer} (the
- * render layer, default {@code 0});</li>
+ * {@code 0}), {@code repeat} ({@code x} and {@code y}, defaults {@code true} and {@code false}), {@code bands} (a list
+ * of horizontal bands of the image from its top, each an object of {@code lines}, its rows of the image, at least
+ * {@code 1}, and {@code factor}, the part of the horizontal scroll its rows follow, in {@code [0, 2]}, both required;
+ * default none, and the rows under the last band follow the factor of the layer) and {@code layer} (the render layer,
+ * default {@code 0});</li>
  * <li>{@code perspective}: a list of {@link PerspectiveLayer}s, drawn after the parallax layers, in order, each an
  * object of {@code name}, {@code image}, {@code orientation} ({@code FLOOR}, the default, or {@code CEILING}),
  * {@code factor} ({@code near} and {@code y} in {@code [0, 2]}, default {@code 1}), {@code scale} ({@code far} and
@@ -61,8 +63,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * Any other field is an error. Every error is a {@link DefinitionException} giving the key of the file, the line, the
  * column and the JSON path of the faulty value and the field ({@code parallax.factor.x}): a value out of its range, an
  * unknown member, a name missing or given twice, a {@code follow} with {@code factor.x} or naming no plane, a missing
- * image. Threads: any thread; the loader keeps no state, holds no stream once it returns and returns an immutable
- * definition. The images are loaded by the {@link Background} built from it.
+ * image. Threads: any thread; the loader keeps its resources only, holds no stream once it returns and returns an
+ * immutable definition. The images are loaded by the {@link Background} built from it.
  * </p>
  *
  * @since 11.0.0
@@ -90,49 +92,52 @@ public final class BackgroundLoader
         return BackgroundSchema.SCHEMA;
     }
 
+    /** The resources of the files. */
+    private final Resources resources;
+    /** The JSON reader, with its limits. */
+    private final JsonReader reader;
+
     /**
-     * Loads a definition with the default limits of the JSON reader (ADR-0032).
+     * Creates a loader with the default limits of the JSON reader (ADR-0032).
      *
-     * @param resources The resources the definition is read from (never {@code null}).
-     * @param key The resource key of the background file (never {@code null}).
-     * @return The definition.
-     * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws ResourceException If the file is missing ({@code MISSING}) or cannot be read ({@code INACCESSIBLE}).
-     * @throws DefinitionException If the file is not valid: JSON, format, version, an unknown, wrongly typed or refused
-     *             field, or a rule between members.
+     * @param resources The resources the definitions are read from (never {@code null}).
+     * @throws IllegalArgumentException If the resources are {@code null}.
      */
-    public static BackgroundDefinition load(Resources resources, ResourceKey key)
+    public BackgroundLoader(Resources resources)
     {
-        return load(resources, key, new JsonReader());
+        this(resources, new JsonReader());
     }
 
     /**
-     * Loads a definition with a JSON reader of chosen limits.
+     * Creates a loader with a JSON reader of chosen limits.
      *
-     * @param resources The resources the definition is read from (never {@code null}).
-     * @param key The resource key of the background file (never {@code null}).
+     * @param resources The resources the definitions are read from (never {@code null}).
      * @param reader The JSON reader (never {@code null}).
-     * @return The definition.
      * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public BackgroundLoader(Resources resources, JsonReader reader)
+    {
+        super();
+
+        ImageCache.checkNotNull(resources, "Resources");
+        ImageCache.checkNotNull(reader, "Reader");
+        this.resources = resources;
+        this.reader = reader;
+    }
+
+    /**
+     * Loads a definition from its file.
+     *
+     * @param key The resource key of the background file (never {@code null}).
+     * @return The definition.
+     * @throws IllegalArgumentException If the key is {@code null}.
      * @throws ResourceException If the file is missing ({@code MISSING}) or cannot be read ({@code INACCESSIBLE}).
      * @throws DefinitionException If the file is not valid: JSON, format, version, an unknown, wrongly typed or refused
      *             field, or a rule between members.
      */
-    public static BackgroundDefinition load(Resources resources, ResourceKey key, JsonReader reader)
+    public BackgroundDefinition load(ResourceKey key)
     {
-        ImageCache.checkNotNull(resources, "Resources");
         ImageCache.checkNotNull(key, "Key");
-        ImageCache.checkNotNull(reader, "Reader");
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final JsonObject root = reader.read(bytes, key.path()).asObject();
-        return BackgroundDefinitionFile.read(root);
-    }
-
-    /**
-     * Private constructor.
-     */
-    private BackgroundLoader()
-    {
-        throw new UnsupportedOperationException();
+        return BackgroundDefinitionFile.read(resources.readJson(key, reader).asObject());
     }
 }

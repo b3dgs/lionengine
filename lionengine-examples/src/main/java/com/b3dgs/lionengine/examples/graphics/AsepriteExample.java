@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <p>
  * The data file {@code aseprite/slime.json} and its image {@code aseprite/slime.png} are packaged with the classes,
- * under the folder {@link #ROOT} ({@link #createResources()}): the JSON data Aseprite writes beside a packed sheet
+ * in the folder of this class ({@link #createResources()}, ADR-0457): the JSON data Aseprite writes with a packed sheet
  * (Export Sprite Sheet, trimmed cels, tags and slices; here written by a script in the same layout). An
  * {@link AsepriteLoader} reads it into a frame sheet of the group, under the key of the data file: four frames of
  * 16 by 16 pixels, each trimmed to its visible part in an image of 26 by 20 pixels, the pivot at the feet given by the
@@ -49,8 +49,6 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class AsepriteExample
 {
-    /** Folder of the packaged files in the class path. */
-    public static final String ROOT = "com/b3dgs/lionengine/examples/graphics";
     /** Key of the data file, also the id of the sheet. */
     public static final ResourceKey SLIME = new ResourceKey("aseprite/slime.json");
     /** Tag played back and forth endlessly. */
@@ -69,13 +67,13 @@ public final class AsepriteExample
     }
 
     /**
-     * Returns the resources of the example: the files of {@link #ROOT}, packaged with the classes.
+     * Returns the resources of the example: the files packaged beside this class.
      *
      * @return The resources holding {@link #SLIME} and its image.
      */
     public static Resources createResources()
     {
-        return new Resources(new ClassPathProvider(AsepriteExample.class.getClassLoader(), ROOT));
+        return new Resources(new ClassPathProvider(AsepriteExample.class));
     }
 
     /**

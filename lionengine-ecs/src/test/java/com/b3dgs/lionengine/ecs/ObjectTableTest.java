@@ -83,10 +83,13 @@ final class ObjectTableTest
             ids[i] = table.allocate();
             table.activate(ids[i]);
         }
-        assertTrue(table.release(ids[2]));
-        assertTrue(table.release(ids[0]));
-        assertFalse(table.release(ids[0]));
+        table.release(ids[2]);
+        table.release(ids[0]);
+        assertFalse(table.isAlive(ids[2]));
+        assertFalse(table.isAlive(ids[0]));
+        table.release(ids[0]);
 
+        assertEquals(1, table.getAlive());
         assertEquals(ObjectTable.pack(2, 2), table.allocate());
         assertEquals(ObjectTable.pack(2, 0), table.allocate());
         assertEquals(ObjectTable.pack(1, 3), table.allocate());

@@ -258,7 +258,7 @@ final class AudioMixerGroupTest
         assertThrows(IllegalStateException.class, () -> small.play(stray));
         assertThrows(IllegalStateException.class, () -> small.play(music));
         final VariantSet layers = VariantSet.composed(shot, stray);
-        assertThrows(IllegalStateException.class, () -> small.play(layers, Audio.DEFAULT_PRIORITY, new int[2]));
+        assertThrows(IllegalStateException.class, () -> small.playAll(layers, Audio.DEFAULT_PRIORITY, new int[2]));
 
         assertTrue(small.isPlaying(playing));
         assertEquals(1, small.getPlayingCount());

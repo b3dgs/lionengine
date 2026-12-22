@@ -210,22 +210,6 @@ public final class Sprite
     private final int frameCount;
     /** Current frame. */
     private int frame;
-    /** Horizontal shift from the texture of the sheet image to the texture of the image drawn, in pixels. */
-    private final int shiftX;
-    /** Vertical shift from the texture of the sheet image to the texture of the image drawn, in pixels. */
-    private final int shiftY;
-    /** Left edge of the current frame in the texture of the image. */
-    private int sourceX;
-    /** Top edge of the current frame in the texture of the image. */
-    private int sourceY;
-    /** Width of the rectangle of the current frame in the image, in pixels, {@code 0} for an empty frame. */
-    private int sourceWidth;
-    /** Height of the rectangle of the current frame in the image, in pixels, {@code 0} for an empty frame. */
-    private int sourceHeight;
-    /** Horizontal offset of the rectangle of the current frame in the frame size, in pixels. */
-    private int offsetX;
-    /** Vertical offset of the rectangle of the current frame in the frame size, in pixels. */
-    private int offsetY;
     /** Horizontal position of the pivot in logical-frame pixels. */
     private double x;
     /** Vertical position of the pivot in logical-frame pixels. */
@@ -266,12 +250,6 @@ public final class Sprite
         width = image.getWidth();
         height = image.getHeight();
         frameCount = 1;
-        shiftX = 0;
-        shiftY = 0;
-        sourceX = image.getTextureX();
-        sourceY = image.getTextureY();
-        sourceWidth = width;
-        sourceHeight = height;
         pivotX = width / 2.0;
         pivotY = height / 2.0;
     }
@@ -324,9 +302,6 @@ public final class Sprite
         width = sheet.getCellWidth();
         height = sheet.getCellHeight();
         frameCount = sheet.getCellCount();
-        shiftX = image.getTextureX() - own.getTextureX();
-        shiftY = image.getTextureY() - own.getTextureY();
-        show(0);
         pivotX = sheet.getPivotX();
         pivotY = sheet.getPivotY();
     }
@@ -400,26 +375,7 @@ public final class Sprite
                                                 + " of "
                                                 + frameCount);
         }
-        if (sheet != null)
-        {
-            show(frame);
-        }
         this.frame = frame;
-    }
-
-    /**
-     * Reads the rectangle and the offset of a cell of the sheet.
-     *
-     * @param cell The cell index, in the sheet.
-     */
-    private void show(int cell)
-    {
-        sourceX = sheet.getCellX(cell) + shiftX;
-        sourceY = sheet.getCellY(cell) + shiftY;
-        sourceWidth = sheet.getCellWidth(cell);
-        sourceHeight = sheet.getCellHeight(cell);
-        offsetX = sheet.getCellOffsetX(cell);
-        offsetY = sheet.getCellOffsetY(cell);
     }
 
     /**
@@ -751,22 +707,41 @@ public final class Sprite
     {
         ImageCache.checkNotNull(commands, "Commands");
         checkFinite(NAME_POSITION, x, y);
-        final int texture = image.getTexture();
+        if (image.isReleased())
+        {
+            throw new IllegalStateException("Image released: " + image.getKey());
+        }
         final int normal = maps == null ? CommandBuffer.NO_NORMAL_MAP : maps.normal();
         final int slots = maps == null ? CommandBuffer.NO_RASTER : maps.slots();
         final int colors = maps == null ? CommandBuffer.NO_RASTER : maps.colors();
-        if (sourceWidth > 0 && sourceHeight > 0)
+        if (sheet == null)
         {
-            commands.add(texture, sourceX, sourceY, sourceWidth, sourceHeight)
-                    .position((float) x, (float) y)
-                    .scale((float) scaleX, (float) scaleY)
-                    .rotation((float) rotation)
-                    .pivot((float) (pivotX - offsetX), (float) (pivotY - offsetY))
-                    .tint(tint)
-                    .alpha((float) alpha)
-                    .layer(layer)
-                    .normalMap(normal)
-                    .raster(slots, colors);
+            image.draw(commands).pivot((float) pivotX, (float) pivotY);
+            style(commands, x, y).normalMap(normal).raster(slots, colors);
         }
+        else if (sheet.getCellWidth(frame) > 0 && sheet.getCellHeight(frame) > 0)
+        {
+            sheet.draw(commands, frame, image)
+                 .pivot((float) (pivotX - sheet.getCellOffsetX(frame)), (float) (pivotY - sheet.getCellOffsetY(frame)));
+            style(commands, x, y).normalMap(normal).raster(slots, colors);
+        }
+    }
+
+    /**
+     * Sets the position and the style of the sprite on the entry just added.
+     *
+     * @param commands The command buffer.
+     * @param x The horizontal position of the pivot.
+     * @param y The vertical position of the pivot.
+     * @return The command buffer.
+     */
+    private CommandBuffer style(CommandBuffer commands, double x, double y)
+    {
+        return commands.position((float) x, (float) y)
+                       .scale((float) scaleX, (float) scaleY)
+                       .rotation((float) rotation)
+                       .tint(tint)
+                       .alpha((float) alpha)
+                       .layer(layer);
     }
 }

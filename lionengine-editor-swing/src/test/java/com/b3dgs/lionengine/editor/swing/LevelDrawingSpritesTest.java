@@ -157,7 +157,7 @@ final class LevelDrawingSpritesTest
      */
     private LevelTab open(Path temp, LevelDrawing drawing) throws IOException
     {
-        registry.getLevelHooks().addDrawing((shown, pen) ->
+        registry.getLevels().addDrawing((shown, pen) ->
         {
             last = pen;
             drawing.draw(shown, pen);

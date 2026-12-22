@@ -22,6 +22,8 @@ final class Query
   int getCount()
   long getId(int position)
   int copySortedIds(long[] buffer)
+interface SlottedSystem extends GameSystem
+  int getSlot()
 interface TraitFactory<T>
   TraitInitializer<T> read(Configuration parameters)
   default Schema getSchema()
@@ -31,7 +33,9 @@ final class TraitFactoryRegistry
   TraitFactoryRegistry copy(World target)
   <T> TraitStorage<T> getStorage(TraitType<T> type)
   Schema getSchema(String id)
+  boolean has(String id)
   List<String> getIds()
+  World getWorld()
 interface TraitInitializer<T>
   void initialize(T trait)
 interface TraitListener
@@ -43,6 +47,7 @@ final class TraitReader<T>
 final class TraitStorage<T>
   T add(long objectId)
   void remove(long objectId)
+  T getStaged(long objectId)
   boolean has(long objectId)
   T get(long objectId)
   TraitReader<T> createReader(Query query)
@@ -59,6 +64,9 @@ final class World
   World()
   World(WorldConfig config)
   <T> TraitStorage<T> register(TraitType<T> type)
+  <T> TraitStorage<T> register(TraitType<T> type, int traitCapacity)
+  <T> TraitStorage<T> getStorage(TraitType<T> type)
+  boolean isRegistered(TraitType<?> type)
   Query createQuery(TraitStorage<?>... include)
   Query createQuery(TraitStorage<?>[] include, TraitStorage<?>[] exclude)
   int getQueryCount()
@@ -70,6 +78,7 @@ final class World
   void flush()
   void update(double stepSeconds)
   void addSystem(GameSystem system, int slot)
+  void addSystem(SlottedSystem system)
   void removeSystem(GameSystem system)
   void setSystemEnabled(GameSystem system, boolean enabled)
   boolean isSystemEnabled(GameSystem system)

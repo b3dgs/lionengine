@@ -35,7 +35,8 @@ import com.b3dgs.lionengine.RandomSource;
  * <p>
  * <b>Traits.</b> A trait is data attached to an object, at most one per trait type. Each trait type is registered
  * explicitly, once per world, with {@link #register(TraitType)}, which gives it an {@code int} type ID (0, then
- * consecutive, in registration order) and returns its {@link TraitStorage}; registering the same type twice fails.
+ * consecutive, in registration order) and returns its {@link TraitStorage}, given again by
+ * {@link #getStorage(TraitType)}; registering the same type twice fails.
  * Adding and removing traits goes through the storage and is deferred like the object changes below; removing an
  * object removes all its traits. Trait instances are pooled and reset on removal.
  * </p>
@@ -60,10 +61,11 @@ import com.b3dgs.lionengine.RandomSource;
  *
  * <p>
  * <b>Systems and steps.</b> {@link #addSystem(GameSystem, int)} registers a {@link GameSystem} with an {@code int}
- * slot. {@link #update(double)} is one step: it runs the enabled systems from the lowest slot to the highest,
- * systems of equal slots in registration order, with the constant step, then flushes once, so the changes the systems
- * record are visible from the next step. Rendering only reads the world between two updates; commands recorded
- * outside an update, from the inbox for example, join the log and apply at the flush that ends the next update.
+ * slot, {@link #addSystem(SlottedSystem)} a system that carries its slot, such as the standard ones. {@link
+ * #update(double)} is one step: it runs the enabled systems from the lowest slot to the highest, systems of equal slots
+ * in registration order, with the constant step, then flushes once, so the changes the systems record are visible from
+ * the next step. Rendering only reads the world between two updates; commands recorded outside an update, from the
+ * inbox for example, join the log and apply at the flush that ends the next update.
  * </p>
  *
  * <p>
@@ -121,13 +123,7 @@ public final class World
     public static final long NO_OBJECT = 0L;
 
     /** The message of a stale or never-valid ID. */
-    private static final String ERROR_INVALID = "Stale or invalid object ID: ";
-    /** Initial length of the array of trait storages. */
-    private static final int INITIAL_TRAIT_TYPES = 16;
-    /** Initial length of the array of queries. */
-    private static final int INITIAL_QUERIES = 8;
-    /** The empty exclude set. */
-    private static final TraitStorage<?>[] NO_TYPES = new TraitStorage<?>[0];
+    static final String ERROR_INVALID = "Stale or invalid object ID: ";
     /** The phase outside an update and a flush. */
     private static final int IDLE = 0;
     /** The phase of the systems of an update. */
@@ -146,13 +142,9 @@ public final class World
     /** The trait capacity of a new storage. */
     private final int traitCapacity;
     /** The trait storages, by type ID. */
-    private TraitStorage<?>[] storages;
-    /** The number of registered trait types. */
-    private int typeCount;
-    /** The queries, in creation order. */
-    private Query[] queries;
-    /** The number of queries. */
-    private int queryCount;
+    private final TraitStorages storages = new TraitStorages();
+    /** The queries. */
+    private final WorldQueries queries;
     /** The listeners of the effective changes of the flush. */
     private final WorldListeners listeners = new WorldListeners();
     /** The systems. */
@@ -199,8 +191,7 @@ public final class World
         masks = new TraitMasks(config.objectCapacity());
         traitCapacity = config.traitCapacity();
         random = config.createRandomSource();
-        storages = new TraitStorage<?>[INITIAL_TRAIT_TYPES];
-        queries = new Query[INITIAL_QUERIES];
+        queries = new WorldQueries(storages, masks);
     }
 
     /**
@@ -217,28 +208,37 @@ public final class World
      * @param <T> The trait class.
      * @param type The trait type, not registered in this world yet.
      * @return The storage of the type, whose {@link TraitStorage#getTypeId()} is the number of types registered before
-     *         it.
+     *         it; {@link #getStorage(TraitType)} gives it again.
      * @throws IllegalArgumentException If the type is {@code null} or already registered in this world.
      * @throws IllegalStateException If the type creates a {@code null} instance, if called during a flush, or if the
      *             world failed.
      */
     public <T> TraitStorage<T> register(TraitType<T> type)
     {
+        return register(type, traitCapacity);
+    }
+
+    /**
+     * Registers a trait type as {@link #register(TraitType)}, its pool sized for it: a few instances for a type that a
+     * few objects have (a hero, a boss), many for the type of a swarm (ADR-0463).
+     *
+     * @param <T> The trait class.
+     * @param type The trait type, not registered in this world yet.
+     * @param traitCapacity The number of traits of this type held without growing, instances created now, in [1,
+     *            {@link WorldConfig#MAX_TRAIT_CAPACITY}], in place of {@link WorldConfig#traitCapacity()}.
+     * @return The storage of the type.
+     * @throws IllegalArgumentException If the type is {@code null} or already registered in this world, or the capacity
+     *             is outside its range.
+     * @throws IllegalStateException If the type creates a {@code null} instance, if called during a flush, or if the
+     *             world failed.
+     */
+    public <T> TraitStorage<T> register(TraitType<T> type, int traitCapacity)
+    {
         checkRegistrable(type);
-        final TraitStorage<T> storage = new TraitStorage<>(this,
-                                                           type,
-                                                           typeCount,
-                                                           traitCapacity,
-                                                           objects.getCapacity());
-        if (typeCount == storages.length)
-        {
-            final TraitStorage<?>[] grown = new TraitStorage<?>[typeCount * 2];
-            System.arraycopy(storages, 0, grown, 0, typeCount);
-            storages = grown;
-        }
-        masks.addType(typeCount);
-        storages[typeCount] = storage;
-        typeCount++;
+        WorldConfig.checkTraitCapacity(traitCapacity);
+        final int typeId = storages.size();
+        final TraitStorage<T> storage = storages.add(this, type, traitCapacity, objects.getCapacity());
+        masks.addType(typeId);
         return storage;
     }
 
@@ -252,17 +252,40 @@ public final class World
     void checkRegistrable(TraitType<?> type)
     {
         checkChangeable();
-        if (type == null)
-        {
-            throw new IllegalArgumentException("Trait type is null");
-        }
-        for (int i = 0; i < typeCount; i++)
-        {
-            if (storages[i].getType() == type)
-            {
-                throw new IllegalArgumentException("Trait type already registered with the type ID " + i);
-            }
-        }
+        storages.checkRegistrable(type);
+    }
+
+    /**
+     * Returns the storage of a registered trait type, the one {@link #register(TraitType)} returned (ADR-0463).
+     *
+     * <p>
+     * For the systems and the setup code that are given the world only: the standard systems read their storages with
+     * it, at their construction. It searches the registered types, so keep the storage in a field rather than asking
+     * for it at each step. Allowed in every phase. No allocation.
+     * </p>
+     *
+     * @param <T> The trait class.
+     * @param type The trait type, the instance given to the registration.
+     * @return The storage of the type in this world.
+     * @throws IllegalArgumentException If the type is {@code null}.
+     * @throws IllegalStateException If the type is not registered in this world ({@link #isRegistered(TraitType)}
+     *             tells); the message names the trait.
+     */
+    public <T> TraitStorage<T> getStorage(TraitType<T> type)
+    {
+        return storages.getRegistered(type);
+    }
+
+    /**
+     * Tells whether a trait type is registered in this world (ADR-0463). Allowed in every phase. No allocation.
+     *
+     * @param type The trait type.
+     * @return {@code true} if {@link #getStorage(TraitType)} gives its storage.
+     * @throws IllegalArgumentException If the type is {@code null}.
+     */
+    public boolean isRegistered(TraitType<?> type)
+    {
+        return storages.find(type) != null;
     }
 
     /**
@@ -280,7 +303,7 @@ public final class World
      */
     public Query createQuery(TraitStorage<?>... include)
     {
-        return createQuery(include, NO_TYPES);
+        return createQuery(include, TraitStorages.NONE);
     }
 
     /**
@@ -314,21 +337,7 @@ public final class World
         {
             throw new IllegalArgumentException("Query exclude set is null");
         }
-        final int words = Math.max(maxTypeId(include), maxTypeId(exclude)) / TraitMasks.TYPES_PER_WORD + 1;
-        final long[] includeMask = toMask(include, words);
-        final long[] excludeMask = toMask(exclude, words);
-        checkDisjoint(includeMask, excludeMask);
-        final Query query = new Query(includeMask, excludeMask, objects.getCapacity());
-        fill(query, include);
-        if (queryCount == queries.length)
-        {
-            final Query[] grown = new Query[queryCount * 2];
-            System.arraycopy(queries, 0, grown, 0, queryCount);
-            queries = grown;
-        }
-        queries[queryCount] = query;
-        queryCount++;
-        return query;
+        return queries.create(this, include, exclude, objects.getCapacity());
     }
 
     /**
@@ -339,12 +348,7 @@ public final class World
      */
     boolean owns(Query query)
     {
-        boolean owned = false;
-        for (int i = 0; i < queryCount && !owned; i++)
-        {
-            owned = queries[i] == query;
-        }
-        return owned;
+        return queries.contains(query);
     }
 
     /**
@@ -354,7 +358,7 @@ public final class World
      */
     public int getQueryCount()
     {
-        return queryCount;
+        return queries.size();
     }
 
     /**
@@ -364,7 +368,7 @@ public final class World
      */
     public int getTraitTypeCount()
     {
-        return typeCount;
+        return storages.size();
     }
 
     /**
@@ -533,7 +537,8 @@ public final class World
      *
      * <p>
      * The system runs after the systems of lower slots and of equal slots registered before it, and before the
-     * others; any {@code int} is a slot. Standard slots and recommended game ranges: see {@link GameSystem}. Allowed
+     * others; any {@code int} is a slot. A system that carries its slot is added with
+     * {@link #addSystem(SlottedSystem)}. Standard slots and recommended game ranges: see {@link GameSystem}. Allowed
      * outside an update and a flush, usually at initialization; the first update after it runs the system. The same
      * system may be registered in several worlds.
      * </p>
@@ -547,6 +552,23 @@ public final class World
     {
         checkIdle();
         systems.add(system, slot);
+    }
+
+    /**
+     * Registers a system at its own slot, enabled, as {@link #addSystem(GameSystem, int)} (ADR-0463): the form for the
+     * standard systems.
+     *
+     * @param system The system, not registered in this world yet; its {@link SlottedSystem#getSlot()} is read now.
+     * @throws IllegalArgumentException If the system is {@code null} or already registered in this world.
+     * @throws IllegalStateException If called during an update or a flush, or if the world failed.
+     */
+    public void addSystem(SlottedSystem system)
+    {
+        if (system == null)
+        {
+            throw new IllegalArgumentException("System is null");
+        }
+        addSystem(system, system.getSlot());
     }
 
     /**
@@ -670,19 +692,13 @@ public final class World
     {
         objects.growToIssued();
         growTraitIndex(objects.getCapacity());
-        for (int t = 0; t < typeCount; t++)
-        {
-            storages[t].prepareFlush();
-        }
+        storages.prepareFlush();
         final int count = commands.size();
         for (int i = 0; i < count; i++)
         {
             apply(i);
         }
-        for (int t = 0; t < typeCount; t++)
-        {
-            storages[t].endFlush();
-        }
+        storages.endFlush();
         commands.clear();
     }
 
@@ -822,7 +838,7 @@ public final class World
     }
 
     /**
-     * Returns the trait masks, the seam of the queries.
+     * Returns the trait masks the queries read.
      *
      * @return The masks of the objects.
      */
@@ -935,26 +951,25 @@ public final class World
      */
     private void applyAddTrait(long id, int typeId, int slot)
     {
-        final TraitStorage<?> storage = storages[typeId];
         if (objects.isAlive(id))
         {
             final int index = ObjectTable.index(id);
-            if (storage.contains(index))
+            if (storages.contains(typeId, index))
             {
                 listeners.traitRemoved(id, typeId);
-                storage.replace(index, slot);
+                storages.replace(typeId, index, slot);
             }
             else
             {
-                storage.attach(id, index, slot);
+                storages.attach(typeId, id, index, slot);
                 masks.set(index, typeId);
-                updateQueries(id, index, typeId);
+                queries.update(id, index, typeId);
             }
             listeners.traitAdded(id, typeId);
         }
         else
         {
-            storage.discard(slot);
+            storages.discard(typeId, slot);
         }
     }
 
@@ -969,7 +984,7 @@ public final class World
         if (objects.isAlive(id))
         {
             final int index = ObjectTable.index(id);
-            if (storages[typeId].contains(index))
+            if (storages.contains(typeId, index))
             {
                 detachTrait(id, index, typeId);
             }
@@ -987,110 +1002,8 @@ public final class World
     {
         listeners.traitRemoved(id, typeId);
         masks.clear(index, typeId);
-        updateQueries(id, index, typeId);
-        storages[typeId].detach(index);
-    }
-
-    /**
-     * Updates the queries that include or exclude a trait type, after a change of its mask bit.
-     *
-     * @param id The object ID.
-     * @param index The object index.
-     * @param typeId The trait type ID.
-     */
-    private void updateQueries(long id, int index, int typeId)
-    {
-        for (int q = 0; q < queryCount; q++)
-        {
-            final Query query = queries[q];
-            if (query.involves(typeId))
-            {
-                query.update(masks, id, index);
-            }
-        }
-    }
-
-    /**
-     * Returns the highest type ID of a set of storages, checking them.
-     *
-     * @param set The storages.
-     * @return The highest type ID, {@code 0} for an empty set.
-     * @throws IllegalArgumentException If the set contains {@code null} or a storage of another world.
-     */
-    private int maxTypeId(TraitStorage<?>[] set)
-    {
-        int max = 0;
-        for (final TraitStorage<?> storage : set)
-        {
-            if (storage == null || !storage.belongsTo(this))
-            {
-                throw new IllegalArgumentException("Query trait storage is null or of another world");
-            }
-            max = Math.max(max, storage.getTypeId());
-        }
-        return max;
-    }
-
-    /**
-     * Checks that no type is both included and excluded.
-     *
-     * @param include The include mask words.
-     * @param exclude The exclude mask words, as many.
-     * @throws IllegalArgumentException If a type is in both.
-     */
-    private static void checkDisjoint(long[] include, long[] exclude)
-    {
-        for (int w = 0; w < include.length; w++)
-        {
-            final long both = include[w] & exclude[w];
-            if (both != 0L)
-            {
-                final int typeId = w * TraitMasks.TYPES_PER_WORD + Long.numberOfTrailingZeros(both);
-                throw new IllegalArgumentException("Query type both included and excluded: " + typeId);
-            }
-        }
-    }
-
-    /**
-     * Fills a new query with the matching alive objects, in the dense order of its smallest include storage.
-     *
-     * @param query The query, empty.
-     * @param include The include storages, at least one.
-     */
-    private void fill(Query query, TraitStorage<?>[] include)
-    {
-        TraitStorage<?> smallest = include[0];
-        for (final TraitStorage<?> storage : include)
-        {
-            if (storage.getCount() < smallest.getCount())
-            {
-                smallest = storage;
-            }
-        }
-        final int count = smallest.getCount();
-        for (int p = 0; p < count; p++)
-        {
-            final long id = smallest.getId(p);
-            query.update(masks, id, ObjectTable.index(id));
-        }
-    }
-
-    /**
-     * Builds the mask words of a set of storages.
-     *
-     * @param set The storages, checked.
-     * @param words The number of words.
-     * @return The mask words.
-     */
-    private static long[] toMask(TraitStorage<?>[] set, int words)
-    {
-        final long[] mask = new long[words];
-        for (final TraitStorage<?> storage : set)
-        {
-            final int typeId = storage.getTypeId();
-            mask[typeId / TraitMasks.TYPES_PER_WORD] |= 1L << typeId;
-        }
-        return mask;
+        queries.update(id, index, typeId);
+        storages.detach(typeId, index);
     }
 
     /**
@@ -1101,13 +1014,7 @@ public final class World
     private void growTraitIndex(int objectCapacity)
     {
         masks.grow(objectCapacity);
-        for (int t = 0; t < typeCount; t++)
-        {
-            storages[t].growObjects(objectCapacity);
-        }
-        for (int q = 0; q < queryCount; q++)
-        {
-            queries[q].growObjects(objectCapacity);
-        }
+        storages.growObjects(objectCapacity);
+        queries.growObjects(objectCapacity);
     }
 }

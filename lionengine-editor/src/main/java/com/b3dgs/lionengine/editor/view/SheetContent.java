@@ -81,7 +81,7 @@ final class SheetContent
         group = loading;
         image = new Sprite(sheet.getImage());
         image.setPivot(0.0, 0.0);
-        sprite = new AnimatedSprite(new Sprite(sheet));
+        sprite = new AnimatedSprite(sheet);
         reloader = new SheetReloader(resources);
         reloader.add(key, sheet, sprite);
     }

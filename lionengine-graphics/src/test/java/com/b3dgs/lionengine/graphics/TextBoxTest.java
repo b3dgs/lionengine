@@ -35,8 +35,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test {@link TextBox}: each rule of the layout (wrapping, line ends, spaces, lines kept, paging), the alignments, the
- * spacing and the scale, kerning inside a line only, a grid font and a file font of equal advances, the refusals and the
- * absence of allocation (REQ-TEXT-003, ADR-0195).
+ * spacing and the scale, kerning inside a line only, a grid font and a file font of equal advances, the refusals and
+ * the absence of allocation (REQ-TEXT-003, ADR-0195).
  */
 final class TextBoxTest
 {
@@ -393,14 +393,14 @@ final class TextBoxTest
 
     /**
      * Each glyph is drawn at its offset from the pen of its line, the lines placed one pitch apart from the top-left
-     * corner of the box, with the tint and the layer of the font.
+     * corner of the box, with the tint and the layer of the box.
      */
     @Test
     void testDraw()
     {
         final TextBox box = new TextBox(font, 20, 30, 8);
         box.setTint(TINT);
-        font.setLayer(3);
+        box.setLayer(3);
 
         box.draw(commands, "AB\nA", 0, 10.0, 20.0);
 

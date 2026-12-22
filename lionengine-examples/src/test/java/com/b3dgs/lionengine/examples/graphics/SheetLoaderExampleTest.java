@@ -25,9 +25,9 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.PngWriter;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -103,6 +103,8 @@ final class SheetLoaderExampleTest
         assertEquals(15.0, result.pivotY());
         assertEquals(16, result.frameY());
         assertEquals(1, result.sheets());
+        assertEquals(new ResourceKey("sprites/hero.png"), result.definition().getImage());
+        assertEquals(4, result.definition().getAnimations().get("walk").getFrameCount());
         assertEquals("Frame outside the sheet of 8 cells: 30 (sheets/broken.json:8:34, $.animations.walk.frames[3], "
                      + "frames)",
                      result.error().getMessage());

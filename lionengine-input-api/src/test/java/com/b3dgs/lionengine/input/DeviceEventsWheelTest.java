@@ -39,32 +39,11 @@ final class DeviceEventsWheelTest extends WheelDeviceContract
     private static final Action DOWN = new Action(0, "down", ActionKind.DIGITAL);
     /** Bindings of the tests. */
     private static final Bindings BINDINGS = new BindingsBuilder().bind(DOWN, PointerButton.WHEEL_DOWN).build();
-    /** Identity conversion. */
-    private static final PointerConversion IDENTITY = new PointerConversion()
-    {
-        @Override
-        public boolean contains(double deviceX, double deviceY)
-        {
-            return true;
-        }
-
-        @Override
-        public double toLogicalX(double deviceX)
-        {
-            return deviceX;
-        }
-
-        @Override
-        public double toLogicalY(double deviceY)
-        {
-            return deviceY;
-        }
-    };
 
     @Override
     protected InputDevice createDevice(Inbox inbox)
     {
-        return new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        return new DeviceEvents(inbox);
     }
 
     @Override
@@ -85,7 +64,7 @@ final class DeviceEventsWheelTest extends WheelDeviceContract
     })
     void testNotFinite(double notches)
     {
-        final DeviceEvents events = new DeviceEvents(new InboxSpy(), 1);
+        final DeviceEvents events = new DeviceEvents(new InboxSpy(), 1, DeviceEvents.IDENTITY, 0, true);
 
         assertThrows(IllegalArgumentException.class, () -> events.wheel(notches));
     }
@@ -97,7 +76,7 @@ final class DeviceEventsWheelTest extends WheelDeviceContract
     void testPosted()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents events = new DeviceEvents(inbox);
 
         assertTrue(events.wheel(0.0));
         assertTrue(events.wheel(0.25));
@@ -107,17 +86,18 @@ final class DeviceEventsWheelTest extends WheelDeviceContract
     }
 
     /**
-     * A notch whose release does not fit in the ring is dropped and counted: its code stays held until the release of
-     * the next notch.
+     * A notch whose release does not fit in the ring is dropped and counted: its code stays held until the
+     * next event, which releases everything first (ADR-0465).
      */
     @Test
     void testDropped()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 1);
+        final DeviceEvents events = new DeviceEvents(inbox, 2, DeviceEvents.IDENTITY, 0, true);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
+        assertTrue(events.press(Key.SPACE));
         assertFalse(events.wheel(1.0));
         assertEquals(1L, events.getDroppedCount());
         inbox.deliverAll();
@@ -129,7 +109,7 @@ final class DeviceEventsWheelTest extends WheelDeviceContract
         assertEquals(1L, events.getDroppedCount());
         inbox.deliverAll();
         state.advance();
-        assertFalse(state.wasPressed(DOWN));
+        assertTrue(state.wasPressed(DOWN));
         assertTrue(state.wasReleased(DOWN));
         assertFalse(state.isDown(DOWN));
     }
@@ -141,7 +121,7 @@ final class DeviceEventsWheelTest extends WheelDeviceContract
     void testDisconnected()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 1, IDENTITY, 0, false);
+        final DeviceEvents events = new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, false);
 
         assertTrue(events.wheel(3.0));
         assertTrue(inbox.getPosted().isEmpty());
@@ -154,7 +134,7 @@ final class DeviceEventsWheelTest extends WheelDeviceContract
     void testFocusLostDropsFraction()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents events = new DeviceEvents(inbox);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 

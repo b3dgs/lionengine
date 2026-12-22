@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -43,15 +43,15 @@ import com.b3dgs.lionengine.traits.Transformable;
  * </p>
  *
  * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}. It creates one query and one {@link TraitReader} per trait type at construction, reads the traits by
- * position in the query, and allocates nothing per step. Runtime thread only.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it; the system is added to that world only, with {@link World#addSystem(SlottedSystem)}. It creates one
+ * query and one {@link TraitReader} per trait type at construction, reads the traits by position in the query, and
+ * allocates nothing per step. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class PatrolSystem implements GameSystem
+public final class PatrolSystem implements SlottedSystem
 {
     /** The slot of the system: a game decision that sets velocities (ADR-0034). */
     public static final int SLOT = 1500;
@@ -71,18 +71,13 @@ public final class PatrolSystem implements GameSystem
      * Creates the system, without excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param patrols The storage of {@link Patrol#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable},
+     *             {@link Movable} and {@link Patrol}, if called during a flush, or if the world failed.
      */
-    public PatrolSystem(World world,
-                        TraitStorage<Transformable> transformables,
-                        TraitStorage<Movable> movables,
-                        TraitStorage<Patrol> patrols)
+    public PatrolSystem(World world)
     {
-        this(world, transformables, movables, patrols, NO_EXCLUDED);
+        this(world, NO_EXCLUDED);
     }
 
     /**
@@ -90,48 +85,30 @@ public final class PatrolSystem implements GameSystem
      * (REQ-STD-011).
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param patrols The storage of {@link Patrol#TYPE} in the world.
      * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null} or an
-     *             included storage, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable},
+     *             {@link Movable} and {@link Patrol}, if called during a flush, or if the world failed.
      */
-    public PatrolSystem(World world,
-                        TraitStorage<Transformable> transformables,
-                        TraitStorage<Movable> movables,
-                        TraitStorage<Patrol> patrols,
-                        TraitStorage<?>[] excluded)
+    public PatrolSystem(World world, TraitStorage<?>[] excluded)
     {
-        check(world, "World");
-        check(transformables, "Transformable storage");
-        check(movables, "Movable storage");
-        check(patrols, "Patrol storage");
-        check(excluded, "Excluded trait types");
+        if (world == null)
+        {
+            throw new IllegalArgumentException("World is null");
+        }
+        // The storages come from the world, which names the trait in its error when a type is not registered.
+        final TraitStorage<Transformable> transformableStorage = world.getStorage(Transformable.TYPE);
+        final TraitStorage<Movable> movableStorage = world.getStorage(Movable.TYPE);
+        final TraitStorage<Patrol> patrolStorage = world.getStorage(Patrol.TYPE);
         guards = world.createQuery(new TraitStorage<?>[]
         {
-            transformables, movables, patrols
+            transformableStorage, movableStorage, patrolStorage
         }, excluded);
         // One reader per trait type of the query: the loop then reads by position, without checking each object again.
-        this.transformables = transformables.createReader(guards);
-        this.movables = movables.createReader(guards);
-        this.patrols = patrols.createReader(guards);
-    }
-
-    /**
-     * Checks an argument.
-     *
-     * @param argument The argument.
-     * @param name The argument name.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void check(Object argument, String name)
-    {
-        if (argument == null)
-        {
-            throw new IllegalArgumentException(name + " is null");
-        }
+        transformables = transformableStorage.createReader(guards);
+        movables = movableStorage.createReader(guards);
+        patrols = patrolStorage.createReader(guards);
     }
 
     /**
@@ -143,6 +120,12 @@ public final class PatrolSystem implements GameSystem
     public Query getQuery()
     {
         return guards;
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.reef.app;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.MenuInput;
@@ -125,7 +124,7 @@ final class MatchScene implements Scene
             if ((round.getEvents() & Round.EVENT_HIT) != 0)
             {
                 camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
-                game.getAssets().getFlash().start(WHITE, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+                game.getAssets().getFlash().flash(WHITE, SHAKE_TIME, FLASH_ALPHA);
             }
         }
         camera.update(stepSeconds);
@@ -153,12 +152,6 @@ final class MatchScene implements Scene
     {
         // The game holds nothing else of its own: the images and the walls belong to the game.
         game.setCursorVisible(true);
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing to release.
     }
 
     /**

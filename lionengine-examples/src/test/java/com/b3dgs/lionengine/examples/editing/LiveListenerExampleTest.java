@@ -24,7 +24,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 
 /**
  * Runs {@link LiveListenerExample}: a remote group applied and told as remote, a stale one refused, the group of the

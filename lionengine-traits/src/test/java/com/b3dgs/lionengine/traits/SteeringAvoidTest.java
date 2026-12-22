@@ -68,7 +68,7 @@ final class SteeringAvoidTest
     /** The collidables. */
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
     /** The collision system, holding the objects the rays meet. */
-    private final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+    private final CollisionSystem collision = new CollisionSystem(world);
     /** The caster of the solid shapes. */
     private final RayCaster caster = new RayCaster();
     /** The steering under test. */
@@ -79,7 +79,7 @@ final class SteeringAvoidTest
      */
     SteeringAvoidTest()
     {
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
     }
 
     /**

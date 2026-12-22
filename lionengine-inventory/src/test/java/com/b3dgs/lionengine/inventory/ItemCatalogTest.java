@@ -118,8 +118,8 @@ final class ItemCatalogTest
      */
     static Stream<Arguments> mistakes()
     {
-        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Above the maximum 1: 2"),
-                         Arguments.of("\"lionengine.items\"", "\"lionengine.sheet\"", 2, "format", "Unknown value lionengine.sheet"),
+        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Unsupported version 2"),
+                         Arguments.of("\"lionengine.items\"", "\"lionengine.sheet\"", 2, "format", "Unknown format lionengine.sheet"),
                          Arguments.of("\"descriptionColor\": \"#A0A0A0\",", "", 1, "descriptionColor", "Missing"),
                          Arguments.of("\"descriptionColor\"", "\"weight\": 3, \"descriptionColor\"", 15, "weight",
                                       UNKNOWN),

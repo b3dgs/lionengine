@@ -226,7 +226,7 @@ final class BodyOutlinesTest
         }));
         body.setAngle(ANGLE);
         body.setGravityScale(0.0);
-        world.addSystem(new DynamicsSystem(world, transformables, bodies), DynamicsSystem.SLOT);
+        world.addSystem(new DynamicsSystem(world));
         world.flush();
         final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
         final double[] vertices =

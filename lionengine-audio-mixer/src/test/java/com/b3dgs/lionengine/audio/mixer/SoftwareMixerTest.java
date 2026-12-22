@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.audio.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -147,7 +148,7 @@ final class SoftwareMixerTest
         mix();
         assertAll(500);
         mixer.setGain(voice, 0.25);
-        assertEquals(0.25, mixer.getGain(voice), 1e-6);
+        assertEquals(0.25, mixer.find(voice).getGain(), 1e-6);
         mix();
         assertAll(250);
         mixer.play(constant(STEREO, 10 * FRAMES, 1_000), 1.0, false);
@@ -501,7 +502,7 @@ final class SoftwareMixerTest
 
         assertFalse(mixer.mix(bytes));
         assertFalse(mixer.isPlaying(voice));
-        assertEquals(Double.NaN, mixer.getGain(voice));
+        assertNull(mixer.find(voice));
         assertThrows(IllegalStateException.class, () -> mixer.play(sound, 1.0, false));
     }
 

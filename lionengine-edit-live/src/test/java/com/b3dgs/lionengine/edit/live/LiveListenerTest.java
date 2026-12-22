@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.edit.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,6 +30,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -56,8 +58,7 @@ final class LiveListenerTest
     /** The inbox, delivered by the tests. */
     private final InboxSpy inbox = new InboxSpy();
     /** The editor. */
-    private final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                     inbox,
+    private final LiveEditor editor = new LiveEditor(inbox,
                                                      new Resources(LiveTesting.files()),
                                                      List.of(LiveTesting.PARTICLES),
                                                      new SaveStore(new FakeResourceProvider(true)),
@@ -143,6 +144,7 @@ final class LiveListenerTest
         assertEquals(base, groups.get(0).getBase());
         assertEquals(0, groups.get(0).getRevision());
         assertEquals(LiveTesting.DUST.path(), groups.get(0).getDocument());
+        assertEquals(Operation.Kind.TEST, groups.get(0).getGroup().get(0).getKind());
         assertEquals(1, editor.getDocument(LiveTesting.DUST).getRevision());
         assertEquals(0, editor.getRefusalCount());
     }
@@ -166,7 +168,7 @@ final class LiveListenerTest
         assertEquals("refused particles/dust.json", recorder.events.get(2));
         assertEquals(List.of(Long.valueOf(LiveTesting.NEW_RATE)), reloads);
         assertEquals(2, editor.getRefusalCount());
-        assertTrue(editor.getLastRefusal().getMessage().startsWith(RemoteGroups.NOT_APPLIED),
+        assertTrue(editor.getLastRefusal().getMessage().startsWith(Documents.NOT_APPLIED),
                    editor.getLastRefusal().getMessage());
         assertEquals(LiveTesting.NEW_RATE, editor.getDocument(LiveTesting.DUST).getRoot().get("rate").asLong());
     }
@@ -182,6 +184,10 @@ final class LiveListenerTest
         inbox.deliverAll();
 
         assertEquals(List.of("refused particles/dust.json"), recorder.events);
+        final DefinitionException refusal = assertInstanceOf(DefinitionException.class, recorder.refusal);
+        assertEquals(LiveTesting.DUST.path(), refusal.getSource());
+        assertEquals("$.rate", refusal.getPath());
+        assertSame(refusal, editor.getLastRefusal());
         assertEquals(base, hash());
         assertTrue(reloads.isEmpty());
         assertTrue(editor.getJournalGroups().isEmpty());
@@ -193,16 +199,13 @@ final class LiveListenerTest
     @Test
     void testRemoteNotReloaded()
     {
-        final LiveEditor other = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                inbox,
+        final LiveEditor other = new LiveEditor(inbox,
                                                 new Resources(LiveTesting.files()),
                                                 List.of(LiveTesting.PARTICLES),
                                                 new SaveStore(new FakeResourceProvider(true)),
                                                 new Log());
         final Recorder seen = new Recorder();
         other.addListener(seen);
-        assertFalse(other.isReloaded(LiveTesting.PARTICLES.name()));
-        assertTrue(editor.isReloaded(LiveTesting.PARTICLES.name()));
         assertTrue(other.getReloadedFormats().isEmpty());
         assertEquals(List.of(LiveTesting.PARTICLES.name()), editor.getReloadedFormats());
         final String base = other.getDocument(LiveTesting.DUST).getHash();
@@ -259,6 +262,8 @@ final class LiveListenerTest
     {
         /** The events, as text. */
         private final List<String> events = new ArrayList<>();
+        /** The last refusal. */
+        private RuntimeException refusal;
         /** The groups applied. */
         private final List<JournalGroup> groups = new ArrayList<>();
         /** The documents of the groups applied. */
@@ -273,7 +278,7 @@ final class LiveListenerTest
         }
 
         @Override
-        public void applied(EditDocument document, JournalGroup group, boolean remote)
+        public void onApplied(EditDocument document, JournalGroup group, boolean remote)
         {
             events.add((remote ? "remote " : "local ") + document.getRevision());
             groups.add(group);
@@ -281,9 +286,10 @@ final class LiveListenerTest
         }
 
         @Override
-        public void refused(ResourceKey key, JournalGroup group, RuntimeException refusal)
+        public void onRefused(ResourceKey key, JournalGroup group, RuntimeException refusal)
         {
             events.add("refused " + key.path());
+            this.refusal = refusal;
         }
     }
 }

@@ -255,7 +255,7 @@ final class PlayerPatchesTest
 
         assertEquals(2.0, ((ObjectLayer) LevelFiles.level(mine).layers().get(THINGS)).objects().get(0).x());
         assertEquals(2, next.getReport(MINE).getApplied());
-        assertTrue(next.getReports().containsKey(MINE));
+        assertNotNull(next.getReport(MINE));
         assertFalse(next.hasPatch(LevelFiles.KEY));
     }
 

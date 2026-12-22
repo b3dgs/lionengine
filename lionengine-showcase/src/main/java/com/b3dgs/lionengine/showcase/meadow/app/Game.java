@@ -166,7 +166,7 @@ public final class Game extends ShowcaseGame
         this.resources = resources;
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = SoundEvents.createSounds(resources);
-        setFont(assets.getFont());
+        setFont(assets.getFont(), Assets.TEXT_LAYER);
         backdrop = new Backdrop(resources, assets, getCommands());
         raster = Raster.create(resources, assets, renderer.getTextureStore());
         particles = Particles.create(resources, assets, renderer.getTextureStore());

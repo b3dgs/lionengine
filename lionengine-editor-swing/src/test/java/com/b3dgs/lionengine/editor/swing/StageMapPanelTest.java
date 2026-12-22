@@ -86,7 +86,7 @@ final class StageMapPanelTest
      */
     StageMapPanelTest()
     {
-        registry.setStartLevels(List.of(new ResourceKey(MEADOW)));
+        registry.getLevels().setStartLevels(List.of(new ResourceKey(MEADOW)));
         shell = new EditorShell(registry, new EditorState(), dialogs);
         menus = new EditorMenus(shell, InputEvent.CTRL_DOWN_MASK, false, () -> dialogs.getCalls().add("quit"), name ->
         {

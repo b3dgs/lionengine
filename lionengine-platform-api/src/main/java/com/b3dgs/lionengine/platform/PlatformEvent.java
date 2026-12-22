@@ -26,8 +26,8 @@ import com.b3dgs.lionengine.InboxEvent;
  * The platform implements the effect in {@link #deliver()}, on the runtime thread: going to the background pauses the
  * loop and coming to the foreground resumes it; a close request stops the loop unless a {@link CloseListener} vetoes
  * it; a focus change is told to the {@link FocusListener}s (ADR-0121); a resize never changes the logical frame, and
- * the scaling and the presentation geometry are recomputed at the next frame boundary; context loss is recovered by the
- * render backend. Implementations reuse their instances.
+ * the scaling and the presentation geometry are recomputed at its delivery; context loss is recovered by the render
+ * backend. Every platform posts an immutable event for each change ({@link PostedPlatformEvent}).
  * </p>
  *
  * @since 11.0.0

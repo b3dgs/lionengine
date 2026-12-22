@@ -204,8 +204,23 @@ final class SonicArrangerReplayRateTest
         final ByteArrayInputStream input = Sc68TestMusic.input(long1);
 
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, rate, max, low));
+        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, low));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, rate, max, high));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, rate, max, Double.NaN));
         assertThrows(AudioDecodingException.class, () -> slow.open(input));
+    }
+
+    /**
+     * The player and the rate alone give the sample rate and the frame limit of the other decoders (ADR-0464).
+     */
+    @Test
+    void testDefaults()
+    {
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, CIA_RATE);
+
+        assertTrue(decoder.hasPlayer());
+        assertEquals(CIA_RATE, decoder.getReplayRate());
+        assertEquals(Sc68Decoder.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
+        assertEquals(Sc68Decoder.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
     }
 }

@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.platform.android;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -35,26 +33,21 @@ import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
+import com.b3dgs.lionengine.platform.AbstractPlatform;
 import com.b3dgs.lionengine.platform.CloseListener;
-import com.b3dgs.lionengine.platform.DisplayListener;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.LifecycleListener;
-import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.MulticastLock;
-import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
-import com.b3dgs.lionengine.platform.PlatformEventHandler;
 import com.b3dgs.lionengine.platform.PlatformListeners;
 import com.b3dgs.lionengine.platform.PostedPlatformEvent;
-import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.WindowSize;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 
 /**
@@ -122,7 +115,7 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  *
  * @since 11.0.0
  */
-public final class AndroidPlatform implements Platform
+public final class AndroidPlatform extends AbstractPlatform
 {
     /** Number of loading workers on Android (ADR-0031). */
     private static final int WORKERS = 1;
@@ -133,8 +126,8 @@ public final class AndroidPlatform implements Platform
      * the 500 ms the system allows an activity pause (ADR-0146).
      */
     private static final long BACKGROUND_MILLIS = 200L;
-    /** Message of a second start. */
-    private static final String ERROR_STARTED = "Android platform already started";
+    /** No input listener. */
+    private static final AndroidInputListener[] NO_INPUT_LISTENER = new AndroidInputListener[0];
     /** Message of a call from another thread than the main thread. */
     private static final String ERROR_THREAD = "Call the Android platform on the main thread";
 
@@ -149,6 +142,33 @@ public final class AndroidPlatform implements Platform
         {
             throw new IllegalStateException(ERROR_THREAD);
         }
+    }
+
+    /**
+     * Creates the surface of an activity and its screen, once the arguments and the thread are checked.
+     *
+     * @param activity The activity of the game.
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     * @param request The initial display request.
+     * @param logSink The log sink of the platform.
+     * @return The screen, with the surface.
+     * @throws IllegalArgumentException If an argument is {@code null} or a size is not positive.
+     * @throws IllegalStateException If not called on the main thread.
+     */
+    private static AndroidScreen createScreen(Activity activity,
+                                              int width,
+                                              int height,
+                                              DisplayRequest request,
+                                              LogSink logSink)
+    {
+        if (activity == null)
+        {
+            throw new IllegalArgumentException("Activity must not be null");
+        }
+        checkArguments(width, height, request, logSink);
+        checkMainThread();
+        return new AndroidScreen(activity, new AndroidView(activity));
     }
 
     /**
@@ -172,22 +192,14 @@ public final class AndroidPlatform implements Platform
         return released;
     }
 
-    /** Close, focus and lifecycle listeners: changed on any thread, told on the runtime thread. */
-    private final PlatformListeners listeners = new PlatformListeners();
-    /** Applies the delivered events. */
-    private final PlatformEventHandler handler = this::deliver;
-    /** Input listeners, in the order they were added; main thread. */
-    private final List<AndroidInputListener> inputListeners = new ArrayList<>();
     /** Loading workers. */
     private final ThreadWorkerPool workerPool = new ThreadWorkerPool(WORKERS);
     /** Renderer of the surface and GL context capability. */
     private final AndroidRenderer renderer = new AndroidRenderer();
     /** Activity of the platform. */
     private final Activity activity;
-    /** Log sink. */
-    private final LogSink logSink;
     /** Display state. */
-    private final AndroidDisplay display;
+    private final DisplayState display = getDisplay();
     /** Surface of the activity. */
     private final AndroidView view;
     /** Screen: the modes, the system bars, the insets and the display mode asked for; main thread. */
@@ -196,12 +208,12 @@ public final class AndroidPlatform implements Platform
     private final AndroidMulticastLock multicastLock;
     /** Hardware keyboard, registered for the configuration changes from the creation to the destruction. */
     private final AndroidKeyboard keyboard;
+    /** Input listeners, in the order they were added; replaced, never modified; main thread. */
+    private AndroidInputListener[] inputListeners = NO_INPUT_LISTENER;
     /** Observer of the lifecycle, {@code null} until the start. */
     private AndroidLifecycle lifecycle;
     /** Back callback from API 33, {@code null} if none. */
     private Object backCallback;
-    /** Pending display request, applied at the next frame boundary; runtime thread. */
-    private DisplayRequest pending;
     /** Display mode in effect last read on the main thread, applied at the next frame boundary. */
     private volatile DisplayMode currentMode;
     /** Window size of the windowed screen mode last measured on the main thread, applied at the next frame boundary. */
@@ -214,14 +226,10 @@ public final class AndroidPlatform implements Platform
     private ScreenMode realizedScreen;
     /** Display mode last asked for, {@code null} for none; runtime thread after the start. */
     private DisplayMode realizedTarget;
-    /** Game loop, {@code null} until the start. */
-    private volatile LoopDriver driver;
-    /** Inbox of the loop, {@code null} until the start. */
-    private volatile Inbox inbox;
     /** Whether the loop stopped; written on the GL thread. */
     private volatile boolean stopped;
-    /** Whether a background event was posted and no foreground event since; main thread. */
-    private boolean background;
+    /** Whether the activity was paused and not resumed since; main thread. */
+    private boolean away;
     /** Last surface width reported by the GL thread. */
     private volatile int surfaceWidth;
     /** Last surface height reported by the GL thread. */
@@ -245,16 +253,36 @@ public final class AndroidPlatform implements Platform
                            DisplayRequest request,
                            LogSink logSink)
     {
-        if (activity == null || logicalWidth <= 0 || logicalHeight <= 0 || request == null || logSink == null)
-        {
-            throw new IllegalArgumentException("Invalid Android platform: " + logicalWidth + 'x' + logicalHeight);
-        }
-        checkMainThread();
+        this(activity,
+             createScreen(activity, logicalWidth, logicalHeight, request, logSink),
+             logicalWidth,
+             logicalHeight,
+             request,
+             logSink);
+    }
+
+    /**
+     * Creates the platform of an activity whose screen was read.
+     *
+     * @param activity The activity of the game.
+     * @param screen The screen, with the surface.
+     * @param logicalWidth The logical frame width in pixels.
+     * @param logicalHeight The logical frame height in pixels.
+     * @param request The initial display request.
+     * @param logSink The log sink of the platform.
+     */
+    private AndroidPlatform(Activity activity,
+                            AndroidScreen screen,
+                            int logicalWidth,
+                            int logicalHeight,
+                            DisplayRequest request,
+                            LogSink logSink)
+    {
+        super(AndroidDisplay.create(logicalWidth, logicalHeight, screen.getModes(), screen.readCurrent(), request),
+              logSink);
         this.activity = activity;
-        this.logSink = logSink;
-        view = new AndroidView(activity);
-        screen = new AndroidScreen(activity, view);
-        display = new AndroidDisplay(logicalWidth, logicalHeight, screen.getModes(), screen.readCurrent(), request);
+        this.screen = screen;
+        view = screen.getView();
         multicastLock = AndroidMulticastLock.create(activity);
         keyboard = AndroidKeyboard.create(activity);
     }
@@ -287,7 +315,21 @@ public final class AndroidPlatform implements Platform
             throw new IllegalArgumentException("Input listener must not be null");
         }
         checkMainThread();
-        inputListeners.add(listener);
+        inputListeners = PlatformListeners.added(inputListeners, listener);
+    }
+
+    /**
+     * Removes an input listener; no effect if it was not added. A listener removed while an event is offered may still
+     * receive that event. Main thread.
+     *
+     * @param listener The listener.
+     * @throws IllegalStateException If not called on the main thread.
+     * @since 11.0.0
+     */
+    public void removeInputListener(AndroidInputListener listener)
+    {
+        checkMainThread();
+        inputListeners = PlatformListeners.removed(inputListeners, listener);
     }
 
     /**
@@ -298,10 +340,11 @@ public final class AndroidPlatform implements Platform
      */
     boolean key(KeyEvent event)
     {
+        final AndroidInputListener[] current = inputListeners;
         boolean consumed = false;
-        for (int i = 0; i < inputListeners.size() && !consumed; i++)
+        for (int i = 0; i < current.length && !consumed; i++)
         {
-            consumed = inputListeners.get(i).onKey(event);
+            consumed = current[i].onKey(event);
         }
         return consumed;
     }
@@ -314,10 +357,11 @@ public final class AndroidPlatform implements Platform
      */
     boolean touch(MotionEvent event)
     {
+        final AndroidInputListener[] current = inputListeners;
         boolean consumed = false;
-        for (int i = 0; i < inputListeners.size() && !consumed; i++)
+        for (int i = 0; i < current.length && !consumed; i++)
         {
-            consumed = inputListeners.get(i).onTouch(event);
+            consumed = current[i].onTouch(event);
         }
         return consumed;
     }
@@ -330,10 +374,11 @@ public final class AndroidPlatform implements Platform
      */
     boolean genericMotion(MotionEvent event)
     {
+        final AndroidInputListener[] current = inputListeners;
         boolean consumed = false;
-        for (int i = 0; i < inputListeners.size() && !consumed; i++)
+        for (int i = 0; i < current.length && !consumed; i++)
         {
-            consumed = inputListeners.get(i).onGenericMotion(event);
+            consumed = current[i].onGenericMotion(event);
         }
         return consumed;
     }
@@ -356,7 +401,7 @@ public final class AndroidPlatform implements Platform
      */
     void post(PlatformEvent.Kind kind)
     {
-        inbox.post(new PostedPlatformEvent(handler, kind, surfaceWidth, surfaceHeight));
+        post(kind, surfaceWidth, surfaceHeight);
     }
 
     /**
@@ -400,8 +445,9 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
-     * Runs one iteration of the loop on the GL thread, after the pending display request; finishes the activity once
-     * the loop stopped or failed. A failure is rethrown on the GL thread.
+     * Runs one iteration of the loop on the GL thread, after the pending display request, then posts again the events a
+     * full inbox refused; finishes the activity once the loop stopped or failed. A failure is rethrown on the GL
+     * thread.
      */
     void frame()
     {
@@ -411,8 +457,9 @@ public final class AndroidPlatform implements Platform
             try
             {
                 applyDisplay();
-                driver.iterate();
-                running = driver.isRunning();
+                getDriver().iterate();
+                retryEvents();
+                running = getDriver().isRunning();
             }
             finally
             {
@@ -445,53 +492,17 @@ public final class AndroidPlatform implements Platform
     }
 
     /**
-     * Applies an event on the runtime thread.
-     *
-     * @param event The event.
-     */
-    private void deliver(PlatformEvent event)
-    {
-        switch (event.getKind())
-        {
-            case SURFACE_RESIZED ->
-            {
-                if (display.resize(event.getSurfaceWidth(), event.getSurfaceHeight()))
-                {
-                    display.post(inbox);
-                }
-            }
-            case BACKGROUND ->
-            {
-                driver.pause();
-                listeners.lifecycleChanged(false);
-            }
-            case FOREGROUND ->
-            {
-                driver.resume();
-                listeners.lifecycleChanged(true);
-            }
-            case CLOSE_REQUESTED -> close();
-            case FOCUS_GAINED -> listeners.focusChanged(true);
-            case FOCUS_LOST -> listeners.focusChanged(false);
-            default ->
-            {
-                // Context events are informative.
-            }
-        }
-    }
-
-    /**
      * Resumes the loop and the GL thread when the activity is resumed, then posts the foreground event if a background
      * event was posted, on the main thread. The loop does not catch up the time spent away.
      */
     void resumed()
     {
-        driver.resume();
+        getDriver().resume();
         view.onResume();
         screen.applyBars();
-        if (background)
+        if (away)
         {
-            background = false;
+            away = false;
             post(PlatformEvent.Kind.FOREGROUND);
         }
     }
@@ -503,20 +514,21 @@ public final class AndroidPlatform implements Platform
     void paused()
     {
         final CountDownLatch delivered = new CountDownLatch(1);
-        final boolean posted = inbox.post(new PostedPlatformEvent(event -> deliverAndRelease(event, delivered),
-                                                                  PlatformEvent.Kind.BACKGROUND,
-                                                                  surfaceWidth,
-                                                                  surfaceHeight));
-        background = posted;
+        final boolean posted = post(new PostedPlatformEvent(event -> deliverAndRelease(event, delivered),
+                                                            PlatformEvent.Kind.BACKGROUND,
+                                                            surfaceWidth,
+                                                            surfaceHeight));
+        away = true;
         awaitBackground(posted, delivered);
-        driver.pause();
+        getDriver().pause();
         view.onPause();
     }
 
     /**
      * Waits until the GL thread has delivered the background event, at most {@value #BACKGROUND_MILLIS} ms, on the main
      * thread; logs a warning when it was not delivered: the event was refused, no loop runs (no surface yet, the loop
-     * stopped), or the bound passed. An event posted but not delivered stays in the inbox until the resume.
+     * stopped), or the bound passed. An event posted but not delivered stays in the inbox until the resume, and an event
+     * refused is annulled by the resume.
      *
      * @param posted {@code true} if the inbox accepted the event.
      * @param delivered The latch released by the delivery.
@@ -542,7 +554,7 @@ public final class AndroidPlatform implements Platform
         }
         if (reason != null)
         {
-            logSink.write(LogLevel.WARNING, "Background event " + reason + ", the GL thread is paused", null);
+            getLogSink().write(LogLevel.WARNING, "Background event " + reason + ", the GL thread is paused", null);
         }
     }
 
@@ -551,7 +563,7 @@ public final class AndroidPlatform implements Platform
      */
     void destroyed()
     {
-        driver.stop();
+        getDriver().stop();
         screen.stop();
         endGlThread();
         workerPool.close();
@@ -594,9 +606,10 @@ public final class AndroidPlatform implements Platform
      */
     void focusChanged(boolean focused)
     {
-        for (int i = 0; i < inputListeners.size(); i++)
+        final AndroidInputListener[] current = inputListeners;
+        for (int i = 0; i < current.length; i++)
         {
-            inputListeners.get(i).onFocusChanged(focused);
+            current[i].onFocusChanged(focused);
         }
         post(focused ? PlatformEvent.Kind.FOCUS_GAINED : PlatformEvent.Kind.FOCUS_LOST);
         if (focused)
@@ -620,14 +633,7 @@ public final class AndroidPlatform implements Platform
      */
     private void applyDisplay()
     {
-        boolean changed = false;
-        if (pending != null)
-        {
-            final DisplayRequest request = pending;
-            pending = null;
-            display.apply(request);
-            changed = true;
-        }
+        boolean changed = takeRequest();
         final DisplayMode mode = currentMode;
         boolean post = changed;
         if (mode != null && mode != appliedMode)
@@ -640,12 +646,12 @@ public final class AndroidPlatform implements Platform
         if (size != null && size != appliedWindowSize)
         {
             appliedWindowSize = size;
-            post |= display.setWindowSize(size.width(), size.height());
+            post |= display.setFixedWindowSize(size.width(), size.height());
             changed = true;
         }
         if (post)
         {
-            display.post(inbox);
+            display.post(getInbox());
         }
         if (changed)
         {
@@ -670,17 +676,6 @@ public final class AndroidPlatform implements Platform
         }
     }
 
-    /**
-     * Stops the loop unless a close listener vetoes it.
-     */
-    private void close()
-    {
-        if (listeners.isCloseAccepted())
-        {
-            driver.stop();
-        }
-    }
-
     @Override
     public <T> T getCapability(Class<T> type)
     {
@@ -700,12 +695,6 @@ public final class AndroidPlatform implements Platform
         return capability == null ? null : type.cast(capability);
     }
 
-    @Override
-    public boolean hasCapability(Class<?> type)
-    {
-        return getCapability(type) != null;
-    }
-
     /**
      * {@inheritDoc}
      *
@@ -719,17 +708,8 @@ public final class AndroidPlatform implements Platform
     @Override
     public void start(LoopDriver driver, Inbox inbox)
     {
-        if (driver == null || inbox == null)
-        {
-            throw new IllegalArgumentException("Driver and inbox must not be null");
-        }
         checkMainThread();
-        if (this.driver != null)
-        {
-            throw new IllegalStateException(ERROR_STARTED);
-        }
-        this.driver = driver;
-        this.inbox = inbox;
+        begin(driver, inbox);
         renderer.setPlatform(this);
         view.setPlatform(this);
         view.setRenderer(renderer);
@@ -749,156 +729,8 @@ public final class AndroidPlatform implements Platform
     }
 
     @Override
-    public void attach(RenderBackend backend)
-    {
-        if (backend == null)
-        {
-            throw new IllegalArgumentException("Render backend must not be null");
-        }
-        if (driver != null)
-        {
-            throw new IllegalStateException(ERROR_STARTED);
-        }
-        display.attach(backend);
-    }
-
-    @Override
     public WorkerPool getWorkerPool()
     {
         return workerPool;
-    }
-
-    @Override
-    public LogSink getLogSink()
-    {
-        return logSink;
-    }
-
-    @Override
-    public void addCloseListener(CloseListener listener)
-    {
-        listeners.addClose(listener);
-    }
-
-    @Override
-    public void removeCloseListener(CloseListener listener)
-    {
-        listeners.removeClose(listener);
-    }
-
-    @Override
-    public void addFocusListener(FocusListener listener)
-    {
-        listeners.addFocus(listener);
-    }
-
-    @Override
-    public void removeFocusListener(FocusListener listener)
-    {
-        listeners.removeFocus(listener);
-    }
-
-    @Override
-    public void addLifecycleListener(LifecycleListener listener)
-    {
-        listeners.addLifecycle(listener);
-    }
-
-    @Override
-    public void removeLifecycleListener(LifecycleListener listener)
-    {
-        listeners.removeLifecycle(listener);
-    }
-
-    @Override
-    public void addDisplayListener(DisplayListener listener)
-    {
-        display.addListener(listener);
-    }
-
-    @Override
-    public void removeDisplayListener(DisplayListener listener)
-    {
-        display.removeListener(listener);
-    }
-
-    @Override
-    public boolean isSupported(ScreenMode mode)
-    {
-        return display.isSupported(mode);
-    }
-
-    @Override
-    public List<DisplayMode> getDisplayModes()
-    {
-        return display.getDisplayModes();
-    }
-
-    @Override
-    public DisplayRequest apply(DisplayRequest request)
-    {
-        if (request == null)
-        {
-            throw new IllegalArgumentException("Display request must not be null");
-        }
-        pending = request;
-        return request;
-    }
-
-    @Override
-    public EffectiveResult getEffectiveResult()
-    {
-        return display.getResult();
-    }
-
-    @Override
-    public PresentationGeometry getPresentationGeometry()
-    {
-        return display.getGeometry();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>
-     * Applied at once on the runtime thread; the result is posted to the display listeners when the size changes and
-     * the platform is started.
-     * </p>
-     */
-    @Override
-    public LogicalSize setLogicalSize(LogicalSize size)
-    {
-        final int width = display.getLogicalWidth();
-        final int height = display.getLogicalHeight();
-        final LogicalSize applied = display.setLogicalSize(size);
-        if (inbox != null && (applied.width() != width || applied.height() != height))
-        {
-            display.post(inbox);
-        }
-        return applied;
-    }
-
-    @Override
-    public int getLogicalWidth()
-    {
-        return display.getLogicalWidth();
-    }
-
-    @Override
-    public int getLogicalHeight()
-    {
-        return display.getLogicalHeight();
-    }
-
-    @Override
-    public int getSurfaceWidth()
-    {
-        return display.getSurfaceWidth();
-    }
-
-    @Override
-    public int getSurfaceHeight()
-    {
-        return display.getSurfaceHeight();
     }
 }

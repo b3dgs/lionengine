@@ -160,7 +160,7 @@ final class PerspectiveLayerPhaseTest
     {
         layer.setScale(0.5, 2.0);
         layer.setDrift(24.0);
-        layer.advance(1.5);
+        layer.update(1.5);
         int moved = 0;
         int jumped = 0;
         int sped = 0;
@@ -223,7 +223,7 @@ final class PerspectiveLayerPhaseTest
         layer.setScale(0.5, 3.0);
         layer.setFactor(0.75, 1.0);
         layer.setDrift(24.0);
-        layer.advance(0.75);
+        layer.update(0.75);
         int moved = 0;
         int drifted = 0;
         for (final double scroll : SCROLLS)
@@ -232,7 +232,7 @@ final class PerspectiveLayerPhaseTest
             final int[] before = starts(scroll);
             layer.setScale(0.25, 1.5, scroll);
             moved += beyond(starts(scroll), before, 0L, 1L);
-            layer.advance(1.0);
+            layer.update(1.0);
             drifted += beyond(starts(scroll), before, -16L * LineTable.ONE, 1L);
         }
 
@@ -251,7 +251,7 @@ final class PerspectiveLayerPhaseTest
         layer.setScale(0.3, 1.7);
         layer.setFactor(0.9, 1.0);
         layer.setDrift(13.0);
-        layer.advance(0.3);
+        layer.update(0.3);
         int far = 0;
         for (final double scroll : new double[]
         {
@@ -353,11 +353,11 @@ final class PerspectiveLayerPhaseTest
         layer.setOrientation(PerspectiveLayer.Orientation.CEILING);
         layer.setScale(0.5, 2.0);
         layer.setDrift(24.0);
-        layer.advance(0.75);
+        layer.update(0.75);
         final int[] before = starts(-513.5);
         layer.setFactor(0.5, 1.0, -513.5);
         final int kept = beyond(starts(-513.5), before, 0L, 0L);
-        layer.advance(1.0);
+        layer.update(1.0);
         final int drifted = beyond(starts(-513.5), before, -12L * LineTable.ONE, 0L);
 
         layer.setScale(0.3, 1.7, -513.5);
@@ -403,7 +403,7 @@ final class PerspectiveLayerPhaseTest
         assertEquals(0, beyond(starts(37.25), before, 0L, 0L));
 
         layer.setDrift(24.0);
-        layer.advance(0.75);
+        layer.update(0.75);
         final int[] drifted = starts(37.25);
         layer.setFactor(1.0e200, 1.0, 1.0e200);
         layer.setScale(0.5, 2.0, 1.0e300);
@@ -428,7 +428,7 @@ final class PerspectiveLayerPhaseTest
             {
                 final double scroll = i * 1.5;
                 commands.clear();
-                layer.advance(0.016);
+                layer.update(0.016);
                 layer.setScale(0.5, 2.0 + i % 8 * 0.125, scroll);
                 layer.setFactor(1.0 + i % 4 * 0.25, 1.0, scroll);
                 layer.render(commands, scroll, 0.0, WIDTH, HEIGHT);

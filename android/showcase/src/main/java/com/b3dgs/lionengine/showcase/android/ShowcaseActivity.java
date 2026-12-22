@@ -22,9 +22,9 @@ import android.app.Activity;
 import android.media.AudioManager;
 import android.os.Bundle;
 
-import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.android.AndroidAudioBackend;
 import com.b3dgs.lionengine.input.android.AndroidInput;
 import com.b3dgs.lionengine.platform.Platform;
@@ -88,8 +88,6 @@ public abstract class ShowcaseActivity extends Activity
 
     /** Message logged when the files folder is not available. */
     private static final String NO_SAVES = "No folder for the settings, the game keeps them in memory:";
-    /** Message logged without an audio track. */
-    private static final String NO_SOUND = "No audio track, the game plays silently:";
 
     /** The asset folder of the game. */
     private final String folder;
@@ -99,8 +97,8 @@ public abstract class ShowcaseActivity extends Activity
     private final int height;
     /** The game, once created. */
     private Showcase game;
-    /** The audio backend, {@code null} without an audio track. */
-    private AndroidAudioBackend audio;
+    /** The audio backend, silent without an audio track. */
+    private AudioBackend audio;
 
     /**
      * Creates the activity of a game.
@@ -158,7 +156,7 @@ public abstract class ShowcaseActivity extends Activity
         created.attachGamepads(Arrays.asList(input.getGamepad(0), input.getGamepad(1)));
         created.enableTouch();
         created.enableCrt();
-        audio = openAudio(created.getInbox(), log);
+        audio = AndroidAudioBackend.openOrSilent(this, created.getInbox(), log);
         created.attach(audio);
         game = created;
         created.start();
@@ -184,29 +182,6 @@ public abstract class ShowcaseActivity extends Activity
     }
 
     /**
-     * Opens the audio output.
-     *
-     * @param inbox The inbox of the loop.
-     * @param log The log of the game.
-     * @return The audio backend, {@code null} without an audio track.
-     */
-    private AndroidAudioBackend openAudio(Inbox inbox, Log log)
-    {
-        AndroidAudioBackend backend = null;
-        try
-        {
-            backend = new AndroidAudioBackend(this, inbox);
-        }
-        catch (final IllegalStateException exception)
-        {
-            log.log(LogLevel.WARNING, NO_SOUND, exception);
-        }
-        return backend;
-    }
-
-
-
-    /**
      * Releases the game once the activity finishes, which stops its music and releases its images and sounds, then
      * closes the audio backend; the platform stopped the loop before.
      */
@@ -217,10 +192,7 @@ public abstract class ShowcaseActivity extends Activity
         if (isFinishing())
         {
             game.close();
-            if (audio != null)
-            {
-                audio.close();
-            }
+            audio.close();
         }
     }
 

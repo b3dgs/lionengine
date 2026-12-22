@@ -100,8 +100,8 @@ final class NestedRowsTest
     {
         final ParticleReloader reloader = new ParticleReloader(new Resources(fixture.files));
         fixture.editor.register(ParticleLoader.FORMAT, reloader);
-        try (ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(new Resources(fixture.files),
-                                                                               LiveTesting.DUST),
+        final ParticleLoader loader = new ParticleLoader(new Resources(fixture.files));
+        try (ParticleEmitter emitter = new ParticleEmitter(loader.load(LiveTesting.DUST),
                                                            CAPACITY,
                                                            new RandomSource(1L),
                                                            fixture.backend))

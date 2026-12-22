@@ -19,7 +19,7 @@ Hardware confirmed by the owner on 2026-11-25: the RTX 4070 has 12 GB of VRAM (3
 ## 2. What is delegated (decision 2C)
 
 1. **First**: examples, API-index rows and Javadoc for an API that already landed.
-2. **Then**, once the first stage has passed the benchmark of `OQ-170`: bounded batches, chosen when the benchmark has passed; Resources batch 4, the first one planned here (`resources-archive`), was done by a cloud agent at the owner's request on 2026-12-06 (ADR-0212), as were Resources batch 3 and Game loop batch 4 on 2026-11-25 and 2026-11-26.
+2. **Then**, once the first stage has passed the benchmark of `OQ-170`: bounded batches, chosen when the benchmark has passed; Resources batch 4, the first one planned here (`ArchiveProvider`), was done by a cloud agent at the owner's request on 2026-12-06 (ADR-0212), as were Resources batch 3 and Game loop batch 4 on 2026-11-25 and 2026-11-26.
 
 Delegation criteria (all must hold):
 
@@ -64,7 +64,7 @@ Status of this support: simulated on Linux (a `python3` that fails like the Stor
 
 Decision 4A. `scripts/local-task.sh <task-file>` fetches `main` from `origin`, creates a git worktree of its own (`../lionengine-local/<slug>`) on a branch `local/<slug>` cut from it, and runs the worker there:
 
-- **Agent loop (PC1, PC2).** A headless `claude -p --bare` with the tools `Read`, `Edit`, `Write`, `Glob`, `Grep` and `Bash`, an explicit allow-list (Maven in batch mode, the four checks, the generator of the generated documents `scripts/generate-docs.py`, `git status`, `diff`, `add`, `commit`, `log`), a deny-list (`git push`, `checkout`, `switch`, `reset`, `rebase`, `worktree`, web tools), the permission mode `dontAsk` (anything not allowed is refused, never asked), no MCP server and at most 60 turns. Then the gate runs: the Maven acceptance commands of the task file, a compilation of the whole reactor (`mvn -B -ntp -q test-compile`, because `check-api-index.py` reads the compiled classes of every module), then the check commands of the task file and the four structural checks. A failed gate gives the worker its log and another run, at most 3 gate runs in all (section 7).
+- **Agent loop (PC1, PC2).** A headless `claude -p --bare` with the tools `Read`, `Edit`, `Write`, `Glob`, `Grep` and `Bash`, an explicit allow-list (Maven in batch mode, four of the structural checks (`check-website.py` is left to the CI), the generator of the generated documents `scripts/generate-docs.py`, `git status`, `diff`, `add`, `commit`, `log`), a deny-list (`git push`, `checkout`, `switch`, `reset`, `rebase`, `worktree`, web tools), the permission mode `dontAsk` (anything not allowed is refused, never asked), no MCP server and at most 60 turns. Then the gate runs: the Maven acceptance commands of the task file, a compilation of the whole reactor (`mvn -B -ntp -q test-compile`, because `check-api-index.py` reads the compiled classes of every module), then the check commands of the task file and the four structural checks. A failed gate gives the worker its log and another run, at most 3 gate runs in all (section 7).
 - **Single shot (PC3).** One prompt: the task file and the current content of the files in scope; no tool; the entry file as the whole system prompt. The answer is saved to `../lionengine-local/<slug>.answer.md`; Claude Code applies it in the worktree and runs the gate itself.
 
 The script writes a report, `../lionengine-local/<slug>.report.md`: worker runs with turns, duration and failed tool calls, each gate command and its result, files changed, files out of scope, uncommitted entries, and a verdict: `PASSED`, `ESCALATE` or, for a single shot, `ANSWER READY`. Logs (the worker's stream and the gate output) are in `../lionengine-local/<slug>.logs/`. `scripts/local-task.sh --dry-run <task-file>` validates the task file, prints what it would run and changes nothing.
@@ -87,7 +87,7 @@ The worker records a gap in its report and stops that part of the work; Claude C
 
 1. Claude Code with a cloud model (or the owner), not the worker, reviews the diff against the task file, the batch page and [`local-agent-entry.md`](local-agent-entry.md).
 2. It posts its review as a comment and, if it approves, adds the label `cloud-reviewed` from an allow-listed account (`claude[bot]`, `DjThunder`, `b3dgs`).
-3. The label starts `.github/workflows/auto-merge-agent-prs.yml`, which checks the merge result of that moment (documentation, build and tests), waits for the `linux` check, with its Sonar quality gate, the `android` check and the two `desktop` checks of the head commit, and squash-merges.
+3. The label starts `.github/workflows/auto-merge-agent-prs.yml`, which checks the merge result of that moment (documentation, build and tests), waits for the check `required (standard)` or `required (full)` of the head commit, which covers every job of its tier,, and squash-merges.
 4. Any push to the pull request removes the label: a new review is needed. Local work is never re-pushed under `claude/` or `packet/`, which would bypass the review.
 
 ## 8. Benchmark (`OQ-170`)

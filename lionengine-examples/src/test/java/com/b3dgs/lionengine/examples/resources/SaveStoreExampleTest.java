@@ -39,9 +39,9 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.examples.resources.SaveStoreExample.Settings;
 import com.b3dgs.lionengine.examples.resources.SaveStoreExample.Slot;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 
 /**
  * Runs {@link SaveStoreExample}: settings and two slots kept in a folder between two runs, a damaged slot read from its

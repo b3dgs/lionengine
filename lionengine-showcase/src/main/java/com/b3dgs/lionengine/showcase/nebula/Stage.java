@@ -248,7 +248,7 @@ public final class Stage
                 sky.addBolt(x, y, weapon, weapon.getVelocityX(power, i), weapon.getVelocityY(power, i));
             }
         }
-        reload.start(weapon.getReload(), false);
+        reload.start(weapon.getReload());
         events |= EVENT_SHOT;
     }
 
@@ -401,7 +401,7 @@ public final class Stage
         shields--;
         power = Math.max(1, power - 1);
         weapon = Weapon.BOLT;
-        safe.start(Tuning.SAFE_TIME, false);
+        safe.start(Tuning.SAFE_TIME);
         events |= EVENT_HURT;
         if (shields <= 0)
         {

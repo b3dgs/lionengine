@@ -26,9 +26,7 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
-import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -39,7 +37,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * The {@link DynamicsSystem} runs in its slot ({@value DynamicsSystem#SLOT}), after the movement and before the
  * collision, with the gravity of the game ({@link Tuning#GRAVITY}) and the solid tiles of the map; through
- * {@link DynamicsSystem#attach(CollisionSystem, TraitStorage, TraitStorage)} the bodies are solid objects, at their
+ * {@link DynamicsSystem#attach(CollisionSystem)} the bodies are solid objects, at their
  * bounding boxes, for the fox and the walking monsters, which push the light ones along X. The bodies of the level are
  * in the layer of the props and meet the fox, the monsters and each other; the props, whose mask leaves out their own
  * layer, do not meet them. A body under {@link Tuning#PIT_DEPTH}, fallen into a pit, is removed in the slot
@@ -51,9 +49,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 public final class Physics
 {
     /** Registry id of the rigid bodies in the definition files. */
-    public static final String RIGID_BODY = "lionengine:rigid-body";
-    /** Registry id of the positions, which the builder of the objects of the level places. */
-    static final String TRANSFORMABLE = "lionengine:transformable";
+    public static final String RIGID_BODY = RigidBody.ID;
     /** Slot of the removal of the bodies fallen into a pit, right after the dynamics. */
     static final int SLOT = DynamicsSystem.SLOT + 1;
 
@@ -62,21 +58,17 @@ public final class Physics
      *
      * @param world The world.
      * @param transformables The positions of the world.
-     * @param collidables The contact boxes of the world.
-     * @param movables The velocities of the world.
-     * @param collision The collision of the world, created with the same storages.
+     * @param collision The collision of the world.
      * @param tiles The solid tiles of the map.
      * @return The physics of the world.
      */
     static Physics attach(World world,
                           TraitStorage<Transformable> transformables,
-                          TraitStorage<Collidable> collidables,
-                          TraitStorage<Movable> movables,
                           CollisionSystem collision,
                           ShapeQuery tiles)
     {
         final Physics physics = new Physics(world, transformables, tiles);
-        physics.dynamics.attach(collision, collidables, movables);
+        physics.dynamics.attach(collision);
         world.addSystem(stepSeconds -> physics.removeFallen(), SLOT);
         return physics;
     }
@@ -111,7 +103,7 @@ public final class Physics
                                                TraitStorage<RigidBody> bodies)
     {
         final TraitFactoryRegistry registry = new TraitFactoryRegistry(world);
-        registry.register(TRANSFORMABLE, transformables, Transformable.FACTORY);
+        registry.register(Transformable.ID, transformables, Transformable.FACTORY);
         registry.register(RIGID_BODY, bodies, RigidBody.FACTORY);
         return registry;
     }
@@ -141,10 +133,10 @@ public final class Physics
         this.world = world;
         this.transformables = transformables;
         bodies = world.register(RigidBody.TYPE);
-        dynamics = new DynamicsSystem(world, transformables, bodies);
+        dynamics = new DynamicsSystem(world);
         dynamics.getSettings().setGravity(0.0, Tuning.GRAVITY);
-        dynamics.setShapeQuery(tiles);
-        world.addSystem(dynamics, DynamicsSystem.SLOT);
+        dynamics.setTiles(tiles);
+        world.addSystem(dynamics);
         registry = createRegistry(world, transformables, bodies);
     }
 

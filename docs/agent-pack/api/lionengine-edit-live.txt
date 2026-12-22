@@ -97,11 +97,13 @@ final class LiveEditor
   static final String STRING_REMOVE
   static final String STRING_PLACE
   static final String STRING_OBJECT
-  LiveEditor(EditProfile profile, Inbox inbox, Resources resources, List<EditFormat> formats, SaveStore store, Log log)
-  LiveEditor(Inbox inbox, Resources resources, List<EditFormat> formats, PlayerPatches patches, StringTable strings, Log log)
+  static boolean isSlowdown(int slowdown)
+  LiveEditor(Inbox inbox, Resources resources, List<EditFormat> formats, SaveStore store, Log log)
+  LiveEditor(Inbox inbox, PlayerPatches patches, StringTable strings, Log log)
   EditProfile getProfile()
   void register(String format, LiveReloader reloader)
   EditDocument getDocument(ResourceKey key)
+  ResourceProvider getProvider()
   boolean isOpened(ResourceKey key)
   boolean post(ResourceKey key, OperationGroup group)
   boolean post(ResourceKey key, OperationGroup group, boolean merge)
@@ -112,7 +114,6 @@ final class LiveEditor
   void removeListener(LiveListener listener)
   List<EditDocument> getDocuments()
   List<JournalGroup> getJournalGroups()
-  boolean isReloaded(String format)
   List<String> getReloadedFormats()
   void setNotice(String text)
   String getNotice()
@@ -125,7 +126,7 @@ final class LiveEditor
   boolean isPaused()
   void setSlowdown(int slowdown)
   int getSlowdown()
-  boolean stepsWorld()
+  boolean beginStep()
   void save()
   void openInterface(UiTheme theme, ImageCache cache, TextureStore textures, LiveObjects objects, LiveFrontEnd frontEnd)
   boolean isInterfaceOpen()
@@ -138,8 +139,8 @@ final class LiveEditor
 enum LiveFrontEnd
   MOUSE, TOUCH
 interface LiveListener
-  void applied(EditDocument document, JournalGroup group, boolean remote)
-  void refused(ResourceKey key, JournalGroup group, RuntimeException refusal)
+  void onApplied(EditDocument document, JournalGroup group, boolean remote)
+  void onRefused(ResourceKey key, JournalGroup group, RuntimeException refusal)
 final class LiveObjects
   static final int EFFECT_SIZE
   LiveObjects()
@@ -183,7 +184,6 @@ final class PlayerPatches
   synchronized boolean isPatched(ResourceKey key)
   synchronized boolean hasPatch(ResourceKey key)
   synchronized ReplayResult getReport(ResourceKey key)
-  synchronized Map<ResourceKey, ReplayResult> getReports()
   synchronized String getError(ResourceKey key)
   synchronized boolean reset(ResourceKey key)
 final class PlayerScope

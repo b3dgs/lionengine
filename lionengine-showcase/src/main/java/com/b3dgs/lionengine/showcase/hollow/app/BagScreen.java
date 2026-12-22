@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.hollow.app;
 
 import com.b3dgs.lionengine.inventory.ItemCatalog;
+import com.b3dgs.lionengine.inventory.ItemDescriber;
 import com.b3dgs.lionengine.inventory.ui.InventoryPanel;
 import com.b3dgs.lionengine.inventory.ui.InventoryUi;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -122,7 +123,7 @@ final class BagScreen
         if (revision != strings.getRevision())
         {
             revision = strings.getRevision();
-            ui.setDescriber(new ItemTexts(catalog, strings));
+            ui.setDescriber(ItemDescriber.createDefault(catalog, new ItemStrings(strings)));
         }
         stage = hunt;
         actions.bind(hunt);

@@ -123,7 +123,7 @@ final class LevelPlayFromTest
     @Test
     void testPlayFrom(@TempDir Path temp) throws IOException
     {
-        registry.getLevelHooks().setPlayFrom(this::play);
+        registry.getLevels().setPlayFrom(this::play);
         final LevelTab tab = open(temp);
         final EditorMenus menus = new EditorMenus(shell, InputEvent.CTRL_DOWN_MASK, false, starts::clear, t ->
         {
@@ -169,14 +169,14 @@ final class LevelPlayFromTest
         assertFalse(tab.playFromCursor());
         assertEquals(PlayCursor.NOT_PLAYED + PlayCursor.NO_HOOK, tab.getRefusal().getText());
 
-        registry.getLevelHooks().setPlayFrom(start ->
+        registry.getLevels().setPlayFrom(start ->
         {
             throw new IllegalStateException("no music");
         });
         assertFalse(PlayCursor.playShown(shell.getTabs()));
         assertEquals(PlayCursor.NOT_PLAYED + "no music", tab.getRefusal().getText());
 
-        registry.getLevelHooks().setPlayFrom(starts::add);
+        registry.getLevels().setPlayFrom(starts::add);
         assertTrue(PlayCursor.playShown(shell.getTabs()));
         assertFalse(tab.getRefusal().isVisible());
         assertEquals(1, starts.size());

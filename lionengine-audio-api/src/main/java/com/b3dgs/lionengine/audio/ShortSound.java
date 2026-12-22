@@ -148,7 +148,7 @@ public final class ShortSound
      */
     public void setGain(double gain)
     {
-        AudioChecks.checkGain(gain);
+        VoiceChecks.checkGain(gain);
         this.gain = gain;
         if (audio != null)
         {
@@ -180,8 +180,8 @@ public final class ShortSound
      */
     public void fade(double gain, double seconds)
     {
-        AudioChecks.checkGain(gain);
-        AudioChecks.checkSeconds(seconds);
+        VoiceChecks.checkGain(gain);
+        VoiceChecks.checkSeconds(seconds);
         this.gain = gain;
         if (audio != null)
         {

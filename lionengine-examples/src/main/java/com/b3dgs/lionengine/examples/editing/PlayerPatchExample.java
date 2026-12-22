@@ -26,9 +26,6 @@ import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.edit.live.PlayerPatches;
 import com.b3dgs.lionengine.edit.live.PlayerScope;
-import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
@@ -116,7 +113,7 @@ public final class PlayerPatchExample
         final Resources game = new Resources(patches.getProvider(), files);
 
         final List<String> lines = new ArrayList<>();
-        lines.add("crate at " + firstCrateX(game));
+        lines.add("crate at " + LevelEditExample.firstCrateX(game));
         final ReplayResult report = patches.getReport(LevelEditExample.LEVEL);
         lines.add("applied " + report.getApplied() + ", refused " + report.getRefused());
         for (final ReplayResult.Entry entry : report.getEntries())
@@ -127,19 +124,7 @@ public final class PlayerPatchExample
             }
         }
         patches.reset(LevelEditExample.LEVEL);
-        lines.add("after reset, crate at " + firstCrateX(game));
+        lines.add("after reset, crate at " + LevelEditExample.firstCrateX(game));
         return lines;
-    }
-
-    /**
-     * Loads the yard with the level reader and returns the position of its first crate.
-     *
-     * @param game The resources of the game.
-     * @return The horizontal position of the first crate, in meters.
-     */
-    private static double firstCrateX(Resources game)
-    {
-        final Level level = LevelReader.load(game, LevelEditExample.LEVEL, null, null);
-        return ((ObjectLayer) level.layers().get(THINGS)).objects().get(0).x();
     }
 }

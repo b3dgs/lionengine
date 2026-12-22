@@ -47,6 +47,12 @@ final class StopCountingLoop implements LoopControl
     }
 
     @Override
+    public void dropLag()
+    {
+        // Not used by the tests.
+    }
+
+    @Override
     public void stop()
     {
         stops++;

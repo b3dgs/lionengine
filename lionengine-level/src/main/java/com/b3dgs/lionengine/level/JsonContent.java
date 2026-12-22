@@ -20,11 +20,10 @@ import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
-import com.b3dgs.lionengine.JsonWriter;
 
 /**
  * The content of the JSON values a level keeps as read, its properties and the values of its objects: their equality
- * and hash by content, and their writing.
+ * and hash by content.
  *
  * <p>
  * Two values are equal when they are of the same kind with the same content: the same members in the same order, the
@@ -85,26 +84,6 @@ final class JsonContent
             case BOOLEAN -> Boolean.hashCode(value.asBoolean());
             case NULL -> 0;
         };
-    }
-
-    /**
-     * Writes a value: its members in their order, its elements, its text, its number or its literal.
-     *
-     * @param writer The writer, where a value may be written (never {@code null}).
-     * @param value The value (never {@code null}).
-     */
-    static void write(JsonWriter writer, JsonValue value)
-    {
-        switch (value.getKind())
-        {
-            case OBJECT -> writeObject(writer, value.asObject());
-            case ARRAY -> writeArray(writer, value.asArray());
-            case STRING -> writer.value(value.asString());
-            case LONG -> writer.value(value.asLong());
-            case DOUBLE -> writer.value(value.asDouble());
-            case BOOLEAN -> writer.value(value.asBoolean());
-            default -> writer.nullValue();
-        }
     }
 
     /**
@@ -176,41 +155,6 @@ final class JsonContent
             hash = HASH * hash + hash(array.get(i));
         }
         return hash;
-    }
-
-    /**
-     * Writes an object.
-     *
-     * @param writer The writer.
-     * @param object The object.
-     */
-    private static void writeObject(JsonWriter writer, JsonObject object)
-    {
-        writer.beginObject();
-        final int count = object.size();
-        for (int i = 0; i < count; i++)
-        {
-            writer.name(object.getKey(i));
-            write(writer, object.getValue(i));
-        }
-        writer.endObject();
-    }
-
-    /**
-     * Writes an array.
-     *
-     * @param writer The writer.
-     * @param array The array.
-     */
-    private static void writeArray(JsonWriter writer, JsonArray array)
-    {
-        writer.beginArray();
-        final int count = array.size();
-        for (int i = 0; i < count; i++)
-        {
-            write(writer, array.get(i));
-        }
-        writer.endArray();
     }
 
     /**

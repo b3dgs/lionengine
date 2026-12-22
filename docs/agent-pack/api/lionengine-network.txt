@@ -31,7 +31,7 @@ final class ClientConfig
   String getGameId()
   int getGameVersion()
   int getExtraContentHash()
-  int getMessageTypeCount()
+  boolean isRegistered(MessageType<?> type)
   int getContentHash()
   byte[] getAuthData()
   double getTimeout()
@@ -45,7 +45,10 @@ final class ConditionedTransport implements Transport
   int getSendFailures()
   void close()
 interface ConnectionListener
-  void onConnectionChanged(ConnectionState state, RejectReason rejectReason, DisconnectReason disconnectReason, String text)
+  default void onConnecting()
+  default void onConnected()
+  default void onRejected(RejectReason reason, String text)
+  default void onDisconnected(DisconnectReason reason, String text)
 enum ConnectionState
   DISCONNECTED, CONNECTING, CONNECTED
 final class ConnectionStats
@@ -117,7 +120,10 @@ final class NetReader
   float readFloat()
   double readDouble()
   String readString(int maxLength)
+  void readBytes(byte[] target, int offset, int length)
+  void skip(int bytes)
 final class NetWriter
+  static int varIntBytes(int value)
   NetWriter(int capacity)
   int getCapacity()
   int getSize()
@@ -134,10 +140,12 @@ final class NetWriter
   void writeFloat(float value)
   void writeDouble(double value)
   void writeString(String value, int maxLength)
+  void writeBytes(byte[] data, int offset, int length)
+  void copyTo(byte[] target, int offset)
 final class NetworkClient implements AutoCloseable
   NetworkClient(ClientConfig config, Transport transport, NetworkTime time)
-  void addListener(ConnectionListener listener)
-  void removeListener(ConnectionListener listener)
+  void addConnectionListener(ConnectionListener listener)
+  void removeConnectionListener(ConnectionListener listener)
   void addPlayerListener(PlayerListener listener)
   void removePlayerListener(PlayerListener listener)
   PlayerList getPlayers()
@@ -151,6 +159,8 @@ final class NetworkClient implements AutoCloseable
   void sendChat(int targetId, String text)
   void connect()
   void update()
+  void disconnect()
+  void disconnect(DisconnectReason reason)
   void close()
   ConnectionState getState()
   int getPlayerId()
@@ -161,6 +171,12 @@ final class NetworkClient implements AutoCloseable
   ConnectionStats getStats()
   ClientConfig getConfig()
 record NetworkConditions(double latency, double jitter, double loss, double duplication, double reordering, long seed)
+  static final NetworkConditions PERFECT
+  NetworkConditions withLatency(double newLatency, double newJitter)
+  NetworkConditions withLoss(double newLoss)
+  NetworkConditions withDuplication(double newDuplication)
+  NetworkConditions withReordering(double newReordering)
+  NetworkConditions withSeed(long newSeed)
 final class NetworkException extends RuntimeException
   NetworkException(String message)
   NetworkException(String message, Throwable cause)
@@ -194,7 +210,6 @@ final class NetworkServer implements AutoCloseable
   ServerConfig getConfig()
   int getConnectionCount()
   ConnectionStats getStats(int playerId)
-  int getMaxUnreliableSize(int playerId)
   int getMaxFragmentedSize(int playerId, int fragments)
   int getDrops(DropCause cause)
   void update()
@@ -230,7 +245,7 @@ interface PlayerListener
 interface PropertyValidator
   String validate(PlayerInfo player, String key, String value)
 enum RejectReason
-  PROTOCOL_MISMATCH, GAME_MISMATCH, CONTENT_MISMATCH, NOT_JOINABLE, SERVER_FULL, NAME_INVALID, NAME_TAKEN, AUTH_FAILED
+  PROTOCOL_MISMATCH, GAME_MISMATCH, CONTENT_MISMATCH, NOT_JOINABLE, SERVER_FULL, NAME_INVALID, NAME_TAKEN, AUTH_FAILED, RATE_LIMITED
 final class ServerConfig
   static final int MAX_NAME_LENGTH
   static final int MAX_GAME_ID_LENGTH
@@ -246,6 +261,10 @@ final class ServerConfig
   static final int DEFAULT_SNAPSHOT_INTERVAL
   static final int LOWEST_SNAPSHOT_INTERVAL
   static final int HIGHEST_SNAPSHOT_INTERVAL
+  static final int DEFAULT_REQUEST_BURST
+  static final int HIGHEST_REQUEST_BURST
+  static final int DEFAULT_REQUEST_RATE
+  static final int HIGHEST_REQUEST_RATE
   ServerConfig(String serverName, String gameId, int gameVersion)
   ServerConfig withExtraContentHash(int value)
   ServerConfig withMessageTypes(MessageType<?>... types)
@@ -253,16 +272,20 @@ final class ServerConfig
   ServerConfig withTimeout(double value)
   ServerConfig withStepRate(int value)
   ServerConfig withSnapshotInterval(int value)
+  ServerConfig withRequestLimit(int burst, int perSecond)
+  ClientConfig toClient(NetAddress server, String playerName)
   String getServerName()
   String getGameId()
   int getGameVersion()
   int getExtraContentHash()
-  int getMessageTypeCount()
+  boolean isRegistered(MessageType<?> type)
   int getContentHash()
   int getMaxPlayers()
   double getTimeout()
   int getStepRate()
   int getSnapshotInterval()
+  int getRequestBurst()
+  int getRequestRate()
 final class ServerInfo
   NetAddress getAddress()
   String getServerName()

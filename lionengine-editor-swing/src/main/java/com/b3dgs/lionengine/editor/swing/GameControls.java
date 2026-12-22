@@ -538,7 +538,7 @@ final class GameControls implements AttachmentListener
     }
 
     @Override
-    public void attached(SessionHello hello)
+    public void onAttached(SessionHello hello)
     {
         gamePaused = hello.paused();
         gameSlowdown = hello.slowdown();
@@ -546,7 +546,7 @@ final class GameControls implements AttachmentListener
     }
 
     @Override
-    public void linked(List<File> different, List<String> leftOut)
+    public void onLinked(List<File> different, List<String> leftOut)
     {
         if (!different.isEmpty() || !leftOut.isEmpty())
         {
@@ -560,19 +560,19 @@ final class GameControls implements AttachmentListener
     }
 
     @Override
-    public void skipped(String key, String reason)
+    public void onSkipped(String key, String reason)
     {
         addProblem(getFile(key), SKIPPED + reason);
     }
 
     @Override
-    public void refused(File file, String message, boolean undone)
+    public void onRefused(File file, String message, boolean undone)
     {
         addProblem(file, REFUSED + message + (undone ? UNDONE : ""));
     }
 
     @Override
-    public void state(boolean pausedNow, int slowdownNow)
+    public void onState(boolean pausedNow, int slowdownNow)
     {
         gamePaused = pausedNow;
         gameSlowdown = slowdownNow;
@@ -580,7 +580,7 @@ final class GameControls implements AttachmentListener
     }
 
     @Override
-    public void ended(String reason)
+    public void onEnded(String reason)
     {
         detached = true;
         setStatus(ENDED + reason);

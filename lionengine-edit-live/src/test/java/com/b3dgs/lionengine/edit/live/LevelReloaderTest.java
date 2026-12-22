@@ -290,8 +290,7 @@ final class LevelReloaderTest
         final FakeResourceProvider files = new FakeResourceProvider(false);
         files.put(LevelFiles.KEY, LiveTesting.bytes(LevelFiles.FILE));
         final InboxSpy inbox = new InboxSpy();
-        final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                 inbox,
+        final LiveEditor editor = new LiveEditor(inbox,
                                                  new Resources(files),
                                                  List.of(LevelFiles.FORMAT),
                                                  new SaveStore(new FakeResourceProvider(true)),

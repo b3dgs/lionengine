@@ -21,7 +21,6 @@ import java.util.List;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.live.BackgroundReloader;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -100,9 +99,8 @@ public final class BackgroundReloadExample
         // #region background-reload
         final EditFormat format = new EditFormat(BackgroundLoader.FORMAT,
                                                  BackgroundLoader.getSchema(),
-                                                 (root, res, key) -> BackgroundLoader.load(res, key));
-        final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                 loop.getInbox(),
+                                                 (root, res, key) -> BackgroundReloadGame.load(res, key));
+        final LiveEditor editor = new LiveEditor(loop.getInbox(),
                                                  resources,
                                                  List.of(format),
                                                  new SaveStore(storage),

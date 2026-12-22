@@ -388,22 +388,22 @@ final class PerspectiveLayerTest
         final int scrolled = layer.getRowStart(5);
 
         layer.setDrift(24.0);
-        layer.advance(1.5);
-        layer.advance(0.5);
+        layer.update(1.5);
+        layer.update(0.5);
         render(0.0);
         assertEquals(scrolled, layer.getRowStart(5));
 
-        layer.advance(TEXELS / 24.0);
+        layer.update(TEXELS / 24.0);
         render(0.0);
         assertNotEquals(scrolled, layer.getRowStart(5), "Half the width of the image at the near edge");
-        layer.advance(TEXELS / 24.0);
+        layer.update(TEXELS / 24.0);
         render(0.0);
         assertEquals(scrolled, layer.getRowStart(5));
         layer.setDrift(-24.0);
-        layer.advance(2.0);
+        layer.update(2.0);
         render(-48.0);
         assertEquals(scrolled, layer.getRowStart(5), "A negative drift undoes a positive one");
-        layer.advance(2.0);
+        layer.update(2.0);
         render(-96.0);
         assertEquals(scrolled, layer.getRowStart(5), "48 pixels to the left are a scroll of 48 to the right");
     }
@@ -460,7 +460,7 @@ final class PerspectiveLayerTest
     {
         layer.setScale(1.0e306, 1.0e306);
         layer.setDrift(1.0);
-        layer.advance(1.0);
+        layer.update(1.0);
         layer.setScale(0.5, 2.0);
         layer.setDrift(0.0);
         render(0.0);
@@ -487,8 +487,8 @@ final class PerspectiveLayerTest
         assertThrows(IllegalArgumentException.class, () -> layer.setFactor(1.0, Double.NEGATIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> layer.setOffset(Double.NaN, 0.0));
         assertThrows(IllegalArgumentException.class, () -> layer.setDrift(Double.POSITIVE_INFINITY));
-        assertThrows(IllegalArgumentException.class, () -> layer.advance(-0.1));
-        assertThrows(IllegalArgumentException.class, () -> layer.advance(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> layer.update(-0.1));
+        assertThrows(IllegalArgumentException.class, () -> layer.update(Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> layer.setVanishingX(Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> layer.setOrientation(null));
         assertThrows(IllegalArgumentException.class, () -> layer.setWidth(0));
@@ -516,7 +516,7 @@ final class PerspectiveLayerTest
             for (int i = 0; i < 1000; i++)
             {
                 commands.clear();
-                layer.advance(0.016);
+                layer.update(0.016);
                 layer.render(commands, i * 1.5, 0.0, WIDTH, HEIGHT);
             }
         }, 1024L);

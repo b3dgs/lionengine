@@ -24,7 +24,8 @@ package com.b3dgs.lionengine.runtime;
  * @param trigger The trigger name.
  * @param condition The condition, always true when none was given.
  * @param kind The kind.
- * @param to The id of the target scene, {@code null} for {@link TransitionKind#EXIT}.
+ * @param to The id of the target scene, {@code null} for {@link TransitionKind#POP} and
+ *            {@link TransitionKind#EXIT}.
  */
 record FlowTransition<C>(String from, String trigger, TransitionCondition<C> condition, TransitionKind kind, String to)
 {

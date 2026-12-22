@@ -79,12 +79,6 @@ final class AwtFiltersTest
             }
 
             @Override
-            public ResourceKey getFragmentShader()
-            {
-                return null;
-            }
-
-            @Override
             public CpuFilter getCpuFilter()
             {
                 return cpu;
@@ -171,13 +165,26 @@ final class AwtFiltersTest
 
     /**
      * The standard filters and the custom filters with a CPU implementation are supported, a custom one only with the
-     * kind it was registered with; a filter without CPU implementation is not.
+     * kind it was registered with; a filter with a shader only is not, one without anything is refused (ADR-0460).
      */
     @Test
     void testSupported()
     {
         final OutputFilter gpu = new OutputFilter("game:gpu", FilterKind.POST);
-        filters.register(custom(gpu, null));
+        filters.register(new CustomFilter()
+        {
+            @Override
+            public OutputFilter getFilter()
+            {
+                return gpu;
+            }
+
+            @Override
+            public ResourceKey getFragmentShader()
+            {
+                return new ResourceKey("shaders/gpu.frag");
+            }
+        });
 
         assertTrue(filters.isSupported(OutputFilter.NONE));
         assertTrue(filters.isSupported(OutputFilter.BILINEAR));
@@ -188,7 +195,9 @@ final class AwtFiltersTest
         assertFalse(filters.isSupported(new OutputFilter(INVERT.id(), FilterKind.SCALING)));
         assertFalse(filters.isSupported(gpu));
         final CustomFilter standard = custom(OutputFilter.NONE, null);
+        final CustomFilter empty = custom(new OutputFilter("game:empty", FilterKind.POST), null);
         assertThrows(IllegalArgumentException.class, () -> filters.register(standard));
+        assertThrows(IllegalArgumentException.class, () -> filters.register(empty));
     }
 
     /**

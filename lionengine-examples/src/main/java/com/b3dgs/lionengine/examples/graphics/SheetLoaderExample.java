@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.graphics;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.SheetDefinition;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -54,7 +55,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * The {@link SheetLoader} reads it through {@link Resources}, checks every field, the grid against the image and the
  * animation frames against the cells, and adds the sheet to the {@link SheetGroup} under the key of the file. A
  * mistake in the file is a {@link DefinitionException} naming the file, the line, the column and the JSON path of the
- * faulty value, and the group stays unchanged.
+ * faulty value, and the group stays unchanged. {@link SheetLoader#read(ResourceKey)} reads the definition alone,
+ * without its image, for a tool or a server that draws nothing: its {@link SheetDefinition} gives the image key, the
+ * grid, the pivot, the animations and the templates.
  * </p>
  *
  * @since 11.0.0
@@ -104,6 +107,7 @@ public final class SheetLoaderExample
                                          hero.getPivotY(),
                                          hero.getCellY(FRAME),
                                          group.size(),
+                                         loader.read(HERO),
                                          error);
         group.release();
         return result;
@@ -117,10 +121,17 @@ public final class SheetLoaderExample
      * @param pivotY The vertical pivot of the hero sheet, from its definition, in pixels.
      * @param frameY The top edge of {@link #FRAME} in the image, in pixels.
      * @param sheets The number of sheets in the group after both loads.
+     * @param definition The definition of the hero sheet, read without its image.
      * @param error The error of the broken definition: its message gives the file, line, column, JSON path and field.
      * @since 11.0.0
      */
-    public record Result(int columns, int rows, double pivotY, int frameY, int sheets, DefinitionException error)
+    public record Result(int columns,
+                         int rows,
+                         double pivotY,
+                         int frameY,
+                         int sheets,
+                         SheetDefinition definition,
+                         DefinitionException error)
     {
         // Value type of the example.
     }

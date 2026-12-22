@@ -16,15 +16,12 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
-import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ImageDecodingException;
-import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.Theme;
 import com.b3dgs.lionengine.graphics.ThemeFade;
 import com.b3dgs.lionengine.graphics.ThemeLoader;
+import com.b3dgs.lionengine.graphics.ThemeView;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -59,22 +56,57 @@ final class LevelThemeSet
                                int lines)
     {
         final LevelThemeSet set = new LevelThemeSet();
+        boolean built = false;
         try
         {
-            set.theme = new Theme(ThemeLoader.load(files, first), cache, textures, lines);
+            final ThemeLoader loader = new ThemeLoader(files);
+            set.theme = createTheme(loader, first, cache, textures, lines);
             if (second != null)
             {
-                set.other = new Theme(ThemeLoader.load(files, second), cache, textures, lines);
-                set.fade = new ThemeFade(set.theme, set.other);
+                set.other = createTheme(loader, second, cache, textures, lines);
+                set.fade = createFade(set.theme, set.other);
+            }
+            built = true;
+        }
+        finally
+        {
+            if (!built)
+            {
+                set.close();
             }
         }
-        catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException
-                     | UnsupportedOperationException exception)
-        {
-            set.close();
-            throw exception;
-        }
         return set;
+    }
+
+    /**
+     * Creates a theme.
+     *
+     * @param loader The loader of the theme files.
+     * @param key The key of the theme.
+     * @param cache The image cache of the view.
+     * @param textures The texture store of the view.
+     * @param lines The height of the logical frame.
+     * @return The theme, to close.
+     */
+    private static Theme createTheme(ThemeLoader loader,
+                                     ResourceKey key,
+                                     ImageCache cache,
+                                     TextureStore textures,
+                                     int lines)
+    {
+        return new Theme(loader.load(key), cache, textures, lines);
+    }
+
+    /**
+     * Creates the fade between two themes.
+     *
+     * @param from The first theme.
+     * @param to The second theme.
+     * @return The fade, to close before the themes.
+     */
+    private static ThemeFade createFade(Theme from, Theme to)
+    {
+        return new ThemeFade(from, to);
     }
 
     /** The theme of the document. */
@@ -123,13 +155,13 @@ final class LevelThemeSet
     }
 
     /**
-     * Returns the line palette the tiles are drawn with.
+     * Returns what the level is drawn with.
      *
-     * @return The line palette of the fade, else of the theme, {@code null} without gradation.
+     * @return The fade, else the theme.
      */
-    LinePalette getLinePalette()
+    ThemeView getView()
     {
-        return fade == null ? theme.getLinePalette() : fade.getLinePalette();
+        return fade == null ? theme : fade;
     }
 
     /**

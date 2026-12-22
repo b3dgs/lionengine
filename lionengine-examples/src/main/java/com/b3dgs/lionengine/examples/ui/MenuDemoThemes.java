@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.examples.ui;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.NineSlice;
 import com.b3dgs.lionengine.ui.UiTheme;
@@ -74,8 +76,7 @@ final class MenuDemoThemes
     }
 
     /**
-     * Creates the theme of the pause dialog: the theme of the menus, the disabled state drawing the frame of the
-     * dialog, the backdrop of the dialog being a disabled label.
+     * Creates the theme of the pause dialog: the theme of the menus, with the image of the frame of the dialog.
      *
      * @param font The font of the game.
      * @return The theme.
@@ -84,7 +85,18 @@ final class MenuDemoThemes
     {
         final int border = DIALOG_BORDER;
         final NineSlice dialog = new NineSlice(DIALOG, border, border, border, border);
-        return createTheme(font).withImage(WidgetState.DISABLED, dialog);
+        return createTheme(font).withFrameImage(dialog);
+    }
+
+    /**
+     * Creates the style of the texts drawn outside the menus: centered, in the colors of the font.
+     *
+     * @param layer The layer of the texts.
+     * @return The style.
+     */
+    static TextStyle createTextStyle(int layer)
+    {
+        return new TextStyle().align(TextAlign.CENTER).layer(layer);
     }
 
     /**

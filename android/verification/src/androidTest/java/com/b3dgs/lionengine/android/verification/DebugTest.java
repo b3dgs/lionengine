@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -53,9 +53,9 @@ import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
@@ -207,7 +207,7 @@ public final class DebugTest
         {
             for (int i = 0; i < texts.length; i++)
             {
-                fixture.font.draw(buffer, texts[i], positions[i][0], positions[i][1], TextAlign.LEFT, 1, color);
+                fixture.font.draw(buffer, texts[i], positions[i][0], positions[i][1], new TextStyle().tint(color));
             }
         });
     }

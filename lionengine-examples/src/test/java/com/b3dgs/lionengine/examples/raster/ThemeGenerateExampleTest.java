@@ -74,10 +74,8 @@ final class ThemeGenerateExampleTest
         final ResourceKey key = new ResourceKey("raster/theme/generated.json");
         final StreamProvider served = new StreamProvider();
         served.register(key, () -> new ByteArrayInputStream(file));
-        final ThemeDefinition definition = ThemeLoader.load(new Resources(served,
-                                                                          new ClassPathProvider(RasterArt.class
-                                                                                  .getClassLoader(), RasterArt.ROOT)),
-                                                            key);
+        final ClassPathProvider art = new ClassPathProvider(RasterArt.class.getClassLoader(), RasterArt.ROOT);
+        final ThemeDefinition definition = new ThemeLoader(new Resources(served, art)).load(key);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(ThemeFadeExample.WIDTH, ThemeFadeExample.HEIGHT, 256);
 

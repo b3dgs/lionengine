@@ -59,6 +59,7 @@ interface GlContext
   int getGeneration()
   int getShadingLanguageVersion()
 final class GlRenderBackend implements RenderBackend
+  GlRenderBackend(Platform platform)
   GlRenderBackend(Platform platform, Resources resources)
   TextureStore getTextureStore()
   boolean isSupported(OutputFilter filter)

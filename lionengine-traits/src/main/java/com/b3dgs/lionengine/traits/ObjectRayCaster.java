@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
 import com.b3dgs.lionengine.physics.RayCaster;
@@ -36,19 +37,12 @@ import com.b3dgs.lionengine.physics.RayHit;
  */
 final class ObjectRayCaster
 {
-    /** No object. */
-    static final long NO_OBJECT = -1L;
-
     /** No index. */
     private static final int[] NO_INDICES = new int[0];
     /** No contact. */
     private static final double NONE = Double.POSITIVE_INFINITY;
-    /** Half of a size. */
-    private static final double HALF = 0.5;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
-    /** Ulps of the coordinates added around a queried piece. */
-    private static final double MARGIN_ULPS = 4.0;
 
     /** The broad phase holding the boxes of the objects (bounding or path boxes), by index. */
     private final BroadPhase broadPhase;
@@ -64,7 +58,7 @@ final class ObjectRayCaster
     private int[] found = NO_INDICES;
     /** The fraction of the nearest hit, {@link #NONE} for none. */
     private double nearestFraction;
-    /** The object of the nearest hit, {@link #NO_OBJECT} for none. */
+    /** The object of the nearest hit, {@link World#NO_OBJECT} for none. */
     private long nearestId;
     /** The origin horizontal coordinate of the cast ray. */
     private double rayX;
@@ -108,7 +102,7 @@ final class ObjectRayCaster
      * @param dy The displacement vertical component, in meters, finite.
      * @param mask The layers the ray meets.
      * @param hit The hit receiving the nearest contact, unchanged if none.
-     * @return The ID of the nearest object met, {@link #NO_OBJECT} if none.
+     * @return The ID of the nearest object met, {@link World#NO_OBJECT} if none.
      * @throws IllegalArgumentException If a value is not finite or the hit is {@code null}.
      */
     long cast(double x, double y, double dx, double dy, int mask, RayHit hit)
@@ -124,14 +118,14 @@ final class ObjectRayCaster
         rayDy = dy;
         rayMask = mask;
         nearestFraction = NONE;
-        nearestId = NO_OBJECT;
+        nearestId = World.NO_OBJECT;
         final int pieces = getPieces(Math.sqrt(dx * dx + dy * dy), broadPhase.getCellSize());
         boolean done = false;
         for (int i = 0; i < pieces && !done; i++)
         {
             done = castPiece((double) i / pieces, (double) (i + 1) / pieces);
         }
-        if (nearestId != NO_OBJECT)
+        if (nearestId != World.NO_OBJECT)
         {
             hit.set(nearest);
         }
@@ -228,12 +222,10 @@ final class ObjectRayCaster
      */
     private void setArea(double ax, double ay, double bx, double by)
     {
-        final double magnitude = Math.max(Math.max(Math.abs(ax), Math.abs(bx)), Math.max(Math.abs(ay), Math.abs(by)));
-        final double margin = Math.ulp(magnitude) * MARGIN_ULPS;
-        final double minX = Math.min(ax, bx) - margin;
-        final double maxX = Math.max(ax, bx) + margin;
-        final double minY = Math.min(ay, by) - margin;
-        final double maxY = Math.max(ay, by) + margin;
-        area.set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+        final double margin = PathBox.getMargin(ax, ay, bx, by);
+        area.setBounds(Math.min(ax, bx) - margin,
+                       Math.min(ay, by) - margin,
+                       Math.max(ax, bx) + margin,
+                       Math.max(ay, by) + margin);
     }
 }

@@ -21,9 +21,8 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.LitEntries;
 import com.b3dgs.lionengine.render.RenderCommand;
-import com.b3dgs.lionengine.render.RenderStage;
-import com.b3dgs.lionengine.render.StageKind;
 
 /**
  * Normal image of the AWT renderer: the normals the entries with a normal map write for the lighting stages after
@@ -91,18 +90,14 @@ final class AwtNormals
 
     /** Mapping of the pixels to the texels of the entry drawn. */
     private final AwtSampler sampler = new AwtSampler();
-    /** Entry that names a normal map, read at the start of a frame to know whether it uses it. */
-    private final RenderCommand named = new RenderCommand();
+    /** Entries of the frame that write normals, none when its lighting stages read no normal. */
+    private final LitEntries lit = new LitEntries();
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
     private final int height;
     /** Normals, one per pixel of the logical frame, {@code null} until the first frame that needs them. */
     private int[] image;
-    /** Whether the normals are drawn in the current frame. */
-    private boolean active;
-    /** Layer of the last lighting stage of the frame. */
-    private int last;
     /** Pixels of the texture of the entry drawn. */
     private int[] colors;
     /** Width of the texture of the entry drawn. */
@@ -142,31 +137,11 @@ final class AwtNormals
      * map (ADR-0256); the image is then cleared to no normal.
      *
      * @param commands The render commands of the frame.
-     * @param stage A holder to read the stages into, read again by the caller afterwards.
      */
-    void begin(CommandBuffer commands, RenderStage stage)
+    void begin(CommandBuffer commands)
     {
-        active = false;
-        boolean lit = false;
-        for (int rank = 0; rank < commands.getStageCount(); rank++)
-        {
-            commands.readStage(rank, stage);
-            if (stage.getKind() == StageKind.LIGHTING)
-            {
-                last = stage.getLayer();
-                lit = true;
-            }
-        }
-        for (int rank = 0; lit && !active && rank < commands.size(); rank++)
-        {
-            final int entry = commands.getEntry(rank);
-            if (commands.getNormalMap(entry) != CommandBuffer.NO_NORMAL_MAP && commands.getLayer(entry) <= last)
-            {
-                commands.read(rank, named);
-                active = named.getLineTable() == null;
-            }
-        }
-        if (active)
+        lit.read(commands);
+        if (!lit.isEmpty())
         {
             if (image == null)
             {
@@ -183,7 +158,7 @@ final class AwtNormals
      */
     int[] getImage()
     {
-        return active ? image : null;
+        return lit.isEmpty() ? null : image;
     }
 
     /**
@@ -195,8 +170,7 @@ final class AwtNormals
      */
     int[] getCovered(RenderCommand command)
     {
-        final boolean writes = active && command.getBlend() == BlendMode.NORMAL && command.getLayer() <= last;
-        return writes ? image : null;
+        return lit.contains(command) ? image : null;
     }
 
     /**

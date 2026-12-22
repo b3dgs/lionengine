@@ -24,8 +24,6 @@ import java.util.List;
  */
 final class LevelChecks
 {
-    /** Separator between the namespace and the name of a registry id. */
-    private static final char ID_SEPARATOR = ':';
     /** Error end: a value that must not be {@code null}. */
     private static final String ERROR_NULL = " must not be null";
 
@@ -102,62 +100,6 @@ final class LevelChecks
             throw new IllegalArgumentException(what + " must be finite: " + value);
         }
         return value;
-    }
-
-    /**
-     * Tells whether a text is a registry id, {@code namespace:name}, each part matching {@code [a-z][a-z0-9_-]*}
-     * (REQ-DEF-003), as the registry id parameters of {@code core} read it.
-     *
-     * @param id The text (never {@code null}).
-     * @return {@code true} for a registry id.
-     */
-    static boolean isRegistryId(String id)
-    {
-        final int separator = id.indexOf(ID_SEPARATOR);
-        return separator > 0
-               && isIdPart(id, 0, separator)
-               && isIdPart(id, separator + 1, id.length());
-    }
-
-    /**
-     * Tells whether a part of a text is a part of a registry id: {@code [a-z][a-z0-9_-]*}.
-     *
-     * @param id The text.
-     * @param start The first index of the part (included).
-     * @param end The last index of the part (excluded).
-     * @return {@code true} for a valid part.
-     */
-    private static boolean isIdPart(String id, int start, int end)
-    {
-        boolean valid = end > start && isLowerLetter(id.charAt(start));
-        for (int i = start + 1; valid && i < end; i++)
-        {
-            final char c = id.charAt(i);
-            valid = isLowerLetter(c) || isDigit(c) || c == '_' || c == '-';
-        }
-        return valid;
-    }
-
-    /**
-     * Tells whether a character is a lower-case ASCII letter.
-     *
-     * @param c The character.
-     * @return {@code true} for {@code a} to {@code z}.
-     */
-    private static boolean isLowerLetter(char c)
-    {
-        return c >= 'a' && c <= 'z';
-    }
-
-    /**
-     * Tells whether a character is an ASCII digit.
-     *
-     * @param c The character.
-     * @return {@code true} for {@code 0} to {@code 9}.
-     */
-    private static boolean isDigit(char c)
-    {
-        return c >= '0' && c <= '9';
     }
 
     /**

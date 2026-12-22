@@ -40,9 +40,9 @@ import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.traits.Depth;
 import com.b3dgs.lionengine.traits.DepthCaptureSystem;
 import com.b3dgs.lionengine.traits.Lifetime;
@@ -242,12 +242,10 @@ public final class DepthTest
         scene.add(new Sprite(rock), 0.0, 10.0, 400.0);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 8);
 
-        assertEquals(0.0, mountains.getDepth(), EXACT);
-        assertThrows(IllegalStateException.class, () -> mountains.render(commands, projection));
+        assertThrows(IllegalArgumentException.class, () -> mountains.render(commands, projection, 0.0));
 
-        mountains.setDepth(400.0);
         projection.setCamera(0.0, CAMERA_HEIGHT, 0.0);
-        mountains.render(commands, projection);
+        mountains.render(commands, projection, 400.0);
         scene.render(commands);
 
         // Two copies cover the frame; the top at floor(30 + 1.5 * 0.05 * 16) = 31. The rock at 160.
@@ -259,7 +257,7 @@ public final class DepthTest
 
         commands.clear();
         projection.setCamera(5.5, CAMERA_HEIGHT, 0.0);
-        mountains.render(commands, projection);
+        mountains.render(commands, projection, 400.0);
         scene.render(commands);
 
         // 5.5 * 0.05 * 16 = 4.4 pixels to the left: the layer at floor(-4.4) = -5 with a third copy, the rock at
@@ -272,7 +270,7 @@ public final class DepthTest
 
         commands.clear();
         projection.setCamera(5.5, CAMERA_HEIGHT, 100.0);
-        mountains.render(commands, projection);
+        mountains.render(commands, projection, 400.0);
 
         assertEquals(-5.0F, commands.getX(0), 0.0F);
         ridge.release();
@@ -317,7 +315,7 @@ public final class DepthTest
         placed.setPreviousZ(300.0);
         world.flush();
         world.addSystem(step -> depths.get(rock).setZ(depths.get(rock).getZ() - 60.0 * step), 0);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new DepthCaptureSystem(world));
 
         world.update(0.5);
 
@@ -344,8 +342,8 @@ public final class DepthTest
         final World world = new World();
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<Depth> depths = world.register(Depth.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new DepthCaptureSystem(world));
         final Projection projection = new Projection(WIDTH, HEIGHT, VIEW_WIDTH);
         final DepthLayer scene = new DepthLayer(projection, 4);
         final DepthObjects objects = new DepthObjects(world, transformables, depths, scene);
@@ -487,7 +485,7 @@ public final class DepthTest
         final TraitStorage<Lifetime> lifetimes = world.register(Lifetime.TYPE);
         final Query flying = world.createQuery(depths);
         final TraitReader<Depth> moved = depths.createReader(flying);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new DepthCaptureSystem(world));
         world.addSystem(step ->
         {
             for (int i = 0; i < flying.getCount(); i++)
@@ -501,7 +499,7 @@ public final class DepthTest
                 }
             }
         }, 0);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new LifetimeSystem(world));
         final Projection projection = new Projection(WIDTH, HEIGHT, VIEW_WIDTH);
         final DepthLayer scene = new DepthLayer(projection, 4);
         scene.setDepthCue(120.0, 241.0, CommandBuffer.NO_TINT, 0.0);

@@ -35,19 +35,16 @@ import com.b3dgs.lionengine.physics.TileSides;
  * </p>
  *
  * <p>
- * Allocates nothing per step: the result buffer starts empty and grows to {@code max(count, 2 * length)} cells when a
- * query returns more cells than it holds (a warm-up cost), then the query is repeated. Runtime thread only.
+ * Allocates nothing per step once its {@link SideBuffer} fits (a warm-up cost). Runtime thread only.
  * </p>
  */
 final class SidePass
 {
     /** The margin of the side tests, in meters. */
     static final double TOLERANCE = SolidPass.TOLERANCE;
-    /** No cell. */
-    private static final SidedBox[] NO_CELLS = new SidedBox[0];
 
     /** The cells found. */
-    private SidedBox[] cells = NO_CELLS;
+    private final SideBuffer cells = new SideBuffer();
     /** The sided cells, {@code null} for none. */
     private SideQuery query;
     /** The cell of the last limit found, {@code -1} if none. */
@@ -112,7 +109,7 @@ final class SidePass
         found = -1;
         for (int i = 0; i < count; i++)
         {
-            final SidedBox cell = cells[i];
+            final SidedBox cell = cells.get(i);
             final double edge = right ? cell.getMinX() : cell.getMaxX();
             final boolean beyond = right ? previousMax <= edge + TOLERANCE : previousMin >= edge - TOLERANCE;
             final boolean nearer = right ? edge < limit : edge > limit;
@@ -141,7 +138,7 @@ final class SidePass
         found = -1;
         for (int i = 0; i < count; i++)
         {
-            final SidedBox cell = cells[i];
+            final SidedBox cell = cells.get(i);
             final double edge = cell.getMinY();
             if (cell.has(TileSides.BOTTOM) && previousTop <= edge + TOLERANCE && edge < limit)
             {
@@ -168,7 +165,7 @@ final class SidePass
         found = -1;
         for (int i = 0; i < count; i++)
         {
-            final SidedBox cell = cells[i];
+            final SidedBox cell = cells.get(i);
             final double edge = cell.getMaxY();
             if (cell.has(TileSides.TOP) && edge <= previousBottom && edge > limit)
             {
@@ -194,33 +191,21 @@ final class SidePass
         Box written = shape;
         if (shape == null && found >= 0 && Double.compare(last, limit) == 0)
         {
-            cells[found].toBox(box);
+            cells.get(found).toBox(box);
             written = box;
         }
         return written;
     }
 
     /**
-     * Finds the sided cells overlapping an area, growing the buffer when they do not fit.
+     * Finds the sided cells overlapping an area.
      *
      * @param area The area.
-     * @return The number of cells found, all in the buffer, {@code 0} without sided cells.
+     * @return The number of cells found, {@code 0} without sided cells.
      */
     int find(Box area)
     {
-        int count = query == null ? 0 : query.query(area, cells);
-        if (count > cells.length)
-        {
-            final SidedBox[] grown = new SidedBox[Math.max(count, cells.length * 2)];
-            System.arraycopy(cells, 0, grown, 0, cells.length);
-            for (int i = cells.length; i < grown.length; i++)
-            {
-                grown[i] = new SidedBox();
-            }
-            cells = grown;
-            count = query.query(area, cells);
-        }
-        return count;
+        return cells.query(query, area);
     }
 
     /**
@@ -231,6 +216,6 @@ final class SidePass
      */
     SidedBox get(int index)
     {
-        return cells[index];
+        return cells.get(index);
     }
 }

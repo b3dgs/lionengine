@@ -404,7 +404,7 @@ final class ObjectDefinitionValuesTest
         /** The range. */
         private static final Parameter<Configuration> RANGE_VALUE = SCHEMA.object("range", RANGE)
                                                                           .description("Range.")
-                                                                          .defaultValue(null);
+                                                                          .optional();
 
         /**
          * Creates the factory.

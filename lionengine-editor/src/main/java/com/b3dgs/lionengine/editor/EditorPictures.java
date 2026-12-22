@@ -22,22 +22,28 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The pictures of the documents of a project, drawn by the views of the engine the window shows for their format
- * (editor-agents.md decision 1, ADR-0414): the command {@code render} and the agent server draw a level, an object, a
- * sprite sheet or a particle file through the pictures of the {@link EditorRegistry}. The views live in a sub-package
+ * (editor-agents.md decision 1, ADR-0414): the command {@code render} and the agent server draw a file of the formats
+ * that have a view through the pictures of the {@link EditorRegistry}. The views live in a sub-package
  * of the editor, which the commands of this package cannot name, so a launcher gives them
  * ({@link EditorRegistry#setPictures(EditorPictures)}).
  *
  * @since 11.0.0
  */
-@FunctionalInterface
 public interface EditorPictures
 {
+    /**
+     * Tells whether a format has a picture.
+     *
+     * @param format The format, {@code null} for none.
+     * @return {@code true} if {@link #draw} draws a document of this format.
+     */
+    boolean isDrawn(String format);
+
     /**
      * Draws the picture of a document, its current state, after a number of fixed steps of its view, on the calling
      * thread, which needs no display; everything the view loads is released before it returns.
      *
-     * @param document The document, of the format of a level, an object definition, a sprite sheet or a particle file
-     *            (never {@code null}).
+     * @param document The document, of a format drawn ({@link #isDrawn(String)}, never {@code null}).
      * @param registry The registry of the editor (never {@code null}).
      * @param resources The resources the file is read with (never {@code null}).
      * @param width The width in pixels (positive).

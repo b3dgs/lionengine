@@ -73,7 +73,7 @@ final class PlayerBar implements Bar
     static Bar create(LiveEditor editor, Inspector inspector, UiScreen screen, int row)
     {
         final Bar bar;
-        if (editor.getDocumentSet().getPlayer() == null)
+        if (editor.getChanges().getPlayer() == null)
         {
             bar = new ControlsBar(editor, inspector, screen, row);
         }
@@ -96,7 +96,7 @@ final class PlayerBar implements Bar
     {
         this.editor = editor;
         this.inspector = inspector;
-        final StringTable strings = editor.getDocumentSet().getPlayer().getStrings();
+        final StringTable strings = editor.getChanges().getPlayer().getStrings();
         undoButton = new Button(UNDO, strings.get(LiveEditor.STRING_UNDO));
         redoButton = new Button(REDO, strings.get(LiveEditor.STRING_REDO));
         refused = strings.get(LiveEditor.STRING_REFUSED);
@@ -120,7 +120,7 @@ final class PlayerBar implements Bar
     private ResourceKey target()
     {
         final ResourceKey shown = inspector.getShown();
-        return shown == null ? editor.getDocumentSet().getPlayer().getLastChanged() : shown;
+        return shown == null ? editor.getChanges().getPlayer().getLastChanged() : shown;
     }
 
     @Override

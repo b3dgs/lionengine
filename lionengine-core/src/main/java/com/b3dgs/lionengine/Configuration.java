@@ -17,7 +17,9 @@
 package com.b3dgs.lionengine;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Typed, read-only view of one JSON object of a definition file (ADR-0020, ADR-0032, REQ-DEF-002, REQ-DEF-003).
@@ -46,8 +48,8 @@ import java.util.List;
  * </p>
  *
  * <p>
- * Engine definition files start with {@link #FORMAT} and {@link #VERSION}, checked by
- * {@link #checkFormat(String, int)}.
+ * Engine definition files start with {@link #FORMAT} and {@link #VERSION}: a format with a schema declares and reads
+ * them through its {@link FormatHeader}, a format without one checks them with {@link #checkFormat(String, int)}.
  * </p>
  *
  * <p>
@@ -85,8 +87,12 @@ public final class Configuration
     private final boolean[] read;
     /** Configuration of each object member obtained, by index, {@code null} if none. */
     private final Configuration[] children;
-    /** Configurations of the objects of lists read through a parameter, {@code null} until the first one. */
-    private List<Configuration> elements;
+    /** Index of each member by its value, by identity, {@code null} until an object is looked for by its value. */
+    private Map<JsonValue, Integer> memberIndexes;
+    /** Configurations of the objects of lists read through a parameter, by identity, {@code null} until the first. */
+    private Map<JsonValue, Configuration> elements;
+    /** The values of {@link #elements}, in the order they were read, {@code null} until the first one. */
+    private List<Configuration> elementOrder;
     /** Observer of the names asked for, {@code null} if none (the completeness suite only). */
     private ReadObserver observer;
     /** Registry id named in errors, {@code null} if none. */
@@ -378,7 +384,9 @@ public final class Configuration
      * Checks that every member was read, except {@link #COMMENT}, here and in the objects obtained with
      * {@link #getObject(String)} or read in a list through a {@link Parameter}.
      *
-     * @throws DefinitionException On the first member not read, in document order, located at its value.
+     * @throws DefinitionException On the first member not read, located at its value: the members of this object in
+     *             document order, then those of the objects it holds, then those of the objects of its lists, each
+     *             object checked whole before the next.
      */
     public void checkAllRead()
     {
@@ -398,12 +406,12 @@ public final class Configuration
                 children[i].checkAllRead();
             }
         }
-        if (elements != null)
+        if (elementOrder != null)
         {
-            final int size = elements.size();
+            final int size = elementOrder.size();
             for (int i = 0; i < size; i++)
             {
-                elements.get(i).checkAllRead();
+                elementOrder.get(i).checkAllRead();
             }
         }
     }
@@ -519,19 +527,15 @@ public final class Configuration
      */
     Configuration nested(JsonValue value, String name)
     {
-        final int count = object.size();
-        int index = -1;
-        for (int i = 0; index < 0 && i < count; i++)
+        if (memberIndexes == null)
         {
-            if (object.getValue(i) == value)
-            {
-                index = i;
-            }
+            memberIndexes = indexMembers();
         }
+        final Integer index = memberIndexes.get(value);
         final Configuration result;
-        if (index >= 0)
+        if (index != null)
         {
-            result = child(index, name);
+            result = child(index.intValue(), name);
         }
         else
         {
@@ -623,6 +627,23 @@ public final class Configuration
     }
 
     /**
+     * Indexes the members by their value, by identity, so that a list or a map of many objects is read without a scan
+     * for each of them (ADR-0458).
+     *
+     * @return The index of each member, the first one for a value held twice.
+     */
+    private Map<JsonValue, Integer> indexMembers()
+    {
+        final int count = object.size();
+        final Map<JsonValue, Integer> indexes = new IdentityHashMap<>(count);
+        for (int i = 0; i < count; i++)
+        {
+            indexes.putIfAbsent(object.getValue(i), Integer.valueOf(i));
+        }
+        return indexes;
+    }
+
+    /**
      * Returns the configuration of an object member, created on the first call.
      *
      * @param index The member index, in {@code [0, size)}.
@@ -652,21 +673,15 @@ public final class Configuration
     {
         if (elements == null)
         {
-            elements = new ArrayList<>();
+            elements = new IdentityHashMap<>();
+            elementOrder = new ArrayList<>();
         }
-        Configuration result = null;
-        final int size = elements.size();
-        for (int i = 0; result == null && i < size; i++)
-        {
-            if (elements.get(i).object == value)
-            {
-                result = elements.get(i);
-            }
-        }
+        Configuration result = elements.get(value);
         if (result == null)
         {
             result = create(value, name);
-            elements.add(result);
+            elements.put(value, result);
+            elementOrder.add(result);
         }
         return result;
     }

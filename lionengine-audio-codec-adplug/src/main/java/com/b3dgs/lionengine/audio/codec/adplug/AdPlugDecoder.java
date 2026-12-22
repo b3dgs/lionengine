@@ -26,6 +26,7 @@ import com.b3dgs.adplug.AdPlug;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.AudioStreamDecoder;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
@@ -39,9 +40,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * </p>
  *
  * <pre>
- * loader.setDecoder("lds", new AdPlugDecoder("lds"));
- * loader.setDecoder("ksm", new AdPlugDecoder("ksm", companions, AdPlugEmulator.WOODY, 44_100, maxFrames));
- * </pre>
+ * final AudioDecoders decoders = new AudioDecoders(); decoders.set("lds", new AdPlugDecoder("lds"));
+ * decoders.set("ksm", new AdPlugDecoder("ksm", companions, AdPlugEmulator.WOODY, 44_100, maxFrames)); </pre>
  *
  * <p>
  * A music is the data of a player routine that AdPlug runs on an emulated OPL chip ({@link AdPlugEmulator}): the
@@ -86,15 +86,16 @@ public final class AdPlugDecoder implements AudioStreamDecoder
      * Default frame limit of {@link #decode(InputStream)}: 1,920,000 frames, the limit of {@code WavDecoder} and
      * {@code OggVorbisDecoder} (43.5 s at 44.1 kHz).
      */
-    public static final int DEFAULT_MAX_FRAMES = 1_920_000;
-    /** Frames of a block of {@link #decode(InputStream)}: 16,384, 64 KB of stereo samples. */
-    public static final int BLOCK_FRAMES = 16_384;
+    public static final int DEFAULT_MAX_FRAMES = PcmDecoding.DEFAULT_MAX_FRAMES;
     /** Largest music or companion file accepted: 4,194,304 bytes (4 MiB). */
     public static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
     /** Largest number of companion files: 15. */
     public static final int MAX_COMPANIONS = AdPlug.MAX_COMPANIONS;
     /** Longest name of a companion file: 255 characters. */
     public static final int MAX_NAME = AdPlug.MAX_NAME;
+
+    /** Kind of file and of sound, starting the messages. */
+    private static final String MUSIC = "Music";
 
     /**
      * Returns the extensions of the formats AdPlug plays, as it recognizes them in a file name: the extensions a
@@ -214,8 +215,8 @@ public final class AdPlugDecoder implements AudioStreamDecoder
      * {@inheritDoc}
      *
      * <p>
-     * The subsong is emulated in blocks of at most {@link #BLOCK_FRAMES} frames, each allocated only within the frame
-     * limit, then copied into the returned buffer.
+     * The subsong is emulated in blocks, each allocated only within the frame limit, then copied into the returned
+     * buffer.
      * </p>
      */
     @Override
@@ -228,14 +229,14 @@ public final class AdPlugDecoder implements AudioStreamDecoder
      * {@inheritDoc}
      *
      * <p>
-     * The track is the subsong, from 1. It is emulated in blocks of at most {@link #BLOCK_FRAMES} frames, each
-     * allocated only within the frame limit, then copied into the returned buffer.
+     * The track is the subsong, from 1. It is emulated in blocks, each allocated only within the frame limit, then
+     * copied into the returned buffer.
      * </p>
      */
     @Override
     public PcmBuffer decode(InputStream input, int track) throws IOException
     {
-        return AdPlugDecoding.decode(openSource(input, track), maxFrames);
+        return PcmDecoding.readAll(openSource(input, track), maxFrames, MUSIC);
     }
 
     /**
@@ -277,8 +278,8 @@ public final class AdPlugDecoder implements AudioStreamDecoder
      */
     private AdPlugSource openSource(InputStream input, int track) throws IOException
     {
-        AdPlugDecoding.checkTrack(track);
-        final byte[] data = AdPlugDecoding.readAll(input, MAX_FILE_BYTES);
+        PcmDecoding.checkTrack(track);
+        final byte[] data = PcmDecoding.readFile(input, MAX_FILE_BYTES, MUSIC);
         return AdPlugSource.open(name, data, companions, track, sampleRate, emulator);
     }
 }

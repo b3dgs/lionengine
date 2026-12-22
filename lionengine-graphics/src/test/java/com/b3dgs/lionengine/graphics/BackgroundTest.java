@@ -255,7 +255,7 @@ final class BackgroundTest
     private BackgroundDefinition define(String text)
     {
         provider.put(KEY, text.getBytes(StandardCharsets.UTF_8));
-        return BackgroundLoader.load(resources, KEY);
+        return new BackgroundLoader(resources).load(KEY);
     }
 
     /**
@@ -349,11 +349,11 @@ final class BackgroundTest
      */
     private void advance(double seconds)
     {
-        background.advance(seconds);
-        twinSky.advance(seconds);
-        twinHills.advance(seconds);
-        twinClouds.advance(seconds);
-        twinPlain.advance(seconds);
+        background.update(seconds);
+        twinSky.update(seconds);
+        twinHills.update(seconds);
+        twinClouds.update(seconds);
+        twinPlain.update(seconds);
     }
 
     /**
@@ -555,7 +555,7 @@ final class BackgroundTest
         assertTrue(background.isClosed());
         assertEquals(0, cache.size());
         assertEquals(0L, cache.getUsedBytes());
-        assertThrows(IllegalStateException.class, () -> background.advance(0.0));
+        assertThrows(IllegalStateException.class, () -> background.update(0.0));
         assertThrows(IllegalStateException.class, () -> background.render(commands, 0.0, 0.0, WIDTH, HEIGHT));
         assertThrows(IllegalStateException.class, () -> background.checkDefinition(first));
         assertThrows(IllegalStateException.class, () -> background.setDefinition(first));
@@ -598,9 +598,9 @@ final class BackgroundTest
                      () -> background.render(commands, 0.0, Double.POSITIVE_INFINITY, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> background.render(commands, 0.0, 0.0, 0, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> background.render(commands, 0.0, 0.0, WIDTH, 0));
-        assertThrows(IllegalArgumentException.class, () -> background.advance(-0.5));
-        assertThrows(IllegalArgumentException.class, () -> background.advance(Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> background.advance(Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> background.update(-0.5));
+        assertThrows(IllegalArgumentException.class, () -> background.update(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> background.update(Double.POSITIVE_INFINITY));
         assertEquals(0, commands.size());
     }
 
@@ -621,7 +621,7 @@ final class BackgroundTest
             {
                 commands.clear();
                 background.setDefinition(i % 2 == 0 ? second : first);
-                background.advance(0.016);
+                background.update(0.016);
                 background.render(commands, i * 1.5, i * 0.5, WIDTH, HEIGHT);
             }
         }, ALLOCATION_TOLERANCE);

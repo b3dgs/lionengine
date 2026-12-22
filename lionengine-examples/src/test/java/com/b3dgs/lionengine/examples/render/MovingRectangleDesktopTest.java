@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Canvas;
@@ -122,7 +123,7 @@ final class MovingRectangleDesktopTest
 
         assertEquals(LoopState.STOPPED, game.loop().getState());
         assertTrue(game.square().getX() >= DISTANCE);
-        assertFalse(game.scenes().hasActive());
+        assertNull(game.scenes().getActive());
         EventQueue.invokeAndWait(() -> assertFalse(canvas.isDisplayable()));
     }
 }

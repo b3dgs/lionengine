@@ -23,7 +23,9 @@ package com.b3dgs.lionengine.audio;
  * Set on an {@link AudioBackend} with {@link AudioBackend#setFadeListener(FadeListener)}, by {@link Audio} only, and on
  * {@link Audio} with {@link Audio#setFadeListener(FadeListener)}, by the game. Called on the runtime thread, at the
  * inbox delivery of the completion the backend posted, once per voice whose fade reached its target gain; never for a
- * fade replaced by another one, nor for a voice that ended, was stopped or was stolen during its fade.
+ * fade replaced by another one, even once its end is posted, nor for a voice that ended, was stopped or was stolen
+ * during its fade. {@link LongSound#fadeOut(double)} is not reported here but to the {@link LongSoundListener} of the
+ * sound (ADR-0464).
  * </p>
  *
  * @since 11.0.0

@@ -48,15 +48,16 @@ import com.b3dgs.lionengine.LoopDriver;
  * <p>
  * The first iteration uses an elapsed time of {@code 0}. A pause is never lost: a pause requested and cancelled before
  * the same frame boundary is applied there as a pause immediately resumed, so the elapsed time is discarded (a short
- * trip to the background causes no catch-up). Fail-fast: an exception thrown by an update, a render, an
+ * trip to the background causes no catch-up). A long load is not caught up after {@link #dropLag()}: the next measure
+ * of the clock gives an elapsed time of {@code 0} (ADR-0458). Fail-fast: an exception thrown by an update, a render, an
  * inbox event or the lag listener puts the loop in {@link LoopState#FAILED} and reaches the caller of
  * {@link #iterate()}; no render follows a failed update.
  * </p>
  *
  * <p>
  * Threads: {@link #iterate()} and the other methods on the runtime thread; the control requests
- * ({@link #pause()}, {@link #resume()}, {@link #stop()}, {@link #setTimeScale(double)}) and posting to the
- * {@link #getInbox() inbox} from any thread. An iteration allocates nothing in steady state.
+ * ({@link #pause()}, {@link #resume()}, {@link #dropLag()}, {@link #stop()}, {@link #setTimeScale(double)}) and posting
+ * to the {@link #getInbox() inbox} from any thread. An iteration allocates nothing in steady state.
  * </p>
  *
  * @since 11.0.0
@@ -94,6 +95,8 @@ public final class GameLoop implements LoopDriver
     private final BoundedInbox inbox;
     /** Whether a pause was requested since the last frame boundary, even if a resume followed. */
     private final AtomicBoolean pauseSeen = new AtomicBoolean();
+    /** Whether the time elapsed since the last measure of the clock is dropped, read at the next measure. */
+    private final AtomicBoolean lagDropRequested = new AtomicBoolean();
     /** Requested pause, read at the next frame boundary. */
     private volatile boolean pauseRequested;
     /** Requested stop, read at the end of the iteration. */
@@ -281,6 +284,12 @@ public final class GameLoop implements LoopDriver
     }
 
     @Override
+    public void dropLag()
+    {
+        lagDropRequested.set(true);
+    }
+
+    @Override
     public void stop()
     {
         stopRequested = true;
@@ -325,13 +334,15 @@ public final class GameLoop implements LoopDriver
     /**
      * Reads the clock.
      *
-     * @return The real time elapsed since the previous iteration, in nanoseconds, {@code 0} for the first one.
+     * @return The real time elapsed since the previous iteration, in nanoseconds, {@code 0} for the first one and when
+     *         the lag is dropped.
      */
     private long measure()
     {
         final long now = clock.nanoTime();
         long elapsedNanos = 0L;
-        if (measured)
+        final boolean dropped = lagDropRequested.getAndSet(false);
+        if (measured && !dropped)
         {
             elapsedNanos = Math.max(0L, now - lastNanos);
         }

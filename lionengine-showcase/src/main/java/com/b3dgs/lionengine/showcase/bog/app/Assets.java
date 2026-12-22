@@ -139,7 +139,6 @@ final class Assets
         sheets = new SheetGroup(cache);
         sprites = new Sprites(resources, sheets, cache);
         font = new FontLoader(resources).load(sheets, FONT_KEY);
-        font.setLayer(Paint.TEXT_LAYER);
         titleImage = cache.load(TITLE);
         backdropImage = cache.load(BACKDROP);
         hudImage = cache.load(HUD);

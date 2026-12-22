@@ -55,7 +55,7 @@ Acceptance (checked before the report):
 - [ ] Every batch reported; each gap routed to a later batch, each ADR conflict to a documentation batch; the branch pushed after each batch as a backup (no pull request yet).
 - [ ] `git fetch --prune`; the branch is not behind `origin/main` (`python3 -I scripts/update-branch.py` if it is).
 - [ ] `mvn -B verify` (the full command, no skip flag) ends in BUILD SUCCESS.
-- [ ] `python3 -I scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py` and `check-docs.py` report OK; `python3 -I scripts/generate-docs.py` was run if documents changed.
+- [ ] `python3 -I scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py` and `check-website.py` report OK; `python3 -I scripts/generate-docs.py` was run if documents changed.
 - [ ] `python3 -I scripts/check-sonar.py` reports nothing new, or a Sonar fix batch ran and the checks above were repeated.
 - [ ] One pull request against `main`; its description holds a report per batch and the token log (batch, model, tokens; total).
 - [ ] CI watched until green, a failure fixed on the same branch; the pull request is merged by the workflows ([Codex notes](../agent-workflow.md#codex-pull-requests)) and the `build` run of `main` for the merge commit is green.

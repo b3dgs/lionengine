@@ -142,4 +142,49 @@ final class DisplayRequestTest
         assertThrows(IllegalArgumentException.class, () -> new EffectiveResult(null, effective, false, ""));
         assertThrows(IllegalArgumentException.class, () -> new EffectiveResult(requested, null, false, ""));
     }
+
+    /**
+     * The usual request of a screen mode keeps the display mode, opens a window of the logical frame size, and scales
+     * with {@code FIT}, without filter (ADR-0459).
+     */
+    @Test
+    void testOf()
+    {
+        assertEquals(new DisplayRequest(ScreenMode.FULL_WINDOW, null, null, ScalingPolicy.FIT, List.of()),
+                     DisplayRequest.of(ScreenMode.FULL_WINDOW));
+        assertThrows(IllegalArgumentException.class, () -> DisplayRequest.of(null));
+    }
+
+    /**
+     * Each {@code with} method changes one value and keeps the others (ADR-0459).
+     */
+    @Test
+    void testWith()
+    {
+        final DisplayMode mode = new DisplayMode(1280, 720, 60, 32);
+        final WindowSize size = new WindowSize(640, 480);
+        final List<OutputFilter> filters = List.of(OutputFilter.HQ2X, OutputFilter.CRT);
+        final DisplayRequest request = new DisplayRequest(ScreenMode.FULL_SCREEN,
+                                                          mode,
+                                                          size,
+                                                          ScalingPolicy.STRETCH,
+                                                          filters);
+
+        assertEquals(request,
+                     DisplayRequest.of(ScreenMode.WINDOWED)
+                                   .withScreenMode(ScreenMode.FULL_SCREEN)
+                                   .withDisplayMode(mode)
+                                   .withWindowSize(size)
+                                   .withScalingPolicy(ScalingPolicy.STRETCH)
+                                   .withFilters(filters));
+        assertEquals(DisplayRequest.of(ScreenMode.WINDOWED),
+                     request.withScreenMode(ScreenMode.WINDOWED)
+                            .withDisplayMode(null)
+                            .withWindowSize(null)
+                            .withScalingPolicy(ScalingPolicy.FIT)
+                            .withFilters(List.of()));
+        assertThrows(IllegalArgumentException.class, () -> request.withScreenMode(null));
+        assertThrows(IllegalArgumentException.class, () -> request.withScalingPolicy(null));
+        assertThrows(IllegalArgumentException.class, () -> request.withFilters(null));
+    }
 }

@@ -18,10 +18,8 @@ package com.b3dgs.lionengine.level;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
@@ -42,15 +40,15 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * {@link #create(Level, SheetGroup, Resources)} reads the tileset file of each tile layer once, without its image, and
  * checks the whole level against them before any sheet enters the group: the cell sizes of the tilesets are one, each
  * tile is a tile of its tileset, a tile flipped on its diagonal has square tiles, the image of each tileset exists, the
- * extent of the level is finite. It then loads each tileset once into the group, under the key of its file
- * ({@link TilesetLoader#load(SheetGroup, ResourceKey)}): the layers of one tileset share its sheet, and a sheet the
- * group already holds under that key is used as is, so that several levels share it. Each map is created over the
- * sheet of its layer with the size of the level, given the properties of its tileset file
+ * extent of the level is finite. It then puts the sheet of each tileset once into the group, under the key of its file
+ * ({@link TilesetLoader#load(SheetGroup, ResourceKey, TilesetDefinition)}): the layers of one tileset share its sheet,
+ * and a sheet the group already holds under that key is used as is, so that several levels share it. Each map is
+ * created over the sheet of its layer with the size of the level, given the properties of its tileset file
  * ({@link TilesetDefinition#apply(com.b3dgs.lionengine.tilemap.Tileset)}), placed at the origin with the tile size of
  * the level ({@link TileMap#setPlacement(double, double, double)}, {@code (0, 0)} the bottom-left corner of the level),
- * and filled with the cells and orientations of its layer; a layer with marks ({@link TileLayer#hasMarks()}) gives its
- * map a {@link TileMarks} holding the own marks of its cells ({@link #getMarks(String)}, REQ-MAP-023, ADR-0424), the
- * marks of the tiles coming from the tileset file. A failed creation adds no sheet to the group and creates no
+ * and filled with the cells and orientations of its layer; the {@link TileMarks} of each map hold the own marks of the
+ * cells of its layer and see the marks of its tiles, which come from the tileset file ({@link #getMarks(String)},
+ * REQ-MAP-023, ADR-0424). A failed creation adds no sheet to the group and creates no
  * map, but for an image that cannot be decoded or whose grid does not fit: the sheets of the tilesets loaded before it
  * stay in the group, where a new creation uses them, and are released with the group.
  * </p>
@@ -98,9 +96,8 @@ public final class LevelMaps
         LevelChecks.checkNotNull(level, "Level");
         LevelChecks.checkNotNull(group, "Group");
         LevelChecks.checkNotNull(resources, "Resources");
-        final List<TileLayer> layers = tileLayers(level);
-        final TilesetLoader loader = new TilesetLoader(resources);
-        final LevelTilesets tilesets = new LevelTilesets(loader);
+        final List<TileLayer> layers = level.getTileLayers();
+        final LevelTilesets tilesets = new LevelTilesets(new TilesetLoader(resources));
         final List<ResourceKey> keys = new ArrayList<>();
         final Set<ResourceKey> distinct = new HashSet<>();
         final int count = layers.size();
@@ -115,40 +112,19 @@ public final class LevelMaps
         }
         checkExtent(level);
         checkImages(keys, tilesets, group, resources);
-        final Map<ResourceKey, TilesetDefinition> loaded = load(keys, group, loader);
+        addSheets(keys, tilesets, group);
         final List<TileMap> maps = new ArrayList<>(count);
         final List<String> names = new ArrayList<>(count);
         final List<TileMarks> marks = new ArrayList<>(count);
         for (int i = 0; i < count; i++)
         {
             final TileLayer layer = layers.get(i);
-            final TileMap map = createMap(level, layer, group, loaded.get(layer.tileset()));
+            final TileMap map = createMap(level, layer, group, tilesets.get(layer.tileset()));
             maps.add(map);
             names.add(layer.name());
             marks.add(createMarks(layer, map));
         }
         return new LevelMaps(names, maps, marks);
-    }
-
-    /**
-     * Returns the tile layers of a level, in its order.
-     *
-     * @param level The level.
-     * @return The tile layers.
-     */
-    static List<TileLayer> tileLayers(Level level)
-    {
-        final List<LevelLayer> all = level.layers();
-        final int count = all.size();
-        final List<TileLayer> layers = new ArrayList<>(count);
-        for (int i = 0; i < count; i++)
-        {
-            if (all.get(i) instanceof final TileLayer tiles)
-            {
-                layers.add(tiles);
-            }
-        }
-        return layers;
     }
 
     /**
@@ -249,33 +225,33 @@ public final class LevelMaps
     }
 
     /**
-     * Loads each tileset once into the group: those whose sheet the group holds first, so that a sheet that differs
-     * from its file is refused before any sheet enters the group.
+     * Puts the sheet of each tileset once into the group: those the group holds are checked first, so that a sheet
+     * that differs from its file is refused before any sheet enters the group.
      *
      * @param keys The keys of the tilesets of the level.
+     * @param tilesets The tilesets, read.
      * @param group The group.
-     * @param loader The loader of the tileset files.
-     * @return The tilesets, by key.
      */
-    private static Map<ResourceKey, TilesetDefinition> load(List<ResourceKey> keys,
-                                                            SheetGroup group,
-                                                            TilesetLoader loader)
+    private static void addSheets(List<ResourceKey> keys, LevelTilesets tilesets, SheetGroup group)
     {
         final int count = keys.size();
-        final Map<ResourceKey, TilesetDefinition> loaded = new HashMap<>();
+        final List<ResourceKey> missing = new ArrayList<>();
         for (int i = 0; i < count; i++)
         {
             final ResourceKey key = keys.get(i);
             if (group.has(key))
             {
-                loaded.put(key, loader.load(group, key));
+                TilesetLoader.load(group, key, tilesets.get(key));
+            }
+            else
+            {
+                missing.add(key);
             }
         }
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < missing.size(); i++)
         {
-            loaded.computeIfAbsent(keys.get(i), key -> loader.load(group, key));
+            TilesetLoader.load(group, missing.get(i), tilesets.get(missing.get(i)));
         }
-        return loaded;
     }
 
     /**
@@ -351,7 +327,7 @@ public final class LevelMaps
     private final List<String> names;
     /** The maps, in the order of the layers. */
     private final List<TileMap> maps;
-    /** The marks of the maps, in the order of the layers, {@code null} for a layer without marks. */
+    /** The marks of the maps, in the order of the layers, {@code null} for a layer without own marks until asked. */
     private final List<TileMarks> marks;
 
     /**
@@ -393,6 +369,18 @@ public final class LevelMaps
     }
 
     /**
+     * Tells whether a tile layer has a name.
+     *
+     * @param name The name.
+     * @return {@code true} if a tile layer has that name.
+     * @since 11.0.0
+     */
+    public boolean hasMap(String name)
+    {
+        return names.contains(name);
+    }
+
+    /**
      * Returns the map of a tile layer.
      *
      * @param name The name of the layer.
@@ -406,19 +394,28 @@ public final class LevelMaps
     }
 
     /**
-     * Returns the marks of the map of a tile layer (REQ-MAP-023, ADR-0424): the own marks of its cells read from the
-     * layer, the marks of its tiles from its tileset. The game gives them to its collision system for the ground probe
-     * ({@code CollisionSystem.setMarkQuery} of {@code traits}) and changes them as it wants (a broken cell).
+     * Returns the marks of the map of a tile layer (REQ-MAP-023, ADR-0424, ADR-0462): the own marks of its cells read
+     * from the layer, none for a layer without marks ({@link TileLayer#hasMarks()}), and the marks of its tiles from
+     * its tileset. The game gives them to its collision system for the ground probe ({@code
+     * CollisionSystem.setMarkQuery} of {@code traits}) and changes them as it wants (a broken cell). The marks of a
+     * layer without own marks are created at the first call, so that a layer whose marks nobody reads pays nothing.
      *
      * @param name The name of the layer.
-     * @return The marks, living as long as the map, {@code null} for a layer without marks ({@link
-     *         TileLayer#hasMarks()}): a game that needs them creates its own {@link TileMarks} over the map.
+     * @return The marks, never {@code null}, the same at each call, living as long as the map.
      * @throws IllegalArgumentException If no tile layer has that name.
+     * @throws IllegalStateException If the marks are created by this call and the map is closed.
      * @since 11.0.0
      */
     public TileMarks getMarks(String name)
     {
-        return marks.get(indexOf(name));
+        final int index = indexOf(name);
+        TileMarks found = marks.get(index);
+        if (found == null)
+        {
+            found = new TileMarks(maps.get(index));
+            marks.set(index, found);
+        }
+        return found;
     }
 
     /**
@@ -439,6 +436,25 @@ public final class LevelMaps
             }
         }
         throw new IllegalArgumentException("No tile layer: " + name);
+    }
+
+    /**
+     * Advances the animated tiles of every map by a step of game time, in the update phase
+     * ({@link TileMap#update(double)}, REQ-MAP-013, ADR-0236): each map has its own tileset and its own clock, so a
+     * game that draws all the layers updates them all with the same step, by this call. Allocates nothing.
+     *
+     * @param stepSeconds The step, in seconds of game time (zero or positive and finite; zero changes nothing).
+     * @throws IllegalArgumentException If the step is negative, infinite or not a number; nothing is changed.
+     * @throws IllegalStateException If a map is closed; the maps before it are advanced.
+     * @since 11.0.0
+     */
+    public void update(double stepSeconds)
+    {
+        final int count = maps.size();
+        for (int i = 0; i < count; i++)
+        {
+            maps.get(i).update(stepSeconds);
+        }
     }
 
     /**

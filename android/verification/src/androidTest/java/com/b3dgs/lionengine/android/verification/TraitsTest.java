@@ -49,7 +49,6 @@ import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.ProjectileEnd;
-import com.b3dgs.lionengine.traits.ProjectileSystem;
 import com.b3dgs.lionengine.traits.TrackRider;
 import com.b3dgs.lionengine.traits.TrackSystem;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
@@ -139,8 +138,8 @@ public final class TraitsTest
             final World world = new World();
             final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
             final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-            world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+            world.addSystem(new TransformCaptureSystem(world));
+            world.addSystem(new MovementSystem(world));
             final long free = world.create();
             transformables.add(free).setPosition(1.0, 2.0);
             movables.add(free).setVelocity(2.0, -3.0);
@@ -186,8 +185,8 @@ public final class TraitsTest
         proxies.add(proxy);
         world.flush();
         world.addSystem(step -> transformables.get(walker).setPosition(5.0, 6.0), 500);
-        world.addSystem(new MovementSystem(world, transformables, movables, excluded), MovementSystem.SLOT);
-        world.addSystem(new TransformCaptureSystem(world, transformables, excluded), TransformCaptureSystem.SLOT);
+        world.addSystem(new MovementSystem(world, excluded));
+        world.addSystem(new TransformCaptureSystem(world, excluded));
 
         world.update(1.0 / 60.0);
 
@@ -241,8 +240,8 @@ public final class TraitsTest
             final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
             final TraitStorage<Movable> movables = world.register(Movable.TYPE);
             final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
-            world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+            world.addSystem(new GravitySystem(world));
+            world.addSystem(new MovementSystem(world));
             final long free = world.create();
             transformables.add(free);
             movables.add(free).setVelocity(2.0, 0.0);
@@ -290,7 +289,7 @@ public final class TraitsTest
             final TraitStorage<Lifetime> lifetimes = world.register(Lifetime.TYPE);
             final TraitStorage<Object> proxies = world.register(MARKER);
             final TraitStorage<?>[] excluded = {proxies};
-            world.addSystem(new LifetimeSystem(world, lifetimes, excluded), LifetimeSystem.SLOT);
+            world.addSystem(new LifetimeSystem(world, excluded));
             final long id = world.create();
             lifetimes.add(id).setDuration(0.5);
             final long proxy = world.create();
@@ -335,12 +334,12 @@ public final class TraitsTest
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<Lifetime> lifetimes = world.register(Lifetime.TYPE);
         final TraitFactoryRegistry registry = new TraitFactoryRegistry(world);
-        registry.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        registry.register("lionengine:movable", movables, Movable.FACTORY);
-        registry.register("lionengine:gravity", gravities, Gravity.FACTORY);
-        registry.register("lionengine:jumpable", jumpables, Jumpable.FACTORY);
-        registry.register("lionengine:collidable", collidables, Collidable.FACTORY);
-        registry.register("lionengine:lifetime", lifetimes, Lifetime.FACTORY);
+        registry.register(Transformable.ID, transformables, Transformable.FACTORY);
+        registry.register(Movable.ID, movables, Movable.FACTORY);
+        registry.register(Gravity.ID, gravities, Gravity.FACTORY);
+        registry.register(Jumpable.ID, jumpables, Jumpable.FACTORY);
+        registry.register(Collidable.ID, collidables, Collidable.FACTORY);
+        registry.register(Lifetime.ID, lifetimes, Lifetime.FACTORY);
         final JsonReader reader = new JsonReader();
         final String file = "{\"format\": \"lionengine.object\", \"version\": 1, \"traits\": {"
                             + "\"lionengine:transformable\": {\"x\": 1.5, \"y\": 2.0, \"width\": 0.5, "
@@ -394,11 +393,11 @@ public final class TraitsTest
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<TrackRider> riders = world.register(TrackRider.TYPE);
-        final TrackSystem system = new TrackSystem(world, transformables, movables, collidables, riders);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(system, TrackSystem.SLOT);
+        final TrackSystem system = new TrackSystem(world);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(system);
         system.addTrack(new Track(-3.0, 0.0, 0.0).line(3.0).arc(1.75, 360.0).line(3.0));
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
@@ -439,8 +438,8 @@ public final class TraitsTest
     /**
      * At 7.5 m/s a rider enters the loop, goes round once upside down and leaves forward on the line of the ground,
      * with the steps, position and velocity computed on the JVM at 1/30, 1/60 and 1/120 s
-     * (TrackSystemTest.testRunThrough; REQ-STD-022, ADR-0312). At 5.5 m/s it falls off once, lands back and leaves backward, never upside down
-     * (testFallOff).
+     * (TrackSystemTest.testRunThrough; REQ-STD-022, ADR-0312). At 5.5 m/s it falls off once, lands back and leaves
+     * backward, never upside down (testFallOff).
      */
     @Test
     public void testTrackRider()
@@ -653,7 +652,7 @@ public final class TraitsTest
                              + " HIT_TILE "
                              + (DeviceProjectileScene.WALL_X - DeviceProjectileScene.SHOT_SIZE / 2.0)
                              + " 1.0 "
-                             + ProjectileSystem.NO_OBJECT
+                             + World.NO_OBJECT
                              + " spark"),
                      wall.ends);
         assertFalse(wall.world.isAlive(fast));

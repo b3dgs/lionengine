@@ -74,24 +74,23 @@ public final class WaterDefinition
      */
     WaterDefinition(Configuration file)
     {
-        WaterSchema.KIND.read(file);
-        WaterSchema.FILE_VERSION.readInt(file);
+        WaterSchema.HEADER.read(file);
         line = WaterSchema.LINE.readInt(file);
         band = WaterSchema.BAND.readInt(file);
         final Configuration tide = WaterSchema.TIDE.read(file);
-        tideLines = WaterSchema.readInt(tide, WaterSchema.TIDE_LINES);
-        tideSeconds = WaterSchema.readDouble(tide, WaterSchema.TIDE_SECONDS);
+        tideLines = DefinitionValues.readInt(tide, WaterSchema.TIDE_LINES);
+        tideSeconds = DefinitionValues.readDouble(tide, WaterSchema.TIDE_SECONDS);
         final Configuration ripple = WaterSchema.RIPPLE.read(file);
-        amplitude = WaterSchema.readDouble(ripple, WaterSchema.AMPLITUDE);
-        length = WaterSchema.readDouble(ripple, WaterSchema.LENGTH);
-        speed = WaterSchema.readDouble(ripple, WaterSchema.SPEED);
-        strip = WaterSchema.readInt(ripple, WaterSchema.STRIP);
+        amplitude = DefinitionValues.readDouble(ripple, WaterSchema.AMPLITUDE);
+        length = DefinitionValues.readDouble(ripple, WaterSchema.LENGTH);
+        speed = DefinitionValues.readDouble(ripple, WaterSchema.SPEED);
+        strip = DefinitionValues.readInt(ripple, WaterSchema.STRIP);
         final Configuration tint = WaterSchema.TINT.read(file);
-        tintColor = WaterSchema.readInt(tint, WaterSchema.TINT_COLOR);
-        tintOpacity = (float) WaterSchema.readDouble(tint, WaterSchema.TINT_OPACITY);
+        tintColor = DefinitionValues.readInt(tint, WaterSchema.TINT_COLOR);
+        tintOpacity = (float) DefinitionValues.readDouble(tint, WaterSchema.TINT_OPACITY);
         final Configuration surface = WaterSchema.SURFACE.read(file);
-        surfaceColor = WaterSchema.readInt(surface, WaterSchema.SURFACE_COLOR);
-        surfaceOpacity = (float) WaterSchema.readDouble(surface, WaterSchema.SURFACE_OPACITY);
+        surfaceColor = DefinitionValues.readInt(surface, WaterSchema.SURFACE_COLOR);
+        surfaceOpacity = (float) DefinitionValues.readDouble(surface, WaterSchema.SURFACE_OPACITY);
         layer = WaterSchema.LAYER.readInt(file);
     }
 

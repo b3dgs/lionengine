@@ -69,10 +69,4 @@ final class PauseMenu implements Scene
     {
         level.note("pause exit");
     }
-
-    @Override
-    public void dispose()
-    {
-        level.note("pause dispose");
-    }
 }

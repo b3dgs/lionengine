@@ -66,26 +66,8 @@ public final class ColorTransform
 
     /** Mask of the color channels. */
     private static final int RGB = 0xFFFFFF;
-    /** Maximum value of a channel. */
-    private static final int CHANNEL_MAX = 255;
     /** Maximum value of a channel, as a divisor. */
     private static final double CHANNEL_SCALE = 255.0;
-    /** Shift of the alpha channel. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Shift of the red channel. */
-    private static final int RED_SHIFT = 16;
-    /** Shift of the green channel. */
-    private static final int GREEN_SHIFT = 8;
-    /** Digits of a color without alpha in the text. */
-    private static final int RGB_DIGITS = 6;
-    /** Digits of a color with alpha in the text. */
-    private static final int ARGB_DIGITS = 8;
-    /** Hexadecimal radix. */
-    private static final int HEX = 16;
-    /** Bits of a hexadecimal digit. */
-    private static final int DIGIT_BITS = 4;
-    /** Mask of a hexadecimal digit. */
-    private static final int DIGIT_MASK = HEX - 1;
     /** Separator of the parts in the text. */
     private static final char SEPARATOR = ',';
     /** End of a part in the text. */
@@ -108,35 +90,6 @@ public final class ColorTransform
             throw new IllegalArgumentException(name + " outside [0, 1]: " + value);
         }
         return value + 0.0;
-    }
-
-    /**
-     * Returns a channel of a pixel.
-     *
-     * @param argb The pixel.
-     * @param shift The shift of the channel.
-     * @return The channel in {@code [0, 255]}.
-     */
-    private static int channel(int argb, int shift)
-    {
-        return (argb >>> shift) & CHANNEL_MAX;
-    }
-
-    /**
-     * Returns a color in hexadecimal, upper case, with a fixed number of digits.
-     *
-     * @param value The color.
-     * @param digits The number of digits.
-     * @return The text, {@code #} then the digits.
-     */
-    private static String hex(int value, int digits)
-    {
-        final StringBuilder text = new StringBuilder(digits + 1).append('#');
-        for (int i = digits - 1; i >= 0; i--)
-        {
-            text.append(Character.toUpperCase(Character.forDigit((value >>> (i * DIGIT_BITS)) & DIGIT_MASK, HEX)));
-        }
-        return text.toString();
     }
 
     /**
@@ -463,8 +416,8 @@ public final class ColorTransform
     private int mask(int argb)
     {
         final int kept = argb & ~RGB;
-        final int red = blend(argb, RED_SHIFT) << RED_SHIFT;
-        final int green = blend(argb, GREEN_SHIFT) << GREEN_SHIFT;
+        final int red = blend(argb, Argb.RED_SHIFT) << Argb.RED_SHIFT;
+        final int green = blend(argb, Argb.GREEN_SHIFT) << Argb.GREEN_SHIFT;
         return kept | red | green | blend(argb, 0);
     }
 
@@ -477,8 +430,8 @@ public final class ColorTransform
      */
     private int blend(int argb, int shift)
     {
-        final int value = channel(argb, shift);
-        return ColorMatrix.channel(value + (channel(maskColor, shift) - value) * maskAmount);
+        final int value = Argb.channel(argb, shift);
+        return ColorMatrix.channel(value + (Argb.channel(maskColor, shift) - value) * maskAmount);
     }
 
     /**
@@ -489,13 +442,23 @@ public final class ColorTransform
      */
     private int multiply(int argb)
     {
-        final double opacity = channel(tint, ALPHA_SHIFT) / CHANNEL_SCALE * alpha;
-        return ColorMatrix.channel(channel(argb, ALPHA_SHIFT) * opacity) << ALPHA_SHIFT
-               | ColorMatrix.channel(channel(argb, RED_SHIFT) * channel(tint, RED_SHIFT) / CHANNEL_SCALE)
-                 << RED_SHIFT
-               | ColorMatrix.channel(channel(argb, GREEN_SHIFT) * channel(tint, GREEN_SHIFT) / CHANNEL_SCALE)
-                 << GREEN_SHIFT
-               | ColorMatrix.channel(channel(argb, 0) * channel(tint, 0) / CHANNEL_SCALE);
+        final double opacity = Argb.channel(tint, Argb.ALPHA_SHIFT) / CHANNEL_SCALE * alpha;
+        return ColorMatrix.channel(Argb.channel(argb, Argb.ALPHA_SHIFT) * opacity) << Argb.ALPHA_SHIFT
+               | tint(argb, Argb.RED_SHIFT)
+               | tint(argb, Argb.GREEN_SHIFT)
+               | tint(argb, 0);
+    }
+
+    /**
+     * Multiplies one channel of a pixel by the tint.
+     *
+     * @param argb The pixel.
+     * @param shift The shift of the channel.
+     * @return The tinted channel, in place.
+     */
+    private int tint(int argb, int shift)
+    {
+        return ColorMatrix.channel(Argb.channel(argb, shift) * Argb.channel(tint, shift) / CHANNEL_SCALE) << shift;
     }
 
     @Override
@@ -562,11 +525,11 @@ public final class ColorTransform
         }
         if (maskAmount > 0.0)
         {
-            text = join(text, "mask(" + hex(maskColor, RGB_DIGITS) + SEPARATOR + maskAmount + END);
+            text = join(text, "mask(" + Argb.toText(maskColor, Argb.RGB_DIGITS) + SEPARATOR + maskAmount + END);
         }
         if (tint != CommandBuffer.NO_TINT)
         {
-            text = join(text, "tint(" + hex(tint, ARGB_DIGITS) + END);
+            text = join(text, "tint(" + Argb.toText(tint, Argb.ARGB_DIGITS) + END);
         }
         if (alpha < 1.0)
         {

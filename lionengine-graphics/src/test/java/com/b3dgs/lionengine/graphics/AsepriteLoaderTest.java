@@ -528,7 +528,7 @@ final class AsepriteLoaderTest
     {
         define(KEY, document(true, false, SLICES));
         final SpriteSheet sheet = loader.load(group, KEY);
-        final AnimatedSprite sprite = new AnimatedSprite(new Sprite(sheet));
+        final AnimatedSprite sprite = new AnimatedSprite(sheet);
         sprite.play(sheet.getAnimation("thrice"));
 
         final int[] expected =
@@ -572,8 +572,8 @@ final class AsepriteLoaderTest
                 assertArrayEquals(expected, actual, "Frame " + frame);
             }
         }
-        final AnimatedSprite expected = new AnimatedSprite(new Sprite(full));
-        final AnimatedSprite actual = new AnimatedSprite(new Sprite(trimmed));
+        final AnimatedSprite expected = new AnimatedSprite(full);
+        final AnimatedSprite actual = new AnimatedSprite(trimmed);
         expected.play(full.getAnimation("backTwice"));
         actual.play(trimmed.getAnimation("backTwice"));
         while (actual.getState() == AnimatorState.PLAYING)

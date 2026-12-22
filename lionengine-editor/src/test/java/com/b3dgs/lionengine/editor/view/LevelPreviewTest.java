@@ -52,10 +52,10 @@ import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Collidable;
@@ -264,7 +264,7 @@ final class LevelPreviewTest
                   .description("Time to finish the level.")
                   .min(Integer.valueOf(1))
                   .defaultValue(Integer.valueOf(TIME_LIMIT));
-        registry.setLevelProperties(properties);
+        registry.getLevels().setProperties(properties);
         registry.addObjectSprite(new ResourceKey(CRATE), SHEET, "walk");
         backend = new RecordingBackend();
     }
@@ -291,9 +291,9 @@ final class LevelPreviewTest
      */
     private LevelPreview preview(EditDocument document)
     {
-        if (registry.getKindSprite(COIN) == null)
+        if (registry.getLevels().getSprite(COIN) == null)
         {
-            registry.addKindSprite(COIN, SHEET, "attack");
+            registry.getLevels().addSprite(COIN, SHEET, "attack");
         }
         return new LevelPreview(document, registry, resources, backend.getTextureStore(), WIDTH, HEIGHT);
     }
@@ -563,7 +563,7 @@ final class LevelPreviewTest
     @Test
     void testRefusedSprite() throws IOException
     {
-        registry.addKindSprite(COIN, SHEET, "jump");
+        registry.getLevels().addSprite(COIN, SHEET, "jump");
         final LevelPreview preview = preview(open());
         assertTrue(preview.getRefusal().contains("jump"));
         assertNull(preview.getLevel());
@@ -731,7 +731,7 @@ final class LevelPreviewTest
         assertThrows(IllegalArgumentException.class, () -> new LevelPreview(document, reg, res, textures, 0, 1));
         assertThrows(IllegalArgumentException.class, () -> new LevelPreview(document, reg, res, textures, 1, 0));
         final EditorRegistry empty = new EditorRegistry();
-        empty.setLevelProperties(registry.getLevelProperties());
+        empty.getLevels().setProperties(registry.getLevels().getProperties());
         assertThrows(IllegalArgumentException.class, () -> new LevelPreview(document, empty, res, textures, 1, 1));
 
         final LevelPreview preview = preview(document);

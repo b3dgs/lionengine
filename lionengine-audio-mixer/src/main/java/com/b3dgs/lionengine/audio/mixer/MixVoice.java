@@ -42,9 +42,7 @@ import com.b3dgs.lionengine.audio.PcmStream;
  * </p>
  *
  * <p>
- * A fade ramps the gain once per mixed buffer, by {@link #step()}: each buffer moves the gain by the same part of the
- * way left to the target, so that the gain is linear over the buffers of the ramp and the last one is at the target.
- * A gain set during a ramp becomes its target, the buffers left being kept.
+ * A fade ramps the gain once per mixed buffer, by {@link #step()}, as {@link FadedGain} tells.
  * </p>
  *
  * <p>
@@ -94,12 +92,8 @@ final class MixVoice
     private boolean paused;
     /** {@code true} once the stream returned fewer frames than asked: it is never read again. */
     private boolean exhausted;
-    /** The gain, read once per mixed buffer. */
-    private double gain;
-    /** The target gain of the fade. */
-    private double fadeTarget;
-    /** The buffers left of the fade, {@code 0} when not fading. */
-    private long fadeLeft;
+    /** The gain and its fade, stepped once per mixed buffer. */
+    private final FadedGain gain = new FadedGain();
     /** The first left sample of a looping buffer, the neighbor of its last frame. */
     private short firstLeft;
     /** The first right sample of a looping buffer. */
@@ -232,7 +226,7 @@ final class MixVoice
     void release()
     {
         voice = 0;
-        fadeLeft = 0L;
+        gain.stopFade();
         buffer = null;
         stream = null;
     }
@@ -254,14 +248,7 @@ final class MixVoice
      */
     void setGain(double voiceGain)
     {
-        if (fadeLeft > 0L)
-        {
-            fadeTarget = voiceGain;
-        }
-        else
-        {
-            gain = voiceGain;
-        }
+        gain.set(voiceGain);
     }
 
     /**
@@ -272,8 +259,17 @@ final class MixVoice
      */
     void fade(double target, long buffers)
     {
-        fadeTarget = target;
-        fadeLeft = buffers;
+        gain.fade(target, buffers);
+    }
+
+    /**
+     * Returns the number of the last fade, so that the end of a fade it replaced is told apart.
+     *
+     * @return The fades started since the voice started, {@code 0} if none.
+     */
+    int getFades()
+    {
+        return gain.getFades();
     }
 
     /**
@@ -283,7 +279,7 @@ final class MixVoice
      */
     boolean isFading()
     {
-        return fadeLeft > 0L;
+        return gain.isFading();
     }
 
     /**
@@ -293,21 +289,7 @@ final class MixVoice
      */
     boolean step()
     {
-        boolean reached = false;
-        if (fadeLeft > 0L)
-        {
-            if (fadeLeft == 1L)
-            {
-                gain = fadeTarget;
-                reached = true;
-            }
-            else
-            {
-                gain += (fadeTarget - gain) / fadeLeft;
-            }
-            fadeLeft--;
-        }
-        return reached;
+        return gain.step();
     }
 
     /**
@@ -317,7 +299,7 @@ final class MixVoice
      */
     double getGain()
     {
-        return gain;
+        return gain.get();
     }
 
     /**
@@ -387,8 +369,7 @@ final class MixVoice
     {
         voice = number;
         channels = format.channels();
-        gain = voiceGain;
-        fadeLeft = 0L;
+        gain.start(voiceGain);
         baseStep = (double) format.sampleRate() * (1L << FRACTION_BITS) / outputRate;
         pan = Audio.CENTER_PAN;
         pitch = Audio.NORMAL_PITCH;

@@ -40,9 +40,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * The game adds both systems to one world: {@link TransformCaptureSystem} first, {@link GravitySystem},
  * {@link MovementSystem}, the {@link DynamicsSystem} at {@value DynamicsSystem#SLOT}, then the {@link CollisionSystem}
- * at {@value CollisionSystem#SLOT}, created with the tile storages; both meet the same ground of solid tiles of one
+ * at {@value CollisionSystem#SLOT}; both meet the same ground of solid tiles of one
  * meter, its top at {@code y = 0}, from {@code x = -}{@value #GROUND_HALF_WIDTH} to {@value #GROUND_HALF_WIDTH}. Then
- * {@link DynamicsSystem#attach(CollisionSystem, TraitStorage, TraitStorage)} makes the rigid bodies solid objects for
+ * {@link DynamicsSystem#attach(CollisionSystem)} makes the rigid bodies solid objects for
  * the movers. The character is a mover: a {@link Collidable} of half a meter by one meter above its feet, a
  * {@link Movable}, a {@link Jumpable} and a {@link Gravity} of {@value #GRAVITY} m/s²; a crate is a {@link RigidBody}
  * only, never with a {@link Collidable} and a {@link Movable} too. Then:
@@ -125,20 +125,16 @@ public final class PushCratesExample
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final ShapeQuery ground = PushCratesExample::ground;
-        final DynamicsSystem dynamics = new DynamicsSystem(world, transformables, bodies);
-        dynamics.setShapeQuery(ground);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              ground);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(dynamics, DynamicsSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
-        dynamics.attach(collision, collidables, movables);
+        final DynamicsSystem dynamics = new DynamicsSystem(world);
+        dynamics.setTiles(ground);
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(ground);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(dynamics);
+        world.addSystem(collision);
+        dynamics.attach(collision);
 
         final double lean = Math.toRadians(PILLAR_LEAN);
         pillar = box(PILLAR_X,
@@ -278,8 +274,7 @@ public final class PushCratesExample
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         return id;
     }
 

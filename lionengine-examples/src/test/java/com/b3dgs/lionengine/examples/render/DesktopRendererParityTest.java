@@ -65,9 +65,9 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
@@ -470,12 +470,6 @@ final class DesktopRendererParityTest
             public OutputFilter getFilter()
             {
                 return PASSES;
-            }
-
-            @Override
-            public ResourceKey getFragmentShader()
-            {
-                return null;
             }
 
             @Override
@@ -896,7 +890,7 @@ final class DesktopRendererParityTest
             commands.add(sky, 0, 0, 2, 2).scale(FLOOR_WIDTH / 2.0F, FLOOR_HEIGHT / 2.0F);
             ceiling.setScale(values[0], values[1]);
             ceiling.setFactor(values[2], 1.0);
-            ceiling.advance(0.125);
+            ceiling.update(0.125);
             ceiling.render(commands, values[3], 0.0, FLOOR_WIDTH, FLOOR_HEIGHT);
             floor.setScale(values[0], values[1]);
             floor.setFactor(values[2], 1.0);

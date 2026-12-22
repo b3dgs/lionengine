@@ -153,7 +153,7 @@ public final class Game extends ShowcaseGame
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
-        setFont(assets.getFont());
+        setFont(assets.getFont(), Assets.TEXT_LAYER);
         court = new Court(getCommands(), assets, settings);
         sparks = Sparks.create(resources, renderer.getTextureStore());
     }

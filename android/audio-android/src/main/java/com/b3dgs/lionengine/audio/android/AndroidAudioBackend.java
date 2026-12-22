@@ -19,12 +19,11 @@ package com.b3dgs.lionengine.audio.android;
 import android.content.Context;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.audio.AudioBackend;
-import com.b3dgs.lionengine.audio.FadeListener;
-import com.b3dgs.lionengine.audio.PcmBuffer;
-import com.b3dgs.lionengine.audio.PcmStream;
-import com.b3dgs.lionengine.audio.VoiceListener;
-import com.b3dgs.lionengine.audio.mixer.MixLoop;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
+import com.b3dgs.lionengine.audio.mixer.MixedBackend;
 import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
 
 /**
@@ -56,29 +55,34 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  * </p>
  *
  * <p>
- * Audio focus: the backend requests the audio focus of the application ({@code AUDIOFOCUS_GAIN}) when it is created
- * and at each {@link #resumeOutput()} when it does not hold it, and gives it up at each {@link #pauseOutput()} and at
- * the close, also after a refusal or a loss. While the output is paused or the focus is lost, the output is held:
- * every voice is kept as during an output pause and the track is paused, so that the device sleeps while the game is
- * in the background. A loss for a while (a call, a notification) lasts until the focus comes back; after a loss for
- * good (another application playing) the output stays held until the next {@link #resumeOutput()}. The game pauses
- * the output when it goes to the background with {@code Audio.setMasterPaused} (ADR-0117), from its activity:
- * {@code true} in {@code onPause()} after {@code super.onPause()}, {@code false} in {@code onResume()} before
- * {@code super.onResume()}, while the platform has parked the loop (OQ-191).
+ * Device: {@link #openOrSilent(Context, Inbox, Log)} gives a backend on every device, even when no audio track can be
+ * created (ADR-0464).
  * </p>
  *
  * <p>
- * Threads: the constructors and every method of the backend SPI on the runtime thread, or on the main thread before
- * the start of the loop; {@link #getSampleRate()}, {@link #getMixedFrames()} and {@link #getPlayedFrames()} from any
- * thread. A control waits at most for the mixing of one buffer, the pulls of the streams included, so that once
- * {@link #stop(int)}, {@link #pause(int)}, {@link #pauseOutput()} or {@link #close()} returns, the streams concerned
- * are no longer read. The focus changes arrive on the main thread. {@link #close()} also stops the mixing thread,
- * releases the track and gives the focus up.
+ * Audio focus: the backend requests the audio focus of the application ({@code AUDIOFOCUS_GAIN}) when it is created and
+ * at each {@link #resumeOutput()} when it does not hold it, and gives it up at each {@link #pauseOutput()} and at the
+ * close, also after a refusal or a loss. While the output is paused or the focus is lost, the output is held: every
+ * voice is kept as during an output pause and the track is paused, so that the device sleeps while the game is in the
+ * background. A loss for a while (a call, a notification) lasts until the focus comes back; after a loss for good
+ * (another application playing) the output stays held until the next {@link #resumeOutput()}. The game pauses the
+ * output when it goes to the background with {@code Audio.setMasterPaused} (ADR-0117), from its activity: {@code true}
+ * in {@code onPause()} after {@code super.onPause()}, {@code false} in {@code onResume()} before {@code
+ * super.onResume()}, while the platform has parked the loop (OQ-191).
+ * </p>
+ *
+ * <p>
+ * Threads: the constructors and every method of the backend SPI on the runtime thread, or on the main thread before the
+ * start of the loop; {@link #getSampleRate()}, {@link #getMixedFrames()} and {@link #getPlayedFrames()} from any
+ * thread. A control never waits for a sound to be read, but for {@link #stop(int)} and {@link #pause(int)} of the voice
+ * being read at that instant, {@link #pauseOutput()} and {@link #close()}: they wait for the end of that read, one
+ * buffer of one voice, so that once they return the streams concerned are no longer read (ADR-0160). The focus changes
+ * arrive on the main thread. {@link #close()} also stops the mixing thread, releases the track and gives the focus up.
  * </p>
  *
  * @since 11.0.0
  */
-public final class AndroidAudioBackend implements AudioBackend
+public final class AndroidAudioBackend extends MixedBackend
 {
     /** Frames mixed at a time: 512, 10.7 ms at 48,000 Hz; the gain of a voice is read once per buffer. */
     public static final int BUFFER_FRAMES = 512;
@@ -87,10 +91,37 @@ public final class AndroidAudioBackend implements AudioBackend
     /** Default voice limit: 32, the 16 short voices of {@code Audio} and 16 voices for the long sounds. */
     public static final int DEFAULT_MAX_VOICES = 32;
 
-    /** Longest wait for the mixing thread at the close, in milliseconds. */
-    private static final long CLOSE_TIMEOUT_MILLIS = 1_000L;
     /** Name of the mixing thread. */
     private static final String THREAD_NAME = "LionEngine Android audio mixer";
+
+    /**
+     * Opens the track with {@link #DEFAULT_MAX_VOICES} voices, or gives a {@link SilentAudioBackend} when no audio
+     * track can be created, so that a game runs the same code without sound (ADR-0464).
+     *
+     * @param context The context of the application or of the activity, for the audio manager (never {@code null}).
+     * @param inbox The inbox of the loop, receiving the ends of the voices and of the fades (never {@code null}).
+     * @param log The log, receiving a warning with the cause when the backend is silent (never {@code null}).
+     * @return The backend, open, to close as any other.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static AudioBackend openOrSilent(Context context, Inbox inbox, Log log)
+    {
+        if (log == null)
+        {
+            throw new IllegalArgumentException("Log must not be null");
+        }
+        AudioBackend backend;
+        try
+        {
+            backend = new AndroidAudioBackend(context, inbox);
+        }
+        catch (final IllegalStateException exception)
+        {
+            log.log(LogLevel.WARNING, "No audio track: the game runs without sound", exception);
+            backend = new SilentAudioBackend();
+        }
+        return backend;
+    }
 
     /**
      * Opens the device after checking the arguments, so that nothing is opened for invalid arguments.
@@ -111,16 +142,10 @@ public final class AndroidAudioBackend implements AudioBackend
         return AndroidTrack.open(context, BUFFER_FRAMES * TRACK_BUFFERS);
     }
 
-    /** The mixer. */
-    private final SoftwareMixer mixer;
     /** The device. */
     private final AndroidAudioDevice device;
     /** The output pause combined with the focus. */
     private final AndroidOutput output;
-    /** The mixing thread. */
-    private final Thread thread;
-    /** {@code true} once closed, runtime thread only. */
-    private boolean closed;
 
     /**
      * Creates a backend with {@link #DEFAULT_MAX_VOICES} voices, opens the track, starts the mixing thread and
@@ -160,12 +185,11 @@ public final class AndroidAudioBackend implements AudioBackend
      */
     AndroidAudioBackend(Inbox inbox, int maxVoices, AndroidAudioDevice device)
     {
-        mixer = new SoftwareMixer(inbox, maxVoices, device.getSampleRate(), BUFFER_FRAMES);
+        super(new SoftwareMixer(inbox, maxVoices, device.getSampleRate(), BUFFER_FRAMES), device, THREAD_NAME);
+
         this.device = device;
-        output = new AndroidOutput(mixer, device);
-        thread = new Thread(new AndroidMixing(device, new MixLoop(mixer, device)), THREAD_NAME);
-        thread.setDaemon(true);
-        thread.start();
+        output = new AndroidOutput(getMixer(), device);
+        start();
         output.start();
     }
 
@@ -186,7 +210,7 @@ public final class AndroidAudioBackend implements AudioBackend
      */
     public long getMixedFrames()
     {
-        return mixer.getMixedFrames();
+        return getMixer().getMixedFrames();
     }
 
     /**
@@ -207,7 +231,7 @@ public final class AndroidAudioBackend implements AudioBackend
      */
     boolean isMixing()
     {
-        return thread.isAlive();
+        return isThreadAlive();
     }
 
     /**
@@ -230,78 +254,6 @@ public final class AndroidAudioBackend implements AudioBackend
         return output.isFocused();
     }
 
-    @Override
-    public int getMaxVoices()
-    {
-        return mixer.getMaxVoices();
-    }
-
-    @Override
-    public void setVoiceListener(VoiceListener listener)
-    {
-        mixer.setVoiceListener(listener);
-    }
-
-    @Override
-    public void setFadeListener(FadeListener listener)
-    {
-        mixer.setFadeListener(listener);
-    }
-
-    @Override
-    public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
-    {
-        return mixer.play(buffer, gain, pan, pitch, lowPass, looping);
-    }
-
-    @Override
-    public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
-    {
-        return mixer.play(stream, gain, pan, pitch, lowPass);
-    }
-
-    @Override
-    public void setGain(int voice, double gain)
-    {
-        mixer.setGain(voice, gain);
-    }
-
-    @Override
-    public void setPan(int voice, double pan)
-    {
-        mixer.setPan(voice, pan);
-    }
-
-    @Override
-    public void setPitch(int voice, double pitch)
-    {
-        mixer.setPitch(voice, pitch);
-    }
-
-    @Override
-    public void setLowPass(int voice, double cutoff)
-    {
-        mixer.setLowPass(voice, cutoff);
-    }
-
-    @Override
-    public void fade(int voice, double gain, double seconds)
-    {
-        mixer.fade(voice, gain, seconds);
-    }
-
-    @Override
-    public void pause(int voice)
-    {
-        mixer.pause(voice);
-    }
-
-    @Override
-    public void resume(int voice)
-    {
-        mixer.resume(voice);
-    }
-
     /**
      * Pauses the output: every voice is held, the track is paused and the audio focus given up; pausing twice has no
      * effect.
@@ -321,39 +273,31 @@ public final class AndroidAudioBackend implements AudioBackend
         output.resume();
     }
 
-    @Override
-    public void stop(int voice)
-    {
-        mixer.stop(voice);
-    }
-
-    @Override
-    public boolean isPlaying(int voice)
-    {
-        return mixer.isPlaying(voice);
-    }
-
     /**
      * Stops every voice, gives the audio focus up, stops the mixing thread and releases the track; idempotent.
      */
     @Override
     public void close()
     {
-        if (!closed)
-        {
-            closed = true;
-            output.close();
-            mixer.close();
-            device.close();
-            try
-            {
-                thread.join(CLOSE_TIMEOUT_MILLIS);
-            }
-            catch (final InterruptedException exception)
-            {
-                Thread.currentThread().interrupt();
-            }
-            device.release();
-        }
+        output.close();
+        super.close();
+    }
+
+    /**
+     * Raises the mixing thread to the priority of audio threads.
+     */
+    @Override
+    protected void enterThread()
+    {
+        device.raisePriority();
+    }
+
+    /**
+     * Releases the track, which the mixing thread no longer writes to.
+     */
+    @Override
+    protected void releaseOutput()
+    {
+        device.release();
     }
 }

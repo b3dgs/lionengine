@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.edit;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.JsonValue;
+
 /**
  * Parsed JSON Pointer of RFC 6901: the path of a value inside a document (ADR-0332, REQ-EDIT-007).
  *
@@ -28,6 +30,12 @@ import java.util.List;
  * error. Applied to an array, a token is an index, {@code 0} or a number without leading zero, or {@code -}, the
  * place after the last element; applied to an object, it is a member name. For example
  * {@code /traits/lionengine:movable/maxSpeed} or {@code /frames/3}.
+ * </p>
+ *
+ * <p>
+ * A pointer is read from its text ({@link #parse(String)}) or built from the root token by token
+ * ({@link #child(String)}, {@link #child(int)}), which encodes them; {@link #find(JsonValue)} gives the value it names
+ * in a document (ADR-0468).
  * </p>
  *
  * <p>
@@ -235,6 +243,55 @@ public final class JsonPointer
     }
 
     /**
+     * Appends an encoded token to the text of a pointer.
+     *
+     * @param pointer The text to complete.
+     * @param token The decoded token.
+     * @return The text: a {@code /} then the token, {@code ~} as {@code ~0} and {@code /} as {@code ~1}.
+     */
+    private static String encode(StringBuilder pointer, String token)
+    {
+        pointer.append(SEPARATOR);
+        final int length = token.length();
+        for (int i = 0; i < length; i++)
+        {
+            final char c = token.charAt(i);
+            switch (c)
+            {
+                case ESCAPE -> pointer.append(ESCAPE).append(ESCAPED_TILDE);
+                case SEPARATOR -> pointer.append(ESCAPE).append(ESCAPED_SLASH);
+                default -> pointer.append(c);
+            }
+        }
+        return pointer.toString();
+    }
+
+    /**
+     * Finds the value a token names in another.
+     *
+     * @param value The value.
+     * @param token The decoded token.
+     * @return The member of an object, the element of an array, {@code null} if there is none.
+     */
+    private static JsonValue find(JsonValue value, String token)
+    {
+        JsonValue found = null;
+        if (value.getKind() == JsonValue.Kind.OBJECT)
+        {
+            found = value.asObject().get(token);
+        }
+        else if (value.getKind() == JsonValue.Kind.ARRAY)
+        {
+            final int index = toIndex(token);
+            if (index >= 0 && index < value.asArray().size())
+            {
+                found = value.asArray().get(index);
+            }
+        }
+        return found;
+    }
+
+    /**
      * Tells whether a member name is an ASCII identifier: a letter or {@code _}, then letters, digits or {@code _}.
      *
      * @param name The member name.
@@ -361,34 +418,74 @@ public final class JsonPointer
     }
 
     /**
+     * Returns the pointer of a member of the object, or of an element of the array, this pointer names.
+     *
+     * @param token The decoded token (never {@code null}): a member name, an index, or {@link #END}; {@code ~} and
+     *            {@code /} are encoded in the text of the pointer.
+     * @return The pointer one token longer.
+     * @throws IllegalArgumentException If {@code token} is {@code null}.
+     */
+    public JsonPointer child(String token)
+    {
+        if (token == null)
+        {
+            throw new IllegalArgumentException("Token must not be null");
+        }
+        final List<String> longer = new ArrayList<>(tokens.size() + 1);
+        longer.addAll(tokens);
+        longer.add(token);
+        return new JsonPointer(encode(new StringBuilder(text), token), List.copyOf(longer));
+    }
+
+    /**
+     * Returns the pointer of an element of the array this pointer names.
+     *
+     * @param index The index of the element, at least {@code 0}.
+     * @return The pointer one token longer.
+     * @throws IllegalArgumentException If the index is negative.
+     */
+    public JsonPointer child(int index)
+    {
+        if (index < 0)
+        {
+            throw new IllegalArgumentException("Index must not be negative: " + index);
+        }
+        return child(Integer.toString(index));
+    }
+
+    /**
+     * Finds the value this pointer names in a document. Allocates nothing.
+     *
+     * @param root The root of the document (never {@code null}).
+     * @return The value, the root itself for the root pointer; {@code null} if a member or an element on the way does
+     *         not exist, {@link #END} included.
+     * @throws IllegalArgumentException If {@code root} is {@code null}.
+     */
+    public JsonValue find(JsonValue root)
+    {
+        if (root == null)
+        {
+            throw new IllegalArgumentException("Root must not be null");
+        }
+        JsonValue value = root;
+        final int count = tokens.size();
+        for (int i = 0; value != null && i < count; i++)
+        {
+            value = find(value, tokens.get(i));
+        }
+        return value;
+    }
+
+    /**
      * Returns the pointer of a sibling: this pointer with its last token replaced.
      *
      * @param token The new last token, decoded.
-     * @return The pointer, its text encoded ({@code ~} as {@code ~0}, {@code /} as {@code ~1}).
+     * @return The pointer.
      */
     JsonPointer withLast(String token)
     {
-        final List<String> sibling = new ArrayList<>(tokens);
-        sibling.set(sibling.size() - 1, token);
-        final StringBuilder encoded = new StringBuilder();
-        final int count = sibling.size();
-        for (int i = 0; i < count; i++)
-        {
-            encoded.append(SEPARATOR);
-            final String name = sibling.get(i);
-            final int length = name.length();
-            for (int j = 0; j < length; j++)
-            {
-                final char c = name.charAt(j);
-                switch (c)
-                {
-                    case ESCAPE -> encoded.append(ESCAPE).append(ESCAPED_TILDE);
-                    case SEPARATOR -> encoded.append(ESCAPE).append(ESCAPED_SLASH);
-                    default -> encoded.append(c);
-                }
-            }
-        }
-        return new JsonPointer(encoded.toString(), List.copyOf(sibling));
+        final int last = tokens.size() - 1;
+        return new JsonPointer(text.substring(0, text.lastIndexOf(SEPARATOR)), tokens.subList(0, last)).child(token);
     }
 
     @Override

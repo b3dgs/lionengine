@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.CountingType;
+import com.b3dgs.lionengine.ecs.PoolProbe;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -74,8 +74,6 @@ final class BenchmarkWorld
 
     /** The world. */
     private final World world;
-    /** The counting trait types, in registration order. */
-    private final CountingType<?>[] types;
     /** Transformable storage. */
     private final TraitStorage<Transformable> transformables;
     /** Movable storage. */
@@ -111,30 +109,22 @@ final class BenchmarkWorld
     {
         this.population = population;
         world = new World();
-        final CountingType<Transformable> transformableType = new CountingType<>(Transformable.TYPE);
-        final CountingType<Movable> movableType = new CountingType<>(Movable.TYPE);
-        final CountingType<Gravity> gravityType = new CountingType<>(Gravity.TYPE);
-        final CountingType<Lifetime> lifetimeType = new CountingType<>(Lifetime.TYPE);
-        types = new CountingType<?>[]
-        {
-            transformableType, movableType, gravityType, lifetimeType
-        };
-        transformables = world.register(transformableType);
-        movables = world.register(movableType);
-        gravities = world.register(gravityType);
-        lifetimes = world.register(lifetimeType);
-        final TransformCaptureSystem capture = new TransformCaptureSystem(world, transformables);
-        final GravitySystem gravity = new GravitySystem(world, movables, gravities);
-        final MovementSystem movement = new MovementSystem(world, transformables, movables);
-        final LifetimeSystem lifetime = new LifetimeSystem(world, lifetimes);
+        transformables = world.register(Transformable.TYPE);
+        movables = world.register(Movable.TYPE);
+        gravities = world.register(Gravity.TYPE);
+        lifetimes = world.register(Lifetime.TYPE);
+        final TransformCaptureSystem capture = new TransformCaptureSystem(world);
+        final GravitySystem gravity = new GravitySystem(world);
+        final MovementSystem movement = new MovementSystem(world);
+        final LifetimeSystem lifetime = new LifetimeSystem(world);
         queries = new Query[]
         {
             capture.getQuery(), gravity.getQuery(), movement.getQuery(), lifetime.getQuery()
         };
-        world.addSystem(capture, TransformCaptureSystem.SLOT);
-        world.addSystem(gravity, GravitySystem.SLOT);
-        world.addSystem(movement, MovementSystem.SLOT);
-        world.addSystem(lifetime, LifetimeSystem.SLOT);
+        world.addSystem(capture);
+        world.addSystem(gravity);
+        world.addSystem(movement);
+        world.addSystem(lifetime);
         world.addSystem(s -> spawn(), SPAWNER_SLOT);
         respawnSteps = expirySteps(LIFETIME_STEPS);
     }
@@ -187,13 +177,16 @@ final class BenchmarkWorld
     }
 
     /**
-     * Returns the trait types.
+     * Returns the instances created by the trait pools.
      *
-     * @return The four counting types, in registration order.
+     * @return The sum of the creations of the four storages.
      */
-    CountingType<?>[] getTypes()
+    long getCreated()
     {
-        return types.clone();
+        return PoolProbe.getCreated(transformables)
+               + PoolProbe.getCreated(movables)
+               + PoolProbe.getCreated(gravities)
+               + PoolProbe.getCreated(lifetimes);
     }
 
     /**

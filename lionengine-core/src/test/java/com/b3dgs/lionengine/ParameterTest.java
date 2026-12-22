@@ -35,6 +35,10 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 final class ParameterTest
 {
+    /** The digit one in full width: a decimal digit of Unicode, not of a color. */
+    private static final char FULL_WIDTH_ONE = (char) 0xFF11;
+    /** The Arabic-Indic digit zero. */
+    private static final char ARABIC_ZERO = (char) 0x0660;
     /** Source of the test documents. */
     private static final String SOURCE = "parameters.json";
     /** Description of the test parameters. */
@@ -202,7 +206,7 @@ final class ParameterTest
     void testTexts()
     {
         final Schema schema = new Schema();
-        final Parameter<String> label = schema.text("label").description(DESCRIPTION).defaultValue(null);
+        final Parameter<String> label = schema.text("label").description(DESCRIPTION).optional();
         final Parameter<String> image = schema.resourceKey("image").description(DESCRIPTION).defaultValue("a.png");
         final Parameter<String> target = schema.registryId("target").description(DESCRIPTION).required();
         final Configuration configuration = parameters("{\"label\": \"Hero\", \"image\": \"b.png\", \"target\": "
@@ -276,14 +280,14 @@ final class ParameterTest
     }
 
     /**
-     * A text that is not a color is refused at its value.
+     * A text that is not a color is refused at its value, a decimal digit that is not ASCII included (ADR-0458).
      *
      * @param color The invalid color.
      */
     @ParameterizedTest
     @ValueSource(strings =
     {
-        "red", "#FF00", "FF0000", "#GG0000", "#FF0000000"
+        "red", "#FF00", "FF0000", "#GG0000", "#FF0000000", "#" + FULL_WIDTH_ONE + "02030", "#80FF000" + ARABIC_ZERO
     })
     void testColorRefused(String color)
     {
@@ -305,7 +309,7 @@ final class ParameterTest
         final Parameter<Double> width = size.real("width").description(DESCRIPTION).unit(Unit.METERS).required();
         final Schema schema = new Schema();
         final Parameter<Configuration> box = schema.object("box", size).description(DESCRIPTION).required();
-        final Parameter<Configuration> extra = schema.object("extra", size).description(DESCRIPTION).defaultValue(null);
+        final Parameter<Configuration> extra = schema.object("extra", size).description(DESCRIPTION).optional();
         final Configuration configuration = parameters("{\"box\": {\"width\": 2.5}}");
 
         final Configuration read = box.read(configuration);

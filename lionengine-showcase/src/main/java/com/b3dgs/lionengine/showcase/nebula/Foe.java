@@ -119,7 +119,7 @@ public final class Foe
     void hit(int damage)
     {
         health -= damage;
-        flash.start(Tuning.FLASH_TIME, false);
+        flash.start(Tuning.FLASH_TIME);
     }
 
     /**

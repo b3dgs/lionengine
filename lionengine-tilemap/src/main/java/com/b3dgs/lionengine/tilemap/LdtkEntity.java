@@ -85,15 +85,70 @@ public record LdtkEntity(String identifier,
     }
 
     /**
-     * Returns a field that is not an array.
+     * Returns a field that is not an array, as {@link TiledObject#getProperty(String, String)} returns a property.
      *
      * @param key The identifier of the field.
      * @param defaultValue The value without the field.
      * @return The value as text, or the default value.
      * @since 11.0.0
      */
-    public String getField(String key, String defaultValue)
+    public String getProperty(String key, String defaultValue)
     {
         return fields.getOrDefault(key, defaultValue);
+    }
+
+    /**
+     * Returns a field read as an integer.
+     *
+     * @param key The identifier of the field.
+     * @param defaultValue The value without it.
+     * @return The integer, or the default value.
+     * @throws com.b3dgs.lionengine.DefinitionException If the value is not an integer of an {@code int}; the message
+     *             names the object, the property and the value.
+     * @since 11.0.0
+     */
+    public int getInt(String key, int defaultValue)
+    {
+        return ObjectValues.getInt(fields, describe(), key, defaultValue);
+    }
+
+    /**
+     * Returns a field read as a number.
+     *
+     * @param key The identifier of the field.
+     * @param defaultValue The value without it.
+     * @return The number, or the default value.
+     * @throws com.b3dgs.lionengine.DefinitionException If the value is not a number; the message names the object, the
+     *             property and the value.
+     * @since 11.0.0
+     */
+    public double getDouble(String key, double defaultValue)
+    {
+        return ObjectValues.getDouble(fields, describe(), key, defaultValue);
+    }
+
+    /**
+     * Returns a field read as a boolean.
+     *
+     * @param key The identifier of the field.
+     * @param defaultValue The value without it.
+     * @return The boolean, or the default value.
+     * @throws com.b3dgs.lionengine.DefinitionException If the value is neither {@code true} nor {@code false}; the
+     *             message names the object, the property and the value.
+     * @since 11.0.0
+     */
+    public boolean getBoolean(String key, boolean defaultValue)
+    {
+        return ObjectValues.getBoolean(fields, describe(), key, defaultValue);
+    }
+
+    /**
+     * Describes the entity for a message.
+     *
+     * @return Its definition, its instance identifier and its position in cells.
+     */
+    private String describe()
+    {
+        return "entity " + identifier + " " + iid + " at " + x + ", " + y;
     }
 }

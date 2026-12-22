@@ -53,7 +53,7 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
 
 /**
  * Tests of the LWJGL platform over a fake GLFW, without natives nor display (ADR-0124): the loop on the starting
- * thread, closing, failures, interruption, the context capability, the window in device pixels and the pacing.
+ * thread, closing, failures, interruption, the context capability and the window in device pixels.
  */
 final class LwjglPlatformTest
 {
@@ -86,17 +86,6 @@ final class LwjglPlatformTest
     private static DisplayRequest windowed(WindowSize size)
     {
         return new DisplayRequest(ScreenMode.WINDOWED, null, size, ScalingPolicy.FIT, List.of());
-    }
-
-    /**
-     * Creates the display state of a monitor listing its video mode only.
-     *
-     * @param mode The video mode of the monitor.
-     * @return The display state, windowed.
-     */
-    private static LwjglDisplay display(DisplayMode mode)
-    {
-        return new LwjglDisplay(WIDTH, HEIGHT, List.of(mode), mode, LwjglFixtures.WINDOWED);
     }
 
     /**
@@ -341,6 +330,38 @@ final class LwjglPlatformTest
     }
 
     /**
+     * A surface size and a return to the foreground whose event a full inbox refused are applied at the following frame
+     * (ADR-0459).
+     */
+    @Test
+    void testEventsRefusedByFullInbox()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        final LwjglPlatform platform = create(glfw, LwjglFixtures.WINDOWED, true);
+        final DeliveringDriver driver = new DeliveringDriver(1);
+        platform.start(driver, driver.inbox);
+        platform.iterate();
+        glfw.getReceiver().onIconify(true);
+        platform.iterate();
+        assertTrue(driver.manual.isPauseRequested());
+
+        glfw.getReceiver().onFocus(true);
+        glfw.getReceiver().onIconify(false);
+        platform.iterate();
+        assertTrue(driver.manual.isPauseRequested());
+        glfw.getReceiver().onFocus(true);
+        glfw.getReceiver().onResize(WIDTH * 2, HEIGHT * 2);
+        platform.iterate();
+        platform.iterate();
+        platform.iterate();
+
+        assertFalse(driver.manual.isPauseRequested());
+        assertEquals(WIDTH * 2, platform.getSurfaceWidth());
+        assertEquals(HEIGHT * 2, platform.getSurfaceHeight());
+        platform.close();
+    }
+
+    /**
      * The title and the icon set before the start are those of the opened window, and a later change reaches it at the
      * next frame, once (ADR-0139).
      */
@@ -579,54 +600,33 @@ final class LwjglPlatformTest
     }
 
     /**
-     * A frame lasts one refresh period of the monitor, 60 Hz when unknown, at most 10 Hz in the background; the wait
-     * ends at once on an interrupted thread.
-     */
-    @Test
-    void testPacing()
-    {
-        final LwjglDisplay display = display(new DisplayMode(WIDTH, HEIGHT, 144, 0));
-        assertEquals(1_000_000_000L / 144, display.getFramePeriod(false, LoopDriver.UNCAPPED));
-        assertEquals(1_000_000_000L / LwjglDisplay.BACKGROUND_RATE, display.getFramePeriod(true, LoopDriver.UNCAPPED));
-        final LwjglDisplay unknown = display(new DisplayMode(WIDTH, HEIGHT, 0, 0));
-        assertEquals(1_000_000_000L / LwjglDisplay.DEFAULT_REFRESH_RATE, unknown.getFramePeriod(false, LoopDriver.UNCAPPED));
-        final LwjglDisplay slow = display(new DisplayMode(WIDTH, HEIGHT, 5, 0));
-        assertEquals(1_000_000_000L / 5, slow.getFramePeriod(true, LoopDriver.UNCAPPED));
-        assertEquals(1_000_000_000L / 50, display.getFramePeriod(false, 50), "capped below the refresh rate");
-        assertEquals(1_000_000_000L / 144, display.getFramePeriod(false, 200), "a cap above the refresh rate");
-        assertEquals(1_000_000_000L / LwjglDisplay.BACKGROUND_RATE, display.getFramePeriod(true, 50));
-        assertTrue(display.isCapped(50));
-        assertFalse(display.isCapped(144));
-        assertFalse(display.isCapped(LoopDriver.UNCAPPED));
-
-        final long start = System.nanoTime();
-        LwjglDisplay.waitUntil(start + 5_000_000L);
-        assertTrue(System.nanoTime() - start >= 5_000_000L);
-        Thread.currentThread().interrupt();
-        final long interrupted = System.nanoTime();
-        LwjglDisplay.waitUntil(interrupted + TimeUnit.SECONDS.toNanos(TIMEOUT));
-        assertTrue(Thread.interrupted());
-        assertTrue(System.nanoTime() - interrupted < TimeUnit.SECONDS.toNanos(1L));
-    }
-
-    /**
      * Loop driver that delivers the inbox before each iteration, as the game loop does, and can fail.
      */
     private static final class DeliveringDriver implements LoopDriver
     {
         /** Inbox handed to the platform. */
-        private final InboxSpy inbox = new InboxSpy();
+        private final InboxSpy inbox;
         /** Recorded control requests. */
         private final ManualLoopDriver manual = new ManualLoopDriver();
         /** Failure thrown at the second iteration, {@code null} for none. */
         private IllegalStateException failure;
 
         /**
-         * Creates the driver.
+         * Creates the driver, its inbox at the capacity of the game loop.
          */
         DeliveringDriver()
         {
-            super();
+            inbox = new InboxSpy();
+        }
+
+        /**
+         * Creates the driver with a small inbox.
+         *
+         * @param capacity The number of pending events of the inbox.
+         */
+        DeliveringDriver(int capacity)
+        {
+            inbox = new InboxSpy(capacity);
         }
 
         @Override
@@ -656,6 +656,12 @@ final class LwjglPlatformTest
         public void resume()
         {
             manual.resume();
+        }
+
+        @Override
+        public void dropLag()
+        {
+            manual.dropLag();
         }
 
         @Override

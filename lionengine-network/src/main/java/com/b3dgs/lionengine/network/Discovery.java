@@ -49,10 +49,11 @@ import java.util.List;
  *
  * <p>
  * Driving: the game calls {@link #update()} once per step on the runtime thread while it wants the results; it polls
- * the transport, keeps the answers, ends the search once its duration elapsed, otherwise sends the requests due.
- * Nothing blocks and no thread is started. Received packets that are not an answer to the running search are dropped
- * and counted ({@link #getDrops(DropCause)}). Each answer kept creates its {@link ServerInfo}; an idle discovery
- * allocates nothing. Time comes from the {@link NetworkTime} given at construction. Not thread-safe.
+ * the transport, keeps the answers (at most 2,048 packets per update, the others waiting for the next one), ends the
+ * search once its duration elapsed, otherwise sends the requests due. Nothing blocks and no thread is started. Received
+ * packets that are not an answer to the running search are dropped and counted ({@link #getDrops(DropCause)}). Each
+ * answer kept creates its {@link ServerInfo}; an idle discovery allocates nothing. Time comes from the
+ * {@link NetworkTime} given at construction. Not thread-safe.
  * </p>
  *
  * @since 11.0.0
@@ -246,10 +247,14 @@ public final class Discovery implements AutoCloseable
         checkOpen();
         final long now = time.nanoTime();
         NetAddress sender = transport.poll(buffers.getReader());
-        while (sender != null)
+        for (int polled = 1; sender != null; polled++)
         {
             receive(sender, now);
-            sender = transport.poll(buffers.getReader());
+            sender = null;
+            if (polled < Protocol.UPDATE_PACKETS)
+            {
+                sender = transport.poll(buffers.getReader());
+            }
         }
         if (searching)
         {

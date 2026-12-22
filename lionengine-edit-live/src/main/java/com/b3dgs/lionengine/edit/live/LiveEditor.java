@@ -16,10 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
@@ -35,6 +32,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.ui.UiInput;
@@ -46,19 +44,21 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * REQ-EDIT-005, REQ-EDIT-007).
  *
  * <p>
- * <b>The game decides.</b> The editor is off unless the game creates it, on the runtime thread, in the profile it
- * chooses ({@link EditProfile#DEVELOPMENT} in a development build, with the save store of the journal;
- * {@link EditProfile#PLAYER} in any build, with the patches of the player, see below), with the inbox of its loop, its
- * resources and the edit formats of the formats it lets the editor open. It registers a {@link LiveReloader} per format
- * it wants followed, and closes the editor with the scene that created it.
+ * <b>The game decides.</b> The editor is off unless the game creates it, on the runtime thread, in the profile of the
+ * constructor it calls: {@link EditProfile#DEVELOPMENT} in a development build, with the inbox of its loop, its
+ * resources, the edit formats of the formats it lets the editor open and the save store of the journal;
+ * {@link EditProfile#PLAYER} in any build, with the inbox, the patches of the player (see below) and the strings of the
+ * game. It registers a {@link LiveReloader} per format it wants followed, and closes the editor with the scene that
+ * created it.
  * </p>
  *
  * <p>
  * <b>Documents.</b> A document is opened the first time it is needed ({@link #getDocument(ResourceKey)}, or the first
  * change of its file delivered), from the bytes of the game's resources, in the edit format whose name is the
  * {@code format} member of the file, and kept until the editor is closed. The development profile writes nothing in
- * the project nor in the resources: the game keeps reading its files as they are, and the changes reach what it built
- * from them through the reloaders.
+ * the project nor in the resources: the changes reach what the game built from its files through the reloaders, and
+ * what it builds later through {@link #getProvider()}, placed first in the resources its loaders read; resources
+ * without it still serve the files as they are.
  * </p>
  *
  * <p>
@@ -77,7 +77,7 @@ import com.b3dgs.lionengine.ui.UiTheme;
  *
  * <p>
  * <b>Simulation.</b> The editor controls the simulation of the game, not the loop: the loop keeps its fixed steps, and
- * the game asks {@link #stepsWorld()} once per step whether to step its world, which then always steps by the fixed
+ * the game asks {@link #beginStep()} once per step whether to step its world, which then always steps by the fixed
  * step of the loop. Running: always; paused ({@link #pause()}): never; after {@link #step()}: once, then paused; slowed
  * ({@link #setSlowdown(int)} 2 or 4): every second or fourth step. A new editor runs; its interface pauses when it
  * opens.
@@ -140,8 +140,9 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * the groups of the window with {@link #postRemote(JournalGroup)}: delivered as the other changes, applied by the
  * replay rule of the journal (as any group when its base is the hash of the document, otherwise only if all its
  * {@code test} operations pass), and refused for a format with no reloader. Each {@link LiveListener} is told of every
- * group applied and of every remote group refused; {@link #getDocuments()}, {@link #getJournalGroups()} and
- * {@link #isReloaded(String)} describe the documents to the session, and {@link #setNotice(String)} shows a line of
+ * group applied and of every remote group refused, whatever another one throws (its exception goes to the loop, the
+ * change stays applied, ADR-0468); {@link #getDocuments()}, {@link #getJournalGroups()} and
+ * {@link #getReloadedFormats()} describe the documents to the session, and {@link #setNotice(String)} shows a line of
  * the session (the pairing code) where the controls bar shows a refusal.
  * </p>
  *
@@ -154,7 +155,7 @@ import com.b3dgs.lionengine.ui.UiTheme;
  *
  * <p>
  * <b>Player profile</b> (ADR-0335 decisions 1, 3, 5 and 6, REQ-EDIT-005, ADR-0411). Created with
- * {@link #LiveEditor(Inbox, Resources, List, PlayerPatches, StringTable, Log)}: the documents are opened through the
+ * {@link #LiveEditor(Inbox, PlayerPatches, StringTable, Log)}: the documents are opened through the
  * {@link PlayerPatches} (the shipped data with the patch of the player replayed), every change is checked by the
  * {@link PlayerScope} of the patches when it is delivered (a change out of scope is refused and reported as any refused
  * change), and {@link #save()} and {@link #close()} write the patch of each document changed (the groups of the patch
@@ -187,11 +188,11 @@ public final class LiveEditor
     public static final ResourceKey JOURNAL = new ResourceKey(JOURNAL_PATH);
 
     /** Slowdown of a running world: every step. */
-    public static final int NORMAL = ControlsState.NORMAL;
+    public static final int NORMAL = Simulation.NORMAL;
     /** Slowdown of half the speed: every second step. */
-    public static final int HALF = ControlsState.HALF;
+    public static final int HALF = Simulation.HALF;
     /** Slowdown of a quarter of the speed: every fourth step. */
-    public static final int QUARTER = ControlsState.QUARTER;
+    public static final int QUARTER = Simulation.QUARTER;
 
     /** Height of a row of the interface with a mouse, in pixels of the frame. */
     public static final int MOUSE_ROW = 16;
@@ -221,33 +222,30 @@ public final class LiveEditor
 
     /** Message of a missing group. */
     private static final String ERROR_GROUP = "Group must not be null";
-    /** Message of a closed editor. */
-    private static final String CLOSED = "Editor closed";
 
-    /** The profile. */
-    private final EditProfile profile;
+    /**
+     * Tells whether a value is a slowdown of the world.
+     *
+     * @param slowdown The value.
+     * @return {@code true} for {@link #NORMAL}, {@link #HALF} and {@link #QUARTER}.
+     */
+    public static boolean isSlowdown(int slowdown)
+    {
+        return Simulation.isSlowdown(slowdown);
+    }
+
     /** The inbox of the loop. */
     private final Inbox inbox;
     /** The store of the journal, {@code null} for a player. */
     private final SaveStore store;
-    /** The simulation, the refusals and the notice. */
-    private final ControlsState state;
-    /** The reloaders, by the name of their format. */
-    private final Map<String, List<LiveReloader>> reloaders = new HashMap<>();
-    /** The documents opened. */
-    private final Documents documents;
-    /** The listeners of the groups applied. */
-    private final List<LiveListener> listeners = new ArrayList<>();
-    /** {@code true} once closed; read by the posts of any thread. */
-    private volatile boolean editorClosed;
+    /** The documents, what follows their changes, and the state of the controls. */
+    private final LiveChanges changes;
     /** The interface, {@code null} while closed. */
     private LiveInterface ui;
 
     /**
      * Creates an editor of the development profile, running, with an empty journal.
      *
-     * @param profile The profile: {@link EditProfile#DEVELOPMENT} (never {@code null}); the player profile has a
-     *            constructor of its own.
      * @param inbox The inbox of the game loop (never {@code null}).
      * @param resources The resources of the game, which the documents are opened from and checked through (never
      *            {@code null}).
@@ -255,108 +253,63 @@ public final class LiveEditor
      *            {@code null} element); copied.
      * @param store The store of the journal, over the writable storage of the game (never {@code null}).
      * @param log The log of the refusals (never {@code null}).
-     * @throws IllegalArgumentException If an argument is {@code null}, a format is {@code null} or named twice, or the
-     *             profile is {@link EditProfile#PLAYER}.
+     * @throws IllegalArgumentException If an argument is {@code null}, or a format is {@code null} or named twice.
      */
-    public LiveEditor(EditProfile profile,
-                      Inbox inbox,
-                      Resources resources,
-                      List<EditFormat> formats,
-                      SaveStore store,
-                      Log log)
+    public LiveEditor(Inbox inbox, Resources resources, List<EditFormat> formats, SaveStore store, Log log)
     {
-        this(profile, inbox, resources, formats, store, null, null, log);
+        this(inbox, new LiveChanges(resources, formats, log), store);
         if (store == null)
         {
             throw new IllegalArgumentException("Store must not be null");
         }
-        if (profile == EditProfile.PLAYER)
-        {
-            throw new IllegalArgumentException("The player profile is created with the patches of the player");
-        }
     }
 
     /**
-     * Creates an editor of the player profile, running: the documents opened through the patches of the player,
-     * every change checked by their scope, the patches written at each save.
+     * Creates an editor of the player profile, running: the documents opened through the patches of the player, which
+     * hold the resources and the edit formats, every change checked by their scope, the patches written at each save.
      *
      * @param inbox The inbox of the game loop (never {@code null}).
-     * @param resources The resources of the game, the provider of the patches first, which the documents are checked
-     *            through (never {@code null}).
-     * @param formats The edit formats of the files the editor may open, one per name (never {@code null}, no
-     *            {@code null} element); copied.
      * @param patches The patches of the player (never {@code null}).
      * @param strings The strings of the game, in the language of the player, holding the label keys of the
      *            {@code player-editable} parameters and the keys {@value #STRING_UNDO}, {@value #STRING_REDO},
      *            {@value #STRING_CLOSE}, {@value #STRING_REFUSED}, {@value #STRING_REMOVE}, {@value #STRING_PLACE} and
      *            those of the definitions (never {@code null}).
      * @param log The log of the refusals (never {@code null}).
-     * @throws IllegalArgumentException If an argument is {@code null}, or a format is {@code null} or named twice.
+     * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public LiveEditor(Inbox inbox,
-                      Resources resources,
-                      List<EditFormat> formats,
-                      PlayerPatches patches,
-                      StringTable strings,
-                      Log log)
+    public LiveEditor(Inbox inbox, PlayerPatches patches, StringTable strings, Log log)
     {
-        this(EditProfile.PLAYER, inbox, resources, formats, null, patches, strings, log);
-        if (patches == null || strings == null)
-        {
-            throw new IllegalArgumentException("Patches and strings must not be null");
-        }
+        this(inbox, new LiveChanges(patches, strings, log), null);
     }
 
     /**
      * Creates an editor.
      *
-     * @param profile The profile.
      * @param inbox The inbox of the game loop.
-     * @param resources The resources of the game.
-     * @param formats The edit formats.
+     * @param changes The documents, with the edits of a player for the player profile.
      * @param store The store of the journal, {@code null} for a player.
-     * @param patches The patches of the player, {@code null} for the development profile.
-     * @param strings The strings of the game, {@code null} for the development profile.
-     * @param log The log of the refusals.
-     * @throws IllegalArgumentException If the profile, the inbox, the resources, the formats or the log is
-     *             {@code null}, or a format is {@code null} or named twice.
+     * @throws IllegalArgumentException If the inbox is {@code null}.
      */
-    private LiveEditor(EditProfile profile,
-                       Inbox inbox,
-                       Resources resources,
-                       List<EditFormat> formats,
-                       SaveStore store,
-                       PlayerPatches patches,
-                       StringTable strings,
-                       Log log)
+    private LiveEditor(Inbox inbox, LiveChanges changes, SaveStore store)
     {
-        if (profile == null || inbox == null || resources == null)
+        if (inbox == null)
         {
-            throw new IllegalArgumentException("Profile, inbox and resources must not be null");
+            throw new IllegalArgumentException("Inbox must not be null");
         }
-        if (formats == null || log == null)
-        {
-            throw new IllegalArgumentException("Formats and log must not be null");
-        }
-        this.profile = profile;
         this.inbox = inbox;
         this.store = store;
-        state = new ControlsState(log);
-        documents = new Documents(resources, patches, strings);
-        for (int i = 0; i < formats.size(); i++)
-        {
-            documents.addFormat(formats.get(i));
-        }
+        this.changes = changes;
     }
 
     /**
      * Returns the profile.
      *
-     * @return The profile given at creation.
+     * @return {@link EditProfile#PLAYER} for an editor created with the patches of a player,
+     *         {@link EditProfile#DEVELOPMENT} otherwise.
      */
     public EditProfile getProfile()
     {
-        return profile;
+        return changes.getPlayer() == null ? EditProfile.DEVELOPMENT : EditProfile.PLAYER;
     }
 
     /**
@@ -373,8 +326,7 @@ public final class LiveEditor
         {
             throw new IllegalArgumentException("Format and reloader must not be null");
         }
-        checkOpen();
-        reloaders.computeIfAbsent(format, name -> new ArrayList<>()).add(reloader);
+        changes.register(format, reloader);
     }
 
     /**
@@ -391,8 +343,29 @@ public final class LiveEditor
     public EditDocument getDocument(ResourceKey key)
     {
         Documents.checkKey(key);
-        checkOpen();
-        return documents.get(key);
+        return changes.getDocument(key);
+    }
+
+    /**
+     * Returns the files of the documents opened, as edited, for what the game builds after a change: the canonical
+     * bytes of each document at its last change, under its key. A game places it first in the resources its loaders
+     * read, before those it created the editor with, and an object built after an edit, an emitter or a creature
+     * spawned, a level started again, then has the edited values; a reloader updates what was built before (ADR-0468):
+     *
+     * <pre>
+     * final Resources edited = new Resources(editor.getProvider(), files);
+     * </pre>
+     *
+     * <p>
+     * It has no file until a document is opened and none once the editor is closed, when the same resources serve the
+     * files of the game again.
+     * </p>
+     *
+     * @return The provider, the same at every call, read only; any thread may read it.
+     */
+    public ResourceProvider getProvider()
+    {
+        return changes.getDocuments().getEdited();
     }
 
     /**
@@ -403,7 +376,7 @@ public final class LiveEditor
      */
     public boolean isOpened(ResourceKey key)
     {
-        return documents.isOpened(key);
+        return changes.getDocuments().isOpened(key);
     }
 
     /**
@@ -436,7 +409,7 @@ public final class LiveEditor
         {
             throw new IllegalArgumentException(ERROR_GROUP);
         }
-        return !editorClosed && inbox.post(() -> deliverApply(key, group, merge));
+        return !changes.isClosed() && inbox.post(() -> changes.apply(key, group, merge));
     }
 
     /**
@@ -449,7 +422,7 @@ public final class LiveEditor
     public boolean postUndo(ResourceKey key)
     {
         Documents.checkKey(key);
-        return !editorClosed && inbox.post(() -> deliverHistory(key, true));
+        return !changes.isClosed() && inbox.post(() -> changes.takeBack(key, true));
     }
 
     /**
@@ -462,7 +435,7 @@ public final class LiveEditor
     public boolean postRedo(ResourceKey key)
     {
         Documents.checkKey(key);
-        return !editorClosed && inbox.post(() -> deliverHistory(key, false));
+        return !changes.isClosed() && inbox.post(() -> changes.takeBack(key, false));
     }
 
     /**
@@ -482,7 +455,7 @@ public final class LiveEditor
             throw new IllegalArgumentException(ERROR_GROUP);
         }
         final ResourceKey key = new ResourceKey(group.getDocument());
-        return !editorClosed && documents.getPlayer() == null && inbox.post(() -> deliverRemote(key, group));
+        return !changes.isClosed() && changes.getPlayer() == null && inbox.post(() -> changes.applyRemote(key, group));
     }
 
     /**
@@ -493,11 +466,7 @@ public final class LiveEditor
      */
     public void addListener(LiveListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Listener must not be null");
-        }
-        listeners.add(listener);
+        changes.getListeners().add(listener);
     }
 
     /**
@@ -507,7 +476,7 @@ public final class LiveEditor
      */
     public void removeListener(LiveListener listener)
     {
-        listeners.removeIf(added -> added == listener);
+        changes.getListeners().remove(listener);
     }
 
     /**
@@ -517,7 +486,7 @@ public final class LiveEditor
      */
     public List<EditDocument> getDocuments()
     {
-        return documents.list();
+        return changes.getDocuments().list();
     }
 
     /**
@@ -527,18 +496,7 @@ public final class LiveEditor
      */
     public List<JournalGroup> getJournalGroups()
     {
-        return documents.getJournalGroups();
-    }
-
-    /**
-     * Tells whether a format has a reloader, so that the game follows its files.
-     *
-     * @param format The name of the format.
-     * @return {@code true} if a reloader was registered for it and the editor is not closed.
-     */
-    public boolean isReloaded(String format)
-    {
-        return reloaders.containsKey(format);
+        return changes.getDocuments().getJournalGroups();
     }
 
     /**
@@ -548,9 +506,7 @@ public final class LiveEditor
      */
     public List<String> getReloadedFormats()
     {
-        final List<String> formats = new ArrayList<>(reloaders.keySet());
-        formats.sort(null);
-        return formats;
+        return changes.getReloadedFormats();
     }
 
     /**
@@ -566,7 +522,7 @@ public final class LiveEditor
         {
             throw new IllegalArgumentException("Notice must not be null");
         }
-        state.setNotice(text);
+        changes.getState().setNotice(text);
     }
 
     /**
@@ -576,7 +532,7 @@ public final class LiveEditor
      */
     public String getNotice()
     {
-        return state.getNotice();
+        return changes.getState().getNotice();
     }
 
     /**
@@ -586,7 +542,7 @@ public final class LiveEditor
      */
     int getNoticeCount()
     {
-        return state.getNoticeCount();
+        return changes.getState().getNoticeCount();
     }
 
     /**
@@ -599,7 +555,7 @@ public final class LiveEditor
      */
     public RuntimeException getLastRefusal()
     {
-        return state.getLastRefusal();
+        return changes.getState().getLastRefusal();
     }
 
     /**
@@ -609,7 +565,7 @@ public final class LiveEditor
      */
     public int getRefusalCount()
     {
-        return state.getRefusalCount();
+        return changes.getState().getRefusalCount();
     }
 
     /**
@@ -619,15 +575,15 @@ public final class LiveEditor
      */
     public int getJournalSize()
     {
-        return documents.getJournalSize();
+        return changes.getDocuments().getJournalSize();
     }
 
     /**
-     * Pauses the world: {@link #stepsWorld()} answers {@code false} until a step or a resume.
+     * Pauses the world: {@link #beginStep()} answers {@code false} until a step or a resume.
      */
     public void pause()
     {
-        state.getSimulation().pause();
+        changes.getState().getSimulation().pause();
     }
 
     /**
@@ -635,15 +591,15 @@ public final class LiveEditor
      */
     public void resume()
     {
-        state.getSimulation().resume();
+        changes.getState().getSimulation().resume();
     }
 
     /**
-     * Pauses the world if it runs and lets it make one step: {@link #stepsWorld()} answers {@code true} once.
+     * Pauses the world if it runs and lets it make one step: {@link #beginStep()} answers {@code true} once.
      */
     public void step()
     {
-        state.getSimulation().step();
+        changes.getState().getSimulation().step();
     }
 
     /**
@@ -653,7 +609,7 @@ public final class LiveEditor
      */
     public boolean isPaused()
     {
-        return state.getSimulation().isPaused();
+        return changes.getState().getSimulation().isPaused();
     }
 
     /**
@@ -665,7 +621,7 @@ public final class LiveEditor
      */
     public void setSlowdown(int slowdown)
     {
-        state.getSimulation().setSlowdown(slowdown);
+        changes.getState().getSimulation().setSlowdown(slowdown);
     }
 
     /**
@@ -675,18 +631,20 @@ public final class LiveEditor
      */
     public int getSlowdown()
     {
-        return state.getSimulation().getSlowdown();
+        return changes.getState().getSimulation().getSlowdown();
     }
 
     /**
-     * Tells whether the game steps its world at this step of the loop. The game calls it once per step, from its update
-     * callback, and steps its world only when it answers {@code true}. No allocation.
+     * Begins a step of the loop and tells whether the world of the game steps in it. The game calls it once per step,
+     * and only once, from its update callback, and steps its world only when it answers {@code true}: the call uses up
+     * the step asked by {@link #step()} and counts a step of the slowdown. {@link #isPaused()} and
+     * {@link #getSlowdown()} read the state without changing it. No allocation.
      *
      * @return {@code true} if the world steps now.
      */
-    public boolean stepsWorld()
+    public boolean beginStep()
     {
-        return state.getSimulation().stepsWorld();
+        return changes.getState().getSimulation().beginStep();
     }
 
     /**
@@ -698,14 +656,14 @@ public final class LiveEditor
      */
     public void save()
     {
-        checkOpen();
+        changes.checkOpen();
         if (store == null)
         {
-            documents.getPlayer().save();
+            changes.getPlayer().save();
         }
         else
         {
-            store.write(JOURNAL, documents.getJournalBytes());
+            store.write(JOURNAL, changes.getDocuments().getJournalBytes());
         }
     }
 
@@ -737,7 +695,7 @@ public final class LiveEditor
         {
             throw new IllegalArgumentException("Objects and front-end must not be null");
         }
-        checkOpen();
+        changes.checkOpen();
         if (ui != null)
         {
             throw new IllegalStateException("Interface already open");
@@ -781,7 +739,7 @@ public final class LiveEditor
 
     /**
      * Updates the interface with the input of a step: the controls bar, the inspector, then the selection. The game
-     * calls it once per step, before {@link #stepsWorld()}. Nothing happens while the interface is closed. Allocates
+     * calls it once per step, before {@link #beginStep()}. Nothing happens while the interface is closed. Allocates
      * nothing while nothing changes.
      *
      * @param input The input of the step, filled by the game (never {@code null}); read, not kept.
@@ -856,7 +814,7 @@ public final class LiveEditor
      */
     public void close()
     {
-        if (!editorClosed)
+        if (!changes.isClosed())
         {
             if (ui != null)
             {
@@ -869,10 +827,7 @@ public final class LiveEditor
             }
             finally
             {
-                editorClosed = true;
-                documents.clear();
-                reloaders.clear();
-                listeners.clear();
+                changes.close();
             }
         }
     }
@@ -884,153 +839,17 @@ public final class LiveEditor
      */
     public boolean isClosed()
     {
-        return editorClosed;
+        return changes.isClosed();
     }
 
     /**
-     * Applies a group delivered by the inbox, then calls the reloaders.
+     * Returns the documents, the journal of the run and what follows the changes.
      *
-     * @param key The key of the file.
-     * @param group The group.
-     * @param merge {@code true} to join the last undo step.
+     * @return The changes.
      */
-    private void deliverApply(ResourceKey key, OperationGroup group, boolean merge)
+    LiveChanges getChanges()
     {
-        if (!editorClosed)
-        {
-            final RuntimeException refusal = Documents.attempt(() ->
-            {
-                final EditDocument document = getDocument(key);
-                documents.apply(document, group, merge);
-                reload(document);
-                notifyApplied(document, false);
-                return null;
-            });
-            if (refusal != null)
-            {
-                report(key, refusal);
-            }
-        }
-    }
-
-    /**
-     * Undoes or redoes the last change of a document, delivered by the inbox, then calls the reloaders.
-     *
-     * @param key The key of the file.
-     * @param undo {@code true} to undo, {@code false} to redo.
-     */
-    private void deliverHistory(ResourceKey key, boolean undo)
-    {
-        if (!editorClosed)
-        {
-            final RuntimeException refusal = Documents.attempt(() ->
-            {
-                final EditDocument document = getDocument(key);
-                if (!(undo ? document.canUndo() : document.canRedo()))
-                {
-                    return new IllegalStateException((undo ? "Nothing to undo: " : "Nothing to redo: ") + key);
-                }
-                documents.takeBack(document, undo);
-                reload(document);
-                notifyApplied(document, false);
-                return null;
-            });
-            if (refusal != null)
-            {
-                report(key, refusal);
-            }
-        }
-    }
-
-    /**
-     * Applies a remote group delivered by the inbox by the replay rule, then calls the reloaders and the listeners.
-     *
-     * @param key The key of its document.
-     * @param group The group.
-     */
-    private void deliverRemote(ResourceKey key, JournalGroup group)
-    {
-        if (!editorClosed)
-        {
-            final RuntimeException refusal = Documents.attempt(() -> applyRemote(getDocument(key), group));
-            if (refusal != null)
-            {
-                report(key, refusal);
-                for (int i = 0; i < listeners.size(); i++)
-                {
-                    listeners.get(i).refused(key, group, refusal);
-                }
-            }
-        }
-    }
-
-    /**
-     * Applies a remote group to its document by the replay rule; once applied, adds it to the journal of the run, calls
-     * the reloaders and the listeners.
-     *
-     * @param document The document of the group.
-     * @param group The group.
-     * @return {@code null} if applied, otherwise the refusal (a format with no reloader among them).
-     */
-    private RuntimeException applyRemote(EditDocument document, JournalGroup group)
-    {
-        final RuntimeException refusal = documents.applyRemote(document,
-                                                               group,
-                                                               reloaders.containsKey(document.getFormat()));
-        if (refusal == null)
-        {
-            reload(document);
-            notifyApplied(document, true);
-        }
-        return refusal;
-    }
-
-    /**
-     * Tells the listeners of the last group of the journal of the run, just applied to a document.
-     *
-     * @param document The document.
-     * @param remote {@code true} for a remote group.
-     */
-    private void notifyApplied(EditDocument document, boolean remote)
-    {
-        final JournalGroup group = documents.getLast();
-        for (int i = 0; i < listeners.size(); i++)
-        {
-            listeners.get(i).applied(document, group, remote);
-        }
-    }
-
-    /**
-     * Calls the reloaders of the format of a changed document; a failure is reported.
-     *
-     * @param document The document.
-     */
-    private void reload(EditDocument document)
-    {
-        final List<LiveReloader> list = reloaders.get(document.getFormat());
-        for (int i = 0; list != null && i < list.size(); i++)
-        {
-            final LiveReloader reloader = list.get(i);
-            final RuntimeException failure = Documents.attempt(() ->
-            {
-                reloader.reload(document);
-                return null;
-            });
-            if (failure != null)
-            {
-                report(document.getKey(), failure);
-            }
-        }
-    }
-
-    /**
-     * Returns the documents of the editor, with the edits of a player.
-     *
-     * @return The documents.
-     */
-    Documents getDocumentSet()
-    {
-        return documents;
+        return changes;
     }
 
     /**
@@ -1041,19 +860,6 @@ public final class LiveEditor
      */
     void report(ResourceKey key, RuntimeException exception)
     {
-        state.report(key, exception);
-    }
-
-    /**
-     * Checks that the editor is not closed.
-     *
-     * @throws IllegalStateException If it is closed.
-     */
-    private void checkOpen()
-    {
-        if (editorClosed)
-        {
-            throw new IllegalStateException(CLOSED);
-        }
+        changes.getState().report(key, exception);
     }
 }

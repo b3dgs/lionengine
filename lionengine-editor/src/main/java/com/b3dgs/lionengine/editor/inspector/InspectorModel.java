@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.FieldPath;
+import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.EditorRegistry;
@@ -174,7 +175,7 @@ public final class InspectorModel
     {
         for (final Parameter<?> member : members)
         {
-            final FieldPath path = RowBuilder.member(holder, member);
+            final FieldPath path = SchemaQueries.member(holder, member);
             if (path.read(root) != null)
             {
                 operations.add(Operation.remove(path.getPointer()));
@@ -494,7 +495,7 @@ public final class InspectorModel
         {
             throw new IllegalArgumentException(ERROR_KEY + key);
         }
-        final String to = map.getPointer() + SLASH + FieldPath.escape(key);
+        final String to = JsonPointer.parse(map.getPointer()).child(key).getText();
         return post(map.getName(), List.of(Operation.move(entry.getPointer(), to)));
     }
 
@@ -556,7 +557,7 @@ public final class InspectorModel
             boolean built = true;
             for (final Parameter<?> member : Values.created(group.getMembers(alternative)))
             {
-                final FieldPath path = RowBuilder.member(row.getHolder(), member);
+                final FieldPath path = SchemaQueries.member(row.getHolder(), member);
                 final JsonValue value = built ? values.create(member, path.getPointer(), null) : null;
                 built = value != null;
                 paths.add(path);

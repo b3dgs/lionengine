@@ -19,11 +19,16 @@ package com.b3dgs.lionengine;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -38,6 +43,8 @@ final class ConfigurationTest
 {
     /** Source name of the test documents. */
     private static final String SOURCE = "config.json";
+    /** Time given to the read of a long list or map, far above what it takes on a loaded machine. */
+    private static final Duration LIMIT = Duration.ofSeconds(5L);
     /** Parameters with one member of each kind. */
     private static final String PARAMETERS = """
         {
@@ -361,6 +368,44 @@ final class ConfigurationTest
 
         configuration.checkAllRead();
         assertFalse(configuration.getJson().has("missing"));
+    }
+
+    /**
+     * The objects of a long list and of a long map are found without a scan of those before (ADR-0458): 200,000 of each
+     * take well under a second, where a scan per object took half a minute. Each is the same instance at each read and
+     * is checked with its parent.
+     */
+    @Test
+    void testLongListOfObjects()
+    {
+        final String objects = "{},".repeat(200_000);
+        final Configuration configuration = configuration("{\"list\": [" + objects + "{\"unknown\": 1}]}");
+        final Schema schema = new Schema();
+        final Parameter<List<Configuration>> list = schema.object("list", new Schema())
+                                                          .list()
+                                                          .description("Objects.")
+                                                          .required();
+
+        final List<Configuration> read = assertTimeoutPreemptively(LIMIT, () -> list.read(configuration));
+        assertEquals(200_001, read.size());
+        assertSame(read.get(1), list.read(configuration).get(1));
+        assertNotSame(read.get(0), read.get(1));
+        final DefinitionException error = assertThrows(DefinitionException.class, configuration::checkAllRead);
+        assertEquals("$.list[200000].unknown", error.getPath());
+
+        final StringBuilder members = new StringBuilder("{\"map\": {");
+        for (int i = 0; i < 200_000; i++)
+        {
+            members.append('"').append(i).append("\": {}, ");
+        }
+        final Configuration entries = configuration(members.append("\"last\": {}}}").toString());
+        final Parameter<Map<String, Configuration>> map = schema.object("map", new Schema())
+                                                                .map(Parameter.Type.TEXT)
+                                                                .description("Objects by key.")
+                                                                .required();
+        final Map<String, Configuration> values = assertTimeoutPreemptively(LIMIT, () -> map.read(entries));
+        assertEquals(200_001, values.size());
+        assertSame(entries.getObject("map").getObject("last"), values.get("last"));
     }
 
     /**

@@ -105,7 +105,7 @@ final class ReplicationAllocationTest
         server = rig.getServer();
         ann = rig.join("Ann");
         bob = rig.join("Bob");
-        server.world.addSystem(new MovementSystem(server.world, server.transforms, server.moves), MovementSystem.SLOT);
+        server.world.addSystem(new MovementSystem(server.world));
         addMovement(ann);
         addMovement(bob);
         for (int i = 0; i < BALLS; i++)
@@ -135,8 +135,7 @@ final class ReplicationAllocationTest
         {
             client.replica.getProxies()
         };
-        client.world.addSystem(new MovementSystem(client.world, client.transforms, client.moves, excluded),
-                               MovementSystem.SLOT);
+        client.world.addSystem(new MovementSystem(client.world, excluded));
     }
 
     /**

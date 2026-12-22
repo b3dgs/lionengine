@@ -21,7 +21,7 @@ import java.util.Map;
 
 /**
  * The flat space of engine input codes and their definition-file names (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096,
- * ADR-0098).
+ * ADR-0098, ADR-0465).
  *
  * <p>
  * Every physical input is one {@code int} code, unique across the device kinds, which own disjoint ranges:
@@ -108,6 +108,52 @@ public final class InputCodes
     }
 
     /**
+     * Checks whether a value is the code of a keyboard key.
+     *
+     * @param code The value, any, such as the {@link InputState#NO_CODE} of a capture.
+     * @return {@code true} if it is the code of a {@link Key} constant.
+     */
+    public static boolean isKey(int code)
+    {
+        return isIn(code, Key.FIRST, Key.NAMES);
+    }
+
+    /**
+     * Checks whether a value is the code of a pointer button, the notches of the mouse wheel included.
+     *
+     * @param code The value, any, such as the {@link InputState#NO_CODE} of a capture.
+     * @return {@code true} if it is the code of a {@link PointerButton} constant.
+     */
+    public static boolean isPointer(int code)
+    {
+        return isIn(code, PointerButton.FIRST, PointerButton.NAMES);
+    }
+
+    /**
+     * Checks whether a value is the code of a gamepad, a button or an axis; {@link #isAxis(int)} tells them apart.
+     *
+     * @param code The value, any, such as the {@link InputState#NO_CODE} of a capture.
+     * @return {@code true} if it is the code of a {@link GamepadButton} or {@link GamepadAxis} constant.
+     */
+    public static boolean isGamepad(int code)
+    {
+        return isIn(code, GamepadButton.FIRST, GamepadButton.NAMES) || isAxis(code);
+    }
+
+    /**
+     * Checks whether a value is in the range of a device kind.
+     *
+     * @param code The value.
+     * @param first The first code of the range.
+     * @param names The constant names of the range.
+     * @return {@code true} if it is one of its codes.
+     */
+    private static boolean isIn(int code, int first, String[] names)
+    {
+        return code >= first && code < first + names.length;
+    }
+
+    /**
      * Checks whether a value is the code of an analog axis.
      *
      * @param code The value.
@@ -115,7 +161,7 @@ public final class InputCodes
      */
     public static boolean isAxis(int code)
     {
-        return code >= GamepadAxis.FIRST && code < GamepadAxis.FIRST + GamepadAxis.NAMES.length;
+        return isIn(code, GamepadAxis.FIRST, GamepadAxis.NAMES);
     }
 
     /**
@@ -156,6 +202,43 @@ public final class InputCodes
     {
         checkCode(code);
         return NAMES[code];
+    }
+
+    /**
+     * Returns the name of a code without the prefix of its device, the name of its constant: {@code SPACE} for
+     * {@code KEY_SPACE}, {@code LEFT_X} for {@code GAMEPAD_AXIS_LEFT_X}. Names of two devices may be the same, such as
+     * the key and the pointer button {@code LEFT}.
+     *
+     * @param code The code, such as {@link Key#SPACE}.
+     * @return The name of the constant.
+     * @throws IllegalArgumentException If the value is not a defined code.
+     */
+    public static String getShortName(int code)
+    {
+        checkCode(code);
+        final String[] names;
+        final int first;
+        if (isKey(code))
+        {
+            names = Key.NAMES;
+            first = Key.FIRST;
+        }
+        else if (isPointer(code))
+        {
+            names = PointerButton.NAMES;
+            first = PointerButton.FIRST;
+        }
+        else if (isAxis(code))
+        {
+            names = GamepadAxis.NAMES;
+            first = GamepadAxis.FIRST;
+        }
+        else
+        {
+            names = GamepadButton.NAMES;
+            first = GamepadButton.FIRST;
+        }
+        return names[code - first];
     }
 
     /**

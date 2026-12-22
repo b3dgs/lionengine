@@ -243,8 +243,7 @@ final class EditorFixture implements AutoCloseable
         if (scope == null)
         {
             patches = null;
-            editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                    inbox,
+            editor = new LiveEditor(inbox,
                                     resources,
                                     formats,
                                     new SaveStore(storage),
@@ -253,12 +252,7 @@ final class EditorFixture implements AutoCloseable
         else
         {
             patches = new PlayerPatches(new SaveStore(storage), resources, formats, scope);
-            editor = new LiveEditor(inbox,
-                                    new Resources(patches.getProvider(), files),
-                                    formats,
-                                    patches,
-                                    strings,
-                                    new Log());
+            editor = new LiveEditor(inbox, patches, strings, new Log());
         }
         objects.addObject(ALL, ALL_ID, 2.0, 1.0, 2.0, 2.0);
         objects.addObject(LiveTesting.CRATE, CRATE_ID, 2.0, 1.0, 1.0, 1.0);

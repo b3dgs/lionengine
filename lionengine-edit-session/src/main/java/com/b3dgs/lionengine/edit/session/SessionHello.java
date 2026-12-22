@@ -19,24 +19,22 @@ package com.b3dgs.lionengine.edit.session;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 
 /**
- * What the game tells the editor once it is attached (ADR-0402): the game, the profile of its in-game editor, the
- * formats it follows (those with a reloader), the documents it has opened and the state of its simulation. It travels
- * as a JSON object of the format {@value #FORMAT}.
+ * What the game tells the editor once it is attached (ADR-0402): the game, the formats its
+ * in-game editor follows (those with a reloader), the documents it has opened and the state of its simulation. It
+ * travels as a JSON object of the format {@value #FORMAT}.
  *
  * @param gameId The id of the game (never {@code null}).
  * @param gameVersion The version of the game.
- * @param profile The name of the profile of the in-game editor (never {@code null}).
  * @param formats The formats the game follows, sorted (never {@code null}, copied).
  * @param documents The documents the game has opened (never {@code null}, copied).
  * @param paused {@code true} if the world of the game is paused.
@@ -45,7 +43,6 @@ import com.b3dgs.lionengine.edit.live.LiveEditor;
  */
 public record SessionHello(String gameId,
                            int gameVersion,
-                           String profile,
                            List<String> formats,
                            List<SessionDocument> documents,
                            boolean paused,
@@ -56,14 +53,10 @@ public record SessionHello(String gameId,
 
     /** Source of the text, in the messages of its refusal. */
     private static final String SOURCE = "session hello";
-    /** Member of the format. */
-    private static final String MEMBER_FORMAT = "format";
     /** Member of the game. */
     private static final String MEMBER_GAME = "game";
     /** Member of the version of the game. */
     private static final String MEMBER_VERSION = "gameVersion";
-    /** Member of the profile. */
-    private static final String MEMBER_PROFILE = "profile";
     /** Member of the formats. */
     private static final String MEMBER_FORMATS = "formats";
     /** Member of the documents. */
@@ -86,40 +79,40 @@ public record SessionHello(String gameId,
      *
      * @param bytes The UTF-8 bytes of the text.
      * @return The hello.
-     * @throws DefinitionException If the text is not a hello.
+     * @throws DefinitionException If the text is not a hello, or a member is missing or of another type, located in
+     *             the text.
+     * @throws IllegalArgumentException If a document has a negative revision.
      */
     static SessionHello read(byte[] bytes)
     {
-        final JsonObject root = new JsonReader().read(bytes, SOURCE).asObject();
-        if (!FORMAT.equals(member(root, MEMBER_FORMAT).asString()))
+        final Configuration root = new Configuration(new JsonReader().read(bytes, SOURCE).asObject());
+        if (!FORMAT.equals(root.getString(Configuration.FORMAT)))
         {
-            throw new DefinitionException("Not a session hello", SOURCE, DefinitionException.UNKNOWN,
-                                          DefinitionException.UNKNOWN, "/" + MEMBER_FORMAT);
+            throw root.createError(Configuration.FORMAT, "Not a session hello");
         }
-        final JsonArray formats = member(root, MEMBER_FORMATS).asArray();
+        final JsonArray formats = root.getArray(MEMBER_FORMATS);
         final List<String> names = new ArrayList<>(formats.size());
         for (int i = 0; i < formats.size(); i++)
         {
             names.add(formats.get(i).asString());
         }
-        final JsonArray documents = member(root, MEMBER_DOCUMENTS).asArray();
+        final JsonArray documents = root.getArray(MEMBER_DOCUMENTS);
         final List<SessionDocument> opened = new ArrayList<>(documents.size());
         for (int i = 0; i < documents.size(); i++)
         {
-            final JsonObject document = documents.get(i).asObject();
-            opened.add(new SessionDocument(member(document, MEMBER_KEY).asString(),
-                                           member(document, MEMBER_FORMAT).asString(),
-                                           member(document, MEMBER_BASE).asString(),
-                                           member(document, MEMBER_HASH).asString(),
-                                           member(document, MEMBER_REVISION).asInt()));
+            final Configuration document = new Configuration(documents.get(i).asObject());
+            opened.add(new SessionDocument(document.getString(MEMBER_KEY),
+                                           document.getString(Configuration.FORMAT),
+                                           document.getString(MEMBER_BASE),
+                                           document.getString(MEMBER_HASH),
+                                           document.getInt(MEMBER_REVISION)));
         }
-        return new SessionHello(member(root, MEMBER_GAME).asString(),
-                                member(root, MEMBER_VERSION).asInt(),
-                                member(root, MEMBER_PROFILE).asString(),
+        return new SessionHello(root.getString(MEMBER_GAME),
+                                root.getInt(MEMBER_VERSION),
                                 names,
                                 opened,
-                                member(root, MEMBER_PAUSED).asBoolean(),
-                                member(root, MEMBER_SLOWDOWN).asInt());
+                                root.getBoolean(MEMBER_PAUSED),
+                                root.getInt(MEMBER_SLOWDOWN));
     }
 
     /**
@@ -145,7 +138,6 @@ public record SessionHello(String gameId,
         }
         return new SessionHello(config.gameId(),
                                 config.gameVersion(),
-                                editor.getProfile().name(),
                                 editor.getReloadedFormats(),
                                 opened,
                                 editor.isPaused(),
@@ -175,32 +167,13 @@ public record SessionHello(String gameId,
     }
 
     /**
-     * Returns a member that must be present.
-     *
-     * @param object The object.
-     * @param name The name of the member.
-     * @return The value.
-     * @throws DefinitionException If absent.
-     */
-    private static JsonValue member(JsonObject object, String name)
-    {
-        final JsonValue value = object.get(name);
-        if (value == null)
-        {
-            throw new DefinitionException("Missing member " + name, SOURCE, DefinitionException.UNKNOWN,
-                                          DefinitionException.UNKNOWN, object.getPath());
-        }
-        return value;
-    }
-
-    /**
      * Checks and copies the values.
      *
      * @throws IllegalArgumentException If a value is {@code null}.
      */
     public SessionHello
     {
-        if (gameId == null || profile == null || formats == null || documents == null)
+        if (gameId == null || formats == null || documents == null)
         {
             throw new IllegalArgumentException("Invalid hello of " + gameId);
         }
@@ -216,9 +189,9 @@ public record SessionHello(String gameId,
     byte[] toBytes()
     {
         final JsonWriter writer = new JsonWriter();
-        writer.beginObject().name(MEMBER_FORMAT).value(FORMAT);
+        writer.beginObject().name(Configuration.FORMAT).value(FORMAT);
         writer.name(MEMBER_GAME).value(gameId).name(MEMBER_VERSION).value(gameVersion);
-        writer.name(MEMBER_PROFILE).value(profile).name(MEMBER_FORMATS).beginArray();
+        writer.name(MEMBER_FORMATS).beginArray();
         for (final String format : formats)
         {
             writer.value(format);
@@ -226,7 +199,8 @@ public record SessionHello(String gameId,
         writer.endArray().name(MEMBER_DOCUMENTS).beginArray();
         for (final SessionDocument document : documents)
         {
-            writer.beginObject().name(MEMBER_KEY).value(document.key()).name(MEMBER_FORMAT).value(document.format());
+            writer.beginObject().name(MEMBER_KEY).value(document.key());
+            writer.name(Configuration.FORMAT).value(document.format());
             writer.name(MEMBER_BASE).value(document.base()).name(MEMBER_HASH).value(document.hash());
             writer.name(MEMBER_REVISION).value(document.revision()).endObject();
         }

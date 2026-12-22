@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.editor;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -69,18 +68,6 @@ final class EditedProvider implements ResourceProvider
             stream = new ByteArrayInputStream(bytes);
         }
         return stream;
-    }
-
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    @Override
-    public OutputStream openWrite(ResourceKey key)
-    {
-        throw new IllegalStateException("The resources of a playtest cannot be written: " + key);
     }
 
     @Override

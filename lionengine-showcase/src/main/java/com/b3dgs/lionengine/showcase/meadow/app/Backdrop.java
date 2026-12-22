@@ -26,7 +26,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.meadow.Tiles;
 
 /**
@@ -97,7 +96,7 @@ final class Backdrop implements AutoCloseable
     {
         this.assets = assets;
         this.commands = commands;
-        background = new Background(BackgroundLoader.load(resources, FILE), assets.getCache());
+        background = new Background(new BackgroundLoader(resources).load(FILE), assets.getCache());
     }
 
     /**
@@ -108,7 +107,7 @@ final class Backdrop implements AutoCloseable
     void advance(double seconds)
     {
         time += seconds;
-        background.advance(seconds);
+        background.update(seconds);
     }
 
     /**
@@ -193,7 +192,7 @@ final class Backdrop implements AutoCloseable
      */
     private void drawTile(SpriteSheet sheet, int tile, int x, int y)
     {
-        Draw.cell(commands, sheet, tile).position((float) x, (float) y).layer(PARADE_LAYER);
+        sheet.draw(commands, tile).position((float) x, (float) y).layer(PARADE_LAYER);
     }
 
     /**
@@ -207,10 +206,10 @@ final class Backdrop implements AutoCloseable
     private void drawCell(SpriteSheet sheet, int cell, double x, float mirror)
     {
         final double half = sheet.getCellWidth() / 2.0;
-        Draw.cell(commands, sheet, cell)
-            .position((float) (x + half), (float) (PARADE_Y - half))
-            .pivot((float) half, (float) half)
-            .scale(mirror, 1.0F)
-            .layer(PARADE_LAYER);
+        sheet.draw(commands, cell)
+             .position((float) (x + half), (float) (PARADE_Y - half))
+             .pivot((float) half, (float) half)
+             .scale(mirror, 1.0F)
+             .layer(PARADE_LAYER);
     }
 }

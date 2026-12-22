@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -353,6 +354,76 @@ final class ListBoxRenderTest
             assertTrue(result[0] > 0);
             assertTrue(result[1] > 0);
             assertTrue(result[2] > 0);
+        }
+    }
+
+    /**
+     * The scroll bar, off by default, is drawn after the rows while some are out of view: its knob is as high as the
+     * share of the rows shown, at the place of the first one (KIT-15, ADR-0467).
+     */
+    @Test
+    void testScrollBar()
+    {
+        try (UiScreen screen = fixture.createScreen())
+        {
+            final Rows rows = new Rows(COUNT);
+            final ListBox list = open(screen, rows);
+            final int before = draw(screen).size();
+            assertFalse(list.hasScrollBar());
+            list.setScrollBar(true);
+            assertTrue(list.hasScrollBar());
+            list.setSelected(COUNT - 1);
+
+            final List<RecordedCommand> frame = draw(screen);
+            assertEquals(before + 2, frame.size());
+            final float left = LEFT + WIDTH - UiTheme.DEFAULT_KNOB_WIDTH;
+            final RecordedCommand track = tinted(frame, UiTheme.DEFAULT_TRACK_COLOR);
+            assertEquals(left, track.getX());
+            assertEquals((float) TOP, track.getY());
+            assertEquals((float) UiTheme.DEFAULT_KNOB_WIDTH, track.getScaleX());
+            assertEquals((float) (VISIBLE * ROW), track.getScaleY());
+            final int height = VISIBLE * ROW * VISIBLE / COUNT;
+            final RecordedCommand knob = frame.stream()
+                                              .filter(command -> command.getX() == left && command != track)
+                                              .findFirst()
+                                              .orElseThrow();
+            assertEquals(UiTheme.DEFAULT_KNOB_COLOR, knob.getTint());
+            assertEquals((float) height, knob.getScaleY());
+            assertEquals((float) (TOP + VISIBLE * ROW - height), knob.getY());
+
+            rows.setCount(VISIBLE);
+            assertTrue(draw(screen).stream().noneMatch(command -> command.getX() == left));
+        }
+    }
+
+    /**
+     * Returns the first command of a tint.
+     *
+     * @param frame The recorded frame.
+     * @param tint The tint.
+     * @return The command.
+     */
+    private static RecordedCommand tinted(List<RecordedCommand> frame, int tint)
+    {
+        return frame.stream().filter(command -> command.getTint() == tint).findFirst().orElseThrow();
+    }
+
+    /**
+     * The knob of a long list is not lower than it is wide, and reaches the bottom of the track at the last row.
+     */
+    @Test
+    void testScrollBarSmallestKnob()
+    {
+        try (UiScreen screen = fixture.createScreen())
+        {
+            final int many = VISIBLE * ROW * COUNT;
+            final ListBox list = open(screen, new Rows(many));
+            list.setScrollBar(true);
+            list.setSelected(many - 1);
+
+            final RecordedCommand knob = tinted(draw(screen), UiTheme.DEFAULT_KNOB_COLOR);
+            assertEquals((float) UiTheme.DEFAULT_KNOB_WIDTH, knob.getScaleY());
+            assertEquals((float) (TOP + VISIBLE * ROW - UiTheme.DEFAULT_KNOB_WIDTH), knob.getY());
         }
     }
 }

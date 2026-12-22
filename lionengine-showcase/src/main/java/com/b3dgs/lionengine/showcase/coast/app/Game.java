@@ -168,7 +168,7 @@ public final class Game extends ShowcaseGame
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         motor = new Motor(resources);
-        setFont(assets.getFont());
+        setFont(assets.getFont(), Assets.TEXT_LAYER);
     }
 
     @Override

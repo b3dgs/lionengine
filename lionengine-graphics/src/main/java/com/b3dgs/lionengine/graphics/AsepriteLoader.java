@@ -129,8 +129,7 @@ public final class AsepriteLoader
         ImageCache.checkNotNull(group, "Group");
         ImageCache.checkNotNull(key, "Key");
         group.checkUsable();
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final JsonObject root = reader.read(bytes, key.path()).asObject();
+        final JsonObject root = resources.readJson(key, reader).asObject();
         final AsepriteDefinition definition = new AsepriteDefinition(key, root);
         return group.add(key,
                          definition.getImage(),

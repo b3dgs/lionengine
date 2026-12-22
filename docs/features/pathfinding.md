@@ -20,7 +20,7 @@ Diagonal moves, per-cell costs and A*: decided on 2026-12-07 by [ADR-0230](../de
 ## Expected behavior
 
 - **Grid:** `PathGrid` gives a width and a height in cells (positive) and `isPassable(x, y)` for a cell in range. The grid defines which way the row `y` counts and the search never flips it. The game adapts its data with a few lines.
-- **Search:** a `GridDistances` is built for a grid size and owns its queue. `compute(grid, targetX, targetY, wrapX, wrapY, distances)` fills the caller array in `y * width + x` order: the target is `0`, each four-neighbour step adds one, an impassable cell or a cell that cannot be reached is `GridDistances.UNREACHABLE` (`Integer.MAX_VALUE`). On an axis that wraps, a move off an edge reaches the opposite edge (a tunnel), through passable cells only; on the other axis it is not a move.
+- **Search:** a `GridDistances` is built for a grid size and owns its queue and its distances. `compute(grid, targetX, targetY)` fills them, read by `getDistance(x, y)`: the target is `0`, each four-neighbour step adds one, an impassable cell or a cell that cannot be reached is `GridDistances.UNREACHABLE` (`Integer.MAX_VALUE`). On an axis that wraps (`setWrap(wrapX, wrapY)`), a move off an edge reaches the opposite edge (a tunnel), through passable cells only; on the other axis it is not a move.
 - **Errors:** a null grid or array, a grid of another size than the search, an array shorter than `width * height`, a target out of the grid or impassable: `IllegalArgumentException`, nothing written. A size that is not positive, or a grid of more cells than an `int` counts, is refused at construction. Only the first `width * height` values of a longer array are written.
 - **Cost and threads:** one pass, linear in the cells; no allocation after construction; runtime thread only, the grid not changing during a call.
 
@@ -54,6 +54,8 @@ Cells and steps, `int` arithmetic. Only `int[]` and `Arrays.fill` (API 1): share
 ## State (2026-12-01)
 
 Batch 1 done. Gaps found: Pearl Puff's `EaterSystem` needs a search from several sources and a search bounded by another map (the reach of a puffer before a jelly): they stay in the game, since the contract of ADR-0141 is a single target. They are the first candidates for a later batch if another game needs them.
+
+2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md)): `GridDistances` keeps its own distances: `setWrap(wrapX, wrapY)`, `compute(grid, targetX, targetY)`, then `getDistance(x, y)`, one object per target kept.
 
 ## Acceptance criteria
 

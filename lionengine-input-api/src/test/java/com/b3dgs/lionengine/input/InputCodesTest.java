@@ -80,7 +80,7 @@ final class InputCodesTest
     {
         final Set<Integer> codes = new HashSet<>();
 
-        assertEquals(74, check(Key.class, InputCodes.KEY_PREFIX, 0x0100, codes));
+        assertEquals(115, check(Key.class, InputCodes.KEY_PREFIX, 0x0100, codes));
         assertEquals(5, check(PointerButton.class, InputCodes.POINTER_PREFIX, 0x0200, codes));
         assertEquals(14, check(GamepadButton.class, InputCodes.GAMEPAD_PREFIX, 0x0300, codes));
         assertEquals(6, check(GamepadAxis.class, InputCodes.GAMEPAD_AXIS_PREFIX, 0x0400, codes));
@@ -90,6 +90,32 @@ final class InputCodesTest
         {
             assertEquals(code.intValue() >= 0x0400, InputCodes.isAxis(code.intValue()));
         }
+    }
+
+    /**
+     * Every code is of one kind, a key, a pointer button or a gamepad code, and its short name is its name without the
+     * prefix of its device; a value that is no code is of none.
+     */
+    @Test
+    void testKinds()
+    {
+        for (int code = -1; code <= InputCodes.LIMIT; code++)
+        {
+            final boolean defined = InputCodes.isCode(code);
+            assertEquals(defined && code < PointerButton.FIRST, InputCodes.isKey(code));
+            assertEquals(defined && code >= GamepadButton.FIRST, InputCodes.isGamepad(code));
+            assertEquals(defined, InputCodes.isKey(code) || InputCodes.isPointer(code) || InputCodes.isGamepad(code));
+            assertFalse(InputCodes.isPointer(code) && (InputCodes.isKey(code) || InputCodes.isGamepad(code)));
+        }
+        assertFalse(InputCodes.isKey(InputState.NO_CODE));
+        assertFalse(InputCodes.isKey(Integer.MIN_VALUE));
+        assertFalse(InputCodes.isGamepad(Integer.MAX_VALUE));
+
+        assertEquals("SPACE", InputCodes.getShortName(Key.SPACE));
+        assertEquals("WHEEL_UP", InputCodes.getShortName(PointerButton.WHEEL_UP));
+        assertEquals("LEFT_SHOULDER", InputCodes.getShortName(GamepadButton.LEFT_SHOULDER));
+        assertEquals("LEFT_X", InputCodes.getShortName(GamepadAxis.LEFT_X));
+        assertThrows(IllegalArgumentException.class, () -> InputCodes.getShortName(InputState.NO_CODE));
     }
 
     /**
@@ -112,8 +138,8 @@ final class InputCodesTest
     }
 
     /**
-     * The keys and wheel codes of ADR-0351 come after the existing codes, which keep their values, and are named in a
-     * definition file like the others.
+     * The keys and wheel codes of ADR-0351, then the keys of ADR-0465, come after the existing codes, which keep their
+     * values, and are named in a definition file like the others.
      */
     @Test
     void testAppendedCodes()
@@ -133,6 +159,12 @@ final class InputCodesTest
         assertEquals("POINTER_WHEEL_UP", InputCodes.getName(PointerButton.WHEEL_UP));
         assertEquals(PointerButton.WHEEL_DOWN, InputCodes.getCode("POINTER_WHEEL_DOWN"));
         assertFalse(InputCodes.isAxis(PointerButton.WHEEL_DOWN));
+        assertEquals(0x014A, Key.NUMPAD_0);
+        assertEquals("KEY_NUMPAD_ENTER", InputCodes.getName(Key.NUMPAD_ENTER));
+        assertEquals("KEY_BRACKET_RIGHT", InputCodes.getName(Key.BRACKET_RIGHT));
+        assertEquals("KEY_SUPER_LEFT", InputCodes.getName(Key.SUPER_LEFT));
+        assertEquals(0x0172, Key.F24);
+        assertEquals(Key.F24, InputCodes.getCode("KEY_F24"));
     }
 
     /**
@@ -169,7 +201,7 @@ final class InputCodesTest
     @ParameterizedTest
     @ValueSource(ints =
     {
-        -1, 0, 0x00FF, 0x014A, 0x0205, 0x030E, 0x0406, 0x04FF, 0x0500, Integer.MAX_VALUE, Integer.MIN_VALUE
+        -1, 0, 0x00FF, 0x0173, 0x0205, 0x030E, 0x0406, 0x04FF, 0x0500, Integer.MAX_VALUE, Integer.MIN_VALUE
     })
     void testUnknownCode(int code)
     {

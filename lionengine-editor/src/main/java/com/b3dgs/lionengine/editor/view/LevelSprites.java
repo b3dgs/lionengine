@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.LevelData;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.level.Level;
@@ -32,7 +33,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The sprites of the objects of a {@link LevelPreview} (level-format.md decision 19, ADR-0387): for each object of the
  * level, the sprite the launcher pairs with its object file ({@link EditorRegistry#getObjectSprite}) or with its object
- * kind ({@link EditorRegistry#getKindSprite(String)}), if any. Each sprite is one {@link SheetContent}: its sheet read
+ * kind ({@link LevelData#getSprite(String)}), if any. Each sprite is one {@link SheetContent}: its sheet read
  * from the resources of the level file as the object preview reads it, its animation played from its first frame, and
  * drawn at the position of each object it is paired with.
  *
@@ -87,7 +88,7 @@ final class LevelSprites
      */
     LevelSprites next(Level level)
     {
-        final List<LevelObject> objects = LevelParts.objects(level);
+        final List<LevelObject> objects = level.getObjects();
         final LevelSprites next = new LevelSprites(registry, cache, resources);
         final int count = objects.size();
         next.byObject = new SheetContent[count];
@@ -188,7 +189,7 @@ final class LevelSprites
         }
         else
         {
-            sprite = registry.getKindSprite(object.id());
+            sprite = registry.getLevels().getSprite(object.id());
         }
         return sprite;
     }

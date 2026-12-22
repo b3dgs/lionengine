@@ -23,7 +23,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.InputDevice;
@@ -173,7 +173,7 @@ final class CoastRig implements AutoCloseable
     List<RenderCommand> find(CharSequence text, int color)
     {
         final CommandBuffer scratch = new CommandBuffer(Game.WIDTH, Game.HEIGHT, text.length());
-        game.getAssets().getFont().draw(scratch, text, 0.0, 0.0, TextAlign.LEFT, 1, color);
+        game.getAssets().getFont().draw(scratch, text, 0.0, 0.0, new TextStyle().tint(color));
         final List<RenderCommand> wanted = read(scratch);
         final List<RenderCommand> glyphs = getDrawn(Assets.TEXT_LAYER).stream()
                                                                       .filter(command -> command.getTint() == color)

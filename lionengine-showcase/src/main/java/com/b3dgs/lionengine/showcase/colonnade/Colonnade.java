@@ -156,8 +156,8 @@ final class Colonnade
         layer.setDepthCue(FOG_START, FOG_END, FOG_TINT, 0.0);
         feed = new DepthObjects(world, transformables, depths, layer);
         world.reseed(SEED);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new DepthCaptureSystem(world, depths), DepthCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new DepthCaptureSystem(world));
         createStones(new Sprite(art.get(Art.PILLAR)), new Sprite(art.get(Art.SLAB)), new Sprite(art.get(Art.ARCH)));
         createTrees(new Sprite(art.get(Art.TREE)));
         createGlows(new Sprite(art.get(Art.GLOW)));
@@ -260,11 +260,9 @@ final class Colonnade
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         final Depth depth = depths.add(id);
-        depth.setZ(z);
-        depth.setPreviousZ(z);
+        depth.place(z);
         depth.setAnchor(MIDDLE, anchorY);
         ids[count] = id;
         count++;
@@ -294,8 +292,7 @@ final class Colonnade
             if (depth.getZ() < limit)
             {
                 final double z = depth.getZ() + LENGTH;
-                depth.setZ(z);
-                depth.setPreviousZ(z);
+                depth.place(z);
             }
         }
     }

@@ -81,22 +81,6 @@ public final class AwtRenderBackend implements RenderBackend
     /** Color of the surface outside the presented frame. */
     private static final Color BARS = new Color(AwtFrame.CLEAR, true);
 
-    /**
-     * Checks a filter argument.
-     *
-     * @param filter The filter.
-     * @return The filter.
-     * @throws IllegalArgumentException If {@code filter} is {@code null}.
-     */
-    private static OutputFilter check(OutputFilter filter)
-    {
-        if (filter == null)
-        {
-            throw new IllegalArgumentException("Filter must not be null");
-        }
-        return filter;
-    }
-
     /** Platform, for its presentation geometry and its surface size. */
     private final Platform platform;
     /** Canvas of the surface. */
@@ -189,7 +173,7 @@ public final class AwtRenderBackend implements RenderBackend
     @Override
     public boolean isSupported(OutputFilter filter)
     {
-        return filters.isSupported(check(filter));
+        return filters.isSupported(filter);
     }
 
     /**
@@ -210,7 +194,7 @@ public final class AwtRenderBackend implements RenderBackend
     @Override
     public List<FilterParameter> getParameters(OutputFilter filter)
     {
-        return filters.getValues(check(filter)).getParameters();
+        return filters.getValues(filter).getParameters();
     }
 
     /**
@@ -224,13 +208,13 @@ public final class AwtRenderBackend implements RenderBackend
     @Override
     public void setParameter(OutputFilter filter, String name, float value)
     {
-        filters.setParameter(check(filter), name, value);
+        filters.setParameter(filter, name, value);
     }
 
     @Override
     public float getParameter(OutputFilter filter, String name)
     {
-        return filters.getValues(check(filter)).getValue(name);
+        return filters.getValues(filter).getValue(name);
     }
 
     /**

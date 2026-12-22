@@ -74,7 +74,7 @@ public final class RenderCommand
     /** What a line shows beyond the source rectangle; read only with a line table. */
     WrapMode lineWrap;
     /** The viewport values, held once for the life of the instance so that a read allocates nothing. */
-    private final ViewportValues viewport = new ViewportValues();
+    final ReadViewport viewport = new ReadViewport();
 
     /**
      * Creates a command holder, to be filled by {@link CommandBuffer#read(int, RenderCommand)}.
@@ -349,6 +349,58 @@ public final class RenderCommand
     }
 
     /**
+     * Returns the left edge of the viewport clipped to the target the backend draws on (ADR-0460): with the three other
+     * clip bounds, the pixels an entry may write. The rectangle is empty when the viewport is outside the target:
+     * its left and right bounds, or its top and bottom ones, are then equal.
+     *
+     * @param targetWidth The width of the drawing target in pixels, the guard band included on both sides: the logical
+     *            frame width plus twice {@link GuardBand#getColumns()} (positive).
+     * @return The first column, in {@code [0, targetWidth]}.
+     * @since 11.0.0
+     */
+    public int getClipLeft(int targetWidth)
+    {
+        return viewport.getClipLeft(targetWidth);
+    }
+
+    /**
+     * Returns the top edge of the viewport clipped to the target the backend draws on, as {@link #getClipLeft(int)}.
+     *
+     * @param targetHeight The height of the drawing target in pixels, the logical frame height (positive).
+     * @return The first line, in {@code [0, targetHeight]}.
+     * @since 11.0.0
+     */
+    public int getClipTop(int targetHeight)
+    {
+        return viewport.getClipTop(targetHeight);
+    }
+
+    /**
+     * Returns the right edge of the viewport clipped to the target the backend draws on, as {@link #getClipLeft(int)}.
+     *
+     * @param targetWidth The width of the drawing target in pixels, the guard band included on both sides (positive).
+     * @return The column after the last one, in {@code [getClipLeft(targetWidth), targetWidth]}.
+     * @since 11.0.0
+     */
+    public int getClipRight(int targetWidth)
+    {
+        return viewport.getClipRight(targetWidth);
+    }
+
+    /**
+     * Returns the bottom edge of the viewport clipped to the target the backend draws on, as
+     * {@link #getClipLeft(int)}.
+     *
+     * @param targetHeight The height of the drawing target in pixels, the logical frame height (positive).
+     * @return The line after the last one, in {@code [getClipTop(targetHeight), targetHeight]}.
+     * @since 11.0.0
+     */
+    public int getClipBottom(int targetHeight)
+    {
+        return viewport.getClipBottom(targetHeight);
+    }
+
+    /**
      * Returns the zoom of the viewport of the entry (ADR-0351, REQ-SPRITE-018): the entry is drawn with its position
      * and its scale multiplied by it, from the top-left corner of the viewport, its pivot at
      * {@code (getViewportX() + getX() * zoom, getViewportY() + getY() * zoom)} of the logical frame and its scale
@@ -361,44 +413,5 @@ public final class RenderCommand
     public float getViewportZoom()
     {
         return viewport.zoom;
-    }
-
-    /**
-     * Copies the viewport of a {@link CommandViewports} slot, moved right by the guard of the buffer (ADR-0452).
-     *
-     * @param viewports The viewports.
-     * @param index The viewport index.
-     * @param guard The guard of the buffer in pixels, {@code 0} for none.
-     */
-    void readViewport(CommandViewports viewports, int index, int guard)
-    {
-        viewport.x = viewports.getX(index, guard);
-        viewport.y = viewports.getY(index);
-        viewport.width = viewports.getWidth(index);
-        viewport.height = viewports.getHeight(index);
-        viewport.zoom = viewports.getZoom(index);
-    }
-
-    /** The mutable values of the viewport of the entry read. */
-    private static final class ViewportValues
-    {
-        /** The left edge in logical-frame pixels. */
-        int x;
-        /** The top edge in logical-frame pixels. */
-        int y;
-        /** The width in pixels. */
-        int width;
-        /** The height in pixels. */
-        int height;
-        /** The zoom. */
-        float zoom;
-
-        /**
-         * Creates the values.
-         */
-        ViewportValues()
-        {
-            super();
-        }
     }
 }

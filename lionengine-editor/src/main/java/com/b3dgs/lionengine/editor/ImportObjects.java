@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
  * (level-format.md decisions 14 to 16).
  *
  * <p>
- * An object takes the first entry of the import table of the game ({@link EditorRegistry#getImports()}, in their
+ * An object takes the first entry of the import table of the game ({@link LevelData#getImports()}, in their
  * order) of its type whose property has the value of the entry; else the first entry of its type alone. It becomes an
  * object of the definition of the entry, named by its Tiled name if it has one, at its center in meters (its position
  * in cells times the tile size of the level), with the values {@link ImportValues} converts. An object of no entry
@@ -170,7 +170,7 @@ final class ImportObjects
     {
         super();
 
-        imports = registry.getImports();
+        imports = registry.getLevels().getImports();
         this.values = values;
         this.source = source;
         this.tileSize = tileSize;

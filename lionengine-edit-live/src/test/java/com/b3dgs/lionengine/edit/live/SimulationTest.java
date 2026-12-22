@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
- * Tests of {@link LiveEditor#stepsWorld()}: running, paused, one step, slowed by 2 and by 4; no allocation per step of
+ * Tests of {@link LiveEditor#beginStep()}: running, paused, one step, slowed by 2 and by 4; no allocation per step of
  * a loop while nothing is posted.
  */
 final class SimulationTest
@@ -52,8 +52,7 @@ final class SimulationTest
      */
     private static LiveEditor create(GameLoop loop)
     {
-        return new LiveEditor(EditProfile.DEVELOPMENT,
-                              loop.getInbox(),
+        return new LiveEditor(loop.getInbox(),
                               new Resources(LiveTesting.files()),
                               List.of(LiveTesting.PARTICLES),
                               new SaveStore(new FakeResourceProvider(true)),
@@ -71,7 +70,7 @@ final class SimulationTest
         final StringBuilder answers = new StringBuilder();
         for (int i = 0; i < STEPS; i++)
         {
-            answers.append(editor.stepsWorld() ? '1' : '0');
+            answers.append(editor.beginStep() ? '1' : '0');
         }
         return answers.toString();
     }
@@ -144,7 +143,7 @@ final class SimulationTest
         assertEquals("01010101", ask(editor));
         assertEquals(LiveEditor.HALF, editor.getSlowdown());
 
-        editor.stepsWorld();
+        editor.beginStep();
         editor.setSlowdown(LiveEditor.QUARTER);
         assertEquals("00010001", ask(editor));
 
@@ -215,7 +214,7 @@ final class SimulationTest
         public void update(double seconds)
         {
             steps++;
-            if (editor.stepsWorld())
+            if (editor.beginStep())
             {
                 worldSteps++;
             }

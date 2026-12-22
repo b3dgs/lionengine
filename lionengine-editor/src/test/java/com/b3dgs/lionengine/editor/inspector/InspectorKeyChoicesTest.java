@@ -77,7 +77,7 @@ final class InspectorKeyChoicesTest
     {
         SCHEMA.choice(Configuration.FORMAT, KEYS).description("Kind.").required();
         SCHEMA.integer(Configuration.VERSION).description("Version.").min(1).max(1).required();
-        SCHEMA.integer("slots").map(Parameter.Type.CHOICE, "a", "b").description("Slots.").defaultValue(null);
+        SCHEMA.integer("slots").map(Parameter.Type.CHOICE, "a", "b").description("Slots.").optional();
     }
 
     /**

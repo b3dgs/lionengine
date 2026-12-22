@@ -18,12 +18,11 @@ package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The definition of a theme of a level, read from a theme file by
- * {@link ThemeLoader#load(com.b3dgs.lionengine.resources.Resources, ResourceKey)} (REQ-RASTER-006, ADR-0439): the
+ * {@link ThemeLoader#load(ResourceKey)} (REQ-RASTER-006, ADR-0439): the
  * colors of its sky line by line, the colors of its tiles by level line, a tint per group of drawn objects, and the
  * background file and the water file it names, read with it.
  *
@@ -67,8 +66,7 @@ public final class ThemeDefinition
      */
     ThemeDefinition(Configuration file, ThemeFiles files)
     {
-        ThemeSchema.KIND.read(file);
-        ThemeSchema.FILE_VERSION.readInt(file);
+        ThemeSchema.HEADER.read(file);
         colorDepth = ThemeSchema.COLOR_DEPTH.readInt(file);
         if (colorDepth != ThemeSchema.DEPTH_FULL && colorDepth != ThemeSchema.DEPTH_LOW)
         {
@@ -80,28 +78,10 @@ public final class ThemeDefinition
         final Configuration gradationGroup = ThemeSchema.GRADATION_GROUP.read(file);
         gradation = gradationGroup == null ? null : new ThemeGradation(gradationGroup, files, colorDepth);
         tints = new ThemeTints(ThemeSchema.TINTS.read(file), colorDepth);
-        backgroundKey = readKey(file, ThemeSchema.BACKGROUND);
+        backgroundKey = ResourceKey.read(file, ThemeSchema.BACKGROUND);
         background = backgroundKey == null ? null : files.background(backgroundKey);
-        waterKey = readKey(file, ThemeSchema.WATER);
+        waterKey = ResourceKey.read(file, ThemeSchema.WATER);
         water = waterKey == null ? null : files.water(waterKey);
-    }
-
-    /**
-     * Reads an optional resource key.
-     *
-     * @param file The configuration of the root object.
-     * @param parameter The parameter of the key.
-     * @return The key, {@code null} when absent.
-     * @throws DefinitionException If the key is not a valid resource key.
-     */
-    private static ResourceKey readKey(Configuration file, Parameter<String> parameter)
-    {
-        ResourceKey key = null;
-        if (parameter.isPresent(file))
-        {
-            key = BackgroundParallax.readImage(file, parameter);
-        }
-        return key;
     }
 
     /**

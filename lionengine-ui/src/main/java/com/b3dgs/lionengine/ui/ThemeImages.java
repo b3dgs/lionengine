@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * The nine-slice images of a theme acquired by a screen: loaded from the image cache when the screen is created,
- * drawn over the rectangles of its widgets and its tooltip box, released at its close (REQ-UI-006, REQ-UI-007,
- * ADR-0198 decision 9, ADR-0222, ADR-0276).
+ * drawn over the rectangles of its widgets, its tooltip box and the frame of a page, released at its close (REQ-UI-006,
+ * REQ-UI-007, ADR-0198 decision 9, ADR-0222, ADR-0276).
  *
  * <p>
  * A state without image of its own draws the image of {@link WidgetState#NORMAL}, if any. An image is drawn as up to
@@ -36,6 +36,8 @@ final class ThemeImages implements AutoCloseable
 {
     /** Index of the image of the tooltip box, after the states. */
     private static final int TOOLTIP = WidgetState.values().length;
+    /** Index of the image of the frame of a page, the last one. */
+    private static final int FRAME = TOOLTIP + 1;
 
     /**
      * Acquires the image of a nine-slice and checks that its borders leave a center.
@@ -58,9 +60,9 @@ final class ThemeImages implements AutoCloseable
         return image;
     }
 
-    /** The nine-slice of each state, by ordinal, then of the tooltip box, {@code null} for none. */
+    /** The nine-slice of each state, by ordinal, then of the tooltip box and the page frame, {@code null} for none. */
     private final NineSlice[] slices;
-    /** The image of each state, by ordinal, then of the tooltip box, {@code null} for none. */
+    /** The image of each state, by ordinal, then of the tooltip box and the page frame, {@code null} for none. */
     private final Image[] images;
     /** The scale of the borders. */
     private final int scale;
@@ -89,8 +91,8 @@ final class ThemeImages implements AutoCloseable
         super();
 
         final WidgetState[] states = WidgetState.values();
-        slices = new NineSlice[TOOLTIP + 1];
-        images = new Image[TOOLTIP + 1];
+        slices = new NineSlice[FRAME + 1];
+        images = new Image[FRAME + 1];
         scale = theme.getScale();
         boolean loaded = false;
         try
@@ -100,6 +102,7 @@ final class ThemeImages implements AutoCloseable
                 acquire(cache, theme.getImage(states[i]), i);
             }
             acquire(cache, theme.getTooltipImage(), TOOLTIP);
+            acquire(cache, theme.getFrameImage(), FRAME);
             loaded = true;
         }
         finally
@@ -165,6 +168,22 @@ final class ThemeImages implements AutoCloseable
     void drawTooltip(CommandBuffer commands, int x, int y, int width, int height, int layer)
     {
         drawImage(commands, TOOLTIP, x, y, width, height, layer);
+    }
+
+    /**
+     * Draws the image of the frame of a page over a rectangle, if the theme gives it one.
+     *
+     * @param commands The command buffer.
+     * @param x The left edge of the frame.
+     * @param y The top edge of the frame.
+     * @param width The width of the frame.
+     * @param height The height of the frame.
+     * @param layer The layer of the entries.
+     * @return {@code true} if the theme gives the frame an image.
+     */
+    boolean drawFrame(CommandBuffer commands, int x, int y, int width, int height, int layer)
+    {
+        return drawImage(commands, FRAME, x, y, width, height, layer);
     }
 
     /**

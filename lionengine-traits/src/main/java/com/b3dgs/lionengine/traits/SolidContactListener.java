@@ -21,16 +21,16 @@ package com.b3dgs.lionengine.traits;
  * {@link CollisionSystem}, and the movers crushed by them (REQ-STD-016, REQ-STD-017, ADR-0210).
  *
  * <p>
- * Registered with {@link CollisionSystem#addSolidContactListener(SolidContactListener)} on a system created with the
- * tile storages; called synchronously on the runtime thread during the step of the system:
+ * Registered with {@link CollisionSystem#addSolidContactListener(SolidContactListener)};
+ * called synchronously on the runtime thread during the step of the system:
  * </p>
  * <ul>
- * <li>{@link #onSolidContact(long, long, TileSide)} when a moving solid or platform object pushes or lifts a mover (the
- * side of the mover that it touches: a wall moving right pushes the left side, a platform moving up lifts the floor
- * side), then when a solid, platform or pushable object stops a mover in its own resolution or a mover ends a step
- * touching the pushable it pushed (a pushable is a mover too, stopped by the others), at most one contact per axis, the
- * object whose center is nearest to the center of the mover on the other axis (the lower ID on a tie); a contact below
- * grounds the {@link Jumpable} of the mover, as a tile floor does;</li>
+ * <li>{@link #onSolidContact(long, long, MoverSide)} when a moving solid or platform object pushes or lifts a mover
+ * (the side of the mover that it touches: a wall moving right pushes the left side, a platform moving up lifts the
+ * floor side), then when a solid, platform or pushable object stops a mover in its own resolution or a mover ends a
+ * step touching the pushable it pushed (a pushable is a mover too, stopped by the others), at most one contact per
+ * axis, the object whose center is nearest to the center of the mover on the other axis (the lower ID on a tie); a
+ * contact below grounds the {@link Jumpable} of the mover, as a tile floor does;</li>
  * <li>{@link #onCrushed(long, long)} once per step for a mover that a solid or platform object pushed or carried during
  * the step and that still overlaps a solid tile, a solid object or a pushable at the end of its resolution: it stays
  * where it is, the game decides (hurt, kill or move it).</li>
@@ -54,7 +54,7 @@ public interface SolidContactListener
      * @param solid The solid, platform or pushable object, alive.
      * @param side The side of the mover that touches the object.
      */
-    default void onSolidContact(long object, long solid, TileSide side)
+    default void onSolidContact(long object, long solid, MoverSide side)
     {
         // Nothing by default
     }

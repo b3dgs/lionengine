@@ -58,9 +58,13 @@ final class TimerAllocationTest
             int fires = 0;
             for (int i = 0; i < STEPS; i++)
             {
-                if (i % RUN == 0)
+                if (i % (2 * RUN) == 0)
                 {
-                    timer.start(0.1, i % (2 * RUN) == 0);
+                    timer.startRepeating(0.1);
+                }
+                else if (i % RUN == 0)
+                {
+                    timer.start(0.1);
                 }
                 fires += timer.update(1.0 / 60.0);
                 if (timer.isRunning())

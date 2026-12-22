@@ -23,10 +23,8 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
 import com.b3dgs.lionengine.traits.Collidable;
-import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.Jumpable;
-import com.b3dgs.lionengine.traits.Lifetime;
-import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.StandardTraits;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -81,16 +79,10 @@ public final class DefinedHero
     private final World world = new World(new WorldConfig(4, 1));
     /** The transformables. */
     private final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
-    /** The movables. */
-    private final TraitStorage<Movable> movables = world.register(Movable.TYPE);
-    /** The gravities. */
-    private final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
     /** The collidables. */
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
     /** The jumpables. */
     private final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
-    /** The lifetimes. */
-    private final TraitStorage<Lifetime> lifetimes = world.register(Lifetime.TYPE);
     /** The hero. */
     private final long heroId;
     /** The spark. */
@@ -103,15 +95,10 @@ public final class DefinedHero
     public DefinedHero()
     {
         final TraitFactoryRegistry registry = new TraitFactoryRegistry(world);
-        registry.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        registry.register("lionengine:movable", movables, Movable.FACTORY);
-        registry.register("lionengine:gravity", gravities, Gravity.FACTORY);
-        registry.register("lionengine:jumpable", jumpables, Jumpable.FACTORY);
-        registry.register("lionengine:collidable", collidables, Collidable.FACTORY);
-        registry.register("lionengine:lifetime", lifetimes, Lifetime.FACTORY);
+        StandardTraits.register(registry);
         heroId = ObjectDefinition.read(new JsonReader().read(HERO, HERO_SOURCE), registry).create();
         sparkId = ObjectDefinition.read(new JsonReader().read(SPARK, SPARK_SOURCE), registry).create();
-        DefinedHeroSystems.add(world, transformables, movables, gravities, collidables, jumpables, lifetimes);
+        DefinedHeroSystems.add(world);
         world.flush();
     }
 

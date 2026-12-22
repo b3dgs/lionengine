@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.platform;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,6 +51,51 @@ final class DisplayStateTest
     private static final int WIDTH = 320;
     /** Logical frame height. */
     private static final int HEIGHT = 180;
+    /** Display mode in effect at the creation. */
+    private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
+    /** Smaller display mode. */
+    private static final DisplayMode SMALL = new DisplayMode(1280, 720, 60, 32);
+    /** Smaller display mode at another refresh rate. */
+    private static final DisplayMode FAST = new DisplayMode(1280, 720, 75, 32);
+    /** Offered display modes. */
+    private static final List<DisplayMode> MODES = List.of(MODE, FAST, SMALL);
+
+    /**
+     * Creates the state of an imaginary monitor offering no display mode.
+     *
+     * @return The state, without request.
+     */
+    private static DisplayState state()
+    {
+        return new DisplayState(WIDTH, HEIGHT, DisplayModePolicy.VIRTUAL, MODE);
+    }
+
+    /**
+     * Creates the state of a monitor offering {@link #MODES}, in {@link #MODE}.
+     *
+     * @param policy Who changes the display mode.
+     * @param request The initial request.
+     * @return The state.
+     */
+    private static DisplayState state(DisplayModePolicy policy, DisplayRequest request)
+    {
+        final DisplayState state = new DisplayState(WIDTH, HEIGHT, policy, MODE);
+        state.setDisplayModes(MODES);
+        state.apply(request);
+        return state;
+    }
+
+    /**
+     * Creates a request without filter, scaled with {@code FIT}.
+     *
+     * @param screenMode The screen mode.
+     * @param displayMode The display mode, {@code null} for none.
+     * @return The request.
+     */
+    private static DisplayRequest request(ScreenMode screenMode, DisplayMode displayMode)
+    {
+        return new DisplayRequest(screenMode, displayMode, null, ScalingPolicy.FIT, List.of());
+    }
 
     /**
      * Creates a request.
@@ -124,17 +170,26 @@ final class DisplayStateTest
     }
 
     /**
-     * Nothing is resolved before the first call, and the surface starts at the logical frame size.
+     * Nothing is resolved before the first request, whatever changes, and the surface starts at the logical frame size.
      */
     @Test
     void testInitial()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = state();
 
         assertNull(state.getResult());
         assertNull(state.getGeometry());
         assertEquals(WIDTH, state.getSurfaceWidth());
         assertEquals(HEIGHT, state.getSurfaceHeight());
+        assertSame(MODE, state.getDisplayMode());
+        assertThrows(IllegalStateException.class, state::getScreenMode);
+        assertThrows(IllegalStateException.class, state::getWindowSize);
+
+        assertFalse(state.resize(1, 1));
+        assertFalse(state.setCurrent(SMALL));
+        assertFalse(state.setWindowBounds(1, 1));
+        assertFalse(state.setFixedWindowSize(1, 1));
+        assertNull(state.getResult());
     }
 
     /**
@@ -143,10 +198,10 @@ final class DisplayStateTest
     @Test
     void testResolve()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        state.setSurface(WIDTH * 2, HEIGHT * 2);
+        final DisplayState state = state();
+        state.resize(WIDTH * 2, HEIGHT * 2);
 
-        state.resolve(request(ScalingPolicy.INTEGER), null, "");
+        state.apply(request(ScalingPolicy.INTEGER));
 
         assertFalse(state.getResult().degraded());
         assertEquals("", state.getResult().reason());
@@ -161,12 +216,12 @@ final class DisplayStateTest
     @Test
     void testLogicalSize()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        state.setSurface(WIDTH * 2, HEIGHT * 2);
+        final DisplayState state = state();
+        state.resize(WIDTH * 2, HEIGHT * 2);
         final LogicalSize large = new LogicalSize(WIDTH * 2, HEIGHT * 2);
 
         assertEquals(large, state.setLogicalSize(large));
-        state.resolve(request(ScalingPolicy.INTEGER), null, "");
+        state.apply(request(ScalingPolicy.INTEGER));
 
         assertEquals(WIDTH * 2, state.getLogicalWidth());
         assertEquals(HEIGHT * 2, state.getLogicalHeight());
@@ -175,7 +230,7 @@ final class DisplayStateTest
         assertEquals(large, state.setLogicalSize(new LogicalSize(WIDTH * 2 + 1, HEIGHT)));
         assertEquals(large, state.setLogicalSize(new LogicalSize(WIDTH, HEIGHT * 2 + 1)));
 
-        state.setSurface(0, 0);
+        state.resize(0, 0);
         final LogicalSize initial = new LogicalSize(WIDTH, HEIGHT);
         assertEquals(initial, state.setLogicalSize(initial));
         assertEquals(initial, state.setLogicalSize(large));
@@ -184,42 +239,47 @@ final class DisplayStateTest
 
     /**
      * An {@code INTEGER} request on a surface smaller than the frame falls back to {@code FIT} and is explained after
-     * the reasons of the platform.
+     * the reason of the display mode.
      */
     @Test
     void testIntegerFallback()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        state.setSurface(WIDTH / 2, HEIGHT / 2);
+        final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED,
+                                                          SMALL,
+                                                          null,
+                                                          ScalingPolicy.INTEGER,
+                                                          List.of());
+        final DisplayState state = state(DisplayModePolicy.DESKTOP, request);
 
-        state.resolve(request(ScalingPolicy.INTEGER), null, "Platform reason");
+        assertTrue(state.resize(WIDTH / 2, HEIGHT / 2));
 
         assertTrue(state.getResult().degraded());
         assertEquals(ScalingPolicy.FIT, state.getResult().effective().scalingPolicy());
-        assertEquals("Platform reason; INTEGER scaling falls back to FIT: the surface is smaller than the logical frame",
+        assertEquals("Display mode 1280x720 60Hz 32bits not available, 1920x1080 60Hz 32bits used; "
+                     + "Display mode change needs FULL_SCREEN, the desktop mode is kept; "
+                     + "INTEGER scaling falls back to FIT: the surface is smaller than the logical frame",
                      state.getResult().reason());
     }
 
     /**
-     * The reasons found by the state are joined with one separator, also when the platform gives none (regression:
-     * the emptiness test of the reasons called {@code CharSequence.isEmpty()}, missing on Android below API 35).
+     * The reasons are joined with one separator, whichever comes first (regression: the emptiness test of the reasons
+     * called {@code CharSequence.isEmpty()}, missing on Android below API 35).
      */
     @Test
     void testReasonsJoined()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        state.setSurface(WIDTH / 2, HEIGHT / 2);
+        final DisplayState state = state();
+        state.resize(WIDTH / 2, HEIGHT / 2);
 
-        state.resolve(request(ScalingPolicy.INTEGER, OutputFilter.CRT), null, "");
+        state.apply(request(ScalingPolicy.INTEGER, OutputFilter.CRT));
         assertEquals("INTEGER scaling falls back to FIT: the surface is smaller than the logical frame; "
                      + "Output filters not applied: no render backend attached",
                      state.getResult().reason());
 
-        state.resolve(request(ScalingPolicy.FIT, OutputFilter.CRT), null, "Platform reason");
-        assertEquals("Platform reason; Output filters not applied: no render backend attached",
-                     state.getResult().reason());
+        state.apply(request(ScalingPolicy.FIT, OutputFilter.CRT));
+        assertEquals("Output filters not applied: no render backend attached", state.getResult().reason());
 
-        state.resolve(request(ScalingPolicy.FIT), null, "");
+        state.apply(request(ScalingPolicy.FIT));
         assertFalse(state.getResult().degraded());
         assertEquals("", state.getResult().reason());
     }
@@ -230,12 +290,12 @@ final class DisplayStateTest
     @Test
     void testFilterWithoutBackend()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = state();
 
-        state.resolve(request(ScalingPolicy.FIT, OutputFilter.NONE), null, "");
+        state.apply(request(ScalingPolicy.FIT, OutputFilter.NONE));
         assertFalse(state.getResult().degraded());
 
-        state.resolve(request(ScalingPolicy.FIT, OutputFilter.HQ2X, OutputFilter.CRT), null, "");
+        state.apply(request(ScalingPolicy.FIT, OutputFilter.HQ2X, OutputFilter.CRT));
 
         assertTrue(state.getResult().effective().filters().isEmpty());
         assertEquals("Output filters not applied: no render backend attached", state.getResult().reason());
@@ -248,17 +308,17 @@ final class DisplayStateTest
     @Test
     void testFilterWithBackend()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = state();
         state.setBackend(backend(OutputFilter.BILINEAR));
 
-        state.resolve(request(ScalingPolicy.FIT, OutputFilter.BILINEAR, OutputFilter.CRT), null, "");
+        state.apply(request(ScalingPolicy.FIT, OutputFilter.BILINEAR, OutputFilter.CRT));
 
         assertEquals(List.of(OutputFilter.BILINEAR), state.getResult().effective().filters());
         assertTrue(state.getResult().degraded());
         assertEquals("Output filter not implemented by the render backend, skipped: lionengine:crt",
                      state.getResult().reason());
 
-        state.resolve(request(ScalingPolicy.FIT, OutputFilter.NONE, OutputFilter.CRT), null, "");
+        state.apply(request(ScalingPolicy.FIT, OutputFilter.NONE, OutputFilter.CRT));
 
         assertTrue(state.getResult().effective().filters().isEmpty());
         assertEquals("Output filter not implemented by the render backend, skipped: lionengine:crt",
@@ -273,12 +333,12 @@ final class DisplayStateTest
     @Test
     void testFilterFallback()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = state();
         final OutputFilter custom = new OutputFilter("game:sharp", FilterKind.SCALING);
         final OutputFilter glow = new OutputFilter("game:glow", FilterKind.POST);
         state.setBackend(backend(OutputFilter.BILINEAR));
 
-        state.resolve(request(ScalingPolicy.FIT, OutputFilter.HQ2X, OutputFilter.CRT), null, "");
+        state.apply(request(ScalingPolicy.FIT, OutputFilter.HQ2X, OutputFilter.CRT));
 
         assertEquals(List.of(OutputFilter.BILINEAR), state.getResult().effective().filters());
         assertEquals("Output filter lionengine:hq2x not implemented by the render backend, lionengine:bilinear used; "
@@ -286,20 +346,20 @@ final class DisplayStateTest
                      state.getResult().reason());
 
         state.setBackend(backend(glow));
-        state.resolve(request(ScalingPolicy.FIT, OutputFilter.HQ2X, glow), null, "");
+        state.apply(request(ScalingPolicy.FIT, OutputFilter.HQ2X, glow));
 
         assertEquals(List.of(glow), state.getResult().effective().filters());
         assertEquals("Output filter lionengine:hq2x not implemented by the render backend, lionengine:none used",
                      state.getResult().reason());
 
-        state.resolve(request(ScalingPolicy.FIT, custom), null, "");
+        state.apply(request(ScalingPolicy.FIT, custom));
 
         assertTrue(state.getResult().effective().filters().isEmpty());
         assertEquals("Output filter game:sharp not implemented by the render backend, lionengine:none used",
                      state.getResult().reason());
 
         state.setBackend(backend(OutputFilter.HQ2X));
-        state.resolve(request(ScalingPolicy.FIT, OutputFilter.HQ2X), null, "");
+        state.apply(request(ScalingPolicy.FIT, OutputFilter.HQ2X));
 
         assertEquals(List.of(OutputFilter.HQ2X), state.getResult().effective().filters());
         assertFalse(state.getResult().degraded());
@@ -307,24 +367,32 @@ final class DisplayStateTest
 
     /**
      * An unsupported screen mode falls back to the first supported mode of its order, reported first among the
-     * reasons; the display mode is the one given by the platform (ADR-0006, ADR-0060).
+     * reasons, before the display mode that needs {@code FULL_SCREEN} (ADR-0006, ADR-0060).
      */
     @Test
     void testPlatformModes()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        final DisplayMode mode = new DisplayMode(1920, 1080, 60, 32);
+        final DisplayState state = new DisplayState(WIDTH, HEIGHT, DisplayModePolicy.DESKTOP, MODE);
+        state.setDisplayModes(MODES);
         state.setSupported(EnumSet.of(ScreenMode.WINDOWED));
 
-        state.resolve(new DisplayRequest(ScreenMode.FULL_SCREEN, null, null, ScalingPolicy.FIT, List.of()),
-                      mode,
-                      "Platform reason");
+        state.apply(request(ScreenMode.FULL_SCREEN, new DisplayMode(800, 600, 75, 32)));
 
         assertEquals(ScreenMode.FULL_SCREEN, state.getResult().requested().screenMode());
         assertEquals(ScreenMode.WINDOWED, state.getResult().effective().screenMode());
-        assertEquals(mode, state.getResult().effective().displayMode());
+        assertEquals(ScreenMode.WINDOWED, state.getScreenMode());
+        assertSame(MODE, state.getTarget());
+        assertEquals(MODE, state.getResult().effective().displayMode());
         assertTrue(state.getResult().degraded());
-        assertEquals("FULL_SCREEN not supported, WINDOWED used; Platform reason", state.getResult().reason());
+        assertEquals("FULL_SCREEN not supported, WINDOWED used; "
+                     + "Display mode 800x600 75Hz 32bits not available, 1920x1080 60Hz 32bits used; "
+                     + "Display mode change needs FULL_SCREEN, the desktop mode is kept",
+                     state.getResult().reason());
+
+        state.apply(request(ScreenMode.WINDOWED, new DisplayMode(1920, 1080, 0, 0)));
+
+        assertFalse(state.getResult().degraded(), "An unknown requested value is no degradation");
+        assertEquals(MODE, state.getResult().effective().displayMode());
     }
 
     /**
@@ -333,7 +401,7 @@ final class DisplayStateTest
     @Test
     void testFallbackOrders()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = state();
 
         assertEquals(ScreenMode.FULL_SCREEN, state.selectScreenMode(ScreenMode.FULL_SCREEN));
         state.setSupported(EnumSet.of(ScreenMode.WINDOWED, ScreenMode.FULL_WINDOW));
@@ -362,7 +430,7 @@ final class DisplayStateTest
     @Test
     void testListeners()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = state();
         final List<String> calls = new ArrayList<>();
         final InboxSpy inbox = new InboxSpy();
         final DisplayListener second = result -> calls.add("second " + result.effective().scalingPolicy());
@@ -374,10 +442,10 @@ final class DisplayStateTest
         final DisplayListener removed = result -> calls.add("removed");
         state.addListener(removed);
         state.removeListener(removed);
-        state.resolve(request(ScalingPolicy.FIT), null, "");
+        state.apply(request(ScalingPolicy.FIT));
 
         assertTrue(state.post(inbox));
-        state.resolve(request(ScalingPolicy.STRETCH), null, "");
+        state.apply(request(ScalingPolicy.STRETCH));
         inbox.deliverAll();
         assertEquals(List.of("first FIT"), calls);
         state.post(inbox);
@@ -388,116 +456,112 @@ final class DisplayStateTest
     }
 
     /**
-     * A display mode matches a request of the same size, and of the same refresh rate and bit depth where they are
-     * known (ADR-0061).
+     * With the policy {@code DESKTOP}, the target in {@code FULL_SCREEN} is the offered mode nearest to the request,
+     * the current refresh rate kept when the request does not give one; the result reports the mode in effect once the
+     * platform realized it, and the refusal of the system when it differs; the target is the desktop mode elsewhere
+     * (ADR-0061).
      */
     @Test
-    void testMatches()
+    void testDesktopPolicy()
     {
-        final DisplayMode mode = new DisplayMode(1920, 1080, 60, 32);
-
-        assertTrue(DisplayState.matches(mode, mode));
-        assertTrue(DisplayState.matches(new DisplayMode(1920, 1080, 0, 0), mode));
-        assertTrue(DisplayState.matches(new DisplayMode(1920, 1080, 60, 0), mode));
-        assertTrue(DisplayState.matches(new DisplayMode(1920, 1080, 0, 32), mode));
-        assertFalse(DisplayState.matches(new DisplayMode(1920, 1080, 75, 0), mode));
-        assertFalse(DisplayState.matches(new DisplayMode(1920, 1080, 0, 16), mode));
-        assertFalse(DisplayState.matches(new DisplayMode(1920, 1000, 60, 32), mode));
-        assertFalse(DisplayState.matches(new DisplayMode(1900, 1080, 60, 32), mode));
-        assertFalse(DisplayState.matches(mode, new DisplayMode(1920, 1080, 0, 0)));
-    }
-
-    /**
-     * The display modes are copied in order without duplicates; none is selected until they are set, and a request
-     * without display mode keeps the current one (ADR-0061).
-     */
-    @Test
-    void testDisplayModes()
-    {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        final DisplayMode large = new DisplayMode(1920, 1080, 60, 32);
-        final DisplayMode small = new DisplayMode(640, 480, 60, 32);
-        final DisplayMode requested = new DisplayMode(800, 600, 60, 32);
-        assertTrue(state.getDisplayModes().isEmpty());
-        assertEquals(large, state.selectDisplayMode(requested, large));
-
-        final List<DisplayMode> modes = new ArrayList<>(List.of(small, large, small));
-        state.setDisplayModes(modes);
-        modes.clear();
-
-        assertEquals(List.of(small, large), state.getDisplayModes());
-        final List<DisplayMode> listed = state.getDisplayModes();
-        assertThrows(UnsupportedOperationException.class, () -> listed.add(small));
-        assertEquals(large, state.selectDisplayMode(null, large));
-        assertEquals(small, state.selectDisplayMode(requested, large));
-        assertThrows(IllegalArgumentException.class, () -> state.selectDisplayMode(requested, null));
-        assertThrows(IllegalArgumentException.class, () -> state.setDisplayModes(null));
-        final List<DisplayMode> empty = List.of();
-        final List<DisplayMode> withNull = Collections.singletonList(null);
-        assertThrows(IllegalArgumentException.class, () -> state.setDisplayModes(empty));
-        assertThrows(IllegalArgumentException.class, () -> state.setDisplayModes(withNull));
-    }
-
-    /**
-     * The selection takes the exact mode, then the nearest size, then the nearest refresh rate, then the nearest bit
-     * depth, then the first offered; an unknown requested value is compared to the current mode's (ADR-0006,
-     * ADR-0061).
-     */
-    @Test
-    void testSelectDisplayMode()
-    {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        final DisplayMode hd60 = new DisplayMode(1280, 720, 60, 32);
-        final DisplayMode hd75 = new DisplayMode(1280, 720, 75, 32);
-        final DisplayMode hd75low = new DisplayMode(1280, 720, 75, 16);
-        final DisplayMode full = new DisplayMode(1920, 1080, 60, 32);
-        final DisplayMode wide = new DisplayMode(1366, 768, 60, 32);
-        state.setDisplayModes(List.of(full, hd75low, hd75, hd60, wide));
-
-        assertEquals(hd75, state.selectDisplayMode(hd75, full));
-        assertEquals(hd60, state.selectDisplayMode(new DisplayMode(1280, 720, 0, 0), full));
-        assertEquals(hd75, state.selectDisplayMode(new DisplayMode(1280, 720, 0, 0), hd75));
-        assertEquals(hd75, state.selectDisplayMode(new DisplayMode(1280, 720, 72, 0), full));
-        assertEquals(hd75low, state.selectDisplayMode(new DisplayMode(1280, 720, 75, 15), full));
-        assertEquals(hd75low, state.selectDisplayMode(new DisplayMode(1280, 720, 75, 24), full));
-        assertEquals(wide, state.selectDisplayMode(new DisplayMode(1360, 760, 60, 32), full));
-        assertEquals(full, state.selectDisplayMode(new DisplayMode(3840, 2160, 60, 32), full));
-        assertEquals(hd60, state.selectDisplayMode(new DisplayMode(640, 480, 60, 32), full));
-    }
-
-    /**
-     * A display mode given by the platform that does not match the request is reported after the screen-mode
-     * fallback and before the platform's reasons; an unknown requested value is no degradation (ADR-0061).
-     */
-    @Test
-    void testDisplayModeReason()
-    {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        final DisplayMode mode = new DisplayMode(1920, 1080, 60, 32);
-        state.setSupported(EnumSet.of(ScreenMode.WINDOWED));
-
-        state.resolve(new DisplayRequest(ScreenMode.FULL_SCREEN,
-                                         new DisplayMode(800, 600, 75, 32),
-                                         null,
-                                         ScalingPolicy.FIT,
-                                         List.of()),
-                      mode,
-                      "Platform reason");
-
-        assertEquals("FULL_SCREEN not supported, WINDOWED used; "
-                     + "Display mode 800x600 75Hz 32bits not available, 1920x1080 60Hz 32bits used; Platform reason",
+        final DisplayState state = state(DisplayModePolicy.DESKTOP,
+                                         request(ScreenMode.FULL_SCREEN, new DisplayMode(1300, 700, 0, 0)));
+        assertEquals(SMALL, state.getTarget());
+        assertEquals("Display mode 1300x700 0Hz 0bits not available, 1920x1080 60Hz 32bits used",
                      state.getResult().reason());
 
-        state.resolve(new DisplayRequest(ScreenMode.WINDOWED,
-                                         new DisplayMode(1920, 1080, 0, 0),
-                                         null,
-                                         ScalingPolicy.FIT,
-                                         List.of()),
-                      mode,
-                      "");
+        assertTrue(state.setCurrent(SMALL));
+        assertEquals(SMALL, state.getDisplayMode());
+        assertEquals(SMALL, state.getResult().effective().displayMode());
+        assertEquals("Display mode 1300x700 0Hz 0bits not available, 1280x720 60Hz 32bits used",
+                     state.getResult().reason());
+        assertFalse(state.setCurrent(SMALL));
 
+        state.apply(request(ScreenMode.FULL_SCREEN, FAST));
+        assertEquals(FAST, state.getTarget());
+        state.setCurrent(SMALL);
+        assertEquals("Display mode 1280x720 75Hz 32bits not available, 1280x720 60Hz 32bits used; "
+                     + "Display mode change refused by the system, the current mode is kept",
+                     state.getResult().reason());
+
+        state.apply(request(ScreenMode.FULL_SCREEN, null));
+        assertEquals(SMALL, state.getTarget());
         assertFalse(state.getResult().degraded());
-        assertEquals(mode, state.getResult().effective().displayMode());
+
+        state.apply(request(ScreenMode.WINDOWED, null));
+        assertEquals(MODE, state.getTarget());
+        state.setCurrent(MODE);
+        assertFalse(state.getResult().degraded());
+        assertEquals(MODE, state.getResult().effective().displayMode());
+        assertThrows(IllegalArgumentException.class, () -> state.setCurrent(null));
+        assertThrows(IllegalArgumentException.class, () -> state.apply(null));
+    }
+
+    /**
+     * With the policy {@code SYSTEM}, a mode is asked for in {@code FULL_SCREEN} only, and the reason tells the mode
+     * asked for and the one in effect while they differ (ADR-0061, ADR-0144).
+     */
+    @Test
+    void testSystemPolicy()
+    {
+        final DisplayState state = state(DisplayModePolicy.SYSTEM, request(ScreenMode.FULL_SCREEN, FAST));
+        assertEquals(FAST, state.getTarget());
+        assertEquals("Display mode 1280x720 75Hz 32bits not available, 1920x1080 60Hz 32bits used; "
+                     + "Display mode 1280x720 75Hz 32bits not applied by the system, 1920x1080 60Hz 32bits in effect",
+                     state.getResult().reason());
+
+        assertTrue(state.setCurrent(FAST));
+        assertFalse(state.getResult().degraded());
+
+        state.apply(request(ScreenMode.FULL_WINDOW, SMALL));
+        assertNull(state.getTarget());
+        assertEquals("Display mode 1280x720 60Hz 32bits not available, 1280x720 75Hz 32bits used; "
+                     + "Display mode change needs FULL_SCREEN, the current mode is kept",
+                     state.getResult().reason());
+
+        state.apply(request(ScreenMode.WINDOWED, null));
+        assertNull(state.getTarget());
+        assertFalse(state.getResult().degraded());
+    }
+
+    /**
+     * With the policy {@code VIRTUAL}, the offered mode nearest to a request is in effect at once in every screen mode;
+     * a mode in effect that is no longer offered gives way to the first one at the next request.
+     */
+    @Test
+    void testVirtualPolicy()
+    {
+        final DisplayState state = state(DisplayModePolicy.VIRTUAL, request(ScreenMode.WINDOWED, FAST));
+        assertEquals(FAST, state.getDisplayMode());
+        assertEquals(FAST, state.getTarget());
+        assertFalse(state.getResult().degraded());
+
+        state.apply(request(ScreenMode.WINDOWED, new DisplayMode(1280, 800, 0, 0)));
+        assertEquals("Display mode 1280x800 0Hz 0bits not available, 1280x720 75Hz 32bits used",
+                     state.getResult().reason());
+
+        state.setDisplayModes(List.of(SMALL, MODE));
+        assertEquals(FAST, state.getResult().effective().displayMode());
+        state.apply(request(ScreenMode.WINDOWED, null));
+        assertEquals(SMALL, state.getResult().effective().displayMode());
+    }
+
+    /**
+     * A resize is a change to announce when the surface, the result or the geometry changes, and only then (ADR-0459).
+     */
+    @Test
+    void testResizeChange()
+    {
+        final DisplayState state = state();
+        state.apply(request(ScalingPolicy.FIT));
+        final EffectiveResult result = state.getResult();
+
+        assertTrue(state.resize(WIDTH * 2, HEIGHT * 2));
+        assertEquals(result, state.getResult());
+        assertFalse(state.resize(WIDTH * 2, HEIGHT * 2));
+        assertTrue(state.resize(WIDTH * 2 + 1, HEIGHT * 2), "The surface changed, not the geometry");
+        assertThrows(IllegalArgumentException.class, () -> state.resize(-1, 1));
+        assertThrows(IllegalArgumentException.class, () -> state.resize(1, -1));
     }
 
     /**
@@ -507,7 +571,7 @@ final class DisplayStateTest
     @Test
     void testWindowSize()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = state();
         assertEquals(new WindowSize(WIDTH, HEIGHT), state.selectWindowSize(null));
         final WindowSize large = new WindowSize(4000, 3000);
         assertEquals(large, state.selectWindowSize(large));
@@ -517,16 +581,36 @@ final class DisplayStateTest
         assertEquals(new WindowSize(1920, 900), state.selectWindowSize(new WindowSize(4000, 900)));
         assertEquals(new WindowSize(WIDTH, HEIGHT), state.selectWindowSize(new WindowSize(WIDTH, HEIGHT)));
 
-        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, null, large, ScalingPolicy.FIT, List.of()), null, "");
+        state.apply(new DisplayRequest(ScreenMode.WINDOWED, null, large, ScalingPolicy.FIT, List.of()));
         assertTrue(state.getResult().degraded());
         assertEquals("Window size 4000x3000 larger than the screen, 1920x1040 used", state.getResult().reason());
         assertEquals(new WindowSize(1920, 1040), state.getResult().effective().windowSize());
 
-        state.resolve(request(ScalingPolicy.FIT), null, "");
+        state.apply(request(ScalingPolicy.FIT));
         assertFalse(state.getResult().degraded());
         assertEquals(new WindowSize(WIDTH, HEIGHT), state.getResult().effective().windowSize());
         assertThrows(IllegalArgumentException.class, () -> state.setWindowBounds(0, 1));
         assertThrows(IllegalArgumentException.class, () -> state.setWindowBounds(1, 0));
+    }
+
+    /**
+     * New window bounds are a change to realize only when they change the effective window size (ADR-0102).
+     */
+    @Test
+    void testWindowBoundsChange()
+    {
+        final DisplayState state = state();
+        state.apply(new DisplayRequest(ScreenMode.WINDOWED,
+                                       null,
+                                       new WindowSize(1280, 720),
+                                       ScalingPolicy.FIT,
+                                       List.of()));
+
+        assertFalse(state.setWindowBounds(1920, 1040));
+        assertTrue(state.setWindowBounds(1000, 700));
+        assertFalse(state.setWindowBounds(1000, 700));
+        assertEquals(new WindowSize(1000, 700), state.getWindowSize());
+        assertEquals("Window size 1280x720 larger than the screen, 1000x700 used", state.getResult().reason());
     }
 
     /**
@@ -536,24 +620,22 @@ final class DisplayStateTest
     @Test
     void testFixedWindowSize()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = state();
         state.setWindowBounds(100, 100);
         state.setFixedWindowSize(1080, 2205);
         assertEquals(new WindowSize(1080, 2205), state.selectWindowSize(null));
         assertEquals(new WindowSize(1080, 2205), state.selectWindowSize(new WindowSize(640, 480)));
 
         final List<OutputFilter> none = List.of();
-        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, null, new WindowSize(640, 480), ScalingPolicy.FIT, none),
-                      null,
-                      "");
+        state.apply(new DisplayRequest(ScreenMode.WINDOWED, null, new WindowSize(640, 480), ScalingPolicy.FIT, none));
         assertTrue(state.getResult().degraded());
         assertEquals("Window size 640x480 not available, 1080x2205 used", state.getResult().reason());
         assertEquals(new WindowSize(1080, 2205), state.getResult().effective().windowSize());
 
         final WindowSize given = new WindowSize(1080, 2205);
-        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, null, given, ScalingPolicy.FIT, none), null, "");
+        state.apply(new DisplayRequest(ScreenMode.WINDOWED, null, given, ScalingPolicy.FIT, none));
         assertFalse(state.getResult().degraded());
-        state.resolve(request(ScalingPolicy.FIT), null, "");
+        state.apply(request(ScalingPolicy.FIT));
         assertFalse(state.getResult().degraded());
         assertEquals(new WindowSize(1080, 2205), state.getResult().effective().windowSize());
 
@@ -575,8 +657,8 @@ final class DisplayStateTest
      */
     private static PresentationGeometry resize(DisplayState state, DisplayRequest request, int width, int height)
     {
-        state.setSurface(width, height);
-        state.resolve(request, null, "");
+        state.resize(width, height);
+        state.apply(request);
         return state.getGeometry();
     }
 
@@ -590,7 +672,7 @@ final class DisplayStateTest
     @Test
     void testFullWindowFillsEachSurface()
     {
-        final DisplayState state = new DisplayState(640, 360);
+        final DisplayState state = new DisplayState(640, 360, DisplayModePolicy.VIRTUAL, MODE);
         final DisplayRequest request = new DisplayRequest(ScreenMode.FULL_WINDOW,
                                                           null,
                                                           new WindowSize(1280, 720),
@@ -627,7 +709,7 @@ final class DisplayStateTest
     @Test
     void testIntegerKeepsTheFrameSizeBelowTwice()
     {
-        final DisplayState state = new DisplayState(640, 360);
+        final DisplayState state = new DisplayState(640, 360, DisplayModePolicy.VIRTUAL, MODE);
         final DisplayRequest request = new DisplayRequest(ScreenMode.FULL_WINDOW,
                                                           null,
                                                           null,
@@ -657,7 +739,10 @@ final class DisplayStateTest
     @Test
     void testInvalid()
     {
-        assertThrows(IllegalArgumentException.class, () -> new DisplayState(0, HEIGHT));
-        assertThrows(IllegalArgumentException.class, () -> new DisplayState(WIDTH, -1));
+        assertThrows(IllegalArgumentException.class, () -> new DisplayState(0, HEIGHT, DisplayModePolicy.VIRTUAL, MODE));
+        assertThrows(IllegalArgumentException.class, () -> new DisplayState(WIDTH, -1, DisplayModePolicy.VIRTUAL, MODE));
+        assertThrows(IllegalArgumentException.class, () -> new DisplayState(WIDTH, HEIGHT, null, MODE));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new DisplayState(WIDTH, HEIGHT, DisplayModePolicy.VIRTUAL, null));
     }
 }

@@ -91,13 +91,13 @@ public final class Projection
     private static final double HALF = 0.5;
 
     /** Width of the frame, in pixels. */
-    private final int frameWidth;
+    private int frameWidth;
     /** Height of the frame, in pixels. */
-    private final int frameHeight;
+    private int frameHeight;
     /** Width of the view at the reference depth and zoom 1, in meters. */
-    private final double viewWidth;
+    private double viewWidth;
     /** Pixels of the logical frame per meter at the reference depth and zoom 1. */
-    private final double pixelsPerUnit;
+    private double pixelsPerUnit;
     /** Distance at which a sprite has its authored size, in meters. */
     private double referenceDepth;
     /** Distance a visible point is beyond, in meters. */
@@ -108,6 +108,8 @@ public final class Projection
     private double vanishingX;
     /** Vertical position of the vanishing point, in pixels, Y down. */
     private double vanishingY;
+    /** {@code true} once the game set the vanishing point, which then stays where it is. */
+    private boolean vanishingSet;
     /** Zoom. */
     private double zoom = DEFAULT_ZOOM;
     /** Horizontal position of the camera, in meters. */
@@ -134,23 +136,62 @@ public final class Projection
     public Projection(int frameWidth, int frameHeight, double viewWidth)
     {
         super();
-        CameraMath.checkFrameSize(frameWidth, frameHeight);
-        CameraMath.checkViewWidth(viewWidth);
-        final double scale = frameWidth / viewWidth;
-        final double defaultFar = viewWidth * DEFAULT_FAR_RATIO;
-        if (!(CameraMath.isPositive(scale) && CameraMath.isPositive(defaultFar)))
-        {
-            throw new IllegalArgumentException("View width out of range: " + viewWidth);
-        }
+        pixelsPerUnit = checkFrame(frameWidth, frameHeight, viewWidth);
         this.frameWidth = frameWidth;
         this.frameHeight = frameHeight;
         this.viewWidth = viewWidth;
-        pixelsPerUnit = scale;
         referenceDepth = viewWidth;
         near = viewWidth * DEFAULT_NEAR_RATIO;
-        far = defaultFar;
+        far = viewWidth * DEFAULT_FAR_RATIO;
         vanishingX = frameWidth * HALF;
         vanishingY = frameHeight * HALF;
+    }
+
+    /**
+     * Checks a frame and the width of the world it shows.
+     *
+     * @param width The width of the frame, in pixels.
+     * @param height The height of the frame, in pixels.
+     * @param viewWidth The view width, in meters.
+     * @return The pixels per unit, positive and finite.
+     * @throws IllegalArgumentException If a value is refused.
+     */
+    private static double checkFrame(int width, int height, double viewWidth)
+    {
+        CameraMath.checkFrameSize(width, height);
+        CameraMath.checkViewWidth(viewWidth);
+        final double scale = width / viewWidth;
+        if (!(CameraMath.isPositive(scale) && CameraMath.isPositive(viewWidth * DEFAULT_FAR_RATIO)))
+        {
+            throw new IllegalArgumentException("View width out of range: " + viewWidth);
+        }
+        return scale;
+    }
+
+    /**
+     * Changes the frame the projection draws into and the width of the world it shows, when the viewport of a view
+     * changes: a split screen, a wide frame (ADR-0461). The pixels per unit follow, and the vanishing point goes to
+     * the center of the new frame, unless the game set it with {@link #setVanishingPoint(double, double)}. The
+     * reference depth, the limits of the visible distances, the zoom and the camera are kept: they are of the world.
+     * Allocates nothing.
+     *
+     * @param width The width of the frame, in pixels, at least {@code 1}.
+     * @param height The height of the frame, in pixels, at least {@code 1}.
+     * @param viewWidth The width of the world shown by the frame at the reference depth with a zoom of {@code 1}, in
+     *            meters, positive and finite.
+     * @throws IllegalArgumentException If a value is refused, as by the constructor; nothing is changed.
+     */
+    public void setFrame(int width, int height, double viewWidth)
+    {
+        pixelsPerUnit = checkFrame(width, height, viewWidth);
+        frameWidth = width;
+        frameHeight = height;
+        this.viewWidth = viewWidth;
+        if (!vanishingSet)
+        {
+            vanishingX = width * HALF;
+            vanishingY = height * HALF;
+        }
     }
 
     /**
@@ -280,6 +321,7 @@ public final class Projection
         }
         vanishingX = x;
         vanishingY = y;
+        vanishingSet = true;
     }
 
     /**
@@ -363,18 +405,29 @@ public final class Projection
      * coordinates with {@link #setCamera(double, double, double)}, from the center of the view without the shake.
      * </p>
      *
-     * @param camera The 2D camera.
+     * @param camera The 2D camera, of the frame of the projection ({@link #setFrame(int, int, double)}).
      * @param alpha The presentation factor of the loop, in [0, 1].
      * @param z The depth of the camera of the projection, in meters, finite.
-     * @throws IllegalArgumentException If the camera is {@code null}, {@code alpha} is outside [0, 1], the depth is not
-     *             finite, the center of the view of the camera is not finite, or its scale gives a zoom that is not
-     *             positive and finite; nothing is changed.
+     * @throws IllegalArgumentException If the camera is {@code null} or of another frame size, {@code alpha} is outside
+     *             [0, 1], the depth is not finite, the center of the view of the camera is not finite, or its scale
+     *             gives a zoom that is not positive and finite; nothing is changed.
      */
     public void setCamera(Camera camera, double alpha, double z)
     {
         if (camera == null)
         {
             throw new IllegalArgumentException("Camera is null");
+        }
+        if (camera.getFrameWidth() != frameWidth || camera.getFrameHeight() != frameHeight)
+        {
+            throw new IllegalArgumentException("Camera of another frame: "
+                                               + camera.getFrameWidth()
+                                               + CameraMath.SEPARATOR
+                                               + camera.getFrameHeight()
+                                               + ", expected "
+                                               + frameWidth
+                                               + CameraMath.SEPARATOR
+                                               + frameHeight);
         }
         CameraMath.checkAlpha(alpha);
         final double scale = camera.getFrameScale(alpha);

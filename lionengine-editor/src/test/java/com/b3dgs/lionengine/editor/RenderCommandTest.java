@@ -67,6 +67,14 @@ final class RenderCommandTest
     private static final int LEVEL_WIDTH = 8 * SCALE;
     /** Height of the meadow in pixels: 3 cells of 1 meter. */
     private static final int LEVEL_HEIGHT = 3 * SCALE;
+    /** A theme file, then the files it names. */
+    private static final List<String> THEME = List.of("raster/theme/day.json",
+                                                      "raster/theme/day-hills.json",
+                                                      "raster/tiles-palette.png",
+                                                      "floor/clouds.png",
+                                                      "floor/floor.png",
+                                                      "floor/mountains.png",
+                                                      "graphics/water/pond.json");
     /** Output file. */
     private static final String OUT = "out.png";
     /** Steps of the particles. */
@@ -262,6 +270,8 @@ final class RenderCommandTest
         assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_SIZE, "12", level, output, project).code());
         assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_SIZE, "99999999999x1", level, output, project).code());
         assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_STEPS, "-1", level, output, project).code());
+        final String endless = Integer.toString(DocumentPicture.MAX_STEPS + 1);
+        assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_STEPS, endless, level, output, project).code());
         assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_STEPS, "1", RenderCommand.OPTION_STEPS, "1", level, output, project)
                                                                                                                   .code());
         assertEquals(CommandLine.USAGE, render(level, output, project, RenderCommand.OPTION_SIZE).code());
@@ -287,5 +297,28 @@ final class RenderCommandTest
         assertEquals(CommandLine.INVALID, invalid.code(), invalid::toString);
         assertTrue(invalid.out().startsWith(level + ':'), invalid::toString);
         assertFalse(Files.exists(out));
+    }
+
+    /**
+     * A theme file, shown by a tab of the window, is drawn too (ADR-0469).
+     *
+     * @param folder The project.
+     * @throws IOException If a file fails.
+     */
+    @Test
+    void testTheme(@TempDir Path folder) throws IOException
+    {
+        for (final String file : THEME)
+        {
+            final Path target = folder.resolve(file);
+            Files.createDirectories(target.getParent());
+            Files.copy(new File(AgentProject.EXAMPLES, file).toPath(), target);
+        }
+        final Path out = folder.resolve(OUT);
+
+        final Launch launch = render(folder.resolve(THEME.get(0)).toString(), out.toString(), folder.toString());
+
+        assertEquals(CommandLine.SUCCESS, launch.code(), launch::toString);
+        assertTrue(colors(read(out)) > 1);
     }
 }

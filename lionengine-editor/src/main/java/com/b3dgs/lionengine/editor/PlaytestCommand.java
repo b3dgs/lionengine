@@ -46,12 +46,24 @@ final class PlaytestCommand
     static final String OPTION_REPORT = "--report";
     /** The option of the folder of the pictures. */
     static final String OPTION_FRAMES = "--frames";
-    /** The prefix of an option. */
-    private static final String OPTION = "--";
     /** The extension of a script and of a report. */
     private static final String JSON = ".json";
     /** Separator of a message and its value. */
     private static final String COLON = ": ";
+
+    /**
+     * Runs the command.
+     *
+     * @param args The arguments after the command name.
+     * @param registry The registry, filled by the extensions.
+     * @param out The standard output.
+     * @param err The standard error.
+     * @return The exit code.
+     */
+    static int run(List<String> args, EditorRegistry registry, PrintStream out, PrintStream err)
+    {
+        return new PlaytestCommand(registry, out, err).run(args);
+    }
 
     /** The registry of the launcher. */
     private final EditorRegistry registry;
@@ -60,7 +72,7 @@ final class PlaytestCommand
     /** The standard error. */
     private final PrintStream err;
     /** The script then the folders. */
-    private final List<String> positionals = new ArrayList<>();
+    private List<String> paths = List.of();
     /** The report file, {@code null} for the standard output. */
     private String report;
     /** The folder of the pictures, {@code null} for none given. */
@@ -73,25 +85,11 @@ final class PlaytestCommand
      * @param out The standard output.
      * @param err The standard error.
      */
-    PlaytestCommand(EditorRegistry registry, PrintStream out, PrintStream err)
+    private PlaytestCommand(EditorRegistry registry, PrintStream out, PrintStream err)
     {
         this.registry = registry;
         this.out = out;
         this.err = err;
-    }
-
-    /**
-     * Runs the command.
-     *
-     * @param registry The registry of the launcher.
-     * @param out The standard output.
-     * @param err The standard error.
-     * @param args The arguments after the command name.
-     * @return The exit code.
-     */
-    static int run(EditorRegistry registry, PrintStream out, PrintStream err, List<String> args)
-    {
-        return new PlaytestCommand(registry, out, err).run(args);
     }
 
     /**
@@ -102,13 +100,12 @@ final class PlaytestCommand
      */
     private int run(List<String> args)
     {
-        final String error = parse(args);
+        final CommandArguments arguments = CommandArguments.parse(args, List.of(OPTION_REPORT, OPTION_FRAMES));
+        final String error = arguments.check(2, Integer.MAX_VALUE, "The script and a folder must be given");
         final int code;
         if (error != null)
         {
-            err.println(error);
-            err.println(CommandLine.HELP);
-            code = CommandLine.USAGE;
+            code = CommandArguments.refuse(err, error);
         }
         else if (registry.getPlaytest() == null)
         {
@@ -117,70 +114,12 @@ final class PlaytestCommand
         }
         else
         {
+            paths = arguments.getPaths();
+            report = arguments.get(OPTION_REPORT);
+            frames = arguments.get(OPTION_FRAMES);
             code = playtest();
         }
         return code;
-    }
-
-    /**
-     * Parses the arguments.
-     *
-     * @param args The arguments.
-     * @return The usage error, {@code null} if none.
-     */
-    private String parse(List<String> args)
-    {
-        String error = null;
-        final int count = args.size();
-        int i = 0;
-        while (error == null && i < count)
-        {
-            final String arg = args.get(i);
-            if (arg.startsWith(OPTION))
-            {
-                error = option(arg, i + 1 < count ? args.get(i + 1) : null);
-                i += 2;
-            }
-            else
-            {
-                positionals.add(arg);
-                i++;
-            }
-        }
-        if (error == null && positionals.size() < 2)
-        {
-            error = "The script and a folder must be given";
-        }
-        return error;
-    }
-
-    /**
-     * Reads an option.
-     *
-     * @param name The option.
-     * @param value Its value, {@code null} if missing.
-     * @return The usage error, {@code null} if none.
-     */
-    private String option(String name, String value)
-    {
-        String error = null;
-        if (value == null)
-        {
-            error = "Missing value of " + name;
-        }
-        else if (OPTION_REPORT.equals(name) && report == null)
-        {
-            report = value;
-        }
-        else if (OPTION_FRAMES.equals(name) && frames == null)
-        {
-            frames = value;
-        }
-        else
-        {
-            error = "Unknown or repeated option" + COLON + name;
-        }
-        return error;
     }
 
     /**
@@ -190,13 +129,13 @@ final class PlaytestCommand
      */
     private int playtest()
     {
-        final String source = positionals.get(0);
+        final String source = paths.get(0);
         final File file = new File(source);
         int code = CommandLine.USAGE;
         try
         {
             final List<File> folders = new ArrayList<>();
-            for (final String folder : positionals.subList(1, positionals.size()))
+            for (final String folder : paths.subList(1, paths.size()))
             {
                 folders.add(new File(folder));
             }
@@ -222,7 +161,7 @@ final class PlaytestCommand
         }
         catch (final IllegalArgumentException exception)
         {
-            err.println(ValidateCommand.describe(exception));
+            err.println(Diagnostics.describe(exception));
         }
         return code;
     }
@@ -267,11 +206,11 @@ final class PlaytestCommand
         catch (final ResourceException | ImageDecodingException | IllegalArgumentException
                      | IllegalStateException exception)
         {
-            err.println(source + COLON + ValidateCommand.describe(exception));
+            err.println(source + COLON + Diagnostics.describe(exception));
         }
         catch (final IOException exception)
         {
-            err.println("Cannot write the report of " + source + COLON + ValidateCommand.describe(exception));
+            err.println("Cannot write the report of " + source + COLON + Diagnostics.describe(exception));
         }
         return code;
     }

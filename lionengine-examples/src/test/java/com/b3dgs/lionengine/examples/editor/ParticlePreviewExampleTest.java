@@ -45,10 +45,10 @@ import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.FileProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -263,7 +263,7 @@ final class ParticlePreviewExampleTest
 
         preview(folder, ParticlePreviewExample.DUST, editor, false);
         final Resources resources = new Resources(new FileProvider(folder.toFile()));
-        game(ParticleLoader.load(resources, new ResourceKey(ParticlePreviewExample.DUST)), game, false);
+        game(new ParticleLoader(resources).load(new ResourceKey(ParticlePreviewExample.DUST)), game, false);
 
         final List<String> expected = describe(game);
         assertEquals(STEPS, game.getFrameCount());

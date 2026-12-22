@@ -60,19 +60,9 @@ final class ProjectileScene
     /** The projectiles. */
     final TraitStorage<Projectile> projectiles = world.register(Projectile.TYPE);
     /** The system. */
-    final ProjectileSystem system = new ProjectileSystem(world,
-                                                         transformables,
-                                                         movables,
-                                                         gravities,
-                                                         lifetimes,
-                                                         projectiles);
+    final ProjectileSystem system = new ProjectileSystem(world);
     /** The collision. */
-    final CollisionSystem collision = new CollisionSystem(world,
-                                                          transformables,
-                                                          collidables,
-                                                          movables,
-                                                          jumpables,
-                                                          ProjectileScene::queryWall);
+    final CollisionSystem collision = new CollisionSystem(world);
     /** The ends recorded. */
     final List<End> ends = new ArrayList<>();
     /** The recorder of the ends. */
@@ -83,15 +73,17 @@ final class ProjectileScene
      */
     ProjectileScene()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
-        world.addSystem(system, ProjectileSystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
-        collision.addListener(system);
+        collision.setTiles(ProjectileScene::queryWall);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
+        world.addSystem(system);
+        world.addSystem(new LifetimeSystem(world));
+        collision.addCollisionListener(system);
+        collision.addSolidContactListener(system);
         collision.addTileContactListener(system);
-        system.addListener(recorder);
+        system.addProjectileListener(recorder);
     }
 
     /**

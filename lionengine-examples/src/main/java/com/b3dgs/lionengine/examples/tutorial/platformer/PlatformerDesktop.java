@@ -78,7 +78,7 @@ public final class PlatformerDesktop
      *
      * @param log The log of the game.
      * @return The game.
-     * @throws IllegalStateException If the environment has no display, or no sound line.
+     * @throws IllegalStateException If the environment has no display; without sound line the game is silent.
      */
     public static Game create(Log log)
     {
@@ -91,7 +91,11 @@ public final class PlatformerDesktop
                                                                         ScalingPolicy.FIT,
                                                                         Collections.emptyList()),
                                                      log.getSink());
-        return Game.wire(platform, new AwtRenderBackend(platform), System::nanoTime, log, JavaSoundBackend::new);
+        return Game.wire(platform,
+                         new AwtRenderBackend(platform),
+                         System::nanoTime,
+                         log,
+                         inbox -> JavaSoundBackend.openOrSilent(inbox, log));
     }
     // #endregion desktop-main
 

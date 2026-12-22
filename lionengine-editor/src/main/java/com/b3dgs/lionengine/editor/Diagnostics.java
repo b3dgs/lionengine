@@ -146,6 +146,18 @@ final class Diagnostics
     }
 
     /**
+     * Describes an input error for the report.
+     *
+     * @param exception The error.
+     * @return Its message, its class name if it has none.
+     */
+    static String describe(Exception exception)
+    {
+        final String message = exception.getMessage();
+        return message == null ? exception.getClass().getName() : message;
+    }
+
+    /**
      * Private constructor.
      */
     private Diagnostics()

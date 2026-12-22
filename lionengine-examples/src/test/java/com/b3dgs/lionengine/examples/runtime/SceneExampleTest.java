@@ -30,15 +30,15 @@ import com.b3dgs.lionengine.runtime.LoopState;
 final class SceneExampleTest
 {
     /**
-     * Each scene is exited and disposed before the next is entered; 1 + 0.5 + 2 seconds at 60 Hz are 210 updates;
-     * clearing the manager after the stop exits and disposes the level.
+     * Each scene is exited before the next is entered; 1 + 0.5 + 2 seconds at 60 Hz are 210 updates;
+     * clearing the manager after the stop exits the level.
      */
     @Test
     void testRun()
     {
-        final String journal = "intro enter, intro exit, intro dispose, "
-                               + "menu enter, menu exit, menu dispose, "
-                               + "level enter, level exit, level dispose";
+        final String journal = "intro enter, intro exit, "
+                               + "menu enter, menu exit, "
+                               + "level enter, level exit";
 
         assertEquals(new SceneExample.Result(journal, 210L, LoopState.STOPPED), SceneExample.run(new Log()));
     }

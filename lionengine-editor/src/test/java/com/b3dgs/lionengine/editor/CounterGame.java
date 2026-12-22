@@ -187,17 +187,17 @@ final class CounterGame implements PlaytestGame, EditorExtension
         }
 
         @Override
-        public Object getValue(String probe)
+        public void read(PlaytestValues values)
         {
-            return switch (probe)
+            if (wrong)
             {
-                case COUNT -> wrong ? "many" : Integer.valueOf(count);
-                case PUSH -> Double.valueOf(push);
-                case LABEL -> count >= HIGH ? "high" : "low";
-                case BIG -> Boolean.valueOf(count >= HIGH);
-                case TICK -> Boolean.valueOf(tick);
-                default -> throw new IllegalArgumentException(probe);
-            };
+                values.text(COUNT, "many");
+            }
+            values.number(COUNT, count);
+            values.number(PUSH, push);
+            values.text(LABEL, count >= HIGH ? "high" : "low");
+            values.flag(BIG, count >= HIGH);
+            values.flag(TICK, tick);
         }
 
         @Override

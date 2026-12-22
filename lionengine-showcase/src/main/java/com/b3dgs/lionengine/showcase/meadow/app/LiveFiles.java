@@ -18,9 +18,6 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
@@ -34,12 +31,9 @@ import com.b3dgs.lionengine.edit.live.LiveReloader;
 import com.b3dgs.lionengine.edit.live.ObjectReloader;
 import com.b3dgs.lionengine.edit.live.ParticleReloader;
 import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.Water;
-import com.b3dgs.lionengine.graphics.WaterLoader;
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
@@ -55,9 +49,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * The three emitters (the dust of a run, the dust of a landing and the sparkles of the coins) belong to the game and
- * are registered once. The bodies belong to the world of a life, built again with each life: the reloader of the
- * bodies is bound to the world of the current actors, and bound again, to the document as the editor holds it, when the
- * stage starts over. Runtime thread only.
+ * are registered once. The bodies belong to the world of a life, built again with each life from the files as edited
+ * ({@link LiveEditor#getProvider()}): the reloader of the bodies is bound to the world of the current actors, and bound
+ * again when the stage starts over. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -74,13 +68,11 @@ final class LiveFiles implements LiveReloader
     static final long BACKGROUND = 3L;
     /** Id of the water in the list of the objects. */
     static final long WATER = 4L;
-    /** Message of a definition file the reloader could not apply. */
-    private static final String NOT_APPLIED = "Body definition not applied: ";
 
     /** The resources of the game. */
     private final Resources resources;
-    /** The log of the game. */
-    private final Log log;
+    /** The files as edited, which the bodies are built from, {@code null} until an editor is registered. */
+    private Resources edited;
     /** A world of the traits of the definition files, which checks the documents; no object lives in it. */
     private final World schema = new World();
     /** The trait factories of the definition files, bound to the world of the schemas. */
@@ -94,12 +86,10 @@ final class LiveFiles implements LiveReloader
      * Creates the files of the editor.
      *
      * @param resources The resources of the game.
-     * @param log The log of the game, given the definition files that cannot be applied.
      */
-    LiveFiles(Resources resources, Log log)
+    LiveFiles(Resources resources)
     {
         this.resources = resources;
-        this.log = log;
         registry.register(Physics.RIGID_BODY, schema.register(RigidBody.TYPE), RigidBody.FACTORY);
     }
 
@@ -111,18 +101,7 @@ final class LiveFiles implements LiveReloader
      */
     List<EditFormat> getFormats()
     {
-        return List.of(new EditFormat(ParticleLoader.FORMAT,
-                                      ParticleLoader.getSchema(),
-                                      (root, files, key) -> ParticleLoader.load(files, key)),
-                       new EditFormat(BackgroundLoader.FORMAT,
-                                      BackgroundLoader.getSchema(),
-                                      (root, files, key) -> BackgroundLoader.load(files, key)),
-                       new EditFormat(WaterLoader.FORMAT,
-                                      WaterLoader.getSchema(),
-                                      (root, files, key) -> WaterLoader.load(files, key)),
-                       new EditFormat(ObjectDefinition.FORMAT,
-                                      ObjectDefinition.getSchema(),
-                                      (root, files, key) -> ObjectDefinition.read(root, registry)));
+        return LiveFormats.create(registry);
     }
 
     /**
@@ -146,6 +125,7 @@ final class LiveFiles implements LiveReloader
      */
     void register(LiveEditor editor, Particles particles, Background background, Water water)
     {
+        edited = LiveLevel.edited(editor, resources);
         final ParticleReloader reloader = new ParticleReloader(resources);
         reloader.add(Dust.RUN_FILE, particles.getDust().getRunEmitter());
         reloader.add(Dust.LANDING_FILE, particles.getDust().getLandingEmitter());
@@ -166,20 +146,18 @@ final class LiveFiles implements LiveReloader
 
     /**
      * Binds the reloader of the bodies to the world of the actors when they changed (the stage started over): the
-     * bodies of the new life are built from the files of the game, so the documents the editor opened are applied to
-     * them at once.
+     * bodies of the new life are built from the files as edited ({@link LiveLevel#register}).
      *
-     * @param editor The editor, which holds the documents.
      * @param level The level of the game, whose objects give the files of the bodies.
      * @param actors The actors of the stage.
      */
-    void bind(LiveEditor editor, Level level, Actors actors)
+    void bind(Level level, Actors actors)
     {
         if (actors != bound)
         {
             bound = actors;
             final Physics physics = actors.getPhysics();
-            bodies = new ObjectReloader(resources, physics.getRegistry(), actors.getWorld());
+            bodies = new ObjectReloader(edited, physics.getRegistry(), actors.getWorld());
             final long[] ids = physics.getLevelIds();
             for (int i = 0; i < ids.length; i++)
             {
@@ -187,14 +165,6 @@ final class LiveFiles implements LiveReloader
                 if (file != null)
                 {
                     bodies.add(file, ids[i]);
-                }
-            }
-            for (int i = 0; i < ids.length; i++)
-            {
-                final ResourceKey file = level.getObjects().get(i).file();
-                if (file != null && editor.isOpened(file))
-                {
-                    apply(editor.getDocument(file));
                 }
             }
         }
@@ -206,23 +176,6 @@ final class LiveFiles implements LiveReloader
     void rebind()
     {
         bound = null;
-    }
-
-    /**
-     * Applies a document to the bodies, a refusal logged.
-     *
-     * @param document The document of a body definition file.
-     */
-    private void apply(EditDocument document)
-    {
-        try
-        {
-            bodies.reload(document);
-        }
-        catch (final DefinitionException | ResourceException exception)
-        {
-            log.log(LogLevel.WARNING, NOT_APPLIED + document.getKey().path(), exception);
-        }
     }
 
     /**

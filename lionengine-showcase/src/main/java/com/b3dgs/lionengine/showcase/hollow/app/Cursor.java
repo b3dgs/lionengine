@@ -21,7 +21,6 @@ import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 
 /**
  * The cursor of the game (REQ-PLATFORM-004, ADR-0313): where the platform offers the system cursor (the desktop
@@ -109,9 +108,9 @@ final class Cursor implements FocusListener
     {
         if (inside && isDrawn())
         {
-            Draw.cell(commands, sheet, shape)
-                .position((float) (Math.floor(x) - HOT_X[shape]), (float) (Math.floor(y) - HOT_Y[shape]))
-                .layer(LAYER);
+            sheet.draw(commands, shape)
+                 .position((float) (Math.floor(x) - HOT_X[shape]), (float) (Math.floor(y) - HOT_Y[shape]))
+                 .layer(LAYER);
         }
     }
 

@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 /**
  * A fade from one theme to another (REQ-RASTER-006, ADR-0439, features/themes.md): a weight {@code t} in
  * {@code [0, 1]}, {@code 0} the first theme, {@code 1} the second, moved by time ({@link #start(double)} then
- * {@link #advance(double)}) or by a position of the camera ({@link #follow(double, double, double)}).
+ * {@link #update(double)}) or by a position of the camera ({@link #follow(double, double, double)}).
  *
  * <p>
  * The weight is quantized to the steps of the first theme ({@link ThemeDefinition#getSteps()}): the colors of the sky,
@@ -41,14 +41,14 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * Both themes have a gradation of the same source colors, or neither has one; they have the same number of lines. The
- * fade draws, applies and tints as a theme does: a game holds a fade during the change and the second theme alone
- * after it. The fade owns its line palette, not the themes: they stay open while it is used, and their owner closes
- * them. Runtime thread only.
+ * fade draws, applies and tints as a theme does: a game holds a {@link ThemeView}, the fade during the change and the
+ * second theme alone after it. A fade has no background of its own to give: it draws those of its themes. The fade owns
+ * its line palette, not the themes: they stay open while it is used, and their owner closes them. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class ThemeFade implements AutoCloseable
+public final class ThemeFade implements ThemeView
 {
     /** Error: a use after the close. */
     private static final String ERROR_CLOSED = "Fade is closed";
@@ -179,7 +179,7 @@ public final class ThemeFade implements AutoCloseable
     }
 
     /**
-     * Starts a fade by time from the weight {@code 0}: {@link #advance(double)} then moves the weight to {@code 1} in
+     * Starts a fade by time from the weight {@code 0}: {@link #update(double)} then moves the weight to {@code 1} in
      * the duration.
      *
      * @param seconds The duration, in seconds, positive and finite.
@@ -206,12 +206,13 @@ public final class ThemeFade implements AutoCloseable
      * @throws IllegalArgumentException If the time is negative or not finite.
      * @throws IllegalStateException If the fade or a theme is closed.
      */
-    public void advance(double seconds)
+    @Override
+    public void update(double seconds)
     {
         checkOpen();
         Theme.checkSeconds(seconds);
-        first.advance(seconds);
-        second.advance(seconds);
+        first.update(seconds);
+        second.update(seconds);
         if (running)
         {
             elapsed = Math.min(duration, elapsed + seconds);
@@ -254,6 +255,7 @@ public final class ThemeFade implements AutoCloseable
      * @throws IllegalArgumentException If the commands are {@code null}, a scroll is not finite or a size not positive.
      * @throws IllegalStateException If the fade or a theme is closed.
      */
+    @Override
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
         checkOpen();
@@ -284,6 +286,7 @@ public final class ThemeFade implements AutoCloseable
      * @throws IllegalArgumentException If the program is {@code null}.
      * @throws IllegalStateException If the fade is closed.
      */
+    @Override
     public void apply(LineProgram program, int cameraY)
     {
         checkOpen();
@@ -301,6 +304,7 @@ public final class ThemeFade implements AutoCloseable
      * @return The color transform of the group, {@link ColorTransform#NONE} for a group neither theme lists.
      * @throws IllegalStateException If the fade is closed.
      */
+    @Override
     public ColorTransform getTint(String group)
     {
         checkOpen();
@@ -314,6 +318,7 @@ public final class ThemeFade implements AutoCloseable
      * @return The line palette, owned by the fade; {@code null} if the themes have no gradation.
      * @throws IllegalStateException If the fade is closed.
      */
+    @Override
     public LinePalette getLinePalette()
     {
         checkOpen();
@@ -327,6 +332,7 @@ public final class ThemeFade implements AutoCloseable
      * @return The water, owned by its theme; {@code null} if that theme has no water.
      * @throws IllegalStateException If the fade is closed.
      */
+    @Override
     public Water getWater()
     {
         checkOpen();
@@ -338,6 +344,7 @@ public final class ThemeFade implements AutoCloseable
      *
      * @return The time, in seconds.
      */
+    @Override
     public double getTime()
     {
         return isSecondHalf() ? second.getTime() : first.getTime();
@@ -389,6 +396,7 @@ public final class ThemeFade implements AutoCloseable
      *
      * @return {@code true} once {@link #close()} was called.
      */
+    @Override
     public boolean isClosed()
     {
         return closed;

@@ -20,7 +20,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.inventory.DescriptionLine;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemDescriber;
@@ -101,6 +101,8 @@ final class Tooltip
     private double[] numbers = NO_NUMBERS;
     /** The text of each attribute when the item was described, {@code null} for a number. */
     private String[] texts = NO_TEXTS;
+    /** The style of the text. */
+    private final TextStyle textStyle = new TextStyle();
     /** The horizontal position, in pixels of the frame. */
     private double x;
     /** The vertical position, in pixels of the frame. */
@@ -222,16 +224,14 @@ final class Tooltip
                     .tint(color | OPAQUE)
                     .alpha((float) alpha)
                     .layer(layer);
-            final int previous = font.getLayer();
-            font.setLayer(layer);
+            textStyle.scale(scale).layer(layer);
             final int textLeft = left + padding;
             for (int i = 0; i < size; i++)
             {
                 final DescriptionLine line = lines.get(i);
                 final int lineTop = top + padding + i * lineHeight;
-                font.draw(commands, line.text(), textLeft, lineTop, TextAlign.LEFT, scale, line.color());
+                font.draw(commands, line.text(), textLeft, lineTop, textStyle.tint(line.color()));
             }
-            font.setLayer(previous);
         }
     }
 

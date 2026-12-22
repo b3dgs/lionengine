@@ -88,8 +88,8 @@ final class GamepadRig
     GamepadRig()
     {
         state = new InputState(new BindingsBuilder().bind(JUMP, GamepadButton.A)
-                                                     .bind(MOVE, GamepadAxis.LEFT_X, 1, 0.0)
-                                                     .bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
+                                                     .bindAxis(MOVE, GamepadAxis.LEFT_X, 1, 0.0)
+                                                     .bindAxis(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
                                                      .build());
         platform = new HeadlessPlatform(WIDTH,
                                         HEIGHT,
@@ -158,9 +158,9 @@ final class GamepadRig
      */
     void attach(SdlGamepads gamepads)
     {
-        for (int i = 1; i <= gamepads.getSlotCount(); i++)
+        for (int slot = 0; slot < gamepads.getGamepadCount(); slot++)
         {
-            gamepads.getSlot(i).attach(state);
+            gamepads.getGamepad(slot).attach(state);
         }
     }
 

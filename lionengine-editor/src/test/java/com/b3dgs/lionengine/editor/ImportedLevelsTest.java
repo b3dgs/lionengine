@@ -30,11 +30,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
-import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.LdtkLevel;
 import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -91,10 +91,12 @@ final class ImportedLevelsTest
                                                                              TILE_SIZE,
                                                                              out.toFile());
         final Resources resources = new Resources(new FileProvider(root.toFile()));
-        final Level read = LevelReader.load(resources,
-                                            new ResourceKey(OUT + "/" + report.level().getName()),
-                                            registry.getLevelProperties(),
-                                            null);
+        LevelLoader loader = new LevelLoader(resources);
+        if (registry.getLevels().getProperties() != null)
+        {
+            loader = loader.withProperties(registry.getLevels().getProperties());
+        }
+        final Level read = loader.load(new ResourceKey(OUT + "/" + report.level().getName()));
         final SheetGroup source = SheetReader.group(resources);
         final SheetGroup imported = SheetReader.group(resources);
         final LevelMaps maps = LevelMaps.create(read, imported, resources);

@@ -36,10 +36,10 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * Tests of the solid and platform objects of {@link CollisionSystem}: riders carried at every step duration, a lift
- * lifting and lowering a grounded rider, movers pushed by a moving wall and lifted by a rising platform, a mover crushed
- * between a lift and a ceiling, movers stopped by solid objects on every side, the one-way platform objects, the layers
- * and masks, the triggers, a swept shot stopped by a thin solid object, and positions and contacts that depend on the
- * IDs only (REQ-STD-016, REQ-DET-001, ADR-0132, ADR-0210).
+ * lifting and lowering a grounded rider, movers pushed by a moving wall and lifted by a rising platform, a mover
+ * crushed between a lift and a ceiling, movers stopped by solid objects on every side, the one-way platform objects,
+ * the layers and masks, the triggers, a swept shot stopped by a thin solid object, and positions and contacts that
+ * depend on the IDs only (REQ-STD-016, REQ-DET-001, ADR-0132, ADR-0210).
  */
 final class SolidCollisionTest
 {
@@ -91,19 +91,15 @@ final class SolidCollisionTest
      */
     private CollisionSystem pipeline(ShapeQuery tiles)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              tiles);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(tiles);
         collision.addSolidContactListener(new SolidContactListener()
         {
             @Override
-            public void onSolidContact(long object, long solid, TileSide side)
+            public void onSolidContact(long object, long solid, MoverSide side)
             {
                 events.add(steps + " " + object + " " + solid + " " + side);
             }
@@ -115,7 +111,7 @@ final class SolidCollisionTest
             }
         });
         collision.addTileContactListener((object, side, shape) -> tileContacts.add(steps + " " + object + " " + side));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         return collision;
     }
 
@@ -511,8 +507,8 @@ final class SolidCollisionTest
     }
 
     /**
-     * A swept shot at 600 m/s is stopped by a solid object 0.1 m thick, the contact reported with it; a shot that is not
-     * swept goes through it.
+     * A swept shot at 600 m/s is stopped by a solid object 0.1 m thick, the contact reported with it; a shot that is
+     * not swept goes through it.
      */
     @Test
     void testSweptShot()
@@ -613,8 +609,7 @@ final class SolidCollisionTest
     }
 
     /**
-     * The listeners are refused {@code null} or twice, their removal is checked, a removed one receives nothing, and a
-     * system without the tile storages refuses them.
+     * The listeners are refused {@code null} or twice, their removal is checked, and a removed one receives nothing.
      */
     @Test
     void testListeners()
@@ -635,9 +630,6 @@ final class SolidCollisionTest
         collision.removeSolidContactListener(listener);
         assertThrows(IllegalArgumentException.class, () -> collision.removeSolidContactListener(listener));
 
-        final CollisionSystem detection = new CollisionSystem(world, transformables, collidables);
-        assertThrows(IllegalStateException.class, () -> detection.addSolidContactListener(listener));
-        assertThrows(IllegalStateException.class, () -> detection.removeSolidContactListener(listener));
         assertEquals(2, events.size());
     }
 }

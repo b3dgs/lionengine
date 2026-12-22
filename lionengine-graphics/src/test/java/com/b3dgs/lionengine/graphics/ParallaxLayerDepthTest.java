@@ -70,6 +70,8 @@ final class ParallaxLayerDepthTest
     private Projection projection;
     /** The layer. */
     private ParallaxLayer layer;
+    /** The distance the layer is drawn at, in meters. */
+    private double distance = FAR;
 
     /**
      * Creates the test.
@@ -110,7 +112,7 @@ final class ParallaxLayerDepthTest
     private void render()
     {
         commands.clear();
-        layer.render(commands, projection);
+        layer.render(commands, projection, distance);
     }
 
     /**
@@ -142,57 +144,21 @@ final class ParallaxLayerDepthTest
     }
 
     /**
-     * A new layer has no depth; the depth set is returned.
-     */
-    @Test
-    void testDepth()
-    {
-        assertEquals(0.0, layer.getDepth());
-
-        layer.setDepth(FAR);
-
-        assertEquals(FAR, layer.getDepth());
-
-        layer.setDepth(0.5);
-
-        assertEquals(0.5, layer.getDepth());
-    }
-
-    /**
-     * A depth that is zero, negative, not a number or infinite is refused and changes nothing.
+     * A {@code null} buffer or projection, and a distance that is zero, negative, not a number or infinite are refused;
+     * no command is added.
      *
-     * @param depth The refused depth.
+     * @param refused The refused distance.
      */
     @ParameterizedTest
     @ValueSource(doubles =
     {
         0.0, -0.0, -1.0, Double.NEGATIVE_INFINITY, Double.NaN, Double.POSITIVE_INFINITY
     })
-    void testDepthRefused(double depth)
+    void testRenderRefused(double refused)
     {
-        assertThrows(IllegalArgumentException.class, () -> layer.setDepth(depth));
-        assertEquals(0.0, layer.getDepth());
-
-        layer.setDepth(40.0);
-
-        assertThrows(IllegalArgumentException.class, () -> layer.setDepth(depth));
-        assertEquals(40.0, layer.getDepth());
-    }
-
-    /**
-     * A layer without depth refuses the rendering and adds no command; a {@code null} buffer or projection is
-     * refused.
-     */
-    @Test
-    void testRenderRefused()
-    {
-        assertThrows(IllegalStateException.class, () -> layer.render(commands, projection));
-        assertEquals(0, commands.size());
-
-        layer.setDepth(FAR);
-
-        assertThrows(IllegalArgumentException.class, () -> layer.render(null, projection));
-        assertThrows(IllegalArgumentException.class, () -> layer.render(commands, null));
+        assertThrows(IllegalArgumentException.class, () -> layer.render(commands, projection, refused));
+        assertThrows(IllegalArgumentException.class, () -> layer.render(null, projection, FAR));
+        assertThrows(IllegalArgumentException.class, () -> layer.render(commands, null, FAR));
         assertEquals(0, commands.size());
     }
 
@@ -203,13 +169,13 @@ final class ParallaxLayerDepthTest
     @Test
     void testCameraAtOrigin()
     {
-        layer.setDepth(FAR);
+        distance = FAR;
         render();
 
         assertPlace(0.0F, 0.0F);
 
         layer.setOffset(10.0, 20.0);
-        layer.setDepth(20.0);
+        distance = 20.0;
         render();
 
         assertPlace(10.0F, 20.0F);
@@ -241,7 +207,7 @@ final class ParallaxLayerDepthTest
     })
     void testCameraMoves(double depth, double cameraX, double cameraY, float x, float y)
     {
-        layer.setDepth(depth);
+        distance = depth;
         projection.setCamera(cameraX, cameraY, 0.0);
         render();
 
@@ -260,7 +226,7 @@ final class ParallaxLayerDepthTest
     })
     void testCameraZNoEffect(double cameraZ)
     {
-        layer.setDepth(FAR);
+        distance = FAR;
         projection.setCamera(10.0, 10.0, cameraZ);
         render();
 
@@ -274,7 +240,7 @@ final class ParallaxLayerDepthTest
     @Test
     void testZoom()
     {
-        layer.setDepth(FAR);
+        distance = FAR;
         projection.setCamera(10.0, 10.0, 0.0);
         projection.setZoom(2.0);
         render();
@@ -289,7 +255,7 @@ final class ParallaxLayerDepthTest
     @Test
     void testReferenceDepth()
     {
-        layer.setDepth(FAR);
+        distance = FAR;
         projection.setCamera(10.0, 10.0, 0.0);
         projection.setReferenceDepth(40.0);
         render();
@@ -310,7 +276,7 @@ final class ParallaxLayerDepthTest
     @Test
     void testVanishingPoint()
     {
-        layer.setDepth(FAR);
+        distance = FAR;
         projection.setVanishingPoint(200.0, 50.0);
         render();
 
@@ -330,10 +296,10 @@ final class ParallaxLayerDepthTest
     @Test
     void testOffsetAndDrift()
     {
-        layer.setDepth(FAR);
+        distance = FAR;
         layer.setOffset(7.0, 9.0);
         layer.setDrift(10.0, 4.0);
-        layer.advance(2.5);
+        layer.update(2.5);
         projection.setCamera(10.0, 10.0, 0.0);
         render();
 
@@ -347,7 +313,7 @@ final class ParallaxLayerDepthTest
     @Test
     void testFactorsIgnored()
     {
-        layer.setDepth(FAR);
+        distance = FAR;
         projection.setCamera(10.0, 10.0, 0.0);
         layer.setFactor(0.0, 0.0);
         render();
@@ -377,9 +343,9 @@ final class ParallaxLayerDepthTest
     {
         final Projection narrow = new Projection(250, 90, 10.0);
         layer.setRepeat(true, false);
-        layer.setDepth(20.0);
+        distance = 20.0;
         commands.clear();
-        layer.render(commands, narrow);
+        layer.render(commands, narrow, distance);
 
         assertEquals("0 100 200", xs());
         assertEquals(0.0F, commands.getY(0));
@@ -387,7 +353,7 @@ final class ParallaxLayerDepthTest
 
         narrow.setCamera(4.0, 0.0, 0.0);
         commands.clear();
-        layer.render(commands, narrow);
+        layer.render(commands, narrow, distance);
 
         assertEquals("-50 50 150", xs());
     }
@@ -401,9 +367,9 @@ final class ParallaxLayerDepthTest
     {
         final Projection narrow = new Projection(250, 90, 10.0);
         layer.setRepeat(false, true);
-        layer.setDepth(20.0);
+        distance = 20.0;
         commands.clear();
-        layer.render(commands, narrow);
+        layer.render(commands, narrow, distance);
 
         assertEquals(3, commands.size());
         assertEquals(0.0F, commands.getY(0));
@@ -413,7 +379,7 @@ final class ParallaxLayerDepthTest
 
         layer.setRepeat(true, true);
         commands.clear();
-        layer.render(commands, narrow);
+        layer.render(commands, narrow, distance);
 
         assertEquals(9, commands.size());
     }
@@ -424,7 +390,7 @@ final class ParallaxLayerDepthTest
     @Test
     void testNoRepeat()
     {
-        layer.setDepth(FAR);
+        distance = FAR;
         layer.setOffset(15.0, 5.0);
         render();
 
@@ -441,7 +407,7 @@ final class ParallaxLayerDepthTest
     void testLayer()
     {
         layer.setRepeat(true, false);
-        layer.setDepth(FAR);
+        distance = FAR;
         layer.setLayer(5);
         render();
 
@@ -479,7 +445,7 @@ final class ParallaxLayerDepthTest
         final DepthLayer scene = new DepthLayer(projection, 4);
         final int handle = scene.add(sprite, 0.0, 0.0, depth);
         scene.setAnchor(handle, 0.0, 0.0);
-        layer.setDepth(depth);
+        distance = depth;
         final double scale = 20.0 / depth;
         final double baseX = 160.0 + 50.0 * scale;
         final double baseY = 90.0 + 20.0 * scale;
@@ -510,9 +476,9 @@ final class ParallaxLayerDepthTest
     }
 
     /**
-     * The rendering without a projection is unchanged by a depth: at a scroll of {@code (30, 10)} on a frame of 320
+     * The rendering without a projection is unchanged by a rendering with one: at a scroll of {@code (30, 10)} on a frame of 320
      * pixels, the copies are at {@code -30}, {@code 70}, {@code 170} and {@code 270} and the first row at
-     * {@code 10}, before and after {@link ParallaxLayer#setDepth(double)}.
+     * {@code 10}, before and after it.
      */
     @Test
     void testExistingRenderingUnchanged()
@@ -524,7 +490,7 @@ final class ParallaxLayerDepthTest
         assertEquals(expected, xs());
         assertEquals(10.0F, commands.getY(0));
 
-        layer.setDepth(FAR);
+        render();
         commands.clear();
         layer.render(commands, 30.0, 10.0, WIDTH, HEIGHT);
 
@@ -541,16 +507,16 @@ final class ParallaxLayerDepthTest
     void testNoAllocation()
     {
         layer.setRepeat(true, false);
-        layer.setDepth(FAR);
+        distance = FAR;
         layer.setDrift(13.0, 0.0);
         final long allocated = AllocationMeasure.steadyState(() ->
         {
             for (int i = 0; i < 1000; i++)
             {
                 commands.clear();
-                layer.advance(0.016);
+                layer.update(0.016);
                 projection.setCamera(i * 0.01, 0.0, 0.0);
-                layer.render(commands, projection);
+                layer.render(commands, projection, distance);
             }
         }, 1024L);
 

@@ -748,6 +748,10 @@ final class LdtkMapLoaderTest
                                             .replace("\"__cHei\": 2", "\"__cHei\": 65536")),
                       "Too many cells: 65536x65536",
                       path + "__cWid");
+        assertRefused(LdtkJson.project(layer.replace("\"__cWid\": 3", "\"__cWid\": 8193")
+                                            .replace("\"__cHei\": 2", "\"__cHei\": 8192")),
+                      "Too many cells: 8193x8192",
+                      path + "__cWid");
     }
 
     /**

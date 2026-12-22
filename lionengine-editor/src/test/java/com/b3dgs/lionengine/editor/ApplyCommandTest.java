@@ -39,9 +39,9 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Tests of the command {@code apply} over fake standard output and error and a temporary folder: a journal applied to
@@ -393,7 +393,7 @@ final class ApplyCommandTest
             {
                 throw new IOException("Disk full");
             }
-            ApplyCommand.replace(file, bytes);
+            DataFiles.replace(file, bytes);
         };
 
         final int code;
@@ -425,14 +425,46 @@ final class ApplyCommandTest
         final File missing = folder.resolve("missing/b.json").toFile();
         final byte[] bytes = "new".getBytes(StandardCharsets.UTF_8);
 
-        ApplyCommand.replace(file.toFile(), bytes);
+        DataFiles.replace(file.toFile(), bytes);
 
         assertEquals("new", Files.readString(file));
         try (Stream<Path> files = Files.list(folder))
         {
             assertEquals(1, files.count());
         }
-        assertThrows(IOException.class, () -> ApplyCommand.replace(missing, bytes));
+        assertThrows(IOException.class, () -> DataFiles.replace(missing, bytes));
         assertFalse(missing.exists());
+    }
+
+    /**
+     * Test the journal of a session replayed over a file named {@code *.autotile}, which a workspace lists and edits:
+     * its groups are applied as those of a {@code *.json} file (ADR-0469).
+     *
+     * @param folder The project folder.
+     * @throws IOException If a file cannot be accessed.
+     */
+    @Test
+    void testRulesFile(@TempDir Path folder) throws IOException
+    {
+        final String rules = "tiles/ground.autotile";
+        final String text = "{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": ["
+                            + "{\"neighbors\": 0, \"care\": 0, \"tile\": 1}]}";
+        final Path file = write(folder, rules, text);
+        final EditorRegistry registry = registry();
+        registry.addTileCount(new ResourceKey(rules), 2);
+        final Workspace workspace = new Workspace(registry, List.of(folder.toFile()));
+        workspace.open(file.toFile());
+        workspace.apply(file.toFile(), new OperationGroup(List.of(Operation.replace("/rules/0/tile", 0L))));
+        final Path journal = Files.createDirectory(folder.resolve("journals")).resolve("journal.json");
+        workspace.writeJournal(journal.toFile());
+
+        final Launch launch = Launch.run(new String[]
+        {
+            APPLY, journal.toString(), folder.toString()
+        }, new EngineExtension(), launched -> launched.addTileCount(new ResourceKey(rules), 2));
+
+        assertEquals("Applied 1 of 1 groups to 1 files.\n", launch.out());
+        assertEquals(CommandLine.SUCCESS, launch.code());
+        assertArrayEquals(workspace.getDocument(file.toFile()).toBytes(), Files.readAllBytes(file));
     }
 }

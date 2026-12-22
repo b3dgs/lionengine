@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.network.ConnectionListener;
-import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerListener;
@@ -89,15 +88,9 @@ final class LobbyListener implements PlayerListener, ConnectionListener
     }
 
     @Override
-    public void onConnectionChanged(ConnectionState state,
-                                    RejectReason rejectReason,
-                                    DisconnectReason disconnectReason,
-                                    String text)
+    public void onDisconnected(DisconnectReason reason, String text)
     {
-        if (state == ConnectionState.DISCONNECTED)
-        {
-            end = disconnectReason;
-        }
+        end = reason;
     }
 
     /**

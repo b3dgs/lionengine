@@ -53,10 +53,10 @@ public interface Showcase
     Inbox getInbox();
 
     /**
-     * Attaches the audio backend and loads the sounds, before the start; the sounds pause while the application is in
+     * Attaches the audio backend and starts the music, before the start; the sounds pause while the application is in
      * the background and resume when it comes back (ADR-0147, ADR-0153).
      *
-     * @param backend The audio backend, {@code null} to play silently.
+     * @param backend The audio backend, a {@link com.b3dgs.lionengine.audio.SilentAudioBackend} to play silently.
      */
     void attach(AudioBackend backend);
 

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.input.glfw;
 import java.util.function.Consumer;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.input.AdapterDevice;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
@@ -35,8 +36,8 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
  * Created with the {@link LwjglPlatform} and the inbox of the loop, before the start: it adds an input listener to the
  * platform ({@link LwjglPlatform#addInputListener(LwjglInputListener)}), which GLFW calls on the loop thread while the
  * window events are handled, at the start of each frame. The keys map by their GLFW key token, a position on a US
- * keyboard whatever its layout, with the left and right {@code SHIFT}, {@code CONTROL} and {@code ALT} apart; the keys
- * of the numeric keypad but its add and subtract keys, and those without an engine code, are dropped, and a key held
+ * keyboard whatever its layout, with the left and right {@code SHIFT}, {@code CONTROL} and {@code ALT} apart and the
+ * keys of the numeric keypad apart from the others; those without an engine code are dropped, and a key held
  * down is pressed once (the repeats are not posted). Mouse buttons 1 to 3 of GLFW are {@code LEFT}, {@code RIGHT} and
  * {@code MIDDLE}, the others are dropped. The presses and releases are posted to the inbox with reused events ({@link
  * DeviceEvents}, at most {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one delivery) and applied to the attached
@@ -48,7 +49,7 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
  * at its last position (ADR-0098). When the window loses the focus, every key and button held is released, with
  * released edges at the next step; a key still held counts from its next press (ADR-0099). It is the built-in device of
  * the desktop: index {@code 0}, always connected; the gamepads come from {@code input-sdl} beside it. The cursor is the
- * system one; typed characters are not read.
+ * system one. The characters the player types are posted too, for {@link InputState#getTypedText()} (ADR-0205).
  * </p>
  *
  * <p>
@@ -68,7 +69,7 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
  *
  * @since 11.0.0
  */
-public final class GlfwInput implements InputDevice
+public final class GlfwInput extends AdapterDevice
 {
     /** Message of a missing platform. */
     private static final String ERROR_PLATFORM = "Platform must not be null";
@@ -89,8 +90,22 @@ public final class GlfwInput implements InputDevice
         return platform::addInputListener;
     }
 
-    /** Events of the device. */
-    private final DeviceEvents events;
+    /**
+     * Creates the events of the device of a platform.
+     *
+     * @param platform The platform of the presentation geometry.
+     * @param inbox The inbox of the loop.
+     * @return The events.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    private static DeviceEvents createEvents(Platform platform, Inbox inbox)
+    {
+        if (platform == null)
+        {
+            throw new IllegalArgumentException(ERROR_PLATFORM);
+        }
+        return new DeviceEvents(inbox, new GlfwPointer(platform));
+    }
 
     /**
      * Creates the keyboard and mouse of a platform, detached, and adds their listener to the platform.
@@ -114,57 +129,18 @@ public final class GlfwInput implements InputDevice
      */
     GlfwInput(Platform platform, Inbox inbox, Consumer<LwjglInputListener> hook)
     {
-        if (platform == null)
-        {
-            throw new IllegalArgumentException(ERROR_PLATFORM);
-        }
-        events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, new GlfwPointer(platform));
-        hook.accept(new GlfwListener(events));
+        this(createEvents(platform, inbox), hook);
     }
 
     /**
-     * Returns the number of events dropped because too many waited for one delivery.
+     * Creates the keyboard and mouse of events, fed by a listener added through a hook.
      *
-     * @return The number of dropped events since the creation (zero or more).
+     * @param events The events of the device.
+     * @param hook The addition of an input listener, called once.
      */
-    public long getDroppedCount()
+    private GlfwInput(DeviceEvents events, Consumer<LwjglInputListener> hook)
     {
-        return events.getDroppedCount();
-    }
-
-    @Override
-    public void attach(InputState state)
-    {
-        events.attach(state);
-    }
-
-    @Override
-    public void detach()
-    {
-        events.detach();
-    }
-
-    @Override
-    public boolean isAttached()
-    {
-        return events.isAttached();
-    }
-
-    @Override
-    public boolean isAttachedTo(InputState state)
-    {
-        return events.isAttachedTo(state);
-    }
-
-    @Override
-    public int getIndex()
-    {
-        return events.getIndex();
-    }
-
-    @Override
-    public boolean isConnected()
-    {
-        return events.isConnected();
+        super(events);
+        hook.accept(new GlfwListener(events));
     }
 }

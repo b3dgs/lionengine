@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -28,6 +29,7 @@ import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.Theme;
 import com.b3dgs.lionengine.graphics.ThemeFade;
 import com.b3dgs.lionengine.graphics.ThemeLoader;
+import com.b3dgs.lionengine.graphics.ThemeView;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -61,7 +63,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * again from the document and the files it names; a theme that cannot be built (a refused definition, a missing palette
  * image, a second theme of other source colors) leaves the view as it was and is kept as the refusal
  * ({@link #getRefusal()}) until a reload succeeds; the document keeps the change. The files the theme names are read
- * from the resources of the file, the document of the theme itself as it is now ({@link DocumentResources}).
+ * from the resources of the file, the document of the theme itself as it is now ({@link EditDocument#over}).
  * </p>
  *
  * <p>
@@ -164,7 +166,7 @@ public final class LevelThemePreview implements ViewScene
         width = logicalWidth;
         height = logicalHeight;
         key = document.getKey();
-        cache = PreviewResources.createCache(resources, textures);
+        cache = EditorImages.createCache(resources, textures);
         program = new LineProgram(logicalHeight);
         this.document = document;
         built = create(document, null);
@@ -229,7 +231,7 @@ public final class LevelThemePreview implements ViewScene
             if (file != null)
             {
                 next = createMaps(file, files);
-                next.bind(cache, built.getLinePalette());
+                next.bind(cache, built.getView().getLinePalette());
             }
             if (maps != null)
             {
@@ -295,14 +297,7 @@ public final class LevelThemePreview implements ViewScene
     public void update(double stepSeconds)
     {
         checkOpen();
-        if (built.getFade() == null)
-        {
-            built.getTheme().advance(stepSeconds);
-        }
-        else
-        {
-            built.getFade().advance(stepSeconds);
-        }
+        built.getView().update(stepSeconds);
         if (maps != null)
         {
             maps.update(stepSeconds);
@@ -314,17 +309,10 @@ public final class LevelThemePreview implements ViewScene
     {
         checkOpen();
         final int bottom = maps == null ? 0 : maps.getHeight() - cameraLine - height;
-        final LinePalette palette = built.getLinePalette();
-        if (built.getFade() == null)
-        {
-            built.getTheme().render(buffer, cameraX, bottom, width, height);
-            built.getTheme().apply(program, cameraLine);
-        }
-        else
-        {
-            built.getFade().render(buffer, cameraX, bottom, width, height);
-            built.getFade().apply(program, cameraLine);
-        }
+        final ThemeView view = built.getView();
+        final LinePalette palette = view.getLinePalette();
+        view.render(buffer, cameraX, bottom, width, height);
+        view.apply(program, cameraLine);
         if (palette != null)
         {
             palette.resolve(program);
@@ -504,7 +492,7 @@ public final class LevelThemePreview implements ViewScene
      */
     private LevelThemeSet create(EditDocument source, ResourceKey next)
     {
-        final LevelThemeSet set = LevelThemeSet.build(DocumentResources.over(resources, source),
+        final LevelThemeSet set = LevelThemeSet.build(source.over(resources),
                                                       key,
                                                       next,
                                                       cache,
@@ -559,7 +547,7 @@ public final class LevelThemePreview implements ViewScene
         {
             try
             {
-                maps.bind(cache, created.getLinePalette());
+                maps.bind(cache, created.getView().getLinePalette());
             }
             catch (final IllegalStateException | IllegalArgumentException cause)
             {
@@ -590,9 +578,8 @@ public final class LevelThemePreview implements ViewScene
      */
     private LevelThemeMaps createMaps(ResourceKey file, Resources files)
     {
-        final JsonReader reader = new JsonReader();
-        final JsonObject root = reader.read(files.readBytes(file, reader.getMaxDocumentSize()), file.path()).asObject();
-        final Level read = LevelReader.read(root, registry.getLevelProperties(), null, new TilesetLoader(files));
+        final JsonObject root = files.readJson(file, new JsonReader()).asObject();
+        final Level read = LevelReader.read(root, registry.getLevels().getProperties(), null, new TilesetLoader(files));
         return LevelThemeMaps.load(read, cache, files);
     }
 

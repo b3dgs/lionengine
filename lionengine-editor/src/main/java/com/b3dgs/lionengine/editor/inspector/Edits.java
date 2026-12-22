@@ -29,19 +29,13 @@ import com.b3dgs.lionengine.edit.Operation;
  * The operations of a value written through the rule of a field ({@link FieldPath}, ADR-0360, ADR-0362).
  *
  * <p>
- * A single value goes to {@link FieldPath#write(JsonObject, Object)} as a {@link Long}, a {@link Double}, a
- * {@link Boolean} or a {@link String}: a {@code replace} of its pointer when written, else the {@code add} of the
- * first level not written. A JSON object, an array or {@code null} (a free value, a form of a union, a structure
- * created) is written the same way at its pointer when the level above is written; otherwise the rule first adds the
- * levels above holding an empty text at its place, which a {@code replace} of its pointer then sets, in the same
- * group.
+ * A value of any kind goes to {@link FieldPath#write(JsonObject, JsonValue)}: a {@code replace} of its pointer when
+ * written, else the {@code add} of the first level not written, holding the levels below down to the value (a JSON
+ * object, an array and {@code null} included).
  * </p>
  */
 final class Edits
 {
-    /** The value held at the place of a structure while the rule adds the levels above it. */
-    private static final String PLACEHOLDER = "";
-
     /**
      * Returns a value as the rule of a field writes it.
      *
@@ -79,40 +73,34 @@ final class Edits
     }
 
     /**
-     * Returns the operations that write a value at a place.
+     * Returns a value as a JSON value.
+     *
+     * @param value The value, see {@link #box(Object)}.
+     * @return The JSON value, a value that is neither a number, a boolean nor a {@link JsonValue} as its text.
+     */
+    private static JsonValue toJson(Object value)
+    {
+        return switch (box(value))
+        {
+            case final JsonValue json -> json;
+            case final Long integer -> JsonValue.of(integer.longValue());
+            case final Double real -> JsonValue.of(real.doubleValue());
+            case final Boolean bool -> JsonValue.of(bool.booleanValue());
+            case final Object other -> JsonValue.of(other.toString());
+        };
+    }
+
+    /**
+     * Returns the operation that writes a value at a place.
      *
      * @param path The place.
      * @param root The root of the document.
      * @param value The value, see {@link #box(Object)}.
-     * @return The operations, one or two.
+     * @return The one operation.
      */
     static List<Operation> write(FieldPath path, JsonObject root, Object value)
     {
-        final Object boxed = box(value);
-        final List<Operation> operations = new ArrayList<>(2);
-        if (boxed instanceof final JsonValue json)
-        {
-            final Operation operation = path.write(root, PLACEHOLDER);
-            final String pointer = path.getPointer();
-            if (!operation.getPath().getText().equals(pointer))
-            {
-                operations.add(operation);
-                operations.add(Operation.replace(pointer, json));
-            }
-            else if (operation.getKind() == Operation.Kind.ADD)
-            {
-                operations.add(Operation.add(pointer, json));
-            }
-            else
-            {
-                operations.add(Operation.replace(pointer, json));
-            }
-        }
-        else
-        {
-            operations.add(path.write(root, boxed));
-        }
-        return operations;
+        return List.of(path.write(root, toJson(value)));
     }
 
     /**

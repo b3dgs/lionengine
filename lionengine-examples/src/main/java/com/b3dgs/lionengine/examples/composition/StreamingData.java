@@ -24,9 +24,9 @@ import java.util.function.IntBinaryOperator;
 
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngEncoder;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * The files of the two levels of {@link LevelStreamingExample}, written in memory: two levels of

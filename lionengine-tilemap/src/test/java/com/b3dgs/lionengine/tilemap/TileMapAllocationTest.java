@@ -268,7 +268,7 @@ final class TileMapAllocationTest
                                                         .build());
         // Number of notifications, and the sum of the tile changes: every cell starts and ends empty.
         final long[] notified = new long[2];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
             notified[0]++;
             notified[1] += newTile - oldTile;
@@ -301,7 +301,7 @@ final class TileMapAllocationTest
         final TileMap map = new TileMap(group, TILES, SIZE, SIZE);
         map.getTileset().setAutoTileRules(BlobTiles.createRules());
         final long[] notified = new long[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
         autoTileRound(map);
 
         final long allocated = AllocationMeasure.steadyState(() -> autoTileRounds(map, notified),
@@ -330,7 +330,7 @@ final class TileMapAllocationTest
         final TileMap map = new TileMap(group, TILES, SIZE, SIZE);
         map.getTileset().setAutoTileRules(TerrainTiles.createRules(true, false));
         final long[] notified = new long[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
         terrainRound(map);
 
         final long allocated = AllocationMeasure.steadyState(() -> terrainRounds(map, notified),

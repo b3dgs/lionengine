@@ -14,8 +14,8 @@ batches met.
   `final boolean`).
 - Class fan-out and data abstraction coupling (composition batch 1, 2026-12-02): fan-out counts the types of fields,
   parameters, locals and return values, not a class literal (`GlContext.class`) nor the class of a static call; data
-  abstraction coupling counts each `new X[0]` too. A platform near the limits moves its shared support objects to a holder
-  class (`AwtSupport`) and its capability lookup to the class that owns the capabilities.
+  abstraction coupling counts each `new X[0]` too. A platform extends `AbstractPlatform` (ADR-0459), which holds
+  the shared support objects, and leaves its capability lookup to the class that owns the capabilities.
 - An example drawing images reaches the data abstraction coupling of 7 quickly (`SheetGroup`, `BitmapFont`, the loader,
   the panel, the style, the model): take the game's `ImageCache` as an argument and build the `Resources` and the cache in
   its test, as a game owns them (inventory-ui batch 1, 2026-12-04).
@@ -34,6 +34,8 @@ batches met.
 - A list a game returns may be immutable: `List.of(...).contains(null)` throws a `NullPointerException`, so check
   its elements for `null` with an indexed loop (output-filtering batch 6). On a shared module, `Map.putIfAbsent`
   and `Map.getOrDefault` (API 24) and `String.join` (API 26) are native on the Android minimum, API 26 (ADR-0162, 2026-12-03); an API above 26 is used only once `android-compatibility.md` lists it as verified.
+- `StringBuilder.isEmpty()` and `CharSequence.isEmpty()` need API 35, and only the Android lint sees it (`NewApi`): in a
+  shared module compare `length()` with 0, or keep a `boolean` where Sonar asks for `isEmpty()` (ADR-0471, 2026-12-22).
 - The Write tool turns a `\uXXXX` escape of a Java source into the character itself: write a special character as
   `(char) 0xFEFF`, and check new files for non-ASCII characters before the build.
 - A text resource is checked out with CRLF line endings on the Windows `desktop` job (`.gitattributes` fixes `*.sh` only):
@@ -45,7 +47,7 @@ batches met.
 - On Windows `File.getCanonicalPath()` resolves no symbolic link on a JDK 21, the minimum of the engine (it does from
   Java 24 only): a check that a file stays under a root compares real paths (`Path.toRealPath()` of the file, or of
   its nearest existing parent, against the real path of the root, as `FileRoot.isUnderRoot`), never canonical paths
-  (ADR-0393, 2026-12-13: two tests of `resources-file` failed on the Windows job only).
+  (ADR-0393, 2026-12-13: two tests of the file providers of `resources` failed on the Windows job only).
 - A test of an object that holds a file open (`ArchiveProvider`, a `URLClassLoader` over a JAR) closes it in an
   `@AfterEach`: on the Windows `desktop` job the `@TempDir` that holds the file cannot be deleted otherwise, and the
   test fails (resources batch 4, 2026-12-06).

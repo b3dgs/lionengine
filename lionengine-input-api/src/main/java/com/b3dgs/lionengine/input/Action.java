@@ -23,7 +23,7 @@ package com.b3dgs.lionengine.input;
  * <p>
  * The {@code id} indexes the per-action tables of {@link Bindings} and {@link InputState}: keep ids small and dense,
  * from 0. The {@code name} is the member of the action in a bindings file. Within one {@link Bindings}, ids and names
- * are unique. Immutable.
+ * are unique. {@link #digital(int, String)} and {@link #analog(int, String)} create one. Immutable.
  * </p>
  *
  * @param id The action id, in {@code [0, MAX_ID]}.
@@ -35,6 +35,32 @@ public record Action(int id, String name, ActionKind kind)
 {
     /** Largest action id. */
     public static final int MAX_ID = 255;
+
+    /**
+     * Creates a digital action: a button, down or up.
+     *
+     * @param id The action id, in {@code [0, MAX_ID]}.
+     * @param name The action name in bindings files (never {@code null} nor blank).
+     * @return The action, of kind {@link ActionKind#DIGITAL}.
+     * @throws IllegalArgumentException If an argument is invalid.
+     */
+    public static Action digital(int id, String name)
+    {
+        return new Action(id, name, ActionKind.DIGITAL);
+    }
+
+    /**
+     * Creates an analog action: a value in {@code [-1, 1]}.
+     *
+     * @param id The action id, in {@code [0, MAX_ID]}.
+     * @param name The action name in bindings files (never {@code null} nor blank).
+     * @return The action, of kind {@link ActionKind#ANALOG}.
+     * @throws IllegalArgumentException If an argument is invalid.
+     */
+    public static Action analog(int id, String name)
+    {
+        return new Action(id, name, ActionKind.ANALOG);
+    }
 
     /**
      * Creates an action.

@@ -22,10 +22,11 @@ import java.util.List;
 
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.TileLayer;
+import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * The groups of the cells of a level document (ADR-0382): the cells of a tile layer set, a {@code replace} of each row
@@ -38,9 +39,9 @@ final class TileEdits
     /** Tile of an empty cell, the value of {@code TileMap.EMPTY} the model of a level takes. */
     private static final int EMPTY = -1;
     /** Member of the width of a level. */
-    private static final String WIDTH = "/width";
+    private static final JsonPointer WIDTH = JsonPointer.ROOT.child("width");
     /** Member of the height of a level. */
-    private static final String HEIGHT = "/height";
+    private static final JsonPointer HEIGHT = JsonPointer.ROOT.child("height");
     /** Error start: a cell outside its layer. */
     private static final String ERROR_CELL = "Cell outside the layer: ";
 
@@ -73,7 +74,7 @@ final class TileEdits
         }
         Arrays.sort(sorted, Comparator.comparingInt(LevelEdits.Cell::ty));
         final GroupBuilder builder = new GroupBuilder(root);
-        final String rows = rows(index);
+        final JsonPointer rows = GroupBuilder.layer(index, LevelJson.ROWS);
         int start = 0;
         while (start < sorted.length)
         {
@@ -98,11 +99,11 @@ final class TileEdits
      * @param label The label of the group.
      * @return The group: the size and the rows of each tile layer, each tested then replaced when it changes.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, or a layer would have more than
-     *             {@link Integer#MAX_VALUE} cells.
+     *             {@link TileMap#MAX_CELLS} cells.
      */
     static OperationGroup resize(JsonObject root, Level level, int width, int height, String label)
     {
-        if (width < 1 || height < 1 || (long) width * height > Integer.MAX_VALUE)
+        if (width < 1 || height < 1 || (long) width * height > TileMap.MAX_CELLS)
         {
             throw new IllegalArgumentException("Invalid size of a level: " + width + " x " + height);
         }
@@ -111,16 +112,12 @@ final class TileEdits
         size(builder, HEIGHT, level.height(), height);
         if (width != level.width() || height != level.height())
         {
-            final List<LevelLayer> layers = level.layers();
-            final int count = layers.size();
-            for (int i = 0; i < count; i++)
+            for (final TileLayer tiles : level.getTileLayers())
             {
-                if (layers.get(i) instanceof final TileLayer tiles)
-                {
-                    final TileLayer resized = resized(tiles, width, height);
-                    builder.replace(rows(i), LevelJson.writtenRows(resized));
-                    resizeMarks(builder, i, resized);
-                }
+                final int layer = level.layers().indexOf(tiles);
+                final TileLayer resized = resized(tiles, width, height);
+                builder.replace(GroupBuilder.layer(layer, LevelJson.ROWS), LevelJson.writtenRows(resized));
+                resizeMarks(builder, layer, resized);
             }
         }
         return builder.build(label);
@@ -136,7 +133,7 @@ final class TileEdits
      */
     private static void resizeMarks(GroupBuilder builder, int index, TileLayer resized)
     {
-        final String pointer = member(index, LevelJson.MARKS);
+        final JsonPointer pointer = GroupBuilder.layer(index, LevelJson.MARKS);
         final JsonValue written = LevelJson.writtenMarks(resized);
         final boolean had = builder.find(pointer) != null;
         if (written != null)
@@ -154,29 +151,6 @@ final class TileEdits
         {
             builder.remove(pointer);
         }
-    }
-
-    /**
-     * Returns the pointer of a member of a layer.
-     *
-     * @param index The index of the layer.
-     * @param member The member.
-     * @return The pointer.
-     */
-    private static String member(int index, String member)
-    {
-        return GroupBuilder.below(GroupBuilder.below("", LevelJson.LAYERS), Integer.toString(index)) + '/' + member;
-    }
-
-    /**
-     * Returns the pointer of the rows of a tile layer.
-     *
-     * @param index The index of the layer.
-     * @return The pointer.
-     */
-    private static String rows(int index)
-    {
-        return member(index, LevelJson.ROWS);
     }
 
     /**
@@ -209,7 +183,7 @@ final class TileEdits
      * @param cells The cells of the row, in order.
      * @throws IllegalArgumentException If a tile or an orientation is not valid.
      */
-    private static void setRow(GroupBuilder builder, String rows, TileLayer layer, LevelEdits.Cell[] cells)
+    private static void setRow(GroupBuilder builder, JsonPointer rows, TileLayer layer, LevelEdits.Cell[] cells)
     {
         final int width = layer.width();
         final int ty = cells[0].ty();
@@ -227,7 +201,7 @@ final class TileEdits
         }
         final TileLayer row = new TileLayer(layer.name(), layer.tileset(), width, 1, tiles, orientations);
         final JsonValue text = LevelJson.writtenRows(row).get(0);
-        final String pointer = GroupBuilder.below(rows, Integer.toString(ty));
+        final JsonPointer pointer = rows.child(ty);
         if (text.asString().equals(builder.find(pointer).asString()))
         {
             builder.test(pointer);
@@ -246,7 +220,7 @@ final class TileEdits
      * @param old The dimension of the level.
      * @param value The new dimension.
      */
-    private static void size(GroupBuilder builder, String pointer, int old, int value)
+    private static void size(GroupBuilder builder, JsonPointer pointer, int old, int value)
     {
         if (old == value)
         {

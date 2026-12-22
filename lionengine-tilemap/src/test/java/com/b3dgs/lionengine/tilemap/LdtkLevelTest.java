@@ -28,6 +28,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.graphics.Animation;
+import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -173,9 +175,33 @@ final class LdtkLevelTest
 
         assertEquals(2.5, entity.getCenterX());
         assertEquals(2.25, entity.getCenterY());
-        assertEquals("true", entity.getField("locked", "false"));
-        assertEquals("none", entity.getField("keys", "none"));
+        assertEquals("true", entity.getProperty("locked", "false"));
+        assertEquals("none", entity.getProperty("keys", "none"));
         assertEquals(List.of("a"), entity.arrays().get("keys"));
+    }
+
+    /**
+     * The update advances the animated tiles of every map, each with its own clock; an invalid step advances none
+     * (REQ-MAP-013, ADR-0462).
+     */
+    @Test
+    void testUpdate()
+    {
+        final TileMap ground = new TileMap(group, IMAGE, 2, 2);
+        final TileMap sky = new TileMap(group, IMAGE, 2, 2);
+        final Animation animation = new Animation(new int[] {0, 1}, 0.5, AnimationLoop.LOOP);
+        ground.getTileset().setAnimation(0, animation);
+        sky.getTileset().setAnimation(0, animation);
+        final LdtkLevel level = new LdtkLevel(List.of(GROUND, "Sky"), List.of(ground, sky), List.of());
+
+        level.update(0.5);
+        assertEquals(1, ground.getTileset().getFrames()[0]);
+        assertEquals(1, sky.getTileset().getFrames()[0]);
+
+        assertThrows(IllegalArgumentException.class, () -> level.update(Double.NaN));
+        assertEquals(1, ground.getTileset().getFrames()[0]);
+        level.close();
+        assertThrows(IllegalStateException.class, () -> level.update(0.5));
     }
 
     /**

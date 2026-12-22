@@ -27,6 +27,12 @@ package com.b3dgs.lionengine.network;
  * order the peer sent them, among the player events of the session.
  * </p>
  *
+ * <p>
+ * A client sends as many messages as it wants: a server that relays them, or answers each one with a reliable message
+ * to every player, bounds their rate itself, as the session does for its chat and its requests, so that one player
+ * cannot fill the queues of the others and disconnect them with {@link DisconnectReason#OVERFLOW} (ADR-0466).
+ * </p>
+ *
  * @param <T> The message type.
  * @since 11.0.0
  */

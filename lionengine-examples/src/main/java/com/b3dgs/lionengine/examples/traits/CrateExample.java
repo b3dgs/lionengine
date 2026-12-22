@@ -29,8 +29,8 @@ import com.b3dgs.lionengine.traits.GravitySystem;
 import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.MoverSide;
 import com.b3dgs.lionengine.traits.SolidContactListener;
-import com.b3dgs.lionengine.traits.TileSide;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -156,24 +156,20 @@ public final class CrateExample
         movables.get(plank).setVelocity(PLANK_SPEED, 0.0);
         carried = object(PLANK_X, PLANK_Y + THICKNESS / 2.0 + CRATE_SIZE / 2.0, CRATE_SIZE, CollisionRole.PUSHABLE);
         world.flush();
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              CrateExample::queryLevel);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(CrateExample::queryLevel);
         collision.addSolidContactListener(new SolidContactListener()
         {
             @Override
-            public void onSolidContact(long object, long solid, TileSide side)
+            public void onSolidContact(long object, long solid, MoverSide side)
             {
                 count(object, solid, side);
             }
         });
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
     }
 
     /**
@@ -357,13 +353,13 @@ public final class CrateExample
      * @param solid The object.
      * @param side The side of the mover.
      */
-    private void count(long object, long solid, TileSide side)
+    private void count(long object, long solid, MoverSide side)
     {
-        if (object == pusher && solid == crate && side == TileSide.RIGHT)
+        if (object == pusher && solid == crate && side == MoverSide.RIGHT)
         {
             pushContacts++;
         }
-        else if (object == climber && solid == still && side == TileSide.FLOOR)
+        else if (object == climber && solid == still && side == MoverSide.FLOOR)
         {
             standContacts++;
         }
@@ -382,8 +378,7 @@ public final class CrateExample
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         movables.add(id);
         gravities.add(id).setAcceleration(GRAVITY);
         final Collidable collidable = collidables.add(id);

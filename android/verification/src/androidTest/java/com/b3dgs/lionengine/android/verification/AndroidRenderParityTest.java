@@ -48,9 +48,9 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * GPU parity of {@code render-opengl} on the OpenGL ES 2.0 context of a device (ADR-0144, ADR-0169): {@code HQ2X} and

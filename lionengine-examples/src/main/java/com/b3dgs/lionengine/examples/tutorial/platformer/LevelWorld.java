@@ -70,12 +70,12 @@ public final class LevelWorld
     {
         super();
 
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, null);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new JumpSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        collision = new CollisionSystem(world);
+        world.addSystem(collision);
     }
     // #endregion world-systems
 

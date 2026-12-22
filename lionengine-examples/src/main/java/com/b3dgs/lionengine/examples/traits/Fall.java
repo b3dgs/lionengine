@@ -80,18 +80,17 @@ public final class Fall
     public Fall()
     {
         final Transformable transformable = transformables.add(ember);
-        transformable.setPosition(0.0, HEIGHT);
-        transformable.setPreviousPosition(0.0, HEIGHT);
+        transformable.place(0.0, HEIGHT);
         transformable.setSize(SIZE, SIZE);
         movables.add(ember).setVelocity(DRIFT_VELOCITY, THROW_VELOCITY);
         final Gravity gravity = gravities.add(ember);
         gravity.setAcceleration(ACCELERATION);
         gravity.setTerminalVelocity(TERMINAL_VELOCITY);
         lifetimes.add(ember).setDuration(LIFETIME);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(new LifetimeSystem(world));
         world.flush();
     }
 

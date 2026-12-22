@@ -32,17 +32,7 @@ final class TraitsSchemaContractTest extends TraitSchemaContract
     {
         final World world = new World();
         final TraitFactoryRegistry registry = new TraitFactoryRegistry(world);
-        registry.register("lionengine:transformable", world.register(Transformable.TYPE), Transformable.FACTORY);
-        registry.register("lionengine:movable", world.register(Movable.TYPE), Movable.FACTORY);
-        registry.register("lionengine:gravity", world.register(Gravity.TYPE), Gravity.FACTORY);
-        registry.register("lionengine:jumpable", world.register(Jumpable.TYPE), Jumpable.FACTORY);
-        registry.register("lionengine:collidable", world.register(Collidable.TYPE), Collidable.FACTORY);
-        registry.register("lionengine:lifetime", world.register(Lifetime.TYPE), Lifetime.FACTORY);
-        registry.register("lionengine:depth", world.register(Depth.TYPE), Depth.FACTORY);
-        registry.register("lionengine:steerer", world.register(Steerer.TYPE), Steerer.FACTORY);
-        registry.register("lionengine:track-rider", world.register(TrackRider.TYPE), TrackRider.FACTORY);
-        registry.register("lionengine:hanger", world.register(Hanger.TYPE), Hanger.FACTORY);
-        registry.register("lionengine:projectile", world.register(Projectile.TYPE), Projectile.FACTORY);
+        StandardTraits.register(registry);
         return registry;
     }
 }

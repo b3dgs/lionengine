@@ -21,7 +21,6 @@ import java.io.PrintStream;
 
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
@@ -73,8 +72,7 @@ public final class LevelPictureExample
         return EditorLauncher.launch(args,
                                      out,
                                      err,
-                                     registry -> registry.setPictures(new ViewPictures()),
-                                     new EngineExtension(),
+                                     new ViewPictures(),
                                      LevelPictureExample::register);
         // #endregion level-picture
     }

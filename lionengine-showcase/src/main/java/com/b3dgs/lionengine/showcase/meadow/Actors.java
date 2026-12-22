@@ -120,17 +120,16 @@ public final class Actors implements FollowLookup
      */
     Actors(TileMap map, double x, double y)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        loops = Loops.attach(world, transformables, movables, collidables);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, map);
-        collision.setPlatformQuery(map::queryPlatforms);
-        collision.setSlopeQuery(map::querySlopes);
-        world.addSystem(collision, CollisionSystem.SLOT);
-        physics = Physics.attach(world, transformables, collidables, movables, collision, map);
-        world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new JumpSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        loops = Loops.attach(world);
+        collision = new CollisionSystem(world);
+        collision.setTiles(map);
+        world.addSystem(collision);
+        physics = Physics.attach(world, transformables, collision, map);
+        world.addSystem(new LifetimeSystem(world));
         final int heroMask = MONSTER_LAYER | ITEM_LAYER | PROP_LAYER;
         hero = addBody(x, y, Tuning.HERO_WIDTH, Tuning.HERO_HEIGHT, HERO_LAYER, heroMask, 0.0);
         heroes.add(hero);
@@ -224,8 +223,7 @@ public final class Actors implements FollowLookup
             }
         }
         transformable.setSize(width, thickness);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         final Collidable collidable = collidables.add(id);
         collidable.setSize(width, thickness);
         collidable.setLayer(PROP_LAYER);
@@ -269,8 +267,7 @@ public final class Actors implements FollowLookup
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
         transformable.setSize(width, height);
-        transformable.setPosition(x, y + height / 2.0);
-        transformable.setPreviousPosition(x, y + height / 2.0);
+        transformable.place(x, y + height / 2.0);
         final Collidable collidable = collidables.add(id);
         collidable.setSize(width, height);
         collidable.setTrigger(true);
@@ -296,8 +293,7 @@ public final class Actors implements FollowLookup
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
         transformable.setSize(width, height);
-        transformable.setPosition(x, y + height / 2.0);
-        transformable.setPreviousPosition(x, y + height / 2.0);
+        transformable.place(x, y + height / 2.0);
         movables.add(id).setVelocity(velocityX, 0.0);
         final Collidable collidable = collidables.add(id);
         collidable.setSize(width, height);

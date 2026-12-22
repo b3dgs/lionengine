@@ -81,7 +81,7 @@ public final class RayCastExample
     /** The collidables. */
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
     /** The collision system. */
-    private final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+    private final CollisionSystem collision = new CollisionSystem(world);
     /** The hit of the last cast. */
     private final RayHit hit = new RayHit();
     /** The balls of the pit. */
@@ -106,7 +106,7 @@ public final class RayCastExample
         pane.setSize(GLASS_WIDTH, GLASS_HEIGHT);
         pane.setLayer(GLASS_LAYER);
         target = ball(TARGET_X, EYE_Y, TARGET_LAYER);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         world.flush();
     }
 
@@ -142,7 +142,7 @@ public final class RayCastExample
      * Casts the ray from the eye to the target against the objects of the last step.
      *
      * @param mask The layers the ray meets.
-     * @return The nearest object met, {@link CollisionSystem#NO_OBJECT} if none.
+     * @return The nearest object met, {@link World#NO_OBJECT} if none.
      */
     public long look(int mask)
     {

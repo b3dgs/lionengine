@@ -114,18 +114,20 @@ public final class TextBoxExample
     {
         final SheetGroup sheets = new SheetGroup(new ImageCache(resources, textures));
         final BitmapFont font = new FontLoader(resources).load(sheets, ProportionalFontExample.FONT);
-        font.setLayer(LAYER);
 
         final TextBox title = new TextBox(font, WIDTH, TITLE_HEIGHT, 1);
         title.setAlign(TextAlign.CENTER);
         title.setVerticalAlign(VerticalAlign.MIDDLE);
         title.setScale(TITLE_SCALE);
         title.setTint(GOLD);
+        title.setLayer(LAYER);
         final TextBox dialogue = new TextBox(font, BOX_WIDTH, BOX_HEIGHT, DIALOGUE_LINES);
         dialogue.setSpacing(SPACING);
+        dialogue.setLayer(LAYER);
         final TextBox label = new TextBox(font, BOX_WIDTH, LINE_HEIGHT, 1);
         label.setAlign(TextAlign.RIGHT);
         label.setTint(BLUE);
+        label.setLayer(LAYER);
 
         title.draw(commands, TITLE, 0, 0.0, TITLE_Y);
         dialogue.draw(commands, DIALOGUE, start, BOX_X, BOX_Y);

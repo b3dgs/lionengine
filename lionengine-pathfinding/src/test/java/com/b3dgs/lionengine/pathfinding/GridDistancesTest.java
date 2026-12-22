@@ -18,10 +18,9 @@ package com.b3dgs.lionengine.pathfinding;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
@@ -56,13 +55,25 @@ final class GridDistancesTest
      */
     private static int[] compute(PathGrid grid, int targetX, int targetY, boolean wrapX, boolean wrapY)
     {
-        final int[] distances = new int[grid.getWidth() * grid.getHeight()];
-        new GridDistances(grid.getWidth(), grid.getHeight()).compute(grid,
-                                                                       targetX,
-                                                                       targetY,
-                                                                       wrapX,
-                                                                       wrapY,
-                                                                       distances);
+        final GridDistances search = new GridDistances(grid.getWidth(), grid.getHeight());
+        search.setWrap(wrapX, wrapY);
+        search.compute(grid, targetX, targetY);
+        return distances(search);
+    }
+
+    /**
+     * Returns the distances of every cell of a search.
+     *
+     * @param search The search.
+     * @return The distances, in {@code y * width + x} order.
+     */
+    private static int[] distances(GridDistances search)
+    {
+        final int[] distances = new int[search.getWidth() * search.getHeight()];
+        for (int i = 0; i < distances.length; i++)
+        {
+            distances[i] = search.getDistance(i % search.getWidth(), i / search.getWidth());
+        }
         return distances;
     }
 
@@ -168,31 +179,36 @@ final class GridDistancesTest
     }
 
     /**
-     * The same search is reused for several targets and wrap settings, and writes only the cells of the grid.
+     * The same search is reused for several targets and wrap settings; a cell is unreachable before the first one.
      */
     @Test
     void testReuse()
     {
         final TextGrid grid = new TextGrid("...", "...");
         final GridDistances search = new GridDistances(3, 2);
-        final int[] distances = new int[8];
-        Arrays.fill(distances, -7);
+        assertEquals(GridDistances.UNREACHABLE, search.getDistance(0, 0));
+        assertEquals(3, search.getWidth());
+        assertEquals(2, search.getHeight());
+        assertFalse(search.isWrapX() || search.isWrapY());
 
-        search.compute(grid, 0, 0, false, false, distances);
+        search.compute(grid, 0, 0);
         assertArrayEquals(new int[]
         {
-            0, 1, 2, 1, 2, 3, -7, -7
-        }, distances);
+            0, 1, 2, 1, 2, 3
+        }, distances(search));
 
-        search.compute(grid, 2, 1, true, false, distances);
+        search.setWrap(true, false);
+        assertTrue(search.isWrapX());
+        assertFalse(search.isWrapY());
+        search.compute(grid, 2, 1);
         assertArrayEquals(new int[]
         {
-            2, 2, 1, 1, 1, 0, -7, -7
-        }, distances);
+            2, 2, 1, 1, 1, 0
+        }, distances(search));
     }
 
     /**
-     * The arguments are refused and nothing is written.
+     * The arguments are refused and the distances are unchanged; a cell out of the grid has no distance.
      */
     @Test
     void testRefusals()
@@ -203,24 +219,21 @@ final class GridDistancesTest
         final GridDistances search = new GridDistances(3, 1);
         final TextGrid grid = new TextGrid(".#.");
         final TextGrid other = new TextGrid("..", "..");
-        final int[] distances =
-        {
-            5, 5, 5
-        };
+        search.compute(grid, 2, 0);
 
-        assertThrows(IllegalArgumentException.class, () -> search.compute(null, 0, 0, false, false, distances));
-        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, 0, false, false, null));
-        assertThrows(IllegalArgumentException.class, () -> search.compute(other, 0, 0, false, false, distances));
-        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, 0, false, false, new int[2]));
-        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 1, 0, false, false, distances));
-        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 3, 0, false, false, distances));
-        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, -1, 0, false, false, distances));
-        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, 1, false, false, distances));
-        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, -1, false, false, distances));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(null, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(other, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 3, 0));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, -1, 0));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, 1));
+        assertThrows(IllegalArgumentException.class, () -> search.compute(grid, 0, -1));
         assertArrayEquals(new int[]
         {
-            5, 5, 5
-        }, distances);
+            GridDistances.UNREACHABLE, GridDistances.UNREACHABLE, 0
+        }, distances(search));
+        assertThrows(IndexOutOfBoundsException.class, () -> search.getDistance(3, 0));
+        assertThrows(IndexOutOfBoundsException.class, () -> search.getDistance(0, -1));
     }
 
     /**
@@ -231,13 +244,13 @@ final class GridDistancesTest
     {
         final TextGrid grid = new TextGrid("..#....", ".##.##.", "......#", "##.#...");
         final GridDistances search = new GridDistances(7, 4);
-        final int[] distances = new int[28];
 
         final long allocated = AllocationMeasure.steadyState(() ->
         {
             for (int i = 0; i < 1000; i++)
             {
-                search.compute(grid, 0, 0, i % 2 == 0, i % 3 == 0, distances);
+                search.setWrap(i % 2 == 0, i % 3 == 0);
+                search.compute(grid, 0, 0);
             }
         }, 1024L);
 

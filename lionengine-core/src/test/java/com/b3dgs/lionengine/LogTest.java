@@ -127,8 +127,19 @@ final class LogTest
         log.log(LogLevel.WARNING, "Frame size:", 320, 240);
         log.log(LogLevel.WARNING, "Steps dropped:", 3);
         log.log(LogLevel.WARNING, "Scale:", 1.5);
+        log.log(LogLevel.WARNING, "Read from its backup:", "settings.json");
+        log.log(LogLevel.WARNING, "Name:", new StringBuilder("Ann"));
+        final String absent = null;
+        log.log(LogLevel.WARNING, "Name:", absent);
 
-        assertEquals(List.of("Frame size: 320 240", "Steps dropped: 3", "Scale: 1.5"), sink.messages);
+        assertEquals(List.of("Frame size: 320 240",
+                             "Steps dropped: 3",
+                             "Scale: 1.5",
+                             "Read from its backup: settings.json",
+                             "Name: Ann",
+                             "Name: null"),
+                     sink.messages);
+        assertNull(sink.errors.get(3));
     }
 
     /**
@@ -160,6 +171,7 @@ final class LogTest
         log.log(LogLevel.DEBUG, "Step:", 1);
         log.log(LogLevel.DEBUG, "Step:", 1, 2);
         log.log(LogLevel.DEBUG, "Alpha:", 0.5);
+        log.log(LogLevel.DEBUG, "Key:", "a.json");
         log.log(LogLevel.INFO, "Ignored", new IllegalStateException());
 
         assertTrue(sink.messages.isEmpty());
@@ -228,6 +240,7 @@ final class LogTest
             log.log(LogLevel.DEBUG, "Index:", i);
             log.log(LogLevel.DEBUG, "Pair:", i, i);
             log.log(LogLevel.DEBUG, "Ratio:", i * 0.5);
+            log.log(LogLevel.DEBUG, "Key:", "a.json");
             log.log(LogLevel.DEBUG, "Failure", error);
         }
     }

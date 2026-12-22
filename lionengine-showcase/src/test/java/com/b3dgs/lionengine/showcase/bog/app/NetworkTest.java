@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.network.ClientConfig;
+import com.b3dgs.lionengine.network.ConnectionListener;
 import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkConditions;
@@ -397,7 +398,14 @@ final class NetworkTest
                                                           duel.getLan().open(UdpTransport.EPHEMERAL_PORT),
                                                           duel.getTime()))
             {
-                client.addListener((state, rejectReason, disconnectReason, text) -> reason[0] = rejectReason);
+                client.addConnectionListener(new ConnectionListener()
+                {
+                    @Override
+                    public void onRejected(RejectReason rejection, String text)
+                    {
+                        reason[0] = rejection;
+                    }
+                });
                 client.connect();
                 for (int step = 0; step < Duel.SECOND && reason[0] == null; step++)
                 {
@@ -406,11 +414,11 @@ final class NetworkTest
                 }
             }
             assertEquals(RejectReason.CONTENT_MISMATCH, reason[0]);
-            assertEquals(Session.MISMATCH, Session.describe(RejectReason.CONTENT_MISMATCH, null));
-            assertEquals(Session.FULL, Session.describe(RejectReason.SERVER_FULL, null));
-            assertEquals(Session.REFUSED, Session.describe(RejectReason.NAME_INVALID, null));
-            assertEquals(Session.TIMEOUT, Session.describe(null, DisconnectReason.TIMEOUT));
-            assertEquals(Session.LOST, Session.describe(null, DisconnectReason.KICKED));
+            assertEquals(Session.MISMATCH, Session.describe(RejectReason.CONTENT_MISMATCH));
+            assertEquals(Session.FULL, Session.describe(RejectReason.SERVER_FULL));
+            assertEquals(Session.REFUSED, Session.describe(RejectReason.NAME_INVALID));
+            assertEquals(Session.TIMEOUT, Session.describe(DisconnectReason.TIMEOUT));
+            assertEquals(Session.LOST, Session.describe(DisconnectReason.KICKED));
         }
     }
 

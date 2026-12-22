@@ -62,8 +62,8 @@ public final class TimerExample
     {
         final Timer spawner = new Timer();
         final Timer cooldown = new Timer();
-        spawner.start(SPAWN_SECONDS, true);
-        cooldown.start(COOLDOWN_SECONDS, false);
+        spawner.startRepeating(SPAWN_SECONDS);
+        cooldown.start(COOLDOWN_SECONDS);
 
         int spawned = 0;
         int cooldownSteps = 0;

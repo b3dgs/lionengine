@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Engine codes of the keyboard keys (REQ-IN-001, REQ-IN-010, ADR-0035, ADR-0096, ADR-0351).
+ * Engine codes of the keyboard keys (REQ-IN-001, REQ-IN-010, ADR-0035, ADR-0096, ADR-0351, ADR-0465).
  *
  * <p>
  * Codes are engine-defined {@code int} constants in the keyboard range {@code [0x0100, 0x01FF]} of the flat code
@@ -25,7 +25,18 @@ package com.b3dgs.lionengine.input;
  * are named by their position on a US layout: a code names a key, not the character the layout of the player types
  * with it, which comes from {@link InputState#getTypedText()}. In a bindings file a key is named {@code KEY_}
  * followed by the constant name, for example {@code KEY_SPACE}. A key added later takes the code after the last one,
- * so the existing codes keep their values (ADR-0351).
+ * so the existing codes keep their values (ADR-0351). The keys of the numeric keypad have codes of their own, the same
+ * whatever the num lock (ADR-0465).
+ * </p>
+ *
+ * <p>
+ * Keyboard layouts (ADR-0465): on a US layout every adapter gives the same code for the same key. On another layout the
+ * GLFW adapter still gives the position ({@link #Q} is the key left of {@link #W} on a US keyboard, which types {@code
+ * A} on a French one), and the Android adapter the key code of the system, which is the position unless its keyboard
+ * layout maps the keys again; the AWT adapter gives the key that types the letter, since AWT tells no position. So one
+ * bindings file can put a group such as W, A, S, D on different keys from one platform to another, and the keys a
+ * player chose do not always carry over: a game lets its player change the keys, and prefers keys that do not depend on
+ * the layout, such as the arrows, for its defaults.
  * </p>
  *
  * @since 11.0.0
@@ -191,6 +202,111 @@ public final class Key
      * The subtract key ({@code -}) of the numeric keypad (ADR-0351). Definition-file name {@code KEY_NUMPAD_SUBTRACT}.
      */
     public static final int NUMPAD_SUBTRACT = NUMPAD_ADD + 1;
+    /** The {@code 0} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_0}. */
+    public static final int NUMPAD_0 = NUMPAD_SUBTRACT + 1;
+    /** The {@code 1} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_1}. */
+    public static final int NUMPAD_1 = NUMPAD_0 + 1;
+    /** The {@code 2} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_2}. */
+    public static final int NUMPAD_2 = NUMPAD_1 + 1;
+    /** The {@code 3} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_3}. */
+    public static final int NUMPAD_3 = NUMPAD_2 + 1;
+    /** The {@code 4} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_4}. */
+    public static final int NUMPAD_4 = NUMPAD_3 + 1;
+    /** The {@code 5} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_5}. */
+    public static final int NUMPAD_5 = NUMPAD_4 + 1;
+    /** The {@code 6} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_6}. */
+    public static final int NUMPAD_6 = NUMPAD_5 + 1;
+    /** The {@code 7} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_7}. */
+    public static final int NUMPAD_7 = NUMPAD_6 + 1;
+    /** The {@code 8} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_8}. */
+    public static final int NUMPAD_8 = NUMPAD_7 + 1;
+    /** The {@code 9} key of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_9}. */
+    public static final int NUMPAD_9 = NUMPAD_8 + 1;
+    /**
+     * The decimal separator key of the numeric keypad, whatever the num lock (ADR-0465). Definition-file name {@code
+     * KEY_NUMPAD_DECIMAL}.
+     */
+    public static final int NUMPAD_DECIMAL = NUMPAD_9 + 1;
+    /** The divide key ({@code /}) of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_DIVIDE}. */
+    public static final int NUMPAD_DIVIDE = NUMPAD_DECIMAL + 1;
+    /**
+     * The multiply key ({@code *}) of the numeric keypad (ADR-0465). Definition-file name {@code KEY_NUMPAD_MULTIPLY}.
+     */
+    public static final int NUMPAD_MULTIPLY = NUMPAD_DIVIDE + 1;
+    /**
+     * The enter key of the numeric keypad, apart from {@link #ENTER}: a menu binds both (ADR-0465). Definition-file
+     * name {@code KEY_NUMPAD_ENTER}.
+     */
+    public static final int NUMPAD_ENTER = NUMPAD_MULTIPLY + 1;
+    /** The key that carries {@code ,} on a US layout (ADR-0465). Definition-file name {@code KEY_COMMA}. */
+    public static final int COMMA = NUMPAD_ENTER + 1;
+    /** The key that carries {@code .} on a US layout (ADR-0465). Definition-file name {@code KEY_PERIOD}. */
+    public static final int PERIOD = COMMA + 1;
+    /** The key that carries {@code /} on a US layout (ADR-0465). Definition-file name {@code KEY_SLASH}. */
+    public static final int SLASH = PERIOD + 1;
+    /** The key that carries {@code ;} on a US layout (ADR-0465). Definition-file name {@code KEY_SEMICOLON}. */
+    public static final int SEMICOLON = SLASH + 1;
+    /** The key that carries {@code '} on a US layout (ADR-0465). Definition-file name {@code KEY_APOSTROPHE}. */
+    public static final int APOSTROPHE = SEMICOLON + 1;
+    /** The key that carries {@code [} on a US layout (ADR-0465). Definition-file name {@code KEY_BRACKET_LEFT}. */
+    public static final int BRACKET_LEFT = APOSTROPHE + 1;
+    /** The key that carries {@code ]} on a US layout (ADR-0465). Definition-file name {@code KEY_BRACKET_RIGHT}. */
+    public static final int BRACKET_RIGHT = BRACKET_LEFT + 1;
+    /** The key that carries {@code \} on a US layout (ADR-0465). Definition-file name {@code KEY_BACKSLASH}. */
+    public static final int BACKSLASH = BRACKET_RIGHT + 1;
+    /**
+     * The key that carries {@code `} on a US layout, left of the digit {@code 1} (ADR-0465). Definition-file name
+     * {@code KEY_GRAVE}.
+     */
+    public static final int GRAVE = BACKSLASH + 1;
+    /** The caps lock key (ADR-0465). Definition-file name {@code KEY_CAPS_LOCK}. */
+    public static final int CAPS_LOCK = GRAVE + 1;
+    /**
+     * The print screen key; some systems keep it, or tell its release only (ADR-0465). Definition-file name {@code
+     * KEY_PRINT_SCREEN}.
+     */
+    public static final int PRINT_SCREEN = CAPS_LOCK + 1;
+    /** The pause key (ADR-0465). Definition-file name {@code KEY_PAUSE}. */
+    public static final int PAUSE = PRINT_SCREEN + 1;
+    /**
+     * The menu key, which opens a context menu on a desktop; the Android adapter leaves it to the system (ADR-0465).
+     * Definition-file name {@code KEY_MENU}.
+     */
+    public static final int MENU = PAUSE + 1;
+    /**
+     * The left system key (Windows, Command or Super); most systems keep some of its presses (ADR-0465).
+     * Definition-file name {@code KEY_SUPER_LEFT}.
+     */
+    public static final int SUPER_LEFT = MENU + 1;
+    /**
+     * The right system key (Windows, Command or Super); most systems keep some of its presses (ADR-0465).
+     * Definition-file name {@code KEY_SUPER_RIGHT}.
+     */
+    public static final int SUPER_RIGHT = SUPER_LEFT + 1;
+    /** The function key F13 (ADR-0465). Definition-file name {@code KEY_F13}. */
+    public static final int F13 = SUPER_RIGHT + 1;
+    /** The function key F14 (ADR-0465). Definition-file name {@code KEY_F14}. */
+    public static final int F14 = F13 + 1;
+    /** The function key F15 (ADR-0465). Definition-file name {@code KEY_F15}. */
+    public static final int F15 = F14 + 1;
+    /** The function key F16 (ADR-0465). Definition-file name {@code KEY_F16}. */
+    public static final int F16 = F15 + 1;
+    /** The function key F17 (ADR-0465). Definition-file name {@code KEY_F17}. */
+    public static final int F17 = F16 + 1;
+    /** The function key F18 (ADR-0465). Definition-file name {@code KEY_F18}. */
+    public static final int F18 = F17 + 1;
+    /** The function key F19 (ADR-0465). Definition-file name {@code KEY_F19}. */
+    public static final int F19 = F18 + 1;
+    /** The function key F20 (ADR-0465). Definition-file name {@code KEY_F20}. */
+    public static final int F20 = F19 + 1;
+    /** The function key F21 (ADR-0465). Definition-file name {@code KEY_F21}. */
+    public static final int F21 = F20 + 1;
+    /** The function key F22 (ADR-0465). Definition-file name {@code KEY_F22}. */
+    public static final int F22 = F21 + 1;
+    /** The function key F23 (ADR-0465). Definition-file name {@code KEY_F23}. */
+    public static final int F23 = F22 + 1;
+    /** The function key F24 (ADR-0465). Definition-file name {@code KEY_F24}. */
+    public static final int F24 = F23 + 1;
 
     /** First code of the range, 0x0100. */
     static final int FIRST = A;
@@ -202,7 +318,11 @@ public final class Key
         "DIGIT_8", "DIGIT_9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "UP", "DOWN",
         "LEFT", "RIGHT", "SPACE", "ENTER", "ESCAPE", "TAB", "BACKSPACE", "INSERT", "DELETE", "HOME", "END", "PAGE_UP",
         "PAGE_DOWN", "SHIFT_LEFT", "SHIFT_RIGHT", "CONTROL_LEFT", "CONTROL_RIGHT", "ALT_LEFT", "ALT_RIGHT", "BACK",
-        "MINUS", "EQUAL", "NUMPAD_ADD", "NUMPAD_SUBTRACT"
+        "MINUS", "EQUAL", "NUMPAD_ADD", "NUMPAD_SUBTRACT", "NUMPAD_0", "NUMPAD_1", "NUMPAD_2", "NUMPAD_3", "NUMPAD_4",
+        "NUMPAD_5", "NUMPAD_6", "NUMPAD_7", "NUMPAD_8", "NUMPAD_9", "NUMPAD_DECIMAL", "NUMPAD_DIVIDE",
+        "NUMPAD_MULTIPLY", "NUMPAD_ENTER", "COMMA", "PERIOD", "SLASH", "SEMICOLON", "APOSTROPHE", "BRACKET_LEFT",
+        "BRACKET_RIGHT", "BACKSLASH", "GRAVE", "CAPS_LOCK", "PRINT_SCREEN", "PAUSE", "MENU", "SUPER_LEFT",
+        "SUPER_RIGHT", "F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23", "F24"
     };
 
     /**

@@ -34,9 +34,9 @@ final class Walker
     /** Walk: {@code -1} full speed left to {@code 1} full speed right. */
     static final Action MOVE = new Action(0, "move", ActionKind.ANALOG);
     /** Bindings of the left half of the keyboard. */
-    static final Bindings LEFT_HALF = new BindingsBuilder().bind(MOVE, Key.A, -1).bind(MOVE, Key.D, 1).build();
+    static final Bindings LEFT_HALF = new BindingsBuilder().bindNegative(MOVE, Key.A).bind(MOVE, Key.D).build();
     /** Bindings of the right half of the keyboard. */
-    static final Bindings RIGHT_HALF = new BindingsBuilder().bind(MOVE, Key.LEFT, -1).bind(MOVE, Key.RIGHT, 1).build();
+    static final Bindings RIGHT_HALF = new BindingsBuilder().bindNegative(MOVE, Key.LEFT).bind(MOVE, Key.RIGHT).build();
     /** Walking speed, in meters per second. */
     static final double SPEED = 4.0;
 
@@ -61,7 +61,7 @@ final class Walker
      */
     Walker(Inbox inbox, Bindings bindings, double x, double y)
     {
-        keys = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        keys = new DeviceEvents(inbox);
         player = new Player(bindings);
         player.assign(keys);
         this.x = x;

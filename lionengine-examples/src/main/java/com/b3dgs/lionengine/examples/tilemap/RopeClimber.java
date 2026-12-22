@@ -80,27 +80,21 @@ final class RopeClimber
     {
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        hang = new HangSystem(world,
-                              transformables,
-                              movables,
-                              collidables,
-                              jumpables,
-                              hangers,
-                              RopeLines.createKinds());
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        hang = new HangSystem(world, RopeLines.createKinds());
         hang.setMarkQuery(RopeLines.createMarks(map));
-        hang.setShapeQuery(map);
-        hang.addListener(this::print);
-        world.addSystem(hang, HangSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, map),
-                        CollisionSystem.SLOT);
+        hang.setTiles(map);
+        hang.addHangListener(this::print);
+        world.addSystem(hang);
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(map);
+        world.addSystem(collision);
 
         final double y = top - RopeExample.BOX_HEIGHT * HALF;
         final Transformable transformable = transformables.add(box);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         transformable.setSize(RopeExample.BOX_WIDTH, RopeExample.BOX_HEIGHT);
         movables.add(box);
         gravities.add(box).setAcceleration(RopeExample.GRAVITY);

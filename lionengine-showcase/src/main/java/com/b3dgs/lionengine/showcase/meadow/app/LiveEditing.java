@@ -24,7 +24,6 @@ import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.edit.EditFormat;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveFrontEnd;
 import com.b3dgs.lionengine.edit.live.LiveObjects;
@@ -35,6 +34,7 @@ import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Level;
 import com.b3dgs.lionengine.showcase.meadow.LevelKinds;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
+import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiTheme;
 
@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * definition files {@code levels/light-crate.json} and {@code levels/post.json}) and the three emitters (the dust of a
  * run and of a landing, the sparkles), which the reloaders of {@link LiveFiles} follow when a document changes. Opening
  * the interface pauses the world: the stage and the particles do not step until the controls bar lets them
- * ({@link LiveEditor#stepsWorld()}), and the world is flushed at each step so that a body changed while paused is seen
+ * ({@link LiveEditor#beginStep()}), and the world is flushed at each step so that a body changed while paused is seen
  * at once. The interface closes with the scene, which saves the journal of the run to the writable storage of the game
  * under {@link LiveEditor#JOURNAL}; nothing is written in the project. The texts of the interface are the engine's
  * own, in English (ADR-0354).
@@ -67,8 +67,8 @@ final class LiveEditing implements Editing
 {
     /** Layer of the interface: above the flash and the text of the game. */
     static final int LAYER = 20;
-    /** Index of the mouse pointer in the input state. */
-    private static final int POINTER = 0;
+    /** What the interface hears: the pointer only, the keys of the game keep playing the game. */
+    private static final UiActions ACTIONS = UiActions.pointer(Controls.CLICK);
     /** Message of a game with no writable storage. */
     private static final String NO_STORAGE = "No writable storage, the in-game editor is not created";
 
@@ -111,7 +111,7 @@ final class LiveEditing implements Editing
         this.attach = attach;
         this.log = log;
         this.frontEnd = frontEnd;
-        files = new LiveFiles(game.getResources(), log);
+        files = new LiveFiles(game.getResources());
         objects = files.createObjects();
         level = new LiveLevel(game.getAssets().getLevel(), Level.MEADOW, game.getResources(), files::rebind);
         objects.setLevel(Level.MEADOW, LevelKinds.createDefinitions());
@@ -141,8 +141,7 @@ final class LiveEditing implements Editing
             }
             else
             {
-                editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                        game.getInbox(),
+                editor = new LiveEditor(game.getInbox(),
                                         game.getResources(),
                                         formats(),
                                         game.getStore(),
@@ -152,7 +151,7 @@ final class LiveEditing implements Editing
                                game.getBackdrop().getBackground(),
                                game.getRaster().getWater());
                 level.register(editor);
-                files.bind(editor, stage.getLevel(), stage.getActors());
+                files.bind(stage.getLevel(), stage.getActors());
                 level.bind(stage.getActors());
                 startAttach();
             }
@@ -181,7 +180,7 @@ final class LiveEditing implements Editing
                 attach.update();
             }
             final Actors actors = stage.getActors();
-            files.bind(editor, stage.getLevel(), actors);
+            files.bind(stage.getLevel(), actors);
             level.bind(actors);
             final boolean held = frontEnd == LiveFrontEnd.TOUCH
                                  && gesture.update(game.getInput(), game.getControls().getTouch(), seconds);
@@ -197,7 +196,7 @@ final class LiveEditing implements Editing
                 editor.update(input, view, seconds);
                 actors.getWorld().flush();
             }
-            steps = editor.stepsWorld();
+            steps = editor.beginStep();
         }
         return steps;
     }
@@ -248,12 +247,7 @@ final class LiveEditing implements Editing
      */
     static void fill(InputState state, UiInput input, LiveFrontEnd frontEnd)
     {
-        final boolean released = state.wasReleased(Controls.CLICK);
-        input.setPointer(state.getPointerX(POINTER),
-                         state.getPointerY(POINTER),
-                         state.isPointerInside(POINTER) || released,
-                         frontEnd == LiveFrontEnd.MOUSE);
-        input.setPrimary(state.wasPressed(Controls.CLICK), state.isDown(Controls.CLICK), released);
+        ACTIONS.fill(state, input, frontEnd == LiveFrontEnd.MOUSE);
     }
 
     @Override

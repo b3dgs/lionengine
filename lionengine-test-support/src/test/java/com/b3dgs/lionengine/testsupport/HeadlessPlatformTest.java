@@ -150,6 +150,8 @@ final class HeadlessPlatformTest extends PlatformContract
         assertEquals(new WindowSize(WIDTH * 3, HEIGHT), platform.getEffectiveResult().effective().windowSize());
         assertTrue(platform.getEffectiveResult().degraded());
 
+        inbox.deliverAll();
+
         platform.apply(windowed(new WindowSize(WIDTH * 5, HEIGHT * 5)));
         platform.iterate();
         assertEquals(1, inbox.getPendingCount(), "The result only, no resize: the effective size did not change");

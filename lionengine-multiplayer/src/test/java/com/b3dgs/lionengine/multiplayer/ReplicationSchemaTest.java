@@ -45,7 +45,6 @@ import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConnectionListener;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.Delivery;
-import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.MessageCodec;
 import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.NetAddress;
@@ -414,8 +413,6 @@ final class ReplicationSchemaTest
      */
     private static final class Recorder implements ConnectionListener
     {
-        /** The last state. */
-        ConnectionState state;
         /** The last refusal. */
         RejectReason reject;
 
@@ -428,13 +425,9 @@ final class ReplicationSchemaTest
         }
 
         @Override
-        public void onConnectionChanged(ConnectionState state,
-                                        RejectReason rejectReason,
-                                        DisconnectReason disconnectReason,
-                                        String text)
+        public void onRejected(RejectReason reason, String text)
         {
-            this.state = state;
-            reject = rejectReason;
+            reject = reason;
         }
     }
 
@@ -799,8 +792,12 @@ final class ReplicationSchemaTest
         final ServerConfig config = schema.configure(serverConfig(), GAME_A, GAME_B);
 
         assertEquals(schema.hash(), config.getExtraContentHash());
-        assertEquals(4, config.getMessageTypeCount());
-        assertEquals(2, schema.configure(serverConfig()).getMessageTypeCount());
+        assertTrue(config.isRegistered(schema.getSnapshotType()));
+        assertTrue(config.isRegistered(schema.getInputType()));
+        assertTrue(config.isRegistered(GAME_A));
+        assertTrue(config.isRegistered(GAME_B));
+        assertFalse(schema.configure(serverConfig()).isRegistered(GAME_A));
+        assertTrue(schema.configure(serverConfig()).isRegistered(schema.getInputType()));
     }
 
     /**
@@ -814,8 +811,12 @@ final class ReplicationSchemaTest
         final ClientConfig config = schema.configure(clientConfig(), GAME_A, GAME_B);
 
         assertEquals(schema.hash(), config.getExtraContentHash());
-        assertEquals(4, config.getMessageTypeCount());
-        assertEquals(2, schema.configure(clientConfig()).getMessageTypeCount());
+        assertTrue(config.isRegistered(schema.getSnapshotType()));
+        assertTrue(config.isRegistered(schema.getInputType()));
+        assertTrue(config.isRegistered(GAME_A));
+        assertTrue(config.isRegistered(GAME_B));
+        assertFalse(schema.configure(clientConfig()).isRegistered(GAME_A));
+        assertTrue(schema.configure(clientConfig()).isRegistered(schema.getInputType()));
     }
 
     /**
@@ -941,7 +942,7 @@ final class ReplicationSchemaTest
             final NetworkClient client = new NetworkClient(other.configure(config),
                                                            rig.getNetwork().open(UdpTransport.EPHEMERAL_PORT),
                                                            rig.getTime());
-            client.addListener(recorder);
+            client.addConnectionListener(recorder);
             client.connect();
             for (int i = 0; i < JOIN_STEPS; i++)
             {
@@ -951,7 +952,7 @@ final class ReplicationSchemaTest
             client.close();
 
             assertEquals(RejectReason.CONTENT_MISMATCH, recorder.reject);
-            assertEquals(ConnectionState.DISCONNECTED, recorder.state);
+            assertEquals(ConnectionState.DISCONNECTED, client.getState());
             assertEquals(0, rig.getServer().session.getPlayers().size());
         }
     }

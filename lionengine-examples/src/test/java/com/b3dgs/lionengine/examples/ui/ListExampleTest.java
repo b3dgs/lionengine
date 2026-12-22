@@ -28,8 +28,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -45,9 +45,10 @@ final class ListExampleTest
     /**
      * The keys move the selection to the fifth slot, the list scrolling by one row, and load it; the drag of a finger
      * scrolls by two rows and activates nothing; the taps select and load the fourth slot, then select the sixth,
-     * empty; the keys run to the last slot, stop there, then leave the list for the return button. The frame has the
-     * focused fill of the list, the selection fill over its fourth visible row, the rows of the slots 2 to 5, the fifth
-     * in the focused color; every image and texture is released.
+     * empty; the keys run to the last slot, stop there, then leave the list for the return button; two notches of the
+     * wheel, whose mouse focuses the list, bring the first slot back under the pointer, whose tap loads it. The frame
+     * has the focused fill of the list, the selection fill over its fourth visible row, its scroll bar, the rows of the
+     * slots 2 to 5, the fifth in the focused color; every image and texture is released.
      *
      * @throws IOException If the image cannot be written.
      */
@@ -78,13 +79,16 @@ final class ListExampleTest
                              "select 7",
                              "move return",
                              "activate return",
+                             "move slots",
+                             "select 0",
+                             "load slot 1 level 3",
                              "back"),
                      events);
         assertEquals(0, cache.size());
 
         final int rows = "SLOT2EMPTY".length() + "SLOT3LEVEL7".length() + "SLOT4LEVEL1".length();
         final int texts = LIST + rows + "SLOT5LEVEL12".length() + "RETURN".length();
-        assertEquals(2 + texts, commands.size());
+        assertEquals(2 + 2 + texts, commands.size());
         assertEquals(LIST, commands.getEntry(0));
         assertEquals(0x40FFFFFF, commands.getTint(LIST));
         assertEquals(58.0F, commands.getY(LIST));

@@ -20,9 +20,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LevelReloader;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
+import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
@@ -110,6 +111,18 @@ public final class LevelEditExample
     }
 
     /**
+     * Loads the yard with the loader of the levels and returns the position of its first crate.
+     *
+     * @param game The resources of the game.
+     * @return The horizontal position of the first crate, in meters.
+     */
+    static double firstCrateX(Resources game)
+    {
+        final Level level = new LevelLoader(game).load(LEVEL);
+        return level.getObjects().get(0).x();
+    }
+
+    /**
      * Runs the game with its editor for {@value #STEPS} steps, the groups posted after step {@value #CHANGE_STEP},
      * then closes the editor and the game.
      *
@@ -124,8 +137,7 @@ public final class LevelEditExample
         try (LevelEditGame game = new LevelEditGame(resources, textures))
         {
             final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, game.getClock(), log, game, game);
-            final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                     loop.getInbox(),
+            final LiveEditor editor = new LiveEditor(loop.getInbox(),
                                                      resources,
                                                      List.of(game.getFormat()),
                                                      new SaveStore(storage),

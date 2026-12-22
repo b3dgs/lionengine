@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
@@ -65,7 +66,7 @@ final class Sc68AudioTest
     private short[] pass;
 
     /**
-     * Puts the music in the resources and registers the decoders on the loader, the module player given by the game.
+     * Puts the music in the resources and registers the decoders of the loader, the module player given by the game.
      *
      * @throws IOException If reading fails.
      */
@@ -79,9 +80,10 @@ final class Sc68AudioTest
         inbox = new InboxSpy();
         backend = new FakeAudioBackend(inbox, 4);
         audio = new Audio(backend);
-        loader = new LongSoundLoader(new Resources(provider));
-        loader.setDecoder("sc68", new Sc68Decoder());
-        loader.setDecoder("sa", new SonicArrangerDecoder(Sc68TestMusic.player()));
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set("sc68", new Sc68Decoder());
+        decoders.set("sa", new SonicArrangerDecoder(Sc68TestMusic.player()));
+        loader = new LongSoundLoader(new Resources(provider), decoders);
         pass = Sc68TestMusic.samples(new Sc68Decoder().decode(Sc68TestMusic.input(Sc68TestMusic.tone())));
     }
 

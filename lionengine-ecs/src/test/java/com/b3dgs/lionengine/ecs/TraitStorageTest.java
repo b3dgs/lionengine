@@ -436,7 +436,6 @@ final class TraitStorageTest
         }
         world.flush();
         assertEquals(ids[0], health.getId(0));
-        assertSame(health.get(ids[0]), health.getAt(0));
 
         health.remove(ids[1]);
         world.flush();

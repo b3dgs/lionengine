@@ -264,7 +264,7 @@ final class ParameterMapTest
                                                                    .basic()
                                                                    .playerEditable("label.volumes")
                                                                    .map(Parameter.Type.TEXT)
-                                                                   .defaultValue(null);
+                                                                   .optional();
 
         assertEquals(DESCRIPTION, volumes.getDescription());
         assertTrue(volumes.isBasic());

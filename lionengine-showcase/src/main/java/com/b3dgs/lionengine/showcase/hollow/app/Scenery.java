@@ -238,7 +238,7 @@ final class Scenery
         final SpriteSheet sheet = assets.getFire();
         final Animation burn = sheet.getAnimation(BURN);
         final double shift = pick * burn.getFrameDuration(0);
-        brush.draw(sheet, sheet.getImage(), Brush.frame(burn, clock + shift), x, foot).layer(View.ACTOR_LAYER);
+        brush.draw(sheet, sheet.getImage(), burn.getFrameAt(clock + shift), x, foot).layer(View.ACTOR_LAYER);
     }
 
     /**

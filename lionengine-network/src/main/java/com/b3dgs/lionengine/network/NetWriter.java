@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Writes wire values into a byte array allocated once at creation (REQ-NET-015, ADR-0039 section 9, ADR-0100).
+ * Writes wire values into a byte array allocated once at creation (REQ-NET-015, ADR-0039 section 9, ADR-0100,
+ * ADR-0466).
  *
  * <p>
  * Every value is big-endian. Fixed sizes: a {@code byte}, a {@code boolean} (one byte, {@code 0} or {@code 1}), an
@@ -82,6 +83,8 @@ public final class NetWriter
     private static final String ERROR_CAPACITY = "Invalid capacity: ";
     /** Error message of a write past the capacity. */
     private static final String ERROR_OVERFLOW = "Write past the capacity: ";
+    /** Error message of a missing array or of a range out of it. */
+    private static final String ERROR_RANGE = "Missing array or range out of it: ";
     /** Error message of an invalid maximum length. */
     private static final String ERROR_MAX_LENGTH = "Invalid maximum length: ";
     /** Error message of a missing string. */
@@ -92,12 +95,13 @@ public final class NetWriter
     private static final String ERROR_SURROGATE = "String with an unpaired surrogate";
 
     /**
-     * Returns the bytes of an unsigned varint.
+     * Returns the bytes of an unsigned varint, as {@link #writeVarInt(int)} writes it, to compute the size of a message
+     * before writing it.
      *
      * @param value The value, taken as unsigned.
      * @return The bytes, from {@code 1} to {@code 5}.
      */
-    static int varIntBytes(int value)
+    public static int varIntBytes(int value)
     {
         int bytes = 1;
         int rest = value >>> GROUP_BITS;
@@ -125,6 +129,22 @@ public final class NetWriter
             rest >>>= GROUP_BITS;
         }
         return bytes;
+    }
+
+    /**
+     * Checks a range of an array.
+     *
+     * @param data The array.
+     * @param offset The index of the first byte.
+     * @param length The number of bytes.
+     * @throws IllegalArgumentException If the array is {@code null} or the range is not inside it.
+     */
+    private static void checkRange(byte[] data, int offset, int length)
+    {
+        if (data == null || offset < 0 || length < 0 || offset > data.length - length)
+        {
+            throw new IllegalArgumentException(ERROR_RANGE + offset + ", " + length);
+        }
     }
 
     /**
@@ -453,18 +473,36 @@ public final class NetWriter
     }
 
     /**
-     * Writes bytes as they are: the content of a message in a channel entry.
+     * Writes bytes as they are, without their count: a codec whose reader cannot know it writes it before, with
+     * {@link #writeVarInt(int)}. {@link NetReader#readBytes(byte[], int, int)} reads them back.
      *
-     * @param data The bytes, not kept.
+     * @param data The bytes (never {@code null}), copied.
      * @param offset The index of the first byte in {@code data}.
-     * @param length The number of bytes.
-     * @throws IllegalArgumentException If the bytes do not fit.
+     * @param length The number of bytes, not negative.
+     * @throws IllegalArgumentException If {@code data} is {@code null}, the range is not inside it, or the bytes do not
+     *             fit.
      */
-    void writeBytes(byte[] data, int offset, int length)
+    public void writeBytes(byte[] data, int offset, int length)
     {
+        checkRange(data, offset, length);
         ensure(length);
         System.arraycopy(data, offset, buffer, size, length);
         size += length;
+    }
+
+    /**
+     * Copies the bytes written so far, {@link #getSize()} of them, into an array, for a program that keeps the encoded
+     * form of a value.
+     *
+     * @param target The array (never {@code null}).
+     * @param offset The index in {@code target} of the first byte.
+     * @throws IllegalArgumentException If {@code target} is {@code null} or the bytes do not fit in it from
+     *             {@code offset}.
+     */
+    public void copyTo(byte[] target, int offset)
+    {
+        checkRange(target, offset, size);
+        System.arraycopy(buffer, 0, target, offset, size);
     }
 
     /**

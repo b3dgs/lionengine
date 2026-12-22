@@ -57,7 +57,7 @@ final class SweptPairTest
     /** The collidables. */
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
     /** The collision system. */
-    private final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+    private final CollisionSystem collision = new CollisionSystem(world);
     /** The events. */
     private final RecordingCollisionListener events = new RecordingCollisionListener();
 
@@ -66,10 +66,10 @@ final class SweptPairTest
      */
     SweptPairTest()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
-        collision.addListener(events);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
+        collision.addCollisionListener(events);
     }
 
     /**
@@ -216,7 +216,7 @@ final class SweptPairTest
         world.update(STEP);
 
         final RayHit hit = new RayHit();
-        assertEquals(CollisionSystem.NO_OBJECT,
+        assertEquals(World.NO_OBJECT,
                      collision.castRay(5.0, -1.0, 0.0, 2.0, Collidable.ALL_LAYERS, hit));
         assertEquals(shot, collision.castRay(10.0, -1.0, 0.0, 2.0, Collidable.ALL_LAYERS, hit));
     }

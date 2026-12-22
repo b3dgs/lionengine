@@ -23,7 +23,7 @@ package com.b3dgs.lionengine.platform;
  * <p>
  * Looked up with {@code platform.getCapability(SystemCursor.class)}: the desktop platforms ({@code platform-awt},
  * {@code platform-lwjgl}) provide it; a platform without a system cursor, such as Android (a touch screen has none,
- * and a mouse plugged into a phone keeps its pointer), the libretro platform and the headless platform, return
+ * and a mouse plugged into a phone keeps its pointer) or the headless platform, returns
  * {@code null}, and the game then draws no cursor of its own. A game that draws its own cursor hides the system one, so
  * that the player does not see two.
  * </p>

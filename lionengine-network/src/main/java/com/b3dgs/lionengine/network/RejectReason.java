@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Reason why a server refused a connect request: the first check that failed, in the order of the constants
- * (REQ-NET-005, ADR-0039 section 4, ADR-0103).
+ * Reason why a server refused a connect request, the first check that failed, in the order of the constants, or a name
+ * request of a player (REQ-NET-005, REQ-NET-009, ADR-0039 section 4, ADR-0103, ADR-0466).
  *
  * <p>
  * The wire code of a reason is its position from {@code 0}; {@link #PROTOCOL_MISMATCH} keeps the code {@code 0} in
@@ -44,7 +44,12 @@ public enum RejectReason
     /** Another player has the same name, ignoring case. */
     NAME_TAKEN,
     /** The {@link Authenticator} of the server refused the authentication data. */
-    AUTH_FAILED;
+    AUTH_FAILED,
+    /**
+     * The player asks for more changes than the server allows ({@link ServerConfig#withRequestLimit(int, int)}): the
+     * refusal of a name request only, never of a join (ADR-0466).
+     */
+    RATE_LIMITED;
 
     /** Reasons, by wire code. */
     private static final RejectReason[] REASONS = values();

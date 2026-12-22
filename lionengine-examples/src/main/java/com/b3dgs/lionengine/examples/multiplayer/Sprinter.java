@@ -72,7 +72,7 @@ final class Sprinter
     static Bindings bindings()
     {
         return new BindingsBuilder().bind(JUMP, Key.SPACE)
-                                    .bind(RUN, GamepadAxis.LEFT_X, 1, Bindings.DEFAULT_DEAD_ZONE)
+                                    .bind(RUN, GamepadAxis.LEFT_X)
                                     .build();
     }
 

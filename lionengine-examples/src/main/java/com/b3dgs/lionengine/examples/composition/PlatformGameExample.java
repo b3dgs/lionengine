@@ -18,11 +18,11 @@ package com.b3dgs.lionengine.examples.composition;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.composition.GameWiring;
+import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.composition.ViewFrame;
 import com.b3dgs.lionengine.composition.WorldScene;
 import com.b3dgs.lionengine.composition.WorldSceneBuilder;
@@ -46,7 +46,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@link #createResources()}; the input adapters and the audio backend are created with {@link #getInbox()}, the
  * input adapter attached to {@link #getInput()}, the audio backend given to {@link #attachAudio(AudioBackend)}; then
  * {@link #start()}, and {@link #close()} once the loop has stopped. Keys: A and D or the arrows to run, the space bar,
- * W or up to jump. The game owns its level, images and sounds and releases them on close; the platform, the render
+ * W or up to jump, escape to quit, read at the end of each step by the {@link LoopHook} of the wiring, whatever the
+ * scene. The game owns its level, images and sounds and releases them on close; the platform, the render
  * backend and the audio backend belong to the launcher.
  * </p>
  */
@@ -99,36 +100,41 @@ public final class PlatformGameExample
                                              Log log)
     {
         final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, config, clock, log);
-        return new PlatformGameExample(wiring, new HillsAssets(resources, backend.getTextureStore()));
+        return new PlatformGameExample(wiring,
+                                       new HillsAssets(resources, backend.getTextureStore()),
+                                       new HillsSounds(resources));
     }
 
     /** The loop wiring. */
     private final GameWiring wiring;
-    /** The level, images and sounds. */
+    /** The level and images. */
     private final HillsAssets assets;
+    /** The sounds. */
+    private final HillsSounds sounds;
     /** The input state of the player. */
     private final InputState input = new InputState(HillsControl.BINDINGS);
     /** The world of the hero. */
     private final HillsHero hero;
     /** The camera. */
     private final HillsCamera camera;
-    /** The audio system, {@code null} until attached. */
-    private Audio audio;
 
     /**
      * Creates the game.
      *
      * @param wiring The loop wiring.
-     * @param assets The level, images and sounds.
+     * @param assets The level and images.
+     * @param sounds The sounds.
      */
-    private PlatformGameExample(GameWiring wiring, HillsAssets assets)
+    private PlatformGameExample(GameWiring wiring, HillsAssets assets, HillsSounds sounds)
     {
         this.wiring = wiring;
         this.assets = assets;
+        this.sounds = sounds;
         final TiledObject start = assets.getLevel().getObjects(START_OBJECT).get(0);
         hero = new HillsHero(input, start.x(), start.y());
         camera = new HillsCamera(hero, assets.getLevel().map());
         wiring.addInput(input);
+        wiring.setLoopHook(HillsControl.createQuit(input, wiring));
     }
 
     /**
@@ -159,8 +165,7 @@ public final class PlatformGameExample
      */
     public void attachAudio(AudioBackend backend)
     {
-        audio = new Audio(backend);
-        wiring.attachAudio(audio);
+        wiring.attachAudio(sounds.attach(backend));
     }
 
     /**
@@ -175,12 +180,9 @@ public final class PlatformGameExample
                                                     .tileMap(assets.getLevel().map(), hero.getCollision())
                                                     .background(assets.createSky())
                                                     .background(assets.createRidge())
+                                                    .music(sounds.getAudio(), sounds.getMusic())
                                                     .onStep(stepSeconds -> react())
                                                     .layers(this::renderHero);
-        if (audio != null)
-        {
-            builder.music(audio, assets.getMusic());
-        }
         wiring.start(builder.build());
     }
 
@@ -189,7 +191,7 @@ public final class PlatformGameExample
      */
     public void stop()
     {
-        wiring.getLoop().stop();
+        wiring.stop();
     }
 
     /**
@@ -198,6 +200,7 @@ public final class PlatformGameExample
     public void close()
     {
         wiring.close();
+        sounds.release();
         assets.release();
     }
 
@@ -231,9 +234,9 @@ public final class PlatformGameExample
      */
     private void react()
     {
-        if (hero.react() && audio != null)
+        if (hero.react())
         {
-            audio.play(assets.getJump());
+            sounds.playJump();
         }
     }
 
@@ -247,15 +250,16 @@ public final class PlatformGameExample
     {
         final Transformable transformable = hero.getTransformable();
         final double alpha = frame.getAlpha();
-        final double x = transformable.getPreviousX() + (transformable.getX() - transformable.getPreviousX()) * alpha;
-        final double y = transformable.getPreviousY() + (transformable.getY() - transformable.getPreviousY()) * alpha;
+        final double x = transformable.getX(alpha);
+        final double y = transformable.getY(alpha);
         final double center = y - HillsHero.HEIGHT / 2.0 + SPRITE_HALF;
         final ViewTransform transform = frame.getTransform();
         final int facing = hero.getFacing();
-        commands.add(assets.getHero().getTexture(), 0, 0, SPRITE, SPRITE)
-                .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
-                .pivot(PIVOT, PIVOT)
-                .scale((float) facing, 1.0F);
+        assets.getHero()
+              .draw(commands, 0, 0, SPRITE, SPRITE)
+              .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
+              .pivot(PIVOT, PIVOT)
+              .scale((float) facing, 1.0F);
     }
 
     /**

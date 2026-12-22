@@ -83,7 +83,7 @@ public final class LevelWriter
         if (level.properties().size() > 0)
         {
             writer.name(LevelSchema.PROPERTIES.getName());
-            JsonContent.write(writer, level.properties());
+            writer.value(level.properties());
         }
         writeReferences(writer, level.references());
         writer.endObject();
@@ -184,7 +184,7 @@ public final class LevelWriter
         if (object.values().size() > 0)
         {
             writer.name(LevelSchema.VALUES.getName());
-            JsonContent.write(writer, object.values());
+            writer.value(object.values());
         }
         writer.endObject();
     }

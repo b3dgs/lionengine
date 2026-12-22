@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.dynamics;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.dynamics.BodyType;
 import com.b3dgs.lionengine.dynamics.DynamicsSystem;
 import com.b3dgs.lionengine.dynamics.Joint;
@@ -118,9 +119,9 @@ public final class RopeBridgeExample
     public RopeBridgeExample()
     {
         super();
-        final DynamicsSystem dynamics = new DynamicsSystem(world, transformables, bodies);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(dynamics, DynamicsSystem.SLOT);
+        final DynamicsSystem dynamics = new DynamicsSystem(world);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(dynamics);
         final double cliffX = HALF_GAP + CLIFF_HALF_SIZE;
         final double cliffY = DECK - CLIFF_HALF_SIZE;
         final long left = create(BodyType.STATIC, -cliffX, cliffY, 0.0, CLIFF_HALF_SIZE, CLIFF_HALF_SIZE);
@@ -280,8 +281,7 @@ public final class RopeBridgeExample
     {
         final long id = world.create();
         final Transformable center = transformables.add(id);
-        center.setPosition(x, y);
-        center.setPreviousPosition(x, y);
+        center.place(x, y);
         final RigidBody body = bodies.add(id);
         body.setShape(new OrientedBox(0.0, 0.0, halfWidth, halfHeight, 0.0));
         body.setType(type);
@@ -299,8 +299,8 @@ public final class RopeBridgeExample
      */
     private double anchorX(long id, double localX, double localY)
     {
-        final double angle = Math.toRadians(bodies.get(id).getAngle());
-        return transformables.get(id).getX() + Math.cos(angle) * localX - Math.sin(angle) * localY;
+        final double angle = bodies.get(id).getAngle();
+        return transformables.get(id).getX() + Angles.cos(angle) * localX - Angles.sin(angle) * localY;
     }
 
     /**
@@ -313,8 +313,8 @@ public final class RopeBridgeExample
      */
     private double anchorY(long id, double localX, double localY)
     {
-        final double angle = Math.toRadians(bodies.get(id).getAngle());
-        return transformables.get(id).getY() + Math.sin(angle) * localX + Math.cos(angle) * localY;
+        final double angle = bodies.get(id).getAngle();
+        return transformables.get(id).getY() + Angles.sin(angle) * localX + Angles.cos(angle) * localY;
     }
 
     /**

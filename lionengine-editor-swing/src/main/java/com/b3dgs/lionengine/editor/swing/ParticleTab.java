@@ -50,10 +50,6 @@ final class ParticleTab implements PreviewTab
     static final String NAME_VIEW = "view";
     /** The name of the bar of the controls. */
     static final String NAME_CONTROLS = "controls";
-    /** The name of the label of the refusal. */
-    static final String NAME_REFUSAL = "refusal";
-    /** The text before the message of a refusal. */
-    static final String REFUSED = "Not shown by the preview: ";
 
     /**
      * Creates the tab of a particle document over the view of its preview.
@@ -100,7 +96,7 @@ final class ParticleTab implements PreviewTab
      */
     static ParticleTab open(JComponent inspector, Workspace workspace, File file, InspectorDialogs dialogs, Clock clock)
     {
-        return create(inspector, PreviewViews.particles(workspace, file, clock), dialogs);
+        return create(inspector, PreviewViews.open(workspace, file, clock), dialogs);
     }
 
     /**
@@ -122,8 +118,8 @@ final class ParticleTab implements PreviewTab
     private final ParticlePreview preview;
     /** The controls. */
     private final ParticleControls controls;
-    /** The label of the refusal. */
-    private final JLabel refusal = new JLabel();
+    /** The line of the refusal. */
+    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
     /** The content: the inspector and the preview. */
     private final JSplitPane split;
 
@@ -141,9 +137,7 @@ final class ParticleTab implements PreviewTab
         preview = (ParticlePreview) view.getView().getScene();
         controls = new ParticleControls(view.getView(), preview, dialogs).bind();
         view.setName(NAME_VIEW);
-        refusal.setName(NAME_REFUSAL);
-        refusal.setVisible(false);
-        split = TabContents.createSplit(inspector, controls.getComponent(), null, view, refusal);
+        split = TabContents.createSplit(inspector, controls.getComponent(), null, view, refusal.getLabel());
         split.setName(NAME_PARTICLES);
     }
 
@@ -157,8 +151,7 @@ final class ParticleTab implements PreviewTab
     public boolean reload(EditDocument document)
     {
         final boolean reloaded = preview.reload(document);
-        refusal.setText(reloaded ? "" : REFUSED + preview.getRefusal());
-        refusal.setVisible(!reloaded);
+        refusal.showPreview(reloaded ? null : preview.getRefusal());
         return reloaded;
     }
 
@@ -242,6 +235,6 @@ final class ParticleTab implements PreviewTab
      */
     JLabel getRefusal()
     {
-        return refusal;
+        return refusal.getLabel();
     }
 }

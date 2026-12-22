@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.examples.audio;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.ShortSound;
@@ -35,14 +36,14 @@ import com.b3dgs.lionengine.runtime.Scene;
  * (REQ-AUDIO-001, REQ-AUDIO-002, REQ-AUDIO-003, REQ-DOC-001, ADR-0073, ADR-0126).
  *
  * <p>
- * The same code runs on both platforms: only the audio backend and the files differ, given by the wiring
- * ({@code JavaSoundBackend} and the files packaged with the classes on the desktop, {@code AndroidAudioBackend} and the
- * assets of the application on Android), under the keys {@link #MUSIC} and {@link #CHIME} of the folder
- * {@link #FOLDER}. The scene creates its short-sound cache and long-sound loader over the resources and registers the
- * {@link OggVorbisDecoder} of {@code audio-codec-ogg} on both for the {@code ogg} extension, the same decoder on both
- * platforms; WAV is decoded by the engine. When it enters, it loads the chime, streams the music, looping without gap,
- * and plays it; at each step it plays the chime once every {@link #PERIOD} seconds, the first one at once; when it
- * exits, it stops the music and releases both sounds.
+ * The same code runs on both platforms: only the audio backend and the files differ, given by the wiring ({@code
+ * JavaSoundBackend} and the files packaged with the classes on the desktop, {@code AndroidAudioBackend} and the assets
+ * of the application on Android), under the keys {@link #MUSIC} and {@link #CHIME} of the folder {@link #FOLDER}. The
+ * scene creates its short-sound cache and long-sound loader over the resources with the same {@link AudioDecoders}, the
+ * {@link OggVorbisDecoder} of {@code audio-codec-ogg} registered for the {@code ogg} extension, the same decoder on
+ * both platforms; WAV is decoded by the engine. When it enters, it loads the chime, streams the music, looping without
+ * gap, and plays it; at each step it plays the chime once every {@link #PERIOD} seconds, the first one at once; when it
+ * exits, it releases both sounds, which stops the music.
  * </p>
  *
  * <p>
@@ -101,8 +102,6 @@ public final class SoundCheck implements Scene
     private ShortSound chimeSound;
     /** The music, streamed when the scene enters. */
     private LongSound musicSound;
-    /** The voice of the music. */
-    private int musicVoice;
     /** The texture of the light. */
     private int lightTexture;
     /** The texture of the chime dots. */
@@ -131,11 +130,10 @@ public final class SoundCheck implements Scene
         this.audio = audio;
         this.textures = textures;
         this.commands = commands;
-        effects = new ShortSoundCache(resources);
-        loader = new LongSoundLoader(resources);
-        final OggVorbisDecoder ogg = new OggVorbisDecoder();
-        effects.setDecoder(OGG, ogg);
-        loader.setDecoder(OGG, ogg);
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set(OGG, new OggVorbisDecoder());
+        effects = new ShortSoundCache(resources, decoders);
+        loader = new LongSoundLoader(resources, decoders);
     }
 
     /**
@@ -146,16 +144,6 @@ public final class SoundCheck implements Scene
     public int getChimes()
     {
         return chimes;
-    }
-
-    /**
-     * Returns the voice of the music.
-     *
-     * @return The voice, {@code AudioBackend.NO_VOICE} if it could not play.
-     */
-    public int getMusicVoice()
-    {
-        return musicVoice;
     }
 
     /**
@@ -187,7 +175,7 @@ public final class SoundCheck implements Scene
         musicSound = loader.stream(MUSIC);
         musicSound.setLooping(true);
         musicSound.prepare();
-        musicVoice = audio.play(musicSound);
+        audio.play(musicSound);
         elapsed = PERIOD;
         chimes = 0;
     }
@@ -229,17 +217,16 @@ public final class SoundCheck implements Scene
     @Override
     public void exit()
     {
-        audio.stop(musicVoice);
-        musicSound.release();
-        chimeSound.release();
+        if (musicSound != null)
+        {
+            musicSound.release();
+        }
+        if (chimeSound != null)
+        {
+            chimeSound.release();
+        }
         textures.release(lightTexture);
         textures.release(dotTexture);
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing more to release: the sounds and the textures are released at exit.
     }
 
     /**

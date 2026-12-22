@@ -155,10 +155,10 @@ final class AwtSampler
         reciprocalX = 1.0 / inverseXX;
         reciprocalY = 1.0 / inverseYX;
         bounds();
-        startX = Math.max(startX, Math.max(command.getViewportX(), 0));
-        startY = Math.max(startY, Math.max(command.getViewportY(), 0));
-        endX = (int) Math.min(endX, Math.min((long) command.getViewportX() + command.getViewportWidth(), frameWidth));
-        endY = (int) Math.min(endY, Math.min((long) command.getViewportY() + command.getViewportHeight(), frameHeight));
+        startX = Math.max(startX, command.getClipLeft(frameWidth));
+        startY = Math.max(startY, command.getClipTop(frameHeight));
+        endX = Math.min(endX, command.getClipRight(frameWidth));
+        endY = Math.min(endY, command.getClipBottom(frameHeight));
         return startX < endX && startY < endY;
     }
 

@@ -141,7 +141,7 @@ final class SdlGamepadsNativeTest
              VirtualGamepad pad = new VirtualGamepad(NAME))
         {
             rig.attach(gamepads);
-            final InputDevice slot = gamepads.getSlot(1);
+            final InputDevice slot = gamepads.getGamepad(0);
             assertTrue(rig.await(slot::canRumble));
 
             slot.rumble(1.0, 0.5, 0.2);
@@ -170,13 +170,13 @@ final class SdlGamepadsNativeTest
     {
         final GamepadRig rig = new GamepadRig();
         final SdlGamepads gamepads = new SdlGamepads(rig.getPlatform(), rig.getInbox());
-        assertEquals(SdlGamepads.DEFAULT_SLOTS, gamepads.getSlotCount());
+        assertEquals(SdlGamepads.DEFAULT_SLOTS, gamepads.getGamepadCount());
         assertNotEquals(0, SDLInit.SDL_WasInit(SDLInit.SDL_INIT_GAMEPAD));
         rig.attach(gamepads);
         try (VirtualGamepad pad = new VirtualGamepad(NAME))
         {
             assertTrue(rig.await(() -> rig.getConnected(1) == 1));
-            assertTrue(gamepads.getSlot(1).isConnected());
+            assertTrue(gamepads.getGamepad(0).isConnected());
 
             pad.press(GamepadButton.A);
             assertTrue(rig.await(() -> rig.getState().isDown(GamepadRig.JUMP)));
@@ -247,7 +247,7 @@ final class SdlGamepadsNativeTest
              VirtualGamepad pad = new VirtualGamepad(NAME))
         {
             rig.attach(gamepads);
-            assertTrue(rig.await(() -> gamepads.getSlot(1).isConnected()));
+            assertTrue(rig.await(() -> gamepads.getGamepad(0).isConnected()));
             pad.press(GamepadButton.A);
             pad.axis(GamepadAxis.LEFT_X, 1.0);
             assertTrue(rig.await(() -> rig.getState().isDown(GamepadRig.JUMP) && isMove(rig, 1.0)));
@@ -280,11 +280,11 @@ final class SdlGamepadsNativeTest
                                                               () -> new SdlGamepads(platform, inbox, 1));
             assertEquals("Gamepads unavailable: SDL gamepads already initialized in this process",
                          thrown.getMessage());
-            assertFalse(gamepads.getSlot(1).isConnected());
+            assertFalse(gamepads.getGamepad(0).isConnected());
         }
         try (SdlGamepads gamepads = new SdlGamepads(platform, inbox, InputState.DEVICES - 1))
         {
-            assertEquals(SdlGamepads.MAX_SLOTS, gamepads.getSlotCount());
+            assertEquals(SdlGamepads.MAX_SLOTS, gamepads.getGamepadCount());
         }
     }
 
@@ -305,7 +305,7 @@ final class SdlGamepadsNativeTest
              VirtualGamepad pad = new VirtualGamepad(NAME))
         {
             rig.attach(gamepads);
-            assertTrue(rig.await(() -> gamepads.getSlot(1).isConnected()));
+            assertTrue(rig.await(() -> gamepads.getGamepad(0).isConnected()));
             final Thread thread = findGamepadThread(rig);
             final long id = thread.threadId();
             long allocated = Long.MAX_VALUE;

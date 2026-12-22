@@ -42,7 +42,7 @@ final class SdlGamepadsDeviceTest
         try (SdlGamepads gamepads = new SdlGamepads(rig.getPlatform(), rig.getInbox()))
         {
             rig.attach(gamepads);
-            assertTrue(rig.await(() -> gamepads.getSlot(1).isConnected()), "Plug a gamepad in before the test");
+            assertTrue(rig.await(() -> gamepads.getGamepad(0).isConnected()), "Plug a gamepad in before the test");
             rig.frame();
             assertFalse(rig.getState().isDown(GamepadRig.JUMP), "Release the south button");
             assertTrue(Math.abs(rig.getState().getValue(GamepadRig.MOVE)) < Bindings.DEFAULT_DEAD_ZONE,

@@ -20,10 +20,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
- * The rows of text of a tile layer (ADR-0380, decisions 2 and 3 of the level format): the cells of a row separated by
- * one space, a cell {@code .} when empty, else the index of its tile followed by the letters of its orientation,
- * {@code d}, {@code h} and {@code v} in that order; and the cells packed in an {@code int}, the tile in the low bits
- * and the orientation above it, {@link TileMap#EMPTY} for an empty cell.
+ * The rows of text of a tile layer and of a block of a blocks file ({@link TileBlocks}) (ADR-0380, decisions 2 and 3 of
+ * the level format): the cells of a row separated by one space, a cell {@code .} when empty, else the index of its tile
+ * followed by the letters of its orientation, {@code d}, {@code h} and {@code v} in that order; and the cells packed in
+ * an {@code int}, the tile in the low bits and the orientation above it, {@link TileMap#EMPTY} for an empty cell.
  */
 final class TileRows
 {
@@ -144,13 +144,28 @@ final class TileRows
     }
 
     /**
-     * Checks the number of cells of a row, without decoding them: the row has as many cells as it has spaces plus one.
+     * Checks the number of cells of a row, without decoding them.
      *
      * @param row The text of the row.
      * @param width The number of cells of the row.
      * @throws IllegalArgumentException If the row has another number of cells; the message names both numbers.
      */
     static void checkCount(String row, int width)
+    {
+        final int count = count(row);
+        if (count != width)
+        {
+            throw countError(count, width);
+        }
+    }
+
+    /**
+     * Returns the number of cells of a row, without decoding them: its spaces plus one.
+     *
+     * @param row The text of the row.
+     * @return The number of cells.
+     */
+    static int count(String row)
     {
         final int length = row.length();
         int count = 1;
@@ -161,10 +176,7 @@ final class TileRows
                 count++;
             }
         }
-        if (count != width)
-        {
-            throw countError(count, width);
-        }
+        return count;
     }
 
     /**

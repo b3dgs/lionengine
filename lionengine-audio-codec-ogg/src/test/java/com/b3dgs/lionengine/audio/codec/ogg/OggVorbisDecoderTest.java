@@ -41,6 +41,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
  */
 final class OggVorbisDecoderTest
 {
+    /** Frames of a block of a full decoding. */
+    private static final int BLOCK_FRAMES = 16_384;
     /** Serial number given to a second link. */
     private static final int OTHER_SERIAL = 0x1234_5678;
     /** Runs of the corruption test. */
@@ -130,8 +132,8 @@ final class OggVorbisDecoderTest
     }
 
     /**
-     * A sound longer than a block of {@link OggVorbisDecoder#BLOCK_FRAMES} frames is assembled from its blocks; it
-     * decodes with a limit of exactly its length, and is refused one frame below, or at the end of the first block.
+     * A sound longer than a block of {@link #BLOCK_FRAMES} frames is assembled from its blocks; it decodes with a limit
+     * of exactly its length, and is refused one frame below, or at the end of the first block.
      *
      * @throws IOException If reading fails.
      */
@@ -144,12 +146,12 @@ final class OggVorbisDecoderTest
         System.arraycopy(link, 0, expected, link.length, link.length);
 
         final PcmBuffer buffer = new OggVorbisDecoder(expected.length).decode(new ByteArrayInputStream(sound));
-        assertTrue(buffer.getFrames() > OggVorbisDecoder.BLOCK_FRAMES);
+        assertTrue(buffer.getFrames() > BLOCK_FRAMES);
         assertArrayEquals(expected, OggFiles.samples(buffer));
 
         for (final int limit : new int[]
         {
-            expected.length - 1, OggVorbisDecoder.BLOCK_FRAMES, 1
+            expected.length - 1, BLOCK_FRAMES, 1
         })
         {
             final OggVorbisDecoder decoder = new OggVorbisDecoder(limit);

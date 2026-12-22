@@ -88,7 +88,9 @@ public interface PlayerListener
      * The server refused a name requested with {@link NetworkClient#requestName(String)}; client only.
      *
      * @param name The name, as requested.
-     * @param reason {@link RejectReason#NAME_INVALID} or {@link RejectReason#NAME_TAKEN}.
+     * @param reason {@link RejectReason#NAME_INVALID}, {@link RejectReason#NAME_TAKEN}, or
+     *            {@link RejectReason#RATE_LIMITED} over the request limit of the server
+     *            ({@link ServerConfig#withRequestLimit(int, int)}).
      */
     default void onNameRefused(String name, RejectReason reason)
     {
@@ -101,8 +103,9 @@ public interface PlayerListener
      *
      * @param key The key.
      * @param value The value requested, or {@code null} for a removal.
-     * @param text The text of the {@link PropertyValidator}, empty when none or when the player already had
-     *            {@value PlayerInfo#MAX_PROPERTIES} properties.
+     * @param text The text of the {@link PropertyValidator}, empty when none, when the player already had
+     *            {@value PlayerInfo#MAX_PROPERTIES} properties, or over the request limit of the server
+     *            ({@link ServerConfig#withRequestLimit(int, int)}).
      */
     default void onPropertyRefused(String key, String value, String text)
     {

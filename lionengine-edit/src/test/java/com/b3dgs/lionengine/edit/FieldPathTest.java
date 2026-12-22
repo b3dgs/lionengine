@@ -82,7 +82,7 @@ final class FieldPathTest
         FACTOR.real("x").description("X.").min(0.0).max(2.0).step(0.01).defaultValue(Double.valueOf(1.0));
         FACTOR.real("y").description("Y.").min(0.0).max(2.0).step(0.01).defaultValue(Double.valueOf(1.0));
         LAYER.text("name").description("Name.").required();
-        LAYER.object("factor", FACTOR).description("Factor.").defaultValue(null);
+        LAYER.object("factor", FACTOR).description("Factor.").optional();
         COUNT = SCHEMA.integer("count").description("Count.").min(0).max(10).defaultValue(Integer.valueOf(3));
         LOOP = SCHEMA.bool("loop").description("Loop.").defaultValue(Boolean.FALSE);
         MODE = SCHEMA.choice("mode", "A", "B").description("Mode.").defaultValue("A");
@@ -98,13 +98,13 @@ final class FieldPathTest
                         .maxCount(2)
                         .description("Gravity.")
                         .defaultValue(List.of(Double.valueOf(0.0), Double.valueOf(-9.8)));
-        GROUP = SCHEMA.object("factor", FACTOR).description("Factor.").defaultValue(null);
+        GROUP = SCHEMA.object("factor", FACTOR).description("Factor.").optional();
         LAYERS = SCHEMA.object("layers", LAYER).list().description("Layers.").defaultValue(List.of());
-        FACTORS = SCHEMA.object("factors", FACTOR).map(Parameter.Type.TEXT).description("Factors.").defaultValue(null);
-        SCORES = SCHEMA.integer("scores").map(Parameter.Type.TEXT).description("Scores.").defaultValue(null);
+        FACTORS = SCHEMA.object("factors", FACTOR).map(Parameter.Type.TEXT).description("Factors.").optional();
+        SCORES = SCHEMA.integer("scores").map(Parameter.Type.TEXT).description("Scores.").optional();
         ICON_KEY = SCHEMA.text("icon").form();
         ICON_OBJECT = SCHEMA.object("icon", FACTOR).form();
-        ICON = SCHEMA.union("icon", ICON_KEY, ICON_OBJECT).description("Icon.").defaultValue(null);
+        ICON = SCHEMA.union("icon", ICON_KEY, ICON_OBJECT).description("Icon.").optional();
         SCHEMA.close();
     }
 
@@ -146,35 +146,35 @@ final class FieldPathTest
         final FieldPath layerX = new FieldPath("", LAYERS).element(0).member(LAYER.get(1)).member(FACTOR.get(0));
         final String layers = "{'layers': [{'name': 'sky', 'factor': {'x': 0.1}}]}";
         final String bare = "{'layers': [{'name': 'sky'}]}";
-        return Stream.of(Arguments.of(count, "{'count': 5}", Long.valueOf(7), "replace", "/count", "7"),
-                         Arguments.of(count, "{}", Long.valueOf(7), "add", "/count", "7"),
-                         Arguments.of(new FieldPath("", LOOP), "{}", Boolean.TRUE, "add", "/loop", "true"),
-                         Arguments.of(new FieldPath("", MODE), "{'mode': 'A'}", "B", "replace", "/mode", "'B'"),
-                         Arguments.of(factorY, "{'factor': {'y': 0.5}}", Double.valueOf(0.3), "replace", "/factor/y",
+        return Stream.of(Arguments.of(count, "{'count': 5}", JsonValue.of(7L), "replace", "/count", "7"),
+                         Arguments.of(count, "{}", JsonValue.of(7L), "add", "/count", "7"),
+                         Arguments.of(new FieldPath("", LOOP), "{}", JsonValue.of(true), "add", "/loop", "true"),
+                         Arguments.of(new FieldPath("", MODE), "{'mode': 'A'}", JsonValue.of("B"), "replace", "/mode", "'B'"),
+                         Arguments.of(factorY, "{'factor': {'y': 0.5}}", JsonValue.of(0.3), "replace", "/factor/y",
                                       "0.3"),
-                         Arguments.of(factorY, "{'factor': {'x': 0.5}}", Double.valueOf(0.3), "add", "/factor/y",
+                         Arguments.of(factorY, "{'factor': {'x': 0.5}}", JsonValue.of(0.3), "add", "/factor/y",
                                       "0.3"),
-                         Arguments.of(factorY, "{}", Double.valueOf(0.3), "add", "/factor", "{'y': 0.3}"),
-                         Arguments.of(speedMax, "{'speed': [0.5, 1.5]}", Double.valueOf(2.0), "replace",
+                         Arguments.of(factorY, "{}", JsonValue.of(0.3), "add", "/factor", "{'y': 0.3}"),
+                         Arguments.of(speedMax, "{'speed': [0.5, 1.5]}", JsonValue.of(2.0), "replace",
                                       "/speed/1", "2.0"),
-                         Arguments.of(speedMin, "{'speed': 2}", Double.valueOf(1.0), "replace", "/speed",
+                         Arguments.of(speedMin, "{'speed': 2}", JsonValue.of(1.0), "replace", "/speed",
                                       "[1.0, 2]"),
-                         Arguments.of(speedMax, "{}", Double.valueOf(4.0), "add", "/speed", "[1.0, 4.0]"),
-                         Arguments.of(gravity1, "{'gravity': [0.0, -9.8]}", Double.valueOf(-5.0), "replace",
+                         Arguments.of(speedMax, "{}", JsonValue.of(4.0), "add", "/speed", "[1.0, 4.0]"),
+                         Arguments.of(gravity1, "{'gravity': [0.0, -9.8]}", JsonValue.of(-5.0), "replace",
                                       "/gravity/1", "-5.0"),
-                         Arguments.of(gravity0, "{}", Double.valueOf(2.0), "add", "/gravity", "[2.0, -9.8]"),
-                         Arguments.of(layerX, layers, Double.valueOf(0.2), "replace", "/layers/0/factor/x", "0.2"),
-                         Arguments.of(layerY(0), layers, Double.valueOf(0.3), "add", "/layers/0/factor/y", "0.3"),
-                         Arguments.of(layerY(0), bare, Double.valueOf(0.3), "add", "/layers/0/factor",
+                         Arguments.of(gravity0, "{}", JsonValue.of(2.0), "add", "/gravity", "[2.0, -9.8]"),
+                         Arguments.of(layerX, layers, JsonValue.of(0.2), "replace", "/layers/0/factor/x", "0.2"),
+                         Arguments.of(layerY(0), layers, JsonValue.of(0.3), "add", "/layers/0/factor/y", "0.3"),
+                         Arguments.of(layerY(0), bare, JsonValue.of(0.3), "add", "/layers/0/factor",
                                       "{'y': 0.3}"),
-                         Arguments.of(layerY(1), bare, Double.valueOf(0.3), "add", "/layers/1",
+                         Arguments.of(layerY(1), bare, JsonValue.of(0.3), "add", "/layers/1",
                                       "{'factor': {'y': 0.3}}"));
     }
 
     /**
      * The group of a change: one operation, a {@code replace} of the pointer when the value is written, otherwise the
      * {@code add} of the first level not written (or the {@code replace} of the range or the list of fixed count
-     * above), labeled by the name of the field; {@link FieldPath#write(JsonObject, Object)} gives its operation.
+     * above), labeled by the name of the field; {@link FieldPath#write(JsonObject, JsonValue)} gives its operation.
      *
      * @param field The field.
      * @param document The document, with apostrophes for quotes.
@@ -185,7 +185,7 @@ final class FieldPathTest
      */
     @ParameterizedTest
     @MethodSource("cases")
-    void testChange(FieldPath field, String document, Object value, String op, String pointer, String written)
+    void testChange(FieldPath field, String document, JsonValue value, String op, String pointer, String written)
     {
         final JsonObject root = json(document);
         final OperationGroup group = field.change(root, value);
@@ -222,10 +222,10 @@ final class FieldPathTest
         assertEquals("factor.y", layerY(1).getName());
         assertEquals("/layers/1/factor/y", layerY(1).getPointer());
 
-        final FieldPath trait = new FieldPath("/traits/" + FieldPath.escape("game:a/b"), COUNT);
+        final FieldPath trait = new FieldPath(JsonPointer.ROOT.child("traits").child("game:a/b").getText(), COUNT);
         assertEquals("count", trait.getName());
         assertEquals("/traits/game:a~1b/count", trait.getPointer());
-        assertEquals("a~0b~1c", FieldPath.escape("a~b/c"));
+        assertEquals("/a~0b~1c", JsonPointer.ROOT.child("a~b/c").getText());
         assertTrue(FieldPath.isNumber(Parameter.Type.LONG));
         assertFalse(FieldPath.isNumber(Parameter.Type.TEXT));
     }
@@ -276,16 +276,38 @@ final class FieldPathTest
         assertEquals(0.2, iconX.read(root).asDouble());
 
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'add', 'path': '/factors/a~1b/y', 'value': 0.3}]")),
-                     EditTesting.text(y.change(root, Double.valueOf(0.3))));
+                     EditTesting.text(y.change(root, JsonValue.of(0.3))));
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'replace', 'path': '/scores/one', 'value': 4}]")),
-                     EditTesting.text(one.change(root, Long.valueOf(4))));
+                     EditTesting.text(one.change(root, JsonValue.of(4L))));
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'add', 'path': '/factors', "
                                                         + "'value': {'c': {'y': 0.3}}}]")),
                      EditTesting.text(new FieldPath("", FACTORS).entry("c")
                                                                  .member(FACTOR.get(1))
-                                                                 .change(json("{}"), Double.valueOf(0.3))));
+                                                                 .change(json("{}"), JsonValue.of(0.3))));
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'replace', 'path': '/icon/x', 'value': 0.4}]")),
-                     EditTesting.text(iconX.change(root, Double.valueOf(0.4))));
+                     EditTesting.text(iconX.change(root, JsonValue.of(0.4))));
+    }
+
+    /**
+     * Any JSON value is written where its parent is absent as where it is written: an object, an array, a text or
+     * {@code null} below a level that the operation adds (ADR-0468).
+     */
+    @Test
+    void testStructureBelowAbsentLevel()
+    {
+        final JsonObject values = json("{'a': {'x': 0.5}, 'b': [1, 'c'], 'd': null, 'e': 'f'}");
+        final FieldPath field = new FieldPath("", FACTORS).entry("g").member(FACTOR.get(1));
+        for (int i = 0; i < values.size(); i++)
+        {
+            final JsonValue value = values.getValue(i);
+            final Operation operation = field.write(json("{}"), value);
+
+            assertEquals("/factors", operation.getPath().getText());
+            assertEquals(value.getKind(), operation.getValue().asObject().get("g").asObject().get("y").getKind());
+            final OperationGroup expected = new OperationGroup(List.of(Operation.replace("/factors/g/y", value)));
+            assertEquals(EditTesting.text(expected),
+                         EditTesting.text(field.change(json("{'factors': {'g': {'y': 1.0}}}"), value)));
+        }
     }
 
     /**
@@ -294,7 +316,7 @@ final class FieldPathTest
     @Test
     void testChangeWithoutParent()
     {
-        final OperationGroup group = new FieldPath("", COUNT).change(null, Long.valueOf(4));
+        final OperationGroup group = new FieldPath("", COUNT).change(null, JsonValue.of(4L));
         assertEquals(EditTesting.text(EditTesting.group("[{'op': 'add', 'path': '/count', 'value': 4}]")),
                      EditTesting.text(group));
     }
@@ -324,6 +346,8 @@ final class FieldPathTest
         final FieldPath group = new FieldPath("", GROUP);
         final Parameter<?> x = FACTOR.get(0);
 
+        assertThrows(IllegalArgumentException.class, () -> count.write(null, null));
+        assertThrows(IllegalArgumentException.class, () -> new FieldPath("count", COUNT));
         assertEquals("Not a OBJECT: count",
                      assertThrows(IllegalStateException.class, () -> count.member(x)).getMessage());
         assertEquals("Not a RANGE: factor",

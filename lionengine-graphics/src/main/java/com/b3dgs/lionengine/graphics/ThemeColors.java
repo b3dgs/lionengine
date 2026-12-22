@@ -28,13 +28,7 @@ final class ThemeColors
 {
     /** Mask of the red, green and blue of a color. */
     static final int RGB = 0xFFFFFF;
-    /** Alpha of an opaque color, in place. */
-    static final int OPAQUE = 0xFF000000;
-    /** Shift of the alpha of a color. */
-    static final int ALPHA_SHIFT = 24;
 
-    /** Shift of the red of a color, the last component. */
-    private static final int RED_SHIFT = 16;
     /** Shift between two components. */
     private static final int COMPONENT_SHIFT = 8;
     /** Mask of a component. */
@@ -58,7 +52,7 @@ final class ThemeColors
         if (depth == ThemeSchema.DEPTH_LOW)
         {
             result = 0;
-            for (int shift = 0; shift <= RED_SHIFT; shift += COMPONENT_SHIFT)
+            for (int shift = 0; shift <= Argb.RED_SHIFT; shift += COMPONENT_SHIFT)
             {
                 final int component = rgb >>> shift & COMPONENT;
                 result |= (component + HALF_LEVEL) / LEVEL * LEVEL << shift;
@@ -79,7 +73,7 @@ final class ThemeColors
     static int mix(int first, int second, long part, long whole)
     {
         int result = 0;
-        for (int shift = 0; shift <= RED_SHIFT; shift += COMPONENT_SHIFT)
+        for (int shift = 0; shift <= Argb.RED_SHIFT; shift += COMPONENT_SHIFT)
         {
             final long from = first >>> shift & COMPONENT;
             final long to = second >>> shift & COMPONENT;

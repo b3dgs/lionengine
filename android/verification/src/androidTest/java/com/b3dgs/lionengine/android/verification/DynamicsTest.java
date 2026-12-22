@@ -48,9 +48,9 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Runs the rigid bodies of {@code dynamics} on Android API 26 (ADR-0044, ADR-0221): a stack of boxes at rest on a
  * floor, a distance-joint pendulum within 2 % of its period and a revolute motor at its speed, a character of the
- * kinematic collision standing on a box, pushing a light crate and stopped by a heavy one, and two identical runs giving
- * the same bits (REQ-DYN-001, REQ-DYN-002, REQ-DYN-004, REQ-DYN-005, REQ-DET-001). Expected values are the ones of the
- * JVM tests of {@code lionengine-dynamics} (BoxStackExampleTest, DynamicsJointTest, DynamicsCoexistenceTest,
+ * kinematic collision standing on a box, pushing a light crate and stopped by a heavy one, and two identical runs
+ * giving the same bits (REQ-DYN-001, REQ-DYN-002, REQ-DYN-004, REQ-DYN-005, REQ-DET-001). Expected values are the ones
+ * of the JVM tests of {@code lionengine-dynamics} (BoxStackExampleTest, DynamicsJointTest, DynamicsCoexistenceTest,
  * DynamicsDeterminismTest).
  */
 @RunWith(AndroidJUnit4.class)
@@ -241,7 +241,7 @@ public final class DynamicsTest
         /** The gravities. */
         private final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         /** The dynamics. */
-        private final DynamicsSystem dynamics = new DynamicsSystem(world, transformables, bodies);
+        private final DynamicsSystem dynamics = new DynamicsSystem(world);
 
         /**
          * Creates the scene.
@@ -259,21 +259,17 @@ public final class DynamicsTest
                 }
                 return count;
             };
-            dynamics.setShapeQuery(floor);
-            world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-            world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-            world.addSystem(dynamics, DynamicsSystem.SLOT);
+            dynamics.setTiles(floor);
+            world.addSystem(new TransformCaptureSystem(world));
+            world.addSystem(new GravitySystem(world));
+            world.addSystem(new MovementSystem(world));
+            world.addSystem(dynamics);
             if (characters)
             {
-                final CollisionSystem collision = new CollisionSystem(world,
-                                                                      transformables,
-                                                                      collidables,
-                                                                      movables,
-                                                                      jumpables,
-                                                                      floor);
-                world.addSystem(collision, CollisionSystem.SLOT);
-                dynamics.attach(collision, collidables, movables);
+                final CollisionSystem collision = new CollisionSystem(world);
+                collision.setTiles(floor);
+                world.addSystem(collision);
+                dynamics.attach(collision);
             }
         }
 

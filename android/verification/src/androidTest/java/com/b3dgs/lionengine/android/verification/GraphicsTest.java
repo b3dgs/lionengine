@@ -63,13 +63,14 @@ import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.graphics.TextBox;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.graphics.VerticalAlign;
 import com.b3dgs.lionengine.render.ColorCapability;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@code graphics} on Android API 26 (ADR-0044): the pixel buffer, the PNG decoder with its size limits
@@ -548,8 +549,8 @@ public final class GraphicsTest
 
     /**
      * The built-in GIF decoder, registered for {@code gif} by default, decodes a GIF image written by another encoder
-     * (Pillow) with its transparent color, the same pixels as on the JVM, where the platform decoder of API 21 and 22 lost
-     * the transparency (ADR-0120).
+     * (Pillow) with its transparent color, the same pixels as on the JVM, where the platform decoder of API 21 and 22
+     * lost the transparency (ADR-0120).
      *
      * @throws IOException If the image cannot be written.
      */
@@ -716,9 +717,8 @@ public final class GraphicsTest
         final SheetGrid grid = new SheetGrid(2, 2, SheetGrid.DERIVED, SheetGrid.DERIVED, 0, 1);
         final BitmapFont font = new BitmapFont(group.add(new ResourceKey("fonts/tiny"), key, grid), "AB", 3);
         final CommandBuffer commands = new CommandBuffer(16, 16, 1);
-        font.setLayer(4);
 
-        font.draw(commands, "b a", 12.0, 1.0, TextAlign.RIGHT, 2, CommandBuffer.NO_TINT);
+        font.draw(commands, "b a", 12.0, 1.0, new TextStyle().align(TextAlign.RIGHT).scale(2).layer(4));
 
         assertEquals(18, font.getWidth("b a", 2));
         assertEquals(2, commands.size());
@@ -768,7 +768,7 @@ public final class GraphicsTest
         final CommandBuffer commands = new CommandBuffer(32, 16, 1);
 
         final BitmapFont font = loader.load(group, key);
-        font.draw(commands, "AV A", 1.0, 2.0, TextAlign.LEFT, 2, CommandBuffer.NO_TINT);
+        font.draw(commands, "AV A", 1.0, 2.0, new TextStyle().scale(2));
         final DefinitionException error = assertThrows(DefinitionException.class, () -> loader.load(group, broken));
 
         assertEquals(26, font.getWidth("AV A", 2));
@@ -875,7 +875,7 @@ public final class GraphicsTest
 
         commands.clear();
         layer.setDrift(2.0, 0.0);
-        layer.advance(1.5);
+        layer.update(1.5);
         layer.render(commands, 7.0, 0.0, 16, 16);
         assertEquals(-1.0F, commands.getX(0), 0.0F);
         image.release();
@@ -1075,7 +1075,7 @@ public final class GraphicsTest
         }
         final SheetGroup group = new SheetGroup(new ImageCache(new Resources(memory), new Textures()));
         final SpriteSheet sheet = group.add(new ResourceKey("sheets/hero"), key, new SheetGrid(2, 2));
-        final AnimatedSprite hero = new AnimatedSprite(new Sprite(sheet));
+        final AnimatedSprite hero = new AnimatedSprite(sheet);
         final CommandBuffer commands = new CommandBuffer(16, 16, 1);
 
         hero.play(new Animation(new int[]

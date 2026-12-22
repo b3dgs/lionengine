@@ -65,8 +65,10 @@ public final class SheetReloader implements LiveReloader
 {
     /** The resources of the game. */
     private final Resources resources;
-    /** The sheets and their sprites, by the key of their file. */
-    private final Map<ResourceKey, Entry> entries = new HashMap<>();
+    /** The sheets, by the key of their file. */
+    private final Map<ResourceKey, SpriteSheet> sheets = new HashMap<>();
+    /** The sprites, by the key of the file of their sheet. */
+    private final ReloadTargets<AnimatedSprite> sprites = new ReloadTargets<>("Sprite");
 
     /**
      * Creates a reloader with no sheet.
@@ -94,25 +96,17 @@ public final class SheetReloader implements LiveReloader
      */
     public void add(ResourceKey key, SpriteSheet sheet, AnimatedSprite sprite)
     {
-        if (key == null || sheet == null || sprite == null)
+        if (sheet == null)
         {
-            throw new IllegalArgumentException("Key, sheet and sprite must not be null");
+            throw new IllegalArgumentException("Sheet must not be null");
         }
-        Entry entry = entries.get(key);
-        if (entry == null)
-        {
-            entry = new Entry(sheet);
-            entries.put(key, entry);
-        }
-        if (entry.sheet != sheet)
+        final SpriteSheet known = sheets.get(key);
+        if (known != null && known != sheet)
         {
             throw new IllegalArgumentException("Another sheet is added for " + key);
         }
-        if (indexOf(entry.sprites, sprite) >= 0)
-        {
-            throw new IllegalArgumentException("Sprite already added for " + key);
-        }
-        entry.sprites.add(sprite);
+        sprites.add(key, sprite);
+        sheets.put(key, sheet);
     }
 
     /**
@@ -125,17 +119,7 @@ public final class SheetReloader implements LiveReloader
      */
     public boolean remove(ResourceKey key, AnimatedSprite sprite)
     {
-        if (key == null || sprite == null)
-        {
-            throw new IllegalArgumentException("Key and sprite must not be null");
-        }
-        final Entry entry = entries.get(key);
-        final int index = entry == null ? -1 : indexOf(entry.sprites, sprite);
-        if (index >= 0)
-        {
-            entry.sprites.remove(index);
-        }
-        return index >= 0;
+        return sprites.remove(key, sprite);
     }
 
     /**
@@ -146,8 +130,7 @@ public final class SheetReloader implements LiveReloader
      */
     public int getCount(ResourceKey key)
     {
-        final Entry entry = entries.get(key);
-        return entry == null ? 0 : entry.sprites.size();
+        return sprites.count(key);
     }
 
     /**
@@ -162,19 +145,21 @@ public final class SheetReloader implements LiveReloader
     @Override
     public void reload(EditDocument document)
     {
-        final Entry entry = entries.get(document.getKey());
-        if (entry != null && !entry.sprites.isEmpty())
+        final ResourceKey key = document.getKey();
+        final List<AnimatedSprite> list = sprites.get(key);
+        if (!list.isEmpty())
         {
-            final Map<String, Animation> animations = new SheetLoader(DocumentProvider.serve(document, resources))
-                    .loadAnimations(entry.sheet, document.getKey());
-            final List<String> names = playedNames(entry, animations, document.getKey());
-            entry.sheet.setAnimations(animations);
+            final SpriteSheet sheet = sheets.get(key);
+            final SheetLoader loader = new SheetLoader(document.over(resources));
+            final Map<String, Animation> animations = loader.loadAnimations(sheet, key);
+            final List<String> names = playedNames(sheet, list, animations, key);
+            sheet.setAnimations(animations);
             for (int i = 0; i < names.size(); i++)
             {
                 final String name = names.get(i);
                 if (name != null)
                 {
-                    entry.sprites.get(i).replace(animations.get(name));
+                    list.get(i).replace(animations.get(name));
                 }
             }
         }
@@ -183,18 +168,22 @@ public final class SheetReloader implements LiveReloader
     /**
      * Finds the animation each sprite plays, and checks that the new file still has it.
      *
-     * @param entry The sheet and its sprites, not yet changed.
+     * @param sheet The sheet, not yet changed.
+     * @param sprites The sprites that draw from it.
      * @param animations The new animations.
      * @param key The key of the file, for the message.
      * @return The name of the animation each sprite plays, {@code null} for a sprite that plays none of the sheet.
      * @throws IllegalArgumentException If the new file lacks the animation of a sprite.
      */
-    private static List<String> playedNames(Entry entry, Map<String, Animation> animations, ResourceKey key)
+    private static List<String> playedNames(SpriteSheet sheet,
+                                            List<AnimatedSprite> sprites,
+                                            Map<String, Animation> animations,
+                                            ResourceKey key)
     {
-        final List<String> names = new ArrayList<>(entry.sprites.size());
-        for (int i = 0; i < entry.sprites.size(); i++)
+        final List<String> names = new ArrayList<>(sprites.size());
+        for (int i = 0; i < sprites.size(); i++)
         {
-            final String name = nameOf(entry.sheet, entry.sprites.get(i).getAnimation());
+            final String name = nameOf(sheet, sprites.get(i).getAnimation());
             if (name != null && !animations.containsKey(name))
             {
                 throw new IllegalArgumentException("Animation " + name + " is not in " + key + " any more");
@@ -226,48 +215,5 @@ public final class SheetReloader implements LiveReloader
             }
         }
         return found;
-    }
-
-    /**
-     * Finds a sprite in a list, by identity.
-     *
-     * @param list The list.
-     * @param sprite The sprite.
-     * @return Its index, {@code -1} if absent.
-     */
-    private static int indexOf(List<AnimatedSprite> list, AnimatedSprite sprite)
-    {
-        int index = -1;
-        for (int i = 0; index < 0 && i < list.size(); i++)
-        {
-            if (list.get(i) == sprite)
-            {
-                index = i;
-            }
-        }
-        return index;
-    }
-
-    /**
-     * A sheet and the sprites that draw from it.
-     */
-    private static final class Entry
-    {
-        /** The sheet. */
-        private final SpriteSheet sheet;
-        /** The sprites. */
-        private final List<AnimatedSprite> sprites = new ArrayList<>();
-
-        /**
-         * Creates an entry without sprite.
-         *
-         * @param sheet The sheet.
-         */
-        Entry(SpriteSheet sheet)
-        {
-            super();
-
-            this.sheet = sheet;
-        }
     }
 }

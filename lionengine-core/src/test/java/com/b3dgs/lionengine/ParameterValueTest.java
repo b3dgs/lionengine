@@ -155,7 +155,7 @@ final class ParameterValueTest
     {
         final Schema schema = new Schema();
         final Parameter<JsonValue> value = schema.value(VALUE).description(DESCRIPTION).optional();
-        final Parameter<JsonValue> other = schema.value("other").description(DESCRIPTION).defaultValue(null);
+        final Parameter<JsonValue> other = schema.value("other").description(DESCRIPTION).optional();
         final Configuration missing = new Configuration(object("{}"));
         final Configuration written = new Configuration(object("{\"value\": null}"));
 

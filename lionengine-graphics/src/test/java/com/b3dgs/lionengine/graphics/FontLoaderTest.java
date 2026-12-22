@@ -316,7 +316,7 @@ final class FontLoaderTest
         final BitmapFont font = assertValidFont();
         final SpriteSheet sheet = font.getSheet();
         final CommandBuffer commands = new CommandBuffer(320, 200, 4);
-        font.draw(commands, "AV ?", 10.0, 20.0, TextAlign.LEFT, 2, TINT);
+        font.draw(commands, "AV ?", 10.0, 20.0, new TextStyle().scale(2).tint(TINT));
 
         assertEquals(KEY, sheet.getId());
         assertEquals(IMAGE, sheet.getImage().getKey());

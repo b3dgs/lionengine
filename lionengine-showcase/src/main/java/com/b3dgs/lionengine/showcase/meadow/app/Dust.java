@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -66,11 +66,11 @@ final class Dust
      */
     static Dust create(Resources resources, TextureStore textures)
     {
-        final ParticleEmitter run = new ParticleEmitter(ParticleLoader.load(resources, RUN_FILE),
+        final ParticleEmitter run = new ParticleEmitter(new ParticleLoader(resources).load(RUN_FILE),
                                                         RUN_CAPACITY,
                                                         new RandomSource(RUN_SEED),
                                                         textures);
-        final ParticleEmitter landingEmitter = new ParticleEmitter(ParticleLoader.load(resources, LANDING_FILE),
+        final ParticleEmitter landingEmitter = new ParticleEmitter(new ParticleLoader(resources).load(LANDING_FILE),
                                                                    LANDING_CAPACITY,
                                                                    new RandomSource(LANDING_SEED),
                                                                    textures);
@@ -174,10 +174,10 @@ final class Dust
      * @param view The view of the frame.
      * @param alpha The interpolation between the last two steps.
      */
-    void render(CommandBuffer commands, ViewTransform view, double alpha)
+    void render(CommandBuffer commands, CameraView view, double alpha)
     {
-        run.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
-        landingEmitter.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
+        run.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
+        landingEmitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
     }
 
     /**

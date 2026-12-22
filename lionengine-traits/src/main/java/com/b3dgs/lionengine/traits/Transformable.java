@@ -33,16 +33,17 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * <li>the size, the <b>full</b> width and height ({@link #getWidth()}, {@link #getHeight()}), so the object covers
  * {@code x - width / 2} to {@code x + width / 2};</li>
  * <li>the previous position ({@link #getPreviousX()}, {@link #getPreviousY()}): the position at the start of the
- * current step, written by {@link TransformCaptureSystem} before any other system runs. Rendering draws
- * {@code previous + (position - previous) * alpha}, with the interpolation factor {@code alpha} of the loop, from
- * {@code 0} to {@code 1} (ADR-0017, ADR-0030, decision 8); such a presentation value never feeds the simulation.</li>
+ * current step, written by {@link TransformCaptureSystem} before any other system runs. Rendering draws the position
+ * between the two, {@link #getX(double)} and {@link #getY(double)}, with the interpolation factor {@code alpha} of the
+ * loop, from {@code 0} to {@code 1} (ADR-0017, ADR-0030, decision 8, ADR-0463); such a presentation value never feeds
+ * the simulation.</li>
  * </ul>
  *
  * <p>
- * The values are not checked: the game keeps them finite and the size positive or zero. A new or reset instance has
- * every field at {@code 0}. A game that places an object at its creation, or teleports it, also sets the previous
- * position to the new position, so that the frames rendered before the next capture do not slide the object from its
- * old place.
+ * The position is finite; the size is not checked: the game keeps it finite, positive or zero. A new or reset instance
+ * has every field at {@code 0}. A game that puts an object at its place at its creation, or teleports it, calls
+ * {@link #place(double, double)}, which sets the previous position too, so that the frames rendered before the next
+ * capture do not slide the object from its old place and the collision of the step does not take the jump for a move.
  * </p>
  *
  * <p>
@@ -60,6 +61,9 @@ import com.b3dgs.lionengine.ecs.TraitType;
  */
 public final class Transformable
 {
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:transformable";
+
     /**
      * The trait type to register in a world: creates instances at {@code 0} and resets every field to {@code 0} on
      * removal. Shared by every world, which each register it once.
@@ -83,6 +87,9 @@ public final class Transformable
             trait.previousY = 0.0;
         }
     };
+
+    /** Separator of two values in a message. */
+    private static final String SEPARATOR = ", ";
 
     /**
      * The factory of the registry id {@code lionengine:transformable} for object definition files
@@ -140,13 +147,71 @@ public final class Transformable
     }
 
     /**
-     * Sets the position of the center; the previous position is unchanged.
+     * Returns the horizontal position of the center to draw in a frame, between the start and the end of the last step
+     * (ADR-0463).
      *
-     * @param x The horizontal position, in meters.
-     * @param y The vertical position, in meters, Y up.
+     * @param alpha The interpolation factor of the frame, in {@code [0, 1]}.
+     * @return The horizontal position, in meters: exactly {@link #getPreviousX()} at {@code 0} and {@link #getX()} at
+     *         {@code 1}.
+     */
+    public double getX(double alpha)
+    {
+        return interpolate(previousX, x, alpha);
+    }
+
+    /**
+     * Returns the vertical position of the center to draw in a frame, between the start and the end of the last step
+     * (ADR-0463).
+     *
+     * @param alpha The interpolation factor of the frame, in {@code [0, 1]}.
+     * @return The vertical position, in meters, Y up: exactly {@link #getPreviousY()} at {@code 0} and
+     *         {@link #getY()} at {@code 1}.
+     */
+    public double getY(double alpha)
+    {
+        return interpolate(previousY, y, alpha);
+    }
+
+    /**
+     * Interpolates between the values of the start and of the end of a step.
+     *
+     * @param previous The value at the start of the step.
+     * @param current The value at its end.
+     * @param alpha The interpolation factor, in {@code [0, 1]}.
+     * @return The value, exactly {@code previous} at {@code 0} and {@code current} at {@code 1}.
+     */
+    static double interpolate(double previous, double current, double alpha)
+    {
+        return alpha < 1.0 ? previous + (current - previous) * alpha : current;
+    }
+
+    /**
+     * Puts the object at a place without a move: sets the position and the previous position (ADR-0463). For an object
+     * just created and for a teleport; {@link #setPosition(double, double)} moves it.
+     *
+     * @param x The horizontal position, in meters, finite.
+     * @param y The vertical position, in meters, Y up, finite.
+     * @throws IllegalArgumentException If a coordinate is not finite; nothing is changed.
+     */
+    public void place(double x, double y)
+    {
+        setPosition(x, y);
+        capture();
+    }
+
+    /**
+     * Sets the position of the center; the previous position is unchanged: the object moved there in the step.
+     *
+     * @param x The horizontal position, in meters, finite.
+     * @param y The vertical position, in meters, Y up, finite.
+     * @throws IllegalArgumentException If a coordinate is not finite; nothing is changed.
      */
     public void setPosition(double x, double y)
     {
+        if (!Double.isFinite(x) || !Double.isFinite(y))
+        {
+            throw new IllegalArgumentException("Position is not finite: " + x + SEPARATOR + y);
+        }
         this.x = x;
         this.y = y;
     }
@@ -204,14 +269,20 @@ public final class Transformable
     }
 
     /**
-     * Sets the previous position, overwritten by {@link TransformCaptureSystem} at the start of the next step: used
-     * when an object is placed or teleported, together with {@link #setPosition(double, double)}.
+     * Sets the previous position alone, overwritten by {@link TransformCaptureSystem} at the start of the next step:
+     * for a code that gives both ends of the move of a step, such as a network replica. To put an object at a place,
+     * use {@link #place(double, double)}.
      *
-     * @param previousX The previous horizontal position, in meters.
-     * @param previousY The previous vertical position, in meters, Y up.
+     * @param previousX The previous horizontal position, in meters, finite.
+     * @param previousY The previous vertical position, in meters, Y up, finite.
+     * @throws IllegalArgumentException If a value is infinite or not a number; the previous position is left unchanged.
      */
     public void setPreviousPosition(double previousX, double previousY)
     {
+        if (!Double.isFinite(previousX) || !Double.isFinite(previousY))
+        {
+            throw new IllegalArgumentException("Previous position is not finite: " + previousX + SEPARATOR + previousY);
+        }
         this.previousX = previousX;
         this.previousY = previousY;
     }

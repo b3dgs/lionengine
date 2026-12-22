@@ -17,9 +17,11 @@
 package com.b3dgs.lionengine.showcase.coast.app;
 
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.audio.SoundEmitter;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.coast.Phase;
@@ -33,8 +35,8 @@ import com.b3dgs.lionengine.showcase.coast.Tuning;
  *
  * <p>
  * The engine and the tyres are two looping sounds played through a {@link SoundEmitter} each: the pitch of the first
- * and the gain of the second change at every step while they play. Without an audio backend nothing plays and every
- * method does nothing. Runtime thread only, but for the creation and the release.
+ * and the gain of the second change at every step while they play. On a {@link SilentAudioBackend} nothing plays and
+ * every method does nothing. Runtime thread only, but for the creation and the release.
  * </p>
  */
 final class Motor
@@ -70,24 +72,22 @@ final class Motor
     /** Priority of the loops, never stolen. */
     private static final int PRIORITY = Audio.MAX_PRIORITY;
 
-    /** The sounds. */
-    private final ShortSoundCache cache;
     /** Emitter of the engine. */
     private final SoundEmitter engineEmitter = new SoundEmitter();
     /** Emitter of the vehicles going by. */
     private final SoundEmitter passEmitter = new SoundEmitter();
-    /** The audio system, {@code null} without an audio backend. */
-    private Audio audio;
+    /** The audio system, silent until the one of the game is attached. */
+    private Audio audio = new Audio(new SilentAudioBackend());
     /** Loop of the engine. */
-    private ShortSound engine;
+    private final ShortSound engine;
     /** Loop of the tyres. */
-    private ShortSound skid;
+    private final ShortSound skid;
     /** Sound of a vehicle going by. */
-    private ShortSound whoosh;
-    /** Voice of the engine, {@code -1} while stopped. */
-    private int engineVoice = -1;
-    /** Voice of the tyres, {@code -1} while stopped. */
-    private int skidVoice = -1;
+    private final ShortSound whoosh;
+    /** Voice of the engine, {@link AudioBackend#NO_VOICE} while stopped or silent. */
+    private int engineVoice = AudioBackend.NO_VOICE;
+    /** Voice of the tyres, {@link AudioBackend#NO_VOICE} while stopped or silent. */
+    private int skidVoice = AudioBackend.NO_VOICE;
     /** Pitch of the engine. */
     private double pitch = PITCH_LOW;
     /** Gain of the tyres. */
@@ -96,32 +96,29 @@ final class Motor
     private int passes;
 
     /**
-     * Creates the motor.
+     * Creates the motor and loads its sounds.
      *
      * @param resources The resources of the sound files.
      */
     Motor(Resources resources)
     {
-        cache = new ShortSoundCache(resources);
+        final ShortSoundCache cache = new ShortSoundCache(resources);
+        engine = cache.load(Assets.ENGINE);
+        engine.setLooping(true);
+        skid = cache.load(Assets.SKID);
+        skid.setLooping(true);
+        whoosh = cache.load(Assets.WHOOSH);
+        whoosh.setGain(GAIN_WHOOSH);
     }
 
     /**
-     * Attaches the audio system the loops play through and loads the sounds.
+     * Attaches the audio system the loops play through.
      *
-     * @param system The audio system, {@code null} without an audio backend.
+     * @param system The audio system of the game.
      */
     void attach(Audio system)
     {
-        if (system != null)
-        {
-            audio = system;
-            engine = cache.load(Assets.ENGINE);
-            engine.setLooping(true);
-            skid = cache.load(Assets.SKID);
-            skid.setLooping(true);
-            whoosh = cache.load(Assets.WHOOSH);
-            whoosh.setGain(GAIN_WHOOSH);
-        }
+        audio = system;
     }
 
     /**
@@ -129,7 +126,7 @@ final class Motor
      */
     void start()
     {
-        if (audio != null && engineVoice < 0)
+        if (!isRunning())
         {
             pitch = PITCH_LOW;
             squeal = 0.0;
@@ -151,7 +148,7 @@ final class Motor
      */
     void update(Race race, boolean gas, double stepSeconds)
     {
-        if (audio != null && engineVoice >= 0)
+        if (isRunning())
         {
             final boolean waiting = race.getPhase() == Phase.COUNTDOWN;
             final boolean pushing = gas && (waiting || race.getPhase() == Phase.RACING);
@@ -202,7 +199,7 @@ final class Motor
         if (race.getPasses() > passes)
         {
             passEmitter.setPan(race.getLastSide() < 0.0 ? Audio.MIN_PAN : Audio.MAX_PAN);
-            audio.play(whoosh, Audio.DEFAULT_PRIORITY, passEmitter);
+            audio.play(whoosh, passEmitter);
         }
         passes = race.getPasses();
     }
@@ -212,12 +209,12 @@ final class Motor
      */
     void stop()
     {
-        if (audio != null && engineVoice >= 0)
+        if (isRunning())
         {
             audio.stop(engineVoice);
             audio.stop(skidVoice);
-            engineVoice = -1;
-            skidVoice = -1;
+            engineVoice = AudioBackend.NO_VOICE;
+            skidVoice = AudioBackend.NO_VOICE;
             setMuffled(false);
         }
     }
@@ -229,7 +226,7 @@ final class Motor
      */
     void setPaused(boolean paused)
     {
-        if (audio != null && engineVoice >= 0)
+        if (isRunning())
         {
             if (paused)
             {
@@ -258,11 +255,11 @@ final class Motor
     /**
      * Tells whether the loops play.
      *
-     * @return {@code true} between {@link #start()} and {@link #stop()}, with an audio backend.
+     * @return {@code true} between {@link #start()} and {@link #stop()}, unless the audio is silent.
      */
     boolean isRunning()
     {
-        return engineVoice >= 0;
+        return engineVoice != AudioBackend.NO_VOICE;
     }
 
     /**
@@ -280,12 +277,9 @@ final class Motor
      */
     void release()
     {
-        if (audio != null)
-        {
-            stop();
-            engine.release();
-            skid.release();
-            whoosh.release();
-        }
+        stop();
+        engine.release();
+        skid.release();
+        whoosh.release();
     }
 }

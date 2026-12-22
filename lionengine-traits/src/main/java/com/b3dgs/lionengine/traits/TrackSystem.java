@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -74,15 +74,14 @@ import com.b3dgs.lionengine.physics.Track;
  * </p>
  *
  * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}. It creates one query at construction and allocates nothing per step; adding a track may grow its
- * list. Runtime thread only.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it; the system is added to that world only, with {@link World#addSystem(SlottedSystem)}. It creates one
+ * query at construction and allocates nothing per step; adding a track may grow its list. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class TrackSystem implements GameSystem
+public final class TrackSystem implements SlottedSystem
 {
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 3100;
@@ -111,20 +110,14 @@ public final class TrackSystem implements GameSystem
      * Creates the system, without excluded trait type and without track.
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @param riders The storage of {@link TrackRider#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable}, {@link
+     *             Movable}, {@link Collidable} and {@link TrackRider}, if called during a flush, or if the world
+     *             failed.
      */
-    public TrackSystem(World world,
-                       TraitStorage<Transformable> transformables,
-                       TraitStorage<Movable> movables,
-                       TraitStorage<Collidable> collidables,
-                       TraitStorage<TrackRider> riders)
+    public TrackSystem(World world)
     {
-        this(world, transformables, movables, collidables, riders, MovementSystem.NO_EXCLUDED);
+        this(world, Storages.NONE);
     }
 
     /**
@@ -132,35 +125,27 @@ public final class TrackSystem implements GameSystem
      * for example network proxies (ADR-0038).
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @param riders The storage of {@link TrackRider#TYPE} in the world.
      * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null} or one of
-     *             the other storages, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable}, {@link
+     *             Movable}, {@link Collidable} and {@link TrackRider}, if called during a flush, or if the world
+     *             failed.
      */
-    public TrackSystem(World world,
-                       TraitStorage<Transformable> transformables,
-                       TraitStorage<Movable> movables,
-                       TraitStorage<Collidable> collidables,
-                       TraitStorage<TrackRider> riders,
-                       TraitStorage<?>[] excluded)
+    public TrackSystem(World world, TraitStorage<?>[] excluded)
     {
-        MovementSystem.check(world, transformables, "Transformable");
-        MovementSystem.check(world, movables, "Movable");
-        MovementSystem.check(world, collidables, "Collidable");
-        MovementSystem.check(world, riders, "TrackRider");
-        MovementSystem.checkExcluded(excluded);
+        final TraitStorage<Transformable> transformableStorage = Storages.getRequired(world, Transformable.TYPE);
+        final TraitStorage<Movable> movableStorage = Storages.getRequired(world, Movable.TYPE);
+        final TraitStorage<Collidable> collidableStorage = Storages.getRequired(world, Collidable.TYPE);
+        final TraitStorage<TrackRider> riderStorage = Storages.getRequired(world, TrackRider.TYPE);
         query = world.createQuery(new TraitStorage<?>[]
         {
-            transformables, movables, collidables, riders
+            transformableStorage, movableStorage, collidableStorage, riderStorage
         }, excluded);
-        this.transformables = transformables.createReader(query);
-        this.movables = movables.createReader(query);
-        this.collidables = collidables.createReader(query);
-        this.riders = riders.createReader(query);
+        transformables = transformableStorage.createReader(query);
+        movables = movableStorage.createReader(query);
+        collidables = collidableStorage.createReader(query);
+        riders = riderStorage.createReader(query);
     }
 
     /**
@@ -297,6 +282,12 @@ public final class TrackSystem implements GameSystem
     public Query getQuery()
     {
         return query;
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**

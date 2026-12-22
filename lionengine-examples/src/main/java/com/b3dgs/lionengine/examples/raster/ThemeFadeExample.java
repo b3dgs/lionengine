@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.IndexMap;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
-import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.Theme;
 import com.b3dgs.lionengine.graphics.ThemeFade;
@@ -126,13 +125,13 @@ public final class ThemeFadeExample implements AutoCloseable
         super();
 
         // #region theme-fade
-        dayTheme = new Theme(ThemeLoader.load(resources, DAY), cache, textures, HEIGHT);
-        duskTheme = new Theme(ThemeLoader.load(resources, DUSK), cache, textures, HEIGHT);
+        dayTheme = new Theme(new ThemeLoader(resources).load(DAY), cache, textures, HEIGHT);
+        duskTheme = new Theme(new ThemeLoader(resources).load(DUSK), cache, textures, HEIGHT);
         fade = new ThemeFade(dayTheme, duskTheme);
         // #endregion theme-fade
 
         sheets = new SheetGroup(cache);
-        sheets.add(TILES, RasterArt.TILES_IMAGE, new SheetGrid(RasterTiles.TILE, RasterTiles.TILE));
+        RasterArt.addTiles(sheets, TILES);
         map = new TileMap(sheets, TILES, RasterTiles.COLUMNS, RasterTiles.ROWS);
         for (int tx = 0; tx < RasterTiles.COLUMNS; tx++)
         {
@@ -153,7 +152,7 @@ public final class ThemeFadeExample implements AutoCloseable
         stepsPlayed = (stepsPlayed + 1) % (2 * TRAVEL);
         // #region theme-follow
         fade.follow(FADE_FROM, FADE_TO, getCameraX());
-        fade.advance(STEP);
+        fade.update(STEP);
         // #endregion theme-follow
     }
 

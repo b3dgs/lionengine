@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.ecs.World;
+
 /**
  * Tests of {@link Projectile}: its settings, their refusals, the end of a step by priority and the reset of its type
  * (REQ-STD-025, ADR-0428).
@@ -93,7 +95,7 @@ final class ProjectileTest
         assertEquals(5L, projectile.getHit());
 
         projectile.clearStep();
-        assertEquals(Projectile.NONE, projectile.getHit());
+        assertEquals(World.NO_OBJECT, projectile.getHit());
         assertNull(projectile.getEnd(false));
     }
 

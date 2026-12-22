@@ -30,8 +30,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * REQ-DEF-002 at the first faulty value; what the reader returns is not kept. A reader of a root reads {@code root},
  * for example {@code (root, resources, key) -> ObjectDefinition.read(root, registry)}; a reader that loads its file
  * through the resources reads the key, which the resources serve with the content to check first, for example
- * {@code (root, resources, key) -> ParticleLoader.load(resources, key)}. The editor never re-implements a rule of the
- * engine (ADR-0330 decision 2).
+ * {@code (root, resources, key) -> new ParticleLoader(resources).load(key)}. The editor never re-implements a rule of
+ * the engine (ADR-0330 decision 2).
  * </p>
  *
  * <p>

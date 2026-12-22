@@ -260,7 +260,6 @@ final class Assets
         cursorSheet = loader.load(sheets, CURSOR);
         speck = sheets.add(SPECK_ID, WHITE, Particles.SPECK);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
-        bitmapFont.setLayer(TEXT_LAYER);
         titleImage = cache.load(TITLE);
         backdropImage = cache.load(BACKDROP);
         gaugeImage = cache.load(GAUGE);

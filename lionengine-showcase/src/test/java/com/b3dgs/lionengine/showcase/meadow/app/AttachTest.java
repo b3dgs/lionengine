@@ -277,19 +277,19 @@ final class AttachTest
         private SessionHello hello;
 
         @Override
-        public void hello(SessionHello received)
+        public void onHello(SessionHello received)
         {
             hello = received;
         }
 
         @Override
-        public void group(JournalGroup group)
+        public void onGroup(JournalGroup group)
         {
             lines.add("group " + group.getDocument());
         }
 
         @Override
-        public void applied(int number, String key, int revision, String hash)
+        public void onApplied(int number, String key, int revision, String hash)
         {
             lines.add("applied " + key);
         }

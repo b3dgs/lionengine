@@ -544,30 +544,6 @@ final class QueryTest
     }
 
     /**
-     * The in-place sort orders arrays of every small length and random content like {@link Arrays#sort(long[])}.
-     */
-    @Test
-    void testSort()
-    {
-        long seed = 0x9E3779B97F4A7C15L;
-        for (int length = 0; length < 70; length++)
-        {
-            final long[] values = new long[length + 3];
-            for (int i = 0; i < values.length; i++)
-            {
-                seed = seed * 6364136223846793005L + 1442695040888963407L;
-                values[i] = (seed >>> 33) % 17;
-            }
-            final long[] expected = values.clone();
-            Arrays.sort(expected, 0, length);
-
-            Query.sort(values, length);
-
-            assertArrayEquals(expected, values, () -> "Length " + values.length);
-        }
-    }
-
-    /**
      * A query grows with the object table.
      */
     @Test

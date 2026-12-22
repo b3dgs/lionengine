@@ -82,9 +82,9 @@ public final class Flight
         droneMovable.setMaxSpeed(DRONE_MAX_SPEED);
         place(rocket);
         movables.add(rocket).setMaxSpeed(ROCKET_MAX_SPEED);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
         world.addSystem(thrustSystem, THRUST_SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         world.flush();
     }
 
@@ -127,19 +127,6 @@ public final class Flight
     }
 
     /**
-     * Returns the horizontal position to draw between the previous and the current step, as rendering does with the
-     * interpolation factor of the loop (ADR-0017).
-     *
-     * @param transformable The transformable.
-     * @param alpha The interpolation factor, from {@code 0} (previous position) to {@code 1} (current position).
-     * @return The interpolated horizontal position, in meters; presentation only, never fed back.
-     */
-    public static double interpolateX(Transformable transformable, double alpha)
-    {
-        return transformable.getPreviousX() + (transformable.getX() - transformable.getPreviousX()) * alpha;
-    }
-
-    /**
      * Places an object at the origin: its position and its previous position, so that the first frame does not slide.
      *
      * @param id The object.
@@ -147,8 +134,7 @@ public final class Flight
     private void place(long id)
     {
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(0.0, 0.0);
-        transformable.setPreviousPosition(0.0, 0.0);
+        transformable.place(0.0, 0.0);
         transformable.setSize(SIZE, SIZE);
     }
 

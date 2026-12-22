@@ -476,4 +476,87 @@ final class CameraFollowTest
         assertThrows(IllegalArgumentException.class, () -> camera.update(STEP));
         assertEquals(-Double.MAX_VALUE, camera.getX(), EXACT);
     }
+
+    /**
+     * A point is followed without lookup, kept until the next one, with the offset, the smoothing and the snap of the
+     * follow of an object.
+     */
+    @Test
+    void testPoint()
+    {
+        final Camera camera = new Camera(320, 240, 20.0);
+        final CameraFollow follow = camera.getFollow();
+        follow.setOffset(1.0, 0.5);
+
+        follow.setTarget(4.0, -2.0);
+
+        assertTrue(follow.isActive());
+        assertEquals(CameraFollow.NO_TARGET, follow.getKey());
+        assertCenter(0.0, 0.0, camera);
+        step(camera, STEP);
+        assertCenter(5.0, -1.5, camera);
+        step(camera, STEP);
+        assertCenter(5.0, -1.5, camera);
+
+        follow.setTimeConstant(0.5);
+        follow.setTarget(6.0, -2.0);
+        step(camera, STEP);
+        assertTrue(camera.getX() > 5.0 && camera.getX() < 7.0);
+        camera.snap();
+        assertCenter(7.0, -1.5, camera);
+
+        follow.stop();
+        assertFalse(follow.isActive());
+        step(camera, STEP);
+        assertCenter(7.0, -1.5, camera);
+    }
+
+    /**
+     * The last call decides: a point ends the follow of an object, the start of an object the one of a point.
+     */
+    @Test
+    void testPointAndObject()
+    {
+        final Camera camera = create((key, position) ->
+        {
+            position[0] = 1.0;
+            position[1] = 2.0;
+            return key == HERO;
+        });
+        final CameraFollow follow = camera.getFollow();
+
+        follow.start(HERO);
+        follow.setTarget(8.0, 9.0);
+        step(camera, STEP);
+        assertEquals(CameraFollow.NO_TARGET, follow.getKey());
+        assertCenter(8.0, 9.0, camera);
+
+        follow.start(HERO);
+        step(camera, STEP);
+        assertEquals(HERO, follow.getKey());
+        assertCenter(1.0, 2.0, camera);
+
+        follow.start(FLAG);
+        step(camera, STEP);
+        assertFalse(follow.isActive());
+    }
+
+    /**
+     * A point that is not finite is refused and changes nothing.
+     */
+    @Test
+    void testPointRefused()
+    {
+        final Camera camera = new Camera(320, 240, 20.0);
+        final CameraFollow follow = camera.getFollow();
+
+        assertThrows(IllegalArgumentException.class, () -> follow.setTarget(Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> follow.setTarget(0.0, Double.POSITIVE_INFINITY));
+        assertFalse(follow.isActive());
+
+        follow.setTarget(3.0, 4.0);
+        assertThrows(IllegalArgumentException.class, () -> follow.setTarget(5.0, Double.NaN));
+        step(camera, STEP);
+        assertCenter(3.0, 4.0, camera);
+    }
 }

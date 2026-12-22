@@ -3,28 +3,12 @@
 
 package com.b3dgs.lionengine.audio.javasound
 
-final class JavaSoundBackend implements AudioBackend
+final class JavaSoundBackend extends MixedBackend
   static final int SAMPLE_RATE
   static final PcmFormat FORMAT
   static final int BUFFER_FRAMES
   static final int LINE_BUFFERS
   static final int DEFAULT_MAX_VOICES
+  static AudioBackend openOrSilent(Inbox inbox, Log log)
   JavaSoundBackend(Inbox inbox)
   JavaSoundBackend(Inbox inbox, int maxVoices)
-  int getMaxVoices()
-  void setVoiceListener(VoiceListener listener)
-  void setFadeListener(FadeListener listener)
-  int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
-  int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
-  void setGain(int voice, double gain)
-  void setPan(int voice, double pan)
-  void setPitch(int voice, double pitch)
-  void setLowPass(int voice, double cutoff)
-  void fade(int voice, double gain, double seconds)
-  void pause(int voice)
-  void resume(int voice)
-  void pauseOutput()
-  void resumeOutput()
-  void stop(int voice)
-  boolean isPlaying(int voice)
-  void close()

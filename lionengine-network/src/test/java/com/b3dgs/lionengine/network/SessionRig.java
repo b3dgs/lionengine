@@ -187,7 +187,8 @@ final class SessionRig implements AutoCloseable
     }
 
     /**
-     * Creates a client, connects it with a log and runs until it is connected or refused.
+     * Creates a client, connects it with a log and runs until it is connected or refused; the server then takes the
+     * answer of the client, which makes it a player.
      *
      * @param name The player name.
      * @param log The log of its changes.
@@ -196,12 +197,13 @@ final class SessionRig implements AutoCloseable
     NetworkClient join(String name, EventLog log)
     {
         final NetworkClient client = client(clientConfig(name));
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.connect();
         for (int i = 0; i < 2 && client.getState() == ConnectionState.CONNECTING; i++)
         {
             step();
         }
+        server.update();
         return client;
     }
 

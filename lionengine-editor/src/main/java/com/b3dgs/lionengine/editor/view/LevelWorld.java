@@ -115,7 +115,7 @@ final class LevelWorld
     long[] build(Level level)
     {
         final long[] built = builder.build(LevelParts.files(level));
-        final List<LevelObject> objects = LevelParts.objects(level);
+        final List<LevelObject> objects = level.getObjects();
         final int count = objects.size();
         final long[] all = new long[count];
         int k = 0;
@@ -186,7 +186,7 @@ final class LevelWorld
     double getX(int object, double alpha)
     {
         final Transformable position = transformables.get(ids[object]);
-        return position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
+        return position.getX(alpha);
     }
 
     /**
@@ -199,7 +199,7 @@ final class LevelWorld
     double getY(int object, double alpha)
     {
         final Transformable position = transformables.get(ids[object]);
-        return position.getPreviousY() + (position.getY() - position.getPreviousY()) * alpha;
+        return position.getY(alpha);
     }
 
     /**

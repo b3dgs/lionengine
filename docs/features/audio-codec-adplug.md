@@ -25,7 +25,7 @@ A game plays the AdLib music of DOS games and trackers as written for the OPL2 a
 
 Values from [ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md):
 
-- Registration: the game creates one `AdPlugDecoder` per extension it uses (one of `AdPlugDecoder.getExtensions()`, case ignored) and registers it for that extension on its `LongSoundLoader` (or `ShortSoundCache`). Creating a decoder loads the natives; missing natives throw `UnsatisfiedLinkError` (decisions 2 and 3).
+- Registration: the game creates one `AdPlugDecoder` per extension it uses (one of `AdPlugDecoder.getExtensions()`, case ignored) and registers it for that extension in the `AudioDecoders` it gives to its `LongSoundLoader` and `ShortSoundCache` (ADR-0464). Creating a decoder loads the natives; missing natives throw `UnsatisfiedLinkError` (decisions 2 and 3).
 - Companion files: given at creation by file name, at most 15, names of 1 to 255 characters without folder, files of 1 byte to 4 MiB, copied (decision 4).
 - Emulator: `AdPlugEmulator.NUKED` by default, or `WOODY`, lighter, its sources decoding one at a time (decision 5).
 - Output: 16-bit stereo at 44,100 Hz (`DEFAULT_SAMPLE_RATE`) or the rate given, 8,000 to 96,000 Hz; the mixer resamples (decision 6).
@@ -64,6 +64,8 @@ Rates in Hz, lengths in frames (one sample per channel), file sizes in bytes. Sh
 ## State
 
 Batch 1 done on 2026-12-11 ([ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md)). Checked by the agent outside the repository on the LDS music of the owner's Tyrian remake (not committed: no provenance record): 111.69 s, the same length on both emulators. Batch 2 done on 2026-12-12 (Android verification): `AdPlugTest` decodes the test music on the API 26 emulator to the samples of Linux x64 on both emulators. Gaps: the formats other than DRO, D00, KSM and LDS follow AdPlug without a test of the engine; a physical device waits for a game.
+
+2026-12-22, review ([ADR-0464](../decisions/0464-audio-api-and-mixer-hardening.md)): the decoder is registered in `AudioDecoders`, once for the short and the long sounds; it decodes through the shared `PcmDecoding`; `BLOCK_FRAMES` is no longer public. The constructors are unchanged.
 
 ## Acceptance criteria
 

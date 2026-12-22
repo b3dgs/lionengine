@@ -225,19 +225,6 @@ final class SessionListeners
     }
 
     /**
-     * Queues a change of state of a client and delivers every waiting event, unless a delivery is running.
-     *
-     * @param state The new state.
-     * @param rejectReason The reason of a refusal, or {@code null}.
-     * @param disconnectReason The reason of another end, or {@code null}.
-     * @param text The text of the refusal or of the end, empty when none.
-     */
-    void deliver(ConnectionState state, RejectReason rejectReason, DisconnectReason disconnectReason, String text)
-    {
-        deliver(new ConnectionEvent(state, rejectReason, disconnectReason, text));
-    }
-
-    /**
      * Delivers every waiting event in its order, unless a delivery is running (it then delivers them).
      */
     void flush()

@@ -113,14 +113,16 @@ final class NetworkJoinTest
      * @param reason The reason.
      */
     @ParameterizedTest
-    @EnumSource(value = RejectReason.class, names = "PROTOCOL_MISMATCH", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = RejectReason.class,
+                names = {"PROTOCOL_MISMATCH", "RATE_LIMITED"},
+                mode = EnumSource.Mode.EXCLUDE)
     void testRefusal(RejectReason reason)
     {
         final List<String> authenticated = new ArrayList<>();
         final ClientConfig config = prepare(reason, reason, authenticated);
         final EventLog log = new EventLog();
         final NetworkClient client = rig.client(config);
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.connect();
         rig.step();
 
@@ -152,14 +154,16 @@ final class NetworkJoinTest
      * @param reason The first failing reason.
      */
     @ParameterizedTest
-    @EnumSource(value = RejectReason.class, names = "PROTOCOL_MISMATCH", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = RejectReason.class,
+                names = {"PROTOCOL_MISMATCH", "RATE_LIMITED"},
+                mode = EnumSource.Mode.EXCLUDE)
     void testOrder(RejectReason reason)
     {
         final List<String> authenticated = new ArrayList<>();
         final ClientConfig config = prepare(reason, RejectReason.AUTH_FAILED, authenticated);
         final EventLog log = new EventLog();
         final NetworkClient client = rig.client(config);
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.connect();
         rig.step();
 
@@ -271,12 +275,14 @@ final class NetworkJoinTest
             final SessionPacket accept = peer.pollAccept();
             final byte[] first = Arrays.copyOf(peer.getBuffers().getReader().getBuffer(),
                                                peer.getBuffers().getReader().getSize());
-            // The player list follows the acceptance in a DATA packet (ADR-0108)
-            peer.drain();
+            final long token = accept.getToken();
 
             assertEquals(NONCE, accept.getNonce());
             assertEquals(1, accept.getPlayerId());
-            assertNotEquals(0L, accept.getToken());
+            assertNotEquals(0L, token);
+            // Nothing follows the acceptance before its answer, and its player is not there (ADR-0466)
+            assertEquals(0, peer.drain());
+            assertEquals(0, rig.getServer().getConnectionCount());
 
             rig.getServer().setTick(9);
             peer.request(rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
@@ -286,6 +292,12 @@ final class NetworkJoinTest
                                                 peer.getBuffers().getReader().getSize());
 
             assertArrayEquals(first, second);
+
+            peer.answer(rig.getAddress(), token);
+            rig.step();
+
+            // The player list follows the answer in a DATA packet (ADR-0108)
+            assertEquals(1, peer.drain());
             assertEquals(1, rig.getServer().getConnectionCount());
             assertEquals(2, rig.getServer().getStats(1).getConnectionAttempts());
         }
@@ -354,8 +366,8 @@ final class NetworkJoinTest
         {
             peer.request(rig.getAddress(), rig.clientConfig("Ann"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
-            peer.pollAccept();
-            // The player list follows the acceptance in a DATA packet (ADR-0108)
+            peer.answer(rig.getAddress(), peer.pollAccept().getToken());
+            rig.step();
             peer.drain();
             peer.request(rig.getAddress(), rig.clientConfig("Bob"), OTHER_NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
@@ -510,7 +522,7 @@ final class NetworkJoinTest
                                                                      "Ann",
                                                                      SessionRig.GAME,
                                                                      SessionRig.VERSION));
-            client.addListener(log);
+            client.addConnectionListener(log);
             client.connect();
             final long nonce = server.pollRequest().getNonce();
             SessionPacket.writeReject(server.begin(PacketType.CONNECT_REJECT, 0L, 0),
@@ -577,7 +589,7 @@ final class NetworkJoinTest
                                                                      "Ann",
                                                                      SessionRig.GAME,
                                                                      SessionRig.VERSION));
-            client.addListener(log);
+            client.addConnectionListener(log);
             client.connect();
             final List<Long> times = new ArrayList<>();
             for (int tenth = 1; tenth <= 100; tenth++)
@@ -618,7 +630,7 @@ final class NetworkJoinTest
                                                                      "Ann",
                                                                      SessionRig.GAME,
                                                                      SessionRig.VERSION).withTimeout(1.0));
-            client.addListener(log);
+            client.addConnectionListener(log);
             client.connect();
             rig.run(SECOND - 1);
 

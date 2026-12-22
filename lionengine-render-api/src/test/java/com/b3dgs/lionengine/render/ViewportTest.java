@@ -89,4 +89,21 @@ final class ViewportTest
     {
         assertThrows(IllegalArgumentException.class, () -> new Viewport(0, 0, width, height));
     }
+
+    /**
+     * A viewport whose right or bottom edge passes the largest coordinate is rejected, one that ends there is kept
+     * (ADR-0460).
+     */
+    @Test
+    void testFarEdges()
+    {
+        final Viewport largest = new Viewport(10, 20, Integer.MAX_VALUE - 10, Integer.MAX_VALUE - 20);
+
+        assertEquals(Integer.MAX_VALUE, largest.x() + largest.width());
+        assertEquals(Integer.MAX_VALUE, largest.y() + largest.height());
+        assertThrows(IllegalArgumentException.class, () -> new Viewport(10, 0, Integer.MAX_VALUE, 1));
+        assertThrows(IllegalArgumentException.class, () -> new Viewport(0, 1, 1, Integer.MAX_VALUE));
+        assertThrows(IllegalArgumentException.class, () -> new Viewport(Integer.MAX_VALUE, 0, 1, 1, 2.0F));
+        assertEquals(Integer.MIN_VALUE, new Viewport(Integer.MIN_VALUE, 0, Integer.MAX_VALUE, 1).x());
+    }
 }

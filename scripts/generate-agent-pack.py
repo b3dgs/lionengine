@@ -137,7 +137,8 @@ def modules(root):
     version = tag(own, "version")
     lines = ["# Modules", "", STATUS, "",
              f"Maven coordinates: `{group}:<module>:{version}`. Depend on the smallest set: a module brings the "
-             "engine modules it depends on. Shared game code depends on no platform, renderer, input or audio "
+             "engine modules it depends on, but not an optional one, which a game that uses the feature declares "
+             "itself. Shared game code depends on no platform, renderer, input or audio "
              "backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): "
              "only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a "
              "desktop module of its own, depends on them, never the game code or an Android build.", "",
@@ -146,15 +147,18 @@ def modules(root):
         pom = read(os.path.join(root, name, "pom.xml"))
         head = pom.split("<dependencies>")[0]
         depends = []
+        optional = set()
         for block in re.findall(r"<dependency>(.*?)</dependency>", pom, re.S):
             artifact = tag(block, "artifactId")
             if artifact.startswith("lionengine-") and tag(block, "scope") != "test" \
                     and "<type>test-jar</type>" not in block and artifact not in depends:
                 depends.append(artifact)
+                if tag(block, "optional") == "true":
+                    optional.add(artifact)
         scope = "test" if name == "lionengine-test-support" else \
             "editor launcher" if name in EDITOR_MODULES else "compile"
         lines.append(f"| `{name}` | {tag(head, 'description') or tag(head, 'name')} | "
-                     f"{', '.join(f'`{d}`' for d in depends) or 'none'} | {scope} |")
+                     f"{', '.join(f'`{d}`' + ' (optional)' * (d in optional) for d in depends) or 'none'} | {scope} |")
     lines += ["", "## Android modules", "",
               "Source modules of the engine's Gradle build (`android/<module>` of the engine repository), not Maven "
               "artifacts: an Android game compiles them from an engine checkout of the pinned revision.", "",
@@ -162,7 +166,8 @@ def modules(root):
     for name in ANDROID_MODULES:
         build = os.path.join(root, "android", name, "build.gradle.kts")
         if os.path.isfile(build):
-            depends = sorted(set(re.findall(r"(lionengine-[a-z0-9-]+)", read(build))))
+            main = r'^\s*(?:api|implementation)\([^\n]*?(lionengine-[a-z0-9-]+)'
+            depends = sorted(set(re.findall(main, read(build), re.M)))
             lines.append(f"| `{name}` | {', '.join(f'`{d}`' for d in depends) or 'none'} |")
     return "\n".join(lines) + "\n"
 

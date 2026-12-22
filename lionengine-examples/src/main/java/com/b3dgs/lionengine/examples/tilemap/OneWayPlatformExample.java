@@ -33,8 +33,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * The map is 12 by 6 tiles of 16 by 16 pixels, one meter each, over a tileset of two tiles: rock, {@code SOLID}, the
  * bottom row, and plank, {@code ONE_WAY}, the columns 3 to 8 of the row 3, whose top is at 4 m. A map built in code
  * sets the property with {@code Tileset.setCollision}; a map loaded from Tiled gets it from the tile property
- * {@code collision}, {@code "one-way"}. The standard {@code CollisionSystem} takes the map as its solid shapes and
- * {@code map::queryPlatforms} as its platforms ({@code setPlatformQuery}).
+ * {@code collision}, {@code "one-way"}. The standard {@code CollisionSystem} takes the map with all its
+ * tiles, solid and one-way ({@code setTiles}).
  * </p>
  *
  * <p>

@@ -16,10 +16,12 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * The arithmetic of the cells of a {@link TileMap}, shared by the map, its {@link TileMapChunks} and the Tiled loader:
+ * The arithmetic of the cells of a {@link TileMap}, shared by the map, its {@link TileMapChunks} and the loaders:
  * the value of a cell (a tile and its orientation in one {@code int}, ADR-0231), the checks of a tile and an
  * orientation, the range of cells in view (ADR-0087) and the render transform of an oriented cell.
  *
@@ -35,8 +37,8 @@ final class TileCells
     /** Bits of the tile in a non-empty cell; a larger cell is an oriented one. */
     static final int TILE_MASK = TileMap.MAX_TILES - 1;
 
-    /** The most cells of one map. */
-    private static final long MAX_CELLS = Integer.MAX_VALUE;
+    /** Start of the message of a map of too many cells. */
+    private static final String ERROR_CELLS = "Too many cells: ";
     /** The separator of the two sizes of a message. */
     private static final String TIMES = "x";
     /** End of the detail of a message. */
@@ -79,12 +81,27 @@ final class TileCells
     }
 
     /**
+     * Checks that a size is positive.
+     *
+     * @param value The size.
+     * @param name The name of the size, for the message.
+     * @throws IllegalArgumentException If the size is not positive.
+     */
+    static void checkPositive(int value, String name)
+    {
+        if (value < 1)
+        {
+            throw new IllegalArgumentException(name + " not positive: " + value);
+        }
+    }
+
+    /**
      * Checks the size of a map.
      *
      * @param width The width in tiles.
      * @param height The height in tiles.
      * @throws IllegalArgumentException If a size is not positive or the number of cells exceeds
-     *             {@link Integer#MAX_VALUE}.
+     *             {@link TileMap#MAX_CELLS}.
      */
     static void checkMapSize(int width, int height)
     {
@@ -92,10 +109,46 @@ final class TileCells
         {
             throw new IllegalArgumentException("Map size not positive: " + width + TIMES + height);
         }
-        if ((long) width * height > MAX_CELLS)
+        if (!isMapSize(width, height, 1))
         {
-            throw new IllegalArgumentException("Too many cells: " + width + TIMES + height);
+            throw new IllegalArgumentException(ERROR_CELLS + width + TIMES + height);
         }
+    }
+
+    /**
+     * Checks the size of a map read from a file, before its cells are allocated.
+     *
+     * @param object The object holding the size, for the location of the error.
+     * @param name The field of the width.
+     * @param width The width in tiles, positive.
+     * @param height The height in tiles, positive.
+     * @param maps The number of maps of that size the file needs, positive.
+     * @throws DefinitionException If the maps have more than {@link TileMap#MAX_CELLS} cells together.
+     */
+    static void checkMapSize(Configuration object, String name, int width, int height, int maps)
+    {
+        if (!isMapSize(width, height, maps))
+        {
+            final StringBuilder message = new StringBuilder(ERROR_CELLS).append(width).append(TIMES).append(height);
+            if (maps > 1)
+            {
+                message.append(" in ").append(maps).append(" maps");
+            }
+            throw object.createError(name, message.toString());
+        }
+    }
+
+    /**
+     * Tells whether maps of a size hold at most {@link TileMap#MAX_CELLS} cells together.
+     *
+     * @param width The width in tiles, positive.
+     * @param height The height in tiles, positive.
+     * @param maps The number of maps, positive.
+     * @return {@code true} if they do.
+     */
+    private static boolean isMapSize(int width, int height, int maps)
+    {
+        return (long) width * height <= TileMap.MAX_CELLS / maps;
     }
 
     /**

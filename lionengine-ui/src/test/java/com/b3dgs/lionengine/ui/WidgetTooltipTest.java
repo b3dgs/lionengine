@@ -451,7 +451,6 @@ final class WidgetTooltipTest
     {
         hover(MOVE_X + 5.0, TOP + 5.0);
         steps(DELAY_STEPS);
-        final int fontLayer = fixture.getFont().getLayer();
         final List<RecordedCommand> frame = draw();
 
         final List<RecordedCommand> box = layer(frame, LAYER + 2);
@@ -472,7 +471,6 @@ final class WidgetTooltipTest
         {
             assertEquals(UiTheme.DEFAULT_TEXT_NORMAL, glyph.getTint());
         }
-        assertEquals(fontLayer, fixture.getFont().getLayer());
     }
 
     /**

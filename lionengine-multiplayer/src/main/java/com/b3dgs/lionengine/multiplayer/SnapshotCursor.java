@@ -155,9 +155,6 @@ final class SnapshotCursor
         final int length = reader.readVarInt();
         offsets[rank] = reader.getPosition();
         lengths[rank] = length;
-        for (int i = 0; i < length; i++)
-        {
-            reader.readByte();
-        }
+        reader.skip(length);
     }
 }

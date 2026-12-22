@@ -24,8 +24,10 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ValuesCheck;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Gravity;
@@ -59,10 +61,10 @@ final class LevelEditWorld
     {
         super();
 
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        traits.register("lionengine:movable", world.register(Movable.TYPE), Movable.FACTORY);
-        traits.register("lionengine:gravity", world.register(Gravity.TYPE), Gravity.FACTORY);
-        traits.register("lionengine:collidable", world.register(Collidable.TYPE), Collidable.FACTORY);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        traits.register(Movable.ID, world.register(Movable.TYPE), Movable.FACTORY);
+        traits.register(Gravity.ID, world.register(Gravity.TYPE), Gravity.FACTORY);
+        traits.register(Collidable.ID, world.register(Collidable.TYPE), Collidable.FACTORY);
         final Registry<LevelObjectKind> kinds = new Registry<>();
         builder = new LevelObjects(resources, traits, kinds, world);
         check = LevelObjects.check(resources, traits, kinds);
@@ -79,13 +81,15 @@ final class LevelEditWorld
     }
 
     /**
-     * Returns the check of the values of the objects of a level, for its reader.
+     * Loads a level, the values of its objects checked.
      *
-     * @return The check.
+     * @param resources The resources of the game.
+     * @param key The key of the level file.
+     * @return The level.
      */
-    ValuesCheck getCheck()
+    Level load(Resources resources, ResourceKey key)
     {
-        return check;
+        return new LevelLoader(resources).withCheck(check).load(key);
     }
 
     /**

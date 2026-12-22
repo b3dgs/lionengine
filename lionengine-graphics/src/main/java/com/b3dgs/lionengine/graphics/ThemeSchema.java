@@ -19,13 +19,14 @@ package com.b3dgs.lionengine.graphics;
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
 
 /**
  * The parameters of a theme file, declared once: names, types, units, ranges, steps and defaults, read through them by
- * {@link ThemeDefinitionFile} (REQ-RASTER-006, REQ-DEF-002, ADR-0331, ADR-0439).
+ * {@link ThemeDefinition} (REQ-RASTER-006, REQ-DEF-002, ADR-0331, ADR-0439).
  *
  * <p>
  * The defaults are those of features/themes.md: a color depth of {@code 8} bits, fades of {@code 16} steps, sky bands
@@ -197,16 +198,8 @@ final class ThemeSchema
 
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, ThemeLoader.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(ThemeLoader.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(ThemeLoader.FORMAT, ThemeLoader.VERSION);
     /** The color depth. */
     static final Parameter<Integer> COLOR_DEPTH = SCHEMA.integer("colorDepth")
                                                         .description("Bits per component of every color of the"
@@ -229,7 +222,7 @@ final class ThemeSchema
                                                             .description("Bands of colors drawn under every layer;"
                                                                          + " nothing when absent.")
                                                             .basic()
-                                                            .defaultValue(null);
+                                                            .optional();
     /** The gradation. */
     static final Parameter<Configuration> GRADATION_GROUP = SCHEMA.object("gradation", GRADATION)
                                                                   .dottedNames()
@@ -237,7 +230,7 @@ final class ThemeSchema
                                                                                + " through a raster palette; none"
                                                                                + " when absent.")
                                                                   .basic()
-                                                                  .defaultValue(null);
+                                                                  .optional();
     /** The tints. */
     static final Parameter<List<Configuration>> TINTS = SCHEMA.object("tints", TINT)
                                                               .dottedNames()

@@ -203,6 +203,39 @@ final class UdpTransportTest
     }
 
     /**
+     * One poll drops a bounded number of oversized datagrams, the next polls return what waits after them.
+     *
+     * @throws IOException If the raw channel fails.
+     */
+    @Test
+    void testPollBounded() throws IOException
+    {
+        final UdpTransport transport = keep(UdpTransport.open(NetAddress.parse(LOOPBACK, 0),
+                                                              UdpTransport.LOWEST_MAX_PAYLOAD));
+        final DatagramChannel foreign = keep(raw());
+        final InetSocketAddress target = transport.getLocalAddress().getSocketAddress();
+        int drops = 0;
+        for (int i = 0; i < UdpTransport.MAX_DROPS + 1; i++)
+        {
+            foreign.send(ByteBuffer.allocate(UdpTransport.LOWEST_MAX_PAYLOAD + 1), target);
+        }
+        foreign.send(ByteBuffer.allocate(1), target);
+
+        NetAddress sender = null;
+        final long start = System.nanoTime();
+        while (sender == null && System.nanoTime() - start < TIMEOUT)
+        {
+            sender = transport.poll(reader);
+            assertTrue(transport.getOversizedDrops() - drops <= UdpTransport.MAX_DROPS);
+            drops = transport.getOversizedDrops();
+        }
+
+        assertNotNull(sender);
+        assertEquals(1, reader.getSize());
+        assertEquals(UdpTransport.MAX_DROPS + 1, drops);
+    }
+
+    /**
      * A datagram the system refuses to send is counted with its failure, not thrown.
      */
     @Test

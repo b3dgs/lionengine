@@ -31,14 +31,13 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * layers started together (REQ-AUDIO-005, ADR-0067).
  *
  * <p>
- * A scene loads the sounds of its sets on entry and releases them on exit: a {@link VariantSet} refers to the
- * {@link ShortSound} handles it is given and releases none. {@link VariantSet#random(long, ShortSound[], double[])}
- * builds a random set with its own seed, separate from the world's generator, so that the choice of a footstep never
- * changes the simulation; the same seed gives the same footsteps on every platform. Here the soft step is twice as
- * likely as each of the two others, and a weight of {@code 0} would exclude a variant.
- * {@link VariantSet#composed(ShortSound...)} builds an explosion of a blast and a debris layer, which
- * {@link Audio#play(VariantSet, int, int[])} starts in the same call and writes to an array of voices, so that the
- * play allocates nothing.
+ * A scene loads the sounds of its sets on entry and releases them on exit: a {@link VariantSet} refers to the {@link
+ * ShortSound} handles it is given and releases none. {@link VariantSet#random(long, ShortSound[], double[])} builds a
+ * random set with its own seed, separate from the world's generator, so that the choice of a footstep never changes the
+ * simulation; the same seed gives the same footsteps on every platform. Here the soft step is twice as likely as each
+ * of the two others, and a weight of {@code 0} would exclude a variant. {@link VariantSet#composed(ShortSound...)}
+ * builds an explosion of a blast and a debris layer, which {@link Audio#playAll(VariantSet, int, int[])} starts in the
+ * same call and writes to an array of voices, so that the play allocates nothing.
  * </p>
  *
  * @since 11.0.0
@@ -102,7 +101,7 @@ public final class VariantSetExample
             chosen.add(Integer.valueOf(footsteps.getLastIndex()));
         }
         final int[] layers = new int[explosion.getVoicesPerPlay()];
-        final int started = audio.play(explosion, EXPLOSION_PRIORITY, layers);
+        final int started = audio.playAll(explosion, EXPLOSION_PRIORITY, layers);
 
         for (final ShortSound step : steps)
         {

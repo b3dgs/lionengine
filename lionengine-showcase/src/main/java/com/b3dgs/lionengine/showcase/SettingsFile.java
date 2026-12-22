@@ -64,7 +64,7 @@ public final class SettingsFile implements LifecycleListener
     /** Message of a file that could not be read. */
     private static final String NOT_READ = "Settings not read, defaults used: ";
     /** Message of a file read from its backup. */
-    private static final String FROM_BACKUP = "Settings read from their backup: ";
+    private static final String FROM_BACKUP = "Settings read from their backup:";
     /** Message of a file that could not be written. */
     private static final String NOT_SAVED = "Settings not saved: ";
 
@@ -198,7 +198,7 @@ public final class SettingsFile implements LifecycleListener
             store.read(key, this::decode);
             if (store.isLastReadFromBackup())
             {
-                log.log(LogLevel.WARNING, FROM_BACKUP + key.path());
+                log.log(LogLevel.WARNING, FROM_BACKUP, key.path());
             }
         }
         catch (final ResourceException | DefinitionException exception)

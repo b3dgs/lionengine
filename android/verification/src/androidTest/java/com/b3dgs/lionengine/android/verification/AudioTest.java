@@ -233,7 +233,7 @@ public final class AudioTest
         }
         audio.stopAll();
         final int[] voices = new int[3];
-        final int started = audio.play(VariantSet.composed(sounds), 50, voices);
+        final int started = audio.playAll(VariantSet.composed(sounds), 50, voices);
 
         assertArrayEquals(new int[]
         {
@@ -272,9 +272,11 @@ public final class AudioTest
         provider.register(first, () -> new ByteArrayInputStream(bytes));
         provider.register(second, () -> new ByteArrayInputStream(bytes));
         final LongSoundLoader loader = new LongSoundLoader(new Resources(provider));
+        loader.setStreamBuffer(2, 1_024);
         final CountingBackend backend = new CountingBackend();
         final Audio audio = new Audio(backend, 2, VoicePolicy.STEAL);
-        final LongSound music = loader.stream(first, 2, 1_024);
+        final LongSound music = loader.stream(first);
+        loader.setStreamBuffer(LongSoundLoader.DEFAULT_CHUNKS, LongSoundLoader.DEFAULT_CHUNK_FRAMES);
         final Playlist playlist = new Playlist(audio, music, loader.stream(second));
 
         playlist.play();
@@ -346,7 +348,9 @@ public final class AudioTest
         shot.release();
         assertFalse(audio.isPlaying(voice));
 
-        final LongSound wind = new LongSoundLoader(new Resources(provider)).stream(key, 2, 1_024);
+        final LongSoundLoader loader = new LongSoundLoader(new Resources(provider));
+        loader.setStreamBuffer(2, 1_024);
+        final LongSound wind = loader.stream(key);
         wind.setLooping(true);
         audio.play(wind);
         final short[] target = new short[1_000];

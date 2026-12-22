@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -168,6 +169,8 @@ public final class BoardView
     private Sprite piece;
     /** The font. */
     private BitmapFont bitmapFont;
+    /** The style of the texts, centered. */
+    private final TextStyle textStyle = new TextStyle().align(TextAlign.CENTER);
 
     /**
      * Creates the view. Nothing is loaded before {@link #load()}.
@@ -226,18 +229,21 @@ public final class BoardView
         {
             drawPiece(FRAME_CURSOR, cursor);
         }
-        bitmapFont.draw(commands, TITLE, CENTER_X, TITLE_Y, TextAlign.CENTER, 1, GOLD);
+        bitmapFont.draw(commands, TITLE, CENTER_X, TITLE_Y, textStyle.tint(GOLD));
         drawMessage(board);
     }
     // #endregion view-render
 
     // #region view-release
     /**
-     * Releases the images. The view can be loaded again afterwards.
+     * Releases the images loaded. The view can be loaded again afterwards.
      */
     public void release()
     {
-        sheets.release();
+        if (sheets != null)
+        {
+            sheets.release();
+        }
     }
     // #endregion view-release
 
@@ -281,7 +287,7 @@ public final class BoardView
             message.append(board.getTurn().name()).append(PLAYING);
             color = colorOf(board.getTurn());
         }
-        bitmapFont.draw(commands, message, CENTER_X, MESSAGE_Y, TextAlign.CENTER, 1, color);
+        bitmapFont.draw(commands, message, CENTER_X, MESSAGE_Y, textStyle.tint(color));
     }
     // #endregion view-message
 }

@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.ServerConfig;
 
 /**
- * The constants of the session protocol and the configurations of its two ends (ADR-0402).
+ * The constants of the session protocol a game and an editor share (ADR-0402).
  *
  * <p>
  * The game is the server of the session, the editor its only client. Both join with the game id {@value #GAME_ID} and
@@ -36,8 +36,8 @@ import com.b3dgs.lionengine.network.ServerConfig;
  *
  * <p>
  * The texts of the session (the hello, the journal of the run, each group) travel as the UTF-8 bytes of their JSON, in
- * parts of at most {@value #PART_SIZE} bytes, at most {@value #WINDOW} parts in flight; a text over
- * {@value #MAX_TEXT_SIZE} bytes is never sent.
+ * parts, a few in flight at a time; a text over 16 MiB, the longest document of the engine's JSON reader, is never
+ * sent.
  * </p>
  *
  * @since 11.0.0
@@ -46,20 +46,24 @@ public final class SessionProtocol
 {
     /** The game id of every session, whatever the game. */
     public static final String GAME_ID = "lionengine:edit-session";
-    /** The version of the protocol. */
-    public static final int VERSION = 1;
+    /**
+     * The version of the protocol, raised with each change of a message or of a text of the session: a game and an
+     * editor of two versions do not attach, the editor being refused with
+     * {@link com.b3dgs.lionengine.network.RejectReason#GAME_MISMATCH}.
+     */
+    public static final int VERSION = 2;
     /** The default port of the session, UDP and TCP, distinct from the default port of the games (19880). */
     public static final int DEFAULT_PORT = 19_890;
     /** The digits of a pairing code. */
     public static final int CODE_LENGTH = 6;
     /** The wrong codes after which the game draws a new code. */
-    public static final int MAX_WRONG_CODES = 5;
+    static final int MAX_WRONG_CODES = 5;
     /** The longest part of a text, in bytes. */
-    public static final int PART_SIZE = 32 * 1024;
+    static final int PART_SIZE = 32 * 1024;
     /** The longest text, in bytes: the longest document of the engine's JSON reader. */
-    public static final int MAX_TEXT_SIZE = JsonReader.DEFAULT_MAX_DOCUMENT_SIZE;
+    static final int MAX_TEXT_SIZE = JsonReader.DEFAULT_MAX_DOCUMENT_SIZE;
     /** The parts of texts sent and not yet received, at most. */
-    public static final int WINDOW = 8;
+    static final int WINDOW = 8;
     /** The refusal text of a wrong pairing code. */
     public static final String WRONG_CODE = "Wrong pairing code";
 
@@ -70,7 +74,7 @@ public final class SessionProtocol
      * @return The configuration: one player at most, the message types of the protocol.
      * @throws IllegalArgumentException If the name is invalid.
      */
-    public static ServerConfig serverConfig(String serverName)
+    static ServerConfig serverConfig(String serverName)
     {
         return new ServerConfig(serverName, GAME_ID, VERSION).withMaxPlayers(1)
                                                               .withMessageTypes(SessionMessages.TYPES);
@@ -85,7 +89,7 @@ public final class SessionProtocol
      * @return The configuration.
      * @throws IllegalArgumentException If a value is invalid ({@code null} included).
      */
-    public static ClientConfig clientConfig(NetAddress game, String editorName, String code)
+    static ClientConfig clientConfig(NetAddress game, String editorName, String code)
     {
         if (code == null)
         {

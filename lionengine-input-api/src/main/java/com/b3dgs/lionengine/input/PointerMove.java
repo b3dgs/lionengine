@@ -16,14 +16,11 @@
  */
 package com.b3dgs.lionengine.input;
 
-import com.b3dgs.lionengine.InboxEvent;
-
 /**
- * The move event of one pointer of a {@link DeviceEvents}: posted once, it takes the position of every later move
- * until its delivery, where it applies the last one (ADR-0161). The platform thread writes the position and the
- * runtime thread reads it under the monitor of the event.
+ * The move event of one pointer of a {@link DeviceEvents}: its positions in device pixels, converted at the delivery
+ * (ADR-0046, ADR-0161).
  */
-final class PointerMove implements InboxEvent
+final class PointerMove extends MergedEvent
 {
     /** Runtime side of the device. */
     private final DeviceRoute route;
@@ -31,12 +28,6 @@ final class PointerMove implements InboxEvent
     private final PointerConversion conversion;
     /** Pointer index. */
     private final int pointer;
-    /** Horizontal device position, under the monitor of the event. */
-    private double x;
-    /** Vertical device position, under the monitor of the event. */
-    private double y;
-    /** {@code true} from the post until the delivery reads the position, under the monitor of the event. */
-    private boolean pending;
 
     /**
      * Creates the event.
@@ -47,69 +38,18 @@ final class PointerMove implements InboxEvent
      */
     PointerMove(DeviceRoute route, PointerConversion conversion, int pointer)
     {
+        super();
         this.route = route;
         this.conversion = conversion;
         this.pointer = pointer;
     }
 
-    /**
-     * Replaces the position of the event if it still waits for its delivery. Platform thread.
-     *
-     * @param newX The horizontal device position.
-     * @param newY The vertical device position.
-     * @return {@code true} if replaced, {@code false} if the event does not wait.
-     */
-    synchronized boolean replace(double newX, double newY)
-    {
-        if (pending)
-        {
-            x = newX;
-            y = newY;
-        }
-        return pending;
-    }
-
-    /**
-     * Marks the event as waiting with a position, before its post. Platform thread.
-     *
-     * @param newX The horizontal device position.
-     * @param newY The vertical device position.
-     * @return {@code true} if marked, {@code false} if the event already waits.
-     */
-    synchronized boolean start(double newX, double newY)
-    {
-        final boolean free = !pending;
-        if (free)
-        {
-            x = newX;
-            y = newY;
-            pending = true;
-        }
-        return free;
-    }
-
-    /**
-     * Frees the event after a post the inbox rejected. Platform thread.
-     */
-    synchronized void cancel()
-    {
-        pending = false;
-    }
-
     @Override
-    public void deliver()
+    void apply(double lastX, double lastY)
     {
-        final double deviceX;
-        final double deviceY;
-        synchronized (this)
-        {
-            deviceX = x;
-            deviceY = y;
-            pending = false;
-        }
         route.applyMove(pointer,
-                        conversion.toLogicalX(deviceX),
-                        conversion.toLogicalY(deviceY),
-                        conversion.contains(deviceX, deviceY));
+                        conversion.toLogicalX(lastX),
+                        conversion.toLogicalY(lastY),
+                        conversion.contains(lastX, lastY));
     }
 }

@@ -144,9 +144,9 @@ final class Hud
         final SpriteSheet puffs = assets.getPuffs();
         for (int i = 0; i < round.getLives(); i++)
         {
-            Draw.cell(commands, puffs, 0)
-                .position((float) (LIVES_X - puffs.getCellWidth() / 2.0), (float) (LIVES_Y + i * (double) LIFE_GAP))
-                .layer(Layers.PANEL);
+            puffs.draw(commands, 0)
+                 .position((float) (LIVES_X - puffs.getCellWidth() / 2.0), (float) (LIVES_Y + i * (double) LIFE_GAP))
+                 .layer(Layers.PANEL);
         }
         if (paused)
         {

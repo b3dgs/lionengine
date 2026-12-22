@@ -80,7 +80,7 @@ final class FakeDeviceRumbleTest
     @Test
     void testDefaults()
     {
-        final InputDevice device = new DeviceEvents(new InboxSpy(), 4);
+        final InputDevice device = new DeviceEvents(new InboxSpy(), 4, DeviceEvents.IDENTITY, 0, true);
 
         assertFalse(device.canRumble());
         device.rumble(0.5, 0.5, 0.5);

@@ -141,7 +141,7 @@ final class StageMapTest
     {
         write(folder);
         final EditorRegistry registry = registry();
-        registry.setStartLevels(List.of(new ResourceKey(START), new ResourceKey("other.json")));
+        registry.getLevels().setStartLevels(List.of(new ResourceKey(START), new ResourceKey("other.json")));
         final Workspace workspace = new Workspace(registry, List.of(folder.toFile()));
 
         final StageMap map = StageMap.of(workspace);

@@ -55,7 +55,7 @@ final class GamepadSlotsTest
     /** Bindings of the tests. */
     private static final Bindings BINDINGS = new BindingsBuilder().bind(JUMP, GamepadButton.A)
                                                                    .bind(FIRE, GamepadButton.B)
-                                                                   .bind(MOVE, GamepadAxis.LEFT_Y, 1, 0.0)
+                                                                   .bindAxis(MOVE, GamepadAxis.LEFT_Y, 1, 0.0)
                                                                    .build();
     /** SDL south button. */
     private static final int SOUTH = SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH;
@@ -307,6 +307,43 @@ final class GamepadSlotsTest
         slots.button(1, EAST, true);
 
         assertEquals(2L, slots.getDroppedCount());
+    }
+
+    /**
+     * What was dropped is posted again by the gamepad thread as soon as there is room, without a new event of the
+     * gamepad: the disconnection of a gamepad unplugged, then a release of a gamepad still plugged in.
+     */
+    @Test
+    void testRecover()
+    {
+        final InboxSpy small = new InboxSpy(1);
+        final GamepadSlots slots = new GamepadSlots(sdl, small, 1, 1);
+        final InputState state = new InputState(BINDINGS);
+        slots.get(0).attach(state);
+        slots.added(1);
+        step(small, state);
+        slots.button(1, SOUTH, true);
+        slots.button(1, SOUTH, false);
+        slots.recover();
+        step(small, state);
+        assertTrue(state.isDown(JUMP));
+        slots.recover();
+        step(small, state);
+        assertFalse(state.isDown(JUMP));
+
+        slots.button(1, SOUTH, true);
+        slots.removed(1);
+        step(small, state);
+        assertTrue(state.isDown(JUMP));
+        assertFalse(state.wasDisconnected(1));
+
+        slots.recover();
+        step(small, state);
+        assertFalse(state.isDown(JUMP));
+        assertTrue(state.wasDisconnected(1));
+        assertEquals(2L, slots.getDroppedCount());
+        slots.recover();
+        assertEquals(0, small.getPendingCount());
     }
 
     /**

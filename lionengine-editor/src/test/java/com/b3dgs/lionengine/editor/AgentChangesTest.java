@@ -19,10 +19,12 @@ package com.b3dgs.lionengine.editor;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -158,7 +160,9 @@ final class AgentChangesTest
         final EditorRegistry registry = new EditorRegistry();
         AgentProject.register(registry);
         final Workspace workspace = new Workspace(registry, List.of(folder.toFile()));
-        return new AgentServer(workspace, new PrintStream(out, true, StandardCharsets.UTF_8));
+        return new AgentServer(workspace,
+                               new PrintStream(out, true, StandardCharsets.UTF_8),
+                               new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
     }
 
     /**
@@ -251,6 +255,33 @@ final class AgentChangesTest
     }
 
     /**
+     * Test a picture whose width or height is given alone: the other side keeps its default, the whole level or the
+     * size of the other formats; more steps than an hour are out of range (ADR-0469).
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testRenderSides(@TempDir Path folder) throws IOException
+    {
+        AgentProject.copy(folder);
+        final AgentServer server = server(folder, new ByteArrayOutputStream());
+        final String dust = "{\"path\": \"" + AgentProject.DUST + '"';
+
+        final PixelBuffer wide = picture(server.answer(call(1, AgentTools.RENDER, level(", \"width\": 64"))));
+        final PixelBuffer high = picture(server.answer(call(2, AgentTools.RENDER, dust + ", \"height\": 48}")));
+
+        assertEquals(64, wide.getWidth());
+        assertEquals(96, wide.getHeight());
+        assertEquals(DocumentPicture.DEFAULT_WIDTH, high.getWidth());
+        assertEquals(48, high.getHeight());
+        final String endless = server.answer(call(3,
+                                                  AgentTools.RENDER,
+                                                  dust + ", \"steps\": " + Integer.MAX_VALUE + "}"));
+        assertTrue(endless.contains("-32602"), endless);
+    }
+
+    /**
      * Decodes the image of an answer.
      *
      * @param line The answer.
@@ -315,5 +346,25 @@ final class AgentChangesTest
                          .asObject()
                          .get("journal")
                          .isNull());
+    }
+
+    /**
+     * Test the size of the picture of a file that is not opened: refused, naming the file.
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testSizeNotOpened(@TempDir Path folder) throws IOException
+    {
+        AgentProject.copy(folder);
+        final EditorRegistry registry = new EditorRegistry();
+        AgentProject.register(registry);
+        final Workspace workspace = new Workspace(registry, List.of(folder.toFile()));
+        final File file = folder.resolve(AgentProject.LEVEL).toFile();
+
+        final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                                                            () -> DocumentPicture.getSize(workspace, file, 0, 0));
+        assertTrue(error.getMessage().contains(file.getName()));
     }
 }

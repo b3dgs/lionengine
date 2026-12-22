@@ -42,9 +42,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * Setup: the logical frame is {@value #FRAME_WIDTH} by {@value #FRAME_HEIGHT} pixels, cut by
  * {@link SplitLayout#SIDE_BY_SIDE} into two views of 160 by 180 pixels ({@link Views#split}); each camera shows
  * {@value #VIEW_WIDTH} m across its view, {@value #PIXELS_PER_METER} pixels per meter, and follows the walker of its
- * player by its key ({@code 1} or {@code 2}) through a small follow lookup over the walkers. Player 1 walks with the
- * left half of the keyboard ({@code A}, {@code D}), player 2 with the right half (the arrows), each through a device
- * of its own.
+ * player, whose position it is given at each step. Player 1 walks with the left half of the keyboard ({@code A},
+ * {@code D}), player 2 with the right half (the arrows), each through a device of its own.
  * </p>
  *
  * <p>
@@ -126,7 +125,7 @@ public final class SplitScreenExample
         final Views views = Views.split(SplitLayout.SIDE_BY_SIDE,
                                         FRAME_WIDTH,
                                         FRAME_HEIGHT,
-                                        List.of(follower(walkers, 1), follower(walkers, 2)));
+                                        List.of(follower(walkers[0]), follower(walkers[1])));
         final TextureStore textures = backend.getTextureStore();
         final int texture = textures.create(SPRITE, SPRITE, sprite());
         final CommandBuffer commands = new CommandBuffer(FRAME_WIDTH, FRAME_HEIGHT, CAPACITY);
@@ -142,7 +141,9 @@ public final class SplitScreenExample
             }
             for (int i = 0; i < walkers.length; i++)
             {
-                views.get(i).getCamera().update(STEP);
+                final Camera camera = views.get(i).getCamera();
+                camera.getFollow().setTarget(walkers[i].getX(), walkers[i].getY());
+                camera.update(STEP);
             }
             // Frame: both views, the same world in each.
             commands.clear();
@@ -164,21 +165,13 @@ public final class SplitScreenExample
     /**
      * Creates the camera of a player: {@value #VIEW_WIDTH} m across, following the walker of the player.
      *
-     * @param walkers The walkers.
-     * @param key The key of the walker to follow, its rank from {@code 1}.
+     * @param walker The walker to follow, whose position the camera takes again at each step.
      * @return The camera, centered on the walker.
      */
-    private static Camera follower(Walker[] walkers, long key)
+    private static Camera follower(Walker walker)
     {
         final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH);
-        camera.getFollow().setLookup((target, position) ->
-        {
-            final Walker walker = walkers[(int) target - 1];
-            position[0] = walker.getX();
-            position[1] = walker.getY();
-            return true;
-        });
-        camera.getFollow().start(key);
+        camera.getFollow().setTarget(walker.getX(), walker.getY());
         camera.snap();
         return camera;
     }

@@ -89,6 +89,16 @@ public final class Referee implements TraitListener
             }
         }
     };
+    /** The trees felled, sent to the players. */
+    private final TileChangedListener felled = (x, y, previous, tile) ->
+    {
+        if (tile == TileMap.EMPTY)
+        {
+            send(Level.FOREST_LAYER, x, y, tile);
+        }
+    };
+    /** The changes of the ground, sent to the players. */
+    private final TileChangedListener changed = (x, y, previous, tile) -> send(Level.GROUND_LAYER, x, y, tile);
     /** The objects of the network ids, {@link Board#NONE} for none. */
     private long[] objects = new long[IDS];
     /** {@code true} while the rules are held. */
@@ -163,24 +173,23 @@ public final class Referee implements TraitListener
         board.addSystem(seconds -> match.getEvents().clear(), CLEAR_SLOT);
         board.addSystem(this::close, END_SLOT);
         board.hold(true);
-        final TileMap forest = level.getMap(Level.FOREST_LAYER);
-        final TileChangedListener woods = match.getRealm().getWoods();
-        forest.setTileChangedListener((x, y, previous, tile) ->
-        {
-            woods.onTileChanged(x, y, previous, tile);
-            if (tile == TileMap.EMPTY)
-            {
-                server.sendToAll(TileChange.TYPE, new TileChange(Level.FOREST_LAYER, x, y, tile));
-            }
-        });
-        level.getMap(Level.GROUND_LAYER)
-             .setTileChangedListener((x, y, previous, tile) -> server.sendToAll(TileChange.TYPE,
-                                                                                new TileChange(Level.GROUND_LAYER,
-                                                                                               x,
-                                                                                               y,
-                                                                                               tile)));
+        level.getMap(Level.FOREST_LAYER).addTileChangedListener(felled);
+        level.getMap(Level.GROUND_LAYER).addTileChangedListener(changed);
         server.addMessageListener(OrderMessage.TYPE, orders);
         server.addPlayerListener(leaving);
+    }
+
+    /**
+     * Sends a changed cell to the players.
+     *
+     * @param layer The layer.
+     * @param x The column.
+     * @param y The row.
+     * @param tile The tile.
+     */
+    private void send(int layer, int x, int y, int tile)
+    {
+        server.sendToAll(TileChange.TYPE, new TileChange(layer, x, y, tile));
     }
 
     /**
@@ -346,7 +355,8 @@ public final class Referee implements TraitListener
         server.removeMessageListener(OrderMessage.TYPE, orders);
         server.removePlayerListener(leaving);
         world.removeTraitListener(this);
-        level.getMap(Level.GROUND_LAYER).setTileChangedListener(null);
+        level.getMap(Level.GROUND_LAYER).removeTileChangedListener(changed);
+        level.getMap(Level.FOREST_LAYER).removeTileChangedListener(felled);
         match.close();
     }
 

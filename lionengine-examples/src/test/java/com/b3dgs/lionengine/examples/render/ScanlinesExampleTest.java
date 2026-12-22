@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -47,6 +48,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class ScanlinesExampleTest
 {
+    /** Window size of the current request. */
+    private static final WindowSize WINDOW = new WindowSize(960, 720);
     /**
      * Creates a headless platform.
      *
@@ -58,7 +61,7 @@ final class ScanlinesExampleTest
                                     240,
                                     new DisplayRequest(ScreenMode.WINDOWED,
                                                        null,
-                                                       null,
+                                                       WINDOW,
                                                        ScalingPolicy.FIT,
                                                        Collections.emptyList()),
                                     new Log().getSink());
@@ -79,6 +82,7 @@ final class ScanlinesExampleTest
         ScanlinesExample.install(backend, platform, results::add);
         platform.iterate();
         inbox.deliverAll();
+        assertEquals(WINDOW, results.get(0).requested().windowSize(), "The window size of the player is kept");
         return results.get(0);
     }
 

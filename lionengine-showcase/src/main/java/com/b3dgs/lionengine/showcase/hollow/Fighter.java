@@ -174,14 +174,14 @@ public final class Fighter
         if (landed)
         {
             health = Math.max(0, health - damage);
-            struck.start(Tuning.STUN_TIME, false);
+            struck.start(Tuning.STUN_TIME);
             if (steady && health > 0)
             {
                 stun.stop();
             }
             else
             {
-                stun.start(Tuning.STUN_TIME, false);
+                stun.start(Tuning.STUN_TIME);
                 knockX = pushX;
                 knockY = pushY;
                 restart(health > 0 ? Pose.HURT : Pose.DIE);
@@ -202,7 +202,7 @@ public final class Fighter
         if (burnt)
         {
             health = Math.max(0, health - damage);
-            struck.start(Tuning.STUN_TIME, false);
+            struck.start(Tuning.STUN_TIME);
             if (health <= 0)
             {
                 stun.stop();
@@ -231,7 +231,7 @@ public final class Fighter
     {
         if (seconds > 0.0)
         {
-            safe.start(seconds, false);
+            safe.start(seconds);
         }
         else
         {

@@ -392,7 +392,7 @@ final class TileMapOrientationRenderTest
     void testTurnNormal(int orientation, String expected)
     {
         assertEquals(Integer.parseUnsignedInt(expected.substring(2), 16),
-                     TileMapChunks.turnNormal(0x80102030, orientation));
+                     ChunkPainter.turnNormal(0x80102030, orientation));
     }
 
     /**

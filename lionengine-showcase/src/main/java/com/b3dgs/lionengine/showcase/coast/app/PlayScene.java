@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.coast.app;
 
-import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.Rumbles;
@@ -165,7 +164,7 @@ final class PlayScene implements Scene
         final Rumbles rumbles = game.getRumbles();
         if ((events & Race.EVENT_CRASH) != 0)
         {
-            flash.start(WHITE, CRASH_TIME, CRASH_FLASH, 0.0, FlashCurve.LINEAR);
+            flash.flash(WHITE, CRASH_TIME, CRASH_FLASH);
             rumbles.rumble(1.0, BUMP_LOW, CRASH_SECONDS);
         }
         else if ((events & Race.EVENT_BUMP) != 0)
@@ -178,7 +177,7 @@ final class PlayScene implements Scene
         }
         if ((events & (Race.EVENT_CHECKPOINT | Race.EVENT_GOAL)) != 0)
         {
-            flash.start(WHITE, CHECK_TIME, CHECK_FLASH, 0.0, FlashCurve.LINEAR);
+            flash.flash(WHITE, CHECK_TIME, CHECK_FLASH);
         }
         if ((events & (Race.EVENT_GOAL | Race.EVENT_OVER)) != 0)
         {
@@ -233,12 +232,6 @@ final class PlayScene implements Scene
         game.getMotor().stop();
         slow = 0.0;
         game.setTimeScale(1.0);
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing to release: the images belong to the game.
     }
 
     /**

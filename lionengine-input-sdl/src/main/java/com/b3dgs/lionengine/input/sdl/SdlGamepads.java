@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.Gamepads;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.FocusListener;
@@ -27,17 +28,18 @@ import com.b3dgs.lionengine.platform.Platform;
 
 /**
  * The gamepads of the desktop, read with SDL3 through LWJGL, as a fixed number of device slots (REQ-IN-002,
- * REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0099, ADR-0121, ADR-0202).
+ * REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0099, ADR-0121, ADR-0202, ADR-0465).
  *
  * <p>
- * Created with the platform and the inbox of the loop, before the start, it starts a daemon thread named
- * {@value #THREAD_NAME} that initializes the gamepad subsystem of SDL alone (no window, so it works beside any
- * platform), waits for the SDL events and posts them to the slots; the constructor returns once SDL is initialized.
- * Each slot is an {@link InputDevice} with a constant device index, from {@code 1} to {@link #getSlotCount()}: index
- * {@code 0} stays the keyboard and mouse of the platform. A slot starts disconnected; a gamepad plugged in, or present
- * at the start, takes the lowest free slot and keeps it while it stays connected, which gives the attached state the
- * edge {@link InputState#wasConnected(int)}; unplugging it gives {@link InputState#wasDisconnected(int)} and releases
- * what it held. When every slot is taken, more gamepads wait, in the order they came, and take the slots freed.
+ * Created with the platform and the inbox of the loop, before the start, it starts a daemon thread named {@value
+ * #THREAD_NAME} that initializes the gamepad subsystem of SDL alone (no window, so it works beside any platform), waits
+ * for the SDL events and posts them to the slots; the constructor returns once SDL is initialized. Each slot is an
+ * {@link InputDevice} ({@link #getGamepad(int)}, from {@code 0}) with a constant device index, the slot plus {@code 1}:
+ * index {@code 0} stays the keyboard and mouse of the platform. A slot starts disconnected; a gamepad plugged in, or
+ * present at the start, takes the lowest free slot and keeps it while it stays connected, which gives the attached
+ * state the edge {@link InputState#wasConnected(int)}; unplugging it gives {@link InputState#wasDisconnected(int)} and
+ * releases what it held. When every slot is taken, more gamepads wait, in the order they came, and take the slots
+ * freed.
  * </p>
  *
  * <p>
@@ -69,14 +71,14 @@ import com.b3dgs.lionengine.platform.Platform;
  * </p>
  *
  * <p>
- * Threads: the constructors on the application thread, before the platform starts; {@link #getSlot(int)},
- * {@link #getSlotCount()} and {@link #getDroppedCount()} from any thread; the methods of the slots as for any
+ * Threads: the constructors on the application thread, before the platform starts; {@link #getGamepad(int)},
+ * {@link #getGamepadCount()} and {@link #getDroppedCount()} from any thread; the methods of the slots as for any
  * {@link InputDevice}; {@link #close()} on the application thread once the loop stopped, or on the runtime thread.
  * </p>
  *
  * @since 11.0.0
  */
-public final class SdlGamepads implements AutoCloseable
+public final class SdlGamepads implements Gamepads, AutoCloseable
 {
     /** Default number of slots: four local players. */
     public static final int DEFAULT_SLOTS = 4;
@@ -88,6 +90,8 @@ public final class SdlGamepads implements AutoCloseable
     /** Device index of the first slot. */
     private static final int FIRST_INDEX = 1;
 
+    /** Platform that tells the focus changes. */
+    private final Platform platform;
     /** Slots. */
     private final GamepadSlots slots;
     /** Gamepad loop. */
@@ -145,6 +149,7 @@ public final class SdlGamepads implements AutoCloseable
         {
             throw new IllegalArgumentException("Slots must be in [1, " + MAX_SLOTS + "]: " + slots);
         }
+        this.platform = platform;
         this.slots = new GamepadSlots(backend, inbox, slots, FIRST_INDEX);
         loop = new SdlLoop(backend, this.slots);
         thread = new Thread(loop, THREAD_NAME);
@@ -154,28 +159,18 @@ public final class SdlGamepads implements AutoCloseable
         platform.addFocusListener(loop);
     }
 
-    /**
-     * Returns a gamepad slot. Any thread.
-     *
-     * @param index The device index of the slot, in {@code [1, }{@link #getSlotCount()}{@code ]}.
-     * @return The slot, an {@link InputDevice} with this index, disconnected until a gamepad takes it.
-     * @throws IllegalArgumentException If the index is out of range.
-     */
-    public InputDevice getSlot(int index)
+    @Override
+    public InputDevice getGamepad(int slot)
     {
-        if (index < FIRST_INDEX || index >= FIRST_INDEX + slots.getCount())
+        if (slot < 0 || slot >= slots.getCount())
         {
-            throw new IllegalArgumentException("No gamepad slot " + index + " in [1, " + slots.getCount() + "]");
+            throw new IllegalArgumentException("Gamepad slot out of [0, " + slots.getCount() + "): " + slot);
         }
-        return slots.get(index - FIRST_INDEX);
+        return slots.get(slot);
     }
 
-    /**
-     * Returns the number of slots. Any thread.
-     *
-     * @return The number of slots, in {@code [1, }{@link #MAX_SLOTS}{@code ]}.
-     */
-    public int getSlotCount()
+    @Override
+    public int getGamepadCount()
     {
         return slots.getCount();
     }
@@ -195,11 +190,12 @@ public final class SdlGamepads implements AutoCloseable
      * Stops the gamepad thread: every connected slot is disconnected, which releases what it held at its delivery,
      * the gamepads are closed and SDL quits. Waits for the end of the thread, which takes at most a few milliseconds;
      * an interrupted wait returns at once, with the interrupt flag set, and the thread ends by itself. Nothing happens
-     * once closed. The focus listener stays registered on the platform and does nothing.
+     * once closed. The adapter first removes its focus listener from the platform, which keeps nothing of it.
      */
     @Override
     public void close()
     {
+        platform.removeFocusListener(loop);
         loop.stop();
         try
         {

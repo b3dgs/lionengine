@@ -40,9 +40,9 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
@@ -134,7 +134,7 @@ final class ScreenshotExampleTest
         assertEquals(MovingRectangle.COLOR, image.getPixel(squareX + 1, centerY));
         assertEquals(BLACK, image.getPixel(image.getWidth() - 1, 0));
         assertEquals(image.getPixel(squareX + 1, centerY), read(folder, second).getPixel(squareX + 1, centerY));
-        square.dispose();
+        square.exit();
     }
 
     /**

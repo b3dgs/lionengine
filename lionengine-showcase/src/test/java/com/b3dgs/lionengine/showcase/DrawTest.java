@@ -23,9 +23,6 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.SheetGrid;
-import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.hollow.app.Game;
@@ -78,34 +75,6 @@ final class DrawTest
         assertEquals(image.getTextureY(), commands.getSourceY(0));
         assertEquals(width, commands.getSourceWidth(0));
         assertEquals(image.getHeight(), commands.getSourceHeight(0));
-    }
-
-    /**
-     * An image is drawn whole.
-     */
-    @Test
-    void testImage()
-    {
-        Draw.image(commands, image).layer(2);
-
-        assertSource(image.getTextureX(), image.getWidth());
-        assertEquals(2, commands.getLayer(0));
-    }
-
-    /**
-     * A cell of a sheet is drawn from its place in the image.
-     */
-    @Test
-    void testCell()
-    {
-        final int width = image.getWidth() / 2;
-        final SheetGroup group = new SheetGroup(cache);
-        final SpriteSheet sheet = group.add(new ResourceKey("sheet"), PICTURE, new SheetGrid(width, image.getHeight()));
-
-        Draw.cell(commands, sheet, 1);
-
-        assertSource(image.getTextureX() + width, width);
-        group.release();
     }
 
     /**

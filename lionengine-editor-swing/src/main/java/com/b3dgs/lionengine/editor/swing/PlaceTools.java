@@ -27,7 +27,6 @@ import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelExit;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.Transition;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -40,7 +39,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * order after the highest of the level, a new exit leads to the first entry of the level itself until the inspector
  * changes its target. Thread: the Swing event thread.
  */
-final class PlaceTools
+final class PlaceTools implements LevelGesture
 {
     /** The question of the name of a new place. */
     static final String PLACE_NAME = "Name";
@@ -57,13 +56,9 @@ final class PlaceTools
     private static int count(Level level, LevelTool kind)
     {
         int count = 0;
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        for (final ObjectLayer objects : level.getObjectLayers())
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                count = count(objects, kind, count);
-            }
+            count = count(objects, kind, count);
         }
         return count;
     }
@@ -112,20 +107,12 @@ final class PlaceTools
      */
     private static String firstEntry(Level level)
     {
-        final List<LevelLayer> layers = level.layers();
-        String found = null;
-        for (int i = 0; found == null && i < layers.size(); i++)
-        {
-            if (layers.get(i) instanceof final ObjectLayer objects && !objects.entries().isEmpty())
-            {
-                found = objects.entries().get(0).name();
-            }
-        }
-        if (found == null)
+        final List<LevelEntry> entries = level.getEntries();
+        if (entries.isEmpty())
         {
             throw new IllegalArgumentException(ERROR_NO_ENTRY);
         }
-        return found;
+        return entries.get(0).name();
     }
 
     /** The view of the level. */
@@ -182,21 +169,22 @@ final class PlaceTools
     /**
      * Runs a press of a place tool on an object layer, or of the select tool over the places.
      *
-     * @param pressed The tool.
-     * @param objectLayer The index of the selected layer.
-     * @param x The horizontal position of the pointer, in meters.
-     * @param y The vertical position of the pointer, in meters.
-     * @param tolerance The distance that picks a point, in meters.
+     * @param press The pointer.
      * @return {@code true} if a gesture started, a place was added or picked.
      */
-    boolean press(LevelTool pressed, int objectLayer, double x, double y, double tolerance)
+    @Override
+    public boolean press(LevelPress press)
     {
-        point(x, y);
+        point(press);
+        final LevelTool pressed = press.tool();
+        final int objectLayer = press.layer();
+        final double x = press.x();
+        final double y = press.y();
         final Level level = preview.getLevel();
         boolean done = false;
         if (pressed == LevelTool.SELECT)
         {
-            done = pick(level, x, y, tolerance);
+            done = pick(level, x, y, press.tolerance());
         }
         else if (isObjects(level, objectLayer))
         {
@@ -218,28 +206,25 @@ final class PlaceTools
         return done;
     }
 
-    /**
-     * Follows the pointer.
-     *
-     * @param x The horizontal position, in meters.
-     * @param y The vertical position, in meters.
-     */
-    void point(double x, double y)
+    @Override
+    public void point(LevelPress press)
     {
-        pointerX = x;
-        pointerY = y;
+        pointerX = press.x();
+        pointerY = press.y();
     }
 
     /**
      * Ends a drag: the area of a checkpoint kept for its restart point, an exit added, a place moved.
      *
-     * @param x The horizontal position, in meters.
-     * @param y The vertical position, in meters.
+     * @param press The pointer.
      * @return {@code true} if a group was applied.
      */
-    boolean release(double x, double y)
+    @Override
+    public boolean release(LevelPress press)
     {
-        point(x, y);
+        point(press);
+        final double x = press.x();
+        final double y = press.y();
         final LevelTool ended = tool;
         tool = null;
         boolean applied = false;
@@ -281,7 +266,8 @@ final class PlaceTools
     /**
      * Drops the gesture in progress and the area waiting for its restart point.
      */
-    void cancel()
+    @Override
+    public void cancel()
     {
         tool = null;
         pending = null;
@@ -290,7 +276,8 @@ final class PlaceTools
     /**
      * Keeps the selection while the level still has it.
      */
-    void update()
+    @Override
+    public void update()
     {
         if (selection != null && !selection.exists(preview.getLevel()))
         {
@@ -335,7 +322,8 @@ final class PlaceTools
      *
      * @return {@code true} from a press to its release.
      */
-    boolean isActive()
+    @Override
+    public boolean isActive()
     {
         return tool != null;
     }

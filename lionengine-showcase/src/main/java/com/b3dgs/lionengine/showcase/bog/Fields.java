@@ -197,9 +197,9 @@ public final class Fields
         {
             cell = -1;
         }
-        while (cell >= 0 && field.getNext(cell % ground.getWidth(), cell / ground.getWidth()) != CostField.NONE)
+        while (cell >= 0 && field.getNext(cell) != CostField.NONE)
         {
-            cell = field.getNext(cell % ground.getWidth(), cell / ground.getWidth());
+            cell = field.getNext(cell);
         }
         return cell;
     }
@@ -220,14 +220,14 @@ public final class Fields
         if (cell >= 0 && field.isReached(cell % ground.getWidth(), cell / ground.getWidth()))
         {
             count = 0;
-            cell = field.getNext(cell % ground.getWidth(), cell / ground.getWidth());
+            cell = field.getNext(cell);
             while (cell != CostField.NONE)
             {
                 final int row = cell / ground.getWidth();
                 points[count * 2] = cell % ground.getWidth() + HALF;
                 points[count * 2 + 1] = row + HALF;
                 count++;
-                cell = field.getNext(cell % ground.getWidth(), cell / ground.getWidth());
+                cell = field.getNext(cell);
             }
         }
         return count;

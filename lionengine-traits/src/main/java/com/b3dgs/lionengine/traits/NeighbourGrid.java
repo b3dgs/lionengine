@@ -23,8 +23,7 @@ import com.b3dgs.lionengine.ecs.TraitReader;
 
 /**
  * A uniform grid of square cells over a rectangle of the world, holding the objects of a flock by cell, read by the
- * forms of separation, alignment and cohesion of {@link Steering} that take it in place of the reader of the flock
- * (REQ-STD-021, ADR-0272, ADR-0279).
+ * separation, the alignment and the cohesion of {@link Steering} (REQ-STD-021, ADR-0272, ADR-0279, ADR-0463).
  *
  * <p>
  * <b>Use.</b> A game system creates one grid with the rectangle its flock flies in and the largest count of objects
@@ -33,8 +32,8 @@ import com.b3dgs.lionengine.ecs.TraitReader;
  * {@link Steering#align(NeighbourGrid, TraitReader, double, double)} and
  * {@link Steering#cohere(NeighbourGrid, double, double)}. Those read only the objects of the cells that overlap the box
  * of their radius around the steered object, in ascending order of their position in the query, so that each result
- * is equal ({@code ==}) to that of the same behavior over the whole query: the objects left out are farther than the
- * radius, which adds nothing.
+ * is equal ({@code ==}) to that of a walk of the whole query, whatever the cells: the objects left out are farther than
+ * the radius, which adds nothing.
  * </p>
  *
  * <p>

@@ -17,9 +17,7 @@
 package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.input.Action;
-import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.ui.Direction;
+import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.UiTheme;
@@ -33,12 +31,10 @@ import com.b3dgs.lionengine.ui.WidgetState;
  * The look: the options in the color of the game, the chosen option in white, an option that does not apply dimmed,
  * the value of the chosen option between {@code <} and {@code >} in the color of the markers, no frame and no fill. The
  * input: the four directions held (or pressed in this step, so that a tap shorter than a step moves once), the
- * confirmation and the way back pressed in this step, and the pointer with the edges of its button. While a key is
- * captured ({@link MenuInput#isCapturing()}) the menus read nothing. The pointer always hovers: on a touch screen the
- * finger is seen only while it touches, and the option it touched stays chosen, as in the menus before {@code ui}; the
- * step where the button is released counts the pointer inside, where a finger that lifts leaves the frame, so that a
- * tap activates the option it touched. Shared by the games of the showcase; runtime thread only, allocates nothing per
- * step.
+ * confirmation and the way back pressed in this step, and the pointer with the edges of its button ({@link UiActions}).
+ * While a key is captured ({@link MenuInput#isCapturing()}) the menus read nothing. The pointer always hovers: on a
+ * touch screen the finger is seen only while it touches, and the option it touched stays chosen, as in the menus before
+ * {@code ui}. Shared by the games of the showcase; runtime thread only, allocates nothing per step.
  * </p>
  *
  * @since 11.0.0
@@ -47,9 +43,6 @@ public final class MenuUi
 {
     /** Color of the chosen option. */
     public static final int WHITE = 0xFFFFFFFF;
-
-    /** The mouse pointer, or the first finger. */
-    private static final int POINTER = 0;
 
     /**
      * Creates the theme of the menus of a game.
@@ -92,7 +85,7 @@ public final class MenuUi
     /** The input of the game. */
     private final MenuInput input;
     /** The actions of the menus. */
-    private final MenuActions actions;
+    private final UiActions actions;
     /** The input of the screen, filled at each step. */
     private final UiInput ui = new UiInput();
 
@@ -102,7 +95,7 @@ public final class MenuUi
      * @param input The input of the game, advanced at each step before the scene.
      * @param actions The actions of the menus.
      */
-    public MenuUi(MenuInput input, MenuActions actions)
+    public MenuUi(MenuInput input, UiActions actions)
     {
         super();
 
@@ -128,51 +121,20 @@ public final class MenuUi
      */
     void fill()
     {
-        final InputState state = input.getState();
-        final boolean live = !input.isCapturing();
-        fillKeys(state, live);
-        final boolean lifted = state.wasReleased(actions.click());
-        ui.setPointer(state.getPointerX(POINTER),
-                      state.getPointerY(POINTER),
-                      live && (state.isPointerInside(POINTER) || lifted),
-                      true);
-        ui.setPrimary(live && state.wasPressed(actions.click()),
-                      live && state.isDown(actions.click()),
-                      live && state.wasReleased(actions.click()));
-    }
-
-    /**
-     * Fills the directions, the confirmation and the way back.
-     *
-     * @param state The input state, advanced.
-     * @param live {@code false} while a key is captured.
-     */
-    private void fillKeys(InputState state, boolean live)
-    {
-        ui.setHeld(Direction.UP, live && isHeld(state, actions.up()));
-        ui.setHeld(Direction.DOWN, live && isHeld(state, actions.down()));
-        ui.setHeld(Direction.LEFT, live && isHeld(state, actions.left()));
-        ui.setHeld(Direction.RIGHT, live && isHeld(state, actions.right()));
-        ui.setConfirmPressed(live && state.wasPressed(actions.confirm()));
-        ui.setBackPressed(live && state.wasPressed(actions.back()));
-    }
-
-    /**
-     * Tells whether a direction is held, or was pressed in this step: a tap shorter than a step still moves once.
-     *
-     * @param state The input state, advanced.
-     * @param action The action of the direction.
-     * @return {@code true} if down or pressed.
-     */
-    private static boolean isHeld(InputState state, Action action)
-    {
-        return state.isDown(action) || state.wasPressed(action);
+        if (input.isCapturing())
+        {
+            ui.clear();
+        }
+        else
+        {
+            actions.fill(input.getState(), ui, true);
+        }
     }
 
     /**
      * Tells whether the last step asked to activate the option chosen: {@code confirm} pressed, or the button of the
-     * pointer released. A game that reads the side of the press of a stepped option ({@link MenuSteps}) tells the
-     * confirmation and the click, which act, from the arrows, which change the value.
+     * pointer released. A game whose option has a value and an action tells the confirmation and the click, which act,
+     * from the arrows, which change the value.
      *
      * @return {@code true} if the step confirmed or clicked.
      */

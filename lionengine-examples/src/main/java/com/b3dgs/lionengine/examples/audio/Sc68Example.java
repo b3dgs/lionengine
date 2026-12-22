@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.audio;
 
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.codec.sc68.Sc68Decoder;
@@ -33,7 +34,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code audio-codec-sc68} emulates the machine the music was written for, through the sc68 native library: the game
  * adds the natives of its platforms ({@code com.b3dgs:sc68} with a {@code natives-*} classifier on the desktop, the
  * {@code android} AAR on Android). It registers {@link Sc68Decoder} for the {@code sc68} and {@code sndh} extensions
- * and {@link SonicArrangerDecoder} for {@code sa}, on its long-sound loader, once at its start.
+ * and {@link SonicArrangerDecoder} for {@code sa} in its {@link AudioDecoders}, once at its start.
  * </p>
  *
  * <p>
@@ -75,83 +76,67 @@ public final class Sc68Example
     }
 
     /**
-     * Registers the decoders on the long-sound loader, as the game does once at its start: the Sonic Arranger decoder
-     * with the player of the game data.
+     * Registers the decoders, as the game does once at its start: the Sonic Arranger decoder with the player of the
+     * game data.
      *
      * @param resources The game data, holding {@link #PLAYER}.
-     * @param loader The long-sound loader.
+     * @return The decoders, for the long-sound loader, and the short-sound cache if it plays these formats.
      */
-    public static void register(Resources resources, LongSoundLoader loader)
+    public static AudioDecoders createDecoders(Resources resources)
     {
+        final AudioDecoders decoders = new AudioDecoders();
         final Sc68Decoder sc68 = new Sc68Decoder();
-        loader.setDecoder(SC68, sc68);
-        loader.setDecoder(SNDH, sc68);
+        decoders.set(SC68, sc68);
+        decoders.set(SNDH, sc68);
         final byte[] player = resources.readBytes(PLAYER, Sc68Decoder.MAX_FILE_BYTES);
-        loader.setDecoder(SA, new SonicArrangerDecoder(player));
+        decoders.set(SA, new SonicArrangerDecoder(player));
+        return decoders;
     }
 
     /**
      * Plays the title music once.
      *
-     * @param loader The long-sound loader, with the decoders registered, over the game data holding {@link #TITLE}.
+     * @param loader The long-sound loader, with the decoders of {@link #createDecoders(Resources)}, over the game data
+     *             holding {@link #TITLE}.
      * @param audio The audio system.
-     * @return The title music, playing on its voice.
+     * @return The title music, playing; its release stops it.
      */
-    public static Music playTitle(LongSoundLoader loader, Audio audio)
+    public static LongSound playTitle(LongSoundLoader loader, Audio audio)
     {
         final LongSound music = loader.stream(TITLE);
-        return new Music(music, audio.play(music));
+        audio.play(music);
+        return music;
     }
 
     /**
      * Enters the level: streams its music, looping, and plays it at once.
      *
-     * @param loader The long-sound loader, with the decoders registered, over the game data holding {@link #LEVEL}.
+     * @param loader The long-sound loader, with the decoders of {@link #createDecoders(Resources)}, over the game data
+     *             holding {@link #LEVEL}.
      * @param audio The audio system.
-     * @return The level music, playing on its voice.
+     * @return The level music, playing; its release stops it.
      */
-    public static Music playLevel(LongSoundLoader loader, Audio audio)
+    public static LongSound playLevel(LongSoundLoader loader, Audio audio)
     {
         final LongSound music = loader.stream(LEVEL);
         music.setLooping(true);
         music.prepare();
-        return new Music(music, audio.play(music));
+        audio.play(music);
+        return music;
     }
 
     /**
      * Completes the level: plays its jingle once, another subsong of the level module, short and decoded whole.
      *
-     * @param loader The long-sound loader, with the decoders registered, over the game data holding {@link #LEVEL}.
+     * @param loader The long-sound loader, with the decoders of {@link #createDecoders(Resources)}, over the game data
+     *             holding {@link #LEVEL}.
      * @param audio The audio system.
-     * @return The jingle, playing on its voice.
+     * @return The jingle, playing; its release stops it.
      */
-    public static Music playJingle(LongSoundLoader loader, Audio audio)
+    public static LongSound playJingle(LongSoundLoader loader, Audio audio)
     {
         final LongSound jingle = loader.decode(LEVEL, JINGLE);
-        return new Music(jingle, audio.play(jingle));
-    }
-
-    /**
-     * Stops a music and releases it.
-     *
-     * @param audio The audio system.
-     * @param music The music.
-     */
-    public static void stop(Audio audio, Music music)
-    {
-        audio.stop(music.voice());
-        music.sound().release();
-    }
-
-    /**
-     * A music playing.
-     *
-     * @param sound The long sound.
-     * @param voice The voice playing it.
-     * @since 11.0.0
-     */
-    public record Music(LongSound sound, int voice)
-    {
-        // Value type of the example.
+        audio.play(jingle);
+        return jingle;
     }
 }

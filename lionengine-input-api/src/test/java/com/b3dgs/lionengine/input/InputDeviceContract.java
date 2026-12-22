@@ -330,7 +330,7 @@ public abstract class InputDeviceContract
         final int[] codes = getCodes();
         return new InputState(new BindingsBuilder().bind(FIRST, codes[0])
                                                    .bind(SECOND, codes[1])
-                                                   .bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
+                                                   .bindAxis(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
                                                    .build());
     }
 
@@ -549,6 +549,41 @@ public abstract class InputDeviceContract
         first.advance();
         assertEquals("D P -", edges(second, FIRST));
         assertEquals("- - -", edges(first, FIRST));
+    }
+
+    /**
+     * A code held by another device of the state stays held when this device releases it or is detached.
+     */
+    @Test
+    void testSharedState()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState state = state();
+        device.attach(state);
+        final FakeDevice other = new FakeDevice(inbox, state, (device.getIndex() + 1) % InputState.DEVICES, true);
+        final int[] codes = getCodes();
+
+        other.press(codes[0]);
+        press(device, codes[0]);
+        step(inbox, state);
+        assertEquals("D P -", edges(state, FIRST));
+
+        release(device, codes[0]);
+        press(device, codes[1]);
+        step(inbox, state);
+        assertEquals("D - -", edges(state, FIRST));
+
+        press(device, codes[0]);
+        step(inbox, state);
+        device.detach();
+        state.advance();
+        assertEquals("D - -", edges(state, FIRST));
+        assertEquals("- - R", edges(state, SECOND));
+
+        other.release(codes[0]);
+        step(inbox, state);
+        assertEquals("- - R", edges(state, FIRST));
     }
 
     /**

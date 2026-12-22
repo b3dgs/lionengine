@@ -42,12 +42,14 @@ import java.util.List;
  * </p>
  *
  * <p>
- * At most {@link #MAX_CONNECTIONS} connections are open at once; a connection accepted beyond is closed at once, and a
- * datagram to a new peer beyond is counted in {@link #getSendFailures()}. A datagram that does not fit in the output
- * buffer of its connection ({@value StreamConnection#OUTPUT_SIZE} bytes, written as the socket takes them) is not sent
- * and counted too. A connection refused, closed or failed drops what it held, as a lost datagram: nothing is thrown
- * into game code, and the session above times out. A received datagram larger than the maximum payload is skipped and
- * counted ({@link #getOversizedDrops()}).
+ * At most {@link #MAX_CONNECTIONS} connections are open at once; beyond, a new connection takes the place of the oldest
+ * accepted one whose peer never sent a whole datagram, which is closed (ADR-0466); when every connection was used, a
+ * connection accepted is closed at once, and a datagram to a new peer is counted in {@link #getSendFailures()}, as one
+ * to a peer the system refuses to reach. A datagram that does not fit in the output buffer of its connection
+ * ({@value StreamConnection#OUTPUT_SIZE} bytes, written as the socket takes them) is not sent and counted too. A
+ * connection refused, closed or failed drops what it held, as a lost datagram: nothing is thrown into game code, and
+ * the session above times out. A received datagram larger than the maximum payload is skipped and counted
+ * ({@link #getOversizedDrops()}).
  * </p>
  *
  * <p>
@@ -196,6 +198,8 @@ public final class StreamTransport implements Transport
     private int oversizedDrops;
     /** Datagrams not sent. */
     private int sendFailures;
+    /** Last failure of a connection accepted, kept for diagnosis, {@code null} if none. */
+    private IOException acceptFailure;
     /** Closed flag. */
     private boolean closed;
 
@@ -264,12 +268,13 @@ public final class StreamTransport implements Transport
      * Opens a connection to a peer, which writes its opening first.
      *
      * @param target The peer.
-     * @return The connection, {@code null} if it cannot be opened (refused at once, or too many connections).
+     * @return The connection, {@code null} if it cannot be opened (refused at once, or too many connections), counted
+     *         as a send failure. A connection refused later, when it is finished, is counted when it is removed.
      */
     private StreamConnection connect(NetAddress target)
     {
         StreamConnection connection = null;
-        if (connections.size() < MAX_CONNECTIONS)
+        if (makeRoom())
         {
             SocketChannel channel = null;
             try
@@ -287,7 +292,7 @@ public final class StreamTransport implements Transport
                 closeQuietly(channel, exception);
             }
         }
-        else
+        if (connection == null)
         {
             sendFailures++;
         }
@@ -295,29 +300,56 @@ public final class StreamTransport implements Transport
     }
 
     /**
-     * Accepts the waiting connections; one beyond {@link #MAX_CONNECTIONS} is closed at once.
+     * Makes room for a new connection: when the transport is full, closes the oldest accepted connection whose peer
+     * never sent a whole datagram.
+     *
+     * @return {@code true} if a connection can be added.
+     */
+    private boolean makeRoom()
+    {
+        for (int i = 0; connections.size() >= MAX_CONNECTIONS && i < connections.size(); i++)
+        {
+            final StreamConnection connection = connections.get(i);
+            if (!connection.isUsed())
+            {
+                connection.close();
+                remove(i);
+            }
+        }
+        return connections.size() < MAX_CONNECTIONS;
+    }
+
+    /**
+     * Accepts the waiting connections, {@link #MAX_CONNECTIONS} at most, the others waiting for the next poll; one
+     * without room is closed at once.
      *
      * @throws NetworkException If the listening socket fails.
      */
     private void accept()
     {
+        SocketChannel channel = acceptNext();
+        for (int i = 1; channel != null; i++)
+        {
+            add(channel);
+            channel = null;
+            if (i < MAX_CONNECTIONS)
+            {
+                channel = acceptNext();
+            }
+        }
+    }
+
+    /**
+     * Accepts the next waiting connection.
+     *
+     * @return Its channel, or {@code null} if none waits.
+     * @throws NetworkException If the listening socket fails.
+     */
+    private SocketChannel acceptNext()
+    {
         try
         {
-            SocketChannel channel = server.accept();
-            while (channel != null)
-            {
-                if (connections.size() < MAX_CONNECTIONS)
-                {
-                    channel.configureBlocking(false);
-                    channel.socket().setTcpNoDelay(true);
-                    connections.add(new StreamConnection(channel, maxPayload, null, false));
-                }
-                else
-                {
-                    channel.close();
-                }
-                channel = server.accept();
-            }
+            return server.accept();
         }
         catch (final IOException exception)
         {
@@ -326,13 +358,55 @@ public final class StreamTransport implements Transport
     }
 
     /**
-     * Removes a closed connection, keeping its count of oversized datagrams.
+     * Adds an accepted connection, or closes it when there is no room or its socket already failed (reset by the
+     * peer), which concerns that peer alone.
+     *
+     * @param channel The channel of the connection.
+     */
+    private void add(SocketChannel channel)
+    {
+        try
+        {
+            if (makeRoom())
+            {
+                channel.configureBlocking(false);
+                channel.socket().setTcpNoDelay(true);
+                connections.add(new StreamConnection(channel, maxPayload, null, false));
+            }
+            else
+            {
+                channel.close();
+            }
+        }
+        catch (final IOException exception)
+        {
+            acceptFailure = exception;
+            closeQuietly(channel, exception);
+        }
+    }
+
+    /**
+     * Returns the last failure of a connection accepted, for diagnosis.
+     *
+     * @return The failure, {@code null} if none.
+     */
+    IOException getAcceptFailure()
+    {
+        return acceptFailure;
+    }
+
+    /**
+     * Removes a closed connection, keeping its count of oversized datagrams and counting as send failures the
+     * datagrams it queued if it failed before it was established: a system that refuses a peer when the connection is
+     * finished (Windows) counts as one that refuses it at once (Linux).
      *
      * @param index The index of the connection.
      */
     private void remove(int index)
     {
-        oversizedDrops += connections.remove(index).takeOversized();
+        final StreamConnection connection = connections.remove(index);
+        oversizedDrops += connection.takeOversized();
+        sendFailures += connection.takeUnsent();
         if (next > index)
         {
             next--;

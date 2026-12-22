@@ -303,6 +303,51 @@ final class UndoRedoTest
     }
 
     /**
+     * The step of a long drag holds one group of the length of one change, the first tests with the last values
+     * (ADR-0468).
+     */
+    @Test
+    void testMergedStepLength()
+    {
+        final EditDocument document = open();
+        for (long value = 1L; value < 100L; value++)
+        {
+            document.apply(slide(value, value + 1L), true);
+        }
+        document.undo();
+
+        final OperationGroup redone = document.redo();
+
+        assertEquals(EditTesting.text(slide(1L, 100L)), EditTesting.text(redone));
+        assertEquals(100L, document.getRoot().get(MEMBER).asLong());
+    }
+
+    /**
+     * Merged groups that test a value they replaced, or replace a value inside another one they replace, keep every
+     * operation, and their redo gives the same content.
+     */
+    @Test
+    void testMergeDependent()
+    {
+        final EditDocument document = open();
+        document.apply(EditTesting.group("[{'op': 'add', 'path': '/m', 'value': {'x': 0}}]"));
+        document.apply(EditTesting.group("[{'op': 'replace', 'path': '/m', 'value': {'x': 1}},"
+                                         + " {'op': 'test', 'path': '/m/x', 'value': 1},"
+                                         + " {'op': 'replace', 'path': '/m/x', 'value': 2}]"),
+                       true);
+        document.apply(EditTesting.group("[{'op': 'replace', 'path': '/m', 'value': {'x': 5}},"
+                                         + " {'op': 'test', 'path': '/m/x', 'value': 5},"
+                                         + " {'op': 'replace', 'path': '/m/x', 'value': 6}]"),
+                       true);
+        final byte[] changed = document.toBytes();
+
+        document.undo();
+        assertEquals(0L, document.getRoot().get("m").asObject().get("x").asLong());
+        document.redo();
+        assertArrayEquals(changed, document.toBytes());
+    }
+
+    /**
      * Slider groups applied with merge become one undo step, whose redo applies them all again.
      */
     @Test
@@ -360,7 +405,6 @@ final class UndoRedoTest
     void testLimit()
     {
         final EditDocument document = open();
-        assertEquals(EditDocument.DEFAULT_HISTORY_LIMIT, document.getHistoryLimit());
         assertEquals(256, EditDocument.DEFAULT_HISTORY_LIMIT);
 
         document.setHistoryLimit(2);
@@ -372,7 +416,6 @@ final class UndoRedoTest
 
         assertFalse(document.canUndo());
         assertEquals(2L, document.getRoot().get(MEMBER).asLong());
-        assertEquals(2, document.getHistoryLimit());
 
         document.redo();
         document.redo();

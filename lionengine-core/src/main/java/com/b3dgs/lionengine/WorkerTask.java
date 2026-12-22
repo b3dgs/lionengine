@@ -34,8 +34,8 @@ public interface WorkerTask
      * Executes the work.
      *
      * <p>
-     * An exception must not escape: the task catches its failure and reports it through the inbox, so that the handle
-     * becomes {@link AsyncState#FAILED} on the runtime thread.
+     * Neither an exception nor an error may escape: the task catches its failure and reports it through the inbox, so
+     * that the handle becomes {@link AsyncState#FAILED} on the runtime thread.
      * </p>
      */
     void execute();

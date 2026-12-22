@@ -14,3 +14,10 @@
 + REQ-MP-007 | Tests | `NetworkTest.testLan` and `testDistant` (Bog and Bone: both views equal to the server at each snapshot tick on a LAN, at 94.7 % of them at 100 ms with 5 % lost; real-time-strategy batch 6, ADR-0288)
 + REQ-MP-013 | Tests | `UnitCodecTest`, `BuildingCodecTest`, `MineCodecTest`, `ShotCodecTest`, `BodyCodecTest`, `SideCodecTest` (the game codecs of Bog and Bone bound to `TraitCodecContract`; real-time-strategy batch 6, ADR-0288)
 + REQ-MP-014 | Tests | `NetworkTest`, `LobbyTest` (Bog and Bone hosted by `Host` from its menu; real-time-strategy batch 6, ADR-0288)
++ REQ-MP-004 | ADR | ADR-0466
++ REQ-MP-006 | ADR | ADR-0466
++ REQ-MP-013 | ADR | ADR-0466
++ REQ-MP-014 | ADR | ADR-0466
++ REQ-MP-004 | Tests | `ServerWorldTest.testStepRate` (ADR-0466)
++ REQ-MP-006 | Tests | `ClientWorldTest.testInvalidSnapshot` and `testInvalidDelta` (the client leaves, its world kept), `DeltaReplicationTest.testKickFromListener` (ADR-0466)
++ REQ-MP-014 | Tests | `HostTest.testHostName` (ADR-0466)

@@ -16,15 +16,14 @@
  */
 package com.b3dgs.lionengine.showcase.meadow.app;
 
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.IndexMap;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.RasterPalette;
-import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
 import com.b3dgs.lionengine.graphics.Water;
 import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -129,6 +128,8 @@ final class Raster
     private final SheetRaster monsters;
     /** The row of the palette each line of the frame takes. */
     private final LineProgram program = new LineProgram(Game.HEIGHT);
+    /** The shapes the water draws with. */
+    private final Shapes shapes;
     /** The water built from {@link #WATER_FILE}. */
     private final Water water;
     /** Height of the level, in lines. */
@@ -145,8 +146,9 @@ final class Raster
     {
         map = assets.getMap();
         levelLines = assets.getLevel().getHeight() * Assets.CELL;
-        water = new Water(WaterLoader.load(resources, WATER_FILE), Game.HEIGHT);
-        final RasterPalette colors = RasterPaletteLoader.load(resources, PALETTE_IMAGE);
+        shapes = new Shapes(textures);
+        water = new Water(new WaterLoader(resources).load(WATER_FILE), Game.HEIGHT, shapes);
+        final RasterPalette colors = SheetRaster.readPalette(resources, PALETTE_IMAGE);
         indexMap = assets.getCache().bakeIndexMap(assets.getTiles().getImage(), colors);
         palette = new LinePalette(textures, colors, Game.HEIGHT);
         map.setRaster(indexMap, palette);
@@ -217,11 +219,10 @@ final class Raster
      * line of the surface, then the wave of the lines. Nothing when the surface is under the frame.
      *
      * @param commands The render commands of the frame.
-     * @param white The white image.
      */
-    void renderWater(CommandBuffer commands, Image white)
+    void renderWater(CommandBuffer commands)
     {
-        water.render(commands, white, Game.WIDTH);
+        water.render(commands, Game.WIDTH);
     }
 
     /**
@@ -342,5 +343,6 @@ final class Raster
         palette.close();
         indexMap.release();
         water.close();
+        shapes.close();
     }
 }

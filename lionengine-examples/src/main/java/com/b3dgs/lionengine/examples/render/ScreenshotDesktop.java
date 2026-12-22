@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.render;
 
-import java.util.Collections;
-
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputState;
@@ -27,10 +25,9 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -78,11 +75,7 @@ public final class ScreenshotDesktop
     {
         final AwtPlatform platform = new AwtPlatform(MovingRectangleDesktop.WIDTH,
                                                      MovingRectangleDesktop.HEIGHT,
-                                                     new DisplayRequest(ScreenMode.WINDOWED,
-                                                                        null,
-                                                                        null,
-                                                                        ScalingPolicy.FIT,
-                                                                        Collections.emptyList()),
+                                                     DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);

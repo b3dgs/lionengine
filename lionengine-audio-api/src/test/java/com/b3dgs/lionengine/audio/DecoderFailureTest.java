@@ -67,9 +67,10 @@ final class DecoderFailureTest
     {
         provider = new FakeResourceProvider(false);
         provider.put(THROWING, LongSoundTest.wav(FRAMES));
-        loader = new LongSoundLoader(new Resources(provider));
         decoder = new FailingDecoder();
-        loader.setDecoder(EXTENSION, decoder);
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set(EXTENSION, decoder);
+        loader = new LongSoundLoader(new Resources(provider), decoders);
     }
 
     /**

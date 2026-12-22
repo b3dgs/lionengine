@@ -20,7 +20,6 @@ import java.util.List;
 
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
-import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuLook;
@@ -28,6 +27,7 @@ import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.StandardOptions;
 import com.b3dgs.lionengine.showcase.rally.Settings;
+import com.b3dgs.lionengine.ui.UiActions;
 
 /**
  * The menu: the title, a page of options and a help line, over the animated background ({@link ShowcaseMenu}).
@@ -158,13 +158,13 @@ final class MenuScene extends ShowcaseMenu<Game>
     {
         super(game,
               game.getControls().getInput(),
-              new MenuActions(Controls.UP,
-                              Controls.DOWN,
-                              Controls.LEFT,
-                              Controls.RIGHT,
-                              Controls.CONFIRM,
-                              Controls.BACK,
-                              Controls.CLICK),
+              new UiActions(Controls.UP,
+                            Controls.DOWN,
+                            Controls.LEFT,
+                            Controls.RIGHT,
+                            Controls.CONFIRM,
+                            Controls.BACK,
+                            Controls.CLICK),
               new MenuLook(game.getAssets().getFont(),
                            game.getAssets().getCache(),
                            LAYOUT,

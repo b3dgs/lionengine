@@ -34,6 +34,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.DisplayModePolicy;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -60,6 +61,8 @@ public final class PlatformTest
     private static final int WIDTH = 320;
     /** Logical frame height. */
     private static final int HEIGHT = 180;
+    /** Display mode in effect. */
+    private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
     /** Reason of the scaling fallback. */
     private static final String REASON_INTEGER = "INTEGER scaling falls back to FIT: the surface is smaller than the "
                                                  + "logical frame";
@@ -90,9 +93,9 @@ public final class PlatformTest
     @Test
     public void testResolve()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        state.setSurface(WIDTH * 2, HEIGHT * 2);
-        state.resolve(request(ScalingPolicy.INTEGER), null, "");
+        final DisplayState state = new DisplayState(WIDTH, HEIGHT, DisplayModePolicy.VIRTUAL, MODE);
+        state.resize(WIDTH * 2, HEIGHT * 2);
+        state.apply(request(ScalingPolicy.INTEGER));
 
         assertFalse(state.getResult().degraded());
         assertEquals("", state.getResult().reason());
@@ -100,18 +103,18 @@ public final class PlatformTest
     }
 
     /**
-     * The reasons of the platform and of the state are joined in order.
+     * The reasons are joined in order.
      */
     @Test
     public void testReasons()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
-        state.setSurface(WIDTH / 2, HEIGHT / 2);
-        state.resolve(request(ScalingPolicy.INTEGER), null, "Platform reason");
+        final DisplayState state = new DisplayState(WIDTH, HEIGHT, DisplayModePolicy.VIRTUAL, MODE);
+        state.resize(WIDTH / 2, HEIGHT / 2);
+        state.apply(request(ScalingPolicy.INTEGER));
         assertTrue(state.getResult().degraded());
-        assertEquals("Platform reason; " + REASON_INTEGER, state.getResult().reason());
+        assertEquals(REASON_INTEGER, state.getResult().reason());
 
-        state.resolve(request(ScalingPolicy.INTEGER, OutputFilter.CRT), null, "");
+        state.apply(request(ScalingPolicy.INTEGER, OutputFilter.CRT));
         assertEquals(REASON_INTEGER + "; Output filters not applied: no render backend attached",
                      state.getResult().reason());
     }
@@ -122,7 +125,7 @@ public final class PlatformTest
     @Test
     public void testFiltersAndModes()
     {
-        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        final DisplayState state = new DisplayState(WIDTH, HEIGHT, DisplayModePolicy.VIRTUAL, MODE);
         state.setBackend(new RenderBackend()
         {
             @Override
@@ -173,15 +176,12 @@ public final class PlatformTest
                 // Nothing to draw.
             }
         });
-        final DisplayMode mode = new DisplayMode(1920, 1080, 60, 32);
         state.setSupported(EnumSet.of(ScreenMode.WINDOWED, ScreenMode.FULL_WINDOW));
-        state.resolve(new DisplayRequest(ScreenMode.FULL_SCREEN,
-                                         null,
-                                         null,
-                                         ScalingPolicy.FIT,
-                                         Arrays.asList(OutputFilter.HQ2X, OutputFilter.CRT)),
-                      mode,
-                      "");
+        state.apply(new DisplayRequest(ScreenMode.FULL_SCREEN,
+                                       null,
+                                       null,
+                                       ScalingPolicy.FIT,
+                                       Arrays.asList(OutputFilter.HQ2X, OutputFilter.CRT)));
 
         assertEquals(Collections.singletonList(OutputFilter.BILINEAR), state.getResult().effective().filters());
         assertEquals("FULL_SCREEN not supported, FULL_WINDOW used; "
@@ -189,7 +189,7 @@ public final class PlatformTest
                      + "Output filter not implemented by the render backend, skipped: lionengine:crt",
                      state.getResult().reason());
         assertEquals(ScreenMode.FULL_WINDOW, state.getResult().effective().screenMode());
-        assertEquals(mode, state.getResult().effective().displayMode());
+        assertEquals(MODE, state.getResult().effective().displayMode());
     }
 
     /**
@@ -199,23 +199,21 @@ public final class PlatformTest
     @Test
     public void testScreenModesAndListener()
     {
-        final DisplayState state = new DisplayState(320, 240);
+        final DisplayState state = new DisplayState(320, 240, DisplayModePolicy.VIRTUAL, MODE);
         state.setSupported(EnumSet.of(ScreenMode.FULL_SCREEN));
-        assertEquals(ScreenMode.FULL_SCREEN, state.selectScreenMode(ScreenMode.WINDOWED));
+        state.apply(request(ScalingPolicy.FIT));
+        assertEquals(ScreenMode.FULL_SCREEN, state.getScreenMode());
         state.setSupported(EnumSet.of(ScreenMode.WINDOWED, ScreenMode.FULL_SCREEN));
-        assertEquals(ScreenMode.WINDOWED, state.selectScreenMode(ScreenMode.FULL_WINDOW));
         assertFalse(state.isSupported(ScreenMode.FULL_WINDOW));
 
         final List<String> calls = new ArrayList<>();
         final List<InboxEvent> events = new ArrayList<>();
         state.addListener(result -> calls.add(result.effective().screenMode().name()));
-        state.resolve(new DisplayRequest(ScreenMode.FULL_WINDOW,
-                                         null,
-                                         null,
-                                         ScalingPolicy.FIT,
-                                         Collections.emptyList()),
-                      null,
-                      "");
+        state.apply(new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                       null,
+                                       null,
+                                       ScalingPolicy.FIT,
+                                       Collections.emptyList()));
         assertTrue(state.post(new Inbox()
         {
             @Override
@@ -252,21 +250,35 @@ public final class PlatformTest
     @Test
     public void testDisplayModes()
     {
-        final DisplayState state = new DisplayState(320, 240);
         final DisplayMode full = new DisplayMode(1920, 1080, 60, 32);
         final DisplayMode hd60 = new DisplayMode(1280, 720, 60, 32);
         final DisplayMode hd75 = new DisplayMode(1280, 720, 75, 32);
+        final DisplayState state = new DisplayState(320, 240, DisplayModePolicy.DESKTOP, full);
         state.setDisplayModes(Arrays.asList(full, hd75, hd60, full));
-
         assertEquals(Arrays.asList(full, hd75, hd60), state.getDisplayModes());
-        assertEquals(hd60, state.selectDisplayMode(new DisplayMode(1300, 700, 0, 0), full));
-        assertEquals(hd75, state.selectDisplayMode(new DisplayMode(1280, 720, 72, 32), full));
-        assertTrue(DisplayState.matches(new DisplayMode(1920, 1080, 0, 0), full));
 
-        state.resolve(new DisplayRequest(ScreenMode.WINDOWED, hd75, null, ScalingPolicy.FIT, Collections.emptyList()),
-                      full,
-                      "");
-        assertEquals("Display mode 1280x720 75Hz 32bits not available, 1920x1080 60Hz 32bits used",
+        state.apply(mode(ScreenMode.FULL_SCREEN, new DisplayMode(1300, 700, 0, 0)));
+        assertEquals(hd60, state.getTarget());
+        state.apply(mode(ScreenMode.FULL_SCREEN, new DisplayMode(1280, 720, 72, 32)));
+        assertEquals(hd75, state.getTarget());
+        state.apply(mode(ScreenMode.FULL_SCREEN, new DisplayMode(1920, 1080, 0, 0)));
+        assertFalse(state.getResult().degraded());
+
+        state.apply(mode(ScreenMode.WINDOWED, hd75));
+        assertEquals("Display mode 1280x720 75Hz 32bits not available, 1920x1080 60Hz 32bits used; "
+                     + "Display mode change needs FULL_SCREEN, the desktop mode is kept",
                      state.getResult().reason());
+    }
+
+    /**
+     * Creates a request without filter, scaled with {@code FIT}.
+     *
+     * @param screenMode The screen mode.
+     * @param displayMode The display mode.
+     * @return The request.
+     */
+    private static DisplayRequest mode(ScreenMode screenMode, DisplayMode displayMode)
+    {
+        return new DisplayRequest(screenMode, displayMode, null, ScalingPolicy.FIT, Collections.emptyList());
     }
 }

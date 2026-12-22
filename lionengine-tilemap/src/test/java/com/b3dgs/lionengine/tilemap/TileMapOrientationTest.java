@@ -96,7 +96,7 @@ final class TileMapOrientationTest
         group.add(TALL, IMAGE, new SheetGrid(TILE, 2 * TILE));
         map = new TileMap(group, SQUARE, WIDTH, HEIGHT);
         changes = new ArrayList<>();
-        map.setTileChangedListener((tx, ty, old, tile) -> changes.add(new int[]
+        map.addTileChangedListener((tx, ty, old, tile) -> changes.add(new int[]
         {
             tx, ty, old, tile
         }));

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.tilemap;
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 
@@ -125,16 +126,8 @@ final class AutoTileSchema
 
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, AutoTileRulesLoader.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(AutoTileRulesLoader.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(AutoTileRulesLoader.FORMAT, AutoTileRulesLoader.VERSION);
     /** The terrains, version 2. */
     static final Parameter<List<Configuration>> TERRAINS = SCHEMA.object("terrains", TERRAIN_SCHEMA)
                                                                  .list()

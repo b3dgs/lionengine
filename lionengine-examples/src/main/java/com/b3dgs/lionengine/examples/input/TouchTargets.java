@@ -106,23 +106,15 @@ public final class TouchTargets implements Scene
      */
     public static Bindings bindings()
     {
-        return new BindingsBuilder().bind(MOVE_X, Key.LEFT, -1)
-                                    .bind(MOVE_X, Key.A, -1)
-                                    .bind(MOVE_X, Key.RIGHT, 1)
-                                    .bind(MOVE_X, Key.D, 1)
-                                    .bind(MOVE_X, GamepadButton.DPAD_LEFT, -1)
-                                    .bind(MOVE_X, GamepadButton.DPAD_RIGHT, 1)
-                                    .bind(MOVE_X, GamepadAxis.LEFT_X)
-                                    .bind(MOVE_Y, Key.UP, -1)
-                                    .bind(MOVE_Y, Key.W, -1)
-                                    .bind(MOVE_Y, Key.DOWN, 1)
-                                    .bind(MOVE_Y, Key.S, 1)
-                                    .bind(MOVE_Y, GamepadButton.DPAD_UP, -1)
-                                    .bind(MOVE_Y, GamepadButton.DPAD_DOWN, 1)
-                                    .bind(MOVE_Y, GamepadAxis.LEFT_Y)
-                                    .bind(HIT, PointerButton.LEFT)
-                                    .bind(HIT, Key.SPACE)
-                                    .bind(HIT, GamepadButton.A)
+        return new BindingsBuilder().bindNegative(MOVE_X, Key.LEFT, Key.A)
+                                    .bind(MOVE_X, Key.RIGHT, Key.D)
+                                    .bindNegative(MOVE_X, GamepadButton.DPAD_LEFT)
+                                    .bind(MOVE_X, GamepadButton.DPAD_RIGHT, GamepadAxis.LEFT_X)
+                                    .bindNegative(MOVE_Y, Key.UP, Key.W)
+                                    .bind(MOVE_Y, Key.DOWN, Key.S)
+                                    .bindNegative(MOVE_Y, GamepadButton.DPAD_UP)
+                                    .bind(MOVE_Y, GamepadButton.DPAD_DOWN, GamepadAxis.LEFT_Y)
+                                    .bind(HIT, PointerButton.LEFT, Key.SPACE, GamepadButton.A)
                                     .build();
     }
 
@@ -308,11 +300,5 @@ public final class TouchTargets implements Scene
         textures.release(cursorTexture);
         textures.release(markerTexture);
         textures.release(dotTexture);
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing more to release: the textures are released at exit.
     }
 }

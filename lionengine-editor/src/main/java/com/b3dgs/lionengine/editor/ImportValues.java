@@ -103,24 +103,6 @@ final class ImportValues
     }
 
     /**
-     * Tells whether a list holds a text.
-     *
-     * @param texts The list.
-     * @param text The text.
-     * @return {@code true} if one element is equal to the text.
-     */
-    private static boolean contains(List<String> texts, String text)
-    {
-        boolean found = false;
-        final int count = texts.size();
-        for (int i = 0; !found && i < count; i++)
-        {
-            found = texts.get(i).equals(text);
-        }
-        return found;
-    }
-
-    /**
      * Describes why a parameter refuses a value.
      *
      * @param exception The error of the conversion or of the parameter.
@@ -187,7 +169,7 @@ final class ImportValues
         else
         {
             traits.add(KIND);
-            schemas.add(registry.getLevelObjectSchema(entry.id()));
+            schemas.add(registry.getLevels().getObjectSchema(entry.id()));
         }
         final Map<String, Map<String, JsonValue>> values = new LinkedHashMap<>();
         for (final Map.Entry<String, String> property : object.properties().entrySet())
@@ -322,7 +304,7 @@ final class ImportValues
             case REAL -> writer.value(Double.parseDouble(text));
             case BOOLEAN -> writer.value(readBoolean(text));
             case TEXT, CHOICE, RESOURCE_KEY, REGISTRY_ID, COLOR -> writer.value(text);
-            default -> JsonTree.write(writer, reader.read(text, source));
+            default -> writer.value(reader.read(text, source));
         }
     }
 
@@ -355,7 +337,7 @@ final class ImportValues
      */
     private void readTraits(ResourceKey file, List<String> traits, List<Schema> schemas)
     {
-        final JsonValue root = reader.read(resources.readBytes(file, reader.getMaxDocumentSize()), file.path());
+        final JsonValue root = resources.readJson(file, reader);
         JsonValue members = null;
         if (root.getKind() == JsonValue.Kind.OBJECT)
         {
@@ -364,13 +346,12 @@ final class ImportValues
         if (members != null && members.getKind() == JsonValue.Kind.OBJECT)
         {
             final JsonObject object = members.asObject();
-            final List<String> known = registry.getTraits().getIds();
             final int count = object.size();
             for (int i = 0; i < count; i++)
             {
                 final String trait = object.getKey(i);
                 traits.add(trait);
-                schemas.add(contains(known, trait) ? registry.getTraits().getSchema(trait) : null);
+                schemas.add(registry.getTraits().has(trait) ? registry.getTraits().getSchema(trait) : null);
             }
         }
     }
@@ -400,7 +381,7 @@ final class ImportValues
                 for (final Map.Entry<String, JsonValue> member : members.entrySet())
                 {
                     writer.name(member.getKey());
-                    JsonTree.write(writer, member.getValue());
+                    writer.value(member.getValue());
                 }
                 if (!kind)
                 {

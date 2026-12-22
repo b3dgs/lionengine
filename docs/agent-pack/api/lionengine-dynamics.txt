@@ -50,15 +50,16 @@ final class DynamicsSettings
   boolean isSleepEnabled()
   void setPushForce(double force)
   double getPushForce()
-final class DynamicsSystem implements GameSystem
+final class DynamicsSystem implements SlottedSystem
   static final int SLOT
-  DynamicsSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies)
-  DynamicsSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies, double cellSize)
+  DynamicsSystem(World world)
+  DynamicsSystem(World world, TraitStorage<?>[] excluded)
+  DynamicsSystem(World world, double cellSize, TraitStorage<?>[] excluded)
   DynamicsSettings getSettings()
-  ShapeQuery getShapeQuery()
-  void setShapeQuery(ShapeQuery tiles)
+  ShapeQuery getTiles()
+  void setTiles(ShapeQuery tiles)
   Query getQuery()
-  void attach(CollisionSystem collision, TraitStorage<Collidable> collidables, TraitStorage<Movable> movables)
+  void attach(CollisionSystem collision)
   void addContactListener(RigidContactListener listener)
   void removeContactListener(RigidContactListener listener)
   DistanceJoint createDistanceJoint(long objectA, long objectB, double anchorAX, double anchorAY, double anchorBX, double anchorBY)
@@ -67,6 +68,7 @@ final class DynamicsSystem implements GameSystem
   void removeJoint(Joint joint)
   void addJointListener(JointListener listener)
   void removeJointListener(JointListener listener)
+  int getSlot()
   void update(double stepSeconds)
 abstract class Joint
   final long getObjectA()
@@ -98,6 +100,7 @@ final class RigidBody
   static final double DEFAULT_RESTITUTION
   static final double DEFAULT_GRAVITY_SCALE
   static final TraitType<RigidBody> TYPE
+  static final String ID
   static final TraitFactory<RigidBody> FACTORY
   RigidBody()
   BodyType getType()

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.graphics;
 
 import java.util.List;
-import java.util.Locale;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
@@ -38,9 +37,6 @@ final class ThemeGradation
     static final String ERROR_SOURCE = "Not a source color of the palette: ";
     /** Error start: a source color given twice. */
     static final String ERROR_TWICE = "Source color given twice: ";
-
-    /** Format of a color in a message. */
-    private static final String COLOR_FORMAT = "#%06X";
 
     /** The key of the palette image. */
     private final ResourceKey paletteKey;
@@ -65,7 +61,7 @@ final class ThemeGradation
      */
     ThemeGradation(Configuration group, ThemeFiles files, int depth)
     {
-        paletteKey = BackgroundParallax.readImage(group, ThemeSchema.PALETTE);
+        paletteKey = ResourceKey.read(group, ThemeSchema.PALETTE);
         palette = files.palette(paletteKey);
         band = ThemeSchema.GRADATION_BAND.readInt(group);
         stops = new ThemeStops[palette.getColorCount()];
@@ -75,14 +71,14 @@ final class ThemeGradation
         {
             final Configuration element = elements.get(i);
             final int source = ThemeSchema.SOURCE.readInt(element) & ThemeColors.RGB;
-            final int slot = palette.getSlot(ThemeColors.OPAQUE | source);
+            final int slot = palette.getSlot(Argb.OPAQUE | source);
             if (slot == 0)
             {
-                throw element.createError(ThemeSchema.SOURCE.getName(), ERROR_SOURCE + format(source));
+                throw refuse(element, ERROR_SOURCE, source);
             }
             if (stops[slot - 1] != null)
             {
-                throw element.createError(ThemeSchema.SOURCE.getName(), ERROR_TWICE + format(source));
+                throw refuse(element, ERROR_TWICE, source);
             }
             stops[slot - 1] = new ThemeStops(ThemeSchema.SOURCE_STOPS.read(element),
                                              ThemeSchema.LEVEL_STOP_LINE,
@@ -91,17 +87,6 @@ final class ThemeGradation
             last = Math.max(last, stops[slot - 1].getLastLine());
         }
         bandCount = last / band + 1;
-    }
-
-    /**
-     * Writes a color as in a file, for the messages.
-     *
-     * @param rgb The color, {@code 0xRRGGBB}.
-     * @return The text, {@code #RRGGBB}.
-     */
-    private static String format(int rgb)
-    {
-        return String.format(Locale.ROOT, COLOR_FORMAT, Integer.valueOf(rgb));
     }
 
     /**
@@ -173,7 +158,7 @@ final class ThemeGradation
             for (int column = 0; column < count; column++)
             {
                 final int rgb = getColor(column, (long) i * band, depth);
-                target.setPixel(column, firstRow + i, ThemeColors.OPAQUE | rgb);
+                target.setPixel(column, firstRow + i, Argb.OPAQUE | rgb);
             }
         }
     }
@@ -203,7 +188,7 @@ final class ThemeGradation
                                                   other.getColor(column, line, otherDepth),
                                                   step,
                                                   steps);
-                target.setPixel(column, firstRow + i, ThemeColors.OPAQUE | ThemeColors.quantize(mixed, depth));
+                target.setPixel(column, firstRow + i, Argb.OPAQUE | ThemeColors.quantize(mixed, depth));
             }
         }
     }
@@ -218,7 +203,20 @@ final class ThemeGradation
         final int count = palette.getColorCount();
         for (int column = 0; column < count; column++)
         {
-            target.setPixel(column, 0, ThemeColors.OPAQUE | palette.getSource(column));
+            target.setPixel(column, 0, Argb.OPAQUE | palette.getSource(column));
         }
+    }
+
+    /**
+     * Creates the error of a source color.
+     *
+     * @param element The configuration of the colors of the source.
+     * @param message The start of the message.
+     * @param source The source color.
+     * @return The error, located at the source.
+     */
+    private static DefinitionException refuse(Configuration element, String message, int source)
+    {
+        return element.createError(ThemeSchema.SOURCE.getName(), message + Argb.toText(source, Argb.RGB_DIGITS));
     }
 }

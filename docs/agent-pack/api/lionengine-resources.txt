@@ -3,26 +3,57 @@
 
 package com.b3dgs.lionengine.resources
 
+final class ArchiveProvider implements ResourceProvider, AutoCloseable
+  ArchiveProvider(File archive, String root)
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+  void close()
 final class ClassPathProvider implements ResourceProvider
+  ClassPathProvider(Class<?> anchor)
   ClassPathProvider(ClassLoader loader, String root)
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+final class FileProvider implements ResourceProvider
+  FileProvider(File root)
+  File getRoot()
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+final class FileStorageProvider implements ResourceProvider
+  static final String TEMPORARY_SUFFIX
+  static final int MAX_GAME_ID_LENGTH
+  static FileStorageProvider forUserData(String gameId)
+  FileStorageProvider(File root)
+  File getRoot()
   boolean has(ResourceKey key)
   InputStream open(ResourceKey key)
   boolean isWritable()
   OutputStream openWrite(ResourceKey key)
+  List<ResourceKey> list(String folder)
+  boolean delete(ResourceKey key)
+final class MemoryProvider implements ResourceProvider
+  MemoryProvider()
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+  boolean isWritable()
+  OutputStream openWrite(ResourceKey key)
+  List<ResourceKey> list(String folder)
+  boolean delete(ResourceKey key)
 final class ResourceException extends RuntimeException
   ResourceException(ResourceKey key, Reason reason, Throwable cause)
   ResourceKey getKey()
   Reason getReason()
   enum Reason
     MISSING, INACCESSIBLE
-record ResourceKey(String path)
+record ResourceKey(String path)implements Comparable<ResourceKey>
+  static ResourceKey read(Configuration configuration, Parameter<String> parameter)
   String getExtension()
+  int compareTo(ResourceKey other)
   String toString()
 interface ResourceProvider
   boolean has(ResourceKey key)
   InputStream open(ResourceKey key)
-  boolean isWritable()
-  OutputStream openWrite(ResourceKey key)
+  default boolean isWritable()
+  default OutputStream openWrite(ResourceKey key)
   default List<ResourceKey> list(String folder)
   default boolean delete(ResourceKey key)
 final class Resources
@@ -30,6 +61,7 @@ final class Resources
   boolean exists(ResourceKey key)
   InputStream open(ResourceKey key)
   byte[] readBytes(ResourceKey key, int limit)
+  JsonValue readJson(ResourceKey key, JsonReader reader)
   boolean isWritable()
   OutputStream openWrite(ResourceKey key)
   List<ResourceKey> list(String folder)
@@ -52,8 +84,6 @@ final class StreamProvider implements ResourceProvider
   void register(ResourceKey key, StreamSupplier supplier)
   boolean has(ResourceKey key)
   InputStream open(ResourceKey key)
-  boolean isWritable()
-  OutputStream openWrite(ResourceKey key)
 interface StreamSupplier
   InputStream open()throws IOException
 final class StringTableLoader
@@ -61,3 +91,4 @@ final class StringTableLoader
   StringTableLoader(Resources resources, JsonReader reader)
   StringTable load(ResourceKey key)
   StringTable load(ResourceKey key, PluralRule rule)
+  StringTable load(String folder, String reference, String language)

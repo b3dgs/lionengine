@@ -57,8 +57,6 @@ final class AsepriteDefinition implements SheetContent
 
     /** Half of a frame, for the default pivot. */
     private static final double HALF = 2.0;
-    /** Separator of the folder of a resource key. */
-    private static final char SLASH = '/';
     /** Error message of a value that is not positive. */
     private static final String ERROR_POSITIVE = "Not positive: ";
     /** Error message of a negative value. */
@@ -120,19 +118,9 @@ final class AsepriteDefinition implements SheetContent
         {
             throw meta.createError(IMAGE, ERROR_IMAGE);
         }
-        final int folder = key.path().lastIndexOf(SLASH);
-        final String path;
-        if (folder < 0)
-        {
-            path = file;
-        }
-        else
-        {
-            path = key.path().substring(0, folder + 1) + file;
-        }
         try
         {
-            return new ResourceKey(path);
+            return new ResourceKey(DefinitionValues.beside(key, file));
         }
         catch (final IllegalArgumentException exception)
         {

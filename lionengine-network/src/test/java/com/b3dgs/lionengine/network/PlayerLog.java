@@ -115,25 +115,38 @@ final class PlayerLog implements PlayerListener, ConnectionListener
     }
 
     @Override
-    public void onConnectionChanged(ConnectionState state,
-                                    RejectReason rejectReason,
-                                    DisconnectReason disconnectReason,
-                                    String text)
+    public void onConnecting()
     {
-        final StringBuilder event = new StringBuilder(state.name());
-        if (rejectReason != null)
-        {
-            event.append(' ').append(rejectReason.name());
-        }
-        if (disconnectReason != null)
-        {
-            event.append(' ').append(disconnectReason.name());
-        }
-        if (!text.isEmpty())
-        {
-            event.append(' ').append(text);
-        }
-        events.add(event.toString());
+        events.add(ConnectionState.CONNECTING.name());
+    }
+
+    @Override
+    public void onConnected()
+    {
+        events.add(ConnectionState.CONNECTED.name());
+    }
+
+    @Override
+    public void onRejected(RejectReason reason, String text)
+    {
+        ended(reason, text);
+    }
+
+    @Override
+    public void onDisconnected(DisconnectReason reason, String text)
+    {
+        ended(reason, text);
+    }
+
+    /**
+     * Records an end.
+     *
+     * @param reason The reason.
+     * @param text The text, empty when none.
+     */
+    private void ended(Enum<?> reason, String text)
+    {
+        events.add((ConnectionState.DISCONNECTED + " " + reason.name() + " " + text).trim());
     }
 
     /**

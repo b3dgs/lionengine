@@ -105,7 +105,7 @@ public final class TileMapDestroyExample
 
         // Update phase: the listener receives the destroyed cell first, then each neighbor that changed.
         final int[] changes = new int[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
         map.destroy(DESTROYED, ROW);
 
         // Render phase: the hole is drawn at once.

@@ -64,6 +64,8 @@ final class TileMapDestroyTest
     private SheetGroup group;
     /** The map, 3 by 3 tiles. */
     private TileMap map;
+    /** The listener writing the notifications received. */
+    private final TileChangedListener recorder = this::onChange;
     /** The notifications received, {@code tx,ty,old,new;} each. */
     private StringBuilder log;
 
@@ -89,7 +91,7 @@ final class TileMapDestroyTest
         map = new TileMap(group, TILES, SIZE, SIZE);
         fill(0);
         log = new StringBuilder();
-        map.setTileChangedListener(this::onChange);
+        map.addTileChangedListener(recorder);
     }
 
     /**
@@ -317,7 +319,7 @@ final class TileMapDestroyTest
         {
             map.set(tx, 0, 0);
         }
-        map.setTileChangedListener(this::onChange);
+        map.addTileChangedListener(this::onChange);
         map.getTileset().setAutoTileRules(new AutoTileRules.Builder().add(0, 0, 5).build());
 
         map.destroy(2, 0);
@@ -392,19 +394,76 @@ final class TileMapDestroyTest
     }
 
     /**
-     * A removed listener receives nothing, and a new one replaces the previous one.
+     * A removed listener receives nothing; two listeners receive each change, in the order they were added; one that
+     * is {@code null}, added twice or not added is refused (ADR-0155, ADR-0462).
      */
     @Test
-    void testListenerReplaced()
+    void testListeners()
     {
-        final int[] count = new int[1];
-        map.setTileChangedListener(null);
+        final TileChangedListener other = (tx, ty, oldTile, newTile) -> log.append("then ").append(newTile).append(';');
+        map.addTileChangedListener(other);
         map.set(0, 0, 1);
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> count[0]++);
+        map.removeTileChangedListener(recorder);
         map.set(0, 0, 2);
+        map.removeTileChangedListener(other);
+        map.set(0, 0, 3);
 
+        assertEquals("0,0,0,1;then 1;then 2;", log.toString());
+        assertThrows(IllegalArgumentException.class, () -> map.removeTileChangedListener(other));
+        assertThrows(IllegalArgumentException.class, () -> map.removeTileChangedListener(null));
+        assertThrows(IllegalArgumentException.class, () -> map.addTileChangedListener(null));
+        map.addTileChangedListener(other);
+        assertThrows(IllegalArgumentException.class, () -> map.addTileChangedListener(other));
+    }
+
+    /**
+     * A listener that throws stops the listeners after it, for this change only, and a listener removed during a
+     * destroy receives the rest of it.
+     */
+    @Test
+    void testListenersInterrupted()
+    {
+        map.getTileset().setAutoTileRules(SIDES);
+        final IllegalStateException failure = new IllegalStateException("first");
+        final TileChangedListener failing = (tx, ty, oldTile, newTile) ->
+        {
+            throw failure;
+        };
+        map.removeTileChangedListener(recorder);
+        map.addTileChangedListener(failing);
+        map.addTileChangedListener(recorder);
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> map.set(0, 0, 1)));
         assertEquals("", log.toString());
-        assertEquals(1, count[0]);
+
+        map.removeTileChangedListener(failing);
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
+        {
+            if (newTile == TileMap.EMPTY)
+            {
+                map.removeTileChangedListener(recorder);
+            }
+        });
+        map.destroy(1, 1);
+        assertEquals("1,1,0,-1;1,2,0,1;2,1,0,4;1,0,0,2;0,1,0,3;", log.toString());
+        map.set(2, 2, 5);
+        assertEquals("1,1,0,-1;1,2,0,1;2,1,0,4;1,0,0,2;0,1,0,3;", log.toString());
+    }
+
+    /**
+     * A change of the orientation alone is reported with the same old and new tile; the listener reads the new
+     * orientation from the map; setting it again reports nothing.
+     */
+    @Test
+    void testOrientationAlone()
+    {
+        final int[] orientation = new int[1];
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> orientation[0] = map.getOrientation(tx, ty));
+
+        map.set(1, 1, 0, TileOrientation.FLIP_HORIZONTAL);
+        map.set(1, 1, 0, TileOrientation.FLIP_HORIZONTAL);
+
+        assertEquals("1,1,0,0;", log.toString());
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, orientation[0]);
     }
 
     /**
@@ -414,7 +473,7 @@ final class TileMapDestroyTest
     void testChangeFromListener()
     {
         final int[] seen = new int[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
             seen[0] = map.get(tx, ty);
             assertThrows(IllegalStateException.class, () -> map.set(0, 0, 1));
@@ -433,23 +492,26 @@ final class TileMapDestroyTest
     }
 
     /**
-     * A listener set during a destroy receives the notifications from the next change on.
+     * A listener added during a destroy receives the changes of the next call.
      */
     @Test
     void testListenerSetDuringDestroy()
     {
         final StringBuilder other = new StringBuilder();
+        final TileChangedListener late = (x, y, o, n) -> other.append(x).append(',').append(y).append(';');
         map.getTileset().setAutoTileRules(SIDES);
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
-            onChange(tx, ty, oldTile, newTile);
-            map.setTileChangedListener((x, y, o, n) -> other.append(x).append(',').append(y).append(';'));
+            if (newTile == TileMap.EMPTY)
+            {
+                map.addTileChangedListener(late);
+            }
         });
 
         map.destroy(1, 1);
         map.set(2, 2, 5);
 
-        assertEquals("1,1,0,-1;1,2,0,1;2,1,0,4;1,0,0,2;0,1,0,3;", log.toString());
+        assertEquals("1,1,0,-1;1,2,0,1;2,1,0,4;1,0,0,2;0,1,0,3;2,2,0,5;", log.toString());
         assertEquals("2,2;", other.toString());
     }
 
@@ -462,7 +524,7 @@ final class TileMapDestroyTest
     {
         map.getTileset().setAutoTileRules(SIDES);
         final IllegalStateException failure = new IllegalStateException("listener");
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
             if (newTile == 1)
             {
@@ -511,7 +573,8 @@ final class TileMapDestroyTest
         map.close();
 
         assertThrows(IllegalStateException.class, () -> map.destroy(0, 0));
-        assertThrows(IllegalStateException.class, () -> map.setTileChangedListener(null));
+        assertThrows(IllegalStateException.class, () -> map.addTileChangedListener(recorder));
+        assertThrows(IllegalStateException.class, () -> map.removeTileChangedListener(recorder));
         assertThrows(IllegalStateException.class, tileset::getAutoTileRules);
         assertThrows(IllegalStateException.class, () -> tileset.setAutoTileRules(SIDES));
     }

@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * Builds {@link Bindings} in code: declares the actions and binds input codes to them (REQ-IN-001, REQ-IN-004,
- * ADR-0035, ADR-0096, ADR-0098).
+ * ADR-0035, ADR-0096, ADR-0098, ADR-0465).
  *
  * <p>
  * An action may have several codes and a code may serve several actions. Binding a code declares its action. A digital
@@ -31,6 +31,15 @@ import java.util.List;
  * (default {@link Bindings#DEFAULT_DEAD_ZONE}). Errors are reported at the call that makes them. Not thread-safe; one
  * builder per bindings, usually at startup.
  * </p>
+ *
+ * <p>
+ * A settings menu changes a table by starting from it ({@link #BindingsBuilder(Bindings)}), here to play one action
+ * with another key only:
+ * </p>
+ *
+ * <pre>
+ * state.setBindings(new BindingsBuilder(state.getBindings()).clear(JUMP).bind(JUMP, code).build());
+ * </pre>
  *
  * @since 11.0.0
  */
@@ -58,6 +67,27 @@ public final class BindingsBuilder
     public BindingsBuilder()
     {
         super();
+    }
+
+    /**
+     * Creates a builder that starts from a table: the same actions in the same order, bound to the same codes with
+     * their signs and dead zones. The table does not change.
+     *
+     * @param source The bindings to start from (never {@code null}).
+     * @throws IllegalArgumentException If {@code source} is {@code null}.
+     */
+    public BindingsBuilder(Bindings source)
+    {
+        if (source == null)
+        {
+            throw new IllegalArgumentException("Source must not be null");
+        }
+        final List<Action> declared = source.getActions();
+        for (int i = 0; i < declared.size(); i++)
+        {
+            declare(declared.get(i));
+            copy(source, declared.get(i));
+        }
     }
 
     /**
@@ -93,40 +123,39 @@ public final class BindingsBuilder
     }
 
     /**
-     * Binds a code to an action with the sign {@code 1}, declaring the action if needed: a button to a digital action,
-     * a button or an axis to an analog action (an axis with {@link Bindings#DEFAULT_DEAD_ZONE}).
+     * Binds codes to an action with the sign {@code 1}, declaring the action if needed: buttons to a digital action,
+     * buttons or axes to an analog action (a button gives {@code 1} while held, an axis its value with
+     * {@link Bindings#DEFAULT_DEAD_ZONE}).
      *
      * @param action The action (never {@code null}).
-     * @param code The input code, such as {@link Key#SPACE} or {@link GamepadAxis#LEFT_X}.
+     * @param codes The input codes, such as {@link Key#SPACE} and {@link GamepadButton#A}, bound in this order; none
+     *            only declares the action.
      * @return This builder.
-     * @throws IllegalArgumentException If the action cannot be declared ({@link #declare(Action)}), the code is not
-     *             defined, is an axis and the action digital, or is already bound to this action.
+     * @throws IllegalArgumentException If the action cannot be declared ({@link #declare(Action)}), the codes are
+     *             {@code null}, or a code is not defined, is an axis and the action digital, or is already bound to
+     *             this action; the codes before it are bound.
      */
-    public BindingsBuilder bind(Action action, int code)
+    public BindingsBuilder bind(Action action, int... codes)
     {
-        return bind(action, code, 1);
+        return bindAll(action, 1, codes);
     }
 
     /**
-     * Binds a code to an action with a sign, declaring the action if needed. For an analog action, a button gives the
-     * sign while held and an axis is multiplied by it (with {@link Bindings#DEFAULT_DEAD_ZONE}); a digital action takes
-     * the sign {@code 1} only.
+     * Binds codes to an analog action with the sign {@code -1}, the {@code -} of a bindings file, declaring the action
+     * if needed: a button gives {@code -1} while held, an axis its value inverted, with
+     * {@link Bindings#DEFAULT_DEAD_ZONE}.
      *
-     * @param action The action (never {@code null}).
-     * @param code The input code, such as {@link Key#LEFT} or {@link GamepadAxis#LEFT_Y}.
-     * @param sign {@code -1} or {@code 1}.
+     * @param action The action, analog (never {@code null}).
+     * @param codes The input codes, such as {@link Key#LEFT} and {@link GamepadButton#DPAD_LEFT}, bound in this order;
+     *            none only declares the action.
      * @return This builder.
-     * @throws IllegalArgumentException If the action cannot be declared ({@link #declare(Action)}), the code is not
-     *             defined, is an axis and the action digital, is already bound to this action, the sign is not
-     *             {@code -1} or {@code 1}, or is {@code -1} and the action digital.
+     * @throws IllegalArgumentException If the action cannot be declared ({@link #declare(Action)}), the codes are
+     *             {@code null}, the action is digital, or a code is not defined or is already bound to this action; the
+     *             codes before it are bound.
      */
-    public BindingsBuilder bind(Action action, int code, int sign)
+    public BindingsBuilder bindNegative(Action action, int... codes)
     {
-        declare(action);
-        InputCodes.checkCode(code);
-        throwIfError(checkBinding(action, code, sign));
-        add(action.id(), code, sign, Bindings.DEFAULT_DEAD_ZONE);
-        return this;
+        return bindAll(action, -1, codes);
     }
 
     /**
@@ -146,13 +175,53 @@ public final class BindingsBuilder
      *             code is not an axis or is already bound to this action, the sign is not {@code -1} or {@code 1}, or
      *             the dead zone is outside {@code [0, 1)}.
      */
-    public BindingsBuilder bind(Action action, int axis, int sign, double deadZone)
+    public BindingsBuilder bindAxis(Action action, int axis, int sign, double deadZone)
     {
         declare(action);
         InputCodes.checkCode(axis);
         throwIfError(checkDeadZone(axis, deadZone));
         throwIfError(checkBinding(action, axis, sign));
         add(action.id(), axis, sign, deadZone);
+        return this;
+    }
+
+    /**
+     * Removes the binding of a code to an action, its sign and dead zone included. Nothing when the code is not bound
+     * to the action. The action stays declared.
+     *
+     * @param action The declared action.
+     * @param code The input code.
+     * @return This builder.
+     * @throws IllegalArgumentException If the action is not declared, or the code not defined.
+     */
+    public BindingsBuilder unbind(Action action, int code)
+    {
+        checkDeclared(action);
+        InputCodes.checkCode(code);
+        final int id = action.id();
+        final int index = indexOf(id, code);
+        if (index >= 0)
+        {
+            final int moved = counts[id] - index - 1;
+            System.arraycopy(codes[id], index + 1, codes[id], index, moved);
+            System.arraycopy(signs[id], index + 1, signs[id], index, moved);
+            System.arraycopy(deadZones[id], index + 1, deadZones[id], index, moved);
+            counts[id]--;
+        }
+        return this;
+    }
+
+    /**
+     * Removes every binding of an action, which stays declared.
+     *
+     * @param action The declared action.
+     * @return This builder.
+     * @throws IllegalArgumentException If the action is not declared.
+     */
+    public BindingsBuilder clear(Action action)
+    {
+        checkDeclared(action);
+        counts[action.id()] = 0;
         return this;
     }
 
@@ -187,14 +256,97 @@ public final class BindingsBuilder
      */
     boolean isBound(Action action, int code)
     {
+        return indexOf(action.id(), code) >= 0;
+    }
+
+    /**
+     * Adds to a declared action, bound to no code yet, the bindings it has in a table.
+     *
+     * @param source The table, which declares the action.
+     * @param action The action, declared here.
+     */
+    void copy(Bindings source, Action action)
+    {
         final int id = action.id();
-        final int[] bound = codes[id];
-        boolean found = false;
-        for (int i = 0; i < counts[id] && !found; i++)
+        final int[] bound = source.codesOf(id);
+        for (int i = 0; i < bound.length; i++)
         {
-            found = bound[i] == code;
+            add(id, bound[i], source.signsOf(id)[i], source.deadZonesOf(id)[i]);
+        }
+    }
+
+    /**
+     * Binds one code to an action with a sign, declaring the action if needed.
+     *
+     * @param action The action.
+     * @param code The input code.
+     * @param sign {@code -1} or {@code 1}.
+     * @throws IllegalArgumentException If the action cannot be declared, the code is not defined, or the binding is
+     *             refused by {@link #checkBinding(Action, int, int)}.
+     */
+    void bindCode(Action action, int code, int sign)
+    {
+        declare(action);
+        InputCodes.checkCode(code);
+        throwIfError(checkBinding(action, code, sign));
+        add(action.id(), code, sign, Bindings.DEFAULT_DEAD_ZONE);
+    }
+
+    /**
+     * Binds codes to an action with a sign.
+     *
+     * @param action The action.
+     * @param sign {@code -1} or {@code 1}.
+     * @param list The input codes.
+     * @return This builder.
+     * @throws IllegalArgumentException If the codes are {@code null} or a binding is refused.
+     */
+    private BindingsBuilder bindAll(Action action, int sign, int[] list)
+    {
+        if (list == null)
+        {
+            throw new IllegalArgumentException("Codes must not be null");
+        }
+        declare(action);
+        for (int i = 0; i < list.length; i++)
+        {
+            bindCode(action, list[i], sign);
+        }
+        return this;
+    }
+
+    /**
+     * Finds a code bound to a declared action.
+     *
+     * @param id The action id.
+     * @param code The code.
+     * @return The index of the binding, {@code -1} if none.
+     */
+    private int indexOf(int id, int code)
+    {
+        int found = -1;
+        for (int i = 0; i < counts[id] && found < 0; i++)
+        {
+            if (codes[id][i] == code)
+            {
+                found = i;
+            }
         }
         return found;
+    }
+
+    /**
+     * Checks that an action is declared.
+     *
+     * @param action The action.
+     * @throws IllegalArgumentException If {@code null} or not declared here.
+     */
+    private void checkDeclared(Action action)
+    {
+        if (action == null || !action.equals(actions[action.id()]))
+        {
+            throw new IllegalArgumentException("Action not declared in the builder: " + action);
+        }
     }
 
     /**

@@ -44,29 +44,6 @@ final class LevelErrors
     }
 
     /**
-     * Reads a resource key given by a member.
-     *
-     * @param configuration The configuration of the object holding the member.
-     * @param name The name of the member.
-     * @param text The text of the key.
-     * @return The key.
-     * @throws DefinitionException If the text is not a valid key, located at the member.
-     */
-    static ResourceKey key(Configuration configuration, String name, String text)
-    {
-        try
-        {
-            return new ResourceKey(text);
-        }
-        catch (final IllegalArgumentException exception)
-        {
-            final DefinitionException error = configuration.createError(name, exception.getMessage());
-            error.initCause(exception);
-            throw error;
-        }
-    }
-
-    /**
      * Reads a resource key given by an element of a list.
      *
      * @param configuration The configuration of the object holding the list.

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
@@ -152,16 +153,8 @@ final class WaterSchema
 
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, WaterLoader.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(WaterLoader.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(WaterLoader.FORMAT, WaterLoader.VERSION);
     /** The rest line. */
     static final Parameter<Integer> LINE = SCHEMA.integer("line")
                                                  .unit(Unit.PIXELS)
@@ -184,27 +177,27 @@ final class WaterSchema
                                                        .dottedNames()
                                                        .description("Slow move of the surface up and down, a sine.")
                                                        .basic()
-                                                       .defaultValue(null);
+                                                       .optional();
     /** The ripple. */
     static final Parameter<Configuration> RIPPLE = SCHEMA.object("ripple", RIPPLES)
                                                          .dottedNames()
                                                          .description("Wave that shifts the lines under the surface"
                                                                       + " sideways.")
                                                          .basic()
-                                                         .defaultValue(null);
+                                                         .optional();
     /** The tint. */
     static final Parameter<Configuration> TINT = SCHEMA.object("tint", TINTS)
                                                        .dottedNames()
                                                        .description("Translucent color over what is under the"
                                                                     + " surface.")
                                                        .basic()
-                                                       .defaultValue(null);
+                                                       .optional();
     /** The surface line. */
     static final Parameter<Configuration> SURFACE = SCHEMA.object("surface", SURFACES)
                                                           .dottedNames()
                                                           .description("Line of one pixel that marks the surface.")
                                                           .basic()
-                                                          .defaultValue(null);
+                                                          .optional();
     /** The render layer. */
     static final Parameter<Integer> LAYER = SCHEMA.integer("layer")
                                                   .description("Render layer of the tint and of the surface line,"
@@ -215,48 +208,6 @@ final class WaterSchema
     static
     {
         SCHEMA.close();
-    }
-
-    /**
-     * Reads an integer member of a group, the default of its parameter when the group is absent.
-     *
-     * @param group The configuration of the group, {@code null} if absent.
-     * @param parameter The parameter of the member.
-     * @return The value.
-     */
-    static int readInt(Configuration group, Parameter<Integer> parameter)
-    {
-        final int value;
-        if (group == null)
-        {
-            value = parameter.getDefault().intValue();
-        }
-        else
-        {
-            value = parameter.readInt(group);
-        }
-        return value;
-    }
-
-    /**
-     * Reads a real member of a group, the default of its parameter when the group is absent.
-     *
-     * @param group The configuration of the group, {@code null} if absent.
-     * @param parameter The parameter of the member.
-     * @return The value.
-     */
-    static double readDouble(Configuration group, Parameter<Double> parameter)
-    {
-        final double value;
-        if (group == null)
-        {
-            value = parameter.getDefault().doubleValue();
-        }
-        else
-        {
-            value = parameter.readDouble(group);
-        }
-        return value;
     }
 
     /**

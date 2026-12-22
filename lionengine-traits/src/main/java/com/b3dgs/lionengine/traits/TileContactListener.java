@@ -23,15 +23,15 @@ import com.b3dgs.lionengine.physics.Box;
  * platform stops an object, the side of the object and the shape that stopped it (REQ-STD-012, ADR-0136).
  *
  * <p>
- * Registered with {@link CollisionSystem#addTileContactListener(TileContactListener)} on a system created with the
- * tile storages; called synchronously on the runtime thread during the step of the system, for each pushed object in
+ * Registered with {@link CollisionSystem#addTileContactListener(TileContactListener)};
+ * called synchronously on the runtime thread during the step of the system, for each pushed object in
  * the order of the push-out query (in ascending ID in a step with a solid or platform object, ADR-0210), after the
  * object was moved out of the shapes of an axis: first its X contact
- * ({@link TileSide#LEFT} or {@link TileSide#RIGHT}), then its Y contact ({@link TileSide#FLOOR} or
- * {@link TileSide#CEILING}), at most one per axis. The shape is the one the object was put against; when several shapes
- * share that bound (the seam between two tiles), the one whose center is nearest to the center of the object on the
- * other axis, the first found on a tie. A resting object that does not move into the floor reports no contact, as it
- * is not grounded (ADR-0083).
+ * ({@link MoverSide#LEFT} or {@link MoverSide#RIGHT}), then its Y contact ({@link MoverSide#FLOOR} or
+ * {@link MoverSide#CEILING}), at most one per axis. The shape is the one the object was put against; when several
+ * shapes share that bound (the seam between two tiles), the one whose center is nearest to the center of the object on
+ * the other axis, the first found on a tie. A resting object that does not move into the floor reports no contact, as
+ * it is not grounded (ADR-0083).
  * </p>
  *
  * <p>
@@ -53,5 +53,5 @@ public interface TileContactListener
      * @param side The side of the object that met the shape.
      * @param shape The shape, in world meters, valid during the call only.
      */
-    void onTileContact(long object, TileSide side, Box shape);
+    void onTileContact(long object, MoverSide side, Box shape);
 }

@@ -18,11 +18,13 @@ package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.audio.VoicePolicy;
 import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -33,10 +35,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * its OGG Vorbis file and looping from the start of the game (ADR-0133).
  *
  * <p>
- * The game names its events as bit flags and gives one effect per event, the most important first: of the events of
- * a step, only the first one with an effect is heard. The volumes are the gains of the music and effects groups of the
- * mixer; an effect may have a gain of its own ({@link #setGain(int, double)}). Without an audio backend (no sound
- * device), the game plays silently: every call does nothing.
+ * The game names its events as bit flags and gives one effect per event, the most important first: of the events of a
+ * step, only the first one with an effect is heard. The volumes are the gains of the music and effects groups of the
+ * mixer; an effect may have a gain of its own ({@link #setGain(int, double)}). The sounds are on a {@link
+ * SilentAudioBackend} until the audio backend is attached, which is a silent one too without sound device: the game
+ * then plays silently, on the same calls (ADR-0464).
  * </p>
  *
  * @since 11.0.0
@@ -48,68 +51,51 @@ public final class GameSounds
     /** Extension of the music file. */
     private static final String OGG = "ogg";
 
-    /** Effects of the game. */
-    private final ShortSoundCache cache;
-    /** Loader of the music. */
-    private final LongSoundLoader loader;
-    /** Key of the music. */
-    private final ResourceKey musicKey;
-    /** Key of the menu sound. */
-    private final ResourceKey menuKey;
     /** Event flags with an effect, by priority. */
     private final int[] events;
-    /** Keys of the effects, in the order of the events. */
-    private final ResourceKey[] effectKeys;
-    /** Effects, in the order of the events, once attached. */
+    /** Effects, in the order of the events. */
     private final ShortSound[] effects;
-    /** Player of the sounds, {@code null} without backend. */
-    private Audio audio;
     /** Menu sound. */
-    private ShortSound menu;
+    private final ShortSound menu;
     /** Music. */
-    private LongSound music;
+    private final LongSound music;
+    /** Player of the sounds, silent until the backend is attached. */
+    private Audio audio = new Audio(new SilentAudioBackend(), VOICES, VoicePolicy.STEAL);
 
     /**
-     * Creates the sounds, silent until a backend is attached.
+     * Loads the effects, silent until a backend is attached.
      *
      * @param resources The resources of the game.
      * @param music The key of the music, an OGG Vorbis file.
      * @param menu The key of the menu sound.
      * @param events The event flags with an effect, the most important first; not copied.
-     * @param effects The keys of their effects, in the same order; not copied.
+     * @param effects The keys of their effects, in the same order.
      */
     public GameSounds(Resources resources, ResourceKey music, ResourceKey menu, int[] events, ResourceKey[] effects)
     {
-        cache = new ShortSoundCache(resources);
-        loader = new LongSoundLoader(resources);
-        loader.setDecoder(OGG, new OggVorbisDecoder());
-        musicKey = music;
-        menuKey = menu;
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set(OGG, new OggVorbisDecoder());
+        final ShortSoundCache cache = new ShortSoundCache(resources, decoders);
         this.events = events;
-        effectKeys = effects;
         this.effects = new ShortSound[effects.length];
+        for (int i = 0; i < effects.length; i++)
+        {
+            this.effects[i] = cache.load(effects[i]);
+        }
+        this.menu = cache.load(menu);
+        this.music = new LongSoundLoader(resources, decoders).stream(music);
+        this.music.setLooping(true);
     }
 
     /**
-     * Attaches the audio backend, loads the sounds and starts the music; called once, before the start.
+     * Attaches the audio backend and starts the music; called once, before the start.
      *
-     * @param backend The audio backend, {@code null} to stay silent.
+     * @param backend The audio backend, a {@link SilentAudioBackend} without sound device.
      */
     public void attach(AudioBackend backend)
     {
-        if (backend != null)
-        {
-            audio = new Audio(backend, VOICES, VoicePolicy.STEAL);
-            for (int i = 0; i < effects.length; i++)
-            {
-                effects[i] = cache.load(effectKeys[i]);
-            }
-            menu = cache.load(menuKey);
-            music = loader.stream(musicKey);
-            music.setLooping(true);
-            music.prepare();
-            audio.play(music);
-        }
+        audio = new Audio(backend, VOICES, VoicePolicy.STEAL);
+        audio.play(music);
     }
 
     /**
@@ -121,11 +107,8 @@ public final class GameSounds
      */
     public void setVolumes(int musicVolume, int effectsVolume, int maxVolume)
     {
-        if (audio != null)
-        {
-            audio.getGroup(MixerGroup.MUSIC).setGain(musicVolume / (double) maxVolume);
-            audio.getGroup(MixerGroup.EFFECTS).setGain(effectsVolume / (double) maxVolume);
-        }
+        audio.getGroup(MixerGroup.MUSIC).setGain(musicVolume / (double) maxVolume);
+        audio.getGroup(MixerGroup.EFFECTS).setGain(effectsVolume / (double) maxVolume);
     }
 
     /**
@@ -135,15 +118,12 @@ public final class GameSounds
      */
     public void play(int flags)
     {
-        if (audio != null)
+        for (int i = 0; i < events.length; i++)
         {
-            for (int i = 0; i < events.length; i++)
+            if ((flags & events[i]) != 0)
             {
-                if ((flags & events[i]) != 0)
-                {
-                    audio.play(effects[i]);
-                    return;
-                }
+                audio.play(effects[i]);
+                return;
             }
         }
     }
@@ -157,14 +137,11 @@ public final class GameSounds
      */
     public void setGain(int flag, double gain)
     {
-        if (audio != null)
+        for (int i = 0; i < events.length; i++)
         {
-            for (int i = 0; i < events.length; i++)
+            if (events[i] == flag)
             {
-                if (events[i] == flag)
-                {
-                    effects[i].setGain(gain);
-                }
+                effects[i].setGain(gain);
             }
         }
     }
@@ -173,20 +150,16 @@ public final class GameSounds
      * Returns the gain of the effect of an event, as last set.
      *
      * @param flag The event flag, one of those given at the creation.
-     * @return The gain, from {@code 0} (silent) to {@code 1} (as recorded); {@code 0} without backend or for another
-     *         flag.
+     * @return The gain, from {@code 0} (silent) to {@code 1} (as recorded); {@code 0} for another flag.
      */
     public double getGain(int flag)
     {
         double gain = 0.0;
-        if (audio != null)
+        for (int i = 0; i < events.length; i++)
         {
-            for (int i = 0; i < events.length; i++)
+            if (events[i] == flag)
             {
-                if (events[i] == flag)
-                {
-                    gain = effects[i].getGain();
-                }
+                gain = effects[i].getGain();
             }
         }
         return gain;
@@ -197,17 +170,14 @@ public final class GameSounds
      */
     public void playMenu()
     {
-        if (audio != null)
-        {
-            audio.play(menu);
-        }
+        audio.play(menu);
     }
 
     /**
      * Returns the audio system of the sounds, which the game attaches to its wiring so that it pauses in the background
      * (ADR-0147, ADR-0153).
      *
-     * @return The audio system, {@code null} without an audio backend.
+     * @return The audio system, never {@code null}.
      */
     public Audio getAudio()
     {
@@ -219,14 +189,11 @@ public final class GameSounds
      */
     public void release()
     {
-        if (audio != null)
+        music.release();
+        for (final ShortSound effect : effects)
         {
-            music.release();
-            for (final ShortSound effect : effects)
-            {
-                effect.release();
-            }
-            menu.release();
+            effect.release();
         }
+        menu.release();
     }
 }

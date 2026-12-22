@@ -21,8 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.function.IntPredicate;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +37,7 @@ final class PinchGestureTest
                                                                         PointerButton.LEFT)
                                                                   .build();
     /** Every pointer may pinch. */
-    private static final IntPredicate ANY = pointer -> true;
+    private static final PointerFilter ANY = pointer -> true;
     /** Bytes tolerated for the allocation measurement itself. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
     /** Tolerance of the scales. */
@@ -95,7 +93,8 @@ final class PinchGestureTest
      */
     private void step()
     {
-        step(ANY);
+        state.advance();
+        pinch.update(state);
     }
 
     /**
@@ -103,7 +102,7 @@ final class PinchGestureTest
      *
      * @param eligible The filter.
      */
-    private void step(IntPredicate eligible)
+    private void step(PointerFilter eligible)
     {
         state.advance();
         pinch.update(state, eligible);
@@ -254,7 +253,7 @@ final class PinchGestureTest
     @Test
     void testFilter()
     {
-        final IntPredicate notZero = pointer -> pointer != 0;
+        final PointerFilter notZero = pointer -> pointer != 0;
         down(0, 10.0, 300.0);
         down(1, 200.0, 100.0);
         step(notZero);

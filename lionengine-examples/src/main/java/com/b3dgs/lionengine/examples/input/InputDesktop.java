@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.examples.input;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
@@ -28,7 +27,6 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -79,11 +77,7 @@ public final class InputDesktop
     {
         final AwtPlatform platform = new AwtPlatform(WIDTH,
                                                      HEIGHT,
-                                                     new DisplayRequest(ScreenMode.WINDOWED,
-                                                                        null,
-                                                                        null,
-                                                                        ScalingPolicy.FIT,
-                                                                        Collections.emptyList()),
+                                                     DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         return Game.wire(platform, System::nanoTime, log);
     }

@@ -1081,7 +1081,7 @@ public abstract class LineBackendContract
         plane(rows(lines), Integer.MAX_VALUE, WrapMode.REPEAT).position(-2.0E9F, 10.0F - lines);
         final int[] corners =
         {
-            Integer.MAX_VALUE - 5, Integer.MIN_VALUE
+            Integer.MAX_VALUE - 10, Integer.MIN_VALUE
         };
         for (final int corner : corners)
         {

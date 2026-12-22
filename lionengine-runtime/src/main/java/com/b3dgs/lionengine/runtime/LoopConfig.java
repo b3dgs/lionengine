@@ -166,6 +166,26 @@ public record LoopConfig(int updateRate,
     }
 
     /**
+     * Returns this configuration with another update rate (ADR-0458), for example a game of 50 steps per second that
+     * presents one frame per step: {@code LoopConfig.DEFAULT.withUpdateRate(50).withMaxFrameRate(50)}.
+     *
+     * <p>
+     * The other values are kept and checked against the new step: below 4 Hz the default lag cap,
+     * {@link #DEFAULT_LAG_CAP_SECONDS}, is shorter than one step, so the rate is refused; use the constructor with a
+     * longer lag cap.
+     * </p>
+     *
+     * @param rate The number of fixed steps per second, in Hz, in [{@link #MIN_UPDATE_RATE}, {@link #MAX_UPDATE_RATE}].
+     * @return The configuration with the update rate, the other values kept.
+     * @throws IllegalArgumentException If the rate is outside its range, or its step is longer than the lag cap or not
+     *             longer than twice the snapping tolerance.
+     */
+    public LoopConfig withUpdateRate(int rate)
+    {
+        return new LoopConfig(rate, lagCapSeconds, timeScale, snapToleranceSeconds, inboxCapacity, maxFrameRate);
+    }
+
+    /**
      * Returns this configuration with another frame rate cap (ADR-0448), for example its update rate, so that a window
      * presents one frame per update step: {@code LoopConfig.DEFAULT.withMaxFrameRate(50)} on a 60 Hz monitor presents
      * 50 frames per second.

@@ -16,10 +16,6 @@
  */
 package com.b3dgs.lionengine.input.android;
 
-import java.util.List;
-
-import com.b3dgs.lionengine.input.Action;
-import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
@@ -86,28 +82,6 @@ final class AndroidRouter implements CloseListener
     }
 
     /**
-     * Tells whether a table binds a code.
-     *
-     * @param bindings The bindings.
-     * @param code The code.
-     * @return {@code true} if an action binds it.
-     */
-    private static boolean binds(Bindings bindings, int code)
-    {
-        final List<Action> actions = bindings.getActions();
-        boolean bound = false;
-        for (int i = 0; i < actions.size() && !bound; i++)
-        {
-            final int[] codes = bindings.getCodes(actions.get(i));
-            for (int j = 0; j < codes.length && !bound; j++)
-            {
-                bound = codes[j] == code;
-            }
-        }
-        return bound;
-    }
-
-    /**
      * Routes a key down or up.
      *
      * @param keyCode The Android key code.
@@ -152,6 +126,16 @@ final class AndroidRouter implements CloseListener
         {
             keys.type(codePoint);
         }
+    }
+
+    /**
+     * Returns the events of the built-in device.
+     *
+     * @return The events of the keys and touches.
+     */
+    DeviceEvents getKeys()
+    {
+        return keys;
     }
 
     /**
@@ -224,6 +208,6 @@ final class AndroidRouter implements CloseListener
     public boolean onCloseRequested()
     {
         final InputState current = state;
-        return current == null || !binds(current.getBindings(), Key.BACK);
+        return current == null || current.getBindings().getActions(Key.BACK).isEmpty();
     }
 }

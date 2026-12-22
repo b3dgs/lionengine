@@ -2,7 +2,7 @@
 
 **Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
 
-Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on the smallest set: a module brings the engine modules it depends on. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a desktop module of its own, depends on them, never the game code or an Android build.
+Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on the smallest set: a module brings the engine modules it depends on, but not an optional one, which a game that uses the feature declares itself. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a desktop module of its own, depends on them, never the game code or an Android build.
 
 | Module | Content | Engine modules it depends on | Scope |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
         live reloaders | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-camera`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ui`, `lionengine-level` | compile |
 | `lionengine-edit-session` | Session of the desktop editor attached to a running game in a development build: the protocol, the
         game side over the in-game editor and the editor side | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-edit-live`, `lionengine-network` | compile |
-| `lionengine-editor` | Headless engine editor: extension registry, command line (schema, validate) | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-resources-file`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-render-awt`, `lionengine-platform-api`, `lionengine-platform-awt`, `lionengine-graphics-imageio`, `lionengine-input-api`, `lionengine-tilemap`, `lionengine-inventory`, `lionengine-inventory-ui`, `lionengine-runtime`, `lionengine-edit-live`, `lionengine-edit-session`, `lionengine-network`, `lionengine-camera`, `lionengine-debug`, `lionengine-level`, `lionengine-composition` | editor launcher |
+| `lionengine-editor` | Headless engine editor: extension registry, command line (schema, validate) | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-render-awt`, `lionengine-platform-api`, `lionengine-platform-awt`, `lionengine-graphics-imageio`, `lionengine-input-api`, `lionengine-tilemap`, `lionengine-inventory`, `lionengine-inventory-ui`, `lionengine-runtime`, `lionengine-edit-live`, `lionengine-edit-session`, `lionengine-network`, `lionengine-camera`, `lionengine-debug`, `lionengine-level`, `lionengine-composition` | editor launcher |
 | `lionengine-editor-swing` | Desktop editor on Swing and FlatLaf: the window over the editor workspace | `lionengine-editor`, `lionengine-edit-session`, `lionengine-network`, `lionengine-platform-awt`, `lionengine-render-awt` | editor launcher |
 | `lionengine-graphics` | Graphics | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-camera` | compile |
 | `lionengine-graphics-imageio` | Optional desktop image decoder on ImageIO, registered explicitly | `lionengine-graphics` | compile |
@@ -34,8 +34,8 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-input-sdl` | Desktop gamepad adapter on SDL3 through LWJGL | `lionengine-input-api`, `lionengine-platform-api` | compile |
 | `lionengine-inventory` | Headless grid inventory: item catalog, items, stacks, placement and descriptions | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-inventory-ui` | Inventory interface: panel layouts, panels drawn as commands, pick and place, tooltip | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-inventory` | compile |
-| `lionengine-level` | The engine-native level format: its model, reader and writer | `lionengine-core`, `lionengine-resources`, `lionengine-tilemap` | compile |
-| `lionengine-multiplayer` | Multiplayer: server-authoritative replication of an ECS world over the network sessions | `lionengine-network`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-input-api`, `lionengine-core`, `lionengine-platform-api` | compile |
+| `lionengine-level` | The engine-native level format: its model, reader and writer | `lionengine-core`, `lionengine-resources`, `lionengine-tilemap`, `lionengine-physics` | compile |
+| `lionengine-multiplayer` | Multiplayer: server-authoritative replication of an ECS world over the network sessions | `lionengine-network`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics` (optional), `lionengine-input-api`, `lionengine-core`, `lionengine-platform-api` | compile |
 | `lionengine-network` | Network: wire encoding, packets, transports and sessions | `lionengine-core` | compile |
 | `lionengine-pathfinding` | Headless searches over a grid of cells | `lionengine-core` | compile |
 | `lionengine-physics` | Headless collision contracts | `lionengine-core` | compile |
@@ -47,14 +47,11 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-render-libretro` | Loader of libretro GLSL shaders and presets as custom output filters | `lionengine-render-api`, `lionengine-resources` | compile |
 | `lionengine-render-opengl` | OpenGL ES 2.0 renderer over a binding given by the platform | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-resources` | compile |
 | `lionengine-resources` | Resources | `lionengine-core` | compile |
-| `lionengine-resources-archive` | ZIP archive resource provider, read through the standard zip API | `lionengine-resources` | compile |
-| `lionengine-resources-file` | Filesystem resource provider | `lionengine-resources` | compile |
-| `lionengine-resources-memory` | Memory and temporary-storage resource provider | `lionengine-resources` | compile |
 | `lionengine-runtime` | Runtime | `lionengine-core` | compile |
 | `lionengine-test-support` | Headless application kit for tests | `lionengine-core`, `lionengine-runtime`, `lionengine-platform-api`, `lionengine-render-api` | test |
 | `lionengine-tilemap` | Tile maps | `lionengine-core`, `lionengine-resources`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-physics` | compile |
 | `lionengine-traits` | Standard traits and systems | `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
-| `lionengine-ui` | Interface widgets: pages of widgets, focus navigation, page stack, theme, render commands | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics` | compile |
+| `lionengine-ui` | Interface widgets: pages of widgets, focus navigation, page stack, theme, render commands | `lionengine-core`, `lionengine-resources`, `lionengine-input-api`, `lionengine-render-api`, `lionengine-graphics` | compile |
 
 ## Android modules
 
@@ -62,8 +59,8 @@ Source modules of the engine's Gradle build (`android/<module>` of the engine re
 
 | Module | Engine modules it depends on |
 |---|---|
-| `audio-android` | `lionengine-audio-api`, `lionengine-audio-mixer`, `lionengine-core` |
+| `audio-android` | `lionengine-audio-api`, `lionengine-audio-mixer` |
 | `graphics-android` | `lionengine-graphics` |
-| `input-android` | `lionengine-core`, `lionengine-input-api`, `lionengine-runtime`, `lionengine-test-support` |
-| `platform-android` | `lionengine-core`, `lionengine-platform-api`, `lionengine-render-opengl` |
-| `resources-android` | `lionengine-resources`, `lionengine-resources-file` |
+| `input-android` | `lionengine-input-api` |
+| `platform-android` | `lionengine-platform-api`, `lionengine-render-opengl` |
+| `resources-android` | `lionengine-resources` |

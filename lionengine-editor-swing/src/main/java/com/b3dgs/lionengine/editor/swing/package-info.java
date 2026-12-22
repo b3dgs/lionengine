@@ -16,13 +16,28 @@
  */
 /**
  * The desktop editor on Swing and FlatLaf (ADR-0334, ADR-0363): the window over the {@code Workspace} of the module
- * {@code editor} (the file tree, the tabs of the documents, the problems, the menus and keys, the themes, the editor's
- * own state), the views of the engine (the editor platform, the view component and the timer of the views, ADR-0364,
- * moved here from a sub-package by ADR-0366 so that the tabs can compose them), the inspector components (ADR-0365),
- * the tab of a particle file with its preview and its controls (ADR-0366), the tab of a sprite sheet file with its
- * preview, the overlay of its cells and its controls (ADR-0374), and its launcher,
- * {@link com.b3dgs.lionengine.editor.swing.SwingLauncher}, which runs a command of the command line when given one.
- * Desktop only; holds only the components, the logic staying headless in {@code editor}; no engine module depends on
- * it.
+ * {@code editor}, and its launcher, {@link com.b3dgs.lionengine.editor.swing.SwingLauncher}, which runs a command of
+ * the command line when given one. Desktop only; no engine module depends on it. The documents, the inspector model,
+ * the views of the engine and their platform are headless, in {@code editor}; the gestures of the tabs are here, with
+ * the components.
+ *
+ * <p>
+ * Where to look, by feature:
+ * </p>
+ * <ul>
+ * <li>the window: {@code EditorWindow}, {@code EditorShell} (what the menus and the keys do), {@code EditorMenus},
+ * {@code DocumentTabs}, {@code ProjectTree}, {@code ProblemsPanel}, {@code EditorState}, {@code Themes};</li>
+ * <li>a tab: {@code TabContents} chooses it by the format, {@code PreviewViews} opens its view ({@code ViewPanel},
+ * {@code ViewTimer}, {@code ViewControls}), {@code RefusalLine} tells what was refused; {@code ParticleTab},
+ * {@code SheetTab}, {@code ObjectTab}, {@code LevelTab} and {@code LevelThemeTab};</li>
+ * <li>the level tab: {@code LevelTool} names the tools, {@code LevelTools} gives the pointer to the
+ * {@code LevelGesture} of the selected one ({@code TilePainter}, {@code BrushTools}, {@code BlockTools},
+ * {@code CellTools}, {@code ObjectTools}, {@code PlaceTools}); {@code LevelCanvas} is the view, {@code LevelOverlay}
+ * what is drawn over it, {@code LevelSides} the palettes and the inspectors, {@code LayerList} the layers;</li>
+ * <li>the inspector: {@code InspectorPanel}, one component per kind of row in {@code RowEditors},
+ * {@code NumberEditor}, {@code TextEditors}, {@code ChoiceEditors} and {@code StructureEditors};</li>
+ * <li>a running game: {@code GameControls}, {@code GameDialogs}; the stage map: {@code StageMapPanel},
+ * {@code StageMapView}; the imports: {@code LevelImports}, {@code PictureImports}.</li>
+ * </ul>
  */
 package com.b3dgs.lionengine.editor.swing;

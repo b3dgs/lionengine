@@ -59,6 +59,9 @@ import com.b3dgs.lionengine.ecs.TraitType;
  */
 public final class Gravity
 {
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:gravity";
+
     /**
      * The trait type to register in a world: creates instances with no acceleration and no terminal velocity, and
      * resets them to that state on removal. Shared by every world, which each register it once.
@@ -118,11 +121,15 @@ public final class Gravity
     /**
      * Sets the acceleration.
      *
-     * @param acceleration The vertical acceleration, in meters per second squared, negative pulls down (Y up); kept
-     *            finite by the game.
+     * @param acceleration The vertical acceleration, in meters per second squared, negative pulls down (Y up), finite.
+     * @throws IllegalArgumentException If the acceleration is not finite; nothing is changed.
      */
     public void setAcceleration(double acceleration)
     {
+        if (!Double.isFinite(acceleration))
+        {
+            throw new IllegalArgumentException("Acceleration is not finite: " + acceleration);
+        }
         this.acceleration = acceleration;
     }
 

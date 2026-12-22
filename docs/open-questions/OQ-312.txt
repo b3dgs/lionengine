@@ -1,0 +1,1 @@
+open: | `OQ-312` | The gamepad of a player and the controls drawn on a touch screen | Open, recommendation in its row | The next game played with a gamepad or by touch |

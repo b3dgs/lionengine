@@ -53,6 +53,8 @@ public final class Woods implements TileChangedListener
     private final Ground ground;
     /** The trees at the start. */
     private final int count;
+    /** {@code true} while the woods listen to the forest layer. */
+    private boolean listening;
 
     /**
      * Reads the trees of a level.
@@ -91,7 +93,8 @@ public final class Woods implements TileChangedListener
     static Woods create(Level level, Ground ground)
     {
         final Woods woods = new Woods(level, ground);
-        level.getMap(Level.FOREST_LAYER).setTileChangedListener(woods);
+        level.getMap(Level.FOREST_LAYER).addTileChangedListener(woods);
+        woods.listening = true;
         return woods;
     }
 
@@ -162,11 +165,15 @@ public final class Woods implements TileChangedListener
     }
 
     /**
-     * Stops listening to the forest layer.
+     * Stops listening to the forest layer; a second call does nothing.
      */
     void close()
     {
-        forest.setTileChangedListener(null);
+        if (listening)
+        {
+            listening = false;
+            forest.removeTileChangedListener(this);
+        }
     }
 
     @Override

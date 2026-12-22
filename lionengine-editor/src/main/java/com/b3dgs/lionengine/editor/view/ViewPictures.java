@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.view;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorPictures;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.ViewPlatform;
@@ -28,8 +29,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The pictures of the documents drawn off screen by the views the window shows (editor-agents.md decision 1,
- * ADR-0414): the {@link LevelPreview}, {@link ObjectPreview}, {@link SheetPreview} or {@link ParticlePreview} of the
- * format, created with the size asked in an {@link EngineView} over a {@link ViewPlatform} and the
+ * ADR-0414): the view of the format, of the table of {@link PreviewScenes}, created with the size asked in an
+ * {@link EngineView} over a {@link ViewPlatform} and the
  * {@link AwtRenderBackend}, as the window creates them, so the same document, size and steps give the pixels of the
  * window (REQ-EDIT-006). A level is shown centered at the zoom {@value LevelPreview#MIN_ZOOM}. The fixed steps run one
  * by one on the clock of the view, which never moves, then one frame is drawn and read by the frame capture of the
@@ -40,9 +41,15 @@ import com.b3dgs.lionengine.resources.Resources;
  * platform, the view and what it loaded are released before {@link #draw} returns. Holds no state.
  * </p>
  *
+ * <p>
+ * It is also the {@link EditorExtension} that gives itself to the registry (ADR-0469): a launcher without the window
+ * whose command {@code render} draws is {@code EditorLauncher.run(args, new ViewPictures(), new GameExtension())}. The
+ * launcher of the window gives it by itself.
+ * </p>
+ *
  * @since 11.0.0
  */
-public final class ViewPictures implements EditorPictures
+public final class ViewPictures implements EditorPictures, EditorExtension
 {
     /** The clock of the view, which never moves: the steps are run one by one. */
     private static final long NOW = 0L;
@@ -85,6 +92,18 @@ public final class ViewPictures implements EditorPictures
     }
 
     @Override
+    public void register(EditorRegistry registry)
+    {
+        registry.setPictures(this);
+    }
+
+    @Override
+    public boolean isDrawn(String format)
+    {
+        return PreviewScenes.has(format);
+    }
+
+    @Override
     public PixelBuffer draw(EditDocument document,
                             EditorRegistry registry,
                             Resources resources,
@@ -109,10 +128,10 @@ public final class ViewPictures implements EditorPictures
             final EngineView view = new EngineView(backend,
                                                    width,
                                                    height,
-                                                   created -> PictureScenes.create(created,
-                                                                                   document,
+                                                   created -> PreviewScenes.create(document,
                                                                                    registry,
                                                                                    resources,
+                                                                                   created.getTextureStore(),
                                                                                    width,
                                                                                    height),
                                                    () -> NOW,

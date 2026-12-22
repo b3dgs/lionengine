@@ -65,10 +65,6 @@ final class LevelThemeTab implements PreviewTab
     static final String NAME_VIEW = "view";
     /** The name of the bar of the controls. */
     static final String NAME_CONTROLS = "controls";
-    /** The name of the label of the refusal. */
-    static final String NAME_REFUSAL = "refusal";
-    /** The text before the message of a refusal of the preview. */
-    static final String REFUSED = ParticleTab.REFUSED;
     /** The question of the level. */
     static final String LEVEL = "Level the theme is drawn over";
     /** The question of the second theme. */
@@ -96,7 +92,7 @@ final class LevelThemeTab implements PreviewTab
                               Clock clock)
     {
         final LevelThemeTab tab = new LevelThemeTab(inspector,
-                                                    PreviewViews.levelTheme(workspace, file, clock),
+                                                    PreviewViews.open(workspace, file, clock),
                                                     workspace,
                                                     file,
                                                     dialogs);
@@ -132,8 +128,8 @@ final class LevelThemeTab implements PreviewTab
     private final LevelThemeControls controls;
     /** The grid of the colors. */
     private final LevelThemeGrid grid = new LevelThemeGrid();
-    /** The label of the refusal. */
-    private final JLabel refusal = new JLabel();
+    /** The line of the refusal. */
+    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
     /** The content: the inspector and the preview. */
     private final JSplitPane split;
 
@@ -160,9 +156,7 @@ final class LevelThemeTab implements PreviewTab
         preview = (LevelThemePreview) view.getView().getScene();
         controls = new LevelThemeControls(view.getView(), dialogs).bind();
         view.setName(NAME_VIEW);
-        refusal.setName(NAME_REFUSAL);
-        refusal.setVisible(false);
-        split = TabContents.createSplit(inspector, controls.getComponent(), null, view, grid.wrap(refusal));
+        split = TabContents.createSplit(inspector, controls.getComponent(), null, view, grid.wrap(refusal.getLabel()));
         split.setName(NAME_THEME);
     }
 
@@ -180,7 +174,7 @@ final class LevelThemeTab implements PreviewTab
         {
             final boolean none = NONE.equals(key);
             chosen = preview.setLevel(none ? null : new ResourceKey(key), workspace.getEditedResources(file));
-            showRefusal(chosen ? null : REFUSED + preview.getRefusal());
+            refusal.showPreview(chosen ? null : preview.getRefusal());
         }
         return chosen;
     }
@@ -199,7 +193,7 @@ final class LevelThemeTab implements PreviewTab
         {
             final boolean none = NONE.equals(key);
             chosen = preview.setSecond(none ? null : new ResourceKey(key));
-            showRefusal(chosen ? null : REFUSED + preview.getRefusal());
+            refusal.showPreview(chosen ? null : preview.getRefusal());
             controls.getFade().setEnabled(preview.getSecond() != null);
         }
         return chosen;
@@ -222,7 +216,7 @@ final class LevelThemeTab implements PreviewTab
         }
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException cause)
         {
-            showRefusal(LevelThemeGeneration.NOT_GENERATED + Refusals.describe(cause));
+            refusal.show(LevelThemeGeneration.NOT_GENERATED + Refusals.describe(cause));
         }
         return group != null && apply(group);
     }
@@ -265,7 +259,7 @@ final class LevelThemeTab implements PreviewTab
     public boolean reload(EditDocument document)
     {
         final boolean reloaded = preview.reload(document);
-        showRefusal(reloaded ? null : REFUSED + preview.getRefusal());
+        refusal.showPreview(reloaded ? null : preview.getRefusal());
         if (reloaded)
         {
             grid.show(document, preview);
@@ -290,13 +284,13 @@ final class LevelThemeTab implements PreviewTab
         if (level != null && isFile(path, level))
         {
             follows = true;
-            showRefusal(preview.setLevel(level, workspace.getEditedResources(file)) ? null
-                                                                                   : REFUSED + preview.getRefusal());
+            final boolean shown = preview.setLevel(level, workspace.getEditedResources(file));
+            refusal.showPreview(shown ? null : preview.getRefusal());
         }
         if (second != null && isFile(path, second))
         {
             follows = true;
-            showRefusal(preview.setSecond(second) ? null : REFUSED + preview.getRefusal());
+            refusal.showPreview(preview.setSecond(second) ? null : preview.getRefusal());
         }
         return follows;
     }
@@ -380,7 +374,7 @@ final class LevelThemeTab implements PreviewTab
      */
     JLabel getRefusal()
     {
-        return refusal;
+        return refusal.getLabel();
     }
 
     /**
@@ -479,19 +473,8 @@ final class LevelThemeTab implements PreviewTab
         }
         catch (final DefinitionException | ResourceException cause)
         {
-            showRefusal(LevelThemeGeneration.NOT_GENERATED + Refusals.describe(cause));
+            refusal.show(LevelThemeGeneration.NOT_GENERATED + Refusals.describe(cause));
         }
         return applied;
-    }
-
-    /**
-     * Shows a refusal below the view, or hides the last one.
-     *
-     * @param text The text, {@code null} for none.
-     */
-    private void showRefusal(String text)
-    {
-        refusal.setText(text == null ? "" : text);
-        refusal.setVisible(text != null);
     }
 }

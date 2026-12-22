@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.network.MessageType;
+import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.network.NetworkServer;
 import com.b3dgs.lionengine.network.PlayerList;
 
@@ -61,6 +62,14 @@ final class ServerSnapshots
     private int maxFragments = ServerWorld.DEFAULT_SNAPSHOT_FRAGMENTS;
     /** The snapshots not sent because they were too large. */
     private int oversized;
+    /** The players whose snapshot of the current tick was too large, reported once every snapshot is sent. */
+    private final int[] refusedPlayers;
+    /** The size of these snapshots, in bytes. */
+    private final int[] refusedSizes;
+    /** The largest snapshot these players receive, in bytes. */
+    private final int[] refusedLimits;
+    /** The number of these players. */
+    private int refusedCount;
 
     /**
      * Creates the snapshots of a server world.
@@ -77,6 +86,10 @@ final class ServerSnapshots
         this.epoch = epoch;
         snapshotType = schema.getSnapshotType();
         history = new SnapshotHistory(server.getConfig().getSnapshotInterval());
+        final int maxPlayers = server.getConfig().getMaxPlayers();
+        refusedPlayers = new int[maxPlayers];
+        refusedSizes = new int[maxPlayers];
+        refusedLimits = new int[maxPlayers];
     }
 
     /**
@@ -142,6 +155,7 @@ final class ServerSnapshots
     {
         final PlayerList list = server.getPlayers();
         final int count = list.size();
+        refusedCount = 0;
         if (count > 0)
         {
             final Capture capture = history.start(tick);
@@ -150,6 +164,24 @@ final class ServerSnapshots
             {
                 final int playerId = list.get(i).getId();
                 sendTo(list, playerId, capture, inputs.getFrameAck(playerId), inputs.takeLead(playerId));
+            }
+            reportOversized(list, tick);
+        }
+    }
+
+    /**
+     * Reports the snapshots too large of the current tick, after the loop over the players: the listener may kick them.
+     *
+     * @param list The connected players.
+     * @param tick The tick of the snapshots.
+     */
+    private void reportOversized(PlayerList list, int tick)
+    {
+        for (int i = 0; listener != null && i < refusedCount; i++)
+        {
+            if (list.has(refusedPlayers[i]))
+            {
+                listener.onOversizedSnapshot(refusedPlayers[i], tick, refusedSizes[i], refusedLimits[i]);
             }
         }
     }
@@ -189,7 +221,7 @@ final class ServerSnapshots
     }
 
     /**
-     * Sends the snapshot of a capture to a player, or reports it too large.
+     * Sends the snapshot of a capture to a player, or records it too large.
      *
      * @param list The connected players.
      * @param playerId The player id.
@@ -218,9 +250,9 @@ final class ServerSnapshots
         writer.getMessage().setFrameAck(frameAck);
         writer.getMessage().setLead(lead);
         final int size = body
-                         + SnapshotMessage.sizeOfVarInt(epoch)
-                         + SnapshotMessage.sizeOfVarInt(frameAck + 1)
-                         + SnapshotMessage.sizeOfVarInt(SnapshotMessage.encodeLead(lead));
+                         + NetWriter.varIntBytes(epoch)
+                         + NetWriter.varIntBytes(frameAck + 1)
+                         + NetWriter.varIntBytes(SnapshotMessage.encodeLead(lead));
         final int maxSize = server.getMaxFragmentedSize(playerId, maxFragments);
         if (size <= maxSize)
         {
@@ -231,10 +263,10 @@ final class ServerSnapshots
         {
             player.setSent(slot, PlayerBaseline.NONE);
             oversized++;
-            if (listener != null)
-            {
-                listener.onOversizedSnapshot(playerId, tick, size, maxSize);
-            }
+            refusedPlayers[refusedCount] = playerId;
+            refusedSizes[refusedCount] = size;
+            refusedLimits[refusedCount] = maxSize;
+            refusedCount++;
         }
     }
 

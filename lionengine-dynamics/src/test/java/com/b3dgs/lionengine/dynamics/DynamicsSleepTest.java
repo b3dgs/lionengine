@@ -257,12 +257,12 @@ final class DynamicsSleepTest
     {
         final Scene scene = new Scene();
         final BoxListQuery tiles = new BoxListQuery(new Box(0.0, -0.5, 1.0, 1.0));
-        scene.system.setShapeQuery(tiles);
+        scene.system.setTiles(tiles);
         final long box = scene.addBox(BodyType.DYNAMIC, 0.0, 0.4, 0.4, 0.4);
         scene.run(RATE, STEP);
         assertTrue(scene.body(box).isSleeping());
 
-        scene.system.setShapeQuery(new BoxListQuery());
+        scene.system.setTiles(new BoxListQuery());
         scene.run(2, STEP);
 
         assertFalse(scene.body(box).isSleeping());

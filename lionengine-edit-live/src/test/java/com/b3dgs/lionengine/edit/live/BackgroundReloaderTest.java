@@ -164,16 +164,15 @@ final class BackgroundReloaderTest
         cache = new ImageCache(resources, backend);
         final EditFormat format = new EditFormat(BackgroundLoader.FORMAT,
                                                  BackgroundLoader.getSchema(),
-                                                 (root, res, key) -> BackgroundLoader.load(res, key));
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+                                                 (root, res, key) -> new BackgroundLoader(res).load(key));
+        editor = new LiveEditor(inbox,
                                 resources,
                                 List.of(format),
                                 new SaveStore(new FakeResourceProvider(true)),
                                 new Log());
         reloader = new BackgroundReloader(resources);
         editor.register(BackgroundLoader.FORMAT, reloader);
-        background = new Background(BackgroundLoader.load(resources, VALLEY), cache);
+        background = new Background(new BackgroundLoader(resources).load(VALLEY), cache);
         reloader.add(VALLEY, background);
     }
 
@@ -255,7 +254,7 @@ final class BackgroundReloaderTest
     @Test
     void testImageRefused()
     {
-        try (Background other = new Background(BackgroundLoader.load(resources, VALLEY), cache))
+        try (Background other = new Background(new BackgroundLoader(resources).load(VALLEY), cache))
         {
             reloader.add(VALLEY, other);
             final String before = render(background);
@@ -278,7 +277,7 @@ final class BackgroundReloaderTest
     void testCheckedBeforeAnyChange()
     {
         files.put(OTHER, LiveTesting.bytes(VALLEY_FILE.replace("bg/plain.png", "bg/sky.png")));
-        try (Background other = new Background(BackgroundLoader.load(resources, OTHER), cache))
+        try (Background other = new Background(new BackgroundLoader(resources).load(OTHER), cache))
         {
             reloader.add(VALLEY, other);
             final String before = render(background);
@@ -297,7 +296,7 @@ final class BackgroundReloaderTest
     @Test
     void testClosedSkipped()
     {
-        final Background closed = new Background(BackgroundLoader.load(resources, VALLEY), cache);
+        final Background closed = new Background(new BackgroundLoader(resources).load(VALLEY), cache);
         reloader.add(VALLEY, closed);
         closed.close();
         final String before = render(background);
@@ -347,7 +346,7 @@ final class BackgroundReloaderTest
         {
             for (int i = 0; i < ITERATIONS; i++)
             {
-                background.advance(STEP);
+                background.update(STEP);
                 commands.clear();
                 background.render(commands, SCROLL, 0.0, WIDTH, HEIGHT);
             }

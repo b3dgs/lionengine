@@ -23,8 +23,9 @@ package com.b3dgs.lionengine.camera;
  * <p>
  * World to screen: {@code screenX = worldX * scale + offsetX} and {@code screenY = offsetY - worldY * scale}; the minus
  * sign is the Y flip between the world, Y up (ADR-0013), and the screen, origin at the top-left of the logical frame
- * and Y down (ADR-0014). Screen to world is the inverse. {@link Camera#getViewTransform(double)} produces one per frame
- * from the camera state interpolated with {@code alpha}; the render code of a scene uses it, never a {@link Camera}.
+ * and Y down (ADR-0014). Screen to world is the inverse. {@link Camera#getViewTransform(double)} creates one from
+ * the camera state interpolated with {@code alpha}, for a tool, a test or a view that keeps it; code that runs every
+ * frame converts with the {@link CameraView} of the camera, which gives the same bits without a value to allocate.
  * Values are converted to {@code float} only when written into render commands (ADR-0014).
  * </p>
  *

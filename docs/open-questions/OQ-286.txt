@@ -1,0 +1,1 @@
+open: | `OQ-286` | An impassable goal of `GridPathFinder.find` | Open, recommendation in its row | Before the release of `pathfinding` |

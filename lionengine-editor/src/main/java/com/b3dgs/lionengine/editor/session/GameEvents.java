@@ -43,49 +43,49 @@ final class GameEvents implements LinkListener
     }
 
     @Override
-    public void hello(SessionHello hello)
+    public void onHello(SessionHello hello)
     {
         attachment.helloFromGame(hello);
     }
 
     @Override
-    public void journal(Journal journal)
+    public void onJournal(Journal journal)
     {
         attachment.journalFromGame(journal);
     }
 
     @Override
-    public void group(JournalGroup group)
+    public void onGroup(JournalGroup group)
     {
         attachment.applyFromGame(group);
     }
 
     @Override
-    public void applied(int number, String key, int revision, String hash)
+    public void onApplied(int number, String key, int revision, String hash)
     {
         attachment.appliedByGame(number, key, hash);
     }
 
     @Override
-    public void refused(int number, String key, String message)
+    public void onRefused(int number, String key, String message)
     {
         attachment.refusedByGame(number, message);
     }
 
     @Override
-    public void state(boolean paused, int slowdown)
+    public void onState(boolean paused, int slowdown)
     {
-        attachment.getListener().state(paused, slowdown);
+        attachment.getListener().onState(paused, slowdown);
     }
 
     @Override
-    public void invalid(String message)
+    public void onInvalid(String message)
     {
-        attachment.getListener().skipped("", message);
+        attachment.getListener().onSkipped("", message);
     }
 
     @Override
-    public void ended(RejectReason rejection, DisconnectReason reason, String text)
+    public void onEnded(RejectReason rejection, DisconnectReason reason, String text)
     {
         attachment.endedByGame(rejection, reason, text);
     }

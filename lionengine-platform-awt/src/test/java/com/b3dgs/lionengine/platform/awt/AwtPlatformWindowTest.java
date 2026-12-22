@@ -22,9 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.Canvas;
 import java.awt.Cursor;
+import java.awt.EventQueue;
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
@@ -32,6 +34,8 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -47,6 +51,8 @@ import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.LogicalSize;
+import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
@@ -72,6 +78,10 @@ final class AwtPlatformWindowTest
                                                                      null,
                                                                      ScalingPolicy.FIT,
                                                                      Collections.emptyList());
+    /** Number of frames after which every event posted, or posted again, is delivered. */
+    private static final int SETTLE_FRAMES = 4;
+    /** Longest time a test holds the AWT event thread, in seconds. */
+    private static final long HOLD_SECONDS = 5L;
     /** Nanoseconds per second. */
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
 
@@ -454,6 +464,90 @@ final class AwtPlatformWindowTest
     }
 
     /**
+     * Regression of lionengine issue 1408: opened in {@code FULL_WINDOW}, the platform accepts a logical size of twice
+     * its frame in the first update, run by its own loop, even when the AWT event thread is too late to deliver a resize
+     * event before it: the test holds that thread from the creation of the canvas peer to the first update (ADR-0451,
+     * ADR-0459).
+     */
+    @Test
+    void testLogicalSizeInFirstUpdateOfFullWindow()
+    {
+        final LogicalSize menu = new LogicalSize(768, 480);
+        final Rectangle bounds = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                                                    .getDefaultScreenDevice()
+                                                    .getDefaultConfiguration()
+                                                    .getBounds();
+        assumeTrue(bounds.width >= menu.width() && bounds.height >= menu.height());
+        final InboxSpy inbox = new InboxSpy();
+        final StoppingDriver driver = new StoppingDriver(inbox, 1, null);
+        final AtomicReference<LogicalSize> applied = new AtomicReference<>();
+        platform = new AwtPlatform(384, 240, request(ScreenMode.FULL_WINDOW), AwtFixtures.SINK);
+        final CountDownLatch updated = new CountDownLatch(1);
+        driver.update = () ->
+        {
+            applied.set(platform.setLogicalSize(menu));
+            updated.countDown();
+        };
+        platform.getCapability(AwtSurface.class)
+                .getCanvas()
+                .addHierarchyListener(event -> EventQueue.invokeLater(() -> hold(updated)));
+
+        platform.start(driver, inbox);
+
+        assertEquals(menu, applied.get());
+    }
+
+    /**
+     * Holds the calling thread until a latch is released, at most {@value #HOLD_SECONDS} seconds.
+     *
+     * @param latch The latch.
+     */
+    private static void hold(CountDownLatch latch)
+    {
+        try
+        {
+            assertTrue(latch.await(HOLD_SECONDS, TimeUnit.SECONDS));
+        }
+        catch (final InterruptedException exception)
+        {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * A request that changes the size of the window is resolved on the surface it gives: the geometry follows within
+     * the frame boundary that applies it, before the window system sends its events (ADR-0459).
+     */
+    @Test
+    void testSurfaceAfterRequest()
+    {
+        platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK, true);
+        final InboxSpy inbox = new InboxSpy();
+        final StoppingDriver driver = new StoppingDriver(inbox, Integer.MAX_VALUE, null);
+        platform.start(driver, inbox);
+        AwtFixtures.flush();
+        platform.iterate();
+        final int[] seen = new int[1];
+        driver.update = () -> seen[0] = platform.getSurfaceWidth();
+
+        platform.apply(windowed(new WindowSize(WIDTH * 2, HEIGHT * 2)));
+        platform.iterate();
+
+        assertEquals(WIDTH * 2, seen[0]);
+    }
+
+    /**
+     * Creates a request without window size nor filter, scaled with {@code FIT}.
+     *
+     * @param mode The screen mode.
+     * @return The request.
+     */
+    private static DisplayRequest request(ScreenMode mode)
+    {
+        return new DisplayRequest(mode, null, null, ScalingPolicy.FIT, Collections.emptyList());
+    }
+
+    /**
      * The loop runs on the runtime thread, paced at the refresh rate; the start returns when it stops, after closing
      * the window and the worker pool.
      */
@@ -530,6 +624,93 @@ final class AwtPlatformWindowTest
     }
 
     /**
+     * A start that fails while the window opens leaves no window: here the wait for the AWT event thread is
+     * interrupted, and the window that thread still opens is closed (ADR-0459).
+     */
+    @Test
+    void testFailedStartClosesWindow()
+    {
+        platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK);
+        final InboxSpy inbox = new InboxSpy();
+        final StoppingDriver driver = new StoppingDriver(inbox, 1, null);
+
+        Thread.currentThread().interrupt();
+        assertThrows(IllegalStateException.class, () -> platform.start(driver, inbox));
+        assertTrue(Thread.interrupted());
+
+        // The first wait lets the window open if it had not, the second one lets its closing end.
+        AwtFixtures.flush();
+        AwtFixtures.flush();
+        assertFalse(platform.getCapability(AwtSurface.class).getCanvas().isDisplayable());
+        assertEquals(0, driver.getIterations());
+        final WorkerPool pool = platform.getWorkerPool();
+        assertThrows(IllegalStateException.class, () -> pool.submit(driver::stop));
+    }
+
+    /**
+     * An interrupted runtime thread asks the loop to stop, instead of pacing its frames without a pause (ADR-0459).
+     */
+    @Test
+    void testInterruptedRuntimeThread()
+    {
+        platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK);
+        final InboxSpy inbox = new InboxSpy();
+        final StoppingDriver driver = new StoppingDriver(inbox, 20, null);
+        driver.update = () ->
+        {
+            if (driver.getIterations() == 1)
+            {
+                Thread.currentThread().interrupt();
+            }
+        };
+
+        platform.start(driver, inbox);
+
+        assertEquals(3, driver.getIterations(), "The iteration that interrupts, then the one that stops the loop");
+        assertTrue(driver.isStopRequested());
+    }
+
+    /**
+     * A surface size and a return to the foreground whose event a full inbox refused are applied at the following frame
+     * (ADR-0459).
+     */
+    @Test
+    void testEventsRefusedByFullInbox()
+    {
+        platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK, true);
+        final InboxSpy inbox = new InboxSpy(1);
+        platform.start(new StoppingDriver(inbox, Integer.MAX_VALUE, null), inbox);
+        final List<Boolean> foreground = new ArrayList<>();
+        platform.addLifecycleListener(foreground::add);
+        settle();
+        platform.receive(PlatformEvent.Kind.BACKGROUND, WIDTH, HEIGHT);
+        settle();
+        assertEquals(List.of(Boolean.FALSE), foreground);
+
+        platform.receive(PlatformEvent.Kind.CONTEXT_RESTORED, WIDTH, HEIGHT);
+        platform.receive(PlatformEvent.Kind.SURFACE_RESIZED, 1000, 700);
+        platform.receive(PlatformEvent.Kind.FOREGROUND, 1000, 700);
+        assertEquals(1, inbox.getPendingCount());
+        settle();
+
+        assertEquals(1000, platform.getSurfaceWidth());
+        assertEquals(700, platform.getSurfaceHeight());
+        assertEquals(List.of(Boolean.FALSE, Boolean.TRUE), foreground);
+    }
+
+    /**
+     * Runs a few frames, the events of the window system delivered first.
+     */
+    private void settle()
+    {
+        AwtFixtures.flush();
+        for (int i = 0; i < SETTLE_FRAMES; i++)
+        {
+            platform.iterate();
+        }
+    }
+
+    /**
      * The start is refused on the AWT event thread.
      */
     @Test
@@ -566,6 +747,8 @@ final class AwtPlatformWindowTest
         private final int last;
         /** Failure thrown at the last iteration, {@code null} to stop instead. */
         private final RuntimeException failure;
+        /** Called at each iteration after the delivery, {@code null} for none; set before the start. */
+        private Runnable update;
         /** Number of iterations. */
         private volatile int iterations;
         /** Name of the thread of the last iteration. */
@@ -624,6 +807,10 @@ final class AwtPlatformWindowTest
         {
             threadName = Thread.currentThread().getName();
             inbox.deliverAll();
+            if (update != null)
+            {
+                update.run();
+            }
             final int count = iterations + 1;
             iterations = count;
             if (count == last)
@@ -651,6 +838,12 @@ final class AwtPlatformWindowTest
 
         @Override
         public void resume()
+        {
+            // Not used by these tests.
+        }
+
+        @Override
+        public void dropLag()
         {
             // Not used by these tests.
         }

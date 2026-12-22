@@ -56,6 +56,7 @@ Batch 3 (2026-11-26), the animated sprite, with the example `AnimatedSpriteExamp
 - Time: `update(stepSeconds)` advances the animator and gives its frame to the sprite, a finishing `once` animation included. `render(commands)` and `render(commands, x, y)` only read: an interpolated or extrapolated position never changes the frame or the time (REQ-LOOP-006). Nothing allocates after construction; the sprite keeps owning no image.
 - `getState()`, `getAnimation()`, `getFrameIndex()` and `getFrameTime()` read the animator.
 - Tests: `AnimatedSpriteTest` (frames drawn after each step, rendering at interpolated positions changes nothing, states, frames outside the sheet, invalid step, released image, no allocation in 100,000 updates and renders); `AnimatedSpriteExampleTest` (the game loop with a simulated clock: 144 Hz rendering for 60 steps per second, the animation ends where an animator advanced by the same steps alone ends, the last frame draws that cell); device test `GraphicsTest.testAnimatedSprite` on API 21. The animated-sprite feature is complete.
+- 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `new AnimatedSprite(sheet)`; the normal map and the raster are set on `getSprite()` alone; `Animation.getDuration()`, `getFrameAt(seconds)` and `getFrameAtProgress(progress)` give the cell to show without an animator, as the `Animator` does in the three loop modes.
 
 ## Lifecycle and concurrency
 

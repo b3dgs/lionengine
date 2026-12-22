@@ -23,7 +23,7 @@ package com.b3dgs.lionengine.audio;
  * <p>
  * A game keeps one emitter per object that makes sounds, such as a car, an enemy or a waterfall, and plays its sounds
  * through it: {@link Audio#play(ShortSound, int, SoundEmitter)}, {@link Audio#play(VariantSet, int, SoundEmitter)},
- * {@link Audio#play(VariantSet, int, SoundEmitter, int[])} and {@link Audio#play(LongSound, SoundEmitter)}. A voice
+ * {@link Audio#playAll(VariantSet, int, SoundEmitter, int[])} and {@link Audio#play(LongSound, SoundEmitter)}. A voice
  * starts with the values of its emitter at the play, from its first frame, and a change of the emitter reaches every
  * voice still playing through it at once, from its next audio buffer: a motor whose pitch follows its speed, a moving
  * enemy. A sound played without an emitter is centered, at its own pitch, and not positional.
@@ -82,7 +82,7 @@ public final class SoundEmitter
      */
     public void setPan(double pan)
     {
-        AudioChecks.checkPan(pan);
+        VoiceChecks.checkPan(pan);
         this.pan = pan;
         update();
     }
@@ -105,7 +105,7 @@ public final class SoundEmitter
      */
     public void setPitch(double pitch)
     {
-        AudioChecks.checkPitch(pitch);
+        VoiceChecks.checkPitch(pitch);
         this.pitch = pitch;
         update();
     }

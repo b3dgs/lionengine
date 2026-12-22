@@ -45,6 +45,18 @@ final class ActionTest
     }
 
     /**
+     * The factories give the kind of the action.
+     */
+    @Test
+    void testFactories()
+    {
+        assertEquals(new Action(1, "jump", ActionKind.DIGITAL), Action.digital(1, "jump"));
+        assertEquals(new Action(2, "move", ActionKind.ANALOG), Action.analog(2, "move"));
+        assertThrows(IllegalArgumentException.class, () -> Action.digital(-1, "jump"));
+        assertThrows(IllegalArgumentException.class, () -> Action.analog(0, " "));
+    }
+
+    /**
      * Ids outside {@code [0, MAX_ID]} are refused.
      *
      * @param id The id.

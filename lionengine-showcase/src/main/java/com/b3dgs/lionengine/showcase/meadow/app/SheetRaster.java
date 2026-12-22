@@ -49,6 +49,18 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 final class SheetRaster
 {
+    /**
+     * Reads a palette image of the game.
+     *
+     * @param resources The resources of the game.
+     * @param key The palette image.
+     * @return The palette.
+     */
+    static RasterPalette readPalette(Resources resources, ResourceKey key)
+    {
+        return new RasterPaletteLoader(resources).load(key);
+    }
+
     /** The index map of the image of the sheet. */
     private final IndexMap indexMap;
     /** The colors of the sheet on each line of the frame. */
@@ -69,7 +81,7 @@ final class SheetRaster
     {
         super();
 
-        final RasterPalette colors = RasterPaletteLoader.load(resources, key);
+        final RasterPalette colors = readPalette(resources, key);
         indexMap = assets.getCache().bakeIndexMap(image, colors);
         palette = new LinePalette(textures, colors, Game.HEIGHT);
     }

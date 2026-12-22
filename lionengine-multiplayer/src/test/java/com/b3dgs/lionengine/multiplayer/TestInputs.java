@@ -59,8 +59,8 @@ final class TestInputs
         return new BindingsBuilder().bind(JUMP, Key.SPACE)
                                     .bind(FIRE, Key.F)
                                     .bind(RIGHT, Key.RIGHT)
-                                    .bind(STEER, GamepadAxis.LEFT_X, 1, 0.0)
-                                    .bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
+                                    .bindAxis(STEER, GamepadAxis.LEFT_X, 1, 0.0)
+                                    .bindAxis(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
                                     .bind(MENU, Key.ESCAPE)
                                     .build();
     }

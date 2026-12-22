@@ -37,7 +37,6 @@ import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.session.GameSession;
 import com.b3dgs.lionengine.edit.session.SessionConfig;
@@ -49,11 +48,11 @@ import com.b3dgs.lionengine.editor.session.AttachmentListener;
 import com.b3dgs.lionengine.editor.session.GameAttachment;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.Transport;
+import com.b3dgs.lionengine.resources.FileProvider;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.resources.file.FileProvider;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
 /**
@@ -121,8 +120,7 @@ final class FoxHopAttachTest
         final long[] now = new long[1];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Workspace workspace = new Workspace(registry, List.of(project.toFile()));
-        final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                 new Queue(inbox),
+        final LiveEditor editor = new LiveEditor(new Queue(inbox),
                                                  new Resources(new FileProvider(game.toFile())),
                                                  List.of(registry.getEditFormat(PARTICLES),
                                                          registry.getEditFormat(OBJECT)),

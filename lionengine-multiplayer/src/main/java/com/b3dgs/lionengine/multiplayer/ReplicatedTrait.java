@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.RegistryIds;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**

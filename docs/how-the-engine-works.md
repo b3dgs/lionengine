@@ -122,9 +122,9 @@ A scene is one part of the game: a menu, a level, a loading screen. Exactly one 
 stateDiagram-v2
   [*] --> Entered: enter
   Entered --> Running: update and render each turn
-  Running --> Exited: switch requested, applied between turns
-  Exited --> Disposed: dispose, resources released
-  Disposed --> [*]
+  Running --> Exited: exit, resources released, applied between turns
+  Exited --> Entered: may come back
+  Exited --> [*]
 ```
 
 A pause menu can be shown over a level: the level stays drawn but stops updating.
@@ -144,7 +144,7 @@ flowchart LR
 
 ## 8. Input
 
-The game reads actions such as "jump" or "move left", not keys. A table binds keys, buttons, sticks or touch to actions, so players can rebind them and the same code works with a keyboard or a gamepad (on desktop, gamepads are read through SDL3). A quick tap is always seen by exactly one step, and losing the window focus releases everything held.
+The game reads actions such as "jump" or "move left", not keys. A table binds keys, buttons, sticks or touch to actions, so players can rebind them and the same code works with a keyboard or a gamepad (on desktop, gamepads are read through SDL3). A quick tap is always seen by exactly one step, and losing the window focus releases everything held. Several gamepads can play for the same player: a button stays held as long as one of them holds it.
 
 ## 9. Playing over the network
 

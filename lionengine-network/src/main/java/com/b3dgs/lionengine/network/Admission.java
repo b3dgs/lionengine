@@ -16,13 +16,14 @@
  */
 package com.b3dgs.lionengine.network;
 
-import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Decisions of a server on connect requests: the checks in their order, and the refusals kept for the timeout so that a
- * repeated request receives the same answer (REQ-NET-005, REQ-NET-014, ADR-0039 section 4, ADR-0103).
+ * Decisions of a server on connect requests: the checks in their order, and the last {@value Protocol#REJECTIONS}
+ * refusals kept for the timeout so that a repeated request receives the same answer, the oldest forgotten first
+ * beyond, its request being checked again (REQ-NET-005, REQ-NET-014, ADR-0039 section 4, ADR-0103, ADR-0466).
  *
  * <p>
  * Checks, the first failure being the reason: game id and version ({@link RejectReason#GAME_MISMATCH}), content hash
@@ -37,25 +38,8 @@ final class Admission
     /** No text. */
     private static final String NO_TEXT = "";
 
-    /**
-     * Checks whether a name is taken.
-     *
-     * @param key The name compared for uniqueness.
-     * @param connections The accepted connections.
-     * @return {@code true} if a player has it.
-     */
-    private static boolean isTaken(String key, Connections connections)
-    {
-        boolean taken = false;
-        for (int i = 0; !taken && i < connections.size(); i++)
-        {
-            taken = key.equals(connections.get(i).getKey());
-        }
-        return taken;
-    }
-
-    /** Refusals by address, kept for the timeout. */
-    private final Map<NetAddress, Rejection> rejections = new HashMap<>();
+    /** Refusals by address, kept for the timeout, the oldest first. */
+    private final Map<NetAddress, Rejection> rejections = new LinkedHashMap<>();
     /** Holder of the request being checked. */
     private final JoinRequest request = new JoinRequest();
     /** Configuration of the server. */
@@ -186,7 +170,8 @@ final class Admission
     }
 
     /**
-     * Forgets the refusals older than the timeout.
+     * Forgets the refusals older than the timeout: the first ones, the refusals being kept in the order of their time,
+     * so that the others are not read.
      *
      * @param now The current time, in nanoseconds.
      */
@@ -195,14 +180,26 @@ final class Admission
         if (!rejections.isEmpty())
         {
             final Iterator<Rejection> iterator = rejections.values().iterator();
-            while (iterator.hasNext())
+            boolean expired = true;
+            while (expired && iterator.hasNext())
             {
-                if (Protocol.elapsed(now, iterator.next().time(), keep))
+                expired = Protocol.elapsed(now, iterator.next().time(), keep);
+                if (expired)
                 {
                     iterator.remove();
                 }
             }
         }
+    }
+
+    /**
+     * Returns the number of refusals kept, for the tests of the package.
+     *
+     * @return The refusals, at most {@value Protocol#REJECTIONS}.
+     */
+    int getRejectionCount()
+    {
+        return rejections.size();
     }
 
     /**
@@ -256,7 +253,7 @@ final class Admission
         {
             reason = RejectReason.NOT_JOINABLE;
         }
-        else if (connections.size() >= config.getMaxPlayers())
+        else if (connections.isFull())
         {
             reason = RejectReason.SERVER_FULL;
         }
@@ -279,7 +276,7 @@ final class Admission
         {
             rejection = reject(sender, RejectReason.NAME_INVALID, NO_TEXT, now);
         }
-        else if (isTaken(Names.key(name), connections))
+        else if (connections.isNameTaken(Names.key(name), null))
         {
             rejection = reject(sender, RejectReason.NAME_TAKEN, NO_TEXT, now);
         }
@@ -319,7 +316,7 @@ final class Admission
     }
 
     /**
-     * Keeps a refusal of the request.
+     * Keeps a refusal of the request, forgetting the oldest one when full.
      *
      * @param sender The address of the client.
      * @param reason The reason.
@@ -330,6 +327,13 @@ final class Admission
     private Rejection reject(NetAddress sender, RejectReason reason, String text, long now)
     {
         final Rejection rejection = new Rejection(request.getNonce(), reason, text, now);
+        rejections.remove(sender);
+        if (rejections.size() == Protocol.REJECTIONS)
+        {
+            final Iterator<Rejection> oldest = rejections.values().iterator();
+            oldest.next();
+            oldest.remove();
+        }
         rejections.put(sender, rejection);
         return rejection;
     }

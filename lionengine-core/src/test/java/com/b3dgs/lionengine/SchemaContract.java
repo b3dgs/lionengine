@@ -678,59 +678,6 @@ public abstract class SchemaContract
     }
 
     /**
-     * Copies a value given by the binding.
-     *
-     * @param writer The writer.
-     * @param value The value.
-     */
-    private static void copy(JsonWriter writer, JsonValue value)
-    {
-        switch (value.getKind())
-        {
-            case OBJECT -> copyObject(writer, value.asObject());
-            case ARRAY -> copyArray(writer, value.asArray());
-            case STRING -> writer.value(value.asString());
-            case LONG -> writer.value(value.asLong());
-            case DOUBLE -> writer.value(value.asDouble());
-            case BOOLEAN -> writer.value(value.asBoolean());
-            default -> writer.nullValue();
-        }
-    }
-
-    /**
-     * Copies an object given by the binding.
-     *
-     * @param writer The writer.
-     * @param object The object.
-     */
-    private static void copyObject(JsonWriter writer, JsonObject object)
-    {
-        writer.beginObject();
-        for (int i = 0; i < object.size(); i++)
-        {
-            writer.name(object.getKey(i));
-            copy(writer, object.getValue(i));
-        }
-        writer.endObject();
-    }
-
-    /**
-     * Copies an array given by the binding.
-     *
-     * @param writer The writer.
-     * @param array The array.
-     */
-    private static void copyArray(JsonWriter writer, JsonArray array)
-    {
-        writer.beginArray();
-        for (int i = 0; i < array.size(); i++)
-        {
-            copy(writer, array.get(i));
-        }
-        writer.endArray();
-    }
-
-    /**
      * Maps each object of a parameter object built by the suite to the schema of its members.
      *
      * @param object The object.
@@ -929,7 +876,7 @@ public abstract class SchemaContract
         {
             switch (key.getType())
             {
-                case REGISTRY_ID -> holds = holds && Registry.isValidId((String) text);
+                case REGISTRY_ID -> holds = holds && RegistryIds.isValid((String) text);
                 case COLOR -> holds = holds && ((String) text).matches("#[0-9A-F]{8}");
                 case CHOICE -> holds = holds && key.getChoices().contains(text);
                 default -> holds = holds && text != null;
@@ -1180,7 +1127,7 @@ public abstract class SchemaContract
             else if (value != null && !value.isNull())
             {
                 writer.name(parameter.getName());
-                copy(writer, value);
+                writer.value(value);
             }
         }
         writer.endObject();

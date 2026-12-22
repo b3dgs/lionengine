@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -46,11 +47,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * ({@link #setLogicalFrame(int, int)}, ADR-0364), its scale ({@link #setPixelsPerMeter(double)}) and the sprite it
  * draws an object file with ({@link #addObjectSprite(ResourceKey, ResourceKey, String)}, object-editors.md decisions 8
  * and 10, ADR-0370); and the game data of its levels (level-format.md, "The editor: formats, checks and game data",
- * ADR-0384): the schema of its level properties ({@link #setLevelProperties(Schema)}), the registry of its object kinds
- * ({@link #setLevelObjects(Registry)}), its import table ({@link #addImport(LevelImport)}) and the sprite it draws an
- * object kind with ({@link #addKindSprite(String, ResourceKey, String)}); the names of the marks of its cells
- * ({@link #setMarkNames(List)}) and its start levels ({@link #setStartLevels(List)}), which the level tab and the stage
- * map show (REQ-EDIT-015, ADR-0436).
+ * ADR-0384, {@link #getLevels()}): the schema of its level properties ({@link LevelData#setProperties(Schema)}), the
+ * registry of its object kinds ({@link LevelData#setObjects(Registry)}), its import table ({@link
+ * LevelData#addImport(LevelImport)}) and the sprite it draws an object kind with ({@link LevelData#addSprite(String,
+ * ResourceKey, String)}); the names of the marks of its cells ({@link LevelData#setMarkNames(List)}) and its start
+ * levels ({@link LevelData#setStartLevels(List)}), which the level tab and the stage map show (REQ-EDIT-015, ADR-0436).
  *
  * <p>
  * A format is identified by the {@code format} member of the header of its files
@@ -68,8 +69,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * folder whose path ends with it is read with the resources of that folder, its key its path in it, as the game loads
  * it, so that the keys the file names (the image of a sprite sheet) are found. The actions
  * ({@link #addAction(Action)}) are those the game declares, which its bindings files bind; the tile counts
- * ({@link #addTileCount(ResourceKey, int)}) are those of the tilesets its auto-tiling rules files are for, by the key
- * of the rules file. A game launcher is for one game: its extension gives the data of that game.
+ * ({@link #addTileCount(ResourceKey, int)}) are those of the tilesets its code gives an auto-tiling rules file to, by
+ * the key of the rules file; rules that a tileset of the project names need none. A game launcher is for one game: its
+ * extension gives the data of that game.
  * </p>
  *
  * <p>
@@ -202,7 +204,7 @@ public final class EditorRegistry
     /** The sprite of each object file, by the key of the file. */
     private final Map<ResourceKey, ObjectSprite> objectSprites = new HashMap<>();
     /** The game data of the levels. */
-    private final LevelGameData levels = LevelGameData.create();
+    private final LevelData levels = LevelData.create();
     /** The pictures of the documents, {@code null} until a launcher gives them. */
     private EditorPictures pictures;
     /** The playtest hook of the game, {@code null} until its launcher gives one. */
@@ -274,6 +276,23 @@ public final class EditorRegistry
     }
 
     /**
+     * Registers the folder of the package of a class of the game as a resource root ({@link #addRoot(String)}): the
+     * data files a game packages beside its classes (ADR-0469).
+     *
+     * @param game A class of the game, in the package its data files are packaged with (never {@code null}).
+     * @throws IllegalArgumentException If the class is {@code null} or in no package, or the root is already
+     *             registered.
+     */
+    public void addRoot(Class<?> game)
+    {
+        if (game == null)
+        {
+            throw new IllegalArgumentException("Game class must not be null");
+        }
+        addRoot(game.getPackageName().replace('.', '/'));
+    }
+
+    /**
      * Returns the resource roots of the game.
      *
      * @return The paths of the folders, in registration order; an unmodifiable view that follows the registrations.
@@ -309,6 +328,25 @@ public final class EditorRegistry
     }
 
     /**
+     * Registers the actions the game declares, in order, as {@link #addAction(Action)}.
+     *
+     * @param declared The actions (never {@code null}, no {@code null} element).
+     * @throws IllegalArgumentException If the list or an action is {@code null}, or an action with the same id or name
+     *             is already registered; the actions before it stay registered.
+     */
+    public void addActions(List<Action> declared)
+    {
+        if (declared == null)
+        {
+            throw new IllegalArgumentException("Actions must not be null");
+        }
+        for (final Action action : declared)
+        {
+            addAction(action);
+        }
+    }
+
+    /**
      * Returns the actions the game declares.
      *
      * @return The actions, in registration order; an unmodifiable view that follows the registrations.
@@ -319,7 +357,9 @@ public final class EditorRegistry
     }
 
     /**
-     * Registers the tile count of the tileset an auto-tiling rules file is for.
+     * Registers the tile count of the tileset an auto-tiling rules file is for, when the code of the game gives the
+     * rules to the tileset. Rules a tileset file or a Tiled tileset of the project names need none: the editor reads
+     * the count there (ADR-0469).
      *
      * @param rules The key of the rules file, its path in its resource root (or its name, outside any root), such as
      *            {@code levels/ground.autotile} (never {@code null}).
@@ -347,7 +387,7 @@ public final class EditorRegistry
      * Returns the tile count of the tileset an auto-tiling rules file is for.
      *
      * @param rules The key of the rules file.
-     * @return The tile count, {@code 0} if the game gives none for this file.
+     * @return The tile count the game gave, {@code 0} if none for this file.
      */
     public int getTileCount(ResourceKey rules)
     {
@@ -382,13 +422,27 @@ public final class EditorRegistry
      *
      * <p>
      * The check gives the reader a {@link DataFile} of the content checked, its source the path of the key, and the
-     * resources and the key the document gives, so a reader that loads the file through them reads the same bytes.
+     * resources and the key the document gives, so a reader that loads the file through them reads the same bytes. It
+     * has no folder: {@link #getEditFormat(String, File)} gives one.
      * </p>
      *
      * @param format The format name.
      * @return The edit format, {@code null} if the format is not registered.
      */
     public EditFormat getEditFormat(String format)
+    {
+        return getEditFormat(format, null);
+    }
+
+    /**
+     * Returns the edit format of a registered format for the files of a folder, which its reader may look into
+     * ({@link DataFile#folder()}): the tilesets that name an auto-tiling rules file give its tile count (ADR-0469).
+     *
+     * @param format The format name.
+     * @param folder The folder the resources of the documents read, {@code null} when not known.
+     * @return The edit format, {@code null} if the format is not registered.
+     */
+    public EditFormat getEditFormat(String format, File folder)
     {
         final FormatReader reader = readers.get(format);
         final EditFormat edit;
@@ -403,7 +457,8 @@ public final class EditorRegistry
                                   (root, resources, key) -> reader.read(new DataFile(key.path(),
                                                                                      root,
                                                                                      resources,
-                                                                                     key)));
+                                                                                     key,
+                                                                                     folder)));
         }
         return edit;
     }
@@ -662,196 +717,14 @@ public final class EditorRegistry
     }
 
     /**
-     * Sets the schema of the level properties of the game (level-format.md, "Level properties", ADR-0384): the values
-     * of the member {@code properties} of its level files, read through its parameters when a level is checked. A game
-     * that gives none has levels without properties: a member of {@code properties} is refused.
+     * Returns the data the game gives for its levels (ADR-0469): their properties, the kinds of their objects, the
+     * import table, the names of the marks, the start levels, and the hooks of the level tab.
      *
-     * <p>
-     * Setting closes the schema ({@link Schema#close()}), as a registry does; a second call replaces the schema.
-     * </p>
-     *
-     * @param properties The schema of the level properties (never {@code null}).
-     * @throws IllegalArgumentException If the schema is {@code null}.
-     * @since 11.0.0
+     * @return The data of this registry, empty at first, filled by the launcher of the game.
      */
-    public void setLevelProperties(Schema properties)
+    public LevelData getLevels()
     {
-        levels.setProperties(properties);
-    }
-
-    /**
-     * Returns the schema of the level properties of the game.
-     *
-     * @return The schema, {@code null} when the game gives none.
-     * @since 11.0.0
-     */
-    public Schema getLevelProperties()
-    {
-        return levels.getProperties();
-    }
-
-    /**
-     * Sets the registry of the object kinds of the game (level-format.md decision 9, ADR-0384): the registry ids its
-     * level files name, each with the schema of the values its factory reads. The editor reads the ids and the schemas,
-     * to check the values of the objects of a level and to edit them; it never calls a factory. A game that gives none
-     * has an empty registry: an object of a registry id is refused. The registry is kept, not copied: the game fills it
-     * before it gives it; a second call replaces it.
-     *
-     * @param kinds The registry of the object kinds, of any element type, such as the
-     *            {@code Registry<LevelObjectKind>} the game builds its levels with (never {@code null}).
-     * @throws IllegalArgumentException If the registry is {@code null}.
-     * @since 11.0.0
-     */
-    public void setLevelObjects(Registry<?> kinds)
-    {
-        levels.setObjects(kinds);
-    }
-
-    /**
-     * Returns the ids of the object kinds of the game.
-     *
-     * @return The registry ids, in registration order; an unmodifiable view of the registry, empty when the game gives
-     *         none.
-     * @since 11.0.0
-     */
-    public List<String> getLevelObjectIds()
-    {
-        return levels.getObjectIds();
-    }
-
-    /**
-     * Returns the schema of the values of an object kind of the game.
-     *
-     * @param id The registry id, may be {@code null}.
-     * @return The schema, {@code null} if the id is not an object kind of the game or its factory declares no schema.
-     * @since 11.0.0
-     */
-    public Schema getLevelObjectSchema(String id)
-    {
-        return levels.getObjectSchema(id);
-    }
-
-    /**
-     * Adds an entry of the import table of the game (level-format.md decision 15, ADR-0384), which the importers of
-     * Tiled maps and LDtk levels read to give an imported object its definition ({@link LevelImporter}, ADR-0386): an
-     * object takes the first entry of its type whose property has the value of the entry, else the first entry of its
-     * type alone, in registration order.
-     *
-     * @param entry The entry (never {@code null}).
-     * @throws IllegalArgumentException If the entry is {@code null}, or an entry of the same type, property and value
-     *             is already registered.
-     * @since 11.0.0
-     */
-    public void addImport(LevelImport entry)
-    {
-        levels.addImport(entry);
-    }
-
-    /**
-     * Returns the import table of the game.
-     *
-     * @return The entries, in registration order; an unmodifiable view that follows the registrations.
-     * @since 11.0.0
-     */
-    public List<LevelImport> getImports()
-    {
-        return levels.getImports();
-    }
-
-    /**
-     * Registers the sprite the game draws the objects of an object kind with (level-format.md, "The editor: formats,
-     * checks and game data", ADR-0384), as {@link #addObjectSprite(ResourceKey, ResourceKey, String)} does for an
-     * object file: a sprite sheet file and one of its animations, which the level view draws at the position of an
-     * object of the kind.
-     *
-     * @param id The registry id of the object kind, such as {@code game:monster} (never {@code null} or empty).
-     * @param sheet The key of the sprite sheet file, in the resources of the levels (never {@code null}).
-     * @param animation The name of the animation of the sheet the objects are drawn with (never {@code null} or
-     *            empty).
-     * @throws IllegalArgumentException If the id is {@code null} or empty, the key is {@code null}, the animation is
-     *             {@code null} or empty, or a sprite is already registered for the kind.
-     * @since 11.0.0
-     */
-    public void addKindSprite(String id, ResourceKey sheet, String animation)
-    {
-        levels.addSprite(id, sheet, animation);
-    }
-
-    /**
-     * Returns the sprite the game draws the objects of an object kind with.
-     *
-     * @param id The registry id of the object kind, may be {@code null}.
-     * @return The sprite, {@code null} if the game gives none for this kind.
-     * @since 11.0.0
-     */
-    public ObjectSprite getKindSprite(String id)
-    {
-        return levels.getSprite(id);
-    }
-
-    /**
-     * Sets the names of the marks of the cells of the game (REQ-EDIT-015, ADR-0436): the palette of the marks tool of
-     * the level tab shows them; without them, the marks are shown by number. A second call replaces them.
-     *
-     * @param names The names, the name of the mark {@code i} at index {@code i} (never {@code null}, at most
-     *            {@value LevelGameData#MARK_COUNT}, no {@code null} or empty name); copied.
-     * @throws IllegalArgumentException If the names are {@code null}, more than {@value LevelGameData#MARK_COUNT}, or a
-     *             name is {@code null} or empty.
-     * @since 11.0.0
-     */
-    public void setMarkNames(List<String> names)
-    {
-        levels.setMarkNames(names);
-    }
-
-    /**
-     * Returns the names of the marks of the cells of the game.
-     *
-     * @return The names, the name of the mark {@code i} at index {@code i}; unmodifiable, empty when the game gives
-     *         none.
-     * @since 11.0.0
-     */
-    public List<String> getMarkNames()
-    {
-        return levels.getMarkNames();
-    }
-
-    /**
-     * Sets the start levels of the game (REQ-EDIT-015, ADR-0436): the level files a game starts from, which the stage
-     * map puts in its first column and never reports as reached by no exit. A second call replaces them.
-     *
-     * @param keys The resource keys of the level files, in the resources of the levels (never {@code null}, no
-     *            {@code null}); copied.
-     * @throws IllegalArgumentException If the keys are {@code null} or hold {@code null}.
-     * @since 11.0.0
-     */
-    public void setStartLevels(List<ResourceKey> keys)
-    {
-        levels.setStartLevels(keys);
-    }
-
-    /**
-     * Returns the start levels of the game.
-     *
-     * @return The resource keys of the level files a game starts from; unmodifiable, empty when the game gives none.
-     * @since 11.0.0
-     */
-    public List<ResourceKey> getStartLevels()
-    {
-        return levels.getStartLevels();
-    }
-
-    /**
-     * Returns the hooks of the game in the level tab of the window (ADR-0445, ADR-0446): its drawings over the view of
-     * a level ({@link LevelHooks#addDrawing(LevelDrawing)}) and its start of a play at a point of a level
-     * ({@link LevelHooks#setPlayFrom(PlayFrom)}); none at first.
-     *
-     * @return The hooks of this registry, filled by the launcher of the game.
-     * @since 11.0.0
-     */
-    public LevelHooks getLevelHooks()
-    {
-        return levels.getHooks();
+        return levels;
     }
 
     /**

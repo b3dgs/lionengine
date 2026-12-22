@@ -19,13 +19,13 @@ package com.b3dgs.lionengine.showcase.bog.app;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.bog.Faction;
 import com.b3dgs.lionengine.showcase.bog.Match;
 import com.b3dgs.lionengine.showcase.bog.Side;
 import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Page;
+import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
@@ -60,6 +60,8 @@ final class Panel implements UiListener
     static final int CARD_LAYER = Paint.MINIMAP_MARK_LAYER + 1;
     /** Layer of the fills and icons of the deck; its texts above, its tooltip on the two layers after. */
     static final int DECK_LAYER = CARD_LAYER + 4;
+    /** What the screens hear besides the command keys: the pointer. */
+    private static final UiActions POINTER = UiActions.pointer(Controls.CLICK);
     /** The command keys, in the order of their codes. */
     private static final Action[] KEYS =
     {
@@ -214,28 +216,18 @@ final class Panel implements UiListener
 
     /**
      * Fills the input of the screens: the pointer, its primary button, and the shortcut codes of the command keys
-     * pressed, {@code ESC} first when asked, at most {@value UiInput#MAX_SHORTCUTS}. A finger lifted is flagged outside
-     * the frame at the step of its release, so the pointer of that step is inside, where the finger left it, so that a
-     * tap activates the widget under it (ADR-0290), as {@code MenuUi} does for the menus.
+     * pressed, {@code ESC} first when asked, the ones past {@value UiInput#MAX_SHORTCUTS} ignored.
      *
      * @param controls The input of the game.
      */
     private void fill(Controls controls)
     {
-        final boolean lifted = controls.wasReleased(Controls.CLICK);
-        input.setPointer(controls.getPointerX(),
-                         controls.getPointerY(),
-                         controls.isPointerInside() || lifted,
-                         !controls.isTouch());
-        input.setPrimary(controls.wasPressed(Controls.CLICK),
-                         controls.isDown(Controls.CLICK),
-                         controls.wasReleased(Controls.CLICK));
-        input.clearShortcuts();
+        POINTER.fill(controls.getInput().getState(), input, !controls.isTouch());
         if (escape)
         {
             input.addShortcut(Deck.ESCAPE);
         }
-        for (int i = 0; i < KEYS.length && input.getShortcutCount() < UiInput.MAX_SHORTCUTS; i++)
+        for (int i = 0; i < KEYS.length; i++)
         {
             if (controls.wasPressed(KEYS[i]))
             {
@@ -274,7 +266,7 @@ final class Panel implements UiListener
     void render(CommandBuffer buffer)
     {
         frame.render(buffer, Paint.FRAME_LAYER);
-        Draw.image(buffer, assets.getHud()).position(0.0F, 0.0F).layer(Paint.FRAME_LAYER);
+        assets.getHud().draw(buffer).position(0.0F, 0.0F).layer(Paint.FRAME_LAYER);
         cardScreen.render(buffer, CARD_LAYER);
         deckScreen.render(buffer, DECK_LAYER);
     }

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.tilemap;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -421,5 +422,31 @@ final class TileMapChunksTest
             total += commands.size();
         }
         return total;
+    }
+
+    /**
+     * A map refused to close on another thread keeps its chunks, with their textures.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testCloseOnOtherThreadKeepsChunks() throws InterruptedException
+    {
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
+        drawChunks(chunks, 0, 0);
+        final int baked = chunks.getBakedCount();
+        final IllegalStateException[] refused = new IllegalStateException[1];
+        final Thread other = new Thread(() -> refused[0] = assertThrows(IllegalStateException.class, map::close));
+        other.start();
+        other.join();
+
+        assertNotNull(refused[0]);
+        assertFalse(map.isClosed());
+        assertFalse(chunks.isClosed());
+        assertEquals(baked, chunks.getBakedCount());
+        assertArrayEquals(drawTiles(0, 0), drawChunks(chunks, 0, 0));
+
+        map.close();
+        assertTrue(chunks.isClosed());
     }
 }

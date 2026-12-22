@@ -19,10 +19,7 @@ package com.b3dgs.lionengine.editor;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
-import java.nio.file.FileSystems;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -75,7 +72,7 @@ final class ApplyCommand
      */
     ApplyCommand(EditorRegistry registry, PrintStream out, PrintStream err)
     {
-        this(registry, out, err, ApplyCommand::replace);
+        this(registry, out, err, DataFiles::replace);
     }
 
     /**
@@ -118,32 +115,6 @@ final class ApplyCommand
     }
 
     /**
-     * Replaces a file with bytes: written to a temporary file of its folder, then moved over the file.
-     *
-     * @param file The file, existing.
-     * @param bytes The new content.
-     * @throws IOException If the temporary file cannot be written or moved.
-     */
-    static void replace(File file, byte[] bytes) throws IOException
-    {
-        final Path target = file.toPath().toAbsolutePath();
-        final Path temporary = Files.createTempFile(target.getParent(), target.getFileName().toString(), ".tmp");
-        try
-        {
-            if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix"))
-            {
-                Files.setPosixFilePermissions(temporary, Files.getPosixFilePermissions(target));
-            }
-            Files.write(temporary, bytes);
-            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
-        }
-        finally
-        {
-            Files.deleteIfExists(temporary);
-        }
-    }
-
-    /**
      * Reads the journal, reporting its error.
      *
      * @param path The file.
@@ -158,7 +129,7 @@ final class ApplyCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + path + SEPARATOR + ValidateCommand.describe(exception));
+            err.println("Cannot read " + path + SEPARATOR + Diagnostics.describe(exception));
         }
         catch (final DefinitionException exception)
         {
@@ -293,7 +264,7 @@ final class ApplyCommand
                 catch (final IOException exception)
                 {
                     final String file = opened.file().getPath();
-                    err.println("Cannot write " + file + SEPARATOR + ValidateCommand.describe(exception));
+                    err.println("Cannot write " + file + SEPARATOR + Diagnostics.describe(exception));
                     failed = true;
                 }
             }

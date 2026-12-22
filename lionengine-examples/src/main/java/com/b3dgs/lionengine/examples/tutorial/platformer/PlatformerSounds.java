@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -27,10 +28,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * The four sounds of the game: a jump, a coin, the fox hurt, the level cleared.
  *
  * <p>
- * Each sound is a short WAV file, decoded once into memory by a {@link ShortSoundCache} when the game is created,
- * and played by the {@link Audio} system once the audio backend of the platform is attached
- * ({@link #attach(AudioBackend)}). Before that, playing does nothing, so the game also runs without sound. Playing
- * returns at once: the game never waits for a sound.
+ * Each sound is a short WAV file, decoded once into memory by a {@link ShortSoundCache} when the game is created, and
+ * played by the {@link Audio} system. Before the audio backend of the platform is attached ({@link
+ * #attach(AudioBackend)}), the audio system is on a {@link SilentAudioBackend}: playing does nothing, so the game also
+ * runs without sound. Playing returns at once: the game never waits for a sound.
  * </p>
  *
  * @since 11.0.0
@@ -54,8 +55,8 @@ public final class PlatformerSounds
     private final ShortSound hurtSound;
     /** The sound of the level cleared. */
     private final ShortSound clearSound;
-    /** The audio system, {@code null} until attached. */
-    private Audio audio;
+    /** The audio system, silent until the audio backend is attached. */
+    private Audio audio = new Audio(new SilentAudioBackend());
 
     // #region sounds-load
     /**
@@ -93,7 +94,7 @@ public final class PlatformerSounds
      */
     public void playJump()
     {
-        play(jumpSound);
+        audio.play(jumpSound);
     }
 
     /**
@@ -101,7 +102,7 @@ public final class PlatformerSounds
      */
     public void playCoin()
     {
-        play(coinSound);
+        audio.play(coinSound);
     }
 
     /**
@@ -109,7 +110,7 @@ public final class PlatformerSounds
      */
     public void playHurt()
     {
-        play(hurtSound);
+        audio.play(hurtSound);
     }
 
     /**
@@ -117,20 +118,7 @@ public final class PlatformerSounds
      */
     public void playClear()
     {
-        play(clearSound);
-    }
-
-    /**
-     * Plays a sound, if the audio system is attached.
-     *
-     * @param sound The sound.
-     */
-    private void play(ShortSound sound)
-    {
-        if (audio != null)
-        {
-            audio.play(sound);
-        }
+        audio.play(clearSound);
     }
     // #endregion sounds-play
 

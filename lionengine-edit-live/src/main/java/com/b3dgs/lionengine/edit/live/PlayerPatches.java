@@ -18,11 +18,8 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -62,9 +59,9 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * refused, or skipped when its base is not the hash of the document (the document changed under it), and never
  * applied; a group naming another document is refused. Each other group follows the replay rule of the journal: applied
  * when its base is the hash of the document, otherwise only if all its {@code test} operations pass, refused by the
- * check of the format. {@link #getReport(ResourceKey)} gives the outcome of the last replay of a document,
- * {@link #getReports()} of every document replayed; a patch that neither its copy nor its backup can read serves the
- * shipped document, an empty report and {@link #getError(ResourceKey)}.
+ * check of the format. {@link #getReport(ResourceKey)} gives the outcome of the last replay of a document; a patch
+ * that neither its copy nor its backup can read serves the shipped document, an empty report and
+ * {@link #getError(ResourceKey)}.
  * </p>
  *
  * <p>
@@ -122,8 +119,8 @@ public final class PlayerPatches
     private final Documents documents;
     /** The scope of the player, closed. */
     private final PlayerScope scope;
-    /** The reports of the last replay, by key, in the order first replayed. */
-    private final Map<ResourceKey, ReplayResult> reports = new LinkedHashMap<>();
+    /** The reports of the last replay, by key. */
+    private final Map<ResourceKey, ReplayResult> reports = new HashMap<>();
     /** The groups of the last replay that applied, by key. */
     private final Map<ResourceKey, List<JournalGroup>> kept = new HashMap<>();
     /** The error of a patch that could not be read, by key. */
@@ -154,11 +151,7 @@ public final class PlayerPatches
         }
         this.store = store;
         this.scope = scope;
-        documents = new Documents(shipped);
-        for (int i = 0; i < formats.size(); i++)
-        {
-            documents.addFormat(formats.get(i));
-        }
+        documents = new Documents(shipped, formats);
     }
 
     /**
@@ -219,16 +212,6 @@ public final class PlayerPatches
     }
 
     /**
-     * Returns the outcome of the last replay of every document replayed.
-     *
-     * @return The reports by key, in the order the documents were first replayed; a copy (never {@code null}).
-     */
-    public synchronized Map<ResourceKey, ReplayResult> getReports()
-    {
-        return Collections.unmodifiableMap(new LinkedHashMap<>(reports));
-    }
-
-    /**
      * Returns why the patch of a document could not be read at its last replay.
      *
      * @param key The key of the document.
@@ -278,10 +261,11 @@ public final class PlayerPatches
         final List<JournalGroup> groups = readPatch(key);
         final List<ReplayResult.Entry> entries = new ArrayList<>(groups.size());
         final List<JournalGroup> applied = new ArrayList<>(groups.size());
+        final Journal replayed = new Journal();
         for (int i = 0; i < groups.size(); i++)
         {
             final JournalGroup group = groups.get(i);
-            final ReplayResult.Entry entry = replay(i, group, document);
+            final ReplayResult.Entry entry = replay(i, group, document, replayed);
             if (entry.status() == ReplayResult.Status.APPLIED)
             {
                 applied.add(group);
@@ -363,70 +347,57 @@ public final class PlayerPatches
      * @param index The index of the group in the patch.
      * @param group The group.
      * @param document The document.
+     * @param replayed The journal of the groups of the patch applied.
      * @return The entry of the report.
      */
-    private ReplayResult.Entry replay(int index, JournalGroup group, EditDocument document)
+    private ReplayResult.Entry replay(int index, JournalGroup group, EditDocument document, Journal replayed)
     {
         final String path = group.getDocument();
-        final ReplayResult.Entry entry;
-        if (!document.getKey().path().equals(path))
+        ReplayResult.Status status = ReplayResult.Status.REFUSED;
+        String reason;
+        RuntimeException refusal = null;
+        if (document.getKey().path().equals(path))
         {
-            entry = new ReplayResult.Entry(index,
-                                           path,
-                                           group.getRevision(),
-                                           ReplayResult.Status.REFUSED,
-                                           ANOTHER_DOCUMENT + path);
+            reason = findOutOfScope(group, document);
+            if (reason == null)
+            {
+                final ReplayResult.Entry entry = replayed.replay(document, group);
+                status = entry.status();
+                reason = entry.reason();
+                refusal = entry.refusal();
+            }
+            else if (!document.getHash().equals(group.getBase()))
+            {
+                status = ReplayResult.Status.SKIPPED;
+                reason = BASE_DIFFERS + reason;
+            }
         }
         else
         {
-            entry = replayInScope(index, group, document);
+            reason = ANOTHER_DOCUMENT + path;
         }
-        return entry;
+        return new ReplayResult.Entry(index, path, group.getRevision(), status, reason, refusal);
     }
 
     /**
-     * Replays one group of the document of a patch, refused or skipped when out of scope.
+     * Finds why the scope of the player refuses a group.
      *
-     * @param index The index of the group in the patch.
      * @param group The group.
      * @param document The document.
-     * @return The entry of the report.
+     * @return The message of the refusal, {@code null} if the group is in scope.
      */
-    private ReplayResult.Entry replayInScope(int index, JournalGroup group, EditDocument document)
+    private String findOutOfScope(JournalGroup group, EditDocument document)
     {
-        ReplayResult.Entry entry;
+        String reason = null;
         try
         {
             scope.check(document, group.getGroup());
-            final Journal single = new Journal();
-            single.add(group);
-            final ReplayResult.Entry replayed = single.replay(List.of(document)).getEntries().get(0);
-            entry = new ReplayResult.Entry(index,
-                                           replayed.document(),
-                                           replayed.revision(),
-                                           replayed.status(),
-                                           replayed.reason());
         }
         catch (final IllegalArgumentException refusal)
         {
-            if (document.getHash().equals(group.getBase()))
-            {
-                entry = new ReplayResult.Entry(index,
-                                               group.getDocument(),
-                                               group.getRevision(),
-                                               ReplayResult.Status.REFUSED,
-                                               message(refusal));
-            }
-            else
-            {
-                entry = new ReplayResult.Entry(index,
-                                               group.getDocument(),
-                                               group.getRevision(),
-                                               ReplayResult.Status.SKIPPED,
-                                               BASE_DIFFERS + message(refusal));
-            }
+            reason = message(refusal);
         }
-        return entry;
+        return reason;
     }
 
     /**
@@ -488,25 +459,6 @@ public final class PlayerPatches
             {
                 throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
             }
-        }
-
-        @Override
-        public boolean isWritable()
-        {
-            return false;
-        }
-
-        /**
-         * Refuses writing: the patches are written by the player editor only.
-         *
-         * @param key The resource key.
-         * @return Never returns.
-         * @throws IllegalStateException Always.
-         */
-        @Override
-        public OutputStream openWrite(ResourceKey key)
-        {
-            throw new IllegalStateException("Read-only provider of the patches of a player: " + key);
         }
     }
 }

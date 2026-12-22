@@ -183,12 +183,7 @@ final class GlChain
     {
         final int width = frame.getWidth();
         final int height = frame.getHeight();
-        final int left = Math.max(stage.getViewportX(), 0);
-        final int top = Math.max(stage.getViewportY(), 0);
-        final int right = Math.min(stage.getViewportX() + stage.getViewportWidth(), width);
-        final int bottom = Math.min(stage.getViewportY() + stage.getViewportHeight(), height);
-        final boolean visible = right > left && bottom > top;
-        final boolean run = visible && filters.isSupported(stage.getFilter());
+        final boolean run = GlScissor.isVisible(stage, width, height) && filters.isSupported(stage.getFilter());
         if (run)
         {
             presenter.prepare(gl, values.current);
@@ -197,8 +192,7 @@ final class GlChain
             gl.glDisable(GlValues.BLEND);
             filters.getFilter(stage.getFilter()).run(gl, presenter, frame, effect, values);
             frame.bind(gl);
-            gl.glEnable(GlValues.SCISSOR_TEST);
-            gl.glScissor(left, height - bottom, right - left, bottom - top);
+            GlScissor.set(gl, stage, width, height);
             presenter.draw(gl, effect.getTexture(), GlValues.NEAREST);
         }
         return run;
@@ -217,16 +211,10 @@ final class GlChain
      */
     int copy(Gl gl, GlTarget frame, RenderStage stage)
     {
-        final int height = frame.getHeight();
-        final int left = Math.max(stage.getViewportX(), 0);
-        final int top = Math.max(stage.getViewportY(), 0);
-        final int right = (int) Math.min((long) stage.getViewportX() + stage.getViewportWidth(), frame.getWidth());
-        final int bottom = (int) Math.min((long) stage.getViewportY() + stage.getViewportHeight(), height);
         presenter.prepare(gl, values.current);
-        effect.ensure(gl, frame.getWidth(), height, values.current);
+        effect.ensure(gl, frame.getWidth(), frame.getHeight(), values.current);
         effect.bind(gl);
-        gl.glEnable(GlValues.SCISSOR_TEST);
-        gl.glScissor(left, height - bottom, right - left, bottom - top);
+        GlScissor.set(gl, stage, frame.getWidth(), frame.getHeight());
         gl.glDisable(GlValues.BLEND);
         presenter.draw(gl, frame.getTexture(), GlValues.NEAREST);
         gl.glDisable(GlValues.SCISSOR_TEST);

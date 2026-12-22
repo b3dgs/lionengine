@@ -17,12 +17,11 @@
 package com.b3dgs.lionengine.showcase.reef.app;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.reef.Cast;
@@ -143,15 +142,15 @@ final class Board
         {
             build(round.getMaze());
         }
-        final ViewTransform view = camera.getViewTransform(alpha);
+        final CameraView view = camera.getView();
         final Image floor = assets.getFloor();
         final boolean blink = round.getState() == RoundState.CLEARED && isBlinking();
-        Draw.image(commands, floor)
-            .position((float) view.toScreenX(0.0), (float) view.toScreenY(Maze.HEIGHT))
-            .tint(blink ? CLEARED : CommandBuffer.NO_TINT)
-            .layer(Layers.FLOOR);
+        floor.draw(commands)
+             .position((float) view.toScreenX(0.0, alpha), (float) view.toScreenY(Maze.HEIGHT, alpha))
+             .tint(blink ? CLEARED : CommandBuffer.NO_TINT)
+             .layer(Layers.FLOOR);
         map.render(commands, camera.getPixelX(alpha), camera.getPixelY(alpha), Game.WIDTH, Game.HEIGHT);
-        renderItems(round, view);
+        renderItems(round, view, alpha);
         renderHunters(round, view, alpha);
         renderEaters(round, view, alpha);
         final Popups popups = round.getPopups();
@@ -162,8 +161,8 @@ final class Board
             {
                 final double rise = POPUP_RISE + (1.0 - life / Tuning.POPUP_TIME) * POPUP_FLOAT;
                 text.drawNumber(popups.getPoints(i),
-                                view.toScreenX(popups.getX(i)),
-                                view.toScreenY(popups.getY(i)) - rise,
+                                view.toScreenX(popups.getX(i), alpha),
+                                view.toScreenY(popups.getY(i), alpha) - rise,
                                 1,
                                 Palette.WHITE);
             }
@@ -229,8 +228,9 @@ final class Board
      *
      * @param round The round.
      * @param view The view of the frame.
+     * @param alpha The presentation factor of the loop, in {@code [0, 1]}.
      */
-    private void renderItems(Round round, ViewTransform view)
+    private void renderItems(Round round, CameraView view, double alpha)
     {
         final SpriteSheet items = assets.getItems();
         final boolean[] pearls = round.getPearls();
@@ -240,8 +240,8 @@ final class Board
             if (pearls[tile] || stars[tile])
             {
                 final int cell = stars[tile] ? STAR_ROW * FRAMES + backdrop.getFrame(0) : backdrop.getFrame(tile);
-                final double x = view.toScreenX(Maze.getCenterX(tile));
-                final double y = view.toScreenY(Maze.getCenterY(tile));
+                final double x = view.toScreenX(Maze.getCenterX(tile), alpha);
+                final double y = view.toScreenY(Maze.getCenterY(tile), alpha);
                 drawCell(items, cell, x, y).layer(Layers.ITEMS);
             }
         }
@@ -254,7 +254,7 @@ final class Board
      * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderHunters(Round round, ViewTransform view, double alpha)
+    private void renderHunters(Round round, CameraView view, double alpha)
     {
         final Cast cast = round.getCast();
         final Query query = cast.getHunterQuery();
@@ -264,8 +264,8 @@ final class Board
             final Transformable position = cast.getTransformables().get(id);
             final boolean home = cast.getHunters().get(id).getMode() == HunterMode.HOME;
             final double bob = home ? Math.sin(backdrop.getTime() * BOB_SPEED + i) * BOB : 0.0;
-            final double x = view.toScreenX(interpolate(position.getPreviousX(), position.getX(), alpha));
-            final double y = view.toScreenY(interpolate(position.getPreviousY(), position.getY(), alpha) + bob);
+            final double x = view.toScreenX(position.getX(alpha), alpha);
+            final double y = view.toScreenY(position.getY(alpha) + bob, alpha);
             drawJelly(round, id, backdrop.getFrame(i), x, y);
             final int player = cast.getPlayer(id);
             if (player != Cast.COMPUTER)
@@ -316,7 +316,7 @@ final class Board
      * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderEaters(Round round, ViewTransform view, double alpha)
+    private void renderEaters(Round round, CameraView view, double alpha)
     {
         final Cast cast = round.getCast();
         final SpriteSheet puffs = assets.getPuffs();
@@ -338,8 +338,8 @@ final class Board
             }
             drawCell(puffs,
                      cell,
-                     view.toScreenX(interpolate(position.getPreviousX(), position.getX(), alpha)),
-                     view.toScreenY(interpolate(position.getPreviousY(), position.getY(), alpha)));
+                     view.toScreenX(position.getX(alpha), alpha),
+                     view.toScreenY(position.getY(alpha), alpha));
             face(cast.getWalkers().get(id).getDirection());
         }
     }
@@ -391,19 +391,7 @@ final class Board
     private CommandBuffer drawCell(SpriteSheet sheet, int cell, double x, double y)
     {
         final float half = (float) (sheet.getCellWidth() / 2.0);
-        return Draw.cell(commands, sheet, cell).position((float) x, (float) y).pivot(half, half);
+        return sheet.draw(commands, cell).position((float) x, (float) y).pivot(half, half);
     }
 
-    /**
-     * Interpolates between two values.
-     *
-     * @param previous The value at the start of the step.
-     * @param current The value at its end.
-     * @param alpha The presentation factor of the loop.
-     * @return The value drawn.
-     */
-    private static double interpolate(double previous, double current, double alpha)
-    {
-        return previous + (current - previous) * alpha;
-    }
 }

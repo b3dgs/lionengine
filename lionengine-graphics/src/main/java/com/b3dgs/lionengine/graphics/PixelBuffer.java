@@ -30,10 +30,11 @@ import java.util.Arrays;
  * </p>
  *
  * <p>
- * Ownership: a decoder returns a new buffer that belongs to its caller, and the buffer never shares its pixels: the
- * arrays given to {@link #setPixels(int[])} and returned by {@link #copyPixels()} are copies. The cached images of
- * {@code graphics} are never pixel buffers: modifying a buffer never changes a cached image, and turning a buffer into
- * a cached image copies it (ADR-0026).
+ * Ownership: the arrays given to {@link #setPixels(int[])} and returned by {@link #copyPixels()} are copies, and a
+ * buffer given to {@link ImageCache#add(com.b3dgs.lionengine.resources.ResourceKey, String, PixelBuffer)} is copied:
+ * modifying it afterwards never changes a cached image (ADR-0026). A decoder hands its buffer over: the image cache
+ * keeps the pixels of the buffer an {@link ImageDecoder} returns, without a copy, so a decoder returns a new buffer at
+ * each call and neither keeps nor reuses it, or it would corrupt the cached image.
  * </p>
  *
  * <p>

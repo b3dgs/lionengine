@@ -46,13 +46,17 @@ final class AutoTileRulesLoader
 record LdtkEntity(String identifier, String iid, double x, double y, double width, double height, Map<String, String> fields, Map<String, List<String>> arrays)
   double getCenterX()
   double getCenterY()
-  String getField(String key, String defaultValue)
+  String getProperty(String key, String defaultValue)
+  int getInt(String key, int defaultValue)
+  double getDouble(String key, double defaultValue)
+  boolean getBoolean(String key, boolean defaultValue)
 record LdtkLevel(List<String> names, List<TileMap> maps, List<LdtkEntity> objects)
   boolean hasMap(String name)
   TileMap getMap(String name)
   List<LdtkEntity> getObjects(String identifier)
   boolean hasObject(String iid)
   LdtkEntity getObject(String iid)
+  void update(double stepSeconds)
   void close()
 final class LdtkMapLoader
   LdtkMapLoader(Resources resources)
@@ -87,23 +91,6 @@ final class TileBlock
   boolean equals(Object object)
   int hashCode()
   String toString()
-final class TileBlocks
-  TileBlocks(ResourceKey tileset)
-  ResourceKey getTileset()
-  void add(TileBlock block)
-  int size()
-  TileBlock get(int index)
-  TileBlock get(String name)
-final class TileBlocksLoader
-  static final String FORMAT
-  static final int VERSION
-  static Schema getSchema()
-  TileBlocksLoader(Resources resources)
-  TileBlocksLoader(Resources resources, JsonReader reader)
-  TileBlocks load(ResourceKey key)
-final class TileBlocksWriter
-  TileBlocksWriter()
-  byte[] write(TileBlocks blocks)
 interface TileChangedListener
   void onTileChanged(int tx, int ty, int oldTile, int newTile)
 final class TileClasses
@@ -144,11 +131,12 @@ final class TileFillResult
   boolean isUnfilled(int index)
   int getUndone()
   boolean isRelaxed()
-final class TileMap implements ShapeQuery
+final class TileMap implements TileShapes
   static final int EMPTY
   static final int DEFAULT_RENDER_MARGIN
   static final double DEFAULT_TILE_SIZE
   static final int MAX_TILES
+  static final int MAX_CELLS
   TileMap(SheetGroup group, ResourceKey tileset, int width, int height)
   int getWidth()
   int getHeight()
@@ -165,7 +153,8 @@ final class TileMap implements ShapeQuery
   void autoTile()
   void autoTile(int tx, int ty, int width, int height)
   void place(int tx, int ty, int tile)
-  void setTileChangedListener(TileChangedListener listener)
+  void addTileChangedListener(TileChangedListener listener)
+  void removeTileChangedListener(TileChangedListener listener)
   int getRenderMargin()
   void setRenderMargin(int tiles)
   int getLayer()
@@ -195,11 +184,9 @@ final class TileMapChunks
   int getBakedCount()
   boolean isClosed()
   void close()
-interface TileMapLoader
-  TileMap load(SheetGroup group, ResourceKey key)
 final class TileMapOverview
-  static TileMapOverview create(TextureStore textures, List<TileMap> maps)
-  static TileMapOverview create(TextureStore textures, List<TileMap> maps, List<int[]> colors)
+  static TileMapOverview create(List<TileMap> maps, TextureStore textures)
+  static TileMapOverview create(List<TileMap> maps, TextureStore textures, List<int[]> colors)
   static int[] getMeanColors(TileMap map)
   void update()
   void render(CommandBuffer commands, int x, int y, int scale)
@@ -237,7 +224,7 @@ record TiledLayers(List<String> names, List<TileMap> maps, List<TiledObject> obj
   void close()
 record TiledLevel(TileMap map, List<TiledObject> objects)
   List<TiledObject> getObjects(String type)
-final class TiledMapLoader implements TileMapLoader
+final class TiledMapLoader
   TiledMapLoader(Resources resources)
   TiledMapLoader(Resources resources, JsonReader reader)
   TileMap load(SheetGroup group, ResourceKey key)
@@ -247,6 +234,9 @@ record TiledObject(String name, String type, double x, double y, double width, d
   double getCenterX()
   double getCenterY()
   String getProperty(String key, String defaultValue)
+  int getInt(String key, int defaultValue)
+  double getDouble(String key, double defaultValue)
+  boolean getBoolean(String key, boolean defaultValue)
 final class Tileset
   ResourceKey getId()
   SpriteSheet getSheet()
@@ -289,6 +279,7 @@ final class TilesetLoader
   TilesetLoader(Resources resources, JsonReader reader)
   TilesetDefinition read(ResourceKey key)
   TilesetDefinition load(SheetGroup group, ResourceKey key)
+  static void load(SheetGroup group, ResourceKey key, TilesetDefinition definition)
 final class TilesetWriter
   TilesetWriter()
   byte[] write(TilesetDefinition definition)

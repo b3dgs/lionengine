@@ -48,31 +48,10 @@ final class DeviceEventsFocusTest
     /** Bindings of the tests. */
     private static final Bindings BINDINGS = new BindingsBuilder().bind(JUMP, Key.SPACE)
                                                                   .bind(JUMP, GamepadButton.A)
-                                                                  .bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
+                                                                  .bindAxis(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
                                                                   .build();
     /** Index of the gamepad slot of the tests. */
     private static final int SLOT = 3;
-    /** Identity conversion. */
-    private static final PointerConversion IDENTITY = new PointerConversion()
-    {
-        @Override
-        public boolean contains(double deviceX, double deviceY)
-        {
-            return true;
-        }
-
-        @Override
-        public double toLogicalX(double deviceX)
-        {
-            return deviceX;
-        }
-
-        @Override
-        public double toLogicalY(double deviceY)
-        {
-            return deviceY;
-        }
-    };
 
     /**
      * Creates a gamepad slot.
@@ -83,7 +62,7 @@ final class DeviceEventsFocusTest
      */
     private static DeviceEvents slot(Inbox inbox, boolean connected)
     {
-        return new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, IDENTITY, SLOT, connected);
+        return new DeviceEvents(inbox, SLOT, connected);
     }
 
     /**
@@ -94,14 +73,14 @@ final class DeviceEventsFocusTest
     {
         final InboxSpy inbox = new InboxSpy();
 
-        assertEquals(0, new DeviceEvents(inbox, 1).getIndex());
-        assertTrue(new DeviceEvents(inbox, 1).isConnected());
+        assertEquals(0, new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, true).getIndex());
+        assertTrue(new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, true).isConnected());
         assertEquals(SLOT, slot(inbox, false).getIndex());
         assertFalse(slot(inbox, false).isConnected());
         assertTrue(slot(inbox, true).isConnected());
-        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(inbox, 1, IDENTITY, -1, true));
+        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, -1, true));
         assertThrows(IllegalArgumentException.class,
-                     () -> new DeviceEvents(inbox, 1, IDENTITY, InputState.DEVICES, true));
+                     () -> new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, InputState.DEVICES, true));
     }
 
     /**
@@ -124,7 +103,7 @@ final class DeviceEventsFocusTest
     }
 
     /**
-     * A dropped focus loss, connection or disconnection keeps the posted state, so the next one is posted.
+     * A dropped focus loss, connection or disconnection is delivered with the next event, a repeated call included.
      */
     @Test
     void testDropped()
@@ -201,7 +180,7 @@ final class DeviceEventsFocusTest
     void testReleaseAllAfterAttach()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents events = new DeviceEvents(inbox);
         final InputState state = new InputState(BINDINGS);
         state.press(Key.SPACE);
         state.advance();

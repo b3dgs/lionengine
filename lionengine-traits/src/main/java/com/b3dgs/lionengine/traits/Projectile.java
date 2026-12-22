@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.traits;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
+import com.b3dgs.lionengine.ecs.World;
 
 /**
  * Standard trait: a shot, fired straight or aimed, that ends on the first object it hits, on a solid tile or at the
@@ -55,6 +56,9 @@ import com.b3dgs.lionengine.ecs.TraitType;
  */
 public final class Projectile
 {
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:projectile";
+
     /**
      * The trait type to register in a world: creates instances in the reset state and resets them to it on removal.
      * Shared by every world, which each register it once.
@@ -91,9 +95,6 @@ public final class Projectile
      */
     public static final TraitFactory<Projectile> FACTORY = new ProjectileFactory();
 
-    /** No object hit in the step. */
-    static final long NONE = ObjectRayCaster.NO_OBJECT;
-
     /** The speed, in meters per second, {@code 0} when not set. */
     private double speed;
     /** {@code true} if aimed under gravity. */
@@ -102,8 +103,8 @@ public final class Projectile
     private boolean hittingTiles = true;
     /** The id of the effect, {@code null} for none. */
     private String effect;
-    /** The lowest object hit in the step, {@link #NONE} for none. */
-    private long hit = NONE;
+    /** The lowest object hit in the step, {@link World#NO_OBJECT} for none. */
+    private long hit = World.NO_OBJECT;
     /** {@code true} if a solid tile was touched in the step. */
     private boolean touched;
 
@@ -214,7 +215,7 @@ public final class Projectile
      */
     void hit(long other)
     {
-        if (hit == NONE || other < hit)
+        if (hit == World.NO_OBJECT || other < hit)
         {
             hit = other;
         }
@@ -238,7 +239,7 @@ public final class Projectile
     ProjectileEnd getEnd(boolean expiring)
     {
         final ProjectileEnd end;
-        if (hit != NONE)
+        if (hit != World.NO_OBJECT)
         {
             end = ProjectileEnd.HIT_OBJECT;
         }
@@ -260,7 +261,7 @@ public final class Projectile
     /**
      * Returns the lowest object hit in the step.
      *
-     * @return The object, {@link #NONE} for none.
+     * @return The object, {@link World#NO_OBJECT} for none.
      */
     long getHit()
     {
@@ -272,7 +273,7 @@ public final class Projectile
      */
     void clearStep()
     {
-        hit = NONE;
+        hit = World.NO_OBJECT;
         touched = false;
     }
 }

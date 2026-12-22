@@ -55,16 +55,16 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.resources.android.ApplicationStorage;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 
 /**
  * Runs the application storage of {@code resources-android} on Android API 26 (ADR-0189, ADR-0192, REQ-SAVE-004): the
- * {@link FileStorageProvider} of {@code resources-file} in the private files folder of the application, given by
+ * {@link FileStorageProvider} of {@code resources} in the private files folder of the application, given by
  * {@link ApplicationStorage#forFilesFolder(Context)}.
  *
  * <p>

@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * ({@code Camera.getPixelX} and {@code getPixelY}). The top-left corner of the image is drawn at
  * {@code x = offsetX - scrollX * factorX + driftX} and {@code y = offsetY + scrollY * factorY - driftY}, each rounded
  * down to a whole pixel, Y down on screen: a factor of {@code 0} keeps the layer still, {@code 1} moves it with the
- * world, {@code 0.5} at half the speed. The drift is the distance accumulated by {@link #advance(double)} at the drift
+ * world, {@code 0.5} at half the speed. The drift is the distance accumulated by {@link #update(double)} at the drift
  * speed, in pixels per second (X to the right, Y up), for clouds moving by themselves. On an axis that repeats, the
  * image is drawn as many times as needed side by side to cover the frame; on the other axis, once.
  * </p>
@@ -40,20 +40,20 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * Defaults: factors {@code 1}, offset {@code (0, 0)}, no drift, repeated on X only, layer {@code 0}. The layer refers
  * to its image and does not own it: the caller keeps it loaded while the layer draws and releases it. Rendering adds
  * commands only and allocates nothing once the buffer fits the frame. Runtime thread only, in the render phase for
- * {@link #render(CommandBuffer, double, double, int, int)}; {@link #advance(double)} with the frame time keeps the
+ * {@link #render(CommandBuffer, double, double, int, int)}; {@link #update(double)} with the frame time keeps the
  * drift moving during a pause, with the step time stops it.
  * </p>
  *
  * <p>
- * <b>By depth.</b> A layer given a distance with {@link #setDepth(double)} is drawn with
- * {@link #render(CommandBuffer, Projection)} for the camera of a {@link Projection}, in meters, X to the right and Y
- * up: on both axes it follows that camera by the factor {@code f = projection.getScaleAtDistance(distance)}, the scale
- * of a sprite at that distance, in place of the factors of {@link #setFactor(double, double)}. Its top-left corner is
- * at {@code x = offsetX + (vanishingX - frameWidth / 2) - cameraX * pixelsPerUnit * f + driftX} and
+ * <b>By depth.</b> {@link #render(CommandBuffer, Projection, double)} draws the layer at a distance from the camera of
+ * a {@link Projection}, in meters, X to the right and Y up: on both axes it follows that camera by the factor
+ * {@code f = projection.getScaleAtDistance(distance)}, the scale of a sprite at that distance, in place of the factors
+ * of {@link #setFactor(double, double)} and of the bands. Its top-left corner is at
+ * {@code x = offsetX + (vanishingX - frameWidth / 2) - cameraX * pixelsPerUnit * f + driftX} and
  * {@code y = offsetY + (vanishingY - frameHeight / 2) + cameraY * pixelsPerUnit * f - driftY}, each rounded down to a
  * whole pixel: with the camera at the world origin and the vanishing point at the center of the frame, the layer is
- * where its offset puts it; it follows the vanishing point; and it moves with the sprites of a {@link DepthLayer}
- * that are as far as it is. The image keeps its size, repeats and drifts as above, over the frame of the projection.
+ * where its offset puts it; it follows the vanishing point; and it moves with the sprites of a {@link DepthLayer} that
+ * are as far as it is. The image keeps its size, repeats and drifts as above, over the frame of the projection.
  * </p>
  *
  * @since 11.0.0
@@ -91,8 +91,6 @@ public final class ParallaxLayer
     private boolean repeatY;
     /** Render layer. */
     private int layer;
-    /** Distance from the camera of a projection, in meters, {@code 0} for none. */
-    private double depth;
     /** Rows of each band of the image, from its top; empty for none. */
     private int[] bandLines = new int[0];
     /** Part of the horizontal scroll each band follows. */
@@ -170,6 +168,36 @@ public final class ParallaxLayer
     }
 
     /**
+     * Sets the bands of the image: it is cut into horizontal bands from its top, each following its own part of the
+     * horizontal scroll in {@link #render(CommandBuffer, double, double, int, int)}, so that the near rows of one
+     * image move faster than the far ones; the rows under the last band follow the horizontal factor of the layer
+     * (ADR-0461). The bands follow the vertical factor, the offset and the drift of the layer. The rendering for a
+     * projection ignores them.
+     *
+     * <p>
+     * The values are copied into the arrays of the layer, which are replaced only when the number of bands changes,
+     * so that as many bands allocate nothing.
+     * </p>
+     *
+     * @param lines The rows of each band, each positive (never {@code null}); empty for none.
+     * @param factors The part of the horizontal scroll each band follows, as many as the bands, each finite (never
+     *            {@code null}): {@code 0} still, {@code 1} with the world.
+     * @throws IllegalArgumentException If an array is {@code null}, there are not as many factors as bands, a band has
+     *             no row or a factor is not finite; nothing is changed.
+     */
+    public void setBands(int[] lines, double[] factors)
+    {
+        checkBands(lines, factors);
+        if (bandLines.length != lines.length)
+        {
+            bandLines = new int[lines.length];
+            bandFactors = new double[lines.length];
+        }
+        System.arraycopy(lines, 0, bandLines, 0, lines.length);
+        System.arraycopy(factors, 0, bandFactors, 0, lines.length);
+    }
+
+    /**
      * Sets the render layer of the commands.
      *
      * @param layer The layer.
@@ -190,39 +218,12 @@ public final class ParallaxLayer
     }
 
     /**
-     * Places the layer at a distance from the camera of a projection, for
-     * {@link #render(CommandBuffer, Projection)}: the farther, the less it moves when the camera does. The other
-     * rendering ignores it.
-     *
-     * @param distance The distance, in meters, positive and finite.
-     * @throws IllegalArgumentException If the distance is not positive and finite; nothing is changed.
-     */
-    public void setDepth(double distance)
-    {
-        if (!(distance > 0.0 && Double.isFinite(distance)))
-        {
-            throw new IllegalArgumentException("Depth not positive and finite: " + distance);
-        }
-        depth = distance;
-    }
-
-    /**
-     * Returns the distance of the layer.
-     *
-     * @return The distance, in meters; {@code 0} when none was set.
-     */
-    public double getDepth()
-    {
-        return depth;
-    }
-
-    /**
      * Advances the drift.
      *
      * @param seconds The elapsed time, in seconds, finite and at least {@code 0}.
      * @throws IllegalArgumentException If the time is negative or not finite.
      */
-    public void advance(double seconds)
+    public void update(double seconds)
     {
         if (!Double.isFinite(seconds) || seconds < 0.0)
         {
@@ -261,56 +262,34 @@ public final class ParallaxLayer
     }
 
     /**
-     * Draws the layer at its distance, for the camera of a projection: its parallax is the scale the projection
-     * gives to that distance, on both axes, and it follows the vanishing point.
+     * Draws the layer at a distance, for the camera of a projection: its parallax is the scale the projection gives to
+     * that distance, on both axes, and it follows the vanishing point. The factors and the bands are not used.
      *
      * @param commands The render commands of the frame.
      * @param projection The projection, its camera set for the frame.
-     * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws IllegalStateException If the layer has no distance ({@link #setDepth(double)}); nothing is drawn.
+     * @param distance The distance of the layer from the camera of the projection, in meters, positive and finite: the
+     *            farther, the less the layer moves when the camera does.
+     * @throws IllegalArgumentException If an argument is {@code null} or the distance is not positive and finite;
+     *             nothing is drawn.
      */
-    public void render(CommandBuffer commands, Projection projection)
+    public void render(CommandBuffer commands, Projection projection, double distance)
     {
         ImageCache.checkNotNull(commands, NAME_COMMANDS);
         ImageCache.checkNotNull(projection, "Projection");
-        if (depth <= 0.0)
+        if (!(distance > 0.0 && Double.isFinite(distance)))
         {
-            throw new IllegalStateException("Layer without depth");
+            throw new IllegalArgumentException("Distance not positive and finite: " + distance);
         }
         final int width = projection.getFrameWidth();
         final int height = projection.getFrameHeight();
         // The order of the projection: the offset of a point, times its scale, times the pixels per unit.
-        final double follow = projection.getScaleAtDistance(depth);
+        final double follow = projection.getScaleAtDistance(distance);
         final double pixels = projection.getPixelsPerUnit();
         final double centerX = projection.getVanishingX() - width * HALF;
         final double centerY = projection.getVanishingY() - height * HALF;
         final int left = (int) Math.floor(offsetX + centerX - projection.getCameraX() * follow * pixels + driftX);
         final int top = (int) Math.floor(offsetY + centerY + projection.getCameraY() * follow * pixels - driftY);
         draw(commands, left, top, 0, image.getHeight(), width, height);
-    }
-
-    /**
-     * Sets the bands of the image, for a background file: the image is cut into horizontal bands from its top, each
-     * following its own part of the horizontal scroll in {@link #render(CommandBuffer, double, double, int, int)}; the
-     * rows under the last band follow the factor of the layer. The rendering for a projection ignores them.
-     *
-     * <p>
-     * The values are copied into the arrays of the layer, which are replaced only when the number of bands changes,
-     * so that a new definition of as many bands allocates nothing.
-     * </p>
-     *
-     * @param lines The rows of each band, each positive; empty for none.
-     * @param factors The part of the horizontal scroll each band follows, as many as the bands.
-     */
-    void setBands(int[] lines, double[] factors)
-    {
-        if (bandLines.length != lines.length)
-        {
-            bandLines = new int[lines.length];
-            bandFactors = new double[lines.length];
-        }
-        System.arraycopy(lines, 0, bandLines, 0, lines.length);
-        System.arraycopy(factors, 0, bandFactors, 0, lines.length);
     }
 
     /**
@@ -350,8 +329,6 @@ public final class ParallaxLayer
     {
         final int imageWidth = image.getWidth();
         final int imageHeight = image.getHeight();
-        final int sourceX = image.getTextureX();
-        final int sourceY = image.getTextureY() + fromRow;
         final int rows = toRow - fromRow;
         final int firstX = first(repeatX, left, imageWidth);
         final int lastX = repeatX ? width : left + 1;
@@ -362,10 +339,34 @@ public final class ParallaxLayer
             final int rowY = y + fromRow;
             for (int x = firstX; x < lastX; x += imageWidth)
             {
-                commands.add(image.getTexture(), sourceX, sourceY, imageWidth, rows)
-                        .position((float) x, (float) rowY)
-                        .layer(layer)
-                        .alpha(alpha);
+                image.draw(commands, 0, fromRow, imageWidth, rows)
+                     .position((float) x, (float) rowY)
+                     .layer(layer)
+                     .alpha(alpha);
+            }
+        }
+    }
+
+    /**
+     * Checks the bands of an image.
+     *
+     * @param lines The rows of each band.
+     * @param factors The part of the horizontal scroll each band follows.
+     * @throws IllegalArgumentException If they are refused.
+     */
+    private static void checkBands(int[] lines, double[] factors)
+    {
+        ImageCache.checkNotNull(lines, "Lines");
+        ImageCache.checkNotNull(factors, "Factors");
+        if (lines.length != factors.length)
+        {
+            throw new IllegalArgumentException("Bands: " + lines.length + " with factors: " + factors.length);
+        }
+        for (int i = 0; i < lines.length; i++)
+        {
+            if (lines[i] < 1 || !Double.isFinite(factors[i]))
+            {
+                throw new IllegalArgumentException("Band " + i + " refused: " + lines[i] + SEPARATOR + factors[i]);
             }
         }
     }

@@ -25,17 +25,20 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Schema;
 
 /**
- * Binding table: the input codes bound to each action (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096, ADR-0098).
+ * Binding table: the input codes bound to each action (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096, ADR-0098,
+ * ADR-0465).
  *
  * <p>
- * Built in code with {@link BindingsBuilder}, or read from a definition file with {@link #read(JsonValue, List)}. A
- * digital action is down when any of its codes is down. An analog action takes the value of largest magnitude among
- * its bindings: a button gives its sign while held, an axis its value after the dead zone, times its sign. Several
- * codes per action and several actions per code are allowed. Immutable, so one table can serve several
- * {@link InputState}s; rebinding is a new table given to {@link InputState#setBindings(Bindings)}.
+ * Built in code with {@link BindingsBuilder}, or read from a definition file with {@link #read(JsonValue, List)}; the
+ * table a player changed is saved with {@link #write(JsonWriter)} and read again over the default one with {@link
+ * #read(JsonValue, Bindings)}. A digital action is down when any of its codes is down. An analog action takes the value
+ * of largest magnitude among its bindings: a button gives its sign while held, an axis its value after the dead zone,
+ * times its sign. Several codes per action and several actions per code are allowed. Immutable, so one table can serve
+ * several {@link InputState}s; rebinding is a new table given to {@link InputState#setBindings(Bindings)}.
  * </p>
  *
  * <p>
@@ -143,6 +146,33 @@ public final class Bindings
     }
 
     /**
+     * Reads the bindings a player saved, over the default ones: an action missing from the file, such as one added to
+     * the game since the save, takes its bindings in the defaults.
+     *
+     * <p>
+     * An action the file declares takes exactly the codes of the file, none for an empty array. The defaults of a
+     * missing action are taken as they are, even when the player gave one of their codes to another action:
+     * {@link #getActions(int)} finds the actions that share a code. An action the defaults do not declare is still
+     * refused.
+     * </p>
+     *
+     * @param root The parsed file, from {@link com.b3dgs.lionengine.JsonReader} (never {@code null}).
+     * @param defaults The default bindings, which declare every action of the game (never {@code null}).
+     * @return The bindings of the actions of the defaults, in their order.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws DefinitionException If the file is not a valid bindings file of version 1 for these actions.
+     */
+    public static Bindings read(JsonValue root, Bindings defaults)
+    {
+        if (root == null || defaults == null)
+        {
+            throw new IllegalArgumentException("Root and defaults must not be null");
+        }
+        final JsonObject object = root.asObject();
+        return read(new Configuration(object), defaults.getActions(), object, defaults);
+    }
+
+    /**
      * Reads a bindings definition file through its parameters (ADR-0331).
      *
      * @param file The configuration of the file.
@@ -154,8 +184,23 @@ public final class Bindings
      */
     static Bindings read(Configuration file, List<Action> actions, JsonObject root)
     {
-        BindingsSchema.KIND.read(file);
-        BindingsSchema.FILE_VERSION.readInt(file);
+        return read(file, actions, root, null);
+    }
+
+    /**
+     * Reads a bindings definition file through its parameters, over default bindings if any.
+     *
+     * @param file The configuration of the file.
+     * @param actions The actions the game declares.
+     * @param root The object of the file, to locate an error at a binding, {@code null} to locate it at its action.
+     * @param defaults The bindings of the actions missing from the file, {@code null} to refuse a missing action.
+     * @return The bindings.
+     * @throws IllegalArgumentException If two actions share an id or a name.
+     * @throws DefinitionException If the file is not a valid bindings file of version 1 for these actions.
+     */
+    private static Bindings read(Configuration file, List<Action> actions, JsonObject root, Bindings defaults)
+    {
+        BindingsSchema.HEADER.read(file);
         final Map<String, List<Object>> codes = BindingsSchema.ACTIONS.read(file);
         final Configuration table = file.getObject(ACTIONS);
         final BindingsBuilder builder = new BindingsBuilder();
@@ -165,7 +210,7 @@ public final class Bindings
             final Action action = actions.get(i);
             builder.declare(action);
             names.add(action.name());
-            if (!codes.containsKey(action.name()))
+            if (defaults == null && !codes.containsKey(action.name()))
             {
                 throw table.createError(action.name(), ERROR_MISSING);
             }
@@ -180,7 +225,15 @@ public final class Bindings
         for (int i = 0; i < actions.size(); i++)
         {
             final Action action = actions.get(i);
-            readCodes(builder, action, codes.get(action.name()), new Locator(root, table, action));
+            final List<Object> bindings = codes.get(action.name());
+            if (bindings == null)
+            {
+                builder.copy(defaults, action);
+            }
+            else
+            {
+                readCodes(builder, action, bindings, new Locator(root, table, action));
+            }
         }
         file.checkAllRead();
         return builder.build();
@@ -208,14 +261,14 @@ public final class Bindings
                 final int code = getCode(name, locator, i);
                 locator.check(BindingsBuilder.checkDeadZone(code, deadZone), i);
                 locator.check(builder.checkBinding(action, code, getSign(name)), i);
-                builder.bind(action, code, getSign(name), deadZone);
+                builder.bindAxis(action, code, getSign(name), deadZone);
             }
             else
             {
                 final String name = (String) value;
                 final int code = getCode(name, locator, i);
                 locator.check(builder.checkBinding(action, code, getSign(name)), i);
-                builder.bind(action, code, getSign(name));
+                builder.bindCode(action, code, getSign(name));
             }
         }
     }
@@ -337,6 +390,81 @@ public final class Bindings
             throw new IllegalArgumentException(InputState.ERROR_UNDECLARED + action);
         }
         return codesById[action.id()].clone();
+    }
+
+    /**
+     * Returns the actions bound to a code, for example to warn a player who gives one key to two actions.
+     *
+     * @param code The input code, such as {@link Key#SPACE}.
+     * @return The actions, by increasing id, empty if the code is free (unmodifiable, created at each call).
+     * @throws IllegalArgumentException If the code is not defined.
+     */
+    public List<Action> getActions(int code)
+    {
+        InputCodes.checkCode(code);
+        final int[] ids = idsByCode[code];
+        final Action[] actions = new Action[ids.length];
+        for (int i = 0; i < ids.length; i++)
+        {
+            actions[i] = byId[ids[i]];
+        }
+        return List.of(actions);
+    }
+
+    /**
+     * Writes these bindings as a bindings definition file, which {@link #read(JsonValue, List)} and
+     * {@link #read(JsonValue, Bindings)} read back to the same table: the actions in declaration order, each with its
+     * codes in binding order, their sign, and their dead zone when it is not {@link #DEFAULT_DEAD_ZONE}.
+     *
+     * <p>
+     * Writes one object where the writer expects a value: a whole document, or the value of a member of a larger one.
+     * </p>
+     *
+     * @param writer The writer (never {@code null}), at a place that takes a value.
+     * @throws IllegalArgumentException If {@code writer} is {@code null}.
+     * @throws IllegalStateException If the writer does not take a value there.
+     */
+    public void write(JsonWriter writer)
+    {
+        if (writer == null)
+        {
+            throw new IllegalArgumentException("Writer must not be null");
+        }
+        writer.beginObject().name(Configuration.FORMAT).value(FORMAT).name(Configuration.VERSION).value(VERSION);
+        writer.name(ACTIONS).beginObject();
+        for (int i = 0; i < declared.size(); i++)
+        {
+            final Action action = declared.get(i);
+            writer.name(action.name()).beginArray();
+            for (int index = 0; index < codesById[action.id()].length; index++)
+            {
+                write(writer, action.id(), index);
+            }
+            writer.endArray();
+        }
+        writer.endObject().endObject();
+    }
+
+    /**
+     * Writes one binding: its code name with its sign, in an object with its dead zone when it is not the default one.
+     *
+     * @param writer The writer.
+     * @param id The action id.
+     * @param index The index of the binding in the action.
+     */
+    private void write(JsonWriter writer, int id, int index)
+    {
+        final String name = InputCodes.getName(codesById[id][index]);
+        final String signed = signsById[id][index] < 0 ? NEGATIVE + name : name;
+        final double deadZone = deadZonesById[id][index];
+        if (Double.compare(deadZone, DEFAULT_DEAD_ZONE) == 0)
+        {
+            writer.value(signed);
+        }
+        else
+        {
+            writer.beginObject().name(CODE).value(signed).name(DEAD_ZONE).value(deadZone).endObject();
+        }
     }
 
     /**

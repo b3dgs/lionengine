@@ -29,11 +29,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * A gain is a {@code double} from {@link Audio#MIN_GAIN} to {@link Audio#MAX_GAIN}; the gain of a voice is the master
- * gain of the {@link Audio} times the gain of its sound, and a change of either reaches the voices playing at once.
- * The scene of a forest sets the master volume, lowers its footsteps, and plays the wind as a long sound that loops:
- * it is streamed, opens its file again at each pass without gap, and never ends by itself, so the scene stops it on
- * exit. When the application goes to the background, the master pause holds every voice, the wind included, and the
- * foreground resumes them where they were. A single voice is paused with {@link Audio#pause(int)}.
+ * gain of the {@link Audio} times the gain of its sound, and a change of either reaches the voices playing at once. The
+ * scene of a forest sets the master volume, lowers its footsteps, and plays the wind as a long sound that loops: it is
+ * streamed, opens its file again at each pass without gap, and never ends by itself, so the scene stops it on exit.
+ * When the application goes to the background, the master pause holds every voice, the wind included, and the
+ * foreground resumes them where they were. The wind alone is paused with {@link LongSound#pause()}, a voice of a short
+ * sound with {@link Audio#pause(int)}.
  * </p>
  *
  * @since 11.0.0
@@ -77,7 +78,8 @@ public final class AudioControlsExample
         wind.setGain(WIND_GAIN);
         wind.setLooping(true);
         wind.prepare();
-        return new Forest(step, wind, audio.play(wind));
+        audio.play(wind);
+        return new Forest(step, wind);
     }
     // #endregion audio-controls-enter
 
@@ -116,14 +118,12 @@ public final class AudioControlsExample
     // #endregion audio-controls-pause
 
     /**
-     * Exits the forest: stops the wind, which never ends by itself, and releases the sounds.
+     * Exits the forest: releases the sounds, which stops the wind: it never ends by itself.
      *
-     * @param audio The audio system.
      * @param forest The sounds of the scene.
      */
-    public static void exit(Audio audio, Forest forest)
+    public static void exit(Forest forest)
     {
-        audio.stop(forest.windVoice());
         forest.wind().release();
         forest.step().release();
     }
@@ -133,10 +133,9 @@ public final class AudioControlsExample
      *
      * @param step The footsteps.
      * @param wind The wind, looping.
-     * @param windVoice The voice of the wind.
      * @since 11.0.0
      */
-    public record Forest(ShortSound step, LongSound wind, int windVoice)
+    public record Forest(ShortSound step, LongSound wind)
     {
         // Value type of the example.
     }

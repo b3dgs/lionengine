@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.traits;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +28,7 @@ import com.b3dgs.lionengine.ecs.World;
 /**
  * Test {@link Steering} with the neighbours of a flock: separation, alignment and cohesion against hand-computed
  * values, the neighbours within the radius only and never the steered object itself, the neighbour at the same
- * position, and the refusals (REQ-STD-020, ADR-0230, ADR-0262).
+ * position (REQ-STD-020, ADR-0230, ADR-0262); {@link NeighbourGridTest} tests the refusals.
  */
 final class SteeringFlockTest
 {
@@ -41,9 +40,8 @@ final class SteeringFlockTest
     private static final double SPEED = 2.0;
     /** The radius of the neighbours, in meters. */
     private static final double RADIUS = 4.0;
-
-    /** No flock, the {@code null} reader of the refusals. */
-    private static final TraitReader<Transformable> NO_FLOCK = null;
+    /** The largest flock. */
+    private static final int CAPACITY = 8;
 
     /** The world. */
     private final World world = new World();
@@ -59,6 +57,8 @@ final class SteeringFlockTest
     private final TraitReader<Transformable> positions = transformables.createReader(flock);
     /** The velocities of the flock. */
     private final TraitReader<Movable> velocities = movables.createReader(flock);
+    /** The flock by cell, built when the steering of an object starts. */
+    private final NeighbourGrid grid = new NeighbourGrid(0.0, 0.0, 2.0 * RADIUS, 2.0 * RADIUS, RADIUS, CAPACITY);
     /** The steering under test. */
     private final Steering steering = new Steering();
 
@@ -77,14 +77,14 @@ final class SteeringFlockTest
         world.flush();
 
         start(object);
-        steering.separate(positions, RADIUS, 1.0);
+        steering.separate(grid, RADIUS, 1.0);
         steering.apply();
 
         assertVelocity(object, 0.5 + SPEED * -0.75, 0.25 + SPEED * -0.5);
 
         movables.get(object).setVelocity(0.0, 0.0);
         start(object);
-        steering.separate(positions, RADIUS, 0.5);
+        steering.separate(grid, RADIUS, 0.5);
         steering.apply();
 
         assertVelocity(object, 0.5 * SPEED * -0.75, 0.5 * SPEED * -0.5);
@@ -102,7 +102,7 @@ final class SteeringFlockTest
         world.flush();
 
         start(object);
-        steering.separate(positions, RADIUS, 1.0);
+        steering.separate(grid, RADIUS, 1.0);
         steering.apply();
 
         final double side = -SPEED / Math.sqrt(2.0);
@@ -120,7 +120,7 @@ final class SteeringFlockTest
         world.flush();
 
         start(object);
-        steering.separate(positions, RADIUS, 1.0);
+        steering.separate(grid, RADIUS, 1.0);
         steering.apply();
 
         assertVelocity(object, 0.5, 0.25);
@@ -140,14 +140,14 @@ final class SteeringFlockTest
         world.flush();
 
         start(object);
-        steering.align(positions, velocities, RADIUS, 1.0);
+        steering.align(grid, velocities, RADIUS, 1.0);
         steering.apply();
 
         assertVelocity(object, 1.0, 1.0);
 
         movables.get(object).setVelocity(1.0, 0.0);
         start(object);
-        steering.align(positions, velocities, RADIUS, 0.5);
+        steering.align(grid, velocities, RADIUS, 0.5);
         steering.apply();
 
         assertVelocity(object, 1.0, 0.5);
@@ -164,7 +164,7 @@ final class SteeringFlockTest
         world.flush();
 
         start(object);
-        steering.align(positions, velocities, RADIUS, 1.0);
+        steering.align(grid, velocities, RADIUS, 1.0);
         steering.apply();
 
         assertVelocity(object, 0.0, 2.0);
@@ -184,7 +184,7 @@ final class SteeringFlockTest
         world.flush();
 
         start(object);
-        steering.cohere(positions, RADIUS, 1.0);
+        steering.cohere(grid, RADIUS, 1.0);
         steering.apply();
 
         final double factor = SPEED / Math.sqrt(0.5 * 0.5 + 1.0);
@@ -203,7 +203,7 @@ final class SteeringFlockTest
         world.flush();
 
         start(object);
-        steering.cohere(positions, RADIUS, 1.0);
+        steering.cohere(grid, RADIUS, 1.0);
         steering.apply();
 
         assertVelocity(object, 0.0, 0.0);
@@ -246,54 +246,14 @@ final class SteeringFlockTest
         final Movable movable = new Movable();
         movable.setMaxSpeed(SPEED);
 
+        grid.build(positions);
         steering.start(transformable, movable, new Steerer(), STEP);
-        steering.separate(positions, RADIUS, 1.0);
-        steering.align(positions, velocities, RADIUS, 1.0);
+        steering.separate(grid, RADIUS, 1.0);
+        steering.align(grid, velocities, RADIUS, 1.0);
         steering.apply();
 
         assertEquals(SPEED * -0.75, movable.getVelocityX(), EPSILON);
         assertEquals(1.0, movable.getVelocityY(), EPSILON);
-    }
-
-    /**
-     * The arguments are checked before the state, and nothing changes on a refusal.
-     */
-    @Test
-    void testRefusals()
-    {
-        final long object = add(0.0, 0.0, 0.5, 0.25);
-        add(1.0, 0.0, 0.0, 0.0);
-        final Query other = world.createQuery(movables);
-        final TraitReader<Movable> otherVelocities = movables.createReader(other);
-        world.flush();
-
-        assertThrows(IllegalArgumentException.class, () -> steering.separate(NO_FLOCK, RADIUS, 1.0));
-        assertThrows(IllegalStateException.class, () -> steering.separate(positions, RADIUS, 1.0));
-        assertThrows(IllegalStateException.class, () -> steering.align(positions, velocities, RADIUS, 1.0));
-        assertThrows(IllegalStateException.class, () -> steering.cohere(positions, RADIUS, 1.0));
-
-        start(object);
-        assertThrows(IllegalArgumentException.class, () -> steering.separate(NO_FLOCK, RADIUS, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.separate(positions, -1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.separate(positions, Double.NaN, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.separate(positions, RADIUS, -1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.align(NO_FLOCK, velocities, RADIUS, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.align(positions, null, RADIUS, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.align(positions, otherVelocities, RADIUS, 1.0));
-        assertThrows(IllegalArgumentException.class,
-                     () -> steering.align(positions, velocities, Double.POSITIVE_INFINITY, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.align(positions, velocities, RADIUS, -1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.cohere(NO_FLOCK, RADIUS, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.cohere(positions, -1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> steering.cohere(positions, RADIUS, Double.NaN));
-        steering.apply();
-        assertVelocity(object, 0.5, 0.25);
-
-        movables.get(object).setMaxSpeed(Double.POSITIVE_INFINITY);
-        start(object);
-        assertThrows(IllegalStateException.class, () -> steering.separate(positions, RADIUS, 1.0));
-        assertThrows(IllegalStateException.class, () -> steering.align(positions, velocities, RADIUS, 1.0));
-        assertThrows(IllegalStateException.class, () -> steering.cohere(positions, RADIUS, 1.0));
     }
 
     /**
@@ -317,12 +277,13 @@ final class SteeringFlockTest
     }
 
     /**
-     * Starts the steering of an object.
+     * Builds the grid, then starts the steering of an object.
      *
      * @param id The id of the object, flushed.
      */
     private void start(long id)
     {
+        grid.build(positions);
         steering.start(transformables.get(id), movables.get(id), steerers.get(id), STEP);
     }
 
@@ -335,9 +296,9 @@ final class SteeringFlockTest
     private void flockAll(long id, double radius)
     {
         start(id);
-        steering.separate(positions, radius, 1.0);
-        steering.align(positions, velocities, radius, 1.0);
-        steering.cohere(positions, radius, 1.0);
+        steering.separate(grid, radius, 1.0);
+        steering.align(grid, velocities, radius, 1.0);
+        steering.cohere(grid, radius, 1.0);
         steering.apply();
     }
 

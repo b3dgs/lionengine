@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Easing;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
@@ -51,7 +52,7 @@ final class ParticleSchema
     /** The members of the {@code area} group. */
     static final Schema AREA = new Schema();
     /** The shape of the area. */
-    static final Parameter<String> SHAPE = AREA.choice("shape", names(ParticleArea.values()))
+    static final Parameter<String> SHAPE = AREA.choice("shape", DefinitionValues.names(ParticleArea.values()))
                                                .description("Shape of the emission area.")
                                                .defaultValue(ParticleArea.POINT.name());
     /** The width of the area. */
@@ -160,22 +161,14 @@ final class ParticleSchema
                                                  .notBelow(FIRST)
                                                  .defaultValue(0);
     /** The frame choice. */
-    static final Parameter<String> CHOICE = FRAMES.choice("choice", names(ParticleFrames.values()))
+    static final Parameter<String> CHOICE = FRAMES.choice("choice", DefinitionValues.names(ParticleFrames.values()))
                                                   .description("How a particle gets its frame.")
                                                   .defaultValue(ParticleFrames.RANDOM.name());
 
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, ParticleLoader.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(ParticleLoader.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(ParticleLoader.FORMAT, ParticleLoader.VERSION);
     /** The emission rate. */
     static final Parameter<Double> RATE = SCHEMA.real("rate")
                                                 .description("Particles per second, zero for a burst.")
@@ -186,12 +179,12 @@ final class ParticleSchema
     static final Parameter<Configuration> AREA_GROUP = SCHEMA.object("area", AREA)
                                                              .dottedNames()
                                                              .description("Emission area.")
-                                                             .defaultValue(null);
+                                                             .optional();
     /** The emission direction. */
     static final Parameter<Configuration> DIRECTION_GROUP = SCHEMA.object("direction", DIRECTION)
                                                                   .dottedNames()
                                                                   .description("Emission direction.")
-                                                                  .defaultValue(null);
+                                                                  .optional();
     /** The speed. */
     static final Parameter<List<Double>> SPEED = SCHEMA.real("speed")
                                                        .unit(Unit.METERS_PER_SECOND)
@@ -227,33 +220,33 @@ final class ParticleSchema
     static final Parameter<Configuration> SIZE_GROUP = SCHEMA.object("size", SIZE)
                                                              .dottedNames()
                                                              .description("Size at birth and at death.")
-                                                             .defaultValue(null);
+                                                             .optional();
     /** The color. */
     static final Parameter<Configuration> COLOR_GROUP = SCHEMA.object("color", COLOR)
                                                               .dottedNames()
                                                               .description("Color at birth and at death.")
-                                                              .defaultValue(null);
+                                                              .optional();
     /** The opacity. */
     static final Parameter<Configuration> OPACITY_GROUP = SCHEMA.object("opacity", OPACITY)
                                                                 .dottedNames()
                                                                 .description("Opacity at birth and at death.")
-                                                                .defaultValue(null);
+                                                                .optional();
     /** The easing. */
-    static final Parameter<String> EASING = SCHEMA.choice("easing", names(Easing.values()))
+    static final Parameter<String> EASING = SCHEMA.choice("easing", DefinitionValues.names(Easing.values()))
                                                   .description("Curve of the change from birth to death.")
                                                   .defaultValue(Easing.LINEAR.name());
     /** The rotation. */
     static final Parameter<Configuration> ROTATION_GROUP = SCHEMA.object("rotation", ROTATION)
                                                                  .dottedNames()
                                                                  .description("Rotation at birth and spin.")
-                                                                 .defaultValue(null);
+                                                                 .optional();
     /** The frames. */
     static final Parameter<Configuration> FRAMES_GROUP = SCHEMA.object("frames", FRAMES)
                                                                .dottedNames()
                                                                .description("Frames of the image sheet.")
-                                                               .defaultValue(null);
+                                                               .optional();
     /** The blend mode. */
-    static final Parameter<String> BLEND = SCHEMA.choice("blend", names(BlendMode.values()))
+    static final Parameter<String> BLEND = SCHEMA.choice("blend", DefinitionValues.names(BlendMode.values()))
                                                  .description("How a particle is blended with the picture.")
                                                  .defaultValue(BlendMode.NORMAL.name());
 
@@ -285,22 +278,6 @@ final class ParticleSchema
     private static List<Double> twice(double value)
     {
         return List.of(Double.valueOf(value), Double.valueOf(value));
-    }
-
-    /**
-     * Gives the names of the values of an enumeration.
-     *
-     * @param values The values.
-     * @return The names, in order.
-     */
-    private static String[] names(Enum<?>[] values)
-    {
-        final String[] names = new String[values.length];
-        for (int i = 0; i < values.length; i++)
-        {
-            names[i] = values[i].name();
-        }
-        return names;
     }
 
     /**

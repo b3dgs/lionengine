@@ -30,10 +30,10 @@ import java.util.List;
 
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * The files an import writes into a folder (level-format.md decision 18): each with its name, its key in the
@@ -162,13 +162,13 @@ final class ImportOutput
         {
             final String source = files.get(i).getPath();
             final JsonValue value = reader.read(contents.get(i), source);
-            final String format = ValidateCommand.formatOf(value);
+            final String format = DataFiles.formatOf(value);
             final FormatReader formatReader = registry.getReader(format);
             if (formatReader == null)
             {
                 throw new IllegalStateException("Format not registered, the EngineExtension not given: " + format);
             }
-            formatReader.read(new DataFile(source, value, resources, keys.get(i)));
+            formatReader.read(new DataFile(source, value, resources, keys.get(i), null));
         }
     }
 

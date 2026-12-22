@@ -44,7 +44,7 @@ final class HangAllocationTest
     void testSteadyStateAllocatesNothing()
     {
         final HangScene scene = new HangScene(COLUMNS, 10);
-        scene.system.removeListener(scene.recorder);
+        scene.system.removeHangListener(scene.recorder);
         scene.marks.set(1, 5, COLUMNS - 2, HangScene.ROPE.marks());
         final long[] ids = new long[HANGERS];
         for (int i = 0; i < HANGERS; i++)
@@ -69,7 +69,7 @@ final class HangAllocationTest
     void testDescentAllocatesNothing()
     {
         final HangScene scene = new HangScene(COLUMNS, 10, HangScene.ROPE, HangScene.EDGE, HangScene.LINE);
-        scene.system.removeListener(scene.recorder);
+        scene.system.removeHangListener(scene.recorder);
         scene.marks.set(1, 5, COLUMNS - 2, HangScene.LINE.marks());
         scene.platforms.fill(1, 5, COLUMNS - 2, 1);
         final long[] ids = new long[HANGERS];

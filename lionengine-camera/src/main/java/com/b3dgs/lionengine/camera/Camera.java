@@ -99,10 +99,11 @@ import com.b3dgs.lionengine.Easing;
  * </p>
  *
  * <p>
- * <b>Conversions.</b> The frame reads include the shake: the {@linkplain #getViewTransform(double) view transform},
- * the view rectangle and the pixel rectangle, so that world to screen and the tile map shake together. Screen to world
- * for picking uses {@link #getViewTransform(double, boolean)} with {@code includeShake} set to {@code false}, so that
- * the aim does not jitter with the effect (REQ-CAM-007, ADR-0029).
+ * <b>Conversions.</b> The frame reads include the shake: the {@linkplain #getView() view} with its
+ * {@linkplain CameraView#toScreenX(double, double) world to screen conversions}, the view transform, the view rectangle
+ * and the pixel rectangle, so that world to screen and the tile map shake together. Screen to world for picking uses
+ * {@link CameraView#toPickingX(double, double)} and {@link CameraView#toPickingY(double, double)}, which ignore the
+ * shake, so that the aim does not jitter with the effect (REQ-CAM-007, ADR-0029).
  * </p>
  *
  * <p>
@@ -852,11 +853,12 @@ public final class Camera
     }
 
     /**
-     * Returns the view transform of a frame, the one of the rendering, from the position, the zoom and the shake
-     * offset interpolated with {@code alpha}: the center of the view, shake included, at the center of the logical
-     * frame, {@code offsetX = frameWidth / 2 - centerX * scale} and
-     * {@code offsetY = frameHeight / 2 + centerY * scale}. Picking ignores the shake with
-     * {@link #getViewTransform(double, boolean)}. Reads only; allocates one value.
+     * Returns the view transform of a frame, the one of the rendering, from the position, the zoom and the shake offset
+     * interpolated with {@code alpha}: the center of the view, shake included, at the center of the logical frame,
+     * {@code offsetX = frameWidth / 2 - centerX * scale} and {@code offsetY = frameHeight / 2 + centerY * scale}.
+     * Picking ignores the shake with {@link #getViewTransform(double, boolean)}. Reads only; allocates one value at
+     * each call: it is for tools and tests, and code that runs every frame converts with {@link #getView()}
+     * ({@link CameraView#toScreenX(double, double)}, ADR-0461).
      *
      * @param alpha The presentation factor of the loop, in [0, 1]: {@code 0} the step start, {@code 1} the current
      *            position.
@@ -872,7 +874,9 @@ public final class Camera
      * Returns the view transform of a frame, with or without the shake: with it, the transform of the rendering
      * ({@link #getViewTransform(double)}); without it, the transform of picking, whose screen to world conversion
      * ({@link ViewTransform#toWorldX(double)}, {@link ViewTransform#toWorldY(double)}) does not jitter with the shake
-     * (REQ-CAM-007, ADR-0029). Without a shake, both are the same. Reads only; allocates one value.
+     * (REQ-CAM-007, ADR-0029). Without a shake, both are the same. Reads only; allocates one value at each call: it is
+     * for tools and tests, and code that runs every step or frame picks with {@link #getView()}
+     * ({@link CameraView#toPickingX(double, double)}, ADR-0461).
      *
      * @param alpha The presentation factor of the loop, in [0, 1]: {@code 0} the step start, {@code 1} the current
      *            position.

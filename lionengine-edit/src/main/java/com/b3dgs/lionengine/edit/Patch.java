@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
@@ -28,8 +29,9 @@ import com.b3dgs.lionengine.JsonValue;
  * subset of the edit documents (ADR-0332 decision 2).
  *
  * <p>
- * Subset: no operation but {@code test} uses the root pointer {@code ""}, as {@code path} or {@code from}, and no
- * operation changes, removes or moves the {@code format} member of the root. An error is a
+ * Subset: no operation but {@code test} uses the root pointer {@code ""}, as {@code path} or {@code from}, no
+ * operation changes, removes or moves the {@code format} member of the root, and the {@code copy} operations of a
+ * group add at most the size of the largest document the reader accepts (ADR-0468). An error is a
  * {@link DefinitionException} whose source is the key of the document, whose path is the JSON path of the pointer
  * that failed, without line and column, and whose message names the operation by its index in the group and the rule,
  * such as {@code Operation 2 (replace): no member maxSped}.
@@ -66,6 +68,10 @@ final class Patch
     static final String ERROR_TEST = "the value differs";
     /** Rule: the root pointer used by another operation than test. */
     static final String ERROR_ROOT = "only test may use the root pointer";
+    /** Rule: copies larger than the largest document. */
+    static final String ERROR_COPIES = "the copies are larger than a document of "
+                                       + JsonReader.DEFAULT_MAX_DOCUMENT_SIZE
+                                       + " bytes";
     /** Rule: a change of the format member. */
     static final String ERROR_FORMAT = "the format member cannot change";
 
@@ -75,6 +81,8 @@ final class Patch
     private final Node root;
     /** Source of the errors: the resource key of the document. */
     private final String source;
+    /** Least size of the text of the values copied by the group, in characters. */
+    private long copied;
 
     /**
      * Creates the application of a group.
@@ -231,16 +239,23 @@ final class Patch
     }
 
     /**
-     * Copies the value at {@code from} to the path.
+     * Copies the value at {@code from} to the path. The size of the copies is checked before each is made: a few
+     * copies of a value into itself would otherwise fill the memory before the writer refuses the document.
      *
      * @param operation The operation.
      * @param index The index of the operation.
-     * @throws DefinitionException If the value does not exist, or the add fails.
+     * @throws DefinitionException If the value does not exist, the copies of the group are larger than the largest
+     *             document, or the add fails.
      */
     private void copy(Operation operation, int index)
     {
-        final Node value = target(operation.getFrom(), operation, index).copy();
-        recording.undo(add(operation.getPath(), value, operation, index));
+        final Node value = target(operation.getFrom(), operation, index);
+        copied += value.getTextSize();
+        if (copied > JsonReader.DEFAULT_MAX_DOCUMENT_SIZE)
+        {
+            throw error(operation, index, operation.getFrom(), ERROR_COPIES);
+        }
+        recording.undo(add(operation.getPath(), value.copy(), operation, index));
     }
 
     /**

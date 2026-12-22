@@ -44,7 +44,6 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -131,8 +130,7 @@ final class SheetReloaderTest
         final EditFormat format = new EditFormat(SheetLoader.FORMAT,
                                                  SheetLoader.getSchema(),
                                                  (root, res, key) -> check(res, key, backend));
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+        editor = new LiveEditor(inbox,
                                 resources,
                                 List.of(format),
                                 new SaveStore(new FakeResourceProvider(true)),
@@ -140,7 +138,7 @@ final class SheetReloaderTest
         reloader = new SheetReloader(resources);
         editor.register(SheetLoader.FORMAT, reloader);
         sheet = new SheetLoader(resources).load(new SheetGroup(new ImageCache(resources, backend)), HERO);
-        hero = new AnimatedSprite(new Sprite(sheet));
+        hero = new AnimatedSprite(sheet);
         hero.play(sheet.getAnimation("walk"));
         reloader.add(HERO, sheet, hero);
     }
@@ -216,9 +214,9 @@ final class SheetReloaderTest
     @Test
     void testFramesFollowed()
     {
-        final AnimatedSprite idle = new AnimatedSprite(new Sprite(sheet));
+        final AnimatedSprite idle = new AnimatedSprite(sheet);
         idle.play(sheet.getAnimation("idle"));
-        final AnimatedSprite none = new AnimatedSprite(new Sprite(sheet));
+        final AnimatedSprite none = new AnimatedSprite(sheet);
         reloader.add(HERO, sheet, idle);
         reloader.add(HERO, sheet, none);
         assertEquals(3, reloader.getCount(HERO));

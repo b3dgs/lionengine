@@ -16,8 +16,10 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -35,8 +37,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class Bodies
 {
-    /** Degrees of a full turn. */
-    private static final double FULL_TURN = 360.0;
+    /** No excluded trait type. */
+    static final TraitStorage<?>[] NO_EXCLUDED = new TraitStorage<?>[0];
 
     /** Body IDs, ascending. */
     long[] ids;
@@ -89,6 +91,28 @@ final class Bodies
         super();
         allocate(capacity);
         sorted = new long[capacity];
+    }
+
+    /**
+     * Creates the query of the bodies to gather.
+     *
+     * @param world The world.
+     * @param transformables The transformables.
+     * @param bodies The rigid bodies.
+     * @param excluded The storages of the excluded trait types.
+     * @return The query of the objects having both traits and none of the excluded ones.
+     * @throws IllegalArgumentException If the excluded set is {@code null}, contains {@code null}, one of the two
+     *             storages or a storage of another world.
+     */
+    static Query createQuery(World world,
+                             TraitStorage<Transformable> transformables,
+                             TraitStorage<RigidBody> bodies,
+                             TraitStorage<?>[] excluded)
+    {
+        return world.createQuery(new TraitStorage<?>[]
+        {
+            transformables, bodies
+        }, excluded);
     }
 
     /**
@@ -274,7 +298,7 @@ final class Bodies
     private void write(int i)
     {
         final RigidBody body = traits[i];
-        final double degrees = normalize(Math.toDegrees(angle[i]));
+        final double degrees = Angles.normalize(Math.toDegrees(angle[i]));
         transforms[i].setPosition(x[i], y[i]);
         if (body.getType() == BodyType.STATIC)
         {
@@ -285,26 +309,6 @@ final class Bodies
             body.setState(degrees, velocityX[i], velocityY[i], Math.toDegrees(spin[i]));
         }
         body.geometry.place(x[i], y[i], degrees);
-    }
-
-    /**
-     * Normalizes an angle to {@code [0, 360)} (ADR-0016).
-     *
-     * @param degrees The angle, in degrees, finite.
-     * @return The same direction in {@code [0, 360)}.
-     */
-    static double normalize(double degrees)
-    {
-        double normalized = degrees % FULL_TURN;
-        if (normalized < 0.0)
-        {
-            normalized += FULL_TURN;
-        }
-        if (normalized >= FULL_TURN)
-        {
-            normalized = 0.0;
-        }
-        return normalized;
     }
 
     /**

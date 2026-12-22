@@ -6,10 +6,10 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Platform and rendering ([`areas/010-platform-and-rendering.md`](areas/010-platform-and-rendering.md))
 
-- Test a game without a window: run frames, post platform events, read the display state | `test-support` (test scope), `platform-api` | `HeadlessPlatform`, `RecordingBackend`, `RecordedCommand`, `Platform`, `PlatformEvent`, `CloseListener`, `FocusListener`, `LifecycleListener`, `PresentationGeometry`, `EffectiveResult` | `HeadlessGameTest`, `MovingRectangleTest`
+- Test a game without a window: run frames, post platform events, read the display state | `test-support` (test scope), `platform-api` | `HeadlessGame`, `HeadlessPlatform`, `RecordingBackend`, `RecordedCommand`, `Platform`, `PlatformEvent`, `CloseListener`, `FocusListener`, `LifecycleListener`, `PresentationGeometry`, `EffectiveResult` | `HeadlessGameTest`, `MovingRectangleTest`
 - Draw with render commands: textures, positions, layers, viewports | `render-api` | `CommandBuffer`, `RenderBackend`, `TextureStore`, `Viewport`, `ColorCapability`, `ColorEffect` | `MovingRectangle`
 - Capture the frame presented last, for a screenshot or a test | `render-api` (`render-awt`, `render-opengl`) | `RenderBackend`, `FrameSource` | `ScreenshotExample`, `ScreenshotDesktop`
-- Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines | `debug` (`render-api`, `render-awt`, `render-opengl`) | `DebugOverlay`, `FrameStats`, `LogConsole`, `CollisionBoxes`, `BodyOutlines`, `AllocationCounter`, `RenderBackend` | `DebugOverlayExample`, `DebugOverlayDesktop`
+- Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines | `debug` (`render-api`, `render-awt`, `render-opengl`) | `DebugOverlay`, `FrameStats`, `LogConsole`, `DebugLine`, `CollisionBoxes`, `BodyOutlines`, `AllocationCounter`, `RenderBackend` | `DebugOverlayExample`, `DebugOverlayDesktop`
 - Draw over the game what the collision sees of a tile map and what a level holds: solid sides, floors, cell marks, areas, paths, entries, checkpoints, exits, with their names | `debug` (`tilemap`, `level`, `physics`, `render-api`, `camera`) | `TileCollisionDrawing`, `LevelMarkersDrawing`, `TileMap`, `TileMarks`, `Level`, `ViewTransform`, `Shapes`, `CommandBuffer` | `DebugTilesExample`
 - Add light or darken with an image: glows, fire, sparks, shadows, light maps | `render-api` | `BlendMode`, `CommandBuffer`, `RenderCommand` | `GlowExample`
 - Draw lines, rectangles and circles: debug boxes, ranges, paths, frames, bars | `render-api` | `Shapes`, `CommandBuffer` | `DebugShapesExample`
@@ -23,29 +23,31 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Start, update and stop an application | `runtime` | `GameLoop`, `LoopConfig`, `LoopState`, `Clock`, `UpdateCallback`, `RenderCallback`, `LagListener` | `GameLoopExample`
 - Switch scenes and show a pause overlay | `runtime` | `SceneManager`, `Scene` | `SceneExample`
-- Declare the scenes of a game and their links in one place | `runtime` | `SceneFlowBuilder`, `SceneFlow`, `SceneFactory`, `TransitionCondition`, `TransitionKind`, `TransitionListener` | `SceneFlowExample`
+- Declare the scenes of a game and their links in one place | `runtime` | `SceneFlowBuilder`, `SceneFlow`, `SceneFactory`, `TransitionCondition`, `TransitionListener`, `SceneManager` | `SceneFlowExample`
 
 ## Core ([`areas/030-core.md`](areas/030-core.md))
 
 - Read a definition file and register a data-driven type | `core` | `JsonReader`, `JsonValue`, `JsonObject`, `JsonArray`, `Configuration`, `Registry<T>`, `RegistryFactory<T>`, `DefinitionException` | `DefinitionExample`
-- Declare the parameters of a data-driven type once, for its factory, its checks and an editor | `core` | `Schema`, `Parameter<T>`, `ParameterBuilder<T>`, `Alternatives`, `Unit`, `Registry<T>` | `SchemaExample`
-- Write a JSON document, such as a save file | `core` | `JsonWriter` | `JsonWriterExample`
+- Declare the parameters of a data-driven type once, for its factory, its checks and an editor | `core` | `Schema`, `Parameter<T>`, `ParameterBuilder<T>`, `Alternatives`, `Unit`, `FormatHeader`, `Registry<T>` | `SchemaExample`
+- Write a JSON document, such as a save file, or change one member of a document read | `core` | `JsonWriter`, `JsonValue`, `JsonObject` | `JsonWriterExample`
 - Log messages | `core` | `Log`, `LogLevel`, `LogSink` | `DefinitionExample`
 - Move a value over time along an easing curve (a slide, a fade, a pulse) | `core` | `Tween`, `Easing` | `TweenExample`
-- Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `EighthTurn` | `RasterEffectsExample` (the swings of its camera, tide and hero)
+- Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `Angles`, `EighthTurn` | `RopeBridgeExample` (a point of a turned plank), `RasterEffectsExample` (the functions by eighth of a turn: the swings of its camera, tide and hero)
 - Wait, repeat or gate an ability in simulated time (a delay, a spawner, a cooldown) | `core` | `Timer` | `TimerExample`
 - Drive the behavior of an object by states (a guard that patrols, chases, attacks and gives up; a character's idle, run and jump) | `core` | `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `StateMachineExample`
 - Show the texts of the game in the player's language, with plural forms and placeholders | `core`, `resources` | `StringTable`, `StringTableBuilder`, `PluralRule`, `PluralCategory`, `StringTableLoader` | `LocalizationExample`
 - Draw reproducible random numbers | `core` | `RandomSource` | `RandomExample`
+- Check a registry id or a name given by a player, a file or a network peer | `core` | `RegistryIds` | *(no example: the engine checks the ids it is given)*
+- Sort the targets, the objects or the identifiers of a step without allocating | `core` | `Sorts` | `SortsExample`
 
 ## Resources ([`areas/040-resources.md`](areas/040-resources.md))
 
-- Load a resource | `resources`, `resources-file`, `resources-memory` | `Resources`, `ResourceKey`, `ResourceProvider`, `ResourceException`, `FileProvider`, `MemoryProvider`, `StreamProvider`, `StreamSupplier`, `ClassPathProvider` | `ResourcesExample`, `DesertRunDesktop`
-- Keep settings and save slots between runs: whole writes with a backup, slots listed and deleted | `resources`, `resources-file`, `resources-memory` | `SaveStore`, `SaveDecoder`, `FileStorageProvider`, `MemoryProvider`, `ResourceProvider` | `SaveStoreExample`
-- Read the game files from a ZIP archive | `resources-archive` (contract in `resources`) | `ArchiveProvider`, `ResourceProvider`, `Resources` | `ArchiveExample`
+- Load a resource | `resources` | `Resources`, `ResourceKey`, `ResourceProvider`, `ResourceException`, `FileProvider`, `MemoryProvider`, `StreamProvider`, `StreamSupplier`, `ClassPathProvider` | `ResourcesExample`, `DesertRunDesktop`
+- Keep settings and save slots between runs: whole writes with a backup, slots listed and deleted | `resources` | `SaveStore`, `SaveDecoder`, `FileStorageProvider`, `MemoryProvider`, `ResourceProvider` | `SaveStoreExample`
+- Read the game files from a ZIP archive | `resources` | `ArchiveProvider`, `ResourceProvider`, `Resources` | `ArchiveExample`
 - Read the game files from the Android assets | `resources-android` (contract in `resources`) | `AssetProvider`, `ResourceProvider`, `Resources` | `DesertRunAndroid`
 - Save a game when the application goes to the background, and keep a game's settings between runs | `platform-api` (`LifecycleListener`), `resources` (`SaveStore`), `core` (`JsonWriter`, `Configuration`) | `LifecycleListener`, `SaveStore`, `JsonWriter` | `SaveOnBackgroundExample`
-- Keep settings and save slots between runs on Android | `resources-android` (provider in `resources-file`, store in `resources`) | `ApplicationStorage`, `FileStorageProvider`, `SaveStore` | `SaveStoreAndroid`, `SaveStoreExample`
+- Keep settings and save slots between runs on Android | `resources-android` (provider and store in `resources`) | `ApplicationStorage`, `FileStorageProvider`, `SaveStore` | `SaveStoreAndroid`, `SaveStoreExample`
 
 ## Graphics ([`areas/050-graphics.md`](areas/050-graphics.md))
 
@@ -56,10 +58,10 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Decode JPEG, BMP or WebP images on Android | `graphics-android` (contract in `graphics`) | `BitmapFactoryDecoder`, `ImageDecoder`, `ImageCache.setDecoder` | `DesertRunAndroid`
 - Load images once and share them between scenes, with their textures | `graphics` | `ImageCache`, `Image`, `PixelBuffer` | `ImageCacheExample`
 - Cut an image into a grid of cells and group sheets by id | `graphics` | `SpriteSheet`, `SheetGrid`, `SheetGroup` | `SpriteSheetExample`
-- Pack images into a texture atlas so that sprites of several sheets draw in one batch | `graphics` | `ImageCache.pack`, `ImageAtlas`, `Image.getTextureX`, `Image.getTextureY` | `AtlasExample`
+- Pack images into a texture atlas so that sprites of several sheets draw in one batch | `graphics` | `ImageCache.pack`, `ImageAtlas`, `Image.draw` | `AtlasExample`
 - Draw the frames of a packed or trimmed image: rectangles anywhere in the image with their offsets in a common frame size | `graphics` | `SheetFrame`, `SheetFrames`, `SheetGroup`, `SpriteSheet` | `FrameSheetExample`
 - Load a sprite sheet exported by Aseprite, with its tags as animations | `graphics`, `core` | `AsepriteLoader`, `SheetGroup`, `SpriteSheet`, `Animation`, `DefinitionException` | `AsepriteExample`
-- Load a sprite sheet from its definition file | `graphics`, `core` | `SheetLoader`, `SheetGroup`, `SpriteSheet`, `DefinitionException` | `SheetLoaderExample`
+- Load a sprite sheet from its definition file | `graphics`, `core` | `SheetLoader`, `SheetDefinition`, `SheetGroup`, `SpriteSheet`, `DefinitionException` | `SheetLoaderExample`
 - Draw a sprite: an image or a sheet frame, moved, scaled and rotated about its pivot | `graphics`, `render-api` | `Sprite`, `Image`, `SpriteSheet`, `CommandBuffer` | `SpriteExample`
 - Draw text with a bitmap font: labels, scores and times | `graphics`, `render-api` | `BitmapFont`, `TextAlign`, `SpriteSheet`, `CommandBuffer` | `BitmapFontExample`
 - Read a proportional font from a BMFont text file: letters of their own widths, kerning | `graphics`, `core`, `resources` | `FontLoader`, `BitmapFont`, `SheetGroup`, `DefinitionException` | `ProportionalFontExample`
@@ -68,9 +70,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw a floor or a ceiling in perspective: each row of an image at its own horizontal scale and speed, without seam at any scroll | `graphics`, `render-api` | `PerspectiveLayer`, `Image`, `CommandBuffer` | `PerspectiveFloorExample`
 - Build a background of parallax layers and planes in perspective from a definition file, and give it new values while it runs | `graphics`, `core`, `render-api` | `BackgroundLoader`, `BackgroundDefinition`, `Background`, `ParallaxLayer`, `PerspectiveLayer`, `Unit` | `BackgroundExample`
 - Draw a water from a definition file: a surface moved by a tide, the rows of the water in a line program, a wave, a tint and a surface line, given new values while it runs | `graphics`, `render-api` | `WaterLoader`, `WaterDefinition`, `Water`, `LineProgram`, `LineScroll`, `CommandBuffer` | `WaterExample`
-- Give a level a theme from a definition file (a sky in bands of colors, the colors of the tiles by level line, tints by group, a background and a water), and fade to another theme by time or as the camera moves, in 8 or 4 bits per component | `graphics`, `render-api` | `ThemeLoader`, `ThemeDefinition`, `Theme`, `ThemeFade`, `LineProgram`, `LinePalette`, `ColorTransform` | `ThemeFadeExample`
+- Give a level a theme from a definition file (a sky in bands of colors, the colors of the tiles by level line, tints by group, a background and a water), and fade to another theme by time or as the camera moves, in 8 or 4 bits per component | `graphics`, `render-api` | `ThemeLoader`, `ThemeDefinition`, `Theme`, `ThemeFade`, `ThemeView`, `LineProgram`, `LinePalette`, `ColorTransform` | `ThemeFadeExample`, `ThemeChangeExample`
 - Generate a theme file from a few key colors (the sky from `skyTop` to `skyHorizon`, each source color of a raster palette moved toward `light` at the top of the level and toward `shade` at the bottom by a `contrast` in [0, 1], optionally at 4 bits per component), the same colors giving the same bytes | `graphics` | `ThemeGenerator` | `ThemeGenerateExample`
-- Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `FlashCurve`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
+- Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `Easing`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
 - Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`
 - Share one image between many sprites and users, and draw a modified copy | `graphics` | `Sprite`, `Image`, `ImageCache`, `PixelBuffer` | `SpriteSharingExample`
 - Tint, fade, flash or gray a sprite with a color transform | `graphics`, `render-api` | `ColorTransform`, `ColorMatrix`, `ImageCache`, `Sprite`, `ColorCapability` | `ColorTransformExample`
@@ -90,33 +92,33 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Input ([`areas/060-input.md`](areas/060-input.md))
 
-- Read player input | `input-api` | `Action`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`
-- Bind the key a player presses next (key capture for a settings menu) | `input-api` | `InputState`, `InputCodes`, `BindingsBuilder` | `KeyCaptureExample`
-- Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
+- Read player input | `input-api` | `Action`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`, `ScreenPadExample`
+- Bind the key a player presses next (key capture for a settings menu), and keep the bindings between runs | `input-api` | `InputState`, `InputCodes`, `Bindings`, `BindingsBuilder` | `KeyCaptureExample`
+- Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `AdapterDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
 - Play with the keyboard and mouse in the desktop window drawn with OpenGL | `input-glfw`, `platform-lwjgl` (hook) | `GlfwInput`, `LwjglInputListener`, `LwjglPlatform`, `InputDevice` | `InputLwjgl`
-- Play by touch, keys and gamepads on Android | `input-android`, `platform-android` (hook), `input-api` | `AndroidInput`, `AndroidInputListener`, `AndroidPlatform`, `InputDevice`, `Key` | `TouchTargetsAndroid`, `TouchTargets`
+- Play by touch, keys and gamepads on Android | `input-android`, `platform-android` (hook), `input-api` | `AndroidInput`, `Gamepads`, `AndroidInputListener`, `AndroidPlatform`, `InputDevice`, `Key` | `TouchTargetsAndroid`, `TouchTargets`
 - Play with several local players, plug gamepads in and out, record and replay input | `input-api` | `Player`, `InputState`, `InputDevice`, `DeviceEvents`, `ActionFrame` | `PlayersExample`
-- Play with gamepads on desktop | `input-sdl` | `SdlGamepads`, `InputDevice`, `FocusListener` | `GamepadDesktop`, `GamepadLwjgl`
+- Play with gamepads on desktop | `input-sdl` | `SdlGamepads`, `Gamepads`, `InputDevice`, `FocusListener` | `GamepadDesktop`, `GamepadLwjgl`
 - Rumble a gamepad or vibrate the phone | `input-api`, `input-sdl`, `input-android` | `InputDevice`, `SdlGamepads`, `AndroidInput` | `GamepadDesktop`
 - Read the text a player types (a name field, a chat line) | `input-api`, `input-awt`, `input-glfw`, `input-android` | `InputState`, `TypedText`, `DeviceEvents` | `NameEntryExample`
 - Find the members of a bindings definition file | `input-api`, `core` | `Bindings`, `Schema` | `InputExample`
 - Bind the mouse wheel and the `+` and `-` keys (zoom, weapon change, scroll) | `input-api`, `input-awt`, `input-glfw`, `platform-lwjgl` (hook) | `PointerButton`, `Key`, `DeviceEvents`, `BindingsBuilder`, `InputState`, `LwjglInputListener` | `ZoomedViewExample`
-- Read a pinch of two fingers on a touch screen (zoom, rotate a map, scale a selection) | `input-api` | `PinchGesture`, `InputState` | `PinchZoomExample`
+- Read a pinch of two fingers on a touch screen (zoom, rotate a map, scale a selection) | `input-api` | `PinchGesture`, `PointerFilter`, `InputState` | `PinchZoomExample`
 
 ## Ecs and traits ([`areas/070-ecs-and-traits.md`](areas/070-ecs-and-traits.md))
 
 - Create objects and attach behaviors | `ecs` / `traits` | `World`, `TraitStorage`, `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime` | `PipelineExample`
 - Create and remove objects by ID, and check that an ID still names an object | `ecs` | `World`, `WorldConfig` | `ObjectLifecycleExample`
-- Define a game trait, and add, replace and remove traits of objects at runtime | `ecs` | `TraitType`, `TraitStorage`, `World`, `WorldConfig` | `TraitExample`
+- Define a game trait, and add, replace and remove traits of objects at runtime | `ecs` | `TraitType`, `TraitStorage`, `World`, `WorldConfig` | `TraitExample`, `BombDropSystem`
 - Query the objects having given traits, and process them each step | `ecs` | `Query`, `World`, `TraitStorage` | `QueryExample`
-- Run systems in order and listen to object and trait changes | `ecs` | `GameSystem`, `World`, `ObjectListener`, `TraitListener` | `SystemExample`
+- Run systems in order and listen to object and trait changes | `ecs` | `GameSystem`, `SlottedSystem`, `World`, `ObjectListener`, `TraitListener` | `SystemExample`
 - Draw reproducible random numbers in the simulation | `ecs` | `World`, `WorldConfig`, `RandomSource` | `RandomSpawnExample`
 - Create objects from an object definition file | `ecs` | `ObjectDefinition`, `TraitFactoryRegistry`, `TraitFactory`, `TraitInitializer` | `ObjectDefinitionExample`
 - Find the parameters, units, ranges and exclusive members of the standard trait ids | `traits`, `ecs`, `core` | `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime`, `Depth`, `Steerer`, `TraitFactoryRegistry`, `Schema`, `Alternatives` | `HeroDefinitionExample`
 - Position, size and move objects with the standard traits, and interpolate their drawing | `traits` | `Transformable`, `Movable`, `TransformCaptureSystem`, `MovementSystem` | `MovementExample`
 - Make objects fall under gravity and expire after a lifetime with the standard traits | `traits` | `Gravity`, `GravitySystem`, `Lifetime`, `LifetimeSystem` | `FallExample`
 - Detect overlapping objects and trigger zones, with layers and masks, with the standard traits | `traits`, `physics` | `Collidable`, `CollisionSystem`, `CollisionListener`, `Box`, `BroadPhase` | `CollisionExample`
-- Stand on and bump into solid tiles, and know when an object is grounded, with the standard traits | `traits`, `physics` | `CollisionSystem`, `Jumpable`, `ShapeQuery`, `Box` | `LandingExample`
+- Stand on and bump into solid tiles, and know when an object is grounded, with the standard traits | `traits`, `physics` | `CollisionSystem`, `Jumpable`, `TileShapes`, `ShapeQuery`, `Box` | `LandingExample`
 - Find the members of an object definition file and describe them to a tool | `ecs`, `core` | `ObjectDefinition`, `Schema`, `Parameter<T>` | `ObjectDefinitionExample`
 - Give a living object the trait of a definition read again, between two steps | `ecs` | `ObjectDefinition` | `ObjectDefinitionExample`
 - Give a second world the trait ids of a registry, to create an object apart from the game's world | `ecs` | `TraitFactoryRegistry`, `ObjectDefinition`, `World` | `ObjectDefinitionExample`
@@ -136,7 +138,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Hold items in a grid inventory: items of several cells, stacks, automatic add | `inventory` | `Inventory`, `Item`, `ItemDefinition`, `ItemDefinitionBuilder`, `ItemFilter` | `InventoryExample`
 - Sort an inventory and follow its changes | `inventory` | `Inventory`, `InventoryListener` | `InventorySortExample`
 - Keep items in a pocket and equip items in named slots | `inventory` | `Item`, `Equipment`, `EquipmentListener` | `PocketExample`
-- Read item definitions from a data file and describe an item in colored lines | `inventory` | `ItemCatalog`, `ItemCatalogLoader`, `ItemQuality`, `ItemAttribute`, `ItemDescriber`, `DescriptionLine` | `ItemCatalogExample`
+- Read item definitions from a data file and describe an item in colored lines | `inventory` | `ItemCatalog`, `ItemCatalogLoader`, `ItemQuality`, `ItemAttribute`, `ItemDescriber`, `ItemTexts`, `DescriptionLine` | `ItemCatalogExample`
 - Find the members of an item catalog definition file | `inventory`, `core` | `ItemCatalog`, `Schema` | `ItemCatalogExample`
 
 ## Inventory ui ([`areas/100-inventory-ui.md`](areas/100-inventory-ui.md))
@@ -148,32 +150,35 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Ui ([`areas/110-ui.md`](areas/110-ui.md))
 
-- Play menus with the keys, a gamepad, the mouse or a finger: pages of labels and buttons, focus navigation with wrap, links and the repeat of a held direction, a page stack with back, a theme | `ui` | `UiScreen`, `Page`, `Widget`, `Label`, `Button`, `UiInput`, `UiListener`, `UiTheme`, `Direction`, `WidgetState` | `MenuExample`
-- Change settings in a menu: on/off settings, choices that wrap, sliders with a step, a volume applied as it changes | `ui` | `Toggle`, `Choice`, `Slider`, `UiListener`, `UiTheme` | `ValueWidgetsExample`
+- Play menus with the keys, a gamepad, the mouse or a finger: pages of labels and buttons, focus navigation with wrap, links and the repeat of a held direction, a page stack with back, a theme | `ui` | `UiScreen`, `Page`, `Widget`, `Label`, `Button`, `UiInput`, `UiActions`, `UiListener`, `UiTheme`, `Direction`, `WidgetState` | `MenuExample`
+- Change settings in a menu: on/off settings, choices that wrap, sliders with a step, a volume applied as it changes | `ui` | `Toggle`, `Choice`, `ChoiceValues`, `Slider`, `UiListener`, `UiTheme` | `ValueWidgetsExample`
 - Pick an entry of a scrolling list in a menu: save slots, resolutions, levels, played with the keys, a gamepad, the mouse or a finger | `ui` | `ListBox`, `ListRows`, `UiListener`, `UiTheme` | `ListExample`
 - Frame the widgets of a menu with images that stretch to any size: a frame per state, sharp at every scale | `ui` | `NineSlice`, `UiTheme`, `UiScreen`, `WidgetState` | `MenuDesktop` (scene `MenuDemoScene`)
-- Play framed menus in a desktop window: a title menu, an options page with every kind of widget, a list of save slots, a pause dialog over the game, with the keys, a gamepad and the mouse | `ui`, `examples` | `MenuDesktop`, `MenuDemoScene`, `UiScreen`, `UiInput` | `MenuDesktop`
+- Play framed menus in a desktop window: a title menu, an options page with every kind of widget, a list of save slots, a pause dialog over the game, with the keys, a gamepad and the mouse | `ui`, `examples` | `MenuDesktop`, `MenuDemoScene`, `UiScreen`, `UiInput`, `UiActions` | `MenuDesktop`
 - Show a command panel of a strategy game: buttons with an icon and their key, a tooltip on any entry after a hover or a long press, entries played by the game's own keys | `ui` | `ImageButton`, `Icon`, `Widget`, `UiInput`, `UiScreen`, `UiTheme` | `CommandPanelExample`
 - Place the commands of a panel in a grid played in two directions, and show gauges of health or progress | `ui` | `Page`, `Gauge`, `UiTheme` | `CommandPanelExample`
 - Change a number that has no two bounds, by touch or keys: a count, a speed, a value of an inspector | `ui` | `Stepper`, `UiListener`, `UiTheme` | `StepperExample`
+- Add a widget of the game to a menu: a row of color swatches, a stat bar with its icon, a key-binding row | `ui` | `CustomWidget`, `WidgetCanvas`, `WidgetState`, `Page`, `UiListener` | `CustomWidgetExample`
+- Draw a dialog over a page of the same menu | `ui` | `Page`, `UiScreen`, `UiTheme` | `ConfirmDialogExample`, `PauseDialog`
 
 ## Standard traits ([`areas/120-standard-traits.md`](areas/120-standard-traits.md))
 
 - Jump with the standard traits: coyote time, jump buffer and variable height | `traits` | `JumpSystem`, `Jumpable` | `JumpExample`
 - Run the standard traits together in their order, with game systems between them, from the game loop | `traits`, `ecs`, `runtime` | `TransformCaptureSystem`, `JumpSystem`, `GravitySystem`, `MovementSystem`, `CollisionSystem`, `LifetimeSystem`, `CollisionListener`, `World`, `GameLoop` | `PipelineExample`
-- Create a platformer hero, an enemy or a spark from an object definition file with the standard traits | `traits`, `ecs` | `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime`, `TraitFactoryRegistry`, `ObjectDefinition` | `HeroDefinitionExample`
+- Create a platformer hero, an enemy or a spark from an object definition file with the standard traits | `traits`, `ecs` | `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime`, `StandardTraits`, `TraitFactoryRegistry`, `ObjectDefinition` | `HeroDefinitionExample`
 - Steer an object toward a point, away from one, onto a moving target, at random or along a path found by A* | `traits`, `ecs` | `Steerer`, `Steering`, `Movable`, `Transformable`, `MovementSystem`, `GameSystem`, `RandomSource` | `SteeringExample`
-- Steer a flock: keep apart, align, stay together, and turn away from the walls and the objects ahead | `traits`, `ecs`, `physics` | `Steering`, `TraitReader`, `Query`, `RayCaster`, `ShapeQuery`, `CollisionSystem`, `Collidable` | `FlockExample`
-- Read the neighbours of a large flock from a grid, with the same moves as over the whole flock | `traits`, `ecs` | `NeighbourGrid`, `Steering`, `TraitReader`, `Transformable`, `Movable` | `FlockExample`
+- Steer a flock: keep apart, align, stay together, and turn away from the walls and the objects ahead | `traits`, `ecs`, `physics` | `Steering`, `NeighbourGrid`, `TraitReader`, `Query`, `RayCaster`, `ShapeQuery`, `CollisionSystem`, `Collidable` | `FlockExample`
+- Read the neighbours of a flock from a grid, built once per step | `traits`, `ecs` | `NeighbourGrid`, `Steering`, `TraitReader`, `Transformable`, `Movable` | `FlockExample`
 - Run an object through a loop, along walls and ceilings, or on any curve of lines and arcs, falling off when too slow | `physics`, `traits`, `ecs` | `Track`, `TrackRider`, `TrackSystem`, `Transformable`, `Movable`, `Collidable`, `World` | `LoopExample`
-- Write a game-defined trait and system on the model of the standard traits | `ecs`, `traits` | `TraitType`, `TraitStorage`, `TraitReader`, `GameSystem`, `Query`, `World` | `PatrolExample`
+- Write a game-defined trait and system on the model of the standard traits | `ecs`, `traits` | `TraitType`, `TraitStorage`, `TraitReader`, `SlottedSystem`, `Query`, `World` | `PatrolExample`
 - Read the ground under the two feet of a character: the floor found under each foot, its height, its kind and its marks, an edge or a marked floor | `traits` | `GroundProbe`, `GroundContact`, `GroundKind`, `CollisionSystem` | `TileSidesExample`
 - Hang from a rope or a climbing edge marked on the cells: catch it while falling, move along it, climb up, let go or jump; climb down from it to hang | `traits`, `physics`, `tilemap` | `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState`, `MarkQuery`, `TileMarks` | `RopeExample`
 - Fire a shot straight or aimed at a point, falling under gravity or not, living a while, ending on the first object of its mask, on a wall or at its life, with the id of its effect | `traits`, `ecs`, `physics` | `Projectile`, `ProjectileSystem`, `ProjectileListener`, `ProjectileEnd`, `CollisionSystem`, `Lifetime`, `Gravity` | `ProjectileExample`
+- Query shapes and sort object identifiers in a system of the game without allocating at each step | `physics`, `core` | `BoxBuffer`, `ShapeQuery`, `Box`, `Sorts` | `LineOfSightExample` (the buffer of boxes), `SortsExample` (the sort)
 
 ## Tilemap ([`areas/130-tilemap.md`](areas/130-tilemap.md))
 
-- Load a tile map | `tilemap`, `resources` | `TileMapLoader`, `TiledMapLoader` | `TileMapLoadExample`
+- Load a tile map | `tilemap`, `resources` | `TiledMapLoader`, `TileMap` | `TileMapLoadExample`
 - Create and edit a tile map manually | `tilemap` | `TileMap`, `Tileset` | `TileMapExample`
 - Render the visible part of a tile map | `tilemap`, `render-api` | `TileMap`, `CommandBuffer` | `TileMapRenderExample`
 - Render a tile map with cached chunks: one command per chunk instead of one per tile | `tilemap`, `render-api` | `TileMapChunks`, `TileMap`, `TextureStore`, `CommandBuffer` | `TileMapChunksExample`
@@ -196,12 +201,12 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Load a level drawn in LDtk: its tile layers, flipped and stacked tiles, the collision and slopes of its tileset tags, its entities and their fields | `tilemap` | `LdtkMapLoader`, `LdtkLevel`, `LdtkEntity` | `LdtkLevelExample`
 - Find the members of an auto-tiling rules file | `tilemap`, `core` | `AutoTileRulesLoader`, `Schema` | `TerrainTransitionsExample`
 - Load a tileset file of the engine and share it between maps; write the tileset of a map as a file | `tilemap` | `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, `Tileset` | `TilesetFileExample`
-- Fill a drawn shape with tiles learnt from maps: every pair of neighbours seen, the same tiles for the same seed, the cells where nothing fits reported; keep blocks of tiles with named sides in a blocks file | `tilemap` | `TileClasses`, `TileAdjacency`, `TileFill`, `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `LearntTilingExample`
+- Fill a drawn shape with tiles learnt from maps: every pair of neighbours seen, the same tiles for the same seed, the cells where nothing fits reported; keep blocks of tiles with named sides in a blocks file | `tilemap`, `level` (the blocks file) | `TileClasses`, `TileAdjacency`, `TileFill`, `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `LearntTilingExample`
 
 ## Tile and object contacts ([`areas/140-tile-and-object-contacts.md`](areas/140-tile-and-object-contacts.md))
 
-- Know which tile stopped an object and on which side: a block hit from below, a wall, a floor | `traits`, `physics` | `CollisionSystem`, `TileContactListener`, `TileSide`, `Box` | `BlockHitExample`
-- Test circles, cast a ray or sweep a box or a circle against boxes and circles, and find the first tile or shape a ray meets (line of sight, aim, thrown ball) | `physics` | `Circle`, `Ray`, `RayHit`, `RayCaster`, `ShapeQuery`, `Box` | `LineOfSightExample`
+- Know which tile stopped an object and on which side: a block hit from below, a wall, a floor | `traits`, `physics` | `CollisionSystem`, `TileContactListener`, `MoverSide`, `Box` | `BlockHitExample`
+- Test circles, cast a ray or sweep a box or a circle against boxes and circles, and find the first tile or shape a ray meets (line of sight, aim, thrown ball) | `physics` | `Circle`, `Ray`, `RayHit`, `RayCaster`, `ShapeQuery`, `Box`, `BoxBuffer` | `LineOfSightExample`
 - Describe turned boxes and convex polygons, compute their mass and moment of inertia, and find the contact points of any two circles, boxes or polygons (the narrow phase of rigid bodies) | `physics` | `OrientedBox`, `ConvexPolygon`, `ConvexShape`, `MassData`, `ContactManifold`, `Circle` | `BoxStackExample`
 - Give objects a mass, a rotation, friction and bounce: stacks that rest, balls that bounce, crates that slide down a ramp, on solid tiles (rigid bodies) | `dynamics`, `physics`, `traits` | `RigidBody`, `BodyType`, `DynamicsSystem`, `DynamicsSettings`, `OrientedBox`, `ConvexPolygon`, `Circle`, `ShapeQuery`, `TraitFactoryRegistry` | `BoxStackExample`
 - Hear when rigid bodies start and stop touching, make zones that only report what enters them, keep fast bodies from crossing thin walls, and let bodies at rest sleep (rigid bodies) | `dynamics` | `RigidContactListener`, `RigidContact`, `RigidBody`, `DynamicsSystem`, `DynamicsSettings` | `RopeBridgeExample` (a sensor and a contact listener; the bullets and the sleeping: the tests DynamicsBulletTest and DynamicsSleepTest of lionengine-dynamics)
@@ -209,8 +214,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Let characters of the kinematic collision stand on, ride and push rigid bodies, and let bodies land on and ride solid and platform objects: crates a hero pushes, a pillar that topples under it, a moving platform carrying both (rigid bodies) | `dynamics`, `traits` | `DynamicsSystem`, `CollisionSystem`, `SolidBodies`, `DynamicsSettings`, `RigidBody`, `Collidable`, `CollisionRole` | `PushCratesExample`
 - Give an object a round collision shape and find the nearest object a ray meets (a line of sight, a laser, an aim) with the standard traits | `traits`, `physics` | `Collidable`, `CollisionSystem`, `RayHit`, `BroadPhase` | `RayCastExample`
 - Make a fast object, such as a shot, stop at a thin wall and hit what it crosses between two steps with the standard traits | `traits`, `physics` | `Collidable`, `CollisionSystem` | `BulletExample`
-- Make lifts, moving planks and doors that block, carry and push the characters with the standard traits | `traits`, `physics` | `Collidable`, `CollisionRole`, `CollisionSystem`, `SolidContactListener`, `TileSide` | `MovingPlatformExample`
-- Make crates the characters push and stand on with the standard traits | `traits`, `physics` | `Collidable`, `CollisionRole`, `CollisionSystem`, `SolidContactListener`, `TileSide` | `CrateExample`
+- Make lifts, moving planks and doors that block, carry and push the characters with the standard traits | `traits`, `physics` | `Collidable`, `CollisionRole`, `CollisionSystem`, `SolidContactListener`, `MoverSide` | `MovingPlatformExample`
+- Make crates the characters push and stand on with the standard traits | `traits`, `physics` | `Collidable`, `CollisionRole`, `CollisionSystem`, `SolidContactListener`, `MoverSide` | `CrateExample`
 - Tell a stomp from a hit: the side from which an object met another one | `traits` | `ContactSide`, `CollisionListener` | `StompExample`
 
 ## Camera and composition ([`areas/150-camera-and-composition.md`](areas/150-camera-and-composition.md))
@@ -223,7 +228,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Shake a camera, and pick without the shake | `camera` | `Camera`, `ViewTransform` | `CameraShakeExample`
 - Keep a camera in bounds, with a dead zone and a follow offset | `camera` | `Camera`, `CameraFollow` | `CameraBoundsExample`
 - Build the objects of a level in a world, as the game builds them: the object files it names with the values of each object over its file, the object kinds of the game by registry id, each placed at its position; and check their values when the level is read, a wrong value refused where the level file writes it | `composition`, `level`, `ecs`, `traits` | `LevelObjects`, `LevelObjectKind`, `Registry`, `ValuesCheck` | `LevelSceneExample`
-- Track the progress of a character through the checkpoints and the exits of a level: the farthest checkpoint kept, the restart point, the exit entered | `composition`, `level`, `physics` | `LevelProgress`, `LevelCheckpoint`, `LevelExit`, `LevelEntry`, `Box` | `CheckpointExample`
+- Track the progress of a character through the checkpoints and the exits of a level: the farthest checkpoint kept, the restart point, the exit entered | `composition`, `level`, `physics` | `LevelProgress`, `LevelOffset`, `LevelCheckpoint`, `LevelExit`, `LevelEntry`, `Box` | `CheckpointExample`
 - Change to the level preloaded in one step, at an offset (seamless where the exit and the entry meet), the old level's objects removed and its maps closed one per step | `composition`, `level` | `LevelChange`, `LevelOffset`, `LevelObjects`, `LevelPreload`, `LevelExit`, `LevelMaps` | `LevelStreamingExample`
 
 ## Depth ([`areas/155-depth.md`](areas/155-depth.md))
@@ -253,19 +258,19 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 ## Audio ([`areas/170-audio.md`](areas/170-audio.md))
 
 - Build a PCM sound and play it on an audio backend | `audio-api` (tests: its test JAR) | `PcmFormat`, `PcmBuffer`, `AudioBackend`, `VoiceListener`, `AudioDecoder`, `AudioDecodingException` | `BeepExample`
-- Load short sounds and play them on voices with priorities | `audio-api` (tests: its test JAR) | `ShortSoundCache`, `ShortSound`, `Audio`, `VoicePolicy`, `WavDecoder`, `AudioDecodingException` | `ShortSoundExample`
+- Load short sounds and play them on voices with priorities | `audio-api` (tests: its test JAR) | `ShortSoundCache`, `ShortSound`, `AudioDecoders`, `Audio`, `VoicePolicy`, `WavDecoder`, `AudioDecodingException` | `ShortSoundExample`
 - Play an effect chosen at random among variants, or several layers at once | `audio-api` | `VariantSet`, `Audio`, `ShortSound`, `ShortSoundCache` | `VariantSetExample`
-- Play a long sound or a playlist | `audio-api` (tests: its test JAR) | `LongSoundLoader`, `LongSound`, `Audio`, `Playlist`, `PlaylistListener`, `AudioStreamDecoder` | `LongSoundExample`
+- Play a long sound or a playlist | `audio-api` (tests: its test JAR) | `LongSoundLoader`, `LongSound`, `LongSoundListener`, `Audio`, `Playlist`, `PlaylistListener`, `AudioDecoders`, `AudioStreamDecoder` | `LongSoundExample`
 - Set the volume, loop a sound, pause and resume sounds | `audio-api` (tests: its test JAR) | `Audio`, `ShortSound`, `LongSound`, `Playlist` | `AudioControlsExample`
 - Group sounds (music, effects, interface), set a group volume, fade a sound or a group | `audio-api` (tests: its test JAR) | `MixerGroup`, `FadeListener`, `Audio`, `ShortSound`, `LongSound` | `MixerGroupExample`
 - Place sounds in the world, pan them, bend their pitch, muffle a group (a pause menu) | `audio-api` (tests: its test JAR) | `SoundEmitter`, `Audio`, `MixerGroup`, `AudioBackend` | `SpatialSoundExample`
-- Play sounds on the desktop speakers | `audio-javasound` (desktop only) | `JavaSoundBackend`, `AudioBackend`, `Audio` | `JavaSoundExample`, `SoundCheckDesktop`
-- Play OGG Vorbis music and effects on desktop and Android | `audio-codec-ogg` (shared; tests: the `audio-api` test JAR) | `OggVorbisDecoder`, `AudioStreamDecoder`, `ShortSoundCache`, `LongSoundLoader`, `AudioDecodingException` | `OggVorbisExample`, `SoundCheck`
+- Play sounds on the desktop speakers | `audio-javasound` (desktop only) | `JavaSoundBackend`, `SilentAudioBackend`, `AudioBackend`, `Audio` | `JavaSoundExample`, `SoundCheckDesktop`
+- Play OGG Vorbis music and effects on desktop and Android | `audio-codec-ogg` (shared; tests: the `audio-api` test JAR) | `OggVorbisDecoder`, `AudioDecoders`, `AudioStreamDecoder`, `ShortSoundCache`, `LongSoundLoader`, `AudioDecodingException` | `OggVorbisExample`, `SoundCheck`
 - Play Atari ST and Amiga music: SC68, SNDH and Sonic Arranger modules | `audio-codec-sc68` (shared; tests: its test JAR, `Sc68TestMusic`) | `Sc68Decoder`, `SonicArrangerDecoder`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `Sc68Example`
 - Play AdLib music: the OPL2 and OPL3 formats of AdPlug (LDS, D00, RAD, HSC, IMF, DRO, KSM, ROL, CMF, ...) | `audio-codec-adplug` (shared; tests: its test JAR, `AdPlugTestMusic`) | `AdPlugDecoder`, `AdPlugEmulator`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `AdPlugExample`
 - Play MIDI music on an emulated OPL3 chip: MIDI, RMI, XMI, MUS, HMI, HMP, GMF, CMF, IMF, KLM | `audio-codec-adlmidi` (shared; tests: its test JAR, `AdlMidiTestMusic`) | `AdlMidiDecoder`, `AdlMidiEmulator`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `AdlMidiExample`
 - Play sounds and music on Android | `audio-android`, `audio-api`, `composition` | `AndroidAudioBackend`, `AudioBackend`, `Audio`, `BackgroundAudioPause` | `SoundCheckAndroid`, `SoundCheck`
-- Mix voices in software for a new audio backend or an offline mixdown | `audio-mixer` (shared; tests: its test JAR) | `SoftwareMixer`, `MixOutput`, `MixLoop`, `AudioBackend` | `MixdownExample`
+- Mix voices in software for a new audio backend or an offline mixdown | `audio-mixer` (shared; tests: its test JAR) | `SoftwareMixer`, `MixedBackend`, `MixOutput`, `MixLoop`, `AudioBackend` | `MixdownExample`
 
 ## Network ([`areas/180-network.md`](areas/180-network.md))
 
@@ -283,8 +288,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Hide the system cursor over the desktop window and draw the game's own | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `SystemCursor`, `Platform`, `Shapes` | `CursorExample`
 - Capture the mouse to the desktop window and steer by its relative motion | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `PointerCapture`, `Platform`, `PresentationGeometry` | `PointerCaptureExample`
 - Know whether the player can type: a hardware keyboard attached (Android) | `platform-api` (capability), `platform-android` | `HardwareKeyboard`, `Platform` | `NameEntryExample`
-- Write a platform: share its worker pool, its close, focus and lifecycle listeners and the events it posts | `platform-api` | `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent` | `PlatformSupportExample`
+- Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames | `platform-api` | `AbstractPlatform`, `DisplayState`, `DisplayModePolicy`, `PlatformEvents`, `FramePacer`, `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent` | `PlatformSupportExample`
 - Write a render backend: read the entries of a frame in drawing order | `render-api` | `CommandBuffer`, `RenderCommand`, `RenderStage`, `StageKind` | `RenderCommandExample`
+- Write a render backend: register the custom filters and find the entries a lighting reads | `render-api` | `FilterRegistry`, `LitEntries`, `CustomFilter`, `FilterValues`, `RenderBackend` | *(no example: the backends of the engine)*
 - Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them | `render-api` (tests: `test-support`) | `TextureStore`, `RasterResources`, `RenderCommand`, `RecordedIndexMap`, `RecordedLinePalette` | *(the example of raster-effects batch 4)*
 - Write a render backend: draw the entries and the stages given a line table | `render-api` (tests: `test-support`) | `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable` | *(the example of perspective-floor batch 4)*
 
@@ -296,7 +302,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Show replicated objects smoothly between snapshots, behind the server | `multiplayer` | `ClientWorld`, `TraitCodec` | `InterpolationExample`
 - Keep each client's inputs arriving just before the server needs them | `multiplayer` | `ClientWorld` | `TickAlignmentExample`
 - Make the local player's own objects respond at once, corrected by the server | `multiplayer` | `ReplicationSchemaBuilder`, `ClientWorld`, `NetProxy`, `InputState` | `PredictionExample`
-- Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
+- Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
 - Host a game: the server and the hosting player's own client in one program, levels numbered by world epoch | `multiplayer`, `network`, `platform-api` | `Host`, `ServerWorld`, `ClientWorld`, `MulticastLock`, `Platform` | `PlatformerExample`
 - Run a dedicated server and move many units with orders | `multiplayer`, `network`, `runtime` | `ServerWorld`, `StandardCodecs`, `MessageType`, `Delivery`, `Scene` | `OrdersExample`
 
@@ -304,7 +310,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Open a definition file for editing, change it by groups of JSON Patch operations and save it in its canonical form | `edit` | `EditDocument`, `EditFormat`, `DocumentCheck`, `OperationGroup`, `Operation`, `JsonPointer` | `EditDocumentExample`
 - Record the changes made to edit documents in a journal, write and read it as a file, and replay it on other copies of the documents | `edit` | `Journal`, `JournalGroup`, `ReplayResult` | `EditDocumentExample`
-- Read the value of a field of a document at its place in a schema (a member, a member of a group, an item of a range or a list, a member of an element of a list of groups, an entry of a map, a form of a union) and get the operation group of a change of it, the same rule as the inspectors of the editors | `edit` | `FieldPath` | `LiveEditExample`
+- Read the value of a field of a document at its place in a schema (a member, a member of a group, an item of a range or a list, a member of an element of a list of groups, an entry of a map, a form of a union) and get the operation group of a change of it, the same rule as the inspectors of the editors | `edit`, `core` | `FieldPath`, `JsonValue`, `JsonValues`, `JsonPointer` | `LiveEditExample`
 
 ## Edit live ([`areas/206-edit-live.md`](areas/206-edit-live.md))
 
@@ -325,16 +331,16 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Read a level file of the engine's format into an immutable model: its size, tile layers, object layers with their objects and shapes, properties and references, every mistake refused with its file, line and path | `level` | `LevelReader`, `Level`, `LevelLayer`, `TileLayer`, `ObjectLayer`, `LevelObject`, `LevelShape`, `LevelShape.Kind`, `LevelEmitter`, `LevelReferences`, `ValuesCheck` | `LevelFileExample`
 - Write a level model to a file in the engine's level format, only the members that differ from their default, a model written then read again equal | `level` | `LevelWriter`, `Level`, `TileLayer` | `LevelFileExample`
-- Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
-- Mark the entries, checkpoints and exits of a level in its file, the exits checked against the entries of the levels they lead to | `level` | `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `LevelArea`, `Transition`, `ObjectLayer`, `LevelReader`, `LevelWriter` | `CheckpointExample`
-- Load the next level while the current one is played: its file and tileset files read and its images decoded on workers, its textures and tile maps made one per step on the runtime thread | `level`, `graphics`, `core` | `LevelPreload`, `LevelRequest`, `LevelMaps`, `ImageCache`, `SheetGroup` | `LevelStreamingExample`
+- Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `LevelLoader`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
+- Mark the entries, checkpoints and exits of a level in its file, the exits checked against the entries of the levels they lead to | `level` | `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `LevelArea`, `Transition`, `ObjectLayer`, `LevelLoader`, `LevelReader`, `LevelWriter` | `CheckpointExample`
+- Load the next level while the current one is played: its file and tileset files read and its images decoded on workers, its textures and tile maps made one per step on the runtime thread | `level`, `graphics`, `core` | `LevelPreload`, `LevelLoader`, `LevelMaps`, `ImageCache`, `SheetGroup` | `LevelStreamingExample`
 
 ## Editor ([`areas/210-editor.md`](areas/210-editor.md))
 
-- Give a game its editor launcher: one `main` that opens the desktop editor on its data, checks them in CI, serves them to an agent and runs its playtest scripts | `editor-swing`, `editor` (desktop only) | `SwingLauncher`, `EditorLauncher`, `EditorExtension`, `EditorRegistry`, `EngineExtension`, `PlaytestGame`, `LevelHooks`, `LevelDrawing`, `LevelShown`, `LevelPen`, `PlayFrom`, `PlayStart` | `BombEditor` (`BombEditorTest`), `PlaytestExample` (`PlaytestExampleTest`)
+- Give a game its editor launcher: one `main` that opens the desktop editor on its data, checks them in CI, serves them to an agent and runs its playtest scripts | `editor-swing`, `editor` (desktop only) | `SwingLauncher`, `EditorLauncher`, `EditorExtension`, `EditorRegistry`, `PlaytestGame`, `LevelData`, `LevelDrawing`, `LevelShown`, `LevelPen`, `PlayFrom`, `PlayStart` | `BombEditor` (`BombEditorTest`), `PlaytestExample` (`PlaytestExampleTest`)
 - Check the data files of a project and export their JSON Schemas from the command line | `editor` (desktop only) | `EditorLauncher`, `EditorExtension`, `EditorRegistry`, `EngineExtension`, `FormatReader`, `DataFile` | `BombEditor`
-- Open the data folders of a game as a project of the desktop editor: its files by format with their problems, documents changed through one journal, undo, redo, save with the round trip, files changed on disk | `editor` (desktop only) | `Workspace`, `WorkspaceListener`, `WorkspaceChange`, `Validator`, `Problem`, `ProjectFile` | `ParticlePreviewExample`
-- Open the desktop editor of a game in a window, or run its commands, from one launcher | `editor-swing` (desktop only) | `SwingLauncher` | `BombEditor` (`BombEditorTest`), the six launchers of `showcase-editor` (desktop-editor batch 8)
+- Open the data folders of a game as a project of the desktop editor: its files by format with their problems, documents changed through one journal, undo, redo, save with the round trip, files changed on disk | `editor` (desktop only) | `Workspace`, `WorkspaceListener`, `WorkspaceChange`, `SaveConflictException`, `Validator`, `Problem`, `ProjectFile` | `ParticlePreviewExample`
+- Open the desktop editor of a game in a window, or run its commands, from one launcher | `editor-swing` (desktop only) | `SwingLauncher` | `BombEditor` (`BombEditorTest`), the seven launchers of `showcase-editor` (desktop-editor batch 8)
 - Inspect and change a field of a data file in the desktop editor: rows by kind with their value at a revision, changes, structural edits and gestures as edit groups, the basic filter, an inspector registered for a schema or a parameter type | `editor` (desktop only) | `InspectorModel`, `InspectorRow`, `RowKind`, `ValuePrompt`, `EditorRegistry` | `ParticlePreviewExample`
 - Run a scene of the engine in a view of the desktop editor: updated in fixed steps and rendered into render commands by the engine's renderer, with play, pause, one step and the time scales 1, 1/2 and 1/4, in the logical frame of the game | `editor` (desktop only) | `EngineView`, `ViewScene`, `ViewSceneFactory`, `FrameListener`, `EditorRegistry` | `ParticlePreviewExample`
 - Edit every value of a data file in the desktop editor through components generated from its schema, or bind the Swing component of an extension to an inspector it registers | `editor-swing` (desktop only) | `CustomInspector`, `InspectorModel`, `InspectorRow`, `EditorRegistry` | `BombEditor` (its inspector given to the launcher; the components themselves are shown by the tests of editor-swing)
@@ -344,7 +350,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Preview an object definition file in the desktop editor: the object the game builds from it in a world of its own, its sprite and the outlines of its collision shapes drawn by the debug drawing of the engine at the scale of the game, created again after each change, undo and redo of its document | `editor` (desktop only) | `ObjectPreview`, `ObjectSprite`, `EditorRegistry`, `EngineView`, `Workspace` | `ObjectPreviewExample`
 - Edit a sprite sheet file in the desktop editor: its cells seen and numbered over its image, the frames of an animation chosen by clicking the cells, the animation played with its pivot beside the inspector | `editor-swing` (desktop only) | `SwingLauncher`, `SheetPreview`, `Workspace` | `SheetPreviewExample` (the scene of the tab; the tab itself is shown by the tests of editor-swing)
 - Edit an object definition file in the desktop editor: its traits added and removed from a list, its shapes and its sprite shown or hidden in the view beside the inspector, the sprite of a game that names none chosen and kept by the editor | `editor-swing` (desktop only) | `SwingLauncher`, `ObjectPreview`, `ObjectSprite`, `EditorRegistry`, `Workspace` | `ObjectPreviewExample` (the scene of the tab; the tab itself is shown by the tests of editor-swing)
-- Check the level and tileset files of a game with the editor, and give the editor the game data of its levels: the schema of its level properties, its object kinds, its import table and the sprites of its kinds | `editor` (desktop only) | `EngineExtension`, `EditorRegistry`, `LevelImport`, `ObjectSprite` | `BombEditor` (`BombEditorTest.testLevelGameData`, `testExamplesLevels`)
+- Check the level and tileset files of a game with the editor, and give the editor the game data of its levels: the schema of its level properties, its object kinds, its import table and the sprites of its kinds | `editor` (desktop only) | `EngineExtension`, `EditorRegistry`, `LevelData`, `LevelImport`, `ObjectSprite` | `BombEditor` (`BombEditorTest.testLevelGameData`, `testExamplesLevels`)
 - Import a level drawn in Tiled or LDtk into the level format of the engine, once, its objects given their definitions by the import table of the game | `editor` (desktop only) | `LevelImporter`, `ImportReport`, `LevelImport`, `EditorRegistry` | `LevelImportExample` (`HillsGame`), `BombEditor` (`BombEditorTest.testImport`)
 - View a level file in the desktop editor as its game draws it: its backgrounds, its tile maps, the sprites of its objects, its particle emitters and the outlines of the collision shapes of its objects, following each change, undo and redo of its document, with the markers, shapes and cells its overlay draws | `editor` (desktop only) | `LevelPreview`, `LevelMarker`, `EditorRegistry`, `EngineView`, `Workspace` | `LevelPreviewExample`
 - Edit a level file in the desktop editor: its layers listed, added, removed, renamed, moved and hidden in the view, its tiles painted, erased, filled and picked from the palette of the tileset of a tile layer with their flips and rotations, auto-tiled by the rules of the tileset on demand, the level resized | `editor-swing` (desktop only) | `SwingLauncher`, `LevelPreview`, `LevelEdits`, `EditorRegistry`, `Workspace` | `LevelPreviewExample` (the scene of the tab; the tab itself is shown by the tests of editor-swing)
@@ -353,8 +359,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Import a level from a picture of it and the tileset it was drawn with: each cell matched to a tile in any orientation, the cells not found reported | `editor` (desktop only) | `PictureImporter`, `PictureReport`, `EditorRegistry` | `LevelToolsExample` (`LevelToolsExampleTest`)
 - Attach the workspace of the desktop editor to a running game in a development build: the documents of the game linked to the files of the project, the journal of the run replayed, the different documents listed and the project's version sent on demand, the groups both ways, a refused group undone, the simulation controlled | `editor` (desktop only) | `GameAttachment`, `AttachmentListener`, `Workspace`, `SessionWay` | `GameAttachmentExample`
 - Attach the window of the desktop editor to a running game from its menu: the address, port, way and pairing code asked, the games of the local network searched, the different documents sent or left, the simulation paused, stepped and slowed, the state in the status bar and the refusals in the problems panel | `editor-swing` (desktop only) | `SwingLauncher`, `GameAttachment`, `Workspace` | `GameAttachmentExample` (the model of the window; the window itself is shown by the tests of editor-swing)
-- Draw a level, an object, a sprite sheet or a particle file of a project into a PNG without a window or a display, as the window shows it | `editor` (desktop only) | `EditorLauncher`, `EditorPictures`, `EditorRegistry`, `ViewPictures`, `ViewPlatform` | `LevelPictureExample`
-- Check that a level of a game plays as intended without a person at the controls: an input script of the game's actions run headless at the fixed step, its expectations reported passed or failed with their step, the values of the game and pictures | `editor` (desktop only) | `PlaytestGame`, `PlaytestRun`, `PlaytestContext`, `PlaytestProbe`, `EditorRegistry`, `ViewPlatform` | `PlaytestExample`
+- Draw a level, an object, a sprite sheet, a particle file or a theme of a project into a PNG without a window or a display, as the window shows it | `editor` (desktop only) | `EditorLauncher`, `EditorPictures`, `EditorRegistry`, `ViewPictures`, `ViewPlatform` | `LevelPictureExample`
+- Check that a level of a game plays as intended without a person at the controls: an input script of the game's actions run headless at the fixed step, its expectations reported passed or failed with their step, the values of the game and pictures | `editor` (desktop only) | `PlaytestGame`, `PlaytestRun`, `PlaytestValues`, `PlaytestContext`, `PlaytestProbe`, `EditorRegistry`, `ViewPlatform` | `PlaytestExample`
 - Let an agent read and change the data files of a game through the Model Context Protocol: the files, their JSON text, their schemas, their problems, the objects of a level, checked changes with undo, their picture and their save, as a person does in the editor | `editor` (desktop only) | `EditorLauncher`, `EditorExtension`, `EditorRegistry` | `LevelServerExample`
 
 ## Tutorials ([`areas/990-tutorials.md`](areas/990-tutorials.md))

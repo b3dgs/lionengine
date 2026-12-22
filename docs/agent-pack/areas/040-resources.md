@@ -4,25 +4,25 @@
 
 ## Load a resource
 
-- Module: `resources`, `resources-file`, `resources-memory`
+- Module: `resources`
 - Types: `Resources`, `ResourceKey`, `ResourceProvider`, `ResourceException`, `FileProvider`, `MemoryProvider`, `StreamProvider`, `StreamSupplier`, `ClassPathProvider`
 - Example: `ResourcesExample`, `DesertRunDesktop`
 - Since: 11.0.0
 
-Providers in lookup order, the first that has a key wins (no fallback when it cannot read it); the caller closes every stream; errors `MISSING` and `INACCESSIBLE` with the key; writing goes to the first writable provider and replaces the content whole once the stream is first closed, `list(folder)` (`""` for the root, sorted) and `delete(key)` act on it too (`IllegalStateException` without a writable provider); `FileProvider` is desktop only, case-sensitive and never leaves its root; `new ClassPathProvider(loader, "assets")` reads the files packaged with the classes (read-only, a folder is not a resource, exact case inside a JAR); reading is thread-safe; `readBytes(key, limit)` reads a whole resource and closes it, the first `limit + 1` bytes of a longer one so that the caller refuses it; `key.getExtension()` gives `png` for `sprites/hero.png`, empty without a dot (REQ-RES-001 to REQ-RES-003, REQ-RES-006, ADR-0007, ADR-0032, ADR-0163)
+Providers in lookup order, the first that has a key wins (no fallback when it cannot read it); the caller closes every stream; errors `MISSING` and `INACCESSIBLE` with the key; writing goes to the first writable provider and replaces the content whole once the stream is first closed, `list(folder)` (`""` for the root, sorted) and `delete(key)` act on it too (`IllegalStateException` without a writable provider); `FileProvider` is desktop only, case-sensitive and never leaves its root; `new ClassPathProvider(loader, "assets")` reads the files packaged with the classes, and `new ClassPathProvider(Game.class)` those in the folder of the package of a class (read-only, a folder is not a resource, exact case inside a JAR); reading is thread-safe; `readBytes(key, limit)` reads a whole resource and closes it, the first `limit + 1` bytes of a longer one so that the caller refuses it; `readJson(key, reader)` parses a JSON file; your own read-only provider writes `has` and `open` only; `key.getExtension()` gives `png` for `sprites/hero.png`, empty without a dot (REQ-RES-001 to REQ-RES-003, REQ-RES-006, ADR-0007, ADR-0032, ADR-0163, ADR-0457)
 
 ## Keep settings and save slots between runs: whole writes with a backup, slots listed and deleted
 
-- Module: `resources`, `resources-file`, `resources-memory`
+- Module: `resources`
 - Types: `SaveStore`, `SaveDecoder`, `FileStorageProvider`, `MemoryProvider`, `ResourceProvider`
 - Example: `SaveStoreExample`
 - Since: 11.0.0
 
-`new SaveStore(FileStorageProvider.forUserData("my-game"))` (the per-user data folder: `APPDATA` on Windows, `~/Library/Application Support` on macOS, `XDG_DATA_HOME` or `~/.local/share` elsewhere, then the game id `[a-z][a-z0-9_-]*`, at most 64 characters) or `new FileStorageProvider(folder)`; the store alone reads and writes its provider. Bytes only: encode with `JsonWriter` (`format`, `version` first), `write(key, bytes)` copies the current content to `<key>.bak` then replaces the key, each through a temporary `<name>.part` synced and moved atomically; `read(key, (k, data) -> decode)` falls back to the backup when the key is missing, unreadable, over the read limit (1 MiB by default, up to 16 MiB) or refused by the decoder, then `isLastReadFromBackup()` is `true`; with no copy `MISSING`, else the key's own failure (`INACCESSIBLE` or the decoder's `DefinitionException`). `list(folder)` hides the backups and shows a slot whose key is lost; `delete(key)` removes both. A write longer than the read limit is refused. Runtime thread only, at checkpoints and on the background event, never per frame; `MemoryProvider` is the storage of the tests; contract suite `WritableProviderContract` in the `resources` test JAR (REQ-SAVE-002, REQ-SAVE-003, REQ-SAVE-005, ADR-0189, ADR-0191)
+`new SaveStore(FileStorageProvider.forUserData("my-game"))` (the per-user data folder: `APPDATA` on Windows, `~/Library/Application Support` on macOS, `XDG_DATA_HOME` or `~/.local/share` elsewhere, then the game id `[a-z][a-z0-9_-]*`, at most 64 characters) or `new FileStorageProvider(folder)`; the store alone reads and writes its provider. Bytes only: encode with `JsonWriter` (`format`, `version` first), `write(key, bytes)` copies the current content to `<key>.bak` then replaces the key, each through a temporary `<name>.part` synced and moved atomically; `read(key, (k, data) -> decode)` falls back to the backup when the key is missing, unreadable, over the read limit (1 MiB by default, up to 16 MiB) or refused by the decoder, then `isLastReadFromBackup()` is `true`, and the next write leaves that backup as it is (ADR-0457); with no copy `MISSING`, else the key's own failure (`INACCESSIBLE` or the decoder's `DefinitionException`). `list(folder)` hides the backups and shows a slot whose key is lost; `delete(key)` removes both. A write longer than the read limit is refused. Runtime thread only, at checkpoints and on the background event, never per frame; `MemoryProvider` is the storage of the tests; contract suite `WritableProviderContract` in the `resources` test JAR (REQ-SAVE-002, REQ-SAVE-003, REQ-SAVE-005, ADR-0189, ADR-0191)
 
 ## Read the game files from a ZIP archive
 
-- Module: `resources-archive` (contract in `resources`)
+- Module: `resources`
 - Types: `ArchiveProvider`, `ResourceProvider`, `Resources`
 - Example: `ArchiveExample`
 - Since: 11.0.0
@@ -49,7 +49,7 @@ register the listener from a static factory (`platform.addLifecycleListener`), r
 
 ## Keep settings and save slots between runs on Android
 
-- Module: `resources-android` (provider in `resources-file`, store in `resources`)
+- Module: `resources-android` (provider and store in `resources`)
 - Types: `ApplicationStorage`, `FileStorageProvider`, `SaveStore`
 - Example: `SaveStoreAndroid`, `SaveStoreExample`
 - Since: 11.0.0

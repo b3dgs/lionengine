@@ -142,11 +142,11 @@ final class GravitySystemTest
     void testQuery()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        final GravitySystem gravity = new GravitySystem(world, movables, gravities, new TraitStorage<?>[]
+        final GravitySystem gravity = new GravitySystem(world, new TraitStorage<?>[]
         {
             proxies
         });
-        world.addSystem(gravity, GravitySystem.SLOT);
+        world.addSystem(gravity);
         final long pulled = world.create();
         movables.add(pulled);
         gravities.add(pulled).setAcceleration(ACCELERATION);
@@ -169,25 +169,24 @@ final class GravitySystemTest
     }
 
     /**
-     * Invalid arguments are refused.
+     * Invalid arguments and a world without the types needed are refused; the system carries its slot (ADR-0463).
      */
     @Test
     void testInvalidArguments()
     {
-        final TraitStorage<?>[] none = new TraitStorage<?>[0];
-        final World other = new World();
-        final TraitStorage<Gravity> foreign = other.register(Gravity.TYPE);
+        final TraitStorage<?>[] needed =
+        {
+            gravities
+        };
+        final TraitStorage<?>[] missing = new TraitStorage<?>[1];
+        final World empty = new World();
 
-        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(null, movables, gravities));
-        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(world, null, gravities));
-        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(world, movables, null));
-        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(world, movables, gravities, null));
-        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(world, movables, foreign, none));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new GravitySystem(world, movables, gravities, new TraitStorage<?>[]
-                     {
-                         gravities
-                     }));
+        assertEquals(GravitySystem.SLOT, new GravitySystem(world).getSlot());
+        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(null));
+        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(world, needed));
+        assertThrows(IllegalArgumentException.class, () -> new GravitySystem(world, missing));
+        assertThrows(IllegalStateException.class, () -> new GravitySystem(empty));
     }
 
     /**
@@ -195,8 +194,8 @@ final class GravitySystemTest
      */
     private void addSystems()
     {
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
     }
 
     /**

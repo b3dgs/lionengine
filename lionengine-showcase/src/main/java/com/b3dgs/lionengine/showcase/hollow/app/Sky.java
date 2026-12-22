@@ -110,13 +110,13 @@ final class Sky
         final Animation leaf = sheet.getAnimation(LEAF);
         for (int i = 0; i < weather.getLeafCount(); i++)
         {
-            final int cell = Brush.frame(leaf, weather.getTime() + i * SHIFT);
-            Draw.cell(commands, sheet, cell)
-                .position(wrap(weather.getLeafX(i) * Game.WIDTH - pixelX, Game.WIDTH),
-                          wrap(weather.getLeafY(i) * Game.HEIGHT + pixelY, Game.HEIGHT))
-                .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF))
-                .rotation((float) (weather.getTime() * SPIN + i * APART))
-                .layer(View.SKY_LAYER);
+            final int cell = leaf.getFrameAt(weather.getTime() + i * SHIFT);
+            sheet.draw(commands, cell)
+                 .position(wrap(weather.getLeafX(i) * Game.WIDTH - pixelX, Game.WIDTH),
+                           wrap(weather.getLeafY(i) * Game.HEIGHT + pixelY, Game.HEIGHT))
+                 .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF))
+                 .rotation((float) (weather.getTime() * SPIN + i * APART))
+                 .layer(View.SKY_LAYER);
         }
         if (weather.getFlash() > 0.0)
         {

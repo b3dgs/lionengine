@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -39,13 +39,14 @@ import com.b3dgs.lionengine.ui.UiScreen;
  *
  * <p>
  * The scene reads actions only ({@link MenuDemoSetup}): each step, it advances its input state and fills one reusable
- * {@link UiInput} from the actions, then hands it to the screen in use. The menus are one {@link UiScreen} with its
- * pages ({@link MenuDemoPages}); play (the play button or a save slot) leaves the menus for the game, where
- * {@code back} (escape, the back key of Android, the gamepad buttons B or start) opens the pause dialog, a second
- * screen with its own theme drawn over the game ({@link PauseDialog}); resume or {@code back} goes back to the game,
- * the title menu button to the title page. The quit button runs the quit action given by the game (stopping the loop).
- * The font, the backdrop and the images of the two themes are acquired when the scene enters and released when it
- * exits, on the runtime thread.
+ * {@link UiInput} from the actions with a {@link com.b3dgs.lionengine.ui.UiActions} (the pointer of a mouse hovers, a
+ * game on a touch screen says it does not), then hands it to the screen in use. The menus are one {@link UiScreen} with
+ * its pages ({@link MenuDemoPages}); play (the play button or a save slot) leaves the menus for the game, where {@code
+ * back} (escape, the back key of Android, the gamepad buttons B or start) opens the pause dialog, a second screen with
+ * its own theme drawn over the game ({@link PauseDialog}); resume or {@code back} goes back to the game, the title menu
+ * button to the title page. The quit button runs the quit action given by the game (stopping the loop). The font, the
+ * backdrop and the images of the two themes are acquired when the scene enters and released when it exits, on the
+ * runtime thread.
  * </p>
  *
  * @since 11.0.0
@@ -104,8 +105,6 @@ public final class MenuDemoScene implements Scene
     {
         // Nothing to stop before the game gives its action
     };
-    /** {@code true} for a mouse, {@code false} for a touch screen. */
-    private boolean hover = true;
     /** What the scene shows. */
     private Mode mode = Mode.MENUS;
     /** Horizontal offset of the backdrop, in pixels. */
@@ -114,14 +113,14 @@ public final class MenuDemoScene implements Scene
     private SheetGroup sheets;
     /** The font. */
     private BitmapFont font;
+    /** The style of the text. */
+    private final TextStyle textStyle = MenuDemoThemes.createTextStyle(TEXT_LAYER);
     /** The backdrop image, acquired while the scene is active. */
     private Image backdrop;
     /** The screen of the menus. */
     private UiScreen menus;
     /** The pages and the listener of the menus. */
     private MenuDemoPages pages;
-    /** The title page. */
-    private Page titlePage;
     /** The screen of the pause dialog. */
     private UiScreen dialog;
     /** The listener of the pause dialog. */
@@ -161,16 +160,6 @@ public final class MenuDemoScene implements Scene
     public void setQuit(Runnable action)
     {
         quit = action;
-    }
-
-    /**
-     * Sets the kind of pointer: a mouse hovers, a finger is seen only while it touches.
-     *
-     * @param mouse {@code true} for a mouse (the default), {@code false} for a touch screen.
-     */
-    public void setHover(boolean mouse)
-    {
-        hover = mouse;
     }
 
     /**
@@ -232,12 +221,10 @@ public final class MenuDemoScene implements Scene
         menus = new UiScreen(MenuDemoThemes.createTheme(font), cache, textures);
         pages = new MenuDemoPages(menus);
         menus.setListener(pages);
-        titlePage = pages.createPages();
-        menus.open(titlePage);
+        menus.open(pages.createPages());
         dialog = new UiScreen(MenuDemoThemes.createDialogTheme(font), cache, textures);
         pause = new PauseDialog();
         dialog.setListener(pause);
-        dialog.open(new Page(dialog));
         pausePage = PauseDialog.createPage(dialog);
     }
 
@@ -245,7 +232,7 @@ public final class MenuDemoScene implements Scene
     public void update(double stepSeconds)
     {
         input.advance();
-        MenuDemoSetup.fill(input, ui, hover);
+        MenuDemoSetup.MENU.fill(input, ui, true);
         switch (mode)
         {
             case MENUS -> updateMenus(stepSeconds);
@@ -258,43 +245,46 @@ public final class MenuDemoScene implements Scene
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         final float left = (float) -scroll;
-        commands.add(backdrop.getTexture(), 0, 0, WIDTH, HEIGHT).position(left, 0.0F).layer(0);
+        backdrop.draw(commands, 0, 0, WIDTH, HEIGHT).position(left, 0.0F).layer(0);
         if (scroll > 0.0)
         {
             final float right = (float) (WIDTH - scroll);
-            commands.add(backdrop.getTexture(), 0, 0, WIDTH, HEIGHT).position(right, 0.0F).layer(0);
+            backdrop.draw(commands, 0, 0, WIDTH, HEIGHT).position(right, 0.0F).layer(0);
         }
-        final int previous = font.getLayer();
-        font.setLayer(TEXT_LAYER);
         if (mode == Mode.MENUS)
         {
             menus.render(commands, MENU_LAYER);
         }
         else
         {
-            font.draw(commands, HINT, CENTER_X, HINT_Y, TextAlign.CENTER, 1, CommandBuffer.NO_TINT);
+            font.draw(commands, HINT, CENTER_X, HINT_Y, textStyle);
         }
         if (mode == Mode.PAUSED)
         {
             dialog.render(commands, DIALOG_LAYER);
-            font.draw(commands, PAUSED, CENTER_X, PAUSED_Y, TextAlign.CENTER, 1, CommandBuffer.NO_TINT);
+            font.draw(commands, PAUSED, CENTER_X, PAUSED_Y, textStyle);
         }
-        font.setLayer(previous);
     }
 
     @Override
     public void exit()
     {
-        dialog.close();
-        menus.close();
-        backdrop.release();
-        sheets.release();
-    }
-
-    @Override
-    public void dispose()
-    {
-        // The images were released on exit.
+        if (dialog != null)
+        {
+            dialog.close();
+        }
+        if (menus != null)
+        {
+            menus.close();
+        }
+        if (backdrop != null)
+        {
+            backdrop.release();
+        }
+        if (sheets != null)
+        {
+            sheets.release();
+        }
     }
 
     /**
@@ -332,7 +322,7 @@ public final class MenuDemoScene implements Scene
     }
 
     /**
-     * Updates the pause dialog: resume, or {@code back} which closed its page, goes back to the game; the title menu
+     * Updates the pause dialog: resume, or {@code back}, closes its page and goes back to the game; the title menu
      * button closes the pages of the menus down to the title page.
      *
      * @param stepSeconds The duration of the step.
@@ -343,20 +333,13 @@ public final class MenuDemoScene implements Scene
         if (pause.takeTitle())
         {
             dialog.closePage();
-            while (menus.getPage() != titlePage)
-            {
-                menus.closePage();
-            }
+            menus.closePages();
             mode = Mode.MENUS;
             scroll = 0.0;
         }
         else if (pause.takeResume())
         {
             dialog.closePage();
-            mode = Mode.PLAYING;
-        }
-        else if (dialog.getPage() != pausePage)
-        {
             mode = Mode.PLAYING;
         }
     }

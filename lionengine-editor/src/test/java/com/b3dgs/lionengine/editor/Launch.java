@@ -42,7 +42,7 @@ record Launch(int code, String out, String err)
     }
 
     /**
-     * Runs a command with extensions.
+     * Runs a command over a registry filled by these extensions alone.
      *
      * @param args The command and its arguments.
      * @param extensions The extensions.
@@ -54,7 +54,7 @@ record Launch(int code, String out, String err)
     }
 
     /**
-     * Runs a command with extensions and a standard input.
+     * Runs a command over a registry filled by these extensions alone, with a standard input.
      *
      * @param input The standard input.
      * @param args The command and its arguments.
@@ -69,11 +69,16 @@ record Launch(int code, String out, String err)
         try (PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
              PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8))
         {
-            code = EditorLauncher.launch(args,
-                                         new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
-                                         outStream,
-                                         errStream,
-                                         extensions);
+            final EditorRegistry registry = new EditorRegistry();
+            for (final EditorExtension extension : extensions)
+            {
+                extension.register(registry);
+            }
+            code = CommandLine.run(args,
+                                   registry,
+                                   new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
+                                   outStream,
+                                   errStream);
         }
         return new Launch(code, normalize(out), normalize(err));
     }

@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.LevelData;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -33,7 +34,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * decisions 8 and 22, ADR-0391), without a window: for an object file, one row per parameter of the schema of each
  * trait the file names (the trait factories of the registry of the editor), its value the one of the file, else the
  * default of its parameter; for a registry id, one row per parameter of the schema of its object kind
- * ({@link EditorRegistry#getLevelObjectSchema(String)}), its value the default of its parameter. A value written over
+ * ({@link LevelData#getObjectSchema(String)}), its value the default of its parameter. A value written over
  * the definition in the level is the value of its row. Each row has the JSON Pointer of its value in the
  * {@code values} of the object, as {@code LevelEdits.setValue} and {@code resetValue} take it.
  */
@@ -59,17 +60,16 @@ final class ObjectValues
         final List<Row> rows = new ArrayList<>();
         if (object.file() == null)
         {
-            addRows(rows, "", registry.getLevelObjectSchema(object.id()), object.values(), null);
+            addRows(rows, "", registry.getLevels().getObjectSchema(object.id()), object.values(), null);
         }
         else
         {
-            final byte[] bytes = resources.readBytes(object.file(), JsonReader.DEFAULT_MAX_DOCUMENT_SIZE);
-            final JsonValue root = new JsonReader().read(bytes, object.file().path());
+            final JsonValue root = resources.readJson(object.file(), new JsonReader());
             final JsonObject traits = getObject(root, TRAITS);
             for (int i = 0; traits != null && i < traits.size(); i++)
             {
                 final String trait = traits.getKey(i);
-                final Schema schema = registry.getTraits().getIds().contains(trait)
+                final Schema schema = registry.getTraits().has(trait)
                                       ? registry.getTraits().getSchema(trait)
                                       : null;
                 addRows(rows, SLASH + trait, schema, getObject(object.values(), trait), getObject(traits, trait));

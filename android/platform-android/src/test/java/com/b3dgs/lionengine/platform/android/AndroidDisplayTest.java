@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -92,9 +93,9 @@ final class AndroidDisplayTest
      * @param request The initial request.
      * @return The display state.
      */
-    private static AndroidDisplay display(DisplayRequest request)
+    private static DisplayState display(DisplayRequest request)
     {
-        return new AndroidDisplay(WIDTH, HEIGHT, modes(), MODE_60, request);
+        return AndroidDisplay.create(WIDTH, HEIGHT, modes(), MODE_60, request);
     }
 
     /**
@@ -112,7 +113,7 @@ final class AndroidDisplayTest
     @Test
     void testScreenModes()
     {
-        final AndroidDisplay display = display(request(ScreenMode.WINDOWED, null));
+        final DisplayState display = display(request(ScreenMode.WINDOWED, null));
 
         for (final ScreenMode mode : ScreenMode.values())
         {
@@ -138,10 +139,10 @@ final class AndroidDisplayTest
     @Test
     void testFullScreenMode()
     {
-        final AndroidDisplay display = display(request(ScreenMode.FULL_SCREEN, MODE_120));
+        final DisplayState display = display(request(ScreenMode.FULL_SCREEN, MODE_120));
 
         assertEquals(MODE_120, display.getTarget());
-        assertEquals(3, display.getModes().getId(display.getTarget()));
+        assertEquals(3, modes().getId(display.getTarget()));
         EffectiveResult result = display.getResult();
         assertTrue(result.degraded());
         assertEquals(MODE_60, result.effective().displayMode());
@@ -171,11 +172,12 @@ final class AndroidDisplayTest
     @Test
     void testModeOutsideFullScreen()
     {
-        final AndroidDisplay display = display(request(ScreenMode.FULL_WINDOW, MODE_90));
+        final DisplayState display = display(request(ScreenMode.FULL_WINDOW, MODE_90));
 
         assertNull(display.getTarget());
         assertEquals(MODE_60, display.getResult().effective().displayMode());
-        assertTrue(display.getResult().reason().endsWith(AndroidDisplay.REASON_WINDOWED), display.getResult().reason());
+        assertTrue(display.getResult().reason().endsWith("needs FULL_SCREEN, the current mode is kept"),
+                   display.getResult().reason());
 
         display.apply(request(ScreenMode.WINDOWED, new DisplayMode(2400, 1080, 0, 0)));
         assertFalse(display.getResult().degraded(), display.getResult().reason());
@@ -189,15 +191,15 @@ final class AndroidDisplayTest
     @Test
     void testFullWindowFillsTheSurface()
     {
-        final AndroidDisplay display = new AndroidDisplay(640,
-                                                          360,
-                                                          modes(),
-                                                          MODE_60,
-                                                          new DisplayRequest(ScreenMode.FULL_WINDOW,
-                                                                             null,
-                                                                             new WindowSize(1280, 720),
-                                                                             ScalingPolicy.FIT,
-                                                                             List.of()));
+        final DisplayState display = AndroidDisplay.create(640,
+                                                           360,
+                                                           modes(),
+                                                           MODE_60,
+                                                           new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                                                              null,
+                                                                              new WindowSize(1280, 720),
+                                                                              ScalingPolicy.FIT,
+                                                                              List.of()));
         assertEquals(0, display.getGeometry().width());
 
         display.resize(2400, 1080);
@@ -211,16 +213,15 @@ final class AndroidDisplayTest
 
     /**
      * The window size is the one the system gives: a different requested size is reported; a change of the size is
-     * reported as a change of the result only when the result changes; a resize with {@code FIT} changes the geometry,
-     * not the result.
+     * reported as a change only when the result changes; a resize with {@code FIT} is a change of the geometry.
      */
     @Test
     void testWindowSize()
     {
-        final AndroidDisplay display = display(request(ScreenMode.WINDOWED, null));
+        final DisplayState display = display(request(ScreenMode.WINDOWED, null));
 
-        assertTrue(display.setWindowSize(2274, 1080));
-        assertFalse(display.setWindowSize(2274, 1080));
+        assertTrue(display.setFixedWindowSize(2274, 1080));
+        assertFalse(display.setFixedWindowSize(2274, 1080));
         assertEquals(new WindowSize(2274, 1080), display.getResult().effective().windowSize());
         display.apply(new DisplayRequest(ScreenMode.WINDOWED,
                                          null,
@@ -229,6 +230,7 @@ final class AndroidDisplayTest
                                          List.of()));
         assertEquals("Window size 640x480 not available, 2274x1080 used", display.getResult().reason());
 
+        assertTrue(display.resize(2274, 1080));
         assertFalse(display.resize(2274, 1080));
         assertEquals(2274, display.getSurfaceWidth());
         assertEquals(1080, display.getSurfaceHeight());

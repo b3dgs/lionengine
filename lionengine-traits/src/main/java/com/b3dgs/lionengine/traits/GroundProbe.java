@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.BoxBuffer;
 import com.b3dgs.lionengine.physics.MarkQuery;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.physics.SideQuery;
@@ -43,10 +44,10 @@ import com.b3dgs.lionengine.physics.TileSides;
  *
  * <p>
  * Read only: the probe moves nothing and changes no flag; the push-out keeps its one point (the middle of the bottom of
- * the box). The queries are read from the system at each probe, so a query set on the system is used by the next
- * probe. The solid and platform objects are not probed (the grounded flag of {@link Jumpable} tells a game it stands on
- * one). Allocates nothing per probe: the result buffers start empty and grow to {@code max(count, 2 * length)} entries
- * when a query returns more than they hold (a warm-up cost). Runtime thread only, after the step of the system.
+ * the box). The tiles are read from the system at each probe, so a map set on the system is used by the next probe. The
+ * solid and platform objects are not probed (the grounded flag of {@link Jumpable} tells a game it stands on one).
+ * Allocates nothing per probe once its buffers fit ({@link BoxBuffer}, a warm-up cost). Runtime thread only, after the
+ * step of the system.
  * </p>
  *
  * @since 11.0.0
@@ -59,23 +60,17 @@ public final class GroundProbe
     private static final double MARGIN = 1.0E-6;
     /** Half of a size. */
     private static final double HALF = 0.5;
-    /** No box. */
-    private static final Box[] NO_BOXES = new Box[0];
-    /** No sided cell. */
-    private static final SidedBox[] NO_CELLS = new SidedBox[0];
-    /** No slope. */
-    private static final Slope[] NO_SLOPES = new Slope[0];
 
     /** The system whose queries are probed. */
     private final CollisionSystem system;
     /** The queried area. */
     private final Box area = new Box();
     /** The boxes found. */
-    private Box[] boxes = NO_BOXES;
+    private final BoxBuffer boxes = new BoxBuffer();
     /** The sided cells found. */
-    private SidedBox[] cells = NO_CELLS;
+    private final SideBuffer cells = new SideBuffer();
     /** The slopes found. */
-    private Slope[] slopes = NO_SLOPES;
+    private final SlopeBuffer slopes = new SlopeBuffer();
     /** The X of the probed foot, in meters. */
     private double footX;
     /** The lowest top accepted, in meters. */
@@ -94,9 +89,8 @@ public final class GroundProbe
     /**
      * Creates a probe over the queries of a collision system.
      *
-     * @param system The collision system, created with the tile storages, kept.
+     * @param system The collision system, kept.
      * @throws IllegalArgumentException If the system is {@code null}.
-     * @throws IllegalStateException If the system was created without the tile storages.
      */
     public GroundProbe(CollisionSystem system)
     {
@@ -106,7 +100,6 @@ public final class GroundProbe
         {
             throw new IllegalArgumentException("Collision system is null");
         }
-        system.getShapeQuery();
         this.system = system;
     }
 
@@ -175,10 +168,11 @@ public final class GroundProbe
         best = Double.NEGATIVE_INFINITY;
         kind = GroundKind.NONE;
         area.set(x, (low + high) * HALF, 2.0 * MARGIN, high - low + 2.0 * MARGIN);
-        findBoxes(system.getShapeQuery(), GroundKind.SOLID);
-        findBoxes(system.getPlatformQuery(), GroundKind.PLATFORM);
-        findSides(system.getSideQuery());
-        findSlopes(system.getSlopeQuery());
+        final TilePass tiles = system.getPushOut().getTiles();
+        findBoxes(tiles.getShapeQuery(), GroundKind.SOLID);
+        findBoxes(tiles.getPlatformQuery(), GroundKind.PLATFORM);
+        findSides(tiles.getSides().getQuery());
+        findSlopes(tiles.getSlopes().getQuery());
         if (kind != GroundKind.NONE)
         {
             final MarkQuery marks = system.getMarkQuery();
@@ -227,21 +221,10 @@ public final class GroundProbe
     {
         if (query != null)
         {
-            int count = query.query(area, boxes);
-            if (count > boxes.length)
-            {
-                final Box[] grown = new Box[Math.max(count, boxes.length * 2)];
-                System.arraycopy(boxes, 0, grown, 0, boxes.length);
-                for (int i = boxes.length; i < grown.length; i++)
-                {
-                    grown[i] = new Box();
-                }
-                boxes = grown;
-                count = query.query(area, boxes);
-            }
+            final int count = boxes.query(query, area);
             for (int i = 0; i < count; i++)
             {
-                final Box box = boxes[i];
+                final Box box = boxes.get(i);
                 if (isOver(box.getMinX(), box.getMaxX()))
                 {
                     consider(box.getMaxY(), found, box.getX(), box.getY());
@@ -257,27 +240,13 @@ public final class GroundProbe
      */
     private void findSides(SideQuery query)
     {
-        if (query != null)
+        final int count = cells.query(query, area);
+        for (int i = 0; i < count; i++)
         {
-            int count = query.query(area, cells);
-            if (count > cells.length)
+            final SidedBox cell = cells.get(i);
+            if (cell.has(TileSides.TOP) && isOver(cell.getMinX(), cell.getMaxX()))
             {
-                final SidedBox[] grown = new SidedBox[Math.max(count, cells.length * 2)];
-                System.arraycopy(cells, 0, grown, 0, cells.length);
-                for (int i = cells.length; i < grown.length; i++)
-                {
-                    grown[i] = new SidedBox();
-                }
-                cells = grown;
-                count = query.query(area, cells);
-            }
-            for (int i = 0; i < count; i++)
-            {
-                final SidedBox cell = cells[i];
-                if (cell.has(TileSides.TOP) && isOver(cell.getMinX(), cell.getMaxX()))
-                {
-                    consider(cell.getMaxY(), GroundKind.SIDE, cell.getX(), cell.getY());
-                }
+                consider(cell.getMaxY(), GroundKind.SIDE, cell.getX(), cell.getY());
             }
         }
     }
@@ -289,27 +258,13 @@ public final class GroundProbe
      */
     private void findSlopes(SlopeQuery query)
     {
-        if (query != null)
+        final int count = slopes.query(query, area);
+        for (int i = 0; i < count; i++)
         {
-            int count = query.query(area, slopes);
-            if (count > slopes.length)
+            final Slope slope = slopes.get(i);
+            if (isOver(slope.getMinX(), slope.getMaxX()) && slope.hasFloor(footX))
             {
-                final Slope[] grown = new Slope[Math.max(count, slopes.length * 2)];
-                System.arraycopy(slopes, 0, grown, 0, slopes.length);
-                for (int i = slopes.length; i < grown.length; i++)
-                {
-                    grown[i] = new Slope();
-                }
-                slopes = grown;
-                count = query.query(area, slopes);
-            }
-            for (int i = 0; i < count; i++)
-            {
-                final Slope slope = slopes[i];
-                if (isOver(slope.getMinX(), slope.getMaxX()) && slope.hasFloor(footX))
-                {
-                    consider(slope.getSurfaceY(footX), GroundKind.SLOPE, slope.getX(), slope.getY());
-                }
+                consider(slope.getSurfaceY(footX), GroundKind.SLOPE, slope.getX(), slope.getY());
             }
         }
     }

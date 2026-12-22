@@ -126,7 +126,6 @@ final class Assets
         cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
-        bitmapFont.setLayer(TEXT_LAYER);
         paddleSheet = sheets.add(PADDLE, PADDLE_IMAGE, new SheetGrid(PADDLE_WIDTH, PADDLE_HEIGHT));
         ballSheet = sheets.add(BALL, BALL_IMAGE, new SheetGrid(BALL_SIDE, BALL_SIDE));
         gridSheet = sheets.add(GRID, GRID_IMAGE, new SheetGrid(Game.WIDTH, GRID_HEIGHT));

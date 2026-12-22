@@ -697,12 +697,14 @@ jobs:
           # editor), then Fox Hop with its in-game editor, built with the property, runs its editor test alone.
           # ADR-0145: the showcase games launched on the emulator by their device tests. ADR-0192: the measures the
           # device tests log (a line with "median", tag lionengine) are printed here, from a log buffer large enough
-          # to keep them through the run, before the showcase tests.
+          # to keep them through the run, before the showcase tests. A device task that fails names no test in its
+          # output: scripts/android-test-failures.py prints them from its result files, for who cannot download the
+          # report artifact.
           script: |
             adb logcat -G 16M
-            ./gradlew --no-daemon :verification:connectedDebugAndroidTest
+            ./gradlew --no-daemon :verification:connectedDebugAndroidTest || { python3 -I ../scripts/android-test-failures.py verification; exit 1; }
             adb logcat -d -s lionengine:I | grep median || true
-            ./gradlew --no-daemon :showcase:connectedDebugAndroidTest
+            ./gradlew --no-daemon :showcase:connectedDebugAndroidTest || { python3 -I ../scripts/android-test-failures.py showcase; exit 1; }
             ./gradlew --no-daemon :showcase:connectedDebugAndroidTest -Pshowcase.develop=true -Pandroid.testInstrumentationRunnerArguments.class=com.b3dgs.lionengine.showcase.android.ShowcaseActivityTest#testFoxHopEditor,com.b3dgs.lionengine.showcase.android.AttachDeviceTest
 
       - name: Check the Android steps against the plan

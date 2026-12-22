@@ -16,12 +16,11 @@
  */
 package com.b3dgs.lionengine.examples.camera;
 
-import java.util.function.IntPredicate;
-
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PinchGesture;
+import com.b3dgs.lionengine.input.PointerFilter;
 
 /**
  * A pinch of two fingers zooming the camera, as on a touch screen (REQ-IN-011, REQ-CAM-002, ADR-0353).
@@ -74,7 +73,7 @@ public final class PinchZoomExample
     /** The input of the player: no action bound, the pointers only. */
     private final InputState input = new InputState(new BindingsBuilder().build());
     /** The pointers that may pinch: those not on the button, asked when a pinch may start. */
-    private final IntPredicate free = pointer -> !isOnButton(input.getPointerX(pointer), input.getPointerY(pointer));
+    private final PointerFilter free = pointer -> !isOnButton(input.getPointerX(pointer), input.getPointerY(pointer));
     /** The pinch. */
     private final PinchGesture pinch = new PinchGesture();
     /** The camera. */

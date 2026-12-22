@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.ecs;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Sorts;
+
 /**
  * A cached view of the objects of a world that have all the trait types of an include set and none of an exclude set
  * (REQ-ECS-005, REQ-ECS-006, REQ-ECS-012, REQ-ECS-013, ADR-0011, ADR-0030, ADR-0034, ADR-0076).
@@ -151,7 +153,7 @@ public final class Query
             throw new IllegalArgumentException("ID buffer of length " + buffer.length + " for " + count + " IDs");
         }
         System.arraycopy(ids, 0, buffer, 0, count);
-        sort(buffer, count);
+        Sorts.sort(buffer, count);
         return count;
     }
 
@@ -249,55 +251,5 @@ public final class Query
             }
         }
         return true;
-    }
-
-    /**
-     * Sorts the first elements of an array in ascending order, in place, without allocating (heapsort).
-     *
-     * @param values The array.
-     * @param length The number of elements to sort.
-     */
-    static void sort(long[] values, int length)
-    {
-        for (int i = length / 2 - 1; i >= 0; i--)
-        {
-            siftDown(values, i, length);
-        }
-        for (int end = length - 1; end > 0; end--)
-        {
-            final long top = values[0];
-            values[0] = values[end];
-            values[end] = top;
-            siftDown(values, 0, end);
-        }
-    }
-
-    /**
-     * Moves an element down a max-heap until its children are not greater.
-     *
-     * @param values The heap.
-     * @param start The position of the element.
-     * @param length The heap length.
-     */
-    private static void siftDown(long[] values, int start, int length)
-    {
-        final long value = values[start];
-        int parent = start;
-        int child = 2 * parent + 1;
-        while (child < length)
-        {
-            if (child + 1 < length && values[child + 1] > values[child])
-            {
-                child++;
-            }
-            if (values[child] <= value)
-            {
-                break;
-            }
-            values[parent] = values[child];
-            parent = child;
-            child = 2 * parent + 1;
-        }
-        values[parent] = value;
     }
 }

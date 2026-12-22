@@ -63,7 +63,6 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -786,7 +785,7 @@ final class DepthRendererParityTest
         {
             return Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
         }
-        final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
+        final GlRenderBackend backend = new GlRenderBackend(platform);
         platform.attach(backend);
         return run(platform, backend, width * height, scenes, measured);
     }

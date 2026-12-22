@@ -3,17 +3,13 @@
 
 package com.b3dgs.lionengine.input.android
 
-final class AndroidInput implements InputDevice
-  static final int GAMEPADS
+final class AndroidInput extends AdapterDevice implements Gamepads
   AndroidInput(AndroidPlatform platform, Inbox inbox)
+  int getGamepadCount()
   InputDevice getGamepad(int slot)
   long getDroppedCount()
   void attach(InputState state)
   void detach()
-  boolean isAttached()
-  boolean isAttachedTo(InputState state)
-  int getIndex()
-  boolean isConnected()
   boolean canRumble()
   void rumble(double low, double high, double seconds)
   void stopRumble()

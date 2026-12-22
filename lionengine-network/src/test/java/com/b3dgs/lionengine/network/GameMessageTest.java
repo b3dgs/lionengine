@@ -134,7 +134,7 @@ final class GameMessageTest
     private NetworkClient joinWatched(MessageType<?>[] types, EventLog log)
     {
         final NetworkClient client = rig.client(rig.clientConfig("Dan").withMessageTypes(types));
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.connect();
         rig.run(SETTLE);
         return client;
@@ -401,11 +401,11 @@ final class GameMessageTest
         final int annId = ann.getPlayerId();
         final int smallId = small.getPlayerId();
 
-        assertEquals(MAX_UNRELIABLE, server.getMaxUnreliableSize(annId));
-        assertEquals(MAX_UNRELIABLE_LOWEST, server.getMaxUnreliableSize(smallId));
-        assertThrows(IllegalArgumentException.class, () -> server.getMaxUnreliableSize(0));
+        assertEquals(MAX_UNRELIABLE, server.getMaxFragmentedSize(annId, 1));
+        assertEquals(MAX_UNRELIABLE_LOWEST, server.getMaxFragmentedSize(smallId, 1));
+        assertThrows(IllegalArgumentException.class, () -> server.getMaxFragmentedSize(0, 1));
         server.close();
-        assertThrows(IllegalStateException.class, () -> server.getMaxUnreliableSize(annId));
+        assertThrows(IllegalStateException.class, () -> server.getMaxFragmentedSize(annId, 1));
     }
 
     /**

@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.ui;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 
@@ -60,6 +60,8 @@ final class TooltipTracker
 
     /** The view of one line of the text. */
     private final TextLine line = new TextLine();
+    /** The style of the text. */
+    private final TextStyle style = new TextStyle();
     /** The delay before the tooltip is shown, in seconds. */
     private double delay = UiScreen.DEFAULT_TOOLTIP_DELAY;
     /** The left edge of the bounds. */
@@ -232,8 +234,8 @@ final class TooltipTracker
                       .color(theme.getTooltipColor())
                       .fillRectangle(commands, (float) left, (float) top, (float) boxWidth, (float) boxHeight);
             }
-            font.setLayer(layer + TEXT_LAYER);
-            drawLines(commands, theme, text, left + padding, top + padding);
+            style.scale(scale).tint(theme.getTextColor(WidgetState.NORMAL)).layer(layer + TEXT_LAYER);
+            drawLines(commands, font, text, left + padding, top + padding);
         }
     }
 
@@ -368,17 +370,14 @@ final class TooltipTracker
      * Draws the lines of a text from the top-left corner of the first.
      *
      * @param commands The command buffer.
-     * @param theme The theme.
+     * @param font The font.
      * @param text The text.
      * @param left The left edge of the lines.
      * @param top The top edge of the first line.
      */
-    private void drawLines(CommandBuffer commands, UiTheme theme, CharSequence text, int left, int top)
+    private void drawLines(CommandBuffer commands, BitmapFont font, CharSequence text, int left, int top)
     {
-        final BitmapFont font = theme.getFont();
-        final int scale = theme.getScale();
-        final int lineHeight = font.getLineHeight() * scale;
-        final int color = theme.getTextColor(WidgetState.NORMAL);
+        final int lineHeight = font.getLineHeight() * style.getScale();
         final int length = text.length();
         int start = 0;
         int lineTop = top;
@@ -387,7 +386,7 @@ final class TooltipTracker
             if (i == length || text.charAt(i) == LINE_BREAK)
             {
                 line.set(text, start, i);
-                font.draw(commands, line, left, lineTop, TextAlign.LEFT, scale, color);
+                font.draw(commands, line, left, lineTop, style);
                 lineTop += lineHeight;
                 start = i + 1;
             }

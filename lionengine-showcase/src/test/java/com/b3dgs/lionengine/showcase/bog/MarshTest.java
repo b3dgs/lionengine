@@ -29,6 +29,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.tilemap.TileChangedListener;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
@@ -119,11 +120,12 @@ final class MarshTest
                    () -> "seed " + seed);
         assertNull(Fixtures.check(level).findProblem(), () -> "seed " + seed);
         final int[] changes = new int[1];
+        final TileChangedListener counter = (tx, ty, oldTile, newTile) -> changes[0]++;
         for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
         {
-            level.getMap(layer).setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+            level.getMap(layer).addTileChangedListener(counter);
             level.getMap(layer).autoTile();
-            level.getMap(layer).setTileChangedListener(null);
+            level.getMap(layer).removeTileChangedListener(counter);
         }
         assertEquals(0, changes[0]);
     }

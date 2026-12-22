@@ -56,7 +56,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * The floor starts at the horizon, row {@code 264} of the {@value #WIDTH} by {@value #HEIGHT} frame; the mountains
  * stand on it, their bottom edge on the horizon, and follow the far edge of the floor,
  * {@code factor.near * scale.far / scale.near} of the scroll; the clouds take the top of the frame and drift by
- * themselves. {@link BackgroundLoader#load(Resources, ResourceKey)} reads the file, {@link Background} loads the three
+ * themselves. {@link BackgroundLoader#load(ResourceKey)} reads the file, {@link Background} loads the three
  * images through the image cache of the game and builds the layers. A step is {@link #update(double)}: the view
  * scrolls to the right at {@value #SCROLL_SPEED} pixels per second and the clouds drift. A frame is
  * {@link #render(CommandBuffer)}.
@@ -106,7 +106,7 @@ public final class BackgroundExample implements AutoCloseable
 
         this.resources = resources;
         // #region background-load
-        final BackgroundDefinition valley = BackgroundLoader.load(resources, VALLEY);
+        final BackgroundDefinition valley = new BackgroundLoader(resources).load(VALLEY);
         background = new Background(valley, cache);
         // #endregion background-load
     }
@@ -118,7 +118,7 @@ public final class BackgroundExample implements AutoCloseable
      */
     public void update(double seconds)
     {
-        background.advance(seconds);
+        background.update(seconds);
         scroll += SCROLL_SPEED * seconds;
     }
 
@@ -140,7 +140,7 @@ public final class BackgroundExample implements AutoCloseable
     public void deepen()
     {
         // #region background-definition
-        final BackgroundDefinition deeper = BackgroundLoader.load(resources, DEEPER);
+        final BackgroundDefinition deeper = new BackgroundLoader(resources).load(DEEPER);
         background.setDefinition(deeper);
         // #endregion background-definition
     }

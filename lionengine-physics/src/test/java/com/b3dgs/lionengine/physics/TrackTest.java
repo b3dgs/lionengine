@@ -21,11 +21,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.SplittableRandom;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.Angles;
 
 /**
  * Tests of {@link Track}: its lines and arcs, the places and directions along it, the crossings from its up side, the
@@ -46,6 +49,26 @@ final class TrackTest
     TrackTest()
     {
         super();
+    }
+
+    /**
+     * The normalization of the directions, the one of {@link Angles}, has the bits of the remainder of a turn moved
+     * into {@code [0, 360)} over a sweep of angles, but for a zero, always positive.
+     */
+    @Test
+    void testNormalizedDirection()
+    {
+        final SplittableRandom random = new SplittableRandom(1L);
+        for (int i = 0; i < 100_000; i++)
+        {
+            final double whole = i % 1500 - 750.0;
+            final double angle = i % 2 == 0 ? whole : random.nextDouble(-2000.0, 2000.0);
+            double expected = angle % 360.0;
+            expected = expected < 0.0 ? expected + 360.0 : expected;
+            expected = expected == 0.0 || expected >= 360.0 ? 0.0 : expected;
+
+            assertEquals(expected, new Track(0.0, 0.0, angle).line(1.0).getAngle(0.0));
+        }
     }
 
     /**

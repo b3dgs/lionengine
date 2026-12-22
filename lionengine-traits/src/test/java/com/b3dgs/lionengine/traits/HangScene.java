@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 
 /**
  * The world of the tests of {@link HangSystem}: the standard pipeline (capture, gravity, movement, hang, collision)
@@ -107,22 +108,17 @@ final class HangScene
         tiles = new TileGrid(columns, rows);
         platforms = new TileGrid(columns, rows);
         marks = new MarkCells(columns, rows);
-        system = new HangSystem(world, transformables, movables, collidables, jumpables, hangers, kinds);
+        system = new HangSystem(world, kinds);
         system.setMarkQuery(marks);
-        system.setShapeQuery(tiles);
-        system.addListener(recorder);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(system, HangSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              tiles);
-        collision.setPlatformQuery(platforms);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        system.setTiles(tiles);
+        system.addHangListener(recorder);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(system);
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new ComposedTiles(tiles, platforms));
+        world.addSystem(collision);
     }
 
     /**

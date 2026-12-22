@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.editor.PlaytestProbe;
 import com.b3dgs.lionengine.editor.PlaytestRun;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -98,10 +98,8 @@ final class MeadowRunner implements PlaytestGame
     @Override
     public PlaytestRun start(PlaytestContext context)
     {
-        final Level level = LevelReader.load(context.resources(),
-                                              context.level(),
-                                              LevelPreviewData.createProperties(),
-                                              null);
+        final Level level = new LevelLoader(context.resources()).withProperties(LevelPreviewData.createProperties())
+                                                                 .load(context.level());
         return new MeadowRun(level, context.backend(), rate);
     }
 }

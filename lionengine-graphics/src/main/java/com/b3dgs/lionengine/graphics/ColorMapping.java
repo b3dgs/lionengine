@@ -50,29 +50,6 @@ public final class ColorMapping
 
     /** Bit flipped to compare colors as unsigned numbers with a signed comparison. */
     private static final int UNSIGNED = Integer.MIN_VALUE;
-    /** Digits of a color in the text. */
-    private static final int DIGITS = 8;
-    /** Hexadecimal radix. */
-    private static final int HEX = 16;
-    /** Bits of a hexadecimal digit. */
-    private static final int DIGIT_BITS = 4;
-    /** Mask of a hexadecimal digit. */
-    private static final int DIGIT_MASK = HEX - 1;
-
-    /**
-     * Appends a color to a text, {@code #AARRGGBB} in upper case.
-     *
-     * @param text The text.
-     * @param argb The color.
-     */
-    private static void appendColor(StringBuilder text, int argb)
-    {
-        text.append('#');
-        for (int i = DIGITS - 1; i >= 0; i--)
-        {
-            text.append(Character.toUpperCase(Character.forDigit((argb >>> (i * DIGIT_BITS)) & DIGIT_MASK, HEX)));
-        }
-    }
 
     /**
      * Finds a key color.
@@ -311,9 +288,9 @@ public final class ColorMapping
             {
                 text.append(',');
             }
-            appendColor(text, keys[i]);
+            text.append(Argb.toText(keys[i], Argb.ARGB_DIGITS));
             text.append('=');
-            appendColor(text, targets[i]);
+            text.append(Argb.toText(targets[i], Argb.ARGB_DIGITS));
         }
         return text.append(')').toString();
     }

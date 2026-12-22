@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.graphics;
 
-import com.b3dgs.lionengine.graphics.FlashCurve;
+import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -76,10 +76,10 @@ public final class ScreenFlashExample
         final CommandBuffer faded = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
         try (ScreenFlash flash = new ScreenFlash(textures))
         {
-            flash.start(RED, FLASH_SECONDS, PEAK, 0.0, FlashCurve.LINEAR);
+            flash.flash(RED, FLASH_SECONDS, PEAK);
             flash.update(LATER);
             flash.render(flashed, WIDTH, HEIGHT, LAYER);
-            flash.start(0, FADE_SECONDS, 0.0, 1.0, FlashCurve.EASE_IN);
+            flash.start(0, FADE_SECONDS, 0.0, 1.0, Easing.QUAD_IN);
             flash.update(FADE_SECONDS);
             flash.render(faded, WIDTH, HEIGHT, LAYER);
         }

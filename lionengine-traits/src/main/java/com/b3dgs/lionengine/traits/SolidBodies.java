@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.physics.Box;
  * bodies of the optional module {@code dynamics} (REQ-DYN-005, ADR-0221, ADR-0257).
  *
  * <p>
- * Set on a system created with the tile storages ({@link CollisionSystem#setSolidBodies(SolidBodies)}). At each step,
+ * Set on a system with {@link CollisionSystem#setSolidBodies(SolidBodies)}. At each step,
  * its push-out reads the bodies once, before carrying and pushing the movers, and adds each one to its solid objects as
  * an object of role {@link CollisionRole#SOLID} at its boxes: the movers whose layers and masks accept it are carried
  * and pushed by it when it moves, stand on it, are stopped by it and crushed against it (ADR-0210); its contacts and

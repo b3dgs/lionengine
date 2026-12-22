@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine;
 
 /**
- * JSON path segments of error messages (ADR-0032): {@code $}, {@code .name}, {@code ['name']} and {@code [index]}.
+ * JSON path segments of error messages (ADR-0032): {@code $}, {@code .name}, {@code ['name']} and {@code [index]}, and
+ * the ASCII character classes the texts of definition files are read with.
  */
 final class JsonPath
 {
@@ -32,6 +33,8 @@ final class JsonPath
     private static final char ESCAPE = '\\';
     /** Quote character of a quoted member name. */
     private static final char QUOTE = '\'';
+    /** Value of the hexadecimal digit {@code a}. */
+    private static final int HEX_LETTER_VALUE = 10;
 
     /**
      * Private constructor.
@@ -119,5 +122,29 @@ final class JsonPath
     static boolean isDigit(char c)
     {
         return c >= '0' && c <= '9';
+    }
+
+    /**
+     * Returns the value of a hexadecimal digit.
+     *
+     * @param c The character.
+     * @return The value in {@code [0, 15]}, {@code -1} if the character is not an ASCII hexadecimal digit.
+     */
+    static int hexValue(char c)
+    {
+        int value = -1;
+        if (isDigit(c))
+        {
+            value = c - '0';
+        }
+        else if (c >= 'a' && c <= 'f')
+        {
+            value = c - 'a' + HEX_LETTER_VALUE;
+        }
+        else if (c >= 'A' && c <= 'F')
+        {
+            value = c - 'A' + HEX_LETTER_VALUE;
+        }
+        return value;
     }
 }

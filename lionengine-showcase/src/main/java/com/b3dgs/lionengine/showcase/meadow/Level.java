@@ -24,10 +24,11 @@ import com.b3dgs.lionengine.composition.LevelObjects;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelObject;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -83,16 +84,14 @@ public final class Level
      */
     public static Level load(Resources resources, SheetGroup group)
     {
-        final com.b3dgs.lionengine.level.Level level = LevelReader.load(resources,
-                                                                        MEADOW,
-                                                                        null,
-                                                                        Physics.check(resources));
+        final com.b3dgs.lionengine.level.Level level = new LevelLoader(resources).withCheck(Physics.check(resources))
+                                                                                    .load(MEADOW);
         final LevelMaps maps = LevelMaps.create(level, group, resources);
         return new Level(level, maps.getMap(TILES), resources);
     }
 
     /** The resources of the definition files of the bodies. */
-    private final Resources resources;
+    private Resources resources;
     /** The map. */
     private final TileMap map;
     /** Width, in tiles. */
@@ -155,6 +154,17 @@ public final class Level
                 }
             }
         }
+    }
+
+    /**
+     * Sets the resources the definition files of the bodies are read from at the next build: the files as edited while
+     * the in-game editor is open, those of the game after it.
+     *
+     * @param resources The resources.
+     */
+    public void setResources(Resources resources)
+    {
+        this.resources = resources;
     }
 
     /**
@@ -437,11 +447,6 @@ public final class Level
      */
     public record Area(double x, double y, double width, double height)
     {
-        /** Index of the width of a rectangle in its coordinates. */
-        private static final int INDEX_WIDTH = 2;
-        /** Index of the height of a rectangle in its coordinates. */
-        private static final int INDEX_HEIGHT = 3;
-
         /**
          * Reads a shape of the level.
          *
@@ -451,16 +456,14 @@ public final class Level
          */
         static Area of(LevelShape shape)
         {
-            final List<Double> coordinates = shape.coordinates();
-            final double x = coordinates.get(0).doubleValue();
-            final double y = coordinates.get(1).doubleValue();
             return switch (shape.kind())
             {
-                case POINT -> new Area(x, y, 0.0, 0.0);
-                case RECTANGLE -> new Area(x,
-                                           y,
-                                           coordinates.get(INDEX_WIDTH).doubleValue(),
-                                           coordinates.get(INDEX_HEIGHT).doubleValue());
+                case POINT -> new Area(shape.getX(0), shape.getY(0), 0.0, 0.0);
+                case RECTANGLE ->
+                {
+                    final LevelArea area = shape.getArea();
+                    yield new Area(area.x(), area.y(), area.width(), area.height());
+                }
                 default -> throw new IllegalArgumentException("Not a point or a rectangle: " + shape.name());
             };
         }

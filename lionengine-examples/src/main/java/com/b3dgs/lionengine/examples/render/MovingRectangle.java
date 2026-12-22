@@ -116,10 +116,4 @@ public final class MovingRectangle implements Scene
     {
         textures.release(texture);
     }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing more to release: the texture is released at exit.
-    }
 }

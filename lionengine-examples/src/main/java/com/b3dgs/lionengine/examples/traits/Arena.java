@@ -84,7 +84,7 @@ public final class Arena
     /** The collidables. */
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
     /** The collision system. */
-    private final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+    private final CollisionSystem collision = new CollisionSystem(world);
     // #endregion collision-world
     /** The left ball. */
     private final long left = world.create();
@@ -112,10 +112,10 @@ public final class Arena
         final Collidable hidden = place(ghost, GHOST_SIZE, GHOST_SIZE);
         hidden.setLayer(GHOST_LAYER);
         hidden.setMask(GHOST_LAYER);
-        collision.addListener(listener);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        collision.addCollisionListener(listener);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
         world.flush();
     }
     // #endregion collision-arena
@@ -199,8 +199,7 @@ public final class Arena
     private void ball(long id, double x, double velocity)
     {
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, 0.0);
-        transformable.setPreviousPosition(x, 0.0);
+        transformable.place(x, 0.0);
         transformable.setSize(BALL_SIZE, BALL_SIZE);
         movables.add(id).setVelocity(velocity, 0.0);
         final Collidable collidable = collidables.add(id);

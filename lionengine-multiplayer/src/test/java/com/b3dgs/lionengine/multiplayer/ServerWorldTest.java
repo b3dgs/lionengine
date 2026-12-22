@@ -734,4 +734,43 @@ final class ServerWorldTest
             blobWorld.close();
         }
     }
+
+    /**
+     * The step is the one of the step rate told to the clients, within 1 %: another one is refused before anything
+     * runs.
+     *
+     * @param rate The step rate of the configuration, in Hz.
+     */
+    @ParameterizedTest
+    @ValueSource(ints =
+    {
+        1, 50, 1000
+    })
+    void testStepRate(int rate)
+    {
+        final Side side = new Side();
+        final ServerConfig config = new ServerConfig("Test", ReplicationRig.GAME, ReplicationRig.VERSION);
+        final LoopbackNetwork network = new LoopbackNetwork();
+        try (NetworkServer session = new NetworkServer(side.schema.configure(config.withStepRate(rate)),
+                                                       network.open(UdpTransport.DEFAULT_PORT),
+                                                       new ControllableNetworkTime()))
+        {
+            final ServerWorld replica = new ServerWorld(side.world, session, side.schema);
+            final double step = 1.0 / rate;
+            for (final double wrong : new double[]
+            {
+                ReplicationRig.STEP, step * 1.02, step * 0.98, 0.0, -step, Double.NaN, Double.POSITIVE_INFINITY
+            })
+            {
+                assertThrows(IllegalArgumentException.class, () -> replica.update(wrong));
+            }
+            assertEquals(0, replica.getTick());
+
+            replica.update(step);
+            replica.update(step * 1.005);
+            replica.update(Math.rint(step * 1.0e9) / 1.0e9);
+
+            assertEquals(3, replica.getTick());
+        }
+    }
 }

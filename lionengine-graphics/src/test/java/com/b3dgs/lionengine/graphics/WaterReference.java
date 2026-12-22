@@ -142,24 +142,23 @@ final class WaterReference
      * Draws the water of the last frame resolved, as {@code Raster.renderWater} does.
      *
      * @param commands The render commands of the frame.
-     * @param white The white image.
+     * @param white The texture of one white pixel.
      */
-    void renderWater(CommandBuffer commands, Image white)
+    void renderWater(CommandBuffer commands, int white)
     {
         scroll.clear();
         if (waterLine < HEIGHT)
         {
-            final float width = (float) ((double) WIDTH / white.getWidth());
             final int depth = HEIGHT - waterLine;
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+            commands.add(white, 0, 0, 1, 1)
                     .position(0.0F, (float) waterLine)
-                    .scale(width, (float) ((double) depth / white.getHeight()))
+                    .scale((float) WIDTH, (float) depth)
                     .tint(TINT)
                     .alpha(TINT_ALPHA)
                     .layer(layer);
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+            commands.add(white, 0, 0, 1, 1)
                     .position(0.0F, (float) waterLine)
-                    .scale(width, (float) (1.0 / white.getHeight()))
+                    .scale((float) WIDTH, 1.0F)
                     .tint(SURFACE)
                     .alpha(SURFACE_ALPHA)
                     .layer(layer);

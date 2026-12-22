@@ -24,11 +24,11 @@ import java.nio.file.Path;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.resources.ArchiveProvider;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.archive.ArchiveProvider;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Reads game data from a ZIP archive, with a mod folder overriding some of its files (ADR-0212, REQ-RES-001,

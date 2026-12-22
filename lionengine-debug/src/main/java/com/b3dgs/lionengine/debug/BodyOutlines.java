@@ -144,10 +144,8 @@ public final class BodyOutlines
             if (body.hasShape())
             {
                 final Transformable transformable = transformables.get(position);
-                final double x = transformable.getPreviousX()
-                                 + (transformable.getX() - transformable.getPreviousX()) * alpha;
-                final double y = transformable.getPreviousY()
-                                 + (transformable.getY() - transformable.getPreviousY()) * alpha;
+                final double x = transformable.getX(alpha);
+                final double y = transformable.getY(alpha);
                 shapes.color(body.isSensor() ? sensor : solid);
                 if (body.isCircle())
                 {

@@ -231,8 +231,8 @@ final class TilesetLoaderTest
     @ParameterizedTest
     @CsvSource(delimiter = '|', value =
     {
-        "\"lionengine.tileset\"|\"lionengine.sheet\"|Unknown value",
-        "\"version\": 1|\"version\": 2|Above the maximum 1: 2",
+        "\"lionengine.tileset\"|\"lionengine.sheet\"|Unknown format",
+        "\"version\": 1|\"version\": 2|Unsupported version 2",
         "\"image\": \"tiles/meadow.png\", |\"image\": \"../meadow.png\", |Invalid",
         "\"image\": \"tiles/meadow.png\", ||Missing value",
         "\"cellWidth\": 16|\"cellWidth\": 0|Below the minimum 1: 0",
@@ -363,6 +363,43 @@ final class TilesetLoaderTest
         assertTrue(exception.getMessage().startsWith("Tileset differs from the sheet of the group: tiles/meadow.json"),
                    exception.getMessage());
         assertEquals(1, group.size());
+    }
+
+    /**
+     * The sheet of a definition read before is made without reading a file again; a sheet that differs is refused at
+     * the place of the file the definition was read from, or by its key for the definition of a map (ADR-0462).
+     */
+    @Test
+    void testLoadDefinition()
+    {
+        final TilesetDefinition definition = read(MINIMAL);
+        final int opened = provider.getOpened();
+
+        TilesetLoader.load(group, KEY, definition);
+
+        assertEquals(opened + 1, provider.getOpened());
+        assertEquals(IMAGE, group.get(KEY).getImage().getKey());
+        TilesetLoader.load(group, KEY, definition);
+        assertEquals(opened + 1, provider.getOpened());
+
+        final ResourceKey other = new ResourceKey("tiles/other.json");
+        group.add(other, IMAGE, new SheetGrid(32, 16, 2, 2, 0, 0));
+        final DefinitionException located = assertThrows(DefinitionException.class,
+                                                         () -> TilesetLoader.load(group, other, definition));
+        assertEquals(KEY.path(), located.getSource());
+        assertEquals("$.columns", located.getPath());
+
+        final TileMap map = new TileMap(group, KEY, 1, 1);
+        final TilesetDefinition own = TilesetDefinition.of(map.getTileset());
+        assertEquals(definition, own);
+        final DefinitionException named = assertThrows(DefinitionException.class,
+                                                       () -> TilesetLoader.load(group, other, own));
+        assertEquals(other.path(), named.getSource());
+        assertEquals(DefinitionException.UNKNOWN, named.getLine());
+        map.close();
+        assertThrows(IllegalArgumentException.class, () -> TilesetLoader.load(null, KEY, definition));
+        assertThrows(IllegalArgumentException.class, () -> TilesetLoader.load(group, null, definition));
+        assertThrows(IllegalArgumentException.class, () -> TilesetLoader.load(group, KEY, null));
     }
 
     /**

@@ -22,7 +22,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.bog.Board;
 import com.b3dgs.lionengine.showcase.bog.Building;
 import com.b3dgs.lionengine.showcase.bog.Kind;
@@ -357,10 +356,10 @@ final class View
         final int x = unit ? lens.toViewX(position, alpha) : lens.toViewX(position.getX());
         final int y = unit ? lens.toViewY(position, alpha) : lens.toViewY(position.getY() - HALF);
         final SpriteSheet marks = sprites.getMarks();
-        Draw.cell(commands, marks, cell)
-            .position((float) x, (float) y)
-            .pivot((float) (marks.getCellWidth() * HALF), (float) (marks.getCellHeight() * HALF))
-            .layer(Paint.MARK_LAYER);
+        marks.draw(commands, cell)
+             .position((float) x, (float) y)
+             .pivot((float) (marks.getCellWidth() * HALF), (float) (marks.getCellHeight() * HALF))
+             .layer(Paint.MARK_LAYER);
     }
 
     /**

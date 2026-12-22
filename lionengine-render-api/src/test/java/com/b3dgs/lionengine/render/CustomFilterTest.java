@@ -24,8 +24,6 @@ import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.resources.ResourceKey;
-
 /**
  * Test the defaults of {@link CustomFilter} and {@link CpuFilter} (REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007,
  * ADR-0131, ADR-0135).
@@ -33,42 +31,25 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 final class CustomFilterTest
 {
     /**
-     * A filter that does not override them has no vertex shader, no parameter and no pass, and its CPU implementation
-     * ignores a parameter value.
+     * A filter that does not override them has no fragment shader, no vertex shader, no parameter, no pass and no CPU
+     * implementation (ADR-0460), and a CPU implementation ignores a parameter value.
      */
     @Test
     void testDefaults()
     {
         final int[] target = new int[1];
         final CpuFilter cpu = (source, sw, sh, output, tw, th) -> output[0] = source[0];
-        final CustomFilter filter = new CustomFilter()
-        {
-            @Override
-            public OutputFilter getFilter()
-            {
-                return new OutputFilter("game:plain", FilterKind.POST);
-            }
+        final CustomFilter filter = () -> new OutputFilter("game:plain", FilterKind.POST);
 
-            @Override
-            public ResourceKey getFragmentShader()
-            {
-                return new ResourceKey("shaders/plain.frag");
-            }
-
-            @Override
-            public CpuFilter getCpuFilter()
-            {
-                return cpu;
-            }
-        };
-
-        filter.getCpuFilter().setParameter("strength", 1.0F);
-        filter.getCpuFilter().apply(new int[]
+        cpu.setParameter("strength", 1.0F);
+        cpu.apply(new int[]
         {
             0xFF102030
         }, 1, 1, target, 1, 1);
 
+        assertNull(filter.getFragmentShader());
         assertNull(filter.getVertexShader());
+        assertNull(filter.getCpuFilter());
         assertEquals(Collections.emptyList(), filter.getParameters());
         assertEquals(Collections.emptyList(), filter.getPasses());
         assertEquals(Collections.emptyList(), FilterPass.check(filter));

@@ -26,9 +26,10 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * {@link #play()} starts the first track and prepares the next one ahead, so that it starts without reading its header
  * when the current one ends. The end of a track is posted to the inbox by the backend, and the advance runs at its
  * delivery, on the runtime thread, independently of the backend: the next track starts, and the one after it is
- * prepared. After the last track the playlist stops, by default, or starts again from the first one with
- * {@link #setLooping(boolean)}. {@link #stop()} stops it at once; stopping the voice of its track with
- * {@link Audio#stop(int)}, or releasing its track, stops it as well.
+ * prepared. After the last track the playlist stops, by default, or starts again from the first one with {@link
+ * #setLooping(boolean)}. {@link #stop()} stops it at once, {@link #fadeOut(double)} once its track faded to silence;
+ * stopping its track ({@link LongSound#stop()}, {@link LongSound#fadeOut(double)}, {@link Audio#stop(int)} of its
+ * voice), or releasing it, stops the playlist as well.
  * </p>
  *
  * <p>
@@ -42,10 +43,11 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * </p>
  *
  * <p>
- * Failures: a track that fails to prepare or to start, or whose stream fails while it plays, is reported to the
- * {@link PlaylistListener} with the playlist, the index of the track and the exception, then skipped: the next track
- * starts. With {@link #setAbortOnFailure(boolean)}, the playlist stops instead. When every track fails in a row, the
- * playlist stops, even when looping. The listener may stop or play the playlist: the advance then goes no further.
+ * Failures: a track that fails to prepare or to start, or whose stream fails while it plays, is reported to the {@link
+ * PlaylistListener} with the playlist, the index of the track and the exception, then skipped: the next track starts.
+ * With {@link #setAbortOnFailure(boolean)}, the playlist stops instead. When as many tracks as the playlist has fail in
+ * a row, to start or while they play, the playlist stops, even when looping; a track that plays to its end starts the
+ * count again. The listener may stop or play the playlist: the advance then goes no further.
  * </p>
  *
  * <p>
@@ -71,8 +73,6 @@ public final class Playlist
     private final Audio audio;
     /** The tracks, in order. */
     private final LongSound[] tracks;
-    /** The listener of the ends of the tracks. */
-    private final TrackListener trackListener = new Tracks();
     /** The listener of the failures, {@code null} if none. */
     private PlaylistListener listener;
     /** {@code true} to start again after the last track. */
@@ -85,6 +85,8 @@ public final class Playlist
     private int voice = AudioBackend.NO_VOICE;
     /** The track prepared ahead by the playlist, {@code null} if none. */
     private LongSound preparedAhead;
+    /** The tracks that failed in a row, to start or while they played. */
+    private int failures;
     /** Count of the stops, so that an advance ends when the listener stops or plays the playlist. */
     private int stops;
     /** The track whose preparation ahead failed, {@code null} if none. */
@@ -103,15 +105,15 @@ public final class Playlist
     {
         super();
 
-        ShortSoundCache.checkNotNull(audio, "Audio");
-        ShortSoundCache.checkNotNull(tracks, "Tracks");
+        AudioChecks.checkNotNull(audio, "Audio");
+        AudioChecks.checkNotNull(tracks, "Tracks");
         if (tracks.length == 0)
         {
             throw new IllegalArgumentException("Playlist without track");
         }
         for (final LongSound sound : tracks)
         {
-            ShortSoundCache.checkNotNull(sound, "Track");
+            AudioChecks.checkNotNull(sound, "Track");
         }
         this.audio = audio;
         this.tracks = tracks.clone();
@@ -169,14 +171,19 @@ public final class Playlist
 
     /**
      * Plays the playlist from its first track; a playing playlist is stopped and starts again. A track that fails to
-     * start is reported and skipped, or stops the playlist if it aborts on failure.
+     * start is reported and skipped, or stops the playlist if it aborts on failure. On a {@link SilentAudioBackend} the
+     * playlist stays stopped: no track is read and none is reported (ADR-0464).
      *
      * @throws IllegalStateException If called on another thread than the owner of the loader of a track.
      */
     public void play()
     {
         stop();
-        advance(0);
+        failures = 0;
+        if (!audio.isSilent())
+        {
+            advance(0);
+        }
     }
 
     /**
@@ -193,6 +200,24 @@ public final class Playlist
             audio.stop(current);
         }
         unprepareAhead();
+    }
+
+    /**
+     * Fades the track playing out, then stops the playlist, also if the track ends before the ramp; no effect if the
+     * playlist is stopped. The gain of the track does not change (ADR-0464).
+     *
+     * @param seconds The duration, in seconds, finite and not negative; {@code 0} reaches silence at the next audio
+     *            buffer.
+     * @throws IllegalArgumentException If the duration is invalid; nothing changes then.
+     * @see LongSound#fadeOut(double)
+     */
+    public void fadeOut(double seconds)
+    {
+        VoiceChecks.checkSeconds(seconds);
+        if (track != NO_TRACK)
+        {
+            tracks[track].fadeOut(seconds);
+        }
     }
 
     /**
@@ -285,7 +310,6 @@ public final class Playlist
     {
         final int run = stops;
         int next = from;
-        int failures = 0;
         boolean going = true;
         while (going && track == NO_TRACK && failures < tracks.length && run == stops)
         {
@@ -300,7 +324,6 @@ public final class Playlist
             }
             else if (going)
             {
-                failures++;
                 next++;
                 going = !abortOnFailure;
             }
@@ -348,7 +371,7 @@ public final class Playlist
         boolean started = false;
         try
         {
-            final int played = audio.play(sound, trackListener, looping && tracks.length == 1);
+            final int played = audio.play(sound, this, looping && tracks.length == 1);
             if (played == AudioBackend.NO_VOICE)
             {
                 throw new IllegalStateException("No voice free for the track: " + sound.getKey());
@@ -417,13 +440,14 @@ public final class Playlist
     }
 
     /**
-     * Reports a failing track to the listener.
+     * Counts a failing track and reports it to the listener.
      *
      * @param index The index of the track.
      * @param exception The failure.
      */
     private void report(int index, RuntimeException exception)
     {
+        failures++;
         final PlaylistListener current = listener;
         if (current != null)
         {
@@ -441,46 +465,49 @@ public final class Playlist
     }
 
     /**
-     * Listener of the end of the tracks, on the runtime thread.
+     * Notifies that the voice of the track playing ended: reports its failure, if any, and starts the next track. No
+     * effect if the listener of the sound stopped or played the playlist meanwhile.
+     *
+     * @param ended The voice that ended.
+     * @param failure The failure of its stream, {@code null} if it played to its end.
      */
-    private final class Tracks implements TrackListener
+    void trackEnded(int ended, RuntimeException failure)
     {
-        /**
-         * Creates the listener.
-         */
-        Tracks()
+        if (ended == voice)
         {
-            super();
-        }
-
-        @Override
-        public void onTrackEnded(LongSound sound, RuntimeException failure)
-        {
-            final int ended = track;
+            final int last = track;
             final int run = stops;
             stopped();
-            if (failure != null)
+            if (failure == null)
             {
-                report(ended, failure);
+                failures = 0;
+            }
+            else
+            {
+                report(last, failure);
             }
             if (run == stops && (failure == null || !abortOnFailure))
             {
-                advance(ended + 1);
+                advance(last + 1);
             }
             if (track == NO_TRACK)
             {
                 unprepareAhead();
             }
         }
+    }
 
-        @Override
-        public void onTrackStopped(LongSound sound)
+    /**
+     * Notifies that the voice of the track playing was stopped, released or faded out: the playlist stops.
+     *
+     * @param ended The voice that was stopped.
+     */
+    void trackStopped(int ended)
+    {
+        if (ended == voice)
         {
-            if (track != NO_TRACK)
-            {
-                stopped();
-                unprepareAhead();
-            }
+            stopped();
+            unprepareAhead();
         }
     }
 }

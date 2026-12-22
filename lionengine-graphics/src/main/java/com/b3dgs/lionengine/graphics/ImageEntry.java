@@ -16,77 +16,55 @@
  */
 package com.b3dgs.lionengine.graphics;
 
-import com.b3dgs.lionengine.render.TextureStore;
-
 /**
- * Image held by an {@link ImageCache}: its immutable pixels, its texture and its reference count, shared by every
- * {@link Image} handle acquired on it (ADR-0019, ADR-0026, ADR-0047).
+ * Image held by an {@link ImageCache}: a region of an {@link ImagePage}, which holds its immutable pixels and its
+ * texture, and its reference count, shared by every {@link Image} handle acquired on it (ADR-0019, ADR-0026, ADR-0047).
  *
  * <p>
- * The pixels are never modified after creation; the texture store shares them read-only. The texture is created with
- * the entry and released with its last reference, when the entry leaves the cache. A development reload replaces the
- * pixels and the texture together, with new ones (ADR-0055). Runtime thread only, checked by the cache.
- * </p>
- *
- * <p>
- * A packed entry has no pixels nor texture of its own: it is a region of an {@link AtlasPage}, whose pixels and
- * texture it reads at its offset, and which it joins at its creation and leaves with its last reference (ADR-0228).
+ * An entry reads the pixels and the texture of its page at its offset; it joins the page at its creation and leaves it
+ * with its last reference, when it leaves the cache. The page of a packed entry is the one of an atlas, shared with
+ * others (ADR-0228); the page of another entry is its own and has its size. A development reload replaces the pixels
+ * and the texture of the page together, with new ones (ADR-0055). Runtime thread only, checked by the cache.
  * </p>
  */
 final class ImageEntry
 {
+    /**
+     * Creates an entry with its own texture, on a page of its size.
+     *
+     * @param cache The cache holding the entry.
+     * @param key The key of the entry.
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     * @param argb The pixels, owned by the page of the entry from now on and never modified.
+     * @return The entry, without handle yet.
+     */
+    static ImageEntry create(ImageCache cache, ImageKey key, int width, int height, int[] argb)
+    {
+        return new ImageEntry(cache, key, new ImagePage(cache, width, height, argb, false), 0, 0, width, height);
+    }
+
     /** The cache holding the entry. */
     private final ImageCache cache;
-    /** The texture store. */
-    private final TextureStore textures;
     /** The key of the entry in the cache. */
     private final ImageKey key;
     /** Width in pixels. */
     private int width;
     /** Height in pixels. */
     private int height;
-    /** The page of a packed entry, {@code null} for an entry with its own texture. */
-    private final AtlasPage page;
+    /** The page holding the pixels and the texture. */
+    private final ImagePage page;
     /** Left edge of the image in its texture, {@code 0} for an entry with its own texture. */
     private final int textureX;
     /** Top edge of the image in its texture, {@code 0} for an entry with its own texture. */
     private final int textureY;
-    /** The texture of the pixels, unused by a packed entry. */
-    private int texture;
-    /** Pixels, packed {@code 0xAARRGGBB}, row-major; {@code null} once the entry left the cache, and when packed. */
-    private int[] argb;
     /** Number of handles not released. */
     private int references;
     /** Number of times the pixels were replaced by a development reload. */
     private int version;
 
     /**
-     * Creates the entry and its texture.
-     *
-     * @param cache The cache holding the entry.
-     * @param key The key of the entry.
-     * @param width The width in pixels.
-     * @param height The height in pixels.
-     * @param argb The pixels, owned by the entry from now on and never modified.
-     */
-    ImageEntry(ImageCache cache, ImageKey key, int width, int height, int[] argb)
-    {
-        super();
-
-        this.cache = cache;
-        textures = cache.getTextures();
-        this.key = key;
-        this.width = width;
-        this.height = height;
-        this.argb = argb;
-        page = null;
-        textureX = 0;
-        textureY = 0;
-        texture = textures.create(width, height, argb);
-    }
-
-    /**
-     * Creates a packed entry, a region of a page, and joins the page.
+     * Creates an entry, a region of a page, and joins the page.
      *
      * @param cache The cache holding the entry.
      * @param key The key of the entry.
@@ -96,12 +74,11 @@ final class ImageEntry
      * @param width The width in pixels.
      * @param height The height in pixels.
      */
-    ImageEntry(ImageCache cache, ImageKey key, AtlasPage page, int textureX, int textureY, int width, int height)
+    ImageEntry(ImageCache cache, ImageKey key, ImagePage page, int textureX, int textureY, int width, int height)
     {
         super();
 
         this.cache = cache;
-        textures = cache.getTextures();
         this.key = key;
         this.width = width;
         this.height = height;
@@ -134,7 +111,7 @@ final class ImageEntry
     }
 
     /**
-     * Releases one reference; the last one releases the texture and removes the entry from the cache.
+     * Releases one reference; the last one leaves the page and removes the entry from the cache.
      *
      * @throws IllegalStateException If called on another thread than the owner of the cache; nothing changes then.
      */
@@ -144,16 +121,8 @@ final class ImageEntry
         references--;
         if (references == 0)
         {
-            if (page == null)
-            {
-                textures.release(texture);
-            }
-            else
-            {
-                page.leave();
-            }
-            argb = null;
-            cache.remove(key, getBytes());
+            page.leave();
+            cache.remove(key);
         }
     }
 
@@ -169,18 +138,15 @@ final class ImageEntry
     void replace(int newWidth, int newHeight, int[] newArgb)
     {
         version++;
-        if (page == null)
+        if (isPacked())
         {
-            final int newTexture = textures.create(newWidth, newHeight, newArgb);
-            textures.release(texture);
-            width = newWidth;
-            height = newHeight;
-            argb = newArgb;
-            texture = newTexture;
+            page.replace(textureX, textureY, newArgb, newWidth);
         }
         else
         {
-            page.replace(textureX, textureY, newArgb, newWidth);
+            page.replace(newWidth, newHeight, newArgb);
+            width = newWidth;
+            height = newHeight;
         }
     }
 
@@ -195,22 +161,13 @@ final class ImageEntry
     }
 
     /**
-     * Returns the bytes held by the pixels of the entry itself.
+     * Returns the bytes held by the page of the entry.
      *
-     * @return The bytes, 4 per pixel, {@code 0} for a packed entry, whose pixels are counted by its page.
+     * @return The bytes, 4 per pixel of the page.
      */
     long getBytes()
     {
-        final long bytes;
-        if (page == null)
-        {
-            bytes = ImageCache.bytes(width, height);
-        }
-        else
-        {
-            bytes = 0L;
-        }
-        return bytes;
+        return page.getBytes();
     }
 
     /**
@@ -220,7 +177,7 @@ final class ImageEntry
      */
     boolean isPacked()
     {
-        return page != null;
+        return page.isAtlas();
     }
 
     /**
@@ -280,16 +237,7 @@ final class ImageEntry
      */
     int getTexture()
     {
-        final int handle;
-        if (page == null)
-        {
-            handle = texture;
-        }
-        else
-        {
-            handle = page.getTexture();
-        }
-        return handle;
+        return page.getTexture();
     }
 
     /**
@@ -300,14 +248,7 @@ final class ImageEntry
     void prepare()
     {
         cache.checkThread();
-        if (page == null)
-        {
-            textures.prepare(texture);
-        }
-        else
-        {
-            page.prepare();
-        }
+        page.prepare();
     }
 
     /**
@@ -324,16 +265,7 @@ final class ImageEntry
         {
             throw new IndexOutOfBoundsException("Pixel (" + x + ", " + y + ") outside " + width + " x " + height);
         }
-        final int pixel;
-        if (page == null)
-        {
-            pixel = argb[y * width + x];
-        }
-        else
-        {
-            pixel = page.getPixels()[(textureY + y) * page.getWidth() + textureX + x];
-        }
-        return pixel;
+        return page.getPixels()[(textureY + y) * page.getWidth() + textureX + x];
     }
 
     /**
@@ -344,19 +276,12 @@ final class ImageEntry
     PixelBuffer copyToBuffer()
     {
         final PixelBuffer copy = new PixelBuffer(width, height);
-        if (page == null)
+        final int[] pixels = page.getPixels();
+        final int stride = page.getWidth();
+        final int[] target = copy.array();
+        for (int row = 0; row < height; row++)
         {
-            copy.setPixels(argb);
-        }
-        else
-        {
-            final int[] pixels = page.getPixels();
-            final int stride = page.getWidth();
-            final int[] target = copy.array();
-            for (int row = 0; row < height; row++)
-            {
-                System.arraycopy(pixels, (textureY + row) * stride + textureX, target, row * width, width);
-            }
+            System.arraycopy(pixels, (textureY + row) * stride + textureX, target, row * width, width);
         }
         return copy;
     }

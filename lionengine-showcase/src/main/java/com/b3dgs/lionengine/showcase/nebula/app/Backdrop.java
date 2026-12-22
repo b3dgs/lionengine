@@ -71,7 +71,7 @@ final class Backdrop
         time += seconds;
         for (final ParallaxLayer layer : layers)
         {
-            layer.advance(seconds);
+            layer.update(seconds);
         }
     }
 

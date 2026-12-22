@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.nebula.app;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.Animator;
@@ -115,8 +115,10 @@ final class View
     private final Animation bursting;
     /** Next explosion replaced. */
     private int next;
-    /** Transform of the frame drawn. */
-    private ViewTransform transform;
+    /** The view of the camera of the frame drawn. */
+    private CameraView shown;
+    /** The presentation factor of the frame drawn. */
+    private double factor;
     /** Zoom of the frame drawn. */
     private double zoom;
 
@@ -202,7 +204,8 @@ final class View
      */
     void render(Stage stage, Camera camera, double alpha)
     {
-        transform = camera.getViewTransform(alpha);
+        shown = camera.getView();
+        factor = alpha;
         zoom = camera.getZoom();
         final Sky sky = stage.getSky();
         renderShots(sky, alpha);
@@ -215,7 +218,7 @@ final class View
             draw(moth, sky.getMothPosition(), alpha);
         }
         renderBursts();
-        particles.render(commands, transform, alpha);
+        particles.render(commands, shown, alpha);
     }
 
     /**
@@ -314,7 +317,7 @@ final class View
                 final double scale = burstSize[i] * Game.PIXELS_PER_METER / explosion.getWidth() * zoom;
                 explosion.setFrame(bursts[i].getFrame());
                 explosion.setScale(scale, scale);
-                explosion.render(commands, transform.toScreenX(burstX[i]), transform.toScreenY(burstY[i]));
+                explosion.render(commands, shown.toScreenX(burstX[i], factor), shown.toScreenY(burstY[i], factor));
             }
         }
     }
@@ -328,9 +331,9 @@ final class View
      */
     private void draw(Sprite sprite, Transformable position, double alpha)
     {
-        final double x = position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
-        final double y = position.getPreviousY() + (position.getY() - position.getPreviousY()) * alpha;
+        final double x = position.getX(alpha);
+        final double y = position.getY(alpha);
         sprite.setScale(zoom, zoom);
-        sprite.render(commands, transform.toScreenX(x), transform.toScreenY(y));
+        sprite.render(commands, shown.toScreenX(x, factor), shown.toScreenY(y, factor));
     }
 }

@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelWriter;
@@ -189,7 +190,7 @@ final class LevelSceneExampleTest
         final RecordingBackend backend = new RecordingBackend();
         final ImageCache images = new ImageCache(resources, backend.getTextureStore());
         final SheetGroup sheets = new SheetGroup(images);
-        final Level level = LevelReader.load(resources, LevelSceneExample.LEVEL, null, null);
+        final Level level = new LevelLoader(resources).load(LevelSceneExample.LEVEL);
         final LevelMaps maps = LevelMaps.create(level, sheets, resources);
         final TiledLevel tiled = new TiledMapLoader(resources).loadLevel(sheets, HillsFiles.LEVEL);
         final TileMap map = maps.getMap(LevelSceneAssets.GROUND);

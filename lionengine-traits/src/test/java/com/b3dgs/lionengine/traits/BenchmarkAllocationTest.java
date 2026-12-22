@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.ecs.CountingType;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.World;
 
@@ -59,14 +58,14 @@ final class BenchmarkAllocationTest
         scene.run(WARMUP);
         final World world = scene.getWorld();
         final int capacity = world.getObjectCapacity();
-        final long created = created(scene);
+        final long created = scene.getCreated();
         final long[] spawned = new long[1];
 
         final long allocated = AllocationMeasure.steadyState(() -> run(scene, spawned), ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(capacity, world.getObjectCapacity());
-        assertEquals(created, created(scene));
+        assertEquals(created, scene.getCreated());
         assertEquals(OBJECTS, world.getObjectCount());
         for (final Query query : scene.getQueries())
         {
@@ -87,21 +86,5 @@ final class BenchmarkAllocationTest
     {
         spawned[0] = scene.getSpawned();
         scene.run(STEPS);
-    }
-
-    /**
-     * Returns the instances created by the pools of the scene.
-     *
-     * @param scene The scene.
-     * @return The sum of the creations of its four types.
-     */
-    private static long created(BenchmarkWorld scene)
-    {
-        long sum = 0L;
-        for (final CountingType<?> type : scene.getTypes())
-        {
-            sum += type.getCreated();
-        }
-        return sum;
     }
 }

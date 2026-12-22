@@ -43,6 +43,10 @@ final class StringTableLoaderTest
     private static final ResourceKey OTHER = new ResourceKey("strings/xx.json");
     /** Key of a refused file. */
     private static final ResourceKey REFUSED = new ResourceKey("strings/refused.json");
+    /** Folder of the files. */
+    private static final String FOLDER = "strings";
+    /** Reference language of the game. */
+    private static final String REFERENCE = "en";
     /** Valid file. */
     private static final String FILE = """
         {
@@ -145,5 +149,79 @@ final class StringTableLoaderTest
         assertThrows(IllegalArgumentException.class, () -> loader.load(KEY, null));
         assertThrows(IllegalArgumentException.class, () -> new StringTableLoader(null));
         assertThrows(IllegalArgumentException.class, () -> new StringTableLoader(resources, null));
+    }
+
+    /**
+     * A language is loaded with the reference as its fallback, from the files of a folder named by their tags; the
+     * keys it lacks come from the reference (ADR-0457).
+     */
+    @Test
+    void testLoadLanguage()
+    {
+        putReference("strings/en.json");
+        final StringTable table = new StringTableLoader(resources).load(FOLDER, REFERENCE, "fr");
+
+        assertEquals("fr", table.getLanguage());
+        assertEquals("2 vies", table.appendPlural(new StringBuilder(), "lives", 2).toString());
+        assertEquals("Quit", table.get("quit"));
+        assertEquals(0, provider.getUnclosed());
+    }
+
+    /**
+     * The reference is returned alone when it is asked, and for a language without file; the root folder is accepted.
+     */
+    @Test
+    void testLoadReferenceAlone()
+    {
+        putReference("strings/en.json");
+        putReference("en.json");
+        final StringTableLoader loader = new StringTableLoader(resources);
+
+        assertEquals(REFERENCE, loader.load(FOLDER, REFERENCE, REFERENCE).getLanguage());
+        final StringTable table = loader.load(FOLDER, REFERENCE, "nl");
+        assertEquals(REFERENCE, table.getLanguage());
+        assertEquals("Quit", table.get("quit"));
+        assertEquals(REFERENCE, loader.load("", REFERENCE, "fr").getLanguage());
+    }
+
+    /**
+     * A missing reference is a resource error even when the language has a file, a refused language file is a
+     * definition error; {@code null} arguments and invalid paths are refused.
+     */
+    @Test
+    void testLoadLanguageErrors()
+    {
+        final StringTableLoader loader = new StringTableLoader(resources);
+
+        final ResourceException missing = assertThrows(ResourceException.class,
+                                                       () -> loader.load(FOLDER, REFERENCE, "fr"));
+        assertEquals(ResourceException.Reason.MISSING, missing.getReason());
+        assertEquals("strings/en.json", missing.getKey().path());
+        putReference("strings/en.json");
+        assertThrows(DefinitionException.class, () -> loader.load(FOLDER, REFERENCE, "refused"));
+        assertThrows(IllegalArgumentException.class, () -> loader.load(null, REFERENCE, "fr"));
+        assertThrows(IllegalArgumentException.class, () -> loader.load(FOLDER, null, "fr"));
+        assertThrows(IllegalArgumentException.class, () -> loader.load(FOLDER, REFERENCE, null));
+        assertThrows(IllegalArgumentException.class, () -> loader.load("strings/", REFERENCE, "fr"));
+        assertThrows(IllegalArgumentException.class, () -> loader.load(FOLDER, REFERENCE, "../fr"));
+    }
+
+    /**
+     * Stores the strings file of the reference language.
+     *
+     * @param path The path of its key.
+     */
+    private void putReference(String path)
+    {
+        provider.put(new ResourceKey(path), """
+            {
+              "format": "lionengine.strings",
+              "version": 1,
+              "language": "en",
+              "strings": {
+                "quit": "Quit",
+                "lives": {"one": "{n} life", "other": "{n} lives"}
+              }
+            }""".getBytes(StandardCharsets.UTF_8));
     }
 }

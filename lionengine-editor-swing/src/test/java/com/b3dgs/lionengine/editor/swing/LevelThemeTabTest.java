@@ -380,7 +380,7 @@ final class LevelThemeTabTest
         assertFalse(tab.chooseSecond());
 
         assertTrue(tab.getRefusal().isVisible());
-        assertTrue(tab.getRefusal().getText().startsWith(LevelThemeTab.REFUSED), tab.getRefusal().getText());
+        assertTrue(tab.getRefusal().getText().startsWith(RefusalLine.NOT_SHOWN), tab.getRefusal().getText());
         assertNull(tab.getPreview().getSecond());
         assertFalse(tab.getControls().getFade().isEnabled());
     }

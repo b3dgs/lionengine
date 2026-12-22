@@ -9,7 +9,7 @@
 - Example: `PathExample`
 - Since: 11.0.0
 
-implement `PathGrid` over your data (`getWidth`, `getHeight`, `isPassable(x, y)`); `new GridDistances(width, height)` once, then `compute(grid, targetX, targetY, wrapX, wrapY, distances)` into an `int[]` of `width * height` in `y * width + x` order, `y` as your grid counts it; the target is `0`, walls and unreachable cells `GridDistances.UNREACHABLE`; a target out of the grid or impassable is refused; no allocation per call; runtime thread (REQ-PATH-001, ADR-0141)
+implement `PathGrid` over your data (`getWidth`, `getHeight`, `isPassable(x, y)`); `new GridDistances(width, height)` once per target kept, `setWrap(wrapX, wrapY)` for tunnels, then `compute(grid, targetX, targetY)` and `getDistance(x, y)`, `y` as your grid counts it; the target is `0`, walls and unreachable cells `GridDistances.UNREACHABLE`; a target out of the grid or impassable is refused; no allocation per call; runtime thread (REQ-PATH-001, ADR-0141, ADR-0462)
 
 ## Find the cheapest path between two cells of a grid with costs per cell, with four or eight moves
 

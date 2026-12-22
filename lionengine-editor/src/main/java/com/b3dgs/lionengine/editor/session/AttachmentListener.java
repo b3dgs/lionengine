@@ -34,7 +34,7 @@ public interface AttachmentListener
      *
      * @param hello What the game runs (never {@code null}).
      */
-    default void attached(SessionHello hello)
+    default void onAttached(SessionHello hello)
     {
         // Nothing by default.
     }
@@ -45,7 +45,7 @@ public interface AttachmentListener
      * @param different The files whose document differs from the game's after the replay (never {@code null}).
      * @param leftOut The keys of the documents of the game with no file in the project (never {@code null}).
      */
-    default void linked(List<File> different, List<String> leftOut)
+    default void onLinked(List<File> different, List<String> leftOut)
     {
         // Nothing by default.
     }
@@ -57,7 +57,7 @@ public interface AttachmentListener
      * @param key The key of its document.
      * @param reason Why (never {@code null}).
      */
-    default void skipped(String key, String reason)
+    default void onSkipped(String key, String reason)
     {
         // Nothing by default.
     }
@@ -70,7 +70,7 @@ public interface AttachmentListener
      * @param undone {@code true} if the window undid the group, {@code false} when later changes of the document kept
      *            it.
      */
-    default void refused(File file, String message, boolean undone)
+    default void onRefused(File file, String message, boolean undone)
     {
         // Nothing by default.
     }
@@ -81,7 +81,7 @@ public interface AttachmentListener
      * @param paused {@code true} if its world is paused.
      * @param slowdown Its slowdown: 1, 2 or 4.
      */
-    default void state(boolean paused, int slowdown)
+    default void onState(boolean paused, int slowdown)
     {
         // Nothing by default.
     }
@@ -91,7 +91,7 @@ public interface AttachmentListener
      *
      * @param reason Why: the reason of the refusal or of the end, and its text (never {@code null}).
      */
-    default void ended(String reason)
+    default void onEnded(String reason)
     {
         // Nothing by default.
     }

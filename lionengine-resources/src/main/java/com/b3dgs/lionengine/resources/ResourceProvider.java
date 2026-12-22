@@ -27,8 +27,9 @@ import java.util.List;
  * <p>
  * The application builds an ordered list of providers; the first provider that has a key wins. A provider is
  * read-only unless {@link #isWritable()} says otherwise: a read-only provider refuses {@link #openWrite(ResourceKey)},
- * {@link #list(String)} and {@link #delete(ResourceKey)} with {@link IllegalStateException}, which the default methods
- * of the last two do.
+ * {@link #list(String)} and {@link #delete(ResourceKey)} with {@link IllegalStateException}. The four default methods
+ * are those of a read-only provider, which implements {@link #has(ResourceKey)} and {@link #open(ResourceKey)} alone; a
+ * writable provider overrides the four together (ADR-0457).
  * </p>
  *
  * <p>
@@ -70,9 +71,12 @@ public interface ResourceProvider
      * Tells whether this provider accepts {@link #openWrite(ResourceKey)}, {@link #list(String)} and
      * {@link #delete(ResourceKey)}.
      *
-     * @return {@code true} if the provider is writable.
+     * @return {@code true} if the provider is writable; the default is {@code false}.
      */
-    boolean isWritable();
+    default boolean isWritable()
+    {
+        return false;
+    }
 
     /**
      * Opens the resource for writing, creating or replacing it. Runtime thread only.
@@ -82,15 +86,20 @@ public interface ResourceProvider
      * replaces the previous content whole: a reader sees the previous content or the new one, never a mix, and a
      * stream never closed changes nothing. A second close has no effect. The stream commits what was written when it
      * is closed, so the caller encodes the whole content before it opens the stream. A failed write or flush commits
-     * nothing: the close that follows it, as in a {@code try}-with-resources statement, has no effect.
+     * nothing: the close that follows it, as in a {@code try}-with-resources statement, has no effect. The default
+     * refuses: only a writable provider writes.
      * </p>
      *
      * @param key The resource key (never {@code null}).
      * @return A new stream, owned and closed by the caller.
-     * @throws IllegalStateException If the provider is not writable.
+     * @throws IllegalArgumentException If the provider is writable and {@code key} is {@code null}.
+     * @throws IllegalStateException If the provider is not writable (the default).
      * @throws ResourceException With reason {@link ResourceException.Reason#INACCESSIBLE} if it cannot be written.
      */
-    OutputStream openWrite(ResourceKey key);
+    default OutputStream openWrite(ResourceKey key)
+    {
+        throw new IllegalStateException("Read-only provider, nothing to write: " + key);
+    }
 
     /**
      * Lists the keys of the resources stored directly in a folder of the key space. Thread-safe.

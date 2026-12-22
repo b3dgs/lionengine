@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ecs;
 
+import com.b3dgs.lionengine.ListenerArrays;
+
 /**
  * The listeners of a world and the delivery of the flush events to them (REQ-ECS-007, ADR-0018, ADR-0034, ADR-0077).
  *
@@ -31,6 +33,10 @@ final class WorldListeners
     private static final ObjectListener[] NO_OBJECT_LISTENERS = new ObjectListener[0];
     /** No trait listener. */
     private static final TraitListener[] NO_TRAIT_LISTENERS = new TraitListener[0];
+    /** The name of the object listeners in the messages. */
+    private static final String OBJECT = "Object";
+    /** The name of the trait listeners in the messages. */
+    private static final String TRAIT = "Trait";
 
     /** The object listeners, in registration order. */
     private ObjectListener[] objectListeners = NO_OBJECT_LISTENERS;
@@ -53,14 +59,7 @@ final class WorldListeners
      */
     void addObjectListener(ObjectListener listener)
     {
-        if (listener == null || indexOf(objectListeners, listener) >= 0)
-        {
-            throw new IllegalArgumentException("Object listener is null or already registered");
-        }
-        final ObjectListener[] grown = new ObjectListener[objectListeners.length + 1];
-        System.arraycopy(objectListeners, 0, grown, 0, objectListeners.length);
-        grown[objectListeners.length] = listener;
-        objectListeners = grown;
+        objectListeners = ListenerArrays.add(objectListeners, listener, OBJECT);
     }
 
     /**
@@ -71,15 +70,7 @@ final class WorldListeners
      */
     void removeObjectListener(ObjectListener listener)
     {
-        final int index = indexOf(objectListeners, listener);
-        if (index < 0)
-        {
-            throw new IllegalArgumentException("Object listener not registered");
-        }
-        final ObjectListener[] shrunk = new ObjectListener[objectListeners.length - 1];
-        System.arraycopy(objectListeners, 0, shrunk, 0, index);
-        System.arraycopy(objectListeners, index + 1, shrunk, index, shrunk.length - index);
-        objectListeners = shrunk;
+        objectListeners = ListenerArrays.remove(objectListeners, listener, OBJECT);
     }
 
     /**
@@ -90,14 +81,7 @@ final class WorldListeners
      */
     void addTraitListener(TraitListener listener)
     {
-        if (listener == null || indexOf(traitListeners, listener) >= 0)
-        {
-            throw new IllegalArgumentException("Trait listener is null or already registered");
-        }
-        final TraitListener[] grown = new TraitListener[traitListeners.length + 1];
-        System.arraycopy(traitListeners, 0, grown, 0, traitListeners.length);
-        grown[traitListeners.length] = listener;
-        traitListeners = grown;
+        traitListeners = ListenerArrays.add(traitListeners, listener, TRAIT);
     }
 
     /**
@@ -108,15 +92,7 @@ final class WorldListeners
      */
     void removeTraitListener(TraitListener listener)
     {
-        final int index = indexOf(traitListeners, listener);
-        if (index < 0)
-        {
-            throw new IllegalArgumentException("Trait listener not registered");
-        }
-        final TraitListener[] shrunk = new TraitListener[traitListeners.length - 1];
-        System.arraycopy(traitListeners, 0, shrunk, 0, index);
-        System.arraycopy(traitListeners, index + 1, shrunk, index, shrunk.length - index);
-        traitListeners = shrunk;
+        traitListeners = ListenerArrays.remove(traitListeners, listener, TRAIT);
     }
 
     /**
@@ -171,24 +147,5 @@ final class WorldListeners
         {
             listener.onTraitRemoved(objectId, typeId);
         }
-    }
-
-    /**
-     * Returns the position of a listener, by identity.
-     *
-     * @param listeners The listeners.
-     * @param listener The listener looked for, possibly {@code null}.
-     * @return The position, {@code -1} if absent.
-     */
-    private static int indexOf(Object[] listeners, Object listener)
-    {
-        for (int i = 0; i < listeners.length; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                return i;
-            }
-        }
-        return -1;
     }
 }

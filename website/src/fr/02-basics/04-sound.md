@@ -1,7 +1,7 @@
 ---
 title: Jouer des sons et de la musique
 description: Jouer des sons courts et de la musique en flux, les arrêter et régler leur volume.
-source: 6abcbd9a633d
+source: 436f82ee5854
 examples:
   - ShortSoundExample
   - LongSoundExample
@@ -24,7 +24,7 @@ Il y a deux sortes de sons :
 | `ShortSound` | les effets : pas, tirs | décodé une fois, gardé en mémoire |
 | `LongSound` | la musique, l'ambiance | lu en flux depuis son fichier |
 
-Un jeu crée un seul `Audio` au-dessus d'un moteur audio, et joue tous ses sons par lui. Jouer un son donne une **voix**, un nombre qui sert à l'arrêter ou à le mettre en pause.
+Un jeu crée un seul `Audio` au-dessus d'un moteur audio, et joue tous ses sons par lui. Jouer un son donne une **voix**, un nombre qui sert à arrêter un son court ou à le mettre en pause.
 
 ## Les sons courts
 
@@ -42,7 +42,7 @@ Libérez les sons à la fin de la scène.
 
 ## La musique
 
-Un `LongSound` est lu en flux : la musique peut être aussi longue que vous voulez. Préparez-le d'abord, pour qu'il démarre aussitôt, puis jouez-le. Pour l'arrêter, donnez sa voix à `Audio.stop`.
+Un `LongSound` est lu en flux : la musique peut être aussi longue que vous voulez. Préparez-le d'abord, pour qu'il démarre aussitôt, puis jouez-le. Gardez le `LongSound` : il s'arrête, se met en pause et s'éteint en fondu lui-même, sans sa voix.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/audio/LongSoundExample.java#long-sound-theme{java}
 

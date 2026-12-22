@@ -49,8 +49,6 @@ final class UiScreenRenderTest
 {
     /** Layer of the fills. */
     private static final int LAYER = 4;
-    /** Layer of the font before the screen draws. */
-    private static final int FONT_LAYER = 9;
     /** Left edge of the column. */
     private static final int LEFT = 10;
     /** Top edge of the column. */
@@ -157,7 +155,6 @@ final class UiScreenRenderTest
     void setUp()
     {
         fixture = new UiFixture();
-        fixture.getFont().setLayer(FONT_LAYER);
         screen = fixture.createScreen();
         commands = new CommandBuffer(320, 180, 64);
         page = createPage(screen);
@@ -212,7 +209,7 @@ final class UiScreenRenderTest
     /**
      * With the default theme, the focused button is filled on the layer given and the texts are drawn above: each
      * label at the padding from the left edge, the value text at the padding from the right edge, in the text color
-     * of the state of their button (focused, normal, disabled); the layer of the font is restored.
+     * of the state of their button (focused, normal, disabled).
      */
     @Test
     void testDefaultTheme()
@@ -226,7 +223,6 @@ final class UiScreenRenderTest
         final int valueLeft = LEFT + WIDTH - 2 - ON.length() * UiFixture.ADVANCE;
         rank = assertText(frame, rank, ON, valueLeft, textTop(1), UiTheme.DEFAULT_TEXT_NORMAL);
         assertText(frame, rank, QUIT, LEFT + 2, textTop(2), UiTheme.DEFAULT_TEXT_DISABLED);
-        assertEquals(FONT_LAYER, fixture.getFont().getLayer());
     }
 
     /**

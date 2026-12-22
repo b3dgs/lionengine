@@ -63,7 +63,7 @@ final class AlternativesTest
     /** The height of a box. */
     private final Parameter<Double> height = schema.real("height").description(DESCRIPTION).defaultValue(1.0);
     /** A member outside any alternative. */
-    private final Parameter<String> name = schema.text("name").description(DESCRIPTION).defaultValue(null);
+    private final Parameter<String> name = schema.text("name").description(DESCRIPTION).optional();
 
     /**
      * Creates the test.

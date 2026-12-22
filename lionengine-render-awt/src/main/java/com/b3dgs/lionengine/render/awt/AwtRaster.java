@@ -57,53 +57,21 @@ import com.b3dgs.lionengine.render.RenderCommand;
  */
 final class AwtRaster
 {
-    /** Maximum value of a color channel. */
-    private static final double CHANNEL_MAX = 255.0;
     /** Half a unit, to round half up. */
     private static final double HALF = 0.5;
     /** Mask of a color channel, and of a byte read as an unsigned value. */
-    private static final int CHANNEL = 0xFF;
-    /** Bits of a color channel. */
-    private static final int CHANNEL_BITS = 8;
-    /** Shift of the red channel, the highest color channel. */
-    private static final int RED_SHIFT = 16;
+    private static final int CHANNEL = AwtPixels.CHANNEL;
     /** Shift of the alpha channel. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Mask of the color channels of a pixel. */
-    private static final int RGB = 0xFFFFFF;
-    /** Color channels of a pixel. */
-    private static final int CHANNELS = 3;
-    /** Twice the maximum value of a channel: the divisor of a product rounded half up. */
-    private static final int DOUBLE_MAX = 510;
+    private static final int ALPHA_SHIFT = AwtPixels.ALPHA_SHIFT;
     /** Largest translation of an entry drawn by the fast path, in pixels: far beyond any frame, within an int. */
     private static final double NEAR = 1.0e9;
-
-    /**
-     * Lays a translucent color over a frame pixel: each channel {@code s * a + d * (1 - a)}, rounded half up.
-     *
-     * @param target The frame pixel.
-     * @param source The color.
-     * @param alpha The opacity of the color, in {@code [0, 255]}.
-     * @return The frame pixel.
-     */
-    static int over(int target, int source, int alpha)
-    {
-        final int kept = CHANNEL - alpha;
-        int result = 0;
-        for (int shift = 0; shift <= RED_SHIFT; shift += CHANNEL_BITS)
-        {
-            final int sum = (source >> shift & CHANNEL) * alpha + (target >> shift & CHANNEL) * kept;
-            result |= (sum * 2 + CHANNEL) / DOUBLE_MAX << shift;
-        }
-        return result;
-    }
 
     /** Mapping of the pixels to the texels of the entry drawn. */
     private final AwtSampler sampler = new AwtSampler();
     /** Transform of an entry that is only translated, on whole pixels. */
     private final AffineTransform snapped = new AffineTransform();
     /** Tint of the entry drawn, per channel from blue to red, in {@code [0, 255]}. */
-    private final double[] tint = new double[CHANNELS];
+    private final double[] tint = new double[AwtPixels.CHANNELS];
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
@@ -372,10 +340,10 @@ final class AwtRaster
      */
     private void drawRows(RenderCommand command, double translateX, double translateY)
     {
-        final int clipLeft = Math.max(command.getViewportX(), 0);
-        final int clipRight = (int) Math.min((long) command.getViewportX() + command.getViewportWidth(), width);
-        final int clipTop = Math.max(command.getViewportY(), 0);
-        final int clipBottom = (int) Math.min((long) command.getViewportY() + command.getViewportHeight(), height);
+        final int clipLeft = command.getClipLeft(width);
+        final int clipRight = command.getClipRight(width);
+        final int clipTop = command.getClipTop(height);
+        final int clipBottom = command.getClipBottom(height);
         if (clipLeft < clipRight && clipTop < clipBottom)
         {
             final boolean forward = command.getScaleX() > 0.0F;
@@ -449,7 +417,8 @@ final class AwtRaster
                 else if (alpha != 0)
                 {
                     final int index = map[slot + i] & CHANNEL;
-                    pixels[target + i] = over(pixels[target + i], index == 0 ? color : table[base + index], alpha);
+                    final int laid = index == 0 ? color : table[base + index];
+                    pixels[target + i] = AwtPixels.over(pixels[target + i], laid, alpha);
                 }
             }
             texel += texelStep;
@@ -493,7 +462,8 @@ final class AwtRaster
                 else if (alpha != 0)
                 {
                     final int index = map[slot - i] & CHANNEL;
-                    pixels[target + i] = over(pixels[target + i], index == 0 ? color : table[base + index], alpha);
+                    final int laid = index == 0 ? color : table[base + index];
+                    pixels[target + i] = AwtPixels.over(pixels[target + i], laid, alpha);
                 }
             }
             texel += texelStep;
@@ -511,11 +481,8 @@ final class AwtRaster
     private void drawPixels(RenderCommand command)
     {
         final int argb = command.getTint();
-        for (int channel = 0; channel < CHANNELS; channel++)
-        {
-            tint[channel] = argb >> channel * CHANNEL_BITS & CHANNEL;
-        }
-        opacity = (argb >>> ALPHA_SHIFT) / CHANNEL_MAX * command.getAlpha();
+        AwtPixels.readTint(argb, tint);
+        opacity = AwtPixels.opacity(argb) * command.getAlpha();
         mode = command.getBlend();
         for (int line = sampler.getStartY(); line < sampler.getEndY(); line++)
         {
@@ -541,7 +508,7 @@ final class AwtRaster
     private void drawPixel(int target, int x, int y, int base)
     {
         final int color = texels[y * textureWidth + x];
-        final double alpha = (color >>> ALPHA_SHIFT) / CHANNEL_MAX * opacity;
+        final double alpha = AwtPixels.opacity(color) * opacity;
         if (alpha > 0.0)
         {
             final int column = x - mapX;
@@ -549,33 +516,7 @@ final class AwtRaster
             final boolean mapped = column >= 0 && column < mapWidth && row >= 0 && row < mapHeight;
             final int index = mapped ? slots[row * mapWidth + column] & CHANNEL : 0;
             final int source = index == 0 ? color : palette[base + index];
-            final int pixel = frame[target];
-            int result = 0;
-            for (int channel = 0; channel < CHANNELS; channel++)
-            {
-                final int shift = channel * CHANNEL_BITS;
-                final double tinted = (source >> shift & CHANNEL) * tint[channel] / CHANNEL_MAX;
-                result |= (int) (blend(pixel >> shift & CHANNEL, tinted, alpha) + HALF) << shift;
-            }
-            frame[target] = result & RGB;
+            frame[target] = AwtPixels.combine(frame[target], source, tint, alpha, mode);
         }
-    }
-
-    /**
-     * Combines a channel of a source with a channel of the frame by the blend mode of the entry read (ADR-0196).
-     *
-     * @param target The channel of the frame, in {@code [0, 255]}.
-     * @param source The channel of the source times its tint, in {@code [0, 255]}.
-     * @param alpha The opacity of the source, in {@code [0, 1]}.
-     * @return The channel of the frame, in {@code [0, 255]}, not rounded.
-     */
-    private double blend(double target, double source, double alpha)
-    {
-        return switch (mode)
-        {
-            case ADDITIVE -> Math.min(CHANNEL_MAX, target + source * alpha);
-            case MULTIPLY -> target * (1.0 - alpha + alpha * source / CHANNEL_MAX);
-            default -> source * alpha + target * (1.0 - alpha);
-        };
     }
 }

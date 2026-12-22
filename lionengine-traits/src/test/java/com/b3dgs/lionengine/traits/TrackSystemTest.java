@@ -71,7 +71,7 @@ final class TrackSystemTest
     /** The riders. */
     private final TraitStorage<TrackRider> riders = world.register(TrackRider.TYPE);
     /** The system tested. */
-    private final TrackSystem system = new TrackSystem(world, transformables, movables, collidables, riders);
+    private final TrackSystem system = new TrackSystem(world);
     /** A run-up, a loop and a run-out: from {@code (-3, 0)} to {@code (3, 0)}, the loop at {@code (0, 0)}. */
     private final Track loop = new Track(-3.0, 0.0, 0.0).line(3.0).arc(RADIUS, 360.0).line(3.0);
 
@@ -80,10 +80,10 @@ final class TrackSystemTest
      */
     TrackSystemTest()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(system, TrackSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(system);
     }
 
     /**
@@ -373,7 +373,7 @@ final class TrackSystemTest
         {
             proxies
         };
-        final TrackSystem excluding = new TrackSystem(world, transformables, movables, collidables, riders, excluded);
+        final TrackSystem excluding = new TrackSystem(world, excluded);
         excluding.addTrack(loop);
         final long id = create(-3.05, 0.0, RUN, 0.0);
         proxies.add(id);
@@ -383,10 +383,8 @@ final class TrackSystemTest
 
         assertEquals(0, excluding.getQuery().getCount());
         assertFalse(riders.get(id).isRiding());
-        assertThrows(IllegalArgumentException.class,
-                     () -> new TrackSystem(world, transformables, movables, collidables, null));
+        assertThrows(IllegalArgumentException.class, () -> new TrackSystem(null));
         final World other = new World();
-        assertThrows(IllegalArgumentException.class,
-                     () -> new TrackSystem(other, transformables, movables, collidables, riders));
+        assertThrows(IllegalStateException.class, () -> new TrackSystem(other));
     }
 }

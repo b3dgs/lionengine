@@ -45,15 +45,18 @@ import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.level.TileBlocks;
+import com.b3dgs.lionengine.level.TileBlocksLoader;
+import com.b3dgs.lionengine.level.TileBlocksWriter;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.tilemap.LdtkEntity;
@@ -61,9 +64,6 @@ import com.b3dgs.lionengine.tilemap.LdtkLevel;
 import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
 import com.b3dgs.lionengine.tilemap.TileAdjacency;
 import com.b3dgs.lionengine.tilemap.TileBlock;
-import com.b3dgs.lionengine.tilemap.TileBlocks;
-import com.b3dgs.lionengine.tilemap.TileBlocksLoader;
-import com.b3dgs.lionengine.tilemap.TileBlocksWriter;
 import com.b3dgs.lionengine.tilemap.TileClasses;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileFill;
@@ -103,14 +103,14 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * colors, shows a change after its update in a new texture, is drawn by one entry and turns a point into a cell
  * (ADR-0282). Expected values are the ones of the JVM tests
  * of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
- * TileMapAutoTileTest, TileMapOverviewTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
- * TileMapAnimationRenderTest, LdtkMapLoaderTest); the terrain auto-tiling of a map of two terrains with a join, in
- * code and from a version 2 rules file, with the tiles of TileMapTerrainTest and AutoTileRulesLoaderTerrainTest
- * computed on the JVM (REQ-MAP-018, ADR-0318), and the terrain rules of the edge wang set of a Tiled tileset with the
- * values of TiledWangSetTest (REQ-MAP-019, ADR-0319). The classes, the adjacency, the fill of a hole and the blocks of the learnt tiling run with the values of
- * TileClassesTest, TileAdjacencyTest, TileFillTest, TileBlockTest and TileBlocksLoaderTest (REQ-MAP-024,
- * REQ-MAP-025, ADR-0434). The tileset image comes from a stand-in decoder, so that the test
- * needs no image encoder.
+ * TileMapAutoTileTest, TileMapOverviewTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest,
+ * TileMapAnimationTest, TileMapAnimationRenderTest, LdtkMapLoaderTest); the terrain auto-tiling of a map of two
+ * terrains with a join, in code and from a version 2 rules file, with the tiles of TileMapTerrainTest and
+ * AutoTileRulesLoaderTerrainTest computed on the JVM (REQ-MAP-018, ADR-0318), and the terrain rules of the edge wang
+ * set of a Tiled tileset with the values of TiledWangSetTest (REQ-MAP-019, ADR-0319). The classes, the adjacency, the
+ * fill of a hole and the blocks of the learnt tiling run with the values of TileClassesTest, TileAdjacencyTest,
+ * TileFillTest, TileBlockTest and TileBlocksLoaderTest (REQ-MAP-024, REQ-MAP-025, ADR-0434). The tileset image comes
+ * from a stand-in decoder, so that the test needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
 public final class TileMapTest
@@ -445,8 +445,8 @@ public final class TileMapTest
     }
 
     /**
-     * Corrupt and truncated zlib and gzip data, the hexagonal rotation flag and a flip flag on an empty cell are refused
-     * with a definition exception (ADR-0032, ADR-0088, ADR-0231).
+     * Corrupt and truncated zlib and gzip data, the hexagonal rotation flag and a flip flag on an empty cell are
+     * refused with a definition exception (ADR-0032, ADR-0088, ADR-0231).
      */
     @Test
     public void testRefusedTiled()
@@ -486,7 +486,7 @@ public final class TileMapTest
         group.add(TILES, IMAGE, new SheetGrid(16, 16));
         final TileMap map = new TileMap(group, TILES, TileOrientation.COUNT, 1);
         final int[] changes = new int[1];
-        map.setTileChangedListener((tx, ty, old, tile) -> changes[0]++);
+        map.addTileChangedListener((tx, ty, old, tile) -> changes[0]++);
         for (int orientation = 0; orientation < TileOrientation.COUNT; orientation++)
         {
             map.set(orientation, 0, 4, orientation);
@@ -574,7 +574,7 @@ public final class TileMapTest
         map.set(0, 0, 0);
         map.set(1, 0, 0, TileOrientation.FLIP_HORIZONTAL);
         map.set(2, 0, 0, TileOrientation.ROTATE_90);
-        map.setTileChangedListener((tx, ty, old, tile) -> changes[0]++);
+        map.addTileChangedListener((tx, ty, old, tile) -> changes[0]++);
         final Tileset tileset = map.getTileset();
         final SpriteSheet sheet = tileset.getSheet();
         final Animation animation = new Animation(new int[]
@@ -683,7 +683,7 @@ public final class TileMapTest
                                                         .add(0, AutoTileRules.WEST, 4)
                                                         .build());
         final StringBuilder log = new StringBuilder();
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
             log.append(tx).append(',').append(ty).append(',').append(oldTile).append(',').append(newTile).append(';');
             assertThrows(IllegalStateException.class, () -> map.set(0, 0, 1));
@@ -736,7 +736,7 @@ public final class TileMapTest
         map.set(2, 1, 5);
         map.set(1, 2, 5);
         final StringBuilder log = new StringBuilder();
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
             log.append(tx).append(',').append(ty).append(',').append(oldTile).append(',').append(newTile).append(';');
             assertThrows(IllegalStateException.class, () -> map.autoTile());
@@ -861,7 +861,7 @@ public final class TileMapTest
         final TileMap map = new TiledMapLoader(new Resources(memory)).load(group, LEVEL);
         final AutoTileRules rules = map.getTileset().getAutoTileRules();
         final StringBuilder log = new StringBuilder();
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
             log.append(tx).append(',').append(ty).append(',').append(oldTile).append(',').append(newTile).append(';');
         });
@@ -901,7 +901,7 @@ public final class TileMapTest
         final int[] row = {0, 0, 3, 3};
         final int[] expected = {2, 2, 4, 5};
         final StringBuilder log = new StringBuilder();
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
             log.append(tx).append(',').append(ty).append(',').append(oldTile).append(',').append(newTile).append(';');
         });
@@ -980,7 +980,7 @@ public final class TileMapTest
         final List<TileMap> maps = List.of(ground, forest);
         final List<int[]> given = List.of(colors, colors);
 
-        final TileMapOverview overview = TileMapOverview.create(textures, maps, given);
+        final TileMapOverview overview = TileMapOverview.create(maps, textures, given);
 
         // The top row (ty 1) first; 128 of red over blue: alpha 255, red 128, blue 127.
         assertEquals(0xFF0000FF, textures.last[0]);
@@ -1011,14 +1011,13 @@ public final class TileMapTest
         assertEquals(0, overview.getCellY(15, 12, 2));
         assertEquals(-1, overview.getCellY(16, 12, 2));
         assertThrows(IllegalArgumentException.class, () -> overview.render(commands, 0, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, maps, given));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(List.of(), textures));
 
         overview.close();
         assertTrue(overview.isClosed());
         assertFalse(textures.alive.contains(Integer.valueOf(second)));
         assertThrows(IllegalStateException.class, () -> overview.update());
-        final TileMapOverview again = TileMapOverview.create(textures, maps, given);
+        final TileMapOverview again = TileMapOverview.create(maps, textures, given);
         forest.close();
         assertThrows(IllegalStateException.class, () -> again.update());
         again.close();
@@ -1262,7 +1261,8 @@ public final class TileMapTest
     /**
      * Sides, steep slopes and marks: a tile solid on its left only found by the side query with its sides, a steep
      * slope tile clipped to its cell, the marks of a tile and the own marks of a cell read together at a point, the
-     * values refused, the queries refused once the map is closed (REQ-MAP-021 to REQ-MAP-023, ADR-0424, TileSidesMarksTest).
+     * values refused, the queries refused once the map is closed (REQ-MAP-021 to REQ-MAP-023, ADR-0424,
+     * TileSidesMarksTest).
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -1563,10 +1563,10 @@ public final class TileMapTest
         assertEquals(0.0, door.y(), 0.0);
         assertEquals(1.0, door.width(), 0.0);
         assertEquals(2.0, door.height(), 0.0);
-        assertEquals("Lever", level.getObject(door.getField("lever", "")).identifier());
-        assertEquals("2.5", door.getField("speed", ""));
+        assertEquals("Lever", level.getObject(door.getProperty("lever", "")).identifier());
+        assertEquals("2.5", door.getProperty("speed", ""));
         assertEquals("2.5,1.5", door.arrays().get("path").get(0));
-        assertEquals("4", door.getField("icon", ""));
+        assertEquals("4", door.getProperty("icon", ""));
         assertEquals(2.0, level.getObject("lever").x(), 0.0);
         final Tileset tileset = level.getMap("Ground").getTileset();
         assertEquals(TileCollision.SLOPE, tileset.getCollision(3));
@@ -1847,7 +1847,7 @@ public final class TileMapTest
             final TileMarks targetMarks = new TileMarks(target);
             targetMarks.set(2, 1, mark << 1);
             final List<String> changes = new ArrayList<>();
-            target.setTileChangedListener((tx, ty, oldTile, newTile) -> changes.add(tx + "," + ty));
+            target.addTileChangedListener((tx, ty, oldTile, newTile) -> changes.add(tx + "," + ty));
             block.put(target, targetMarks, 1, 0);
             assertEquals("3 3 3 3\n3 2 5h .\n3 1 1 0\n", DeviceLearntTiles.text(target));
             assertEquals(List.of("2,0", "3,0", "1,1", "2,1", "3,1"), changes);
@@ -1900,7 +1900,7 @@ public final class TileMapTest
             assertEquals(tileset, read.getTileset());
             assertEquals(2, read.size());
             assertEquals(blocks.get(0), read.get(0));
-            assertEquals(blocks.get(1), read.get("post"));
+            assertEquals(blocks.get(1), read.find("post"));
             assertArrayEquals(bytes, writer.write(read));
             final String text = new String(bytes, StandardCharsets.UTF_8);
             assertTrue(text, text.contains("\"0 1 .\""));

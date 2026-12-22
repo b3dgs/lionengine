@@ -30,8 +30,14 @@ import com.b3dgs.lionengine.StringTable;
  * ({@link JsonReader#DEFAULT_MAX_DOCUMENT_SIZE} by default), parsed, then checked by
  * {@link StringTable#read(com.b3dgs.lionengine.JsonValue)}, whose format it takes: a larger file, invalid JSON and
  * every refusal of the file are a {@link DefinitionException} giving the key of the file, the line, the column and the
- * JSON path. The key layout is the game's, for example {@code strings/fr.json}: the engine chooses no folder, no file
- * name and no language. The same loader works on every platform, with the providers of the game.
+ * JSON path. The same loader works on every platform, with the providers of the game.
+ * </p>
+ *
+ * <p>
+ * The engine chooses no folder and no language. A game that keeps one file per language named by its tag, such as
+ * {@code strings/fr.json}, loads a language with its fallback in one call
+ * ({@link #load(String, String, String)}, ADR-0457); a game with another layout loads each file by its key and chains
+ * them ({@link StringTable#withFallback(StringTable)}).
  * </p>
  *
  * <p>
@@ -45,6 +51,8 @@ public final class StringTableLoader
 {
     /** Name of the key argument, for the messages. */
     private static final String KEY = "Key";
+    /** Extension of the strings file of a language. */
+    private static final String EXTENSION = ".json";
 
     /**
      * Checks that an argument is not {@code null}.
@@ -107,7 +115,7 @@ public final class StringTableLoader
     public StringTable load(ResourceKey key)
     {
         checkNotNull(key, KEY);
-        return StringTable.read(reader.read(resources.readBytes(key, reader.getMaxDocumentSize()), key.path()));
+        return StringTable.read(resources.readJson(key, reader));
     }
 
     /**
@@ -125,7 +133,50 @@ public final class StringTableLoader
     {
         checkNotNull(key, KEY);
         checkNotNull(rule, "Rule");
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return StringTable.read(reader.read(bytes, key.path()), rule);
+        return StringTable.read(resources.readJson(key, reader), rule);
+    }
+
+    /**
+     * Loads the table of a language, falling back on the reference language of the game: the files
+     * {@code <folder>/<reference>.json} and {@code <folder>/<language>.json}.
+     *
+     * <p>
+     * A key the language lacks is read from the reference ({@link StringTable#withFallback(StringTable)}). When the
+     * resources have no file for the language, or the language is the reference, the reference table is returned alone,
+     * so a game may give the language of the system as it is; {@link StringTable#getLanguage()} then tells it. The
+     * language is compared exactly: {@code fr-CA} is not read from {@code fr.json}. Both files use the built-in plural
+     * rule of their language.
+     * </p>
+     *
+     * @param folder The folder of the strings files, for example {@code strings}: {@code ""} for the root, otherwise a
+     *            path following the rules of {@link ResourceKey} (never {@code null}).
+     * @param reference The reference language, whose file must exist and has every key, for example {@code en} (never
+     *            {@code null}).
+     * @param language The language asked, for example {@code fr} (never {@code null}).
+     * @return The table of the language with the reference as its fallback, or the reference table alone.
+     * @throws IllegalArgumentException If an argument is {@code null}, or if the folder or the key of a file is not a
+     *             valid path.
+     * @throws ResourceException If the file of the reference is missing ({@code MISSING}), or a file cannot be read
+     *             ({@code INACCESSIBLE}).
+     * @throws DefinitionException If a file is refused, as by {@link #load(ResourceKey)}.
+     * @since 11.0.0
+     */
+    public StringTable load(String folder, String reference, String language)
+    {
+        checkNotNull(reference, "Reference");
+        checkNotNull(language, "Language");
+        final String prefix = KeySpace.toPrefix(folder);
+        final ResourceKey file = new ResourceKey(prefix + language + EXTENSION);
+        final StringTable fallback = load(new ResourceKey(prefix + reference + EXTENSION));
+        final StringTable table;
+        if (reference.equals(language) || !resources.exists(file))
+        {
+            table = fallback;
+        }
+        else
+        {
+            table = load(file).withFallback(fallback);
+        }
+        return table;
     }
 }

@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.LoopState;
 import com.b3dgs.lionengine.runtime.SceneFlow;
 import com.b3dgs.lionengine.runtime.SceneFlowBuilder;
-import com.b3dgs.lionengine.runtime.TransitionKind;
+import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * A game declared as a scene flow: introduction, menu, level with its pause menu, and credits, linked by named
@@ -35,22 +35,22 @@ import com.b3dgs.lionengine.runtime.TransitionKind;
  *
  * <pre>
  * start game:intro
- * game:intro   --finished--&gt; SWITCH game:menu
- * game:menu    --start-----&gt; SWITCH game:level    (condition: a save slot is selected)
- * game:level   --pause-----&gt; PUSH   game:pause
- * game:pause   --resume----&gt; POP
- * game:level   --finished--&gt; SWITCH game:credits
- * any scene    --quit------&gt; EXIT
+ * game:intro   --finished--&gt; switch to game:menu
+ * game:menu    --start-----&gt; switch to game:level    (condition: a save slot is selected)
+ * game:level   --pause-----&gt; push game:pause
+ * game:pause   --resume----&gt; pop
+ * game:level   --finished--&gt; switch to game:credits
+ * any scene    --quit------&gt; exit
  * </pre>
  *
  * <p>
  * A scene fires a trigger by name with {@link SceneFlow#trigger(String)}: here each scene fires its trigger once its
  * time is over, the level pauses halfway through, and the credits fire {@code quit}, which exits from any scene. The
- * flow applies the transition at the next frame boundary: {@code PUSH} opens the pause menu above the level, which
- * stays frozen and visible, {@code POP} closes it and the level continues, {@code EXIT} leaves every scene and stops
- * the loop. The scenes share data only through the game
- * context, here the selected save slot. The flow is given to the loop as both callbacks. Without a platform, the
- * example drives the loop with a simulated clock, as {@code SceneExample} does.
+ * transition applies at the next frame boundary: a push opens the pause menu above the level, which stays frozen and
+ * visible, a pop closes it and the level continues, an exit leaves every scene and stops the loop. The scenes share
+ * data only through the game context, here the selected save slot. The flow requests its changes from the
+ * {@link SceneManager} of the game, which the loop calls as without a flow. Without a platform, the example drives the
+ * loop with a simulated clock, as {@code SceneExample} does.
  * </p>
  *
  * @since 11.0.0
@@ -107,25 +107,26 @@ public final class SceneFlowExample
             .scene(PAUSE, s -> new TimedScene(s, "pause menu", SCENE_SECONDS, RESUME))
             .scene(CREDITS, s -> new TimedScene(s, "credits", SCENE_SECONDS, QUIT))
             .start(INTRO)
-            .transition(INTRO, FINISHED, TransitionKind.SWITCH, MENU)
-            .transition(MENU, START, FlowStory::isSlotSelected, TransitionKind.SWITCH, LEVEL)
-            .transition(LEVEL, PAUSE_TRIGGER, TransitionKind.PUSH, PAUSE)
-            .transition(PAUSE, RESUME, TransitionKind.POP, null)
-            .transition(LEVEL, FINISHED, TransitionKind.SWITCH, CREDITS)
-            .transition(SceneFlowBuilder.ANY_SCENE, QUIT, TransitionKind.EXIT, null)
+            .switchTo(INTRO, FINISHED, MENU)
+            .switchTo(MENU, START, LEVEL, FlowStory::isSlotSelected)
+            .push(LEVEL, PAUSE_TRIGGER, PAUSE)
+            .pop(PAUSE, RESUME)
+            .switchTo(LEVEL, FINISHED, CREDITS)
+            .exit(SceneFlowBuilder.ANY_SCENE, QUIT)
             .listener((from, trigger, to) -> story.note(from + " --" + trigger + "--> " + to))
             .build();
         story.setFlow(flow);
         final long[] now = new long[1];
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, () -> now[0], log, flow, flow);
+        final SceneManager scenes = new SceneManager();
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, () -> now[0], log, scenes, scenes);
 
-        flow.start(story, loop);
+        flow.start(story, scenes, loop);
         while (loop.getState() != LoopState.STOPPED)
         {
             loop.iterate();
             now[0] += FRAME_NANOS;
         }
-        flow.clear();
+        scenes.clear();
         return new Result(story.getJournal(), story.getCreated(), loop.getState());
     }
 

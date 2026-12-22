@@ -27,7 +27,9 @@ import com.b3dgs.lionengine.debug.CollisionBoxes;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.LevelData;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelMaps;
@@ -52,7 +54,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  *
  * <p>
  * <b>The level.</b> The document is read by {@link LevelReader} with the tileset files of its tile layers and the
- * schema of the level properties of the game ({@link EditorRegistry#getLevelProperties()}). Its tile layers become the
+ * schema of the level properties of the game ({@link LevelData#getProperties()}). Its tile layers become the
  * {@link TileMap}s of {@link LevelMaps}, in a sheet group of the view; its backgrounds are loaded by
  * {@code BackgroundLoader} and its particle emitters by {@code ParticleLoader} (the capacity and seed of the
  * {@link ParticlePreview}), started at their positions; the music is not played. The objects of its files are built
@@ -73,7 +75,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * frame adds, in this order: the backgrounds of the level at the scroll of the view; each layer from the bottom, a
  * tile layer by its map (the culled rendering of the engine), an object layer by the sprites of its objects, each the
  * sprite the launcher pairs with its file ({@link EditorRegistry#getObjectSprite(ResourceKey)}) or its kind
- * ({@link EditorRegistry#getKindSprite(String)}) with the pivot of its sheet on the position of the object; the
+ * ({@link LevelData#getSprite(String)}) with the pivot of its sheet on the position of the object; the
  * particles of the emitters; then the outlines of the {@code Collidable}s by {@link CollisionBoxes} and of the
  * {@code RigidBody}s by {@link BodyOutlines}, with one {@link Shapes} of default line width, layer and blend mode. Each
  * command keeps the render layer its object gives, as in a game that sets none. The markers, the shapes and paths of
@@ -193,7 +195,7 @@ public final class LevelPreview implements ViewScene
         final Level level = read(document);
         frame = new LevelFrame(logicalWidth, logicalHeight, registry.getPixelsPerMeter());
         frame.setPosition(level.width() * level.tileSize() * HALF, level.height() * level.tileSize() * HALF);
-        content = new LevelContent(registry, PreviewResources.createCache(resources, textures), resources, textures);
+        content = new LevelContent(registry, EditorImages.createCache(resources, textures), resources, textures);
         shapes = new Shapes(textures);
         show(level);
     }
@@ -570,7 +572,7 @@ public final class LevelPreview implements ViewScene
     private Level read(EditDocument document)
     {
         return LevelReader.read(document.getRoot(),
-                                registry.getLevelProperties(),
+                                registry.getLevels().getProperties(),
                                 null,
                                 new TilesetLoader(resources));
     }

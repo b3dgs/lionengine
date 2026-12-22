@@ -72,52 +72,8 @@ public final class GridPathFinder
     /** The budget with no limit: a call closes cells until the search ends. */
     public static final int UNLIMITED = Integer.MAX_VALUE;
 
-    /** Value of a coordinate with no cell and of a cell with no parent. */
-    static final int NONE = -1;
-    /** The number of straight moves, first in the move order. */
-    static final int STRAIGHT = 4;
-    /** The column step of each move, in the visit order. */
-    static final int[] STEP_X =
-    {
-        -1, 1, 0, 0, -1, 1, -1, 1
-    };
-    /** The row step of each move, in the visit order. */
-    static final int[] STEP_Y =
-    {
-        0, 0, -1, 1, -1, -1, 1, 1
-    };
-    /** Separator of two values in a message. */
-    static final String SEPARATOR = ", ";
-    /** Separator of the two sizes in a message. */
-    static final String BY = " by ";
     /** Name of the start cell in a message. */
     private static final String START = "Start";
-
-    /**
-     * Returns a coordinate moved off its axis, wrapped when allowed.
-     *
-     * @param value The coordinate, at most one cell off the axis.
-     * @param size The size of the axis.
-     * @param wrap {@code true} if a move off an edge reaches the opposite edge.
-     * @return The coordinate on the axis, {@link #NONE} if it is off the axis and does not wrap.
-     */
-    static int wrapped(int value, int size, boolean wrap)
-    {
-        final int result;
-        if (value >= 0 && value < size)
-        {
-            result = value;
-        }
-        else if (wrap)
-        {
-            result = (value + size) % size;
-        }
-        else
-        {
-            result = NONE;
-        }
-        return result;
-    }
 
     /**
      * Checks the cost of a cell.
@@ -132,7 +88,7 @@ public final class GridPathFinder
     {
         if (!Double.isFinite(cost) || cost < MIN_COST)
         {
-            throw new IllegalArgumentException("Cost of cell " + x + SEPARATOR + y + " is " + cost
+            throw new IllegalArgumentException("Cost of cell " + x + GridCells.SEPARATOR + y + " is " + cost
                                                + ", expected a finite value of at least " + MIN_COST);
         }
         return cost;
@@ -183,7 +139,7 @@ public final class GridPathFinder
     private final double[] weights;
     /** The heuristic of each reached cell. */
     private final double[] guesses;
-    /** The cell each reached cell is entered from, {@link #NONE} for the start. */
+    /** The cell each reached cell is entered from, {@link GridCells#NONE} for the start. */
     private final int[] parents;
     /** The generation of the search that last reached each cell. */
     private final int[] seen;
@@ -225,10 +181,7 @@ public final class GridPathFinder
     {
         super();
 
-        if (width <= 0 || height <= 0 || (long) width * height > Integer.MAX_VALUE)
-        {
-            throw new IllegalArgumentException("Invalid grid size: " + width + BY + height);
-        }
+        GridCells.checkSize(width, height);
         if (moves == null)
         {
             throw new IllegalArgumentException("Moves must not be null");
@@ -236,7 +189,7 @@ public final class GridPathFinder
         this.width = width;
         this.height = height;
         this.moves = moves;
-        directions = moves == GridMoves.EIGHT ? STEP_X.length : STRAIGHT;
+        directions = moves == GridMoves.EIGHT ? GridCells.STEP_X.length : GridCells.STRAIGHT;
         goal = new GoalBounds(width, height, moves);
         final int size = width * height;
         costs = new double[size];
@@ -450,14 +403,10 @@ public final class GridPathFinder
      */
     private void check(CostGrid grid, GridPath path)
     {
-        if (grid == null || path == null)
+        GridCells.checkGrid(grid, width, height);
+        if (path == null)
         {
-            throw new IllegalArgumentException("Grid and path must not be null");
-        }
-        if (grid.getWidth() != width || grid.getHeight() != height)
-        {
-            throw new IllegalArgumentException("Grid is " + grid.getWidth() + BY + grid.getHeight() + ", expected "
-                                               + width + BY + height);
+            throw new IllegalArgumentException("Path must not be null");
         }
         if (path.getCapacity() < width * height)
         {
@@ -480,7 +429,10 @@ public final class GridPathFinder
         final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
         if (!inside || !grid.isPassable(x, y))
         {
-            throw new IllegalArgumentException(name + " is out of the grid or impassable: " + x + SEPARATOR + y);
+            throw new IllegalArgumentException(name + " is out of the grid or impassable: "
+                                               + x
+                                               + GridCells.SEPARATOR
+                                               + y);
         }
     }
 
@@ -501,7 +453,12 @@ public final class GridPathFinder
         final boolean corner = area.x() >= 0 && area.y() >= 0;
         if (!corner || area.x() > width - area.width() || area.y() > height - area.height())
         {
-            throw new IllegalArgumentException("Area is not inside the grid of " + width + BY + height + ": " + area);
+            throw new IllegalArgumentException("Area is not inside the grid of "
+                                               + width
+                                               + GridCells.BY
+                                               + height
+                                               + ": "
+                                               + area);
         }
     }
 
@@ -523,22 +480,44 @@ public final class GridPathFinder
         nextGeneration();
         openCells.clear();
         best = start;
-        open(start, NONE, start % width, start / width, 0.0);
+        open(start, GridCells.NONE, start % width, start / width, 0.0);
         searching = true;
     }
 
     /**
      * Closes cells until a goal cell is closed, no cell is left or the budget of the call is reached, then writes the
-     * result. The search is abandoned if a cost read is refused.
+     * result. The search is abandoned if a cost read is refused. A search that ended or is abandoned keeps neither its
+     * grid nor its path.
      *
      * @return The result.
      */
     private SearchResult proceed()
     {
         searching = false;
+        try
+        {
+            return end(closeCells());
+        }
+        finally
+        {
+            if (!searching)
+            {
+                searchGrid = null;
+                searchPath = null;
+            }
+        }
+    }
+
+    /**
+     * Closes cells until a goal cell is closed, no cell is left or the budget of the call is reached.
+     *
+     * @return The goal cell closed, {@link GridCells#NONE} if none.
+     */
+    private int closeCells()
+    {
         closed = 0;
-        int found = NONE;
-        while (found == NONE && openCells.size() > 0 && (searchBudget == UNLIMITED || closed < searchBudget))
+        int found = GridCells.NONE;
+        while (found == GridCells.NONE && openCells.size() > 0 && (searchBudget == UNLIMITED || closed < searchBudget))
         {
             final int cell = openCells.pop();
             closed++;
@@ -557,19 +536,19 @@ public final class GridPathFinder
                 expand(cell, x, y);
             }
         }
-        return end(found);
+        return found;
     }
 
     /**
      * Ends a call: writes the path when the search ended, or keeps the search when it is in progress.
      *
-     * @param found The goal cell closed, {@link #NONE} if none.
+     * @param found The goal cell closed, {@link GridCells#NONE} if none.
      * @return The result.
      */
     private SearchResult end(int found)
     {
         final SearchResult result;
-        if (found != NONE)
+        if (found != GridCells.NONE)
         {
             write(found);
             result = SearchResult.FOUND;
@@ -640,10 +619,11 @@ public final class GridPathFinder
         final boolean acrossY = goal.isWrapY();
         for (int i = 0; i < directions; i++)
         {
-            final int nextX = wrapped(x + STEP_X[i], width, acrossX);
-            final int nextY = wrapped(y + STEP_Y[i], height, acrossY);
-            final boolean straight = i < STRAIGHT;
-            if (nextX != NONE && nextY != NONE && (straight || isOpenCorner(searchGrid, x, y, nextX, nextY)))
+            final int nextX = GridCells.wrapped(x + GridCells.STEP_X[i], width, acrossX);
+            final int nextY = GridCells.wrapped(y + GridCells.STEP_Y[i], height, acrossY);
+            final boolean straight = i < GridCells.STRAIGHT;
+            final boolean onGrid = nextX != GridCells.NONE && nextY != GridCells.NONE;
+            if (onGrid && (straight || isOpenCorner(searchGrid, x, y, nextX, nextY)))
             {
                 relax(cell, nextX, nextY, straight ? MIN_COST : DIAGONAL);
             }
@@ -720,13 +700,13 @@ public final class GridPathFinder
     private void write(int last)
     {
         int length = 0;
-        for (int cell = last; cell != NONE; cell = parents[cell])
+        for (int cell = last; cell != GridCells.NONE; cell = parents[cell])
         {
             length++;
         }
         searchPath.begin(length, costs[last]);
         int index = length - 1;
-        for (int cell = last; cell != NONE; cell = parents[cell])
+        for (int cell = last; cell != GridCells.NONE; cell = parents[cell])
         {
             searchPath.setCell(index, cell % width, cell / width);
             index--;

@@ -145,30 +145,6 @@ public final class LevelEdits
     private static final String ERROR_NULL = "Marker must not be null";
 
     /**
-     * Returns the pointer of a layer.
-     *
-     * @param layer The index of the layer.
-     * @return The pointer.
-     */
-    private static String layerPointer(int layer)
-    {
-        return GroupBuilder.below(GroupBuilder.below("", LevelJson.LAYERS), Integer.toString(layer));
-    }
-
-    /**
-     * Returns the pointer of an element of a list of a layer.
-     *
-     * @param layer The index of the layer.
-     * @param list The member of the list.
-     * @param index The index of the element.
-     * @return The pointer.
-     */
-    private static String elementPointer(int layer, String list, int index)
-    {
-        return GroupBuilder.below(GroupBuilder.below(layerPointer(layer), list), Integer.toString(index));
-    }
-
-    /**
      * Checks a position.
      *
      * @param value The coordinate.
@@ -273,7 +249,7 @@ public final class LevelEdits
      * @return The group: the test of {@code width} and {@code height}, the {@code replace} of each that changes; when
      *         the size changes, the test and the {@code replace} of the rows of each tile layer.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, or a layer would have more than
-     *             {@link Integer#MAX_VALUE} cells.
+     *             {@link com.b3dgs.lionengine.tilemap.TileMap#MAX_CELLS} cells.
      */
     public OperationGroup resize(int width, int height)
     {
@@ -296,9 +272,8 @@ public final class LevelEdits
             throw new IllegalArgumentException("Object must not be null");
         }
         final GroupBuilder builder = new GroupBuilder(root);
-        builder.test(GroupBuilder.below(layerPointer(layer), NAME));
-        final String objects = GroupBuilder.below(layerPointer(layer), LevelJson.OBJECTS);
-        builder.add(GroupBuilder.below(objects, JsonPointer.END), LevelJson.object(object));
+        builder.test(GroupBuilder.layer(layer, NAME));
+        builder.add(GroupBuilder.layer(layer, LevelJson.OBJECTS).child(JsonPointer.END), LevelJson.object(object));
         return builder.build(ADD_OBJECT);
     }
 
@@ -329,12 +304,12 @@ public final class LevelEdits
      */
     public OperationGroup moveObject(int layer, int object, double x, double y)
     {
-        final String pointer = objectPointer(layer, object);
+        final JsonPointer pointer = objectPointer(layer, object);
         checkFinite(x, X);
         checkFinite(y, Y);
         final GroupBuilder builder = new GroupBuilder(root);
-        builder.replace(GroupBuilder.below(pointer, X), x);
-        builder.replace(GroupBuilder.below(pointer, Y), y);
+        builder.replace(pointer.child(X), x);
+        builder.replace(pointer.child(Y), y);
         return builder.build(MOVE_OBJECT);
     }
 
@@ -360,7 +335,7 @@ public final class LevelEdits
         {
             throw new IllegalArgumentException("Value must not be null");
         }
-        final String pointer = objectPointer(layer, object);
+        final JsonPointer pointer = objectPointer(layer, object);
         return ValueEdits.set(root, pointer, path, value, SET_VALUE);
     }
 
@@ -397,21 +372,7 @@ public final class LevelEdits
         {
             throw new IllegalArgumentException("Shape must not be null");
         }
-        final GroupBuilder builder = new GroupBuilder(root);
-        final String pointer = layerPointer(layer);
-        final String shapes = GroupBuilder.below(pointer, LevelJson.SHAPES);
-        final JsonArray written = LevelJson.writtenShapes(shape);
-        if (builder.find(shapes) == null)
-        {
-            builder.test(pointer);
-            builder.add(shapes, written);
-        }
-        else
-        {
-            builder.test(GroupBuilder.below(pointer, NAME));
-            builder.add(GroupBuilder.below(shapes, JsonPointer.END), written.get(0));
-        }
-        return builder.build(ADD_SHAPE);
+        return PlaceEdits.add(root, layer, LevelJson.SHAPES, LevelJson.writtenShapes(shape), ADD_SHAPE);
     }
 
     /**
@@ -426,7 +387,7 @@ public final class LevelEdits
     {
         shape(layer, shape);
         final GroupBuilder builder = new GroupBuilder(root);
-        builder.remove(elementPointer(layer, LevelJson.SHAPES, shape));
+        builder.remove(GroupBuilder.layer(layer, LevelJson.SHAPES).child(shape));
         return builder.build(REMOVE_SHAPE);
     }
 
@@ -497,22 +458,21 @@ public final class LevelEdits
         }
         final GroupBuilder builder = new GroupBuilder(root);
         final JsonArray written = LevelJson.writtenLayers(layer);
-        final String list = GroupBuilder.below("", LevelJson.LAYERS);
+        final JsonPointer list = GroupBuilder.LAYERS;
         if (builder.find(list) == null)
         {
-            builder.test("");
+            builder.test(JsonPointer.ROOT);
             builder.add(list, written);
         }
         else if (count == 0)
         {
             builder.test(list);
-            builder.add(GroupBuilder.below(list, JsonPointer.END), written.get(0));
+            builder.add(list.child(JsonPointer.END), written.get(0));
         }
         else
         {
-            builder.test(GroupBuilder.below(layerPointer(Math.min(index, count - 1)), NAME));
-            builder.add(GroupBuilder.below(list, index == count ? JsonPointer.END : Integer.toString(index)),
-                        written.get(0));
+            builder.test(GroupBuilder.layer(Math.min(index, count - 1), NAME));
+            builder.add(index == count ? list.child(JsonPointer.END) : list.child(index), written.get(0));
         }
         return builder.build(ADD_LAYER);
     }
@@ -528,7 +488,7 @@ public final class LevelEdits
     {
         layer(layer, LevelLayer.class);
         final GroupBuilder builder = new GroupBuilder(root);
-        builder.remove(layerPointer(layer));
+        builder.remove(GroupBuilder.layer(layer));
         return builder.build(REMOVE_LAYER);
     }
 
@@ -545,7 +505,7 @@ public final class LevelEdits
         layer(from, LevelLayer.class);
         layer(to, LevelLayer.class);
         final GroupBuilder builder = new GroupBuilder(root);
-        builder.move(layerPointer(from), layerPointer(to));
+        builder.move(GroupBuilder.layer(from), GroupBuilder.layer(to));
         return builder.build(MOVE_LAYER);
     }
 
@@ -567,7 +527,7 @@ public final class LevelEdits
         }
         checkName(name, layer);
         final GroupBuilder builder = new GroupBuilder(root);
-        builder.replace(GroupBuilder.below(layerPointer(layer), NAME), name);
+        builder.replace(GroupBuilder.layer(layer, NAME), name);
         return builder.build(RENAME_LAYER);
     }
 
@@ -602,7 +562,7 @@ public final class LevelEdits
     public OperationGroup addEntry(int layer, LevelEntry entry)
     {
         layer(layer, ObjectLayer.class);
-        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), -1, -1);
+        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), null);
         return PlaceEdits.add(root, layer, PlaceEdits.ENTRIES, LevelJson.writtenEntries(entry), ADD_ENTRY);
     }
 
@@ -620,7 +580,7 @@ public final class LevelEdits
     {
         final List<LevelEntry> entries = layer(layer, ObjectLayer.class).entries();
         checkIndex(index, entries.size(), layer);
-        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), layer, index);
+        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), entries.get(index));
         final boolean same = entries.get(index).equals(entry);
         return PlaceEdits.set(root,
                               layer,
@@ -658,7 +618,7 @@ public final class LevelEdits
     public OperationGroup addCheckpoint(int layer, LevelCheckpoint checkpoint)
     {
         layer(layer, ObjectLayer.class);
-        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), -1, -1);
+        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), null);
         return PlaceEdits.add(root,
                               layer,
                               PlaceEdits.CHECKPOINTS,
@@ -680,7 +640,7 @@ public final class LevelEdits
     {
         final List<LevelCheckpoint> checkpoints = layer(layer, ObjectLayer.class).checkpoints();
         checkIndex(index, checkpoints.size(), layer);
-        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), layer, index);
+        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), checkpoints.get(index));
         final boolean same = checkpoints.get(index).equals(checkpoint);
         return PlaceEdits.set(root,
                               layer,
@@ -824,14 +784,14 @@ public final class LevelEdits
      * @return The pointer.
      * @throws IllegalArgumentException If the indexes are not those of an object.
      */
-    private String objectPointer(int layer, int object)
+    private JsonPointer objectPointer(int layer, int object)
     {
         final List<LevelObject> objects = layer(layer, ObjectLayer.class).objects();
         if (object < 0 || object >= objects.size())
         {
             throw new IllegalArgumentException(ERROR_OBJECT + object + IN + layer);
         }
-        return elementPointer(layer, LevelJson.OBJECTS, object);
+        return GroupBuilder.layer(layer, LevelJson.OBJECTS).child(object);
     }
 
     /**
@@ -865,7 +825,7 @@ public final class LevelEdits
         final JsonObject written = LevelJson.writtenShapes(moved).get(0).asObject();
         final int member = written.size() - 1;
         final GroupBuilder builder = new GroupBuilder(root);
-        builder.replace(GroupBuilder.below(elementPointer(layer, LevelJson.SHAPES, shape), written.getKey(member)),
+        builder.replace(GroupBuilder.layer(layer, LevelJson.SHAPES).child(shape).child(written.getKey(member)),
                         written.getValue(member));
         return builder.build(MOVE_SHAPE);
     }

@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.BroadPhase;
@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <li>broad phase on the bounding boxes, grown by the slop, with a {@link BroadPhase}; the pairs with a dynamic body
  * whose layers and masks accept each other (each mask includes the other one's layer) and that no {@link Joint} keeps
  * from colliding ({@link Joint#isCollideConnected()}); the solid tiles of the
- * {@link ShapeQuery} ({@link #setShapeQuery(ShapeQuery)}) overlapping the grown box of a dynamic body, as static boxes
+ * {@link ShapeQuery} ({@link #setTiles(ShapeQuery)}) overlapping the grown box of a dynamic body, as static boxes
  * met whatever the layer and mask of the body;</li>
  * <li>narrow phase: the contact manifold of each candidate pair ({@link com.b3dgs.lionengine.physics.ContactManifold}),
  * at most two points, kept as a contact when it has a point; the contacts are in ascending key: the lower ID, its tiles
@@ -84,15 +84,15 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@link #createRevoluteJoint(long, long, double, double)}, {@link #createWeldJoint(long, long, double, double)}):
  * removed by {@link #removeJoint(Joint)}, or at the flush that removes the {@link RigidBody} of one of their bodies,
  * reported to the {@link JointListener}s. Attached to a {@link CollisionSystem}
- * ({@link #attach(CollisionSystem, TraitStorage, TraitStorage)}), its solid and platform objects are kinematic boxes
+ * ({@link #attach(CollisionSystem)}), its solid and platform objects are kinematic boxes
  * for the bodies, and the bodies solid objects pushed by its movers (ADR-0257).
  * </p>
  *
  * <p>
  * Units: meters, seconds, kilograms, degrees in the traits (radians inside). Determinism: every order is by object ID
  * and contact key, so the same world and inputs give the same results on one machine (REQ-DET-001); no hash order,
- * clock or random source. Results may differ in the last bits between the JVM and Android, where {@link Math#sin},
- * {@link Math#cos} and {@link Math#sqrt} round alike but the trigonometric functions need not (REQ-DET-002).
+ * clock or random source. Results may differ in the last bits between the JVM and Android, where {@link Math#sqrt}
+ * rounds alike but {@link Math#sin} and {@link Math#cos} need not (REQ-DET-002).
  * </p>
  *
  * <p>
@@ -102,18 +102,17 @@ import com.b3dgs.lionengine.traits.Transformable;
  * </p>
  *
  * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}; the positions are finite. It creates one query and registers one
- * {@link com.b3dgs.lionengine.ecs.TraitListener} in the world at construction, which removes the joints of a removed
- * body. Its arrays start at the trait
- * capacity of the world and double when a step has more bodies, pairs, contacts or tiles, a warm-up cost; a step
- * allocates nothing once they fit the busiest step, its events included (REQ-RT-006). Runtime thread only.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it; the system is added to that world only, with {@link World#addSystem(SlottedSystem)}; the positions
+ * are finite. It creates one query and registers one {@link com.b3dgs.lionengine.ecs.TraitListener} in the world at
+ * construction, which removes the joints of a removed body. Its arrays start at the trait capacity of the world and
+ * double when a step has more bodies, pairs, contacts or tiles, a warm-up cost; a step allocates nothing once they fit
+ * the busiest step, its events included (REQ-RT-006). Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class DynamicsSystem implements GameSystem
+public final class DynamicsSystem implements SlottedSystem
 {
     /** The slot of the system: after the movement, before the collision (ADR-0221). */
     public static final int SLOT = 3500;
@@ -152,44 +151,57 @@ public final class DynamicsSystem implements GameSystem
     private Coupling coupling;
 
     /**
-     * Creates the system, with the default cell size of the broad phase.
+     * Creates the system, with the default cell size of the broad phase and without excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param bodies The storage of {@link RigidBody#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable} and
+     *             {@link RigidBody}, if called during a flush, or if the world failed.
      */
-    public DynamicsSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies)
+    public DynamicsSystem(World world)
     {
-        this(world, transformables, bodies, BroadPhase.DEFAULT_CELL_SIZE);
+        this(world, Bodies.NO_EXCLUDED);
     }
 
     /**
-     * Creates the system.
+     * Creates the system, with the default cell size of the broad phase, skipping the objects that carry any of the
+     * excluded trait types (REQ-STD-011, ADR-0463), for example network proxies (ADR-0038).
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param bodies The storage of {@link RigidBody#TYPE} in the world.
+     * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable} and
+     *             {@link RigidBody}, if called during a flush, or if the world failed.
+     */
+    public DynamicsSystem(World world, TraitStorage<?>[] excluded)
+    {
+        this(world, BroadPhase.DEFAULT_CELL_SIZE, excluded);
+    }
+
+    /**
+     * Creates the system with the cell size of its world, skipping the objects that carry any of the excluded trait
+     * types (REQ-STD-011, ADR-0463).
+     *
+     * @param world The world the system is added to.
      * @param cellSize The cell size of the broad phase, in meters, positive and finite
      *            ({@link BroadPhase#DEFAULT_CELL_SIZE} by default).
-     * @throws IllegalArgumentException If an argument is {@code null}, the cell size is not positive and finite, or a
-     *             storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
+     * @throws IllegalArgumentException If an argument is {@code null}, the cell size is not positive and finite, or the
+     *             excluded set contains {@code null}, a storage of another world or one of a type the system needs.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable} and
+     *             {@link RigidBody}, if called during a flush, or if the world failed.
      */
-    public DynamicsSystem(World world,
-                          TraitStorage<Transformable> transformables,
-                          TraitStorage<RigidBody> bodies,
-                          double cellSize)
+    public DynamicsSystem(World world, double cellSize, TraitStorage<?>[] excluded)
     {
-        if (world == null || transformables == null || bodies == null)
+        if (world == null)
         {
-            throw new IllegalArgumentException("World or storage is null");
+            throw new IllegalArgumentException("World is null");
         }
-        stepped = world.createQuery(transformables, bodies);
         this.world = world;
-        this.transformables = transformables;
-        this.bodies = bodies;
+        transformables = world.getStorage(Transformable.TYPE);
+        bodies = world.getStorage(RigidBody.TYPE);
+        stepped = Bodies.createQuery(world, transformables, bodies, excluded);
         final int capacity = Math.max(1, bodies.getCapacity());
         narrowPhase = new NarrowPhase(cellSize, capacity);
         bullets = new BulletSweep(capacity);
@@ -212,19 +224,20 @@ public final class DynamicsSystem implements GameSystem
     /**
      * Returns the solid tiles.
      *
-     * @return The solid shapes, {@code null} for none.
+     * @return The shapes given to {@link #setTiles(ShapeQuery)}, {@code null} for none.
      */
-    public ShapeQuery getShapeQuery()
+    public ShapeQuery getTiles()
     {
         return tiles;
     }
 
     /**
-     * Sets the solid tiles, static boxes for the dynamic bodies from the next step.
+     * Sets the solid tiles, static boxes for the dynamic bodies from the next step. Only the solid shapes are read: the
+     * platforms, slopes and sided cells of a map hold no body.
      *
      * @param tiles The solid shapes, for example the solid tiles of a map; {@code null} for none.
      */
-    public void setShapeQuery(ShapeQuery tiles)
+    public void setTiles(ShapeQuery tiles)
     {
         this.tiles = tiles;
     }
@@ -232,7 +245,7 @@ public final class DynamicsSystem implements GameSystem
     /**
      * Returns the stepped objects.
      *
-     * @return The query of the objects having a {@link Transformable} and a {@link RigidBody}.
+     * @return The query of the objects having a {@link Transformable}, a {@link RigidBody} and no excluded trait.
      */
     public Query getQuery()
     {
@@ -240,7 +253,7 @@ public final class DynamicsSystem implements GameSystem
     }
 
     /**
-     * Attaches the system to a collision system, created with the tile storages, so that the rigid bodies and the
+     * Attaches the system to the collision system of its world, so that the rigid bodies and the
      * kinematic collision coexist (REQ-DYN-005, ADR-0221, ADR-0257). From the next step:
      * <ul>
      * <li>the objects of the collision query whose {@link Collidable} is of role
@@ -271,20 +284,18 @@ public final class DynamicsSystem implements GameSystem
      * step put them; a game that does not attach the systems pays none of this.
      * </p>
      *
-     * @param collision The collision system of the world, created with the tile storages.
-     * @param collidables The storage of the collidables of the world.
-     * @param movables The storage of the movables of the world.
-     * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws IllegalStateException If the system is already attached, if the collision system was created without
-     *             the tile storages, or if an object of the world has a {@link RigidBody}, a {@link Collidable} and a
-     *             {@link Movable}; nothing is attached.
+     * @param collision The collision system of the world.
+     * @throws IllegalArgumentException If the collision system is {@code null}.
+     * @throws IllegalStateException If the system is already attached, if the world has not registered the types of
+     *             {@link Collidable} and {@link Movable}, or if an object of the world has a {@link RigidBody}, a
+     *             {@link Collidable} and a {@link Movable}; nothing is attached.
      * @since 11.0.0
      */
-    public void attach(CollisionSystem collision, TraitStorage<Collidable> collidables, TraitStorage<Movable> movables)
+    public void attach(CollisionSystem collision)
     {
-        if (collision == null || collidables == null || movables == null)
+        if (collision == null)
         {
-            throw new IllegalArgumentException("Collision system or storage is null");
+            throw new IllegalArgumentException("Collision system is null");
         }
         if (coupling != null)
         {
@@ -294,8 +305,8 @@ public final class DynamicsSystem implements GameSystem
                                                  stepped,
                                                  transformables,
                                                  bodies,
-                                                 collidables,
-                                                 movables,
+                                                 world.getStorage(Collidable.TYPE),
+                                                 world.getStorage(Movable.TYPE),
                                                  settings);
         collision.setSolidBodies(created);
         world.addTraitListener(created);
@@ -437,6 +448,12 @@ public final class DynamicsSystem implements GameSystem
     int getSolvedCount()
     {
         return solved;
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**

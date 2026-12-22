@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.render.Viewport;
  * @param layer The layer after which the stage runs.
  * @param kind The kind of the stage (never {@code null}).
  * @param filter The filter of an effect, {@code null} for another stage.
- * @param viewport The viewport the stage writes into, with its zoom (never {@code null}, ADR-0351).
+ * @param viewport The viewport the stage writes into, with its zoom (never {@code null}, ADR-0351), as set on the
+ *            buffer: its guard band is not added.
  * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for another stage.
  * @param lights The lights of a lighting in the order added, empty for another stage (never {@code null},
  *            unmodifiable).
@@ -97,7 +98,7 @@ public record RecordedStage(int layer,
         return new RecordedStage(holder.getLayer(),
                                  holder.getKind(),
                                  holder.getFilter(),
-                                 new Viewport(holder.getViewportX(),
+                                 new Viewport(holder.getViewportX() - commands.getGuardBand().getColumns(),
                                               holder.getViewportY(),
                                               holder.getViewportWidth(),
                                               holder.getViewportHeight(),

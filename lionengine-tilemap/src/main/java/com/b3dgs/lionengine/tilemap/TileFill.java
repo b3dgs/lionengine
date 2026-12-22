@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  *
  * <p>
  * <b>Effects.</b> Every value goes through the path of {@link TileMap#set(int, int, int, int)}: the collision at once,
- * the chunks baked again, the tile-changed listener told of each real change, rows from the bottom, each from the
+ * the chunks baked again, the tile-changed listeners told of each real change, rows from the bottom, each from the
  * left, as {@link TileMap#autoTile(int, int, int, int)}. The arguments are checked before any change; a call from the
  * listener is refused by the first change. An editor operation, not a per-frame one: a call allocates its working
  * arrays. Runtime thread, like the map.
@@ -105,7 +105,7 @@ public final class TileFill
      * @throws IllegalArgumentException If the map is {@code null} or of another tileset, a size is not positive, the
      *             classes are {@code null}, of another number or one is out of range; nothing is changed.
      * @throws IndexOutOfBoundsException If the rectangle is not inside the map; nothing is changed.
-     * @throws IllegalStateException If the map is closed, or if called from its tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      * @since 11.0.0
      */

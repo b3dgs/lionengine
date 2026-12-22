@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.ListenerArrays;
+import com.b3dgs.lionengine.Sorts;
 import com.b3dgs.lionengine.ecs.TraitListener;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -38,6 +40,8 @@ final class Joints implements TraitListener
 {
     /** No listener. */
     private static final JointListener[] NO_LISTENERS = new JointListener[0];
+    /** The name of the listeners in the messages. */
+    private static final String LISTENER = "Joint";
     /** Initial capacity. */
     private static final int CAPACITY = 8;
     /** Shift of the first index in a packed pair. */
@@ -185,14 +189,7 @@ final class Joints implements TraitListener
      */
     void addListener(JointListener listener)
     {
-        if (listener == null || indexOf(listener) >= 0)
-        {
-            throw new IllegalArgumentException("Joint listener is null or already registered");
-        }
-        final JointListener[] grown = new JointListener[listeners.length + 1];
-        System.arraycopy(listeners, 0, grown, 0, listeners.length);
-        grown[listeners.length] = listener;
-        listeners = grown;
+        listeners = ListenerArrays.add(listeners, listener, LISTENER);
     }
 
     /**
@@ -203,15 +200,7 @@ final class Joints implements TraitListener
      */
     void removeListener(JointListener listener)
     {
-        final int index = indexOf(listener);
-        if (index < 0)
-        {
-            throw new IllegalArgumentException("Joint listener not registered");
-        }
-        final JointListener[] shrunk = new JointListener[listeners.length - 1];
-        System.arraycopy(listeners, 0, shrunk, 0, index);
-        System.arraycopy(listeners, index + 1, shrunk, index, shrunk.length - index);
-        listeners = shrunk;
+        listeners = ListenerArrays.remove(listeners, listener, LISTENER);
     }
 
     /**
@@ -266,7 +255,7 @@ final class Joints implements TraitListener
                 unlinkedCount++;
             }
         }
-        NarrowPhase.sort(unlinked, unlinkedCount);
+        Sorts.sort(unlinked, unlinkedCount);
     }
 
     /**
@@ -500,25 +489,6 @@ final class Joints implements TraitListener
             if (created[j] == joint)
             {
                 index = j;
-            }
-        }
-        return index;
-    }
-
-    /**
-     * Returns the position of a listener, by identity.
-     *
-     * @param listener The listener looked for, possibly {@code null}.
-     * @return The position, {@code -1} if absent.
-     */
-    private int indexOf(JointListener listener)
-    {
-        int index = -1;
-        for (int i = 0; index < 0 && i < listeners.length; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                index = i;
             }
         }
         return index;

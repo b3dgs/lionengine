@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -30,6 +32,7 @@ import org.lwjgl.sdl.SDLGamepad;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.input.InputDevice;
+import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 
@@ -76,15 +79,15 @@ final class SdlGamepadsTest
         rig.attach(gamepads);
 
         assertEquals(SdlGamepads.THREAD_NAME, sdl.getThread());
-        assertEquals(SdlGamepads.MAX_SLOTS, gamepads.getSlotCount());
-        for (int i = 1; i <= SdlGamepads.MAX_SLOTS; i++)
+        assertEquals(SdlGamepads.MAX_SLOTS, gamepads.getGamepadCount());
+        for (int i = 0; i < SdlGamepads.MAX_SLOTS; i++)
         {
-            final InputDevice slot = gamepads.getSlot(i);
-            assertEquals(i, slot.getIndex());
+            final InputDevice slot = gamepads.getGamepad(i);
+            assertEquals(i + 1, slot.getIndex());
             assertFalse(slot.isConnected());
         }
-        assertThrows(IllegalArgumentException.class, () -> gamepads.getSlot(0));
-        assertThrows(IllegalArgumentException.class, () -> gamepads.getSlot(SdlGamepads.MAX_SLOTS + 1));
+        assertThrows(IllegalArgumentException.class, () -> gamepads.getGamepad(-1));
+        assertThrows(IllegalArgumentException.class, () -> gamepads.getGamepad(SdlGamepads.MAX_SLOTS));
 
         sdl.send(SdlEvent.ADDED, 3, 0, 0);
         assertTrue(rig.await(() -> rig.getConnected(1) == 1));
@@ -108,7 +111,7 @@ final class SdlGamepadsTest
         final GamepadRig rig = new GamepadRig();
         final SdlGamepads gamepads = new SdlGamepads(rig.getPlatform(), rig.getInbox(), 1, sdl);
         rig.attach(gamepads);
-        final InputDevice slot = gamepads.getSlot(1);
+        final InputDevice slot = gamepads.getGamepad(0);
         sdl.send(SdlEvent.ADDED, 3, 0, 0);
         assertTrue(rig.await(slot::canRumble));
 
@@ -232,6 +235,67 @@ final class SdlGamepadsTest
         assertEquals("Gamepads unavailable: SDL natives not loaded: libSDL3", natives.getMessage());
         assertSame(linkage, natives.getCause().getCause());
         assertEquals(List.of("init"), missing.getCalls());
+    }
+
+    /**
+     * Any other failure of the initialization makes the constructor fail too, instead of leaving gamepads that never
+     * connect; no focus listener is added then.
+     */
+    @Test
+    void testInitRuntimeFailure()
+    {
+        final List<FocusListener> listeners = new ArrayList<>();
+        final Platform platform = platform(listeners);
+        final Inbox inbox = new InboxSpy();
+        final NullPointerException failure = new NullPointerException("Function pointer");
+        sdl.fail(failure);
+
+        final IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                                                          () -> new SdlGamepads(platform, inbox, 1, sdl));
+        assertEquals("Gamepads unavailable: Function pointer", thrown.getMessage());
+        assertSame(failure, thrown.getCause());
+        assertEquals(List.of("init"), sdl.getCalls());
+        assertTrue(listeners.isEmpty());
+    }
+
+    /**
+     * The adapter adds one focus listener to the platform and closing removes it, so that a platform which outlives it
+     * keeps nothing of it.
+     */
+    @Test
+    void testCloseRemovesFocusListener()
+    {
+        final List<FocusListener> listeners = new ArrayList<>();
+        final SdlGamepads gamepads = new SdlGamepads(platform(listeners), new InboxSpy(), 1, sdl);
+        assertEquals(1, listeners.size());
+
+        gamepads.close();
+        assertTrue(listeners.isEmpty());
+        gamepads.close();
+        assertTrue(listeners.isEmpty());
+    }
+
+    /**
+     * Creates a platform that only keeps its focus listeners.
+     *
+     * @param listeners The focus listeners added and not removed.
+     * @return The platform.
+     */
+    private static Platform platform(List<FocusListener> listeners)
+    {
+        return (Platform) Proxy.newProxyInstance(Platform.class.getClassLoader(), new Class<?>[]
+        {
+            Platform.class
+        }, (proxy, method, arguments) ->
+        {
+            switch (method.getName())
+            {
+                case "addFocusListener" -> listeners.add((FocusListener) arguments[0]);
+                case "removeFocusListener" -> listeners.remove(arguments[0]);
+                default -> throw new UnsupportedOperationException(method.getName());
+            }
+            return null;
+        });
     }
 
     /**

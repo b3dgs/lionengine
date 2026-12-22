@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.RegistryIds;
 import com.b3dgs.lionengine.input.Action;
 
 /**

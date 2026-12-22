@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
@@ -107,15 +108,15 @@ public final class ProportionalFontExample
     {
         final SheetGroup sheets = new SheetGroup(new ImageCache(resources, textures));
         final BitmapFont font = new FontLoader(resources).load(sheets, FONT);
-        font.setLayer(LAYER);
+        final TextStyle style = new TextStyle().layer(LAYER);
         final StringBuilder score = new StringBuilder(DIGITS);
 
-        font.draw(commands, TITLE, WIDTH / 2.0, TITLE_Y, TextAlign.CENTER, TITLE_SCALE, GOLD);
-        font.draw(commands, LINE, MARGIN, LINE_Y, TextAlign.LEFT, 1, WHITE);
-        font.draw(commands, LABEL, MARGIN, MARGIN, TextAlign.LEFT, 1, WHITE);
+        font.draw(commands, TITLE, WIDTH / 2.0, TITLE_Y, style.align(TextAlign.CENTER).scale(TITLE_SCALE).tint(GOLD));
+        font.draw(commands, LINE, MARGIN, LINE_Y, style.align(TextAlign.LEFT).scale(1).tint(WHITE));
+        font.draw(commands, LABEL, MARGIN, MARGIN, style);
         score.setLength(0);
         score.append(SCORE);
-        font.draw(commands, score, (double) WIDTH - MARGIN, MARGIN, TextAlign.RIGHT, 1, WHITE);
+        font.draw(commands, score, (double) WIDTH - MARGIN, MARGIN, style.align(TextAlign.RIGHT));
 
         final int titleWidth = font.getWidth(TITLE, TITLE_SCALE);
         sheets.release();

@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.bog.Faction;
@@ -69,25 +68,6 @@ final class Sprites
     private static SpriteSheet load(SheetLoader loader, SheetGroup sheets, String name)
     {
         return loader.load(sheets, new ResourceKey(SHEETS + name + JSON));
-    }
-
-    /**
-     * Adds a cell of a sheet, read in an image laid out as the sheet, such as its image in the colors of a side.
-     *
-     * @param commands The command buffer.
-     * @param sheet The sheet.
-     * @param image The image.
-     * @param cell The cell.
-     * @return The command buffer, on the cell added.
-     */
-    static CommandBuffer draw(CommandBuffer commands, SpriteSheet sheet, Image image, int cell)
-    {
-        final Image laid = sheet.getImage();
-        return commands.add(image.getTexture(),
-                            sheet.getCellX(cell) - laid.getTextureX() + image.getTextureX(),
-                            sheet.getCellY(cell) - laid.getTextureY() + image.getTextureY(),
-                            sheet.getCellWidth(),
-                            sheet.getCellHeight());
     }
 
     /**

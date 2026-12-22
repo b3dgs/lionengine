@@ -29,7 +29,7 @@ package com.b3dgs.lionengine.network;
  */
 public enum DisconnectReason
 {
-    /** The client left ({@link NetworkClient#close()}). */
+    /** The client left ({@link NetworkClient#disconnect()}, {@link NetworkClient#close()}). */
     QUIT,
     /** The server removed the player, with a text. */
     KICKED,

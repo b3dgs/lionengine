@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.live.SheetReloader;
+import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -161,7 +162,7 @@ public final class SheetPreview implements ViewScene
         this.textures = textures;
         this.logicalWidth = logicalWidth;
         this.logicalHeight = logicalHeight;
-        cache = PreviewResources.createCache(resources, textures);
+        cache = EditorImages.createCache(resources, textures);
         content = new SheetContent(cache, PreviewResources.serve(document), resources, key);
         content.play(null);
         pixel = textures.create(1, 1, new int[]

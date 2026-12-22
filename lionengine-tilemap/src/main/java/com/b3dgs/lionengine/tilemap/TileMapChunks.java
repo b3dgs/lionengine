@@ -21,7 +21,6 @@ import java.util.Arrays;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.IndexMap;
 import com.b3dgs.lionengine.graphics.LinePalette;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 
@@ -115,19 +114,13 @@ public final class TileMapChunks
     private static final String SEPARATOR = ", ";
     /** Texture of a slot without one. */
     private static final int NO_TEXTURE = 0;
-    /** Shift of the red component in a pixel. */
-    private static final int RED_SHIFT = 16;
-    /** Shift of the green component in a pixel. */
-    private static final int GREEN_SHIFT = 8;
-    /** Largest value of a component. */
-    private static final int COMPONENT = 0xFF;
-    /** Components kept when a normal is turned: the alpha and the blue ones. */
-    private static final int KEPT = 0xFF0000FF;
 
     /** The map. */
     private final TileMap map;
     /** The texture store. */
     private final TextureStore textures;
+    /** The painter of the pixels, the normals and the slots of the chunks. */
+    private final ChunkPainter painter;
     /** Side of a chunk, in tiles. */
     private final int chunkTiles;
     /** Number of chunk columns of the map. */
@@ -166,6 +159,8 @@ public final class TileMapChunks
     private int linePalette;
     /** Number of colors of the index map of the map at the frame being rendered, {@code 0} without raster. */
     private int rasterColors;
+    /** The listener of the changed cells, called by the map. */
+    private final TileChangedListener listener = (tx, ty, oldTile, newTile) -> invalidate(tx, ty);
     /** Whether the cache is closed. */
     private boolean closed;
 
@@ -184,6 +179,7 @@ public final class TileMapChunks
         this.map = map;
         this.textures = textures;
         this.chunkTiles = chunkTiles;
+        painter = new ChunkPainter(map);
         columns = count(map.getWidth(), chunkTiles);
         slots = new int[columns * count(map.getHeight(), chunkTiles)];
         Arrays.fill(slots, NONE);
@@ -237,36 +233,6 @@ public final class TileMapChunks
         final TileMapChunks chunks = new TileMapChunks(map, textures, chunkTiles, maxChunks);
         map.setChunks(chunks);
         return chunks;
-    }
-
-    /**
-     * Turns a normal of the normal map for an orientation (ADR-0231): the diagonal flip first, which swaps the red and
-     * green components and negates both, then the horizontal flip, which negates the red one, then the vertical flip,
-     * which negates the green one; a component {@code c} is negated as {@code 255 - c}.
-     *
-     * @param normal The normal, packed {@code 0xAARRGGBB}, red to the right and green up.
-     * @param orientation The orientation of the cell, valid.
-     * @return The turned normal, its alpha and blue components kept.
-     */
-    static int turnNormal(int normal, int orientation)
-    {
-        int red = normal >> RED_SHIFT & COMPONENT;
-        int green = normal >> GREEN_SHIFT & COMPONENT;
-        if (TileOrientation.isDiagonal(orientation))
-        {
-            final int swapped = red;
-            red = COMPONENT - green;
-            green = COMPONENT - swapped;
-        }
-        if ((orientation & TileOrientation.FLIP_HORIZONTAL) != 0)
-        {
-            red = COMPONENT - red;
-        }
-        if ((orientation & TileOrientation.FLIP_VERTICAL) != 0)
-        {
-            green = COMPONENT - green;
-        }
-        return normal & KEPT | red << RED_SHIFT | green << GREEN_SHIFT;
     }
 
     /**
@@ -433,12 +399,22 @@ public final class TileMapChunks
     }
 
     /**
-     * Marks the chunk of a changed cell, called by the map.
+     * Returns the listener of the changed cells.
+     *
+     * @return The listener, the same instance at every call.
+     */
+    TileChangedListener getListener()
+    {
+        return listener;
+    }
+
+    /**
+     * Marks the chunk of a changed cell.
      *
      * @param tx The horizontal tile coordinate, inside the map.
      * @param ty The vertical tile coordinate, inside the map.
      */
-    void invalidate(int tx, int ty)
+    private void invalidate(int tx, int ty)
     {
         final int chunk = ty / chunkTiles * columns + tx / chunkTiles;
         final int slot = slots[chunk];
@@ -725,10 +701,11 @@ public final class TileMapChunks
         {
             pixels[slot] = new int[size];
         }
-        final int stride = (lastTx - firstTx + 1) * map.getTileWidth();
-        final int rows = (lastTy - firstTy + 1) * map.getTileHeight();
         findAnimated(slot, firstTx, firstTy, lastTx, lastTy);
-        paint(pixels[slot], map.getTileset().getSheet().getImage(), false, firstTx, firstTy, lastTx, lastTy);
+        painter.setArea(firstTx, firstTy, lastTx, lastTy);
+        final int stride = painter.getWidth();
+        final int rows = painter.getHeight();
+        painter.paintColors(pixels[slot]);
         final Image normal = map.getNormalMap();
         if (normal == null)
         {
@@ -740,7 +717,7 @@ public final class TileMapChunks
             {
                 normalPixels[slot] = new int[size];
             }
-            paint(normalPixels[slot], normal, true, firstTx, firstTy, lastTx, lastTy);
+            painter.paintNormals(normal, normalPixels[slot]);
         }
         final IndexMap indexMap = map.getIndexMap();
         if (indexMap == null)
@@ -753,7 +730,7 @@ public final class TileMapChunks
             {
                 indexSlots[slot] = new byte[size];
             }
-            TileIndexChunk.paint(map, indexMap, indexSlots[slot], firstTx, firstTy, lastTx, lastTy);
+            painter.paintSlots(indexMap, indexSlots[slot]);
         }
         handles[slot] = textures.create(stride, rows, pixels[slot]);
         created[slot] = true;
@@ -766,152 +743,5 @@ public final class TileMapChunks
             indexHandles[slot] = textures.createIndexMap(0, 0, stride, rows, rasterColors, indexSlots[slot]);
         }
         dirty[slot] = false;
-    }
-
-    /**
-     * Paints the cells of a chunk from an image of the size of the tileset image, rows from the top, an empty cell
-     * transparent, an oriented cell turned.
-     *
-     * @param target The pixels of the chunk, at least as long as the chunk.
-     * @param image The tileset image, or its normal map.
-     * @param normals {@code true} if the image is the normal map, whose normals are turned with the cells.
-     * @param firstTx The first column of the chunk, in tiles.
-     * @param firstTy The first row of the chunk, in tiles.
-     * @param lastTx The last column of the chunk, in tiles.
-     * @param lastTy The last row of the chunk, in tiles.
-     */
-    private void paint(int[] target, Image image, boolean normals, int firstTx, int firstTy, int lastTx, int lastTy)
-    {
-        final int tileWidth = map.getTileWidth();
-        final int tileHeight = map.getTileHeight();
-        final int stride = (lastTx - firstTx + 1) * tileWidth;
-        Arrays.fill(target, 0, stride * (lastTy - firstTy + 1) * tileHeight, 0);
-        final int[] cells = map.getCells();
-        final Tileset tiles = map.getTileset();
-        final SpriteSheet sheet = tiles.getSheet();
-        final Image tileset = sheet.getImage();
-        final int originX = tileset.getTextureX();
-        final int originY = tileset.getTextureY();
-        for (int ty = firstTy; ty <= lastTy; ty++)
-        {
-            final int offsetY = (lastTy - ty) * tileHeight;
-            for (int tx = firstTx; tx <= lastTx; tx++)
-            {
-                final int cell = cells[ty * map.getWidth() + tx];
-                final int tile = TileCells.tileOf(cell);
-                final int offset = offsetY * stride + (tx - firstTx) * tileWidth;
-                final int orientation = TileCells.orientationOf(cell);
-                // An empty cell and an animated one stay transparent: the animated cells are drawn over the chunk.
-                final boolean baked = tile != TileMap.EMPTY && !tiles.isAnimated(tile);
-                if (baked && orientation != TileOrientation.NONE)
-                {
-                    copyOriented(image, tile, orientation, normals, target, stride, offset);
-                }
-                else if (baked)
-                {
-                    copy(image, sheet.getCellX(tile) - originX, sheet.getCellY(tile) - originY, target, stride, offset);
-                }
-            }
-        }
-    }
-
-    /**
-     * Copies the pixels of a tile into a chunk.
-     *
-     * @param image The tileset image.
-     * @param sourceX The left edge of the tile in the image.
-     * @param sourceY The top edge of the tile in the image.
-     * @param target The pixels of the chunk.
-     * @param stride The width of the chunk, in pixels.
-     * @param offset The index of the top-left pixel of the tile in the chunk.
-     */
-    private void copy(Image image, int sourceX, int sourceY, int[] target, int stride, int offset)
-    {
-        final int tileWidth = map.getTileWidth();
-        final int tileHeight = map.getTileHeight();
-        for (int py = 0; py < tileHeight; py++)
-        {
-            final int line = offset + py * stride;
-            for (int px = 0; px < tileWidth; px++)
-            {
-                target[line + px] = image.getPixel(sourceX + px, sourceY + py);
-            }
-        }
-    }
-
-    /**
-     * Copies the pixels of an oriented tile into a chunk, turned: the target pixel {@code (px, py)} of the tile reads
-     * the source pixel found by undoing the flips in the reverse order of the bits, the vertical one first (ADR-0231).
-     *
-     * @param image The tileset image, or its normal map.
-     * @param tile The tile of the cell.
-     * @param orientation The orientation of the cell, not {@link TileOrientation#NONE}; square tiles with the diagonal
-     *            flip.
-     * @param normals {@code true} if the image is the normal map, whose normals are turned.
-     * @param target The pixels of the chunk.
-     * @param stride The width of the chunk, in pixels.
-     * @param offset The index of the top-left pixel of the tile in the chunk.
-     */
-    private void copyOriented(Image image,
-                              int tile,
-                              int orientation,
-                              boolean normals,
-                              int[] target,
-                              int stride,
-                              int offset)
-    {
-        final SpriteSheet sheet = map.getTileset().getSheet();
-        final Image tileset = sheet.getImage();
-        final int sourceX = sheet.getCellX(tile) - tileset.getTextureX();
-        final int sourceY = sheet.getCellY(tile) - tileset.getTextureY();
-        final int tileWidth = map.getTileWidth();
-        final int tileHeight = map.getTileHeight();
-        final boolean diagonal = TileOrientation.isDiagonal(orientation);
-        final int lastX = tileWidth - 1;
-        final int lastY = tileHeight - 1;
-        for (int py = 0; py < tileHeight; py++)
-        {
-            final int line = offset + py * stride;
-            final int y = flip(py, lastY, orientation, TileOrientation.FLIP_VERTICAL);
-            for (int px = 0; px < tileWidth; px++)
-            {
-                final int x = flip(px, lastX, orientation, TileOrientation.FLIP_HORIZONTAL);
-                final int pixel;
-                if (diagonal)
-                {
-                    pixel = image.getPixel(sourceX + y, sourceY + x);
-                }
-                else
-                {
-                    pixel = image.getPixel(sourceX + x, sourceY + y);
-                }
-                if (normals)
-                {
-                    target[line + px] = turnNormal(pixel, orientation);
-                }
-                else
-                {
-                    target[line + px] = pixel;
-                }
-            }
-        }
-    }
-
-    /**
-     * Flips a coordinate in a tile when an orientation has a flip bit.
-     *
-     * @param value The coordinate, in {@code [0, last]}.
-     * @param last The last coordinate of the tile on the axis.
-     * @param orientation The orientation.
-     * @param bit The flip bit of the axis.
-     * @return {@code last - value} with the bit, otherwise {@code value}.
-     */
-    static int flip(int value, int last, int orientation, int bit)
-    {
-        if ((orientation & bit) != 0)
-        {
-            return last - value;
-        }
-        return value;
     }
 }

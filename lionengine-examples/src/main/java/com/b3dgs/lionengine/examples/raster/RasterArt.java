@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.raster;
 
+import com.b3dgs.lionengine.graphics.SheetGrid;
+import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -56,6 +58,17 @@ public final class RasterArt
     public static Resources createResources()
     {
         return new Resources(new ClassPathProvider(RasterArt.class.getClassLoader(), ROOT));
+    }
+
+    /**
+     * Adds the sheet of the tiles of the raster examples to a group, cut into its grid.
+     *
+     * @param sheets The group.
+     * @param id The id of the sheet.
+     */
+    static void addTiles(SheetGroup sheets, ResourceKey id)
+    {
+        sheets.add(id, TILES_IMAGE, new SheetGrid(RasterTiles.TILE, RasterTiles.TILE));
     }
 
     /**

@@ -18,17 +18,14 @@ package com.b3dgs.lionengine.composition;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
 
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelExit;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelPreload;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.traits.CollisionSystem;
@@ -43,11 +40,12 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * between two steps of the world, with a {@link AsyncState#READY} preload. In that order: the maps of the preload are
  * placed at the offset ({@link TileMap#setPlacement(double, double, double)}, the origin of the level at the offset,
  * its tile size kept); the objects of the new level are built at the offset by the {@link LevelObjects} of the game,
- * which flushes the world; the queries of the collision are set to the ground map of the new level (its shapes, its
- * one-way platforms, slopes and sides, and its marks, those of the layer or the marks of its tiles); the objects of
- * the old level still in the world are removed, and the world is flushed again. A refusal of the builder (a value, a
- * file) is raised before the world or the collision is touched: the old level stays whole. The new objects exist
- * before the old ones leave, for the length of the call only; no step of the world runs between.
+ * which flushes the world; the collision gets the ground map of the new level, with all its tiles
+ * ({@link CollisionSystem#setTiles(com.b3dgs.lionengine.physics.TileShapes)}), and its marks, those of the layer or the
+ * marks of its tiles; the objects of the old level still in the world are removed, and the world is flushed again. A
+ * refusal of the builder (a value, a file) is raised before the world or the collision is touched: the old level stays
+ * whole, and the new maps are back at the origin. The new objects exist before the old ones leave, for the length of
+ * the call only; no step of the world runs between.
  * </p>
  *
  * <p>
@@ -59,8 +57,8 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  *
  * <p>
  * <b>Seamless.</b> {@link #seamless(LevelExit, Level, LevelOffset)} gives the offset that puts the entry of the new
- * level on the exit of the old one. The game moves its camera and its character by the same offset in the same step;
- * the engine checks nothing of the ground.
+ * level on the exit of the old one; the {@link LevelProgress} of the new level takes the same offset. The game moves
+ * its camera and its character by the same offset in the same step; the engine checks nothing of the ground.
  * </p>
  *
  * <p>
@@ -124,39 +122,12 @@ public final class LevelChange
      */
     private static LevelEntry findEntry(Level level, String name)
     {
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        final LevelEntry entry = level.findEntry(name);
+        if (entry == null)
         {
-            if (layers.get(i) instanceof final ObjectLayer layer)
-            {
-                final LevelEntry entry = findEntry(layer, name);
-                if (entry != null)
-                {
-                    return entry;
-                }
-            }
+            throw new IllegalArgumentException("No entry in the level: " + name);
         }
-        throw new IllegalArgumentException("No entry in the level: " + name);
-    }
-
-    /**
-     * Finds an entry of an object layer.
-     *
-     * @param layer The layer.
-     * @param name The name of the entry.
-     * @return The entry, {@code null} if the layer has none of that name.
-     */
-    private static LevelEntry findEntry(ObjectLayer layer, String name)
-    {
-        LevelEntry found = null;
-        for (final LevelEntry entry : layer.entries())
-        {
-            if (found == null && entry.name().equals(name))
-            {
-                found = entry;
-            }
-        }
-        return found;
+        return entry;
     }
 
     /** The world of the objects. */
@@ -175,7 +146,7 @@ public final class LevelChange
      *
      * @param world The world of the objects of its levels (never {@code null}).
      * @param objects The builder of the objects of its levels, over {@code world} (never {@code null}).
-     * @param collision The collision system of the world, created with the tile storages (never {@code null}).
+     * @param collision The collision system of the world (never {@code null}).
      * @param ground The name of the tile layer that stops the objects, in every level that is changed to (never
      *            {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
@@ -244,11 +215,7 @@ public final class LevelChange
         final Level level = next.getLevel();
         final LevelMaps maps = next.getMaps();
         final TileMap map = maps.getMap(ground);
-        final long[] ids = objects.build(level, offset.x(), offset.y());
-        for (final TileMap placed : maps.getMaps())
-        {
-            placed.setPlacement(offset.x(), offset.y(), level.tileSize());
-        }
+        final long[] ids = build(level, maps, offset);
         useMap(map, maps);
         removeAll(oldIds);
         if (old != null)
@@ -286,22 +253,57 @@ public final class LevelChange
     }
 
     /**
-     * Sets the queries of the collision to the ground map of the new level.
+     * Places the maps of the new level at the offset, then builds its objects, so that an object finds its map in place
+     * when it is created.
+     *
+     * @param level The new level.
+     * @param maps The maps of the new level.
+     * @param offset Where the new level is placed.
+     * @return The IDs of the objects, in the order of the level.
+     */
+    private long[] build(Level level, LevelMaps maps, LevelOffset offset)
+    {
+        place(maps, offset, level.tileSize());
+        long[] ids = null;
+        try
+        {
+            ids = objects.build(level, offset.x(), offset.y());
+        }
+        finally
+        {
+            if (ids == null)
+            {
+                place(maps, LevelOffset.ZERO, level.tileSize());
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * Places the maps of a level.
+     *
+     * @param maps The maps.
+     * @param offset Where the origin of the level is.
+     * @param tileSize The size of a tile, in meters.
+     */
+    private static void place(LevelMaps maps, LevelOffset offset, double tileSize)
+    {
+        for (final TileMap map : maps.getMaps())
+        {
+            map.setPlacement(offset.x(), offset.y(), tileSize);
+        }
+    }
+
+    /**
+     * Gives the ground map of the new level to the collision, with its marks.
      *
      * @param map The ground map.
      * @param maps The maps of the level.
      */
     private void useMap(TileMap map, LevelMaps maps)
     {
-        TileMarks marks = maps.getMarks(ground);
-        if (marks == null)
-        {
-            marks = new TileMarks(map);
-        }
-        collision.setShapeQuery(map);
-        collision.setPlatformQuery(map::queryPlatforms);
-        collision.setSlopeQuery(map::querySlopes);
-        collision.setSideQuery(map::querySides);
+        final TileMarks marks = maps.getMarks(ground);
+        collision.setTiles(map);
         collision.setMarkQuery(marks);
     }
 

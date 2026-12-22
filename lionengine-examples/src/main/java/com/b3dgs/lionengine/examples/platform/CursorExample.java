@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.render.Shapes;
  * A game that draws its own cursor (an arrow, a target, an axe) hides the system one, or the player sees two. It looks
  * the {@link SystemCursor} capability up once: the desktop platforms offer it, and the system cursor is hidden over
  * the content of the window from the next frame boundary, or from the opening of the window when the game asks before
- * the start, in every screen mode. Android, the libretro platform and the headless platform do not offer it: the game
+ * the start, in every screen mode. Android and the headless platform do not offer it: the game
  * then draws no cursor (a touch screen has none). The arrow is drawn at the pointer position of the step, the one
  * {@code InputState.getPointerX(0)}, {@code getPointerY(0)} and {@code isPointerInside(0)} give, on the top layer,
  * the same pixels on every platform, about a frame behind where the system cursor would be; outside the presented

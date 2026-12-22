@@ -76,25 +76,18 @@ final class SideWalker
         marks.set(hurt, 0, TileSidesExample.HURT);
         final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              map);
-        collision.setSlopeQuery(map::querySlopes);
-        collision.setSideQuery(map::querySides);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(map);
         collision.setMarkQuery(marks);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         ground = new GroundLog(collision);
 
         final double y = bottom + TileSidesExample.SIZE * HALF;
         final Transformable transformable = transformables.add(box);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         transformable.setSize(TileSidesExample.SIZE, TileSidesExample.SIZE);
         movables.add(box);
         gravities.add(box).setAcceleration(TileSidesExample.GRAVITY);

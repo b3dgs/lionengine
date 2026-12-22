@@ -54,6 +54,8 @@ public final class ParallaxExample
     public static final int SCROLL = 300;
     /** Drift time, in seconds. */
     public static final int SECONDS = 4;
+    /** Rows of a band of the hills. */
+    public static final int BAND = 16;
 
     /** Capacity of the commands. */
     private static final int CAPACITY = 16;
@@ -61,6 +63,8 @@ public final class ParallaxExample
     private static final double FAR = 0.1;
     /** Part of the scroll followed by the clouds and the hills. */
     private static final double NEAR = 0.5;
+    /** Part of the scroll followed by the middle band of the hills. */
+    private static final double MIDDLE = 0.25;
     /** Top of the mountains. */
     private static final double MOUNTAINS_TOP = 60.0;
     /** Top of the clouds. */
@@ -105,7 +109,7 @@ public final class ParallaxExample
         hills.setOffset(0.0, HILLS_TOP);
         hills.setLayer(2);
 
-        clouds.advance(SECONDS);
+        clouds.update(SECONDS);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
         mountains.render(commands, SCROLL, 0.0, WIDTH, HEIGHT);
         clouds.render(commands, SCROLL, 0.0, WIDTH, HEIGHT);
@@ -114,6 +118,34 @@ public final class ParallaxExample
         mountainImage.release();
         cloudImage.release();
         hillImage.release();
+        return commands;
+    }
+
+    /**
+     * Draws the hills alone, cut into bands: the far rows at the top of the image follow less of the scroll than the
+     * near ones under them, so that one image gives a slope in depth ({@link ParallaxLayer#setBands(int[], double[])},
+     * ADR-0461).
+     *
+     * @param resources The resources, holding the image of the hills.
+     * @param textures The textures of the render backend.
+     * @return The commands of the frame: the {@value #BAND} first rows, the {@value #BAND} next ones, then the rest.
+     */
+    public static CommandBuffer runBands(Resources resources, TextureStore textures)
+    {
+        final Image image = new ImageCache(resources, textures).load(HILLS);
+        final ParallaxLayer hills = new ParallaxLayer(image);
+        hills.setFactor(NEAR, 0.0);
+        hills.setOffset(0.0, HILLS_TOP);
+        hills.setBands(new int[]
+        {
+            BAND, BAND
+        }, new double[]
+        {
+            FAR, MIDDLE
+        });
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
+        hills.render(commands, SCROLL, 0.0, WIDTH, HEIGHT);
+        image.release();
         return commands;
     }
 }

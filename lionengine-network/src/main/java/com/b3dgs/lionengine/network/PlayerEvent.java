@@ -20,7 +20,8 @@ package com.b3dgs.lionengine.network;
  * A player event waiting to reach the {@link PlayerListener}s of a session (REQ-NET-007, REQ-NET-008, ADR-0018,
  * ADR-0108).
  */
-final class PlayerEvent implements SessionEvent
+@FunctionalInterface
+interface PlayerEvent extends SessionEvent
 {
     /**
      * Creates a joined event.
@@ -30,7 +31,7 @@ final class PlayerEvent implements SessionEvent
      */
     static PlayerEvent joined(PlayerInfo player)
     {
-        return new PlayerEvent(Kind.JOINED, player, null, null, null, null, null);
+        return listener -> listener.onPlayerJoined(player);
     }
 
     /**
@@ -43,7 +44,7 @@ final class PlayerEvent implements SessionEvent
      */
     static PlayerEvent left(PlayerInfo player, DisconnectReason reason, String text)
     {
-        return new PlayerEvent(Kind.LEFT, player, reason, null, text, null, null);
+        return listener -> listener.onPlayerLeft(player, reason, text);
     }
 
     /**
@@ -55,7 +56,7 @@ final class PlayerEvent implements SessionEvent
      */
     static PlayerEvent renamed(PlayerInfo player, String previousName)
     {
-        return new PlayerEvent(Kind.RENAMED, player, null, null, previousName, null, null);
+        return listener -> listener.onPlayerRenamed(player, previousName);
     }
 
     /**
@@ -68,7 +69,7 @@ final class PlayerEvent implements SessionEvent
      */
     static PlayerEvent property(PlayerInfo player, String key, String previousValue)
     {
-        return new PlayerEvent(Kind.PROPERTY, player, null, null, null, key, previousValue);
+        return listener -> listener.onPropertyChanged(player, key, previousValue);
     }
 
     /**
@@ -80,7 +81,7 @@ final class PlayerEvent implements SessionEvent
      */
     static PlayerEvent nameRefused(String name, RejectReason reason)
     {
-        return new PlayerEvent(Kind.NAME_REFUSED, null, null, reason, name, null, null);
+        return listener -> listener.onNameRefused(name, reason);
     }
 
     /**
@@ -93,88 +94,24 @@ final class PlayerEvent implements SessionEvent
      */
     static PlayerEvent propertyRefused(String key, String value, String text)
     {
-        return new PlayerEvent(Kind.PROPERTY_REFUSED, null, null, null, text, key, value);
+        return listener -> listener.onPropertyRefused(key, value, text);
     }
-
-    /** Kind. */
-    private final Kind kind;
-    /** Player, {@code null} for a refusal. */
-    private final PlayerInfo player;
-    /** Reason of a left event, or {@code null}. */
-    private final DisconnectReason disconnectReason;
-    /** Reason of a name refusal, or {@code null}. */
-    private final RejectReason rejectReason;
-    /** Text of a left event or of a property refusal, previous name, or name refused. */
-    private final String text;
-    /** Key of a property event or refusal. */
-    private final String key;
-    /** Previous value of a property, or value refused. */
-    private final String value;
 
     /**
-     * Creates an event.
+     * Tells a listener.
      *
-     * @param kind The kind.
-     * @param player The player, {@code null} for a refusal.
-     * @param disconnectReason The reason of a left event, or {@code null}.
-     * @param rejectReason The reason of a name refusal, or {@code null}.
-     * @param text The text, previous name or name refused, or {@code null}.
-     * @param key The key, or {@code null}.
-     * @param value The previous value or the value refused, or {@code null}.
+     * @param listener The listener.
      */
-    private PlayerEvent(Kind kind,
-                        PlayerInfo player,
-                        DisconnectReason disconnectReason,
-                        RejectReason rejectReason,
-                        String text,
-                        String key,
-                        String value)
-    {
-        this.kind = kind;
-        this.player = player;
-        this.disconnectReason = disconnectReason;
-        this.rejectReason = rejectReason;
-        this.text = text;
-        this.key = key;
-        this.value = value;
-    }
+    void tell(PlayerListener listener);
 
     @Override
-    public void deliverTo(ConnectionListener[] connectionListeners,
-                          PlayerListener[] playerListeners,
-                          ChatListener[] chatListeners)
+    default void deliverTo(ConnectionListener[] connectionListeners,
+                           PlayerListener[] playerListeners,
+                           ChatListener[] chatListeners)
     {
         for (final PlayerListener listener : playerListeners)
         {
-            switch (kind)
-            {
-                case JOINED -> listener.onPlayerJoined(player);
-                case LEFT -> listener.onPlayerLeft(player, disconnectReason, text);
-                case RENAMED -> listener.onPlayerRenamed(player, text);
-                case PROPERTY -> listener.onPropertyChanged(player, key, value);
-                case NAME_REFUSED -> listener.onNameRefused(text, rejectReason);
-                case PROPERTY_REFUSED -> listener.onPropertyRefused(key, value, text);
-                default -> throw new IllegalStateException(kind.name());
-            }
+            tell(listener);
         }
-    }
-
-    /**
-     * The kinds of player events.
-     */
-    private enum Kind
-    {
-        /** A player joined. */
-        JOINED,
-        /** A player left. */
-        LEFT,
-        /** A player was renamed. */
-        RENAMED,
-        /** A property changed. */
-        PROPERTY,
-        /** A name request was refused. */
-        NAME_REFUSED,
-        /** A property request was refused. */
-        PROPERTY_REFUSED;
     }
 }

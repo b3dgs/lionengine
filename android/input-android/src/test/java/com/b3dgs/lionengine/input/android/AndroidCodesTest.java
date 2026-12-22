@@ -41,7 +41,7 @@ final class AndroidCodesTest
     /** Exclusive bound of the Android key codes scanned, above every key code of the platform. */
     private static final int SCAN = 0x0400;
     /** Number of engine keys, {@link Key#BACK} included. */
-    private static final int KEYS = 74;
+    private static final int KEYS = 115;
     /** Number of engine gamepad buttons. */
     private static final int BUTTONS = 14;
 
@@ -114,6 +114,39 @@ final class AndroidCodesTest
     }
 
     /**
+     * The keys of the numeric keypad, the punctuation, the system keys and the function keys beyond {@code F12} map to
+     * their engine keys; the menu key stays with the system (ADR-0122, ADR-0465).
+     */
+    @Test
+    void testKeypadPunctuationSystem()
+    {
+        assertEquals(Key.NUMPAD_0, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_0));
+        assertEquals(Key.NUMPAD_9, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_9));
+        assertEquals(Key.NUMPAD_DECIMAL, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_DOT));
+        assertEquals(Key.NUMPAD_DECIMAL, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_COMMA));
+        assertEquals(Key.NUMPAD_DIVIDE, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_DIVIDE));
+        assertEquals(Key.NUMPAD_MULTIPLY, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_MULTIPLY));
+        assertEquals(Key.NUMPAD_ENTER, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_ENTER));
+        assertEquals(Key.COMMA, AndroidCodes.key(KeyEvent.KEYCODE_COMMA));
+        assertEquals(Key.PERIOD, AndroidCodes.key(KeyEvent.KEYCODE_PERIOD));
+        assertEquals(Key.SLASH, AndroidCodes.key(KeyEvent.KEYCODE_SLASH));
+        assertEquals(Key.SEMICOLON, AndroidCodes.key(KeyEvent.KEYCODE_SEMICOLON));
+        assertEquals(Key.APOSTROPHE, AndroidCodes.key(KeyEvent.KEYCODE_APOSTROPHE));
+        assertEquals(Key.BRACKET_LEFT, AndroidCodes.key(KeyEvent.KEYCODE_LEFT_BRACKET));
+        assertEquals(Key.BRACKET_RIGHT, AndroidCodes.key(KeyEvent.KEYCODE_RIGHT_BRACKET));
+        assertEquals(Key.BACKSLASH, AndroidCodes.key(KeyEvent.KEYCODE_BACKSLASH));
+        assertEquals(Key.GRAVE, AndroidCodes.key(KeyEvent.KEYCODE_GRAVE));
+        assertEquals(Key.CAPS_LOCK, AndroidCodes.key(KeyEvent.KEYCODE_CAPS_LOCK));
+        assertEquals(Key.PRINT_SCREEN, AndroidCodes.key(KeyEvent.KEYCODE_SYSRQ));
+        assertEquals(Key.PAUSE, AndroidCodes.key(KeyEvent.KEYCODE_BREAK));
+        assertEquals(Key.SUPER_LEFT, AndroidCodes.key(KeyEvent.KEYCODE_META_LEFT));
+        assertEquals(Key.SUPER_RIGHT, AndroidCodes.key(KeyEvent.KEYCODE_META_RIGHT));
+        assertEquals(Key.F13, AndroidCodes.key(KeyEvent.KEYCODE_F13));
+        assertEquals(Key.F24, AndroidCodes.key(KeyEvent.KEYCODE_F24));
+        assertEquals(AndroidCodes.NONE, AndroidCodes.key(KeyEvent.KEYCODE_MENU));
+    }
+
+    /**
      * Buttons of a gamepad map to the engine button at the same position of the standard layout.
      */
     @Test
@@ -143,10 +176,10 @@ final class AndroidCodesTest
     @ParameterizedTest
     @ValueSource(ints =
     {
-        KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_NUMPAD_5, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_VOLUME_UP,
-        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_COMMA,
-        KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.KEYCODE_F13, -1,
-        SCAN, Integer.MAX_VALUE
+        KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_NUM_LOCK, KeyEvent.KEYCODE_NUMPAD_EQUALS, KeyEvent.KEYCODE_VOLUME_UP,
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_DPAD_CENTER,
+        KeyEvent.KEYCODE_SCROLL_LOCK, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2,
+        KeyEvent.KEYCODE_BUTTON_MODE, -1, SCAN, Integer.MAX_VALUE
     })
     void testUnmapped(int keyCode)
     {
@@ -166,8 +199,8 @@ final class AndroidCodesTest
     }
 
     /**
-     * Every engine key, the back key included, is reached by an Android key, and every gamepad button by a gamepad
-     * key.
+     * Every engine key, the back key included, is reached by an Android key, except the menu key left to the system,
+     * and every gamepad button by a gamepad key.
      */
     @Test
     void testEveryCodeMapped()
@@ -175,10 +208,10 @@ final class AndroidCodesTest
         final Set<Integer> keys = reached(false);
         final Set<Integer> buttons = reached(true);
 
-        assertEquals(KEYS, keys.size());
+        assertEquals(KEYS - 1, keys.size());
         for (int code = Key.A; code < Key.A + KEYS; code++)
         {
-            assertTrue(keys.contains(Integer.valueOf(code)), InputCodes.getName(code));
+            assertEquals(code != Key.MENU, keys.contains(Integer.valueOf(code)), InputCodes.getName(code));
         }
         assertFalse(InputCodes.isCode(Key.A + KEYS));
         assertEquals(BUTTONS, buttons.size());

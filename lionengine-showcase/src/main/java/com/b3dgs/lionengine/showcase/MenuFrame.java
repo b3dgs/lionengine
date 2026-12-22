@@ -143,14 +143,7 @@ public final class MenuFrame
      */
     public void draw(CommandBuffer commands, Image white, int rowsBottom)
     {
-        fill(commands.add(white.getTexture(),
-                          white.getTextureX(),
-                          white.getTextureY(),
-                          white.getWidth(),
-                          white.getHeight()),
-             white.getWidth(),
-             white.getHeight(),
-             rowsBottom);
+        fill(white.draw(commands), white.getWidth(), white.getHeight(), rowsBottom);
     }
 
     /**
@@ -162,14 +155,7 @@ public final class MenuFrame
      */
     public void draw(CommandBuffer commands, SpriteSheet white, int rowsBottom)
     {
-        fill(commands.add(white.getImage().getTexture(),
-                          white.getCellX(0),
-                          white.getCellY(0),
-                          white.getCellWidth(),
-                          white.getCellHeight()),
-             white.getCellWidth(),
-             white.getCellHeight(),
-             rowsBottom);
+        fill(white.draw(commands, 0), white.getCellWidth(), white.getCellHeight(), rowsBottom);
     }
 
     /**

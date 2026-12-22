@@ -30,7 +30,8 @@ import java.util.List;
  * </p>
  *
  * <p>
- * Immutable: any thread may read it.
+ * The points are read by {@link #getX(int)} and {@link #getY(int)}, a rectangle by {@link #getArea()}. Immutable: any
+ * thread may read it.
  * </p>
  *
  * @param name The name of the shape, the name a game finds it by.
@@ -79,6 +80,78 @@ public record LevelShape(String name, LevelShape.Kind kind, List<Double> coordin
             && (coordinates.get(WIDTH).doubleValue() <= 0.0 || coordinates.get(HEIGHT).doubleValue() <= 0.0))
         {
             throw new IllegalArgumentException("Size of a rectangle not positive: " + coordinates);
+        }
+    }
+
+    /**
+     * Returns the number of points of the shape.
+     *
+     * @return The number of points: {@code 1} for a point and for a rectangle, whose point is its bottom-left corner.
+     * @since 11.0.0
+     */
+    public int getPointCount()
+    {
+        return kind == Kind.RECTANGLE ? 1 : coordinates.size() / 2;
+    }
+
+    /**
+     * Returns the horizontal position of a point of the shape.
+     *
+     * @param index The index of the point, in {@code [0, getPointCount())}.
+     * @return The position, in meters; the left side of a rectangle.
+     * @throws IndexOutOfBoundsException If the shape has no such point.
+     * @since 11.0.0
+     */
+    public double getX(int index)
+    {
+        checkPoint(index);
+        return coordinates.get(index * 2).doubleValue();
+    }
+
+    /**
+     * Returns the vertical position of a point of the shape.
+     *
+     * @param index The index of the point, in {@code [0, getPointCount())}.
+     * @return The position, in meters, Y up; the bottom side of a rectangle.
+     * @throws IndexOutOfBoundsException If the shape has no such point.
+     * @since 11.0.0
+     */
+    public double getY(int index)
+    {
+        checkPoint(index);
+        return coordinates.get(index * 2 + 1).doubleValue();
+    }
+
+    /**
+     * Returns the area of a rectangle.
+     *
+     * @return The area, the same as the one of a checkpoint or an exit.
+     * @throws IllegalStateException If the shape is not a rectangle.
+     * @since 11.0.0
+     */
+    public LevelArea getArea()
+    {
+        if (kind != Kind.RECTANGLE)
+        {
+            throw new IllegalStateException("Shape not a rectangle: " + name);
+        }
+        return new LevelArea(getX(0),
+                             getY(0),
+                             coordinates.get(WIDTH).doubleValue(),
+                             coordinates.get(HEIGHT).doubleValue());
+    }
+
+    /**
+     * Checks that the shape has a point.
+     *
+     * @param index The index of the point.
+     * @throws IndexOutOfBoundsException If the shape has no such point.
+     */
+    private void checkPoint(int index)
+    {
+        if (index < 0 || index >= getPointCount())
+        {
+            throw new IndexOutOfBoundsException("Point " + index + " outside the shape " + name);
         }
     }
 

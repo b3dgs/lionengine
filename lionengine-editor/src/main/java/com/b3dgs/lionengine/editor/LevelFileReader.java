@@ -25,11 +25,11 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * Reads a level file ({@value LevelReader#FORMAT}) with the {@link LevelReader} of the engine (level-format.md, "The
  * editor: formats, checks and game data", ADR-0384): with the tileset files of its tile layers, read without their
  * images by a {@link TilesetLoader} over the resources of the file, so that a tile outside its tileset is refused at
- * its row; with the schema of the level properties the game gives ({@link EditorRegistry#getLevelProperties()}); and
+ * its row; with the schema of the level properties the game gives ({@link LevelData#getProperties()}); and
  * with the check of the values of its objects over the trait factories of the registry and the object kinds of the game
  * ({@link com.b3dgs.lionengine.composition.LevelObjects#check(com.b3dgs.lionengine.resources.Resources,
  * com.b3dgs.lionengine.ecs.TraitFactoryRegistry, com.b3dgs.lionengine.Registry)}), which creates nothing and calls no
- * factory of the game; then the links of its exits, as {@code LevelReader.load} checks them ({@link ExitLinks},
+ * factory of the game; then the links of its exits, as {@code LevelLoader.load} checks them ({@link ExitLinks},
  * ADR-0436): a target level that cannot be read, or that lacks the entry of an exit, is an error at its line.
  *
  * <p>
@@ -61,10 +61,10 @@ final class LevelFileReader implements FormatReader
         try
         {
             final Level level = LevelReader.read(file.root(),
-                                                 registry.getLevelProperties(),
+                                                 registry.getLevels().getProperties(),
                                                  registry.getLevelCheck(file.resources()),
                                                  new TilesetLoader(file.resources()));
-            new ExitLinks(file.resources(), file.key(), registry.getLevelProperties()).check(file.root(), level);
+            new ExitLinks(file.resources(), file.key(), registry.getLevels().getProperties()).check(file.root(), level);
         }
         catch (final ResourceException exception)
         {

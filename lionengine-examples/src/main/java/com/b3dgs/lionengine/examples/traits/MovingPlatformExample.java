@@ -29,8 +29,8 @@ import com.b3dgs.lionengine.traits.GravitySystem;
 import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.MoverSide;
 import com.b3dgs.lionengine.traits.SolidContactListener;
-import com.b3dgs.lionengine.traits.TileSide;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -150,25 +150,21 @@ public final class MovingPlatformExample
         walker = mover(PLANK_LEFT, SIZE / 2.0, WALK_SPEED);
         ghost = mover(PLANK_LEFT - 1.0, SIZE / 2.0, WALK_SPEED);
         collidables.get(ghost).setMask(~DOOR_LAYER);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
         world.addSystem(stepSeconds -> drive(), DRIVE_SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              MovingPlatformExample::queryGround);
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(MovingPlatformExample::queryGround);
         collision.addSolidContactListener(new SolidContactListener()
         {
             @Override
-            public void onSolidContact(long object, long solid, TileSide side)
+            public void onSolidContact(long object, long solid, MoverSide side)
             {
                 count(object, solid, side);
             }
         });
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
     }
 
     /**
@@ -374,13 +370,13 @@ public final class MovingPlatformExample
      * @param solid The object.
      * @param side The side of the mover.
      */
-    private void count(long object, long solid, TileSide side)
+    private void count(long object, long solid, MoverSide side)
     {
-        if (object == liftRider && solid == lift && side == TileSide.FLOOR)
+        if (object == liftRider && solid == lift && side == MoverSide.FLOOR)
         {
             liftContacts++;
         }
-        else if (object == walker && solid == door && side == TileSide.RIGHT)
+        else if (object == walker && solid == door && side == MoverSide.RIGHT)
         {
             doorContacts++;
         }
@@ -399,8 +395,7 @@ public final class MovingPlatformExample
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         movables.add(id);
         final Collidable collidable = collidables.add(id);
         collidable.setSize(width, THICKNESS);
@@ -421,8 +416,7 @@ public final class MovingPlatformExample
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         movables.add(id).setVelocity(velocityX, 0.0);
         gravities.add(id).setAcceleration(GRAVITY);
         collidables.add(id).setSize(SIZE, SIZE);

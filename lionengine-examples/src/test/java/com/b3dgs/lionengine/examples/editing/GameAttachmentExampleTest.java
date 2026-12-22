@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 
 /**
  * Runs {@link GameAttachmentExample}: the workspace attached, no file different, its change reloaded by the game

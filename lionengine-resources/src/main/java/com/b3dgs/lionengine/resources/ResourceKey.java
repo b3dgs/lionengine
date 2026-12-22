@@ -16,6 +16,10 @@
  */
 package com.b3dgs.lionengine.resources;
 
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.Parameter;
+
 /**
  * Identifier of a resource: a logical path, the same for every origin (ADR-0005, ADR-0007, REQ-RES-005).
  *
@@ -26,13 +30,14 @@ package com.b3dgs.lionengine.resources;
  * </p>
  *
  * <p>
- * Immutable and thread-safe.
+ * Keys are ordered by path, in ascending {@link String#compareTo} order, the order of the lists of a provider
+ * (ADR-0457); the order agrees with equality. Immutable and thread-safe.
  * </p>
  *
  * @param path The logical path, for example {@code sprites/hero.png}.
  * @since 11.0.0
  */
-public record ResourceKey(String path)
+public record ResourceKey(String path) implements Comparable<ResourceKey>
 {
     /** Path separator. */
     private static final char SEPARATOR = '/';
@@ -89,6 +94,34 @@ public record ResourceKey(String path)
     }
 
     /**
+     * Reads the key a member of a definition file gives.
+     *
+     * @param configuration The configuration of the object that holds the member (never {@code null}).
+     * @param parameter The parameter of the member (never {@code null}).
+     * @return The key; {@code null} if the member is absent and its parameter optional.
+     * @throws DefinitionException If the member is missing and required, or not a valid resource key, located at it.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static ResourceKey read(Configuration configuration, Parameter<String> parameter)
+    {
+        if (configuration == null || parameter == null)
+        {
+            throw new IllegalArgumentException("Configuration and parameter must not be null");
+        }
+        final String path = parameter.read(configuration);
+        try
+        {
+            return path == null ? null : new ResourceKey(path);
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            final DefinitionException error = configuration.createError(parameter.getName(), exception.getMessage());
+            error.initCause(exception);
+            throw error;
+        }
+    }
+
+    /**
      * Creates a key.
      *
      * @param path The logical path (never {@code null}).
@@ -124,6 +157,20 @@ public record ResourceKey(String path)
             extension = "";
         }
         return extension;
+    }
+
+    /**
+     * Compares two keys by their path, in ascending {@link String#compareTo} order.
+     *
+     * @param other The other key (never {@code null}).
+     * @return A negative value, zero or a positive value when this path is before, equal to or after the other one.
+     * @throws NullPointerException If {@code other} is {@code null}, as {@link Comparable} requires.
+     * @since 11.0.0
+     */
+    @Override
+    public int compareTo(ResourceKey other)
+    {
+        return path.compareTo(other.path);
     }
 
     /**

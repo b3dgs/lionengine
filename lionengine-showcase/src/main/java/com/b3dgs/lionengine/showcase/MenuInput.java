@@ -118,8 +118,7 @@ public final class MenuInput
     public int pollCapture()
     {
         final int code = state.getPressedCode();
-        final boolean key = InputCodes.isCode(code) && InputCodes.getName(code).startsWith(InputCodes.KEY_PREFIX);
-        return capturing && key ? code : NONE;
+        return capturing && InputCodes.isKey(code) ? code : NONE;
     }
 
     /**

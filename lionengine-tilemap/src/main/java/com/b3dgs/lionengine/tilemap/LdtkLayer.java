@@ -31,7 +31,8 @@ import com.b3dgs.lionengine.JsonObject;
  * <p>
  * Fields read: {@code __identifier}, {@code __type} ({@code Tiles}, {@code AutoLayer}, {@code IntGrid} or
  * {@code Entities}, others refused), {@code __tilesetDefUid} (the tileset, {@code null} for none), {@code __cWid} and
- * {@code __cHei} (the size in cells), {@code __gridSize} (the size of a cell in pixels, that of the tileset), and the
+ * {@code __cHei} (the size in cells, the maps of a layer having at most {@link TileMap#MAX_CELLS} cells together),
+ * {@code __gridSize} (the size of a cell in pixels, that of the tileset), and the
  * tiles: {@code gridTiles} for a {@code Tiles} layer, {@code autoLayerTiles} for the others, each with its position
  * {@code px}, its tile {@code t} and its flips {@code f}. Other fields are ignored.
  * </p>
@@ -102,10 +103,7 @@ final class LdtkLayer
         this.tileset = tileset;
         width = TiledTileset.readPositive(layer, FIELD_WIDTH);
         height = TiledTileset.readPositive(layer, FIELD_HEIGHT);
-        if ((long) width * height > Integer.MAX_VALUE)
-        {
-            throw layer.createError(FIELD_WIDTH, "Too many cells: " + width + 'x' + height);
-        }
+        TileCells.checkMapSize(layer, FIELD_WIDTH, width, height, 1);
         final int grid = TiledTileset.readPositive(layer, GRID);
         if (grid != tileset.getGridSize())
         {
@@ -125,7 +123,7 @@ final class LdtkLayer
             final Configuration tile = new Configuration(tiles.get(i).asObject());
             final int index = readIndex(tile, grid);
             final int value = readTile(tile);
-            place(index, TileCells.cellOf(value, readFlip(tile)));
+            place(layer, index, TileCells.cellOf(value, readFlip(tile)));
         }
     }
 
@@ -284,10 +282,13 @@ final class LdtkLayer
     /**
      * Places a cell in the first map whose cell is empty, adding an extra map when every one is taken.
      *
+     * @param layer The layer instance, for the error.
      * @param index The index of the cell.
      * @param cell The value of the cell.
+     * @throws com.b3dgs.lionengine.DefinitionException If the maps of the layer would have more than
+     *             {@link TileMap#MAX_CELLS} cells together.
      */
-    private void place(int index, int cell)
+    private void place(Configuration layer, int index, int cell)
     {
         final int count = cells.size();
         for (int i = 0; i < count; i++)
@@ -299,6 +300,7 @@ final class LdtkLayer
                 return;
             }
         }
+        TileCells.checkMapSize(layer, FIELD_WIDTH, width, height, count + 1);
         final int[] extra = createCells();
         extra[index] = cell;
         cells.add(extra);

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.graphics.TextAlign;
+
 /**
  * The state every widget shares: an id, a rectangle, a label, a value text, enabled and visible (REQ-UI-005, ADR-0198
  * decision 6, ADR-0201, ADR-0207, ADR-0216, ADR-0276).
@@ -37,11 +39,11 @@ package com.b3dgs.lionengine.ui;
  * </p>
  *
  * <p>
- * The widgets are the module's own: {@link Label}, {@link Button} and {@link ImageButton}, the value widgets
+ * The widgets of the module are {@link Label}, {@link Button} and {@link ImageButton}, the value widgets
  * {@link Toggle}, {@link Choice}, {@link Slider} and {@link Stepper}, whose value text is the text of their value
- * (given by the game for a stepper), and the list
- * {@link ListBox}, which draws its rows in place of its label and value text. A widget belongs to one page once added
- * to it; it owns nothing. Runtime thread only.
+ * (given by the game for a stepper), the list {@link ListBox}, which draws its rows in place of its label and value
+ * text, and the bar {@link Gauge}; a game makes its own by extending {@link CustomWidget} (ADR-0467). A widget belongs
+ * to one page once added to it, until the page is cleared ({@link Page#clear()}); it owns nothing. Runtime thread only.
  * </p>
  *
  * <p>
@@ -62,6 +64,12 @@ public abstract class Widget
     private static final String EMPTY = "";
     /** Name of the label, for the messages. */
     private static final String NAME_LABEL = "Label";
+    /** Marker drawn before the value text of a focused value widget. */
+    private static final String MARKER_BEFORE = "<";
+    /** Marker drawn after the value text of a focused value widget. */
+    private static final String MARKER_AFTER = ">";
+    /** Distance between a value text and its markers, in pixels at scale {@code 1}. */
+    private static final int MARKER_GAP = 5;
     /** End of the message of a {@code null} argument. */
     private static final String ERROR_NULL = " must not be null";
 
@@ -131,6 +139,8 @@ public abstract class Widget
     private CharSequence tooltip = EMPTY;
     /** The shortcut code, {@link #NO_SHORTCUT} for none. */
     private int shortcut = NO_SHORTCUT;
+    /** The space left before the widget when its page places it in a line, in pixels. */
+    private int gapBefore;
     /** The page of the widget, {@code null} until added to one. */
     private Page page;
     /** {@code true} once the rectangle was set. */
@@ -229,6 +239,33 @@ public abstract class Widget
     }
 
     /**
+     * Returns the space left before the widget in a column or a row.
+     *
+     * @return The space added to the spacing of the page, in pixels, {@code 0} by default.
+     */
+    public final int getGapBefore()
+    {
+        return gapBefore;
+    }
+
+    /**
+     * Sets the space left before the widget, besides the spacing of the page, when a page places it in a column or a
+     * row: a separation between two groups of options ({@link Page#column(int, int, int, int, int)}, ADR-0467). Nothing
+     * is left before the first visible widget. Takes effect the next time the page is placed ({@link Page#layout()}).
+     *
+     * @param pixels The space above the widget in a column, on its left in a row, in pixels (at least {@code 0}).
+     * @throws IllegalArgumentException If the space is negative; nothing changes then.
+     */
+    public final void setGapBefore(int pixels)
+    {
+        if (pixels < 0)
+        {
+            throw new IllegalArgumentException("Gap negative: " + pixels);
+        }
+        gapBefore = pixels;
+    }
+
+    /**
      * Returns the label.
      *
      * @return The label, drawn at the left of the rectangle.
@@ -257,6 +294,7 @@ public abstract class Widget
      */
     public final CharSequence getValueText()
     {
+        refreshValueText();
         return valueText;
     }
 
@@ -378,7 +416,7 @@ public abstract class Widget
     /**
      * Returns the page of the widget.
      *
-     * @return The page it was added to, {@code null} if not added yet.
+     * @return The page it was added to, {@code null} if not added yet, or once its page was cleared.
      */
     public final Page getPage()
     {
@@ -485,6 +523,72 @@ public abstract class Widget
     }
 
     /**
+     * Scrolls the widget by the wheel, the pointer being over it.
+     *
+     * @param rows The rows, positive down.
+     */
+    void scroll(int rows)
+    {
+        // Only a list scrolls
+    }
+
+    /**
+     * Tells the listener of the screen that the player changed the value of the widget.
+     *
+     * @param listener The listener.
+     */
+    void notifyChange(UiListener listener)
+    {
+        listener.onChanged(this);
+    }
+
+    /**
+     * Writes the value text again before it is read, for a widget that reads its value from a source.
+     */
+    void refreshValueText()
+    {
+        // The value text of most widgets is set at each change
+    }
+
+    /**
+     * Acquires the images the widget draws, when its page opens.
+     *
+     * @param canvas The canvas of the screen, to acquire icons only: nothing is drawn yet.
+     */
+    void prepare(WidgetCanvas canvas)
+    {
+        // Most widgets draw no icon
+    }
+
+    /**
+     * Draws the widget over the image or the fill of its state: by default its label at the padding from the left edge,
+     * its value text at the padding from the right edge, both centered vertically in the text color of the state, and
+     * the value markers of the theme around the value text of a value widget drawn focused or pressed.
+     *
+     * @param canvas The canvas.
+     * @param state The state of the widget.
+     */
+    void draw(WidgetCanvas canvas, WidgetState state)
+    {
+        final UiTheme theme = canvas.getTheme();
+        final int padding = theme.getPadding();
+        final int top = canvas.getTextTop(y, height);
+        final int right = x + width - padding;
+        final int color = theme.getTextColor(state);
+        final CharSequence value = getValueText();
+        canvas.drawText(label, x + padding, top, TextAlign.LEFT, color);
+        canvas.drawText(value, right, top, TextAlign.RIGHT, color);
+        final boolean highlighted = state == WidgetState.FOCUSED || state == WidgetState.PRESSED;
+        if (highlighted && theme.hasMarkers() && hasValueMarkers())
+        {
+            final int gap = MARKER_GAP * theme.getScale();
+            final int before = right - canvas.getTextWidth(value) - gap;
+            canvas.drawText(MARKER_BEFORE, before, top, TextAlign.RIGHT, theme.getMarkerColor());
+            canvas.drawText(MARKER_AFTER, right + gap, top, TextAlign.LEFT, theme.getMarkerColor());
+        }
+    }
+
+    /**
      * Tells whether the value markers of the theme are drawn around the value text while the widget is focused.
      *
      * @return {@code true} for a value widget.
@@ -524,6 +628,18 @@ public abstract class Widget
     final void setPage(Page page)
     {
         this.page = page;
+    }
+
+    /**
+     * Takes the widget out of its page: it has no page and no link, and keeps the rest.
+     */
+    final void detach()
+    {
+        page = null;
+        for (int i = 0; i < DIRECTIONS; i++)
+        {
+            links[i] = null;
+        }
     }
 
     /**

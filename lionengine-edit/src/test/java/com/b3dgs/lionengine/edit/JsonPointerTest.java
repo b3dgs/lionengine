@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.edit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,6 +30,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Test {@link JsonPointer} (REQ-EDIT-007): the syntax and escapes of RFC 6901, its examples, {@code -}, and the JSON
@@ -176,5 +181,46 @@ final class JsonPointerTest
         assertFalse(a.isProperPrefixOf(a));
         assertFalse(a.isProperPrefixOf(JsonPointer.parse("/ab/c")));
         assertFalse(JsonPointer.parse("/a/b").isProperPrefixOf(a));
+    }
+
+    /**
+     * A pointer built token by token has the text and the tokens of the one parsed, its tokens encoded.
+     */
+    @Test
+    void testChild()
+    {
+        final JsonPointer built = JsonPointer.ROOT.child("layers").child(3).child("a/b~c").child(JsonPointer.END);
+
+        assertEquals("/layers/3/a~1b~0c/-", built.getText());
+        assertEquals(JsonPointer.parse("/layers/3/a~1b~0c/-"), built);
+        assertEquals(List.of("layers", "3", "a/b~c", "-"), built.getTokens());
+        assertEquals("/", JsonPointer.ROOT.child("").getText());
+        assertEquals("/layers/3/a~1b~0c/~1", built.withLast("/").getText());
+        assertThrows(IllegalArgumentException.class, () -> built.child(null));
+        assertThrows(IllegalArgumentException.class, () -> built.child(-1));
+    }
+
+    /**
+     * The value named: a member, an element, the root; none for a missing member, an index out of the array, the end
+     * of the array, a token that is not an index and a value below a scalar.
+     */
+    @Test
+    void testFind()
+    {
+        final JsonValue root = new JsonReader().read("{\"a\": [5, {\"b/c\": null}], \"0\": 7}", "test.json");
+
+        assertSame(root, JsonPointer.ROOT.find(root));
+        assertEquals(5L, JsonPointer.parse("/a/0").find(root).asLong());
+        assertTrue(JsonPointer.parse("/a/1/b~1c").find(root).isNull());
+        assertEquals(7L, JsonPointer.parse("/0").find(root).asLong());
+        assertNull(JsonPointer.parse("/z/0").find(root));
+        assertNull(JsonPointer.parse("/a/2").find(root));
+        assertNull(JsonPointer.parse("/a/-").find(root));
+        assertNull(JsonPointer.parse("/a/01").find(root));
+        assertNull(JsonPointer.parse("/a/9999999999").find(root));
+        assertNull(JsonPointer.parse("/a/" + (char) 0x0661).find(root));
+        assertNull(JsonPointer.parse("/a/0/b").find(root));
+        final JsonPointer pointer = JsonPointer.parse("/a");
+        assertThrows(IllegalArgumentException.class, () -> pointer.find(null));
     }
 }

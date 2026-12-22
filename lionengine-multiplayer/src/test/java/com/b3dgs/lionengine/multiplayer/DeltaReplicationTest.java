@@ -27,6 +27,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.network.UdpTransport;
@@ -219,7 +221,7 @@ final class DeltaReplicationTest
         }
         rig.run(SETTLE);
 
-        assertTrue(ann.kinds.getLargest() > server.session.getMaxUnreliableSize(ann.session.getPlayerId()));
+        assertTrue(ann.kinds.getLargest() > server.session.getMaxFragmentedSize(ann.session.getPlayerId(), 1));
         assertEquals(MANY, ann.query.getCount());
         assertEquals(server.state(), ann.state());
         assertEquals(0, server.replica.getOversizedSnapshots());
@@ -260,6 +262,50 @@ final class DeltaReplicationTest
         rig.run(SETTLE);
         assertEquals(server.state(), cat.state());
         assertEquals(SETTLE / 3, reports.size());
+    }
+
+    /**
+     * The listener may kick the player whose snapshot is too large, and others: each player left is told once, none is
+     * skipped, and the update goes on (ADR-0466).
+     *
+     * @param all {@code true} to kick every player at the first report, {@code false} to kick the player reported.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testKickFromListener(boolean all)
+    {
+        rig.join("Cat");
+        final List<Integer> reports = new ArrayList<>();
+        final List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < server.session.getPlayers().size(); i++)
+        {
+            ids.add(Integer.valueOf(server.session.getPlayers().get(i).getId()));
+        }
+        server.replica.setMaxSnapshotFragments(1);
+        server.replica.setOversizedListener((playerId, tick, size, maxSize) ->
+        {
+            reports.add(Integer.valueOf(playerId));
+            assertTrue(size > maxSize);
+            for (final Integer id : ids)
+            {
+                if (all || id.intValue() == playerId)
+                {
+                    server.session.kick(id.intValue(), "Too slow");
+                }
+            }
+        });
+        for (int i = 0; i < MANY; i++)
+        {
+            server.ball(0, i, 0.0);
+        }
+        rig.run(SETTLE);
+
+        assertEquals(all ? ids.subList(0, 1) : ids, reports);
+        assertEquals(ids.size(), server.replica.getOversizedSnapshots());
+        assertEquals(0, server.session.getPlayers().size());
     }
 
     /**

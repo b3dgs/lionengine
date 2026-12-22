@@ -21,13 +21,13 @@ import java.util.List;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
 import com.b3dgs.lionengine.multiplayer.StandardCodecs;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
-import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.Steerer;
@@ -104,8 +104,6 @@ public final class Board
     private final TraitStorage<Side> sides;
     /** The replicated sides, alone. */
     private final Query sideQuery;
-    /** The heights, read by the collision. */
-    private final TraitStorage<Jumpable> jumpables;
     /** How the replicated traits are registered and the objects marked. */
     private final Replica replica;
     /** The systems added, held together. */
@@ -130,7 +128,6 @@ public final class Board
         mines = replica.register(Codecs.MINE);
         shots = replica.register(Codecs.SHOT);
         bodies = replica.register(Codecs.BODY);
-        jumpables = world.register(Jumpable.TYPE);
         sides = replica.register(Codecs.SIDE);
         unitQuery = world.createQuery(transformables, movables, units);
         buildingQuery = world.createQuery(transformables, buildings);
@@ -174,10 +171,21 @@ public final class Board
      */
     void simulate(Ground ground)
     {
-        addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, ground),
-                  CollisionSystem.SLOT);
+        addSystem(new TransformCaptureSystem(world));
+        addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(ground);
+        addSystem(collision);
+    }
+
+    /**
+     * Adds a standard system.
+     *
+     * @param system The system, which carries its slot.
+     */
+    private void addSystem(SlottedSystem system)
+    {
+        addSystem(system, system.getSlot());
     }
 
     /**
@@ -284,8 +292,7 @@ public final class Board
     private Unit place(long id, Kind kind, int side, double x, double y)
     {
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         movables.add(id).setMaxSpeed(kind.getSpeed());
         final Collidable collidable = collidables.add(id);
         collidable.setRadius(RADIUS);
@@ -373,8 +380,7 @@ public final class Board
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         replica.mark(id, Wire.SHOT);
         return shots.add(id);
     }
@@ -390,8 +396,7 @@ public final class Board
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         bodies.add(id).lay(unit.getKind(), unit.getSide(), unit.getFacing());
         replica.mark(id, Wire.BODY);
     }

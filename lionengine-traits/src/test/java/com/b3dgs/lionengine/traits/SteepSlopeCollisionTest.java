@@ -31,8 +31,10 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.MarkGridQuery;
 import com.b3dgs.lionengine.physics.SideListQuery;
+import com.b3dgs.lionengine.physics.SideQuery;
 import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.SlopeListQuery;
@@ -85,8 +87,8 @@ final class SteepSlopeCollisionTest
     private final TileGrid solids = new TileGrid(34, 8).fill(0, 0, 34, 1);
     /**
      * The slopes of the hills: at column 4 a rise of 2 for 1 (two cells), then 1 for 1, 1 for 2, a flat top, a fall of
-     * 2 for 1, then 1 for 1 and 1 for 2; at column 16 a rise of 2 for 1 whose top ends inside its cell, a flat top and a fall of 2 for 1 that
-     * stops inside its cell; at column 22 a peak of 1 for 1; at column 25 a hill of 1 for 2.
+     * 2 for 1, then 1 for 1 and 1 for 2; at column 16 a rise of 2 for 1 whose top ends inside its cell, a flat top and
+     * a fall of 2 for 1 that stops inside its cell; at column 22 a peak of 1 for 1; at column 25 a hill of 1 for 2.
      */
     private final Slope[] hills =
     {
@@ -136,18 +138,13 @@ final class SteepSlopeCollisionTest
      */
     private CollisionSystem pipeline()
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              solids);
-        collision.setSlopeQuery(new SlopeListQuery(hills));
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new ComposedTiles(solids, null, new SlopeListQuery(hills), null));
         collision.addTileContactListener(recorder);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         return collision;
     }
 
@@ -321,9 +318,10 @@ final class SteepSlopeCollisionTest
     {
         final CollisionSystem collision = pipeline();
         collision.removeTileContactListener(recorder);
-        collision.setSideQuery(new SideListQuery(new SidedBox(2.5, 1.5, 1.0, 1.0, TileSides.TOP),
-                                                 new SidedBox(3.5, 2.5, 1.0, 1.0, TileSides.BOTTOM),
-                                                 new SidedBox(20.5, 1.5, 1.0, 1.0, TileSides.ALL)));
+        final SideQuery sides = new SideListQuery(new SidedBox(2.5, 1.5, 1.0, 1.0, TileSides.TOP),
+                                                  new SidedBox(3.5, 2.5, 1.0, 1.0, TileSides.BOTTOM),
+                                                  new SidedBox(20.5, 1.5, 1.0, 1.0, TileSides.ALL));
+        collision.setTiles(new ComposedTiles(solids, null, new SlopeListQuery(hills), sides));
         collision.setMarkQuery(new MarkGridQuery(34, 8, new int[34 * 8]));
         final GroundProbe probe = new GroundProbe(collision);
         final GroundContact contact = new GroundContact();

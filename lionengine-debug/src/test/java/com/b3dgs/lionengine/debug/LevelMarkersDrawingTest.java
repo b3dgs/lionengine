@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -62,6 +62,8 @@ final class LevelMarkersDrawingTest
 
     /** The fixture. */
     private DebugFixture fixture;
+    /** The level. */
+    private Level level;
     /** The drawing. */
     private LevelMarkersDrawing drawing;
     /** The command buffer. */
@@ -98,7 +100,7 @@ final class LevelMarkersDrawingTest
                                                                           TARGET,
                                                                           "START",
                                                                           Transition.FADE)));
-        final Level level = new Level(16, 12, 1.0, List.of(objects), null, null);
+        level = new Level(16, 12, 1.0, List.of(objects), null, null);
         drawing = new LevelMarkersDrawing(level, fixture.getShapes(), fixture.getFont());
         commands = new CommandBuffer(EntrySignatures.WIDTH, EntrySignatures.HEIGHT, CAPACITY);
     }
@@ -137,6 +139,38 @@ final class LevelMarkersDrawingTest
     private List<String> lines(int color, float[]... lines)
     {
         return EntrySignatures.lines(fixture.getBackend(), fixture.getShapes(), color, lines);
+    }
+
+    /**
+     * A level placed at an offset has every marker there: the frame is the one of the level at the origin under a view
+     * moved by the offset (KIT-3, ADR-0467).
+     */
+    @Test
+    void testOffset()
+    {
+        final LevelMarkersDrawing placed = new LevelMarkersDrawing(level,
+                                                                   100.0,
+                                                                   -4.0,
+                                                                   fixture.getShapes(),
+                                                                   fixture.getFont());
+        final List<RecordedCommand> expected = frame(LevelMarkersDrawing.ALL);
+        commands.clear();
+        placed.draw(commands, new ViewTransform(10.0, -1000.0, 60.0));
+        fixture.getBackend().present(commands);
+        final List<RecordedCommand> frame = fixture.getBackend().getLastFrame();
+
+        assertEquals(expected.size(), frame.size());
+        for (int i = 0; i < frame.size(); i++)
+        {
+            assertEquals(expected.get(i).getX(), frame.get(i).getX(), 1.0E-3F);
+            assertEquals(expected.get(i).getY(), frame.get(i).getY(), 1.0E-3F);
+        }
+        final Shapes shapes = fixture.getShapes();
+        final BitmapFont font = fixture.getFont();
+        assertThrows(IllegalArgumentException.class,
+                     () -> new LevelMarkersDrawing(level, Double.NaN, 0.0, shapes, font));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new LevelMarkersDrawing(level, 0.0, Double.POSITIVE_INFINITY, shapes, font));
     }
 
     /**
@@ -283,7 +317,7 @@ final class LevelMarkersDrawingTest
             for (int i = 0; i < texts.length; i++)
             {
                 fixture.getFont()
-                       .draw(buffer, texts[i], positions[i][0], positions[i][1], TextAlign.LEFT, 1, color);
+                       .draw(buffer, texts[i], positions[i][0], positions[i][1], new TextStyle().tint(color));
             }
         });
         assertEquals(expected, EntrySignatures.of(frame, color));
@@ -328,16 +362,16 @@ final class LevelMarkersDrawingTest
         assertEquals(0, frame(0).size());
         assertEquals(0, drawing.getFamilies());
         assertThrows(IllegalArgumentException.class, () -> drawing.setFamilies(LevelMarkersDrawing.ALL + 1));
-        final Level level = new Level(1, 1, 1.0, List.of(), null, null);
+        final Level empty = new Level(1, 1, 1.0, List.of(), null, null);
         final Shapes shapes = fixture.getShapes();
         final BitmapFont font = fixture.getFont();
         assertThrows(IllegalArgumentException.class,
                      () -> new LevelMarkersDrawing(null, shapes, font));
-        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(level, null, font));
-        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(level, shapes, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(empty, null, font));
+        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(empty, shapes, null));
         assertThrows(IllegalArgumentException.class, () -> drawing.draw(null, VIEW));
         assertThrows(IllegalArgumentException.class, () -> drawing.draw(commands, null));
-        assertEquals(0, new LevelMarkersDrawing(level, fixture.getShapes(), fixture.getFont()).draw(commands, VIEW));
+        assertEquals(0, new LevelMarkersDrawing(empty, fixture.getShapes(), fixture.getFont()).draw(commands, VIEW));
     }
 
     /**

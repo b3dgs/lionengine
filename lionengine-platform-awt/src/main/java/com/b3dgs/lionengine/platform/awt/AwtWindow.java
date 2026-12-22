@@ -149,6 +149,10 @@ final class AwtWindow
     private volatile int maxContentWidth;
     /** Largest content height in device pixels, written on the AWT event thread. */
     private volatile int maxContentHeight;
+    /** Surface width in device pixels after the last realization, written on the AWT event thread. */
+    private volatile int surfaceWidth;
+    /** Surface height in device pixels after the last realization, written on the AWT event thread. */
+    private volatile int surfaceHeight;
     /** Title and icon of the window. */
     private final AwtAppearance appearance = new AwtAppearance();
     /** Listener of the window and canvas events, {@code null} until opened. */
@@ -280,6 +284,7 @@ final class AwtWindow
         {
             setContent(size);
             show(receiver, mode, target);
+            readSurface();
         });
         return current;
     }
@@ -310,8 +315,41 @@ final class AwtWindow
                 frame.setLocationRelativeTo(null);
             }
             update(mode, target);
+            readSurface();
         });
         return current;
+    }
+
+    /**
+     * Reads the surface size of the realized window, and reports it as a resize too, so that no older resize event
+     * still in the inbox has the last word; on the AWT event thread. A size the system gives later comes with its own
+     * event.
+     */
+    private void readSurface()
+    {
+        surfaceWidth = AwtWindowEvents.toDevice(canvas.getWidth(), AwtWindowEvents.getScaleX(canvas));
+        surfaceHeight = AwtWindowEvents.toDevice(canvas.getHeight(), AwtWindowEvents.getScaleY(canvas));
+        events.resized();
+    }
+
+    /**
+     * Returns the width of the surface once the window was opened or realized.
+     *
+     * @return The canvas width in device pixels at the end of the last {@code open} or {@code realize}.
+     */
+    int getSurfaceWidth()
+    {
+        return surfaceWidth;
+    }
+
+    /**
+     * Returns the height of the surface once the window was opened or realized.
+     *
+     * @return The canvas height in device pixels at the end of the last {@code open} or {@code realize}.
+     */
+    int getSurfaceHeight()
+    {
+        return surfaceHeight;
     }
 
     /**
@@ -396,14 +434,14 @@ final class AwtWindow
         leaveFullScreen(device);
         frame.dispose();
         frame.setUndecorated(mode != ScreenMode.WINDOWED);
-        if (mode == ScreenMode.FULL_WINDOW)
-        {
-            frame.setBounds(device.getDefaultConfiguration().getBounds());
-        }
-        else
+        if (mode == ScreenMode.WINDOWED)
         {
             frame.pack();
             frame.setLocationRelativeTo(null);
+        }
+        else
+        {
+            frame.setBounds(device.getDefaultConfiguration().getBounds());
         }
         frame.setVisible(true);
         if (mode == ScreenMode.FULL_SCREEN)
@@ -447,10 +485,11 @@ final class AwtWindow
         opened.add(canvas);
         opened.pack();
         opened.setLocationRelativeTo(null);
+        // Known before it is shown, so that a failure from here on still disposes it (ADR-0459).
+        frame = opened;
         opened.setVisible(true);
         canvas.createBufferStrategy(BUFFERS);
         measure(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds(), opened.getInsets());
-        frame = opened;
         if (mode != ScreenMode.WINDOWED)
         {
             change(mode);
@@ -459,20 +498,20 @@ final class AwtWindow
     }
 
     /**
-     * Disposes the window on the AWT event thread, after the events already queued, leaving full screen and setting
-     * the desktop mode back first; no effect if it was not opened.
+     * Disposes the window on the AWT event thread, after the events already queued (an opening the caller stopped
+     * waiting for included), leaving full screen and setting the desktop mode back first; no effect if it was not
+     * opened.
      */
     void dispose()
     {
-        final Frame opened = frame;
-        if (opened != null)
+        EventQueue.invokeLater(() ->
         {
-            EventQueue.invokeLater(() ->
+            if (frame != null)
             {
                 leaveFullScreen(getDevice());
-                opened.dispose();
-            });
-        }
+                frame.dispose();
+            }
+        });
     }
 
     /**

@@ -14,3 +14,7 @@
 + REQ-PATH-005 | Tests | `MoveTest` (each of 40 units of Bog and Bone at its own destination around the target, across a ford of Mire Crossing and a pass of Twin Barrows) and `GameTest` (a worker moved by a right click), real-time-strategy batch 1, ADR-0283
 + REQ-PATH-003 | Tests | `EconomyTest`, `BuildTest` (Bog and Bone workers sent beside a tree, a mine and a site by a search toward the area reached beside, through the queue of the step; real-time-strategy batch 2, ADR-0284)
 + REQ-PATH-004 | Tests | `EconomyTest` (Bog and Bone workers carrying home along the field of the complete town halls of their side, the field leading to a second town hall once it is complete, and the nearest tree along the field of the trees with wood; real-time-strategy batch 2, ADR-0284)
++ REQ-PATH-001 | ADR | ADR-0462
++ REQ-PATH-002 | ADR | ADR-0462
++ REQ-PATH-004 | ADR | ADR-0462
++ REQ-PATH-002 | Tests | `GridPathFinderTest.testEndedSearchKeepsNothing` (ADR-0462)

@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.examples.depth;
 
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.Tween;
-import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -77,7 +76,7 @@ final class CorridorWalk
         previousZ = z;
         tween = new Tween(stops[0], stops[1], legSeconds, EASING);
         fade = new ScreenFlash(textures);
-        fade.start(BLACK, fadeSeconds, 1.0, 0.0, FlashCurve.LINEAR);
+        fade.fade(BLACK, fadeSeconds, 1.0, 0.0);
     }
 
     /**
@@ -125,7 +124,7 @@ final class CorridorWalk
         else
         {
             leaving = true;
-            fade.start(BLACK, fadeSeconds, 0.0, 1.0, FlashCurve.LINEAR);
+            fade.fade(BLACK, fadeSeconds, 0.0, 1.0);
         }
     }
 
@@ -140,7 +139,7 @@ final class CorridorWalk
         z = stops[0];
         previousZ = z;
         tween.restart(stops[0], stops[1], legSeconds, EASING);
-        fade.start(BLACK, fadeSeconds, 1.0, 0.0, FlashCurve.LINEAR);
+        fade.fade(BLACK, fadeSeconds, 1.0, 0.0);
     }
 
     /**

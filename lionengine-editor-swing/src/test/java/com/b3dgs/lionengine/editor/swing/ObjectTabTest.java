@@ -303,7 +303,7 @@ final class ObjectTabTest
         questions.setAnswers(TRANSFORMABLE);
         assertFalse(tab.getTraits().add());
         assertTrue(tab.getTraits().getRefusal().isVisible());
-        assertTrue(tab.getTraits().getRefusal().getText().startsWith(TraitList.NOT_APPLIED));
+        assertTrue(tab.getTraits().getRefusal().getText().startsWith(RefusalLine.NOT_APPLIED));
         assertEquals(List.of(TRANSFORMABLE, COLLIDABLE), getIds(tab));
         questions.setAnswers((String) null);
         assertFalse(tab.getTraits().add());
@@ -528,7 +528,7 @@ final class ObjectTabTest
         final Workspace workspace = new Workspace(Projects.engine(), List.of(temp.toFile()));
         workspace.open(hero);
         final Clock clock = () -> nanos;
-        final ViewPanel view = PreviewViews.object(workspace, hero, clock);
+        final ViewPanel view = PreviewViews.open(workspace, hero, clock);
         assertInstanceOf(ObjectPreview.class, view.getView().getScene());
         view.close();
         assertFalse(view.getView().isActive());

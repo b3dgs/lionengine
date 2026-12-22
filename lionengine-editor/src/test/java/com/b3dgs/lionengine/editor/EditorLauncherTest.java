@@ -17,18 +17,27 @@
 package com.b3dgs.lionengine.editor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import com.b3dgs.lionengine.editor.view.ViewPictures;
+import com.b3dgs.lionengine.graphics.ParticleLoader;
 
 /**
  * Tests of the launcher and its command line over fake standard output and error: the usage, the exit codes of a
@@ -82,15 +91,37 @@ final class EditorLauncherTest
             calls.add("first");
             registry.addFormat("game.first", file -> calls.add(file.source()));
         };
-        final EditorExtension second = registry -> calls.add(String.valueOf(registry.getFormats()));
+        final EditorExtension second = registry -> calls.add(String.valueOf(registry.getFormats().contains("game.first")));
 
-        final Launch launch = Launch.run(new String[]
+        final EditorRegistry registry = EditorLauncher.createRegistry(first, second);
+
+        assertEquals(List.of("first", "true"), calls);
+        assertTrue(registry.getFormats().contains(ParticleLoader.FORMAT));
+    }
+
+    /**
+     * Test a command of a launcher without the window: the engine formats are there without the launcher giving them,
+     * and the pictures given as an extension draw the command {@code render}, refused without them (ADR-0469).
+     *
+     * @param folder The project folder.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testLaunchDraws(@TempDir Path folder) throws IOException
+    {
+        final File dust = Projects.copyExamples(folder);
+        final Path picture = folder.resolve("dust.png");
+        final String[] args =
         {
-            "help"
-        }, first, second);
+            "render", dust.getPath(), picture.toString(), folder.toString()
+        };
+        final PrintStream stream = new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8);
 
-        assertEquals(CommandLine.SUCCESS, launch.code());
-        assertEquals(List.of("first", "[game.first]"), calls);
+        assertEquals(CommandLine.USAGE, EditorLauncher.launch(args, stream, stream));
+        assertFalse(Files.exists(picture));
+
+        assertEquals(CommandLine.SUCCESS, EditorLauncher.launch(args, stream, stream, new ViewPictures()));
+        assertTrue(Files.isRegularFile(picture));
     }
 
     /**
@@ -112,6 +143,8 @@ final class EditorLauncherTest
         assertThrows(IllegalArgumentException.class, () -> EditorLauncher.launch(args, stream, null));
         assertThrows(IllegalArgumentException.class, () -> EditorLauncher.launch(args, stream, stream, none));
         assertThrows(IllegalArgumentException.class, () -> EditorLauncher.launch(args, stream, stream, nullExtension));
+        final EngineExtension again = new EngineExtension();
+        assertThrows(IllegalArgumentException.class, () -> EditorLauncher.createRegistry(again));
         assertTrue(CommandLine.HELP.startsWith("Usage: editor"));
     }
 }

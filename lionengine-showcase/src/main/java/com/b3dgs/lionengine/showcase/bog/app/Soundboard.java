@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.audio.VariantSet;
 import com.b3dgs.lionengine.audio.VoicePolicy;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -38,9 +39,9 @@ import com.b3dgs.lionengine.showcase.bog.Faction;
  * <p>
  * The shared {@code GameSounds} plays one effect a step and one music: the game has its own board. An effect is not
  * started again within {@value Noises#REPEAT} s, so it plays at most once a step. The sounds of the world (batch 2,
- * {@link Noises}) are positional, the listener at the middle of the view. The voices draw their variant from a
- * random source of the view, never from the rules. Without an audio backend the game plays silently: every call does
- * nothing.
+ * {@link Noises}) are positional, the listener at the middle of the view. The voices draw their variant from a random
+ * source of the view, never from the rules. The board is on a {@link SilentAudioBackend} until the audio backend is
+ * attached, which is a silent one too without sound device (ADR-0464).
  * </p>
  */
 final class Soundboard
@@ -85,65 +86,58 @@ final class Soundboard
     /** Seed of the variants of the voices, the random source of the view. */
     private static final long SEED = 0x5B06L;
 
-    /** The short sounds. */
-    private final ShortSoundCache cache;
     /** The music. */
     private final Music music;
     /** The time of each effect and voice last started, in seconds of the board. */
     private final double[] played = new double[EFFECT_NAMES.length + VOICE_NAMES.length];
-    /** Player of the sounds, {@code null} without backend. */
-    private Audio audio;
-    /** The effects, once attached. */
-    private ShortSound[] effects;
-    /** The sounds of the voices, two by voice, once attached. */
-    private ShortSound[] voiceSounds;
-    /** The voices, once attached. */
-    private VariantSet[] voices;
-    /** The sounds of the world, once attached. */
-    private Noises noises;
+    /** The effects. */
+    private final ShortSound[] effects = new ShortSound[EFFECT_NAMES.length];
+    /** The sounds of the voices, two by voice. */
+    private final ShortSound[] voiceSounds = new ShortSound[VOICE_NAMES.length * 2];
+    /** The voices. */
+    private final VariantSet[] voices = new VariantSet[VOICE_NAMES.length];
+    /** The sounds of the world. */
+    private final Noises noises;
+    /** Player of the sounds, silent until the backend is attached. */
+    private Audio audio = new Audio(new SilentAudioBackend());
     /** Time of the board, in seconds. */
     private double time;
 
     /**
-     * Creates the sounds, silent until a backend is attached.
+     * Loads the effects and the voices, silent until a backend is attached.
      *
      * @param resources The resources of the game.
      */
     Soundboard(Resources resources)
     {
-        cache = new ShortSoundCache(resources);
+        final ShortSoundCache cache = new ShortSoundCache(resources);
         music = new Music(resources);
         Arrays.fill(played, Double.NEGATIVE_INFINITY);
+        for (int i = 0; i < EFFECT_NAMES.length; i++)
+        {
+            effects[i] = cache.load(new ResourceKey(FOLDER + EFFECT_NAMES[i] + WAV));
+        }
+        for (int i = 0; i < VOICE_NAMES.length; i++)
+        {
+            voiceSounds[i * 2] = cache.load(new ResourceKey(FOLDER + VOICE_NAMES[i] + "_1" + WAV));
+            voiceSounds[i * 2 + 1] = cache.load(new ResourceKey(FOLDER + VOICE_NAMES[i] + "_2" + WAV));
+            voices[i] = VariantSet.random(SEED + i, voiceSounds[i * 2], voiceSounds[i * 2 + 1]);
+        }
+        noises = Noises.load(cache);
     }
 
     /**
-     * Attaches the audio backend and loads the effects and the voices; called once, before the start, on the thread
-     * that wires the game. The music is streamed at its first play, on the runtime thread, which then owns its loader:
-     * on Android the game is wired on the main thread and runs on the GL thread (ADR-0018, ADR-0290).
+     * Attaches the audio backend; called once, before the start, on the thread that wires the game. The music is
+     * streamed at its first play, on the runtime thread, which then owns its loader: on Android the game is wired on
+     * the main thread and runs on the GL thread (ADR-0018, ADR-0290).
      *
-     * @param backend The audio backend, {@code null} to stay silent.
+     * @param backend The audio backend, a {@link SilentAudioBackend} without sound device.
      */
     void attach(AudioBackend backend)
     {
-        if (backend != null)
-        {
-            audio = new Audio(backend, VOICE_COUNT, VoicePolicy.STEAL);
-            music.attach(audio);
-            effects = new ShortSound[EFFECT_NAMES.length];
-            for (int i = 0; i < EFFECT_NAMES.length; i++)
-            {
-                effects[i] = cache.load(new ResourceKey(FOLDER + EFFECT_NAMES[i] + WAV));
-            }
-            voiceSounds = new ShortSound[VOICE_NAMES.length * 2];
-            voices = new VariantSet[VOICE_NAMES.length];
-            for (int i = 0; i < VOICE_NAMES.length; i++)
-            {
-                voiceSounds[i * 2] = cache.load(new ResourceKey(FOLDER + VOICE_NAMES[i] + "_1" + WAV));
-                voiceSounds[i * 2 + 1] = cache.load(new ResourceKey(FOLDER + VOICE_NAMES[i] + "_2" + WAV));
-                voices[i] = VariantSet.random(SEED + i, voiceSounds[i * 2], voiceSounds[i * 2 + 1]);
-            }
-            noises = Noises.load(cache, audio);
-        }
+        audio = new Audio(backend, VOICE_COUNT, VoicePolicy.STEAL);
+        audio.setSpatialRange(Noises.NEAR, Noises.FAR);
+        music.attach(audio);
     }
 
     /**
@@ -155,11 +149,8 @@ final class Soundboard
      */
     void setVolumes(int musicVolume, int effectsVolume, int maxVolume)
     {
-        if (audio != null)
-        {
-            audio.getGroup(MixerGroup.MUSIC).setGain(musicVolume / (double) maxVolume);
-            audio.getGroup(MixerGroup.EFFECTS).setGain(effectsVolume / (double) maxVolume);
-        }
+        audio.getGroup(MixerGroup.MUSIC).setGain(musicVolume / (double) maxVolume);
+        audio.getGroup(MixerGroup.EFFECTS).setGain(effectsVolume / (double) maxVolume);
     }
 
     /**
@@ -170,7 +161,6 @@ final class Soundboard
     void update(double seconds)
     {
         time += seconds;
-        music.update(seconds);
     }
 
     /**
@@ -192,7 +182,7 @@ final class Soundboard
      */
     void play(int effect)
     {
-        if (audio != null && isFree(effect))
+        if (isFree(effect))
         {
             audio.play(effects[effect]);
         }
@@ -207,7 +197,7 @@ final class Soundboard
     void playVoice(Faction faction, boolean order)
     {
         final int voice = faction.ordinal() * 2 + (order ? 1 : 0);
-        if (audio != null && isFree(EFFECT_NAMES.length + voice))
+        if (isFree(EFFECT_NAMES.length + voice))
         {
             audio.play(voices[voice]);
         }
@@ -239,7 +229,7 @@ final class Soundboard
     void ask(int kind, double x, double y)
     {
         final int sound = Noises.of(kind);
-        if (noises != null && sound >= 0)
+        if (sound >= 0)
         {
             noises.ask(sound, x, y);
         }
@@ -250,10 +240,7 @@ final class Soundboard
      */
     void playWorld()
     {
-        if (noises != null)
-        {
-            noises.play(time);
-        }
+        noises.play(audio, time);
     }
 
     /**
@@ -264,10 +251,7 @@ final class Soundboard
      */
     void setListener(double x, double y)
     {
-        if (audio != null)
-        {
-            audio.setListener(x, y);
-        }
+        audio.setListener(x, y);
     }
 
     /**
@@ -283,7 +267,7 @@ final class Soundboard
     /**
      * Returns the audio system, which the game attaches to its wiring so that it pauses in the background.
      *
-     * @return The audio system, {@code null} without an audio backend.
+     * @return The audio system, never {@code null}.
      */
     Audio getAudio()
     {
@@ -295,18 +279,15 @@ final class Soundboard
      */
     void release()
     {
-        if (audio != null)
+        noises.release();
+        music.release();
+        for (final ShortSound effect : effects)
         {
-            noises.release();
-            music.release();
-            for (final ShortSound effect : effects)
-            {
-                effect.release();
-            }
-            for (final ShortSound sound : voiceSounds)
-            {
-                sound.release();
-            }
+            effect.release();
+        }
+        for (final ShortSound sound : voiceSounds)
+        {
+            sound.release();
         }
     }
 }

@@ -32,7 +32,8 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * names its file by a path of {@link AgentFiles}; a file that is not a data file of the project, a format without
  * schema, a file the engine refuses or a change it refuses is a result marked as an error, never an error of the
  * protocol. Before each call, the files of the opened documents are checked against the disk as the window checks
- * them when it regains the focus.
+ * them when it regains the focus: the result names each file found changed under edits not saved, and the save that
+ * finds one writes nothing (ADR-0469).
  */
 final class AgentTools
 {
@@ -54,6 +55,8 @@ final class AgentTools
     static final String REDO = "redo";
     /** Tool drawing a picture. */
     static final String RENDER = "render";
+    /** Tool taking the version of the disk of a file. */
+    static final String RELOAD = "reload";
     /** Tool saving. */
     static final String SAVE = "save";
     /** Tool giving the actions and probes of the game. */
@@ -80,6 +83,11 @@ final class AgentTools
     static final String FORMAT = "format";
     /** Argument of a trait. */
     static final String TRAIT = "trait";
+    /** Start of the note of a file changed on the disk under the edits. */
+    static final String CONFLICT = "Changed on the disk since it was read: ";
+    /** Refusal of a save that would write over a file changed on the disk. */
+    private static final String NOT_SAVED = "Nothing saved: a file was changed on the disk. Reload it to take the "
+                                            + "version of the disk, or save again to write over it.";
     /** Description of the path of a file. */
     private static final String FILE = "Path of a data file, relative to the folder of the project holding it, as "
                                        + "list_files gives it.";
@@ -95,8 +103,8 @@ final class AgentTools
     {
         final List<ToolDefinition> tools = new ArrayList<>();
         tools.add(tool(LIST_FILES,
-                       "Lists the data files of the project: path, format, whether opened, changed, changed on the "
-                                   + "disk since (conflict), problem."));
+                       "Lists the data files of the project, those created since the last list included: path, format, "
+                                   + "whether opened, changed, changed on the disk since (conflict), problem."));
         tools.add(tool(READ_FILE,
                        "Reads the JSON text of a data file, as edited when opened.",
                        text(PATH, FILE, true)));
@@ -119,16 +127,22 @@ final class AgentTools
         tools.add(tool(UNDO, "Undoes the last group of a data file.", text(PATH, FILE, true)));
         tools.add(tool(REDO, "Redoes the last group undone of a data file.", text(PATH, FILE, true)));
         tools.add(tool(RENDER,
-                       "Draws a level, an object, a sprite sheet or a particle file as edited, as a PNG image.",
+                       "Draws a level, an object, a sprite sheet, a particle file or a theme as edited, as a PNG.",
                        text(PATH, FILE, true),
-                       count(WIDTH, "Width in pixels; the whole level, or 320, if not given."),
-                       count(HEIGHT, "Height in pixels; the whole level, or 240, if not given."),
-                       count(STEPS, "Fixed steps of the view run before the picture, 0 if not given.")));
+                       count(WIDTH, "Width in pixels; that of the whole level, or 320, if not given."),
+                       count(HEIGHT, "Height in pixels; that of the whole level, or 240, if not given."),
+                       count(STEPS, "Fixed steps of the view run before the picture, 0 if not given, at most "
+                             + DocumentPicture.MAX_STEPS + ".")));
+        tools.add(tool(RELOAD,
+                       "Takes the version of the disk of an opened data file, its edits and its undo history dropped.",
+                       text(PATH, FILE, true)));
         tools.add(tool(SAVE,
-                       "Writes the changed data files, or one of them, then the journal of the session when asked.",
+                       "Writes the changed data files, or one of them, then the journal of the session when asked; "
+                             + "writes nothing the first time a file was changed on the disk under its edits.",
                        text(PATH, "One file, every changed file if not given.", false),
                        text(JOURNAL,
-                            "The journal file to write, absolute or relative to the first folder of the project.",
+                            "The .json file of the journal to write, new or a journal already, in a folder of the "
+                                     + "project: absolute, or relative to the first one.",
                             false)));
         tools.add(tool(PLAYTEST_PROBES,
                        "Gives the actions of the game with their kind and the probes a playtest script reads, with "
@@ -184,6 +198,8 @@ final class AgentTools
 
     /** The workspace. */
     private final Workspace workspace;
+    /** The files changed on the disk under the edits. */
+    private final AgentConflicts conflicts = new AgentConflicts();
     /** The queries. */
     private final AgentQueries queries;
     /** The changes. */
@@ -199,7 +215,8 @@ final class AgentTools
     AgentTools(Workspace workspace)
     {
         this.workspace = workspace;
-        queries = new AgentQueries(workspace);
+        workspace.addListener(conflicts);
+        queries = new AgentQueries(workspace, conflicts);
         changes = new AgentChanges(workspace);
         playtests = new AgentPlaytest(workspace);
     }
@@ -232,7 +249,8 @@ final class AgentTools
         ToolResult result;
         try
         {
-            queries.addConflicts(workspace.checkDisk());
+            conflicts.begin();
+            workspace.checkDisk();
             result = run(name, args);
         }
         catch (final DefinitionException exception)
@@ -246,9 +264,9 @@ final class AgentTools
                      | IllegalArgumentException
                      | IllegalStateException exception)
         {
-            result = ToolResult.refused(ValidateCommand.describe(exception));
+            result = ToolResult.refused(Diagnostics.describe(exception));
         }
-        return result;
+        return result.withNotes(notes());
     }
 
     /**
@@ -331,6 +349,7 @@ final class AgentTools
             case APPLY -> changes.apply(file, args.array(OPERATIONS), args.text(LABEL));
             case UNDO -> changes.undo(file);
             case REDO -> changes.redo(file);
+            case RELOAD -> changes.reload(file);
             case RENDER -> render(file, args);
             default -> save(file, args.text(JOURNAL));
         };
@@ -349,7 +368,7 @@ final class AgentTools
     {
         final int width = args.count(WIDTH, 1, DocumentPicture.MAX_SIZE, 0);
         final int height = args.count(HEIGHT, 1, DocumentPicture.MAX_SIZE, 0);
-        return changes.render(file, width, height, args.count(STEPS, 0, Integer.MAX_VALUE, 0));
+        return changes.render(file, width, height, args.count(STEPS, 0, DocumentPicture.MAX_STEPS, 0));
     }
 
     /**
@@ -362,18 +381,32 @@ final class AgentTools
      */
     private ToolResult save(File file, String journal) throws IOException
     {
-        File target = null;
-        if (journal != null)
+        final List<File> found = conflicts.getFound();
+        final ToolResult result;
+        if (file == null ? found.isEmpty() : !found.contains(file))
         {
-            target = new File(journal);
-            if (!target.isAbsolute())
-            {
-                target = new File(workspace.getFolders().get(0), journal);
-            }
+            result = changes.save(file, journal == null ? null : AgentJournal.resolve(workspace, journal));
         }
-        final ToolResult result = changes.save(file, target);
-        queries.removeConflicts(file);
+        else
+        {
+            result = ToolResult.refused(NOT_SAVED);
+        }
         return result;
+    }
+
+    /**
+     * Names the files the current call found changed on the disk under their edits.
+     *
+     * @return The notes, one per file.
+     */
+    private List<String> notes()
+    {
+        final List<String> notes = new ArrayList<>();
+        for (final File file : conflicts.getFound())
+        {
+            notes.add(CONFLICT + AgentFiles.path(workspace, file));
+        }
+        return notes;
     }
 
     /**

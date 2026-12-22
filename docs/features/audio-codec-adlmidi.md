@@ -26,7 +26,7 @@ A game plays MIDI music as the sound cards of DOS games played it, on an emulate
 
 Values from [ADR-0369](../decisions/0369-audio-codec-adlmidi-midi-music-on-opl3.md):
 
-- Registration: the game creates one `AdlMidiDecoder` per extension it uses (one of `AdlMidiDecoder.getExtensions()`, case ignored: `cmf`, `gmf`, `hmi`, `hmp`, `imf`, `kar`, `klm`, `mid`, `midi`, `mus`, `rmi`, `smf`, `wlf`, `xmi`) and registers it for that extension on its `LongSoundLoader` (or `ShortSoundCache`); the format detected from the bytes must be one of the extension. Creating a decoder loads the natives; missing natives throw `UnsatisfiedLinkError` (decisions 2 and 3).
+- Registration: the game creates one `AdlMidiDecoder` per extension it uses (one of `AdlMidiDecoder.getExtensions()`, case ignored: `cmf`, `gmf`, `hmi`, `hmp`, `imf`, `kar`, `klm`, `mid`, `midi`, `mus`, `rmi`, `smf`, `wlf`, `xmi`) and registers it for that extension in the `AudioDecoders` it gives to its `LongSoundLoader` and `ShortSoundCache` (ADR-0464); the format detected from the bytes must be one of the extension. Creating a decoder loads the natives; missing natives throw `UnsatisfiedLinkError` (decisions 2 and 3).
 - Instruments: an embedded bank by number, from 0 to `getBanks()` minus 1, named by `getBankName(bank)`, `DEFAULT_BANK` 0 (the AIL set of The Fat Man) by default; or a WOPL bank file of 1 byte to 4 MiB, copied, read at each opening (decision 4).
 - Emulator: `AdlMidiEmulator.NUKED` by default, `OPAL` lighter, `DOSBOX` the lightest; their sources decode in parallel (decision 5).
 - Output: 16-bit stereo at 44,100 Hz (`DEFAULT_SAMPLE_RATE`) or the rate given, 8,000 to 96,000 Hz; the mixer resamples (decision 6).
@@ -65,6 +65,8 @@ Rates in Hz, lengths in frames (one sample per channel), file sizes in bytes. Sh
 ## State
 
 Batch 1 done on 2026-12-12 ([ADR-0369](../decisions/0369-audio-codec-adlmidi-midi-music-on-opl3.md)). The test music (a MIDI tune with loop markers, an XMIDI file of two songs, a DMX MUS file and a WOPL bank) is written by `AdlMidiTestMusic` with the same bytes as the test files of `com.b3dgs:adlmidi`; at 44,100 Hz the tune lasts 44,100 frames, the second XMIDI song 22,050, the MUS file 43,357 (libADLMIDI plays MUS at 257 ticks per 1,804,806 microseconds), the tune at 22,050 Hz 22,049 frames (the timing rounds a frame less). Batch 2 done on 2026-12-12 (Android verification): `AdlMidiTest` decodes the test music on the API 26 emulator to the samples of Linux x64 on the three emulators, with an embedded bank and with the bank file. Gaps: the formats other than MIDI, XMIDI and DMX MUS are tested by the native tests of `b3dgs/adlmidi` only; a physical device waits for a game.
+
+2026-12-22, review ([ADR-0464](../decisions/0464-audio-api-and-mixer-hardening.md)): the decoder is registered in `AudioDecoders`, once for the short and the long sounds; it decodes through the shared `PcmDecoding`; `BLOCK_FRAMES` is no longer public. The constructors are unchanged.
 
 ## Acceptance criteria
 

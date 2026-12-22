@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
-import com.b3dgs.lionengine.render.FilterPass;
+import com.b3dgs.lionengine.render.FilterRegistry;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.OutputFilter;
 
@@ -68,12 +68,10 @@ final class AwtFilters
         return false;
     }
 
-    /** Registered custom filters by registry id. */
-    private final Map<String, CustomFilter> custom = new HashMap<>();
+    /** Registered custom filters, with the values of their parameters and of those of the CRT. */
+    private final FilterRegistry registry = new FilterRegistry();
     /** CPU implementations of the CRT and of the registered custom filters by registry id. */
     private final Map<String, CpuFilter> cpuFilters = new HashMap<>();
-    /** Values of the parameters of the CRT and of the registered custom filters, by identifier and kind. */
-    private final Map<OutputFilter, FilterValues> values = new HashMap<>();
     /** CPU implementation of the standard CRT. */
     private final AwtCrt crt;
     /** Presenter of the standard scaling filters, of the current logical frame size. */
@@ -93,7 +91,6 @@ final class AwtFilters
         cpu = new AwtCpuChain(presenter, width, height);
         crt = new AwtCrt(height);
         cpuFilters.put(OutputFilter.CRT.id(), crt);
-        values.put(OutputFilter.CRT, new FilterValues(FilterParameter.standard(OutputFilter.CRT)));
     }
 
     /**
@@ -115,25 +112,16 @@ final class AwtFilters
      * parameters. Nothing is registered when it is refused.
      *
      * @param filter The custom filter.
-     * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
-     *             standard one, a filter with the same identifier is already registered, its parameters are
-     *             {@code null}, hold {@code null} or two of the same name, or its passes are refused (ADR-0135).
+     * @throws IllegalArgumentException If it is refused by {@link FilterRegistry#check(CustomFilter)}.
      */
     void register(CustomFilter filter)
     {
-        final OutputFilter id = filter == null ? null : filter.getFilter();
-        if (id == null || id.isStandard() || custom.containsKey(id.id()))
-        {
-            throw new IllegalArgumentException("Invalid custom filter: " + id);
-        }
-        final FilterValues parameters = new FilterValues(filter.getParameters());
-        FilterPass.check(filter);
-        custom.put(id.id(), filter);
-        values.put(id, parameters);
+        final FilterValues parameters = registry.check(filter);
         final CpuFilter implementation = filter.getCpuFilter();
+        registry.add(filter, parameters);
         if (implementation != null)
         {
-            cpuFilters.put(id.id(), implementation);
+            cpuFilters.put(filter.getFilter().id(), implementation);
             for (final FilterParameter parameter : parameters.getParameters())
             {
                 implementation.setParameter(parameter.name(), parameter.defaultValue());
@@ -160,23 +148,24 @@ final class AwtFilters
     /**
      * Returns the values of the parameters of a filter.
      *
-     * @param filter The filter (not {@code null}).
+     * @param filter The filter.
      * @return The values of the CRT, or of the registered custom filter with the same identifier and kind;
      *         {@link FilterValues#NONE} for every other filter.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
      */
     FilterValues getValues(OutputFilter filter)
     {
-        return values.getOrDefault(filter, FilterValues.NONE);
+        return registry.getValues(filter);
     }
 
     /**
      * Sets the value of a parameter of a filter, then gives it to the CPU implementation of the filter, if it has one.
      *
-     * @param filter The filter (not {@code null}).
+     * @param filter The filter.
      * @param name The name of the parameter.
      * @param value The value.
-     * @throws IllegalArgumentException If the filter does not declare that parameter, or the value is {@code NaN} or
-     *             outside its range; nothing changes then.
+     * @throws IllegalArgumentException If the filter is {@code null} or does not declare that parameter, or the value
+     *             is {@code NaN} or outside its range; nothing changes then.
      */
     void setParameter(OutputFilter filter, String name, float value)
     {
@@ -191,18 +180,15 @@ final class AwtFilters
     /**
      * Tells whether a filter is implemented.
      *
-     * @param filter The filter (not {@code null}).
+     * @param filter The filter.
      * @return {@code true} for every standard filter, and for the registered custom filters, of the same kind, with a
      *         CPU implementation.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
      */
     boolean isSupported(OutputFilter filter)
     {
-        if (filter.isStandard())
-        {
-            return true;
-        }
-        final CustomFilter registered = custom.get(filter.id());
-        return registered != null && filter.equals(registered.getFilter()) && cpuFilters.containsKey(filter.id());
+        final boolean registered = registry.isRegistered(filter);
+        return filter.isStandard() || registered && cpuFilters.containsKey(filter.id());
     }
 
     /**

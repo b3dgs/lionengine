@@ -73,6 +73,9 @@ public final class Hanger
     /** The kind of a free hanger: none. */
     public static final int NO_KIND = -1;
 
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:hanger";
+
     /**
      * The trait type to register in a world: creates instances in the reset state and resets them to it on removal.
      * Shared by every world, which each register it once.

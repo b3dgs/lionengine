@@ -36,7 +36,6 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
@@ -57,7 +56,7 @@ final class FoxHopServeTest
     /** The extensions of the launcher of Fox Hop, with the pictures its window launcher gives. */
     private static final EditorExtension[] EXTENSIONS =
     {
-        registry -> registry.setPictures(new ViewPictures()), new EngineExtension(), new FoxHopEditor()
+        new ViewPictures(), new FoxHopEditor()
     };
 
     /**

@@ -52,8 +52,7 @@ A scene is one part of the game. Exactly one is active, and a `SceneManager` swi
 |---|---|
 | `enter` | load what the scene needs |
 | `update` and `render` | run each turn |
-| `exit` | the scene is left |
-| `dispose` | release what the scene loaded |
+| `exit` | the scene is left: release what it loaded |
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/runtime/SceneExample.java#scene-lifecycle{java}
 

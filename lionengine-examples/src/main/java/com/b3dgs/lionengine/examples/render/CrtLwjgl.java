@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 
 /**
@@ -61,11 +60,8 @@ public final class CrtLwjgl
     {
         final LwjglPlatform platform = new LwjglPlatform(MovingRectangleLwjgl.WIDTH,
                                                          MovingRectangleLwjgl.HEIGHT,
-                                                         new DisplayRequest(ScreenMode.WINDOWED,
-                                                                            null,
-                                                                            null,
-                                                                            ScalingPolicy.FIT,
-                                                                            CrtExample.CHAIN),
+                                                         DisplayRequest.of(ScreenMode.WINDOWED)
+                                                                       .withFilters(CrtExample.CHAIN),
                                                          log.getSink());
         final GlRenderBackend renderer = new GlRenderBackend(platform, CrtExample.createResources());
         CrtExample.register(renderer);

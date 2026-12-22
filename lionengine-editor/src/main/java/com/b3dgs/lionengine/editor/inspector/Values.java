@@ -24,13 +24,12 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.Alternatives;
 import com.b3dgs.lionengine.JsonArray;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
-import com.b3dgs.lionengine.edit.FieldPath;
+import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 
 /**
@@ -86,8 +85,8 @@ final class Values
      */
     static BigDecimal smallest(Parameter<?> number)
     {
-        final BigDecimal min = RowBuilder.decimal(number.getMin());
-        final BigDecimal max = RowBuilder.decimal(number.getMax());
+        final BigDecimal min = SchemaQueries.decimal(number.getMin());
+        final BigDecimal max = SchemaQueries.decimal(number.getMax());
         final BigDecimal smallest;
         if (min != null)
         {
@@ -109,10 +108,7 @@ final class Values
     static JsonValue pair(JsonValue number)
     {
         final JsonWriter writer = new JsonWriter();
-        writer.beginArray();
-        writeJson(writer, number);
-        writeJson(writer, number);
-        writer.endArray();
+        writer.beginArray().value(number).value(number).endArray();
         return new JsonReader().read(writer.toBytes(), SOURCE);
     }
 
@@ -133,59 +129,6 @@ final class Values
             }
         }
         return required.isEmpty() ? List.of(members.get(0)) : required;
-    }
-
-    /**
-     * Writes a JSON value.
-     *
-     * @param writer The writer.
-     * @param value The value.
-     */
-    static void writeJson(JsonWriter writer, JsonValue value)
-    {
-        switch (value.getKind())
-        {
-            case OBJECT -> writeJsonObject(writer, value.asObject());
-            case ARRAY -> writeJsonArray(writer, value.asArray());
-            case STRING -> writer.value(value.asString());
-            case LONG -> writer.value(value.asLong());
-            case DOUBLE -> writer.value(value.asDouble());
-            case BOOLEAN -> writer.value(value.asBoolean());
-            default -> writer.nullValue();
-        }
-    }
-
-    /**
-     * Writes a JSON object.
-     *
-     * @param writer The writer.
-     * @param object The object.
-     */
-    private static void writeJsonObject(JsonWriter writer, JsonObject object)
-    {
-        writer.beginObject();
-        for (int i = 0; i < object.size(); i++)
-        {
-            writer.name(object.getKey(i));
-            writeJson(writer, object.getValue(i));
-        }
-        writer.endObject();
-    }
-
-    /**
-     * Writes a JSON array.
-     *
-     * @param writer The writer.
-     * @param array The array.
-     */
-    private static void writeJsonArray(JsonWriter writer, JsonArray array)
-    {
-        writer.beginArray();
-        for (int i = 0; i < array.size(); i++)
-        {
-            writeJson(writer, array.get(i));
-        }
-        writer.endArray();
     }
 
     /** The registry of the traits. */
@@ -333,7 +276,7 @@ final class Values
     private Schema objectSchema(Parameter<?> parameter, String key)
     {
         final Schema schema = parameter.getSchema();
-        return schema == null && key != null ? RowBuilder.schemaOf(registry, key) : schema;
+        return schema == null && key != null ? SchemaQueries.schemaOf(registry, key) : schema;
     }
 
     /**
@@ -412,7 +355,7 @@ final class Values
         for (int i = 0; built && schema != null && i < schema.getCount(); i++)
         {
             final Parameter<?> member = schema.get(i);
-            if (member.isRequired() && RowBuilder.alternativesOf(schema, member) == null)
+            if (member.isRequired() && SchemaQueries.alternativesOf(schema, member) == null)
             {
                 built = writeMember(member, pointer);
             }
@@ -476,7 +419,7 @@ final class Values
     private boolean writeMember(Parameter<?> member, String pointer)
     {
         writer.name(member.getName());
-        return write(member, pointer + SLASH + FieldPath.escape(member.getName()), null);
+        return write(member, JsonPointer.parse(pointer).child(member.getName()).getText(), null);
     }
 
     /**
@@ -491,7 +434,7 @@ final class Values
         final JsonValue value = prompt == null ? null : prompt.ask(pointer, parameter);
         if (value != null)
         {
-            writeJson(writer, value);
+            writer.value(value);
         }
         return value != null;
     }
@@ -514,7 +457,7 @@ final class Values
             case MAP -> writeEntries(parameter.getElement(), (Map<?, ?>) value);
             case UNION -> writeDefault(parameter.getForms().get(parameter.formOf(value)), value);
             case OBJECT -> writeObject(parameter.getSchema(), "");
-            case VALUE -> writeJson(writer, (JsonValue) value);
+            case VALUE -> writer.value((JsonValue) value);
             default -> writer.value(String.valueOf(value));
         }
     }

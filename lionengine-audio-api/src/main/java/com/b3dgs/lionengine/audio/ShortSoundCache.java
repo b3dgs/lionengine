@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.audio;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -53,10 +51,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * Decoders are chosen by the extension of the last segment of the key, after its last dot, compared exactly (asset
- * names are lower case, ADR-0023). The built-in {@link WavDecoder}, with its default limit, is registered for
- * {@code wav}; {@link #setDecoder(String, AudioDecoder)} replaces it or adds other formats, such as
- * {@code audio-codec-ogg}; nothing is discovered (ADR-0020). During development, {@link #reload(ResourceKey)} decodes
+ * Decoders are chosen by the extension of the key among the {@link AudioDecoders} given at the creation, the same as
+ * those of the {@link LongSoundLoader} of the game (ADR-0464). During development, {@link #reload(ResourceKey)} decodes
  * a sound again after its file changed (ADR-0019).
  * </p>
  *
@@ -79,18 +75,8 @@ public final class ShortSoundCache
 
     /** Bytes held per cached sample: one {@code short}. */
     private static final long BYTES_PER_SAMPLE = Short.BYTES;
-    /** Extension of the WAV sounds. */
-    private static final String WAV = "wav";
-    /** Separator of an extension. */
-    private static final char DOT = '.';
     /** Name of the key argument, for the messages. */
     private static final String NAME_KEY = "Key";
-    /** Error message of a {@code null} argument, after its name. */
-    private static final String ERROR_NULL = " must not be null";
-    /** Error message of an invalid extension. */
-    private static final String ERROR_EXTENSION = "Extension empty or with a dot: ";
-    /** Error message of a key without decoder. */
-    private static final String ERROR_NO_DECODER = "No audio decoder for the extension of: ";
     /** Error message of a sound not cached. */
     private static final String ERROR_NOT_CACHED = "Short sound not cached: ";
     /** Error message of a sound too long: its duration. */
@@ -113,21 +99,6 @@ public final class ShortSoundCache
     private static final String ERROR_LIMIT_UNIT = " bytes used";
 
     /**
-     * Checks that an argument is not {@code null}, for the public types of the package.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
-    }
-
-    /**
      * Returns the bytes held by samples.
      *
      * @param buffer The samples.
@@ -141,7 +112,7 @@ public final class ShortSoundCache
     /** The resources of the sounds. */
     private final Resources resources;
     /** Decoders by extension. */
-    private final Map<String, AudioDecoder> decoders = new HashMap<>();
+    private final AudioDecoders decoders;
     /** Cached sounds. */
     private final Map<ResourceKey, ShortSoundEntry> entries = new HashMap<>();
     /** The runtime thread check. */
@@ -152,57 +123,52 @@ public final class ShortSoundCache
     private long usedBytes;
 
     /**
-     * Creates an empty cache without limit, with {@link WavDecoder} registered for {@code wav}.
+     * Creates an empty cache of WAV sounds only, without limit.
      *
      * @param resources The resources the sounds are read from (never {@code null}).
      * @throws IllegalArgumentException If {@code resources} is {@code null}.
+     * @see #ShortSoundCache(Resources, AudioDecoders)
      */
     public ShortSoundCache(Resources resources)
     {
-        this(resources, NO_LIMIT);
+        this(resources, new AudioDecoders());
     }
 
     /**
-     * Creates an empty cache with a limit, with {@link WavDecoder} registered for {@code wav}.
+     * Creates an empty cache without limit.
      *
      * @param resources The resources the sounds are read from (never {@code null}).
-     * @param maxBytes The limit of the cached samples in bytes, 2 per sample (positive; {@link #NO_LIMIT} for none).
-     * @throws IllegalArgumentException If {@code resources} is {@code null} or the limit is not positive.
+     * @param decoders The decoders of the sounds, shared with the {@link LongSoundLoader} of the game (never {@code
+     *            null}).
+     * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public ShortSoundCache(Resources resources, long maxBytes)
+    public ShortSoundCache(Resources resources, AudioDecoders decoders)
+    {
+        this(resources, decoders, NO_LIMIT);
+    }
+
+    /**
+     * Creates an empty cache with a limit.
+     *
+     * @param resources The resources the sounds are read from (never {@code null}).
+     * @param decoders The decoders of the sounds, shared with the {@link LongSoundLoader} of the game (never {@code
+     *            null}).
+     * @param maxBytes The limit of the cached samples in bytes, 2 per sample (positive; {@link #NO_LIMIT} for none).
+     * @throws IllegalArgumentException If an argument is {@code null} or the limit is not positive.
+     */
+    public ShortSoundCache(Resources resources, AudioDecoders decoders, long maxBytes)
     {
         super();
 
-        checkNotNull(resources, "Resources");
+        AudioChecks.checkNotNull(resources, "Resources");
+        AudioChecks.checkNotNull(decoders, "Decoders");
         if (maxBytes <= 0L)
         {
             throw new IllegalArgumentException(ERROR_MAX_BYTES + maxBytes);
         }
         this.resources = resources;
+        this.decoders = decoders;
         this.maxBytes = maxBytes;
-        decoders.put(WAV, new WavDecoder());
-    }
-
-    /**
-     * Registers the decoder of an extension, replacing the previous one.
-     *
-     * @param extension The extension, without dot, compared exactly with the end of the keys (not empty).
-     * @param decoder The decoder (never {@code null}).
-     * @throws IllegalArgumentException If the extension is {@code null}, empty or has a dot, or the decoder is
-     *             {@code null}.
-     * @throws IllegalStateException If called on another thread than the owner of the cache; before its first use, the
-     *             cache has no owner and any thread may register decoders, the thread that wires the game (ADR-0119).
-     */
-    public void setDecoder(String extension, AudioDecoder decoder)
-    {
-        thread.checkConfiguration();
-        checkNotNull(extension, "Extension");
-        checkNotNull(decoder, "Decoder");
-        if (extension.isEmpty() || extension.indexOf(DOT) >= 0)
-        {
-            throw new IllegalArgumentException(ERROR_EXTENSION + extension);
-        }
-        decoders.put(extension, decoder);
     }
 
     /**
@@ -222,7 +188,7 @@ public final class ShortSoundCache
     public ShortSound load(ResourceKey key)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
+        AudioChecks.checkNotNull(key, NAME_KEY);
         return new ShortSound(this, key, resolve(key));
     }
 
@@ -240,8 +206,8 @@ public final class ShortSoundCache
     public ShortSound loadLazily(ResourceKey key)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
-        decoder(key);
+        AudioChecks.checkNotNull(key, NAME_KEY);
+        decoders.get(key);
         return new ShortSound(this, key, entries.get(key));
     }
 
@@ -270,26 +236,44 @@ public final class ShortSoundCache
     public AsyncHandle<ShortSound> loadAsync(ResourceKey key, WorkerPool workers, Inbox inbox)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
-        checkNotNull(workers, "Workers");
-        checkNotNull(inbox, "Inbox");
+        AudioChecks.checkNotNull(key, NAME_KEY);
+        AudioChecks.checkNotNull(workers, "Workers");
+        AudioChecks.checkNotNull(inbox, "Inbox");
         final ShortSoundEntry entry = entries.get(key);
-        final AudioDecoder decoder = decoders.get(key.getExtension());
         final AsyncHandle<ShortSound> handle;
         if (entry != null)
         {
             handle = AsyncLoading.ready(new ShortSound(this, key, entry));
         }
-        else if (decoder == null)
-        {
-            handle = AsyncLoading.failed(new AudioDecodingException(ERROR_NO_DECODER + key));
-        }
         else
         {
+            handle = decodeAsync(key, workers, inbox);
+        }
+        return handle;
+    }
+
+    /**
+     * Decodes a sound that is not cached on a worker.
+     *
+     * @param key The resource key.
+     * @param workers The loading worker pool.
+     * @param inbox The inbox delivering the sound.
+     * @return The handle of the sound, failed at once for a key without decoder.
+     */
+    private AsyncHandle<ShortSound> decodeAsync(ResourceKey key, WorkerPool workers, Inbox inbox)
+    {
+        AsyncHandle<ShortSound> handle;
+        try
+        {
+            final AudioStreamDecoder decoder = decoders.get(key);
             handle = AsyncLoading.submit(workers,
                                          inbox,
                                          () -> read(key, decoder),
                                          buffer -> new ShortSound(this, key, insert(key, buffer)));
+        }
+        catch (final AudioDecodingException exception)
+        {
+            handle = AsyncLoading.failed(exception);
         }
         return handle;
     }
@@ -305,7 +289,7 @@ public final class ShortSoundCache
     public boolean has(ResourceKey key)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
+        AudioChecks.checkNotNull(key, NAME_KEY);
         return entries.containsKey(key);
     }
 
@@ -342,13 +326,13 @@ public final class ShortSoundCache
     public void reload(ResourceKey key)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
+        AudioChecks.checkNotNull(key, NAME_KEY);
         final ShortSoundEntry entry = entries.get(key);
         if (entry == null)
         {
             throw new IllegalStateException(ERROR_NOT_CACHED + key);
         }
-        final PcmBuffer buffer = read(key, decoder(key));
+        final PcmBuffer buffer = read(key, decoders.get(key));
         final long bytes = bytes(buffer);
         final long previous = entry.getBytes();
         reserve(key, bytes, previous);
@@ -404,7 +388,7 @@ public final class ShortSoundCache
         ShortSoundEntry entry = entries.get(key);
         if (entry == null)
         {
-            entry = insert(key, read(key, decoder(key)));
+            entry = insert(key, read(key, decoders.get(key)));
         }
         return entry;
     }
@@ -469,23 +453,6 @@ public final class ShortSoundCache
     }
 
     /**
-     * Returns the decoder of a key.
-     *
-     * @param key The resource key.
-     * @return The decoder registered for its extension.
-     * @throws AudioDecodingException If no decoder is registered.
-     */
-    private AudioDecoder decoder(ResourceKey key)
-    {
-        final AudioDecoder decoder = decoders.get(key.getExtension());
-        if (decoder == null)
-        {
-            throw new AudioDecodingException(ERROR_NO_DECODER + key);
-        }
-        return decoder;
-    }
-
-    /**
      * Reads and decodes a sound, checks its length, and closes its stream. Touches no state of the cache, so that a
      * loading worker may run it: the resources and the decoders are thread-safe for reading and decoding.
      *
@@ -493,23 +460,12 @@ public final class ShortSoundCache
      * @param decoder The decoder of the key.
      * @return The samples, owned by the caller.
      * @throws ResourceException If the resource is missing or cannot be read.
-     * @throws AudioDecodingException If the content is invalid or lasts more than {@link #MAX_SECONDS}.
+     * @throws AudioDecodingException If the content is invalid or lasts more than {@link #MAX_SECONDS}, or the decoder
+     *             failed with another unchecked exception (its cause, ADR-0072); the message starts with the key.
      */
-    private PcmBuffer read(ResourceKey key, AudioDecoder decoder)
+    private PcmBuffer read(ResourceKey key, AudioStreamDecoder decoder)
     {
-        final PcmBuffer buffer;
-        try (InputStream input = resources.open(key))
-        {
-            buffer = decoder.decode(input);
-        }
-        catch (final IOException exception)
-        {
-            throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
-        }
-        catch (final AudioDecodingException exception)
-        {
-            throw new AudioDecodingException(key + COLON + exception.getMessage(), exception);
-        }
+        final PcmBuffer buffer = AudioDecoders.decode(resources, key, decoder, AudioChecks.FIRST_TRACK);
         if (buffer.getDuration() > MAX_SECONDS)
         {
             throw new AudioDecodingException(key

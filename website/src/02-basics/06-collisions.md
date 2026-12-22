@@ -43,7 +43,7 @@ The map is a `ShapeQuery`. This is the query the standard `CollisionSystem` make
 
 ## Detect objects that overlap
 
-Objects need a `Transformable` for the position and a `Collidable` for the box. The `CollisionSystem` is created with their storages and added to the world after the movement.
+Objects need a `Transformable` for the position and a `Collidable` for the box. The `CollisionSystem` finds their storages in the world, so register the traits before you create it. In the step, it runs after the movement.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/traits/Arena.java#collision-world{java}
 
@@ -53,7 +53,7 @@ Layers decide who sees whom. Each `Collidable` has a layer and a mask, and two o
 
 ## React to the events
 
-The system only **detects**: it moves nothing. It tells you when two objects start to overlap and when they stop, through a `CollisionListener`. Do what the game needs in these two methods.
+Between these objects, the system only **detects**: it moves nothing. It tells you when two objects start to overlap and when they stop, through a `CollisionListener`. Do what the game needs in these two methods.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/traits/CollisionExample.java#collision-listener{java}
 

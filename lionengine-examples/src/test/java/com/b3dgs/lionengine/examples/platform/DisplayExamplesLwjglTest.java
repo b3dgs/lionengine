@@ -239,6 +239,12 @@ final class DisplayExamplesLwjglTest
         }
 
         @Override
+        public void dropLag()
+        {
+            // The driver measures no time.
+        }
+
+        @Override
         public void stop()
         {
             running = false;

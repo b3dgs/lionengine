@@ -179,7 +179,7 @@ public final class LevelSceneExample
      */
     public void stop()
     {
-        wiring.getLoop().stop();
+        wiring.stop();
     }
 
     /**
@@ -246,10 +246,8 @@ public final class LevelSceneExample
         for (final long id : ids)
         {
             final Transformable transformable = world.getTransformables().get(id);
-            final double x = transformable.getPreviousX()
-                             + (transformable.getX() - transformable.getPreviousX()) * alpha;
-            final double y = transformable.getPreviousY()
-                             + (transformable.getY() - transformable.getPreviousY()) * alpha;
+            final double x = transformable.getX(alpha);
+            final double y = transformable.getY(alpha);
             final boolean runner = id == objects.getRunner();
             final Image image;
             final int left;
@@ -266,9 +264,9 @@ public final class LevelSceneExample
                 left = CRATE;
                 center = y;
             }
-            commands.add(image.getTexture(), left, 0, SPRITE, SPRITE)
-                    .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
-                    .pivot(PIVOT, PIVOT);
+            image.draw(commands, left, 0, SPRITE, SPRITE)
+                 .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
+                 .pivot(PIVOT, PIVOT);
         }
     }
 }

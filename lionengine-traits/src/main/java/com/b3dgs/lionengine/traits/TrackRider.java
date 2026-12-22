@@ -64,6 +64,9 @@ import com.b3dgs.lionengine.physics.Track;
  */
 public final class TrackRider
 {
+    /** The registry id of the trait in the object definition files, given to {@link #FACTORY} (ADR-0463). */
+    public static final String ID = "lionengine:track-rider";
+
     /**
      * The trait type to register in a world: creates instances in the reset state and resets them to it on removal.
      * Shared by every world, which each register it once.

@@ -16,8 +16,9 @@
  */
 package com.b3dgs.lionengine.examples.input;
 
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Action;
-import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputCodes;
@@ -25,16 +26,22 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 
 /**
- * A settings menu that binds the key a player presses: key capture with {@link InputState#getPressedCode()}
- * (REQ-IN-006, ADR-0111).
+ * A settings menu that binds the key a player presses, then saves the bindings and loads them again: key capture with
+ * {@link InputState#getPressedCode()} (REQ-IN-001, REQ-IN-006, ADR-0111, ADR-0465).
  *
  * <p>
  * The menu waits for {@code ENTER} ("change the jump key"), then captures: the next step that reports a pressed code
- * gives the new key, whether or not an action is bound to it, and the bindings are built again with it and swapped in
- * with {@link InputState#setBindings(Bindings)}. The {@code ENTER} press that started the capture belongs to the step
+ * gives the new key, whether or not an action is bound to it, and the bindings are built again from the current ones
+ * with it ({@link BindingsBuilder#BindingsBuilder(Bindings)}) and swapped in with
+ * {@link InputState#setBindings(Bindings)}. The {@code ENTER} press that started the capture belongs to the step
  * that read it, so it is never captured; {@code ESCAPE} cancels. While capturing, the menu ignores its actions. The
  * update step calls {@link #update()} after {@link InputState#advance()}; nothing is allocated except when the
  * bindings are built again.
+ * </p>
+ *
+ * <p>
+ * {@link #save()} gives the content of the file of the player, {@link #load(byte[])} reads it over
+ * {@link #DEFAULTS}: an action added to the game after the save keeps its default key.
  * </p>
  *
  * @since 11.0.0
@@ -42,25 +49,15 @@ import com.b3dgs.lionengine.input.Key;
 public final class KeyCaptureExample
 {
     /** Jump: the action whose key is chosen. */
-    public static final Action JUMP = new Action(0, "jump", ActionKind.DIGITAL);
+    public static final Action JUMP = Action.digital(0, "jump");
     /** Change: starts the capture of the jump key. */
-    public static final Action CHANGE = new Action(1, "change", ActionKind.DIGITAL);
+    public static final Action CHANGE = Action.digital(1, "change");
 
-    /**
-     * Builds the bindings with a jump key.
-     *
-     * @param jump The jump key.
-     * @return The bindings.
-     */
-    private static Bindings bindings(int jump)
-    {
-        return new BindingsBuilder().bind(JUMP, jump).bind(CHANGE, Key.ENTER).build();
-    }
+    /** Bindings of a new player. */
+    public static final Bindings DEFAULTS = new BindingsBuilder().bind(JUMP, Key.SPACE).bind(CHANGE, Key.ENTER).build();
 
     /** The input of the player. */
-    private final InputState input = new InputState(bindings(Key.SPACE));
-    /** The jump key. */
-    private int jumpKey = Key.SPACE;
+    private final InputState input = new InputState(DEFAULTS);
     /** {@code true} while capturing. */
     private boolean capturing;
 
@@ -97,8 +94,7 @@ public final class KeyCaptureExample
     {
         if (code != Key.ESCAPE)
         {
-            jumpKey = code;
-            input.setBindings(bindings(jumpKey));
+            input.setBindings(new BindingsBuilder(input.getBindings()).clear(JUMP).bind(JUMP, code).build());
         }
         capturing = false;
     }
@@ -130,6 +126,29 @@ public final class KeyCaptureExample
      */
     public String getJumpKeyName()
     {
-        return InputCodes.getName(jumpKey);
+        return InputCodes.getName(input.getBindings().getCodes(JUMP)[0]);
+    }
+
+    /**
+     * Writes the bindings of the player.
+     *
+     * @return The content of the file to save.
+     */
+    public byte[] save()
+    {
+        final JsonWriter writer = new JsonWriter();
+        input.getBindings().write(writer);
+        return writer.toBytes();
+    }
+
+    /**
+     * Reads the bindings of the player again, over the default ones.
+     *
+     * @param saved The content of the file.
+     * @throws com.b3dgs.lionengine.DefinitionException If it is not a bindings file of this game.
+     */
+    public void load(byte[] saved)
+    {
+        input.setBindings(Bindings.read(new JsonReader().read(saved, "bindings.json"), DEFAULTS));
     }
 }

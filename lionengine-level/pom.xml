@@ -32,6 +32,13 @@
             <artifactId>lionengine-tilemap</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0462: the sides of the tiles of a blocks file (TileSides), read and written beside the rows of a level
+             file. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-physics</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0045, ADR-0331: the completeness suite of the schemas of the core test JAR, bound to the schemas of
              the level format, the fake provider of the resources test JAR; ADR-0381: the PNG writer of the graphics
              test JAR and the recording backend of test-support, for the tile maps of a level. -->

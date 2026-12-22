@@ -55,8 +55,6 @@ public final class RasterPalette
 
     /** Mask of the red, green and blue of a color. */
     private static final int RGB = 0xFFFFFF;
-    /** Shift of the alpha of a pixel. */
-    private static final int ALPHA_SHIFT = 24;
     /** Alpha of an opaque pixel. */
     private static final int OPAQUE = 0xFF;
     /** Mask reading a byte as an unsigned value. */
@@ -73,12 +71,6 @@ public final class RasterPalette
     private static final int SPREAD = 0x9E3779B9;
     /** Shift keeping the high bits of a spread color as an index of the table. */
     private static final int SPREAD_SHIFT = 23;
-    /** Digits of a color in the source key. */
-    private static final int DIGITS = 6;
-    /** Hexadecimal radix. */
-    private static final int HEX = 16;
-    /** Bits of a hexadecimal digit. */
-    private static final int DIGIT_BITS = 4;
     /** Start of the source key. */
     private static final String KEY_OPEN = "raster(";
     /** Error message of an image too wide. */
@@ -133,7 +125,7 @@ public final class RasterPalette
         final int[] colors = new int[width * height];
         for (int i = 0; i < colors.length; i++)
         {
-            if (argb[i] >>> ALPHA_SHIFT != OPAQUE)
+            if (argb[i] >>> Argb.ALPHA_SHIFT != OPAQUE)
             {
                 throw refusal(ERROR_OPAQUE, source, i / width, i % width);
             }
@@ -232,11 +224,7 @@ public final class RasterPalette
             {
                 text.append(',');
             }
-            for (int digit = DIGITS - 1; digit >= 0; digit--)
-            {
-                final int value = colors[color] >>> digit * DIGIT_BITS & HEX - 1;
-                text.append(Character.toUpperCase(Character.forDigit(value, HEX)));
-            }
+            Argb.append(text, colors[color], Argb.RGB_DIGITS);
         }
         sourceKey = text.append(')').toString();
     }
@@ -301,7 +289,7 @@ public final class RasterPalette
     public int getSlot(int argb)
     {
         int slot = 0;
-        if (argb >>> ALPHA_SHIFT != 0)
+        if (argb >>> Argb.ALPHA_SHIFT != 0)
         {
             final int rgb = argb & RGB;
             final int index = find(table, rgb);

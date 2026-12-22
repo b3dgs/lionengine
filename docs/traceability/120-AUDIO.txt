@@ -14,6 +14,7 @@
 | REQ-AUDIO-014 | Should | VALIDATED | ADR-0213 | — | `AudioBackendContract` (`testPitchInTime`, `testPanAndLowPassInTime`, `testShapeRefused`) on `FakeAudioBackend`, `SoftwareMixer` (also resampled), `JavaSoundBackend` and `AndroidAudioBackend`; `SoftwareMixerEffectsTest` (`testPan`, `testPitch`, `testRefused`, `testNoAllocation`); `AudioEmitterTest` (`testDefaults`, `testPanAndPitch`, `testPitchShortensTheVoice`, `testVariantSetsAndLongSound`, `testRefused`, `testNoAllocation`); `SpatialSoundExampleTest` | verified by tests (the sound on a speaker is heard, not measured) |
 | REQ-AUDIO-015 | Should | VALIDATED | ADR-0033, ADR-0213 | — | `AudioEmitterTest` (`testPositional`, `testListenerAndRange`, `testFadeOfPositional`, `testNoAllocation`); `SpatialSoundExampleTest` | verified by tests |
 | REQ-AUDIO-016 | Should | VALIDATED | ADR-0071, ADR-0213 | — | `SoftwareMixerEffectsTest` (`testLowPass`, `testLowPassState`); `AudioEmitterTest.testLowPass`; `AudioBackendContract.testShapeRefused`; `SpatialSoundExampleTest` | verified by tests |
+| REQ-AUDIO-017 | Should | VALIDATED | ADR-0464 | `SoundCheckDesktop`, `JavaSoundExample` | `SilentAudioBackendTest` (bound to `AudioBackendRefusalContract`; short sounds, long sounds and playlists over it), `JavaSoundBackendTest.testOpenOrSilent`, `AndroidAudioBackendTest` | verified by tests; a machine without sound device is every CI runner |
 + REQ-AUDIO-002 | Tests | `WavInputTest` (the little-endian reader of the WAV decoder: values, skips, each end of stream before a value) and `OggPacketsTest` (the packets of OGG links and chains, every refusal: no page, capture pattern or checksum, a page outside a stream, refused, multiplexed or missing, an unfinished link, an incomplete last page; review-follow-ups batch 12)
 + REQ-AUDIO-006 | Tests | `MusicTest.testStartTogether` (Bog and Bone: the streamed march and its battle layer started in the same step play the same frames) and `MusicDeviceTest` (tag `audio-device`, desktop only: two long streams started in the same step first read by the Java Sound mixer within 10 ms; real-time-strategy batch 4, ADR-0286)
 + REQ-AUDIO-012 | Tests | `MusicTest` (Bog and Bone: the battle layer in the music group at gain 0, faded to 1 in 1.5 s while a fight is seen and to 0 in 4 s after 6 s of calm, the march and the layer faded out in 1 s at the end before the theme of the result; real-time-strategy batch 4, ADR-0286)
@@ -32,3 +33,16 @@
 + REQ-DOC-001 | Tests | `AdlMidiExampleTest` (the title music of `AdlMidiExample` played once, the level music from song 1 of an XMIDI file on the bank file of the game data and the DOSBox emulator looping, stopped and released, a jingle from song 2 of the same file, ADR-0369)
 + REQ-AUDIO-002 | Tests | `AdlMidiTest` of `android/verification` (ADR-0369): the libADLMIDI decoder with the AAR `android` of `com.b3dgs:adlmidi` on the API 26 emulator, the test music of `AdlMidiTestMusic` decoded on Nuked OPL3, DOSBox and Opal, with an embedded bank and the bank file, to the samples of the desktop (CRC-32), entirely and by streaming, both songs of an XMIDI file, a missing song and a cut file refused, sources closed before their end
 + REQ-AUDIO-011 | Tests | ADR-0453 (PROPOSED): `StreamBufferLoopTest.testLoopAtSourceLoopStart` (a looping stream whose source has its own loop start goes on there in the same read, without opening the resource again; a WAV source has none)
++ REQ-AUDIO-001 | ADR | ADR-0464
++ REQ-AUDIO-003 | ADR | ADR-0464
++ REQ-AUDIO-005 | ADR | ADR-0464
++ REQ-AUDIO-006 | ADR | ADR-0464
++ REQ-AUDIO-007 | ADR | ADR-0464
++ REQ-AUDIO-008 | ADR | ADR-0464
++ REQ-AUDIO-012 | ADR | ADR-0464
++ REQ-AUDIO-001 | Tests | `SoftwareMixerFailureTest` (a voice given back whatever its read throws), `LineOutputTest` (a lost device keeps the pace), `MixedBackendTest`, `AudioBackendRefusalContract` (ADR-0464)
++ REQ-AUDIO-003 | Tests | `AudioDecodersTest` (ADR-0464)
++ REQ-AUDIO-006 | Tests | `PcmDecodingTest`, `SonicArrangerDecoderTest.testCraftedModulesRefusedAtOnce` and `testBrokenSubsongAside` (ADR-0464)
++ REQ-AUDIO-007 | Tests | `LongSoundFadeOutTest.testStopAndPause`, `LongSoundListenerTest` (ADR-0464)
++ REQ-AUDIO-008 | Tests | `PlaylistTest.testEveryTrackFailsWhilePlaying`, `LongSoundListenerTest.testTrackOfPlaylist` (ADR-0464)
++ REQ-AUDIO-012 | Tests | `AudioBackendContract.testFadeReplacedBeforeDelivery`, `LongSoundFadeOutTest` (ADR-0464)

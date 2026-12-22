@@ -36,9 +36,16 @@ lionengine-input-*
 # Audio backends, the mixer and the codecs with their natives.
 lionengine-audio-*
 
-# Files of the system: paths, separators, case, archives.
-lionengine-resources-file/*
-lionengine-resources-archive/*
+# Files of the system: paths, separators, case, archives. The file and archive providers of resources (ADR-0457) and
+# their tests, one by one: the rest of the module does not touch the file system.
+lionengine-resources/src/main/java/com/b3dgs/lionengine/resources/FileProvider.java
+lionengine-resources/src/main/java/com/b3dgs/lionengine/resources/FileRoot.java
+lionengine-resources/src/main/java/com/b3dgs/lionengine/resources/FileStorageProvider.java
+lionengine-resources/src/main/java/com/b3dgs/lionengine/resources/StorageOutput.java
+lionengine-resources/src/main/java/com/b3dgs/lionengine/resources/ArchiveProvider.java
+lionengine-resources/src/test/java/com/b3dgs/lionengine/resources/FileProviderTest.java
+lionengine-resources/src/test/java/com/b3dgs/lionengine/resources/FileStorageProviderTest.java
+lionengine-resources/src/test/java/com/b3dgs/lionengine/resources/ArchiveProviderTest.java
 
 # Sockets and their threads.
 lionengine-network/*

@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.examples.pathfinding;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.pathfinding.CostField;
@@ -28,6 +27,7 @@ import com.b3dgs.lionengine.pathfinding.GoalReach;
 import com.b3dgs.lionengine.pathfinding.GridPathFinder;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.NeighbourGrid;
 import com.b3dgs.lionengine.traits.Steerer;
 import com.b3dgs.lionengine.traits.Steering;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -40,14 +40,14 @@ import com.b3dgs.lionengine.traits.Transformable;
  * The map is {@value #WIDTH} by {@value #HEIGHT} cells of one meter, written as text, the first line being row 0:
  * {@code .} is ground, {@code #} a wall. The order takes the {@value #GROUP} passable cells nearest the target cell by
  * the cost of their path from it ({@link CostField#computeNearest(CostGrid, GoalArea, int, int[])}); each object, from
- * the nearest to the target to the farthest, takes the free destination nearest to itself, ties by the lower index.
- * The paths are found by one {@link GridPathFinder} with eight moves, the searches of a step sharing a budget of
- * {@value #BUDGET} cells: a search that runs out is continued at the next step, and an object waits in place for its
- * path. Each path becomes the world points of the centers of its cells, which the object follows
- * ({@link Steering#follow(double[], int, double, double, double)}), kept apart from the others within
- * {@value #SEPARATION_RADIUS} m ({@link Steering#separate(TraitReader, double, double)}); the game system steering them
- * runs at slot {@value #SLOT}, before the movement. Destinations one cell apart leave no separation at rest. Headless.
- * {@link GoHomeExample} sends a worker home along a cost field of two town halls with the same steering.
+ * the nearest to the target to the farthest, takes the free destination nearest to itself, ties by the lower index. The
+ * paths are found by one {@link GridPathFinder} with eight moves, the searches of a step sharing a budget of {@value
+ * #BUDGET} cells: a search that runs out is continued at the next step, and an object waits in place for its path. Each
+ * path becomes the world points of the centers of its cells, which the object follows ({@link Steering#follow(double[],
+ * int, double, double, double)}), kept apart from the others within {@value #SEPARATION_RADIUS} m ({@link
+ * Steering#separate(NeighbourGrid, double, double)}); the game system steering them runs at slot {@value #SLOT}, before
+ * the movement. Destinations one cell apart leave no separation at rest. Headless. {@link GoHomeExample} sends a worker
+ * home along a cost field of two town halls with the same steering.
  * </p>
  *
  * @since 11.0.0
@@ -195,7 +195,7 @@ public final class GroupMoveExample
     {
         mover = new GroupMover(world, transformables, movables, steerers, new TextMap());
         world.addSystem(mover, SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
         world.flush();
         mover.order();
     }

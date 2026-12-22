@@ -51,10 +51,10 @@ final class TrackAllocationTest
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<TrackRider> riders = world.register(TrackRider.TYPE);
-        final TrackSystem system = new TrackSystem(world, transformables, movables, collidables, riders);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(system, TrackSystem.SLOT);
+        final TrackSystem system = new TrackSystem(world);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(system);
         system.addTrack(new Track(-1.0, 0.0, 0.0).line(1.0).arc(1.0, 360.0).line(1.0E6));
         system.addTrack(new Track(0.0, 10.0, 0.0).line(5.0));
         for (int i = 0; i < 2 * RIDERS; i++)

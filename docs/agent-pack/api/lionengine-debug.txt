@@ -21,6 +21,8 @@ final class CollisionBoxes
   int getSolidColor()
   int getTriggerColor()
   int draw(CommandBuffer commands, Shapes shapes, ViewTransform view, double alpha)
+interface DebugLine
+  void write(StringBuilder target)
 final class DebugOverlay
   static final int DEFAULT_LAYER
   static final int DEFAULT_MARGIN
@@ -35,8 +37,8 @@ final class DebugOverlay
   static final int MAX_BARS
   static final int GRAPH_HEIGHT
   static final int PADDING
-  static final int STAT_LINES
   DebugOverlay(BitmapFont font, Shapes shapes, FrameStats stats, LogConsole console)
+  void addLine(DebugLine line)
   void setVisible(boolean value)
   boolean isVisible()
   void setAllocationCounter(AllocationCounter value)
@@ -82,6 +84,7 @@ final class LevelMarkersDrawing
   static final int DEFAULT_NAMES
   static final float CROSS
   LevelMarkersDrawing(Level level, Shapes shapes, BitmapFont font)
+  LevelMarkersDrawing(Level level, double offsetX, double offsetY, Shapes shapes, BitmapFont font)
   void setFamilies(int mask)
   int getFamilies()
   void setColors(int areas, int paths, int entries, int checkpoints, int exits, int names)
@@ -99,7 +102,7 @@ final class LogConsole implements LogSink
   static final int MAX_COLUMNS
   LogConsole(LogSink next)
   LogConsole(int lines, int columns, LogSink next)
-  synchronized void write(LogLevel level, CharSequence message, Throwable error)
+  void write(LogLevel level, CharSequence message, Throwable error)
   synchronized void clear()
   int getCapacity()
   int getColumns()

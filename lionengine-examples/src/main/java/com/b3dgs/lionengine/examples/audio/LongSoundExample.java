@@ -30,14 +30,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * REQ-AUDIO-007, REQ-AUDIO-008, ADR-0068).
  *
  * <p>
- * The game creates one {@link LongSoundLoader} with its resources. A long sound is streamed by default: it holds only
- * a buffer of 4 chunks of 4,096 frames, whatever its length, so music is not limited to the 10 s of the short sounds.
- * The menu prepares its theme on entry, which opens the file and decodes the buffer ahead, so that
- * {@link Audio#play(LongSound)} starts it at once; {@link Audio#stop(int)} stops it. A {@link Playlist} plays its
- * tracks one after the other: the next track is prepared while the current one plays, and starts when the end of the
- * current one is delivered through the inbox, on the runtime thread. After its last track the playlist stops, unless it
- * loops. A track that fails, for example a missing file, is reported to the listener with its index, then skipped. On
- * exit, the scene stops the playlist and releases every long sound it created.
+ * The game creates one {@link LongSoundLoader} with its resources. A long sound is streamed by default: it holds only a
+ * buffer of 4 chunks of 4,096 frames, whatever its length, so music is not limited to the 10 s of the short sounds. The
+ * menu prepares its theme on entry, which opens the file and decodes the buffer ahead, so that {@link
+ * Audio#play(LongSound)} starts it at once; {@link LongSound#stop()} stops it, so the game keeps the handle only. A
+ * {@link Playlist} plays its tracks one after the other: the next track is prepared while the current one plays, and
+ * starts when the end of the current one is delivered through the inbox, on the runtime thread. After its last track
+ * the playlist stops, unless it loops. A track that fails, for example a missing file, is reported to the listener with
+ * its index, then skipped. On exit, the scene stops the playlist and releases every long sound it created.
  * </p>
  *
  * @since 11.0.0
@@ -64,14 +64,14 @@ public final class LongSoundExample
      *
      * @param loader The long-sound loader over the game data holding {@link #THEME}.
      * @param audio The audio system.
-     * @return The theme, playing; stop its voice with {@link Audio#stop(int)} and release it on exit.
+     * @return The theme, playing; stop it with {@link LongSound#stop()} and release it on exit.
      */
-    public static Menu playTheme(LongSoundLoader loader, Audio audio)
+    public static LongSound playTheme(LongSoundLoader loader, Audio audio)
     {
         final LongSound theme = loader.stream(THEME);
         theme.prepare();
-        final int voice = audio.play(theme);
-        return new Menu(theme, voice);
+        audio.play(theme);
+        return theme;
     }
     // #endregion long-sound-theme
 
@@ -102,28 +102,16 @@ public final class LongSoundExample
     /**
      * Stops the music and releases every long sound, as a scene does on exit.
      *
-     * @param menu The menu theme.
+     * @param theme The menu theme.
      * @param levels The playlist of the levels.
      */
-    public static void exit(Menu menu, Playlist levels)
+    public static void exit(LongSound theme, Playlist levels)
     {
         levels.stop();
         for (int i = 0; i < levels.size(); i++)
         {
             levels.getSound(i).release();
         }
-        menu.theme().release();
-    }
-
-    /**
-     * The menu theme and its voice.
-     *
-     * @param theme The theme.
-     * @param voice The voice playing it.
-     * @since 11.0.0
-     */
-    public record Menu(LongSound theme, int voice)
-    {
-        // Value type of the example.
+        theme.release();
     }
 }

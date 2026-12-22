@@ -186,7 +186,7 @@ final class BodyOutlines
             minY = bounds.getMinY();
             maxY = bounds.getMaxY();
         }
-        seen.set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+        seen.setBounds(minX, minY, maxX, maxY);
     }
 
     /**

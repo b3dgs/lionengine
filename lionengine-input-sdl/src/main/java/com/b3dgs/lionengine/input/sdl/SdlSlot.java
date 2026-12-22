@@ -18,9 +18,9 @@ package com.b3dgs.lionengine.input.sdl;
 
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.b3dgs.lionengine.input.AdapterDevice;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.InputDevice;
-import com.b3dgs.lionengine.input.InputState;
 
 /**
  * A gamepad slot as the game sees it: the {@link DeviceEvents} of the slot, and the rumble its gamepad takes
@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.input.InputState;
  * nothing. The gamepad thread tells whether the gamepad of the slot has motors when it opens and closes it.
  * </p>
  */
-final class SdlSlot implements InputDevice
+final class SdlSlot extends AdapterDevice
 {
     /** No request waits. */
     static final long NONE = -1L;
@@ -49,8 +49,6 @@ final class SdlSlot implements InputDevice
     /** Milliseconds per second. */
     private static final double MILLIS = 1000.0;
 
-    /** Events of the slot. */
-    private final DeviceEvents events;
     /** Request waiting for the gamepad thread, {@link #NONE} if none. */
     private final AtomicLong request = new AtomicLong(NONE);
     /** Whether the gamepad of the slot has motors, written by the gamepad thread. */
@@ -63,17 +61,7 @@ final class SdlSlot implements InputDevice
      */
     SdlSlot(DeviceEvents events)
     {
-        this.events = events;
-    }
-
-    /**
-     * Returns the events of the slot.
-     *
-     * @return The events.
-     */
-    DeviceEvents getEvents()
-    {
-        return events;
+        super(events);
     }
 
     /**
@@ -166,52 +154,22 @@ final class SdlSlot implements InputDevice
     }
 
     @Override
-    public void attach(InputState state)
-    {
-        events.attach(state);
-    }
-
-    @Override
     public void detach()
     {
-        events.detach();
+        super.detach();
         stopRumble();
-    }
-
-    @Override
-    public boolean isAttached()
-    {
-        return events.isAttached();
-    }
-
-    @Override
-    public boolean isAttachedTo(InputState state)
-    {
-        return events.isAttachedTo(state);
-    }
-
-    @Override
-    public int getIndex()
-    {
-        return events.getIndex();
-    }
-
-    @Override
-    public boolean isConnected()
-    {
-        return events.isConnected();
     }
 
     @Override
     public boolean canRumble()
     {
-        return motors && events.isConnected();
+        return motors && isConnected();
     }
 
     @Override
     public void rumble(double low, double high, double seconds)
     {
-        InputDevice.super.rumble(low, high, seconds);
+        super.rumble(low, high, seconds);
         if (canRumble())
         {
             request.set(pack(low, high, seconds));

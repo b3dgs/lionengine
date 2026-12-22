@@ -63,8 +63,6 @@ final class GlSprites implements GlStrips, GlScroller
     static final int BATCH_QUADS = 1024;
     /** Quads of the vertex buffer, written by the batches of a frame between two orphanings. */
     static final int FRAME_QUADS = 4 * BATCH_QUADS;
-    /** Indices of a quad: two triangles. */
-    private static final int INDICES_PER_QUAD = 6;
     /** Bytes of a {@code float}. */
     private static final int FLOAT_BYTES = 4;
     /** Bytes of the vertices of a quad. */
@@ -74,7 +72,7 @@ final class GlSprites implements GlStrips, GlScroller
     /** Bytes of a {@code short}. */
     private static final int SHORT_BYTES = 2;
     /** Bytes of the indices of a quad. */
-    private static final int QUAD_INDEX_BYTES = INDICES_PER_QUAD * SHORT_BYTES;
+    private static final int QUAD_INDEX_BYTES = GlQuads.INDICES_PER_QUAD * SHORT_BYTES;
     /** Components of a position or a texture coordinate. */
     private static final int PAIR = 2;
     /** Components of a color. */
@@ -85,11 +83,6 @@ final class GlSprites implements GlStrips, GlScroller
     private static final int TEX_COORD_OFFSET = GlQuads.TEX_COORD * FLOAT_BYTES;
     /** Byte offset of the color in a vertex. */
     private static final int COLOR_OFFSET = GlQuads.COLOR * FLOAT_BYTES;
-    /** Corners of the second triangle of a quad, after the first two corners of the first. */
-    private static final int[] CORNERS =
-    {
-        0, 1, 2, 2, 3, 0
-    };
     /** No texture handle. */
     private static final int NO_TEXTURE = 0;
     /** Number of buffers of the pass. */
@@ -98,12 +91,6 @@ final class GlSprites implements GlStrips, GlScroller
     private static final int VERTEX_BUFFER = 0;
     /** Index of the index buffer name. */
     private static final int INDEX_BUFFER = 1;
-    /** Values of {@link #box}: x, y, width, height. */
-    private static final int BOX_VALUES = 4;
-    /** Index of the width of the viewport in {@link #box}. */
-    private static final int BOX_WIDTH = 2;
-    /** Index of the height of the viewport in {@link #box}. */
-    private static final int BOX_HEIGHT = 3;
 
     /**
      * Sets the blend function of a mode: the source premultiplied by the shader, the frame alpha kept opaque.
@@ -127,26 +114,6 @@ final class GlSprites implements GlStrips, GlScroller
         }
     }
 
-    /**
-     * Creates the indices of the quads.
-     *
-     * @return The indices, two triangles per quad for each quad of the vertex buffer, from position {@code 0}.
-     */
-    private static ShortBuffer createIndices()
-    {
-        final ShortBuffer indices = ByteBuffer.allocateDirect(FRAME_QUADS * INDICES_PER_QUAD * SHORT_BYTES)
-                                              .order(ByteOrder.nativeOrder())
-                                              .asShortBuffer();
-        for (int quad = 0; quad < FRAME_QUADS; quad++)
-        {
-            for (int i = 0; i < INDICES_PER_QUAD; i++)
-            {
-                indices.put(quad * INDICES_PER_QUAD + i, (short) (quad * GlQuads.VERTICES_PER_QUAD + CORNERS[i]));
-            }
-        }
-        return indices;
-    }
-
     /** Quads of the batch being written. */
     private final GlQuads quads = new GlQuads(BATCH_QUADS);
     /** Entry being drawn, read from the render commands with one check per entry. */
@@ -162,7 +129,7 @@ final class GlSprites implements GlStrips, GlScroller
     /** The same values, through the {@link Buffer} methods only (ADR-0044: the covariant overrides need API 34). */
     private final Buffer verticesView = vertices;
     /** Indices of the quads. */
-    private final ShortBuffer indices = createIndices();
+    private final ShortBuffer indices = GlQuads.createIndices(FRAME_QUADS);
     /** Names of the vertex buffer, at {@link #VERTEX_BUFFER}, and of the index buffer, at {@link #INDEX_BUFFER}. */
     private final int[] buffers = new int[BUFFER_COUNT];
     /** Logical frame width in pixels. */
@@ -191,8 +158,8 @@ final class GlSprites implements GlStrips, GlScroller
     private boolean drawable;
     /** Draw calls of the last frame. */
     private int drawCalls;
-    /** Viewport of the batch: x, y, width, height; width {@code -1} at the start of a frame. */
-    private final int[] box = new int[BOX_VALUES];
+    /** Scissor test, on the viewport of the batch. */
+    private final GlScissor scissor = new GlScissor();
     /** Cutter of the entries given a line table and of the line-scroll stages into strips. */
     private final GlLines lines = new GlLines();
     /** Binding of the frame being drawn, for the strips; {@code null} between two frames. */
@@ -250,7 +217,7 @@ final class GlSprites implements GlStrips, GlScroller
         raster.reset();
         textures.getRasters().forget();
         drawable = false;
-        box[BOX_WIDTH] = -1;
+        scissor.forget();
         drawCalls = 0;
         guard = commands.getGuardBand().getColumns();
         stages.begin(commands, textures, current);
@@ -328,7 +295,7 @@ final class GlSprites implements GlStrips, GlScroller
         bindBuffers(gl);
         texture = NO_TEXTURE;
         drawable = false;
-        box[BOX_WIDTH] = -1;
+        scissor.forget();
     }
 
     /**
@@ -434,23 +401,10 @@ final class GlSprites implements GlStrips, GlScroller
      */
     private void clip(Gl gl)
     {
-        final int x = command.getViewportX();
-        final int y = command.getViewportY();
-        final int viewWidth = command.getViewportWidth();
-        final int viewHeight = command.getViewportHeight();
-        if (x != box[0] || y != box[1] || viewWidth != box[BOX_WIDTH] || viewHeight != box[BOX_HEIGHT])
+        if (!scissor.isCurrent(command))
         {
             flush(gl);
-            box[0] = x;
-            box[1] = y;
-            box[BOX_WIDTH] = viewWidth;
-            box[BOX_HEIGHT] = viewHeight;
-            final int left = Math.max(x, 0);
-            final int right = Math.min(x + viewWidth, width);
-            final int top = Math.max(y, 0);
-            final int bottom = Math.min(y + viewHeight, height);
-            gl.glEnable(GlValues.SCISSOR_TEST);
-            gl.glScissor(left, height - Math.max(bottom, top), Math.max(right - left, 0), Math.max(bottom - top, 0));
+            scissor.set(gl, command, width, height);
         }
     }
 
@@ -475,7 +429,7 @@ final class GlSprites implements GlStrips, GlScroller
             verticesView.position(0);
             gl.glBufferSubData(GlValues.ARRAY_BUFFER, written * QUAD_BYTES, size * QUAD_BYTES, vertices);
             gl.glDrawElements(GlValues.TRIANGLES,
-                              size * INDICES_PER_QUAD,
+                              size * GlQuads.INDICES_PER_QUAD,
                               GlValues.UNSIGNED_SHORT,
                               written * QUAD_INDEX_BYTES);
             written += size;

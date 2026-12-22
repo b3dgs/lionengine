@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
@@ -165,19 +166,15 @@ public final class InventoryPanel implements AutoCloseable
         final CommandBuffer entry;
         if (definition.hasIconArea())
         {
-            entry = commands.add(image.getTexture(),
-                                 image.getTextureX() + definition.getIconX(),
-                                 image.getTextureY() + definition.getIconY(),
-                                 definition.getIconWidth(),
-                                 definition.getIconHeight());
+            entry = image.draw(commands,
+                               definition.getIconX(),
+                               definition.getIconY(),
+                               definition.getIconWidth(),
+                               definition.getIconHeight());
         }
         else
         {
-            entry = commands.add(image.getTexture(),
-                                 image.getTextureX(),
-                                 image.getTextureY(),
-                                 image.getWidth(),
-                                 image.getHeight());
+            entry = image.draw(commands);
         }
         return entry;
     }
@@ -201,14 +198,12 @@ public final class InventoryPanel implements AutoCloseable
                                      int height,
                                      int layer)
     {
-        final int sourceWidth = image.getWidth();
-        final int sourceHeight = image.getHeight();
-        final double scaleX = (double) width / sourceWidth;
-        final double scaleY = (double) height / sourceHeight;
-        commands.add(image.getTexture(), image.getTextureX(), image.getTextureY(), sourceWidth, sourceHeight)
-                .position((float) left, (float) top)
-                .scale((float) scaleX, (float) scaleY)
-                .layer(layer);
+        final double scaleX = (double) width / image.getWidth();
+        final double scaleY = (double) height / image.getHeight();
+        image.draw(commands)
+             .position((float) left, (float) top)
+             .scale((float) scaleX, (float) scaleY)
+             .layer(layer);
     }
 
     /** The layout. */
@@ -221,6 +216,8 @@ public final class InventoryPanel implements AutoCloseable
     private final Inventory[] inventories;
     /** The text of a count, reused. */
     private final StringBuilder count = new StringBuilder(COUNT_CAPACITY);
+    /** The style of a count: right-aligned, in the colors of the glyphs. */
+    private final TextStyle countStyle = new TextStyle().align(TextAlign.RIGHT);
     /** The equipment bound to the slot areas, {@code null} if none. */
     private Equipment equipment;
     /** The left edge of the panel, in pixels of the frame. */
@@ -647,39 +644,35 @@ public final class InventoryPanel implements AutoCloseable
 
     /**
      * Adds the counts of the stacks of more than one of every bound grid area, with the font of the style on the layer
-     * given; the layer of the font is restored afterwards.
+     * given.
      *
      * @param commands The command buffer.
      * @param layer The layer.
      */
     private void renderCounts(CommandBuffer commands, int layer)
     {
-        final BitmapFont font = style.getFont();
-        final int previous = font.getLayer();
-        font.setLayer(layer);
+        countStyle.scale(style.getScale()).layer(layer);
         final List<GridArea> grids = layout.grids();
         for (int i = 0; i < inventories.length; i++)
         {
             if (inventories[i] != null)
             {
-                renderCounts(commands, font, grids.get(i), inventories[i]);
+                renderCounts(commands, grids.get(i), inventories[i]);
             }
         }
-        font.setLayer(previous);
     }
 
     /**
      * Adds the counts of the stacks of more than one of a grid area.
      *
      * @param commands The command buffer.
-     * @param font The font, on the layer of the panel.
      * @param grid The grid area.
      * @param inventory The inventory bound to it.
      */
-    private void renderCounts(CommandBuffer commands, BitmapFont font, GridArea grid, Inventory inventory)
+    private void renderCounts(CommandBuffer commands, GridArea grid, Inventory inventory)
     {
-        final int scale = style.getScale();
-        final int lineHeight = font.getLineHeight() * scale;
+        final BitmapFont font = style.getFont();
+        final int lineHeight = font.getLineHeight() * countStyle.getScale();
         final List<Item> items = inventory.getItems();
         final int itemCount = items.size();
         for (int i = 0; i < itemCount; i++)
@@ -693,7 +686,7 @@ public final class InventoryPanel implements AutoCloseable
                 final int top = bottom - lineHeight;
                 count.setLength(0);
                 count.append(item.getCount());
-                font.draw(commands, count, right, top, TextAlign.RIGHT, scale, CommandBuffer.NO_TINT);
+                font.draw(commands, count, right, top, countStyle);
             }
         }
     }

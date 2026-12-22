@@ -161,7 +161,6 @@ final class Assets
         foeFlash = cache.bake(foeSheet.getImage(), silhouette);
         rockFlash = cache.bake(rockSheet.getImage(), silhouette);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
-        bitmapFont.setLayer(Layers.TEXT);
         layers = new Image[]
         {
             cache.load(NEBULA), cache.load(STARS_FAR), cache.load(STARS_NEAR)

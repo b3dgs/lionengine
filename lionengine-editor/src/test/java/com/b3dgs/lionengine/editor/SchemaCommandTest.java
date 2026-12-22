@@ -66,7 +66,7 @@ final class SchemaCommandTest
     {
         "lionengine.transformable", "lionengine.movable", "lionengine.gravity", "lionengine.jumpable",
         "lionengine.collidable", "lionengine.lifetime", "lionengine.steerer", "lionengine.depth",
-        "lionengine.track-rider", "lionengine.rigid-body", "lionengine.hanger", "lionengine.projectile"
+        "lionengine.track-rider", "lionengine.hanger", "lionengine.projectile", "lionengine.rigid-body"
     };
 
     /**
@@ -110,7 +110,7 @@ final class SchemaCommandTest
         final JsonObject movable = read(new File(new File(output, SchemaCommand.TRAITS), TRAITS[1] + ".schema.json"));
         assertEquals("lionengine:movable", movable.get("title").asString());
         assertTrue(movable.get("properties").asObject().has("velocityX"));
-        final JsonObject body = read(new File(new File(output, SchemaCommand.TRAITS), TRAITS[9] + ".schema.json"));
+        final JsonObject body = read(new File(new File(output, SchemaCommand.TRAITS), TRAITS[TRAITS.length - 1] + ".schema.json"));
         assertEquals("shape", body.get("allOf").asArray().get(0).asObject().get("title").asString());
         assertFalse(new File(output, "lionengine.strings.schema.json").exists());
     }

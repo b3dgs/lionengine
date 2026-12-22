@@ -101,8 +101,7 @@ final class FlightSystem implements GameSystem
             if (depth.getZ() < end)
             {
                 final double z = depth.getZ() + range;
-                depth.setZ(z);
-                depth.setPreviousZ(z);
+                depth.place(z);
             }
         }
     }

@@ -25,13 +25,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of {@link ScreenFlash} and {@link FlashCurve}: the opacity over time per curve, the hold at the end, the tint,
+ * Tests of {@link ScreenFlash}: the opacity over time per curve, the hold at the end, the tint,
  * the entry drawn, the refused arguments, the release of the texture and no allocation (REQ-SPRITE-013, ADR-0142).
  */
 final class ScreenFlashTest
@@ -105,7 +108,7 @@ final class ScreenFlashTest
     @Test
     void testFlash()
     {
-        flash.start(RED, 1.0, 0.8, 0.0, FlashCurve.LINEAR);
+        flash.start(RED, 1.0, 0.8, 0.0, Easing.LINEAR);
         assertTrue(flash.isActive());
         assertEquals(0.8, flash.getOpacity());
 
@@ -130,7 +133,7 @@ final class ScreenFlashTest
     @Test
     void testAlphaIgnored()
     {
-        flash.start(0x80123456, 1.0, 1.0, 1.0, FlashCurve.LINEAR);
+        flash.start(0x80123456, 1.0, 1.0, 1.0, Easing.LINEAR);
         flash.render(commands, WIDTH, HEIGHT, 0);
 
         assertEquals(0xFF123456, commands.getTint(0));
@@ -142,18 +145,52 @@ final class ScreenFlashTest
     @Test
     void testCurves()
     {
-        flash.start(RED, 1.0, 0.8, 0.0, FlashCurve.EASE_IN);
+        flash.start(RED, 1.0, 0.8, 0.0, Easing.QUAD_IN);
         flash.update(0.5);
         assertEquals(0.6, flash.getOpacity(), 1e-12);
 
-        flash.start(RED, 1.0, 0.8, 0.0, FlashCurve.EASE_OUT);
+        flash.start(RED, 1.0, 0.8, 0.0, Easing.QUAD_OUT);
         flash.update(0.5);
         assertEquals(0.2, flash.getOpacity(), 1e-12);
 
-        assertEquals(0.0, FlashCurve.EASE_IN.apply(0.0));
-        assertEquals(1.0, FlashCurve.EASE_IN.apply(1.0));
-        assertEquals(0.0, FlashCurve.EASE_OUT.apply(0.0));
-        assertEquals(1.0, FlashCurve.EASE_OUT.apply(1.0));
+    }
+
+    /**
+     * The short forms change at a constant speed: a flash from its peak to nothing, a fade between two opacities.
+     */
+    @Test
+    void testShortForms()
+    {
+        flash.flash(RED, 1.0, 0.8);
+        assertEquals(0.8, flash.getOpacity());
+        flash.update(0.25);
+        assertEquals(0.6, flash.getOpacity(), 1e-12);
+        flash.update(1.0);
+        assertEquals(0.0, flash.getOpacity());
+
+        flash.fade(0, 0.5, 0.2, 1.0);
+        assertEquals(0.2, flash.getOpacity());
+        flash.update(0.25);
+        assertEquals(0.6, flash.getOpacity(), 1e-12);
+        flash.update(0.25);
+        assertEquals(1.0, flash.getOpacity());
+        assertFalse(flash.isActive());
+        assertThrows(IllegalArgumentException.class, () -> flash.flash(RED, 0.0, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> flash.flash(RED, 1.0, 1.5));
+        assertThrows(IllegalArgumentException.class, () -> flash.fade(RED, 1.0, 0.0, -1.0));
+    }
+
+    /**
+     * A curve that leaves the range of the opacities or goes back is refused.
+     *
+     * @param curve The curve.
+     */
+    @ParameterizedTest
+    @EnumSource(names = {"BACK_OUT", "BOUNCE_OUT"})
+    void testNotMonotone(Easing curve)
+    {
+        assertThrows(IllegalArgumentException.class, () -> flash.start(RED, 1.0, 0.5, 0.0, curve));
+        assertFalse(flash.isActive());
     }
 
     /**
@@ -162,7 +199,7 @@ final class ScreenFlashTest
     @Test
     void testEnd()
     {
-        flash.start(RED, 0.5, 0.8, 0.0, FlashCurve.LINEAR);
+        flash.start(RED, 0.5, 0.8, 0.0, Easing.LINEAR);
         flash.update(0.4);
         assertTrue(flash.isActive());
         flash.update(0.5);
@@ -172,7 +209,7 @@ final class ScreenFlashTest
         flash.render(commands, WIDTH, HEIGHT, 0);
         assertEquals(0, commands.size());
 
-        flash.start(0, 0.5, 0.0, 1.0, FlashCurve.LINEAR);
+        flash.start(0, 0.5, 0.0, 1.0, Easing.LINEAR);
         flash.update(10.0);
         flash.update(1.0);
         flash.render(commands, WIDTH, HEIGHT, 0);
@@ -190,7 +227,7 @@ final class ScreenFlashTest
     @Test
     void testUpdateAndClear()
     {
-        flash.start(RED, 1.0, 0.5, 0.0, FlashCurve.LINEAR);
+        flash.start(RED, 1.0, 0.5, 0.0, Easing.LINEAR);
         flash.update(0.0);
         assertEquals(0.5, flash.getOpacity());
         assertTrue(flash.isActive());
@@ -210,13 +247,13 @@ final class ScreenFlashTest
     void testRefusals()
     {
         assertThrows(IllegalArgumentException.class, () -> new ScreenFlash(null));
-        assertThrows(IllegalArgumentException.class, () -> flash.start(RED, 0.0, 0.5, 0.0, FlashCurve.LINEAR));
+        assertThrows(IllegalArgumentException.class, () -> flash.start(RED, 0.0, 0.5, 0.0, Easing.LINEAR));
         assertThrows(IllegalArgumentException.class,
-                     () -> flash.start(RED, Double.NaN, 0.5, 0.0, FlashCurve.LINEAR));
-        assertThrows(IllegalArgumentException.class, () -> flash.start(RED, 1.0, -0.1, 0.0, FlashCurve.LINEAR));
-        assertThrows(IllegalArgumentException.class, () -> flash.start(RED, 1.0, 0.5, 1.1, FlashCurve.LINEAR));
+                     () -> flash.start(RED, Double.NaN, 0.5, 0.0, Easing.LINEAR));
+        assertThrows(IllegalArgumentException.class, () -> flash.start(RED, 1.0, -0.1, 0.0, Easing.LINEAR));
+        assertThrows(IllegalArgumentException.class, () -> flash.start(RED, 1.0, 0.5, 1.1, Easing.LINEAR));
         assertThrows(IllegalArgumentException.class,
-                     () -> flash.start(RED, 1.0, Double.NaN, 0.0, FlashCurve.LINEAR));
+                     () -> flash.start(RED, 1.0, Double.NaN, 0.0, Easing.LINEAR));
         assertThrows(IllegalArgumentException.class, () -> flash.start(RED, 1.0, 0.5, 0.0, null));
         assertFalse(flash.isActive());
         assertThrows(IllegalArgumentException.class, () -> flash.update(-1.0));
@@ -238,7 +275,7 @@ final class ScreenFlashTest
         flash.close();
 
         assertFalse(backend.isAlive(TEXTURE));
-        assertThrows(IllegalStateException.class, () -> flash.start(RED, 1.0, 0.5, 0.0, FlashCurve.LINEAR));
+        assertThrows(IllegalStateException.class, () -> flash.start(RED, 1.0, 0.5, 0.0, Easing.LINEAR));
         assertThrows(IllegalStateException.class, () -> flash.update(0.1));
         assertThrows(IllegalStateException.class, () -> flash.clear());
         assertThrows(IllegalStateException.class, () -> flash.render(commands, WIDTH, HEIGHT, 0));
@@ -255,7 +292,7 @@ final class ScreenFlashTest
             for (int i = 0; i < 1000; i++)
             {
                 commands.clear();
-                flash.start(RED, 0.5, 0.8, 0.0, FlashCurve.EASE_OUT);
+                flash.start(RED, 0.5, 0.8, 0.0, Easing.QUAD_OUT);
                 flash.update(0.016);
                 flash.render(commands, WIDTH, HEIGHT, 3);
             }

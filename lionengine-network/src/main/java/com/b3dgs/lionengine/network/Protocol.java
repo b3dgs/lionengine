@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.network;
 /**
  * Fixed values and time conversions of the sessions and channels of protocol version
  * {@value PacketCodec#PROTOCOL_VERSION} (REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007, REQ-NET-012, REQ-NET-014,
- * ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0110).
+ * ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0110, ADR-0466).
  */
 final class Protocol
 {
@@ -27,6 +27,18 @@ final class Protocol
     static final double RESEND_INTERVAL = 0.5;
     /** Time without sending to a peer after which an empty {@code DATA} packet is sent, in seconds. */
     static final double KEEPALIVE_INTERVAL = 0.1;
+    /**
+     * Longest time an accepted client may take to answer its acceptance, in seconds, or the timeout of the server if
+     * shorter: its player slot is then free again. A round trip and two repeated requests fit in it (ADR-0466).
+     */
+    static final double ANSWER_TIMEOUT = 2.0;
+    /**
+     * Datagrams an update polls from one transport at most, the others waiting for the next update: the reliable
+     * packets that the largest number of players may each send in one update (ADR-0466).
+     */
+    static final int UPDATE_PACKETS = 2048;
+    /** Refusals a server remembers at most, the oldest forgotten first (ADR-0466). */
+    static final int REJECTIONS = 256;
     /** Copies of a {@code DISCONNECT} packet sent when a connection ends. */
     static final int DISCONNECT_COPIES = 3;
     /** Smallest connect request answered, in bytes: the lowest maximum payload, larger than every answer. */

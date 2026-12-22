@@ -18,6 +18,7 @@
 package com.b3dgs.lionengine.examples.physics;
 
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.BoxBuffer;
 import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.physics.Ray;
 import com.b3dgs.lionengine.physics.RayCaster;
@@ -34,8 +35,8 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * is one already. A guard sees a target when a {@link RayCaster} cast from the guard to the target meets no wall; the
  * wall met and the point where the view stops are kept. A ball of radius {@value #BALL_RADIUS} m thrown far in one step
  * is swept against the walls around its path with {@link Ray#sweepCircle(Circle, double, double, Box, RayHit)}, so it
- * stops at the first wall instead of passing through it. Everything is reused: no allocation after the creation.
- * Headless.
+ * stops at the first wall instead of passing through it; the walls around its path are asked through a
+ * {@link BoxBuffer}, which grows to hold them all. Everything is reused: no allocation once the buffer fits. Headless.
  * </p>
  *
  * @since 11.0.0
@@ -77,7 +78,7 @@ public final class LineOfSightExample
     /** The ball. */
     private final Circle ball = new Circle();
     /** The walls around the path of the ball. */
-    private final Box[] near = new Box[WIDTH * HEIGHT];
+    private final BoxBuffer near = new BoxBuffer();
 
     /**
      * Creates the room.
@@ -85,10 +86,6 @@ public final class LineOfSightExample
     public LineOfSightExample()
     {
         super();
-        for (int i = 0; i < near.length; i++)
-        {
-            near[i] = new Box();
-        }
     }
 
     /**
@@ -120,14 +117,14 @@ public final class LineOfSightExample
     {
         ball.set(x, y, BALL_RADIUS);
         path.set(x + dx * HALF, y + dy * HALF, Math.abs(dx) + BALL_RADIUS * 2, Math.abs(dy) + BALL_RADIUS * 2);
-        final int count = query(path, near);
+        final int count = near.query(walls, path);
         boolean met = false;
         for (int i = 0; i < count; i++)
         {
-            if (Ray.sweepCircle(ball, dx, dy, near[i], probe) && (!met || probe.getFraction() < hit.getFraction()))
+            if (Ray.sweepCircle(ball, dx, dy, near.get(i), probe) && (!met || probe.getFraction() < hit.getFraction()))
             {
                 hit.set(probe);
-                wall.set(near[i]);
+                wall.set(near.get(i));
                 met = true;
             }
         }

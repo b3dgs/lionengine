@@ -129,11 +129,7 @@ final class Hosting
     private Hosting(Lan lan, NetworkTime time, Platform platform, Maps maps, String name, Setup initial)
     {
         this.maps = maps;
-        host = new Host(Wire.server(name),
-                        Wire.client(Host.LOOPBACK_ADDRESS, name),
-                        lan.open(UdpTransport.DEFAULT_PORT),
-                        time,
-                        platform);
+        host = new Host(Wire.server(name), name, lan.open(UdpTransport.DEFAULT_PORT), time, platform);
         addresses = lan.getAddresses();
         random = new RandomSource(initial.seed());
         setup = initial;

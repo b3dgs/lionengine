@@ -48,8 +48,6 @@ final class ObjectTab implements PreviewTab
 {
     /** The name of the content of the tab. */
     static final String NAME_OBJECT = "object";
-    /** The text before the message of a refusal of the preview. */
-    static final String REFUSED = ParticleTab.REFUSED;
     /** The text before the message of a sprite not drawn. */
     static final String SPRITE_REFUSED = "Sprite not shown: ";
 
@@ -74,7 +72,7 @@ final class ObjectTab implements PreviewTab
                           Clock clock,
                           EditorState state)
     {
-        final ViewPanel view = PreviewViews.object(workspace, file, clock);
+        final ViewPanel view = PreviewViews.open(workspace, file, clock);
         final ObjectPreview preview = (ObjectPreview) view.getView().getScene();
         final SpriteChoice sprite = new SpriteChoice(workspace, file, preview, state, dialogs);
         final TraitList traits = new TraitList(new InspectorModel(workspace, file), dialogs);
@@ -107,8 +105,8 @@ final class ObjectTab implements PreviewTab
     private final SpriteChoice sprite;
     /** The controls. */
     private final ObjectControls controls;
-    /** The label of the refusal. */
-    private final JLabel refusal = new JLabel();
+    /** The line of the refusal. */
+    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
     /** The content: the inspector and the preview. */
     private final JSplitPane split;
 
@@ -134,13 +132,11 @@ final class ObjectTab implements PreviewTab
         preview = (ObjectPreview) view.getView().getScene();
         controls = new ObjectControls(view.getView(), preview, dialogs, this::chooseSprite, sprite.isGiven()).bind();
         view.setName(ParticleTab.NAME_VIEW);
-        refusal.setName(ParticleTab.NAME_REFUSAL);
-        refusal.setVisible(false);
         split = TabContents.createSplit(inspector,
                                         controls.getComponent(),
                                         controls.createSide(traits.getComponent()),
                                         view,
-                                        refusal);
+                                        refusal.getLabel());
         split.setName(NAME_OBJECT);
     }
 
@@ -266,7 +262,7 @@ final class ObjectTab implements PreviewTab
      */
     JLabel getRefusal()
     {
-        return refusal;
+        return refusal.getLabel();
     }
 
     /**
@@ -277,21 +273,14 @@ final class ObjectTab implements PreviewTab
     {
         final String reload = preview.getRefusal();
         final String image = sprite.getRefusal();
-        final String message;
-        if (reload != null)
+        if (reload == null)
         {
-            message = REFUSED + reload;
-        }
-        else if (image != null)
-        {
-            message = SPRITE_REFUSED + image;
+            refusal.show(image == null ? null : SPRITE_REFUSED + image);
         }
         else
         {
-            message = null;
+            refusal.showPreview(reload);
         }
-        refusal.setText(message == null ? "" : message);
-        refusal.setVisible(message != null);
         controls.showSprite(preview.getObjectSprite());
     }
 }

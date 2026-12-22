@@ -47,7 +47,9 @@ package com.b3dgs.lionengine.render;
 public interface TextureStore
 {
     /**
-     * Creates a texture. No GPU work happens here.
+     * Creates a texture. No GPU work happens here, so the size is not checked against the largest texture a GPU can
+     * hold, which depends on the device and is known once its context is current: a texture wider or higher than it
+     * draws nothing, and {@link #prepare(int)} refuses it (ADR-0460).
      *
      * @param width The width in pixels (positive).
      * @param height The height in pixels (positive).
@@ -125,9 +127,13 @@ public interface TextureStore
 
     /**
      * Uploads the texture, the index map or the line palette ahead of its first use, to avoid a hitch at first render.
+     * On a GPU backend whose context is current, it also tells a texture the context cannot hold, which would otherwise
+     * draw nothing without a message (ADR-0460): prepare the largest images of a game while it loads. A CPU backend,
+     * and a GPU backend without a current context, accept every size.
      *
      * @param texture The handle.
-     * @throws IllegalArgumentException If the handle is unknown or released.
+     * @throws IllegalArgumentException If the handle is unknown or released, or the texture is wider or higher than the
+     *             largest texture of the current context; it stays alive then, and is released as any other.
      */
     void prepare(int texture);
 

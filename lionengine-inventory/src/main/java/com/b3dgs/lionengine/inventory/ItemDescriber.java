@@ -24,8 +24,9 @@ import java.util.List;
  * <p>
  * {@link #createDefault(ItemCatalog)} gives the default layout: the name of the item in the color of its quality, one
  * line {@code label: value} per attribute of the item in the order of the catalog declarations and in the color of
- * the attribute, then the description lines of the definition in the description color of the catalog. A game gives
- * its own describer for another layout, more lines or translated text.
+ * the attribute, then the description lines of the definition in the description color of the catalog.
+ * {@link #createDefault(ItemCatalog, ItemTexts)} keeps this layout with the texts of the game, for its languages. A
+ * game gives its own describer for another layout or more lines.
  * </p>
  *
  * @since 11.0.0
@@ -49,7 +50,21 @@ public interface ItemDescriber
      */
     static ItemDescriber createDefault(ItemCatalog catalog)
     {
-        return new CatalogDescriber(catalog);
+        return new CatalogDescriber(catalog, CatalogDescriber.CATALOG_TEXTS);
+    }
+
+    /**
+     * Returns the default describer of the items of a catalog, with the texts of a game: the order and the colors of
+     * the lines are those of {@link #createDefault(ItemCatalog)}. Immutable, it may be shared as far as the texts may.
+     *
+     * @param catalog The catalog declaring the qualities and the attributes of the items (never {@code null}).
+     * @param texts The texts of the items, asked at each description (never {@code null}).
+     * @return The describer.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    static ItemDescriber createDefault(ItemCatalog catalog, ItemTexts texts)
+    {
+        return new CatalogDescriber(catalog, texts);
     }
 
     /**

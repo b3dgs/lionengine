@@ -247,4 +247,42 @@ final class ClassPathProviderTest extends ResourceProviderContract
         assertFalse(provider.isWritable());
         assertThrows(IllegalStateException.class, () -> provider.openWrite(ABSENT));
     }
+
+    /**
+     * An anchor class gives its class loader and the folder of its package as root, for a nested class too; the class
+     * must be there and have a class loader (ADR-0457).
+     */
+    @Test
+    void testAnchor()
+    {
+        final ResourceKey file = new ResourceKey("ClassPathProviderTest.class");
+
+        assertTrue(new ClassPathProvider(ClassPathProviderTest.class).has(file));
+        assertTrue(new ClassPathProvider(Nested.class).has(file));
+        assertFalse(new ClassPathProvider(Test.class).has(file));
+        assertThrows(IllegalArgumentException.class, () -> new ClassPathProvider(null));
+        assertThrows(IllegalArgumentException.class, () -> new ClassPathProvider(String.class));
+    }
+
+    /**
+     * The folder of a class is the one of its package, the root of the class path for a class without package.
+     */
+    @Test
+    void testFolderOfClass()
+    {
+        assertEquals("com/example/game", ClassPathProvider.getFolder("com.example.game.Game$Inner"));
+        assertEquals("", ClassPathProvider.getFolder("Game"));
+    }
+
+    /** Nested anchor. */
+    private static final class Nested
+    {
+        /**
+         * Private constructor.
+         */
+        private Nested()
+        {
+            super();
+        }
+    }
 }

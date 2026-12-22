@@ -16,22 +16,21 @@
  */
 package com.b3dgs.lionengine.input;
 
-import java.util.function.IntPredicate;
-
 /**
  * A pinch of two fingers on a touch screen, read from the pointers of an {@link InputState} once per update step: the
  * change of the distance between the two fingers as a scale factor of the step, and their midpoint (REQ-IN-011,
- * ADR-0353).
+ * ADR-0353, ADR-0465).
  *
  * <p>
  * A pointer takes part while it is {@linkplain InputState#isPointerInside(int) inside} the presented frame: a touch
  * adapter posts a finger inside while it touches the frame and outside once lifted (ADR-0098, ADR-0122), so a finger
  * on the borders around the presented frame takes no part. The caller gives a filter of the pointers that may take
- * part, asked only when a pinch may start, so that a game keeps out the fingers that hold its virtual buttons.
+ * part, asked only when a pinch may start, so that a game keeps out the fingers that hold its virtual buttons; {@link
+ * #update(InputState)} lets every pointer take part.
  * </p>
  *
  * <p>
- * Each {@link #update(InputState, IntPredicate)}, after {@link InputState#advance()}:
+ * Each {@link #update(InputState, PointerFilter)}, after {@link InputState#advance()}:
  * </p>
  * <ul>
  * <li>a pinch starts when exactly two pointers inside pass the filter: the two lowest pointer indexes are its fingers,
@@ -63,6 +62,9 @@ public final class PinchGesture
     public static final double MIN_DISTANCE = 1.0;
     /** No pointer. */
     public static final int NONE = -1;
+
+    /** Filter that accepts every pointer. */
+    private static final PointerFilter EVERY = pointer -> true;
 
     /**
      * Checks a dead zone.
@@ -135,6 +137,18 @@ public final class PinchGesture
     }
 
     /**
+     * Reads the pointers of a step, any of which may start a pinch: as {@link #update(InputState, PointerFilter)} with
+     * a filter that accepts them all.
+     *
+     * @param state The input state (never {@code null}).
+     * @throws IllegalArgumentException If the state is {@code null}.
+     */
+    public void update(InputState state)
+    {
+        update(state, EVERY);
+    }
+
+    /**
      * Reads the pointers of a step: starts, follows or ends the pinch. Called once per update step, after
      * {@link InputState#advance()}.
      *
@@ -143,7 +157,7 @@ public final class PinchGesture
      *            pinch runs, for the pointers inside.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public void update(InputState state, IntPredicate eligible)
+    public void update(InputState state, PointerFilter eligible)
     {
         if (state == null || eligible == null)
         {
@@ -189,14 +203,14 @@ public final class PinchGesture
      * @param state The input state.
      * @param eligible The filter.
      */
-    private void start(InputState state, IntPredicate eligible)
+    private void start(InputState state, PointerFilter eligible)
     {
         int count = 0;
         int a = NONE;
         int b = NONE;
         for (int pointer = 0; pointer < InputState.POINTERS; pointer++)
         {
-            if (state.isPointerInside(pointer) && eligible.test(pointer))
+            if (state.isPointerInside(pointer) && eligible.accept(pointer))
             {
                 count++;
                 if (a == NONE)

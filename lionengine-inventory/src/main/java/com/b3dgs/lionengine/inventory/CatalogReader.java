@@ -70,8 +70,7 @@ final class CatalogReader
      */
     static ItemCatalog read(Configuration file)
     {
-        CatalogSchema.KIND.read(file);
-        CatalogSchema.FILE_VERSION.readInt(file);
+        CatalogSchema.HEADER.read(file);
         final Set<String> qualityIds = new HashSet<>();
         final List<ItemQuality> qualities = readQualities(file, qualityIds);
         final Set<String> attributeIds = new HashSet<>();

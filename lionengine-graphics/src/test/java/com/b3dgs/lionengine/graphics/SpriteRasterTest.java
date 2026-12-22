@@ -442,7 +442,7 @@ final class SpriteRasterTest
     }
 
     /**
-     * An animated sprite sets and reads the raster of its sprite, which every frame of the animation carries.
+     * Every frame of the animation of an animated sprite carries the raster of its sprite.
      */
     @Test
     void testAnimatedSprite()
@@ -456,9 +456,7 @@ final class SpriteRasterTest
             0, 1
         }, 0.25, AnimationLoop.LOOP));
 
-        hero.setRaster(map, lines);
-        assertSame(map, hero.getIndexMap());
-        assertSame(lines, hero.getLinePalette());
+        hero.getSprite().setRaster(map, lines);
         assertSame(map, sprite.getIndexMap());
         assertSame(lines, sprite.getLinePalette());
         final int[] sources = new int[2];
@@ -474,11 +472,11 @@ final class SpriteRasterTest
         }
         assertNotEquals(sources[0], sources[1]);
         final IndexMap sign = cache.bakeIndexMap(cache.load(SIGN), palette);
-        assertThrows(IllegalArgumentException.class, () -> hero.setRaster(sign, lines));
-        assertSame(map, hero.getIndexMap());
-        hero.setRaster(null, null);
+        assertThrows(IllegalArgumentException.class, () -> sprite.setRaster(sign, lines));
+        assertSame(map, sprite.getIndexMap());
+        sprite.setRaster(null, null);
         assertNull(sprite.getIndexMap());
-        assertNull(hero.getLinePalette());
+        assertNull(sprite.getLinePalette());
         group.release();
     }
 

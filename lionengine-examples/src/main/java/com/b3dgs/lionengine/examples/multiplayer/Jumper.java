@@ -131,11 +131,11 @@ final class Jumper
         {
             replicated, transforms, moves, jumps
         }, excluded);
-        world.addSystem(new TransformCaptureSystem(world, transforms, excluded), TransformCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world, excluded));
         world.addSystem(this::control, CONTROL_SLOT);
-        world.addSystem(new JumpSystem(world, moves, jumps, excluded), JumpSystem.SLOT);
-        world.addSystem(new GravitySystem(world, moves, gravities, excluded), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transforms, moves, excluded), MovementSystem.SLOT);
+        world.addSystem(new JumpSystem(world, excluded));
+        world.addSystem(new GravitySystem(world, excluded));
+        world.addSystem(new MovementSystem(world, excluded));
         world.addSystem(this::ground, GROUND_SLOT);
     }
 
@@ -148,8 +148,7 @@ final class Jumper
     void spawn(long objectId, double x)
     {
         final Transformable transform = transforms.add(objectId);
-        transform.setPosition(x, 0.0);
-        transform.setPreviousPosition(x, 0.0);
+        transform.place(x, 0.0);
         transform.setSize(1.0, 2.0);
         moves.add(objectId);
         gravities.add(objectId).setAcceleration(GRAVITY);

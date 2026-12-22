@@ -22,12 +22,14 @@ import java.util.Locale;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.inventory.DescriptionLine;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ItemCatalogLoader;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.inventory.ItemDescriber;
+import com.b3dgs.lionengine.inventory.ItemTexts;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -48,6 +50,12 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
+ * A game in several languages keeps its texts out of the catalog: {@link ItemTexts}, given to the describer, reads the
+ * names from the strings of the language of the player ({@link #createTexts(StringTable)}), and leaves the rest to the
+ * catalog.
+ * </p>
+ *
+ * <p>
  * Each line prints as its color, {@code #AARRGGBB}, a space and its text; the items are separated by an empty line.
  * </p>
  *
@@ -57,6 +65,8 @@ public final class ItemCatalogExample
 {
     /** Key of the reference catalog file. */
     public static final ResourceKey CATALOG = new ResourceKey("inventory/items.json");
+    /** Start of the keys of the names of the items in the strings. */
+    private static final String ITEM = "item.";
     /** The root of the keys: the package of the examples. */
     private static final String ROOT = "com/b3dgs/lionengine/examples";
 
@@ -90,14 +100,35 @@ public final class ItemCatalogExample
     }
 
     /**
+     * Creates the texts of the items in the language of a string table.
+     *
+     * @param strings The strings: the name of an item has the key {@code item.<id>}; an item without one keeps the
+     *            name of the catalog.
+     * @return The texts.
+     */
+    public static ItemTexts createTexts(StringTable strings)
+    {
+        return new ItemTexts()
+        {
+            @Override
+            public String getName(ItemDefinition definition)
+            {
+                final String key = ITEM + definition.getId();
+                return strings.has(key) ? strings.get(key) : definition.getName();
+            }
+        };
+    }
+
+    /**
      * Describes one item of each definition of a catalog, in the order of the catalog.
      *
      * @param catalog The catalog.
+     * @param texts The texts of the items.
      * @return The printed lines: each description line as its color and its text, an empty line between two items.
      */
-    public static List<String> describe(ItemCatalog catalog)
+    public static List<String> describe(ItemCatalog catalog, ItemTexts texts)
     {
-        final ItemDescriber describer = ItemDescriber.createDefault(catalog);
+        final ItemDescriber describer = ItemDescriber.createDefault(catalog, texts);
         final List<String> printed = new ArrayList<>();
         final List<ItemDefinition> definitions = catalog.getDefinitions();
         for (int i = 0; i < definitions.size(); i++)
@@ -118,13 +149,17 @@ public final class ItemCatalogExample
 
     /**
      * Loads the reference catalog from the class path and logs, at the level {@link LogLevel#INFO}, the description of
-     * each item as {@link #describe(ItemCatalog)} prints it.
+     * each item as {@link #describe(ItemCatalog, ItemTexts)} prints it, in the texts of the catalog.
      *
      * @param log The log (never {@code null}); its level decides what is written.
      */
     public static void log(Log log)
     {
-        final List<String> lines = describe(load(createResources()));
+        final ItemTexts texts = new ItemTexts()
+        {
+            // The texts of the catalog.
+        };
+        final List<String> lines = describe(load(createResources()), texts);
         for (int i = 0; i < lines.size(); i++)
         {
             log.log(LogLevel.INFO, lines.get(i));

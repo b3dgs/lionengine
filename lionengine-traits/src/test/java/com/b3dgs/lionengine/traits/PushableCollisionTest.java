@@ -29,7 +29,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.SideListQuery;
+import com.b3dgs.lionengine.physics.SideQuery;
+import com.b3dgs.lionengine.physics.SidedBox;
+import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * Tests of the pushable objects of {@link CollisionSystem}: a crate pushed along a floor until a wall stops it and its
@@ -86,19 +91,15 @@ final class PushableCollisionTest
      */
     private void pipeline(ShapeQuery tiles)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              tiles);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(tiles);
         collision.addSolidContactListener(new SolidContactListener()
         {
             @Override
-            public void onSolidContact(long object, long solid, TileSide side)
+            public void onSolidContact(long object, long solid, MoverSide side)
             {
                 events.add(steps + " " + object + " " + solid + " " + side);
             }
@@ -110,7 +111,7 @@ final class PushableCollisionTest
             }
         });
         collision.addTileContactListener((object, side, shape) -> tileContacts.add(steps + " " + object + " " + side));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
     }
 
     /**
@@ -206,6 +207,26 @@ final class PushableCollisionTest
     }
 
     /**
+     * A mover pushing a crate over the solid side of a sided cell, which does not stop the crate, is stopped by that
+     * side and reports both contacts: the crate it pushed and the cell.
+     */
+    @Test
+    void testPushedOverSide()
+    {
+        final SideQuery sides = new SideListQuery(new SidedBox(2.78, 0.0, 1.0, 1.0, TileSides.LEFT));
+        pipeline(new ComposedTiles(null, null, null, sides));
+        final long crate = object(2.76, 0.0, 1.0, CollisionRole.PUSHABLE, 0.0, false);
+        final long mover = object(2.0, 0.0, SIZE, CollisionRole.NONE, 3.0, false);
+
+        run(1);
+
+        assertEquals(2.28 - HALF, x(mover), TOLERANCE);
+        assertEquals(2.8, x(crate), TOLERANCE);
+        assertEquals(List.of("1 " + mover + " " + crate + " RIGHT"), events);
+        assertEquals(List.of("1 " + mover + " RIGHT"), tileContacts);
+    }
+
+    /**
      * A mover walking into a crate pushes it along a floor of tiles, keeping its speed and touching it, until a wall
      * stops the crate, which then stops the mover; the contacts of both are reported, in both directions.
      *
@@ -236,7 +257,7 @@ final class PushableCollisionTest
 
         run(240);
 
-        final TileSide side = direction > 0 ? TileSide.RIGHT : TileSide.LEFT;
+        final MoverSide side = direction > 0 ? MoverSide.RIGHT : MoverSide.LEFT;
         assertEquals(8.0 + direction * 6.5, x(crate), TOLERANCE);
         assertEquals(8.0 + direction * (6.0 - HALF), x(walker), TOLERANCE);
         assertEquals(0.0, movables.get(walker).getVelocityX());

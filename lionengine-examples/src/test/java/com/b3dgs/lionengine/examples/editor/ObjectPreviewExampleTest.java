@@ -52,13 +52,12 @@ import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.traits.Collidable;
@@ -185,9 +184,9 @@ final class ObjectPreviewExampleTest
         final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
         final TraitStorage<RigidBody> bodies = world.register(RigidBody.TYPE);
         final TraitFactoryRegistry traits = new TraitFactoryRegistry(world);
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        traits.register("lionengine:collidable", collidables, Collidable.FACTORY);
-        traits.register("lionengine:rigid-body", bodies, RigidBody.FACTORY);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        traits.register(Collidable.ID, collidables, Collidable.FACTORY);
+        traits.register(RigidBody.ID, bodies, RigidBody.FACTORY);
         final JsonValue root = new JsonReader().read(Files.readAllBytes(folder.resolve(path)), path);
         final long object = ObjectDefinition.read(root, traits).create();
         world.flush();
@@ -307,7 +306,7 @@ final class ObjectPreviewExampleTest
             final Resources resources = new Resources(new FileProvider(folder.toFile()));
             group = new SheetGroup(new ImageCache(resources, backend.getTextureStore()));
             final SpriteSheet sheet = new SheetLoader(resources).load(group, new ResourceKey(SheetPreviewExample.HERO));
-            sprite = new AnimatedSprite(new Sprite(sheet));
+            sprite = new AnimatedSprite(sheet);
             sprite.play(sheet.getAnimation(ObjectPreviewExample.WALK));
         }
 

@@ -170,7 +170,7 @@ public final class ReplicationSchema
      *
      * @return The count, in {@code [0, }{@value #MAX_TRAITS}{@code ]}.
      */
-    public int getTraitCount()
+    int getTraitCount()
     {
         return traits.length;
     }
@@ -180,7 +180,7 @@ public final class ReplicationSchema
      *
      * @return The count.
      */
-    public int getObjectTypeCount()
+    int getObjectTypeCount()
     {
         return typeIds.length;
     }
@@ -192,7 +192,7 @@ public final class ReplicationSchema
      * @return {@code true} if registered with {@link ReplicationSchemaBuilder#addPredictedObjectType}.
      * @throws IllegalArgumentException If the type is not registered.
      */
-    public boolean isPredicted(String typeId)
+    boolean isPredicted(String typeId)
     {
         return predicted[checkedTypeRank(typeId)];
     }

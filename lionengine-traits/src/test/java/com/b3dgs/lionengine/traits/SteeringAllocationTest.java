@@ -53,13 +53,21 @@ final class SteeringAllocationTest
     {
         final World world = new World();
         final RandomSource random = world.getRandomSource();
+        final Transformable prey = new Transformable();
+        prey.place(1.0, 9.0);
+        final Movable preyMovable = new Movable();
+        preyMovable.setVelocity(0.5, -0.5);
+        final Transformable hunter = new Transformable();
+        hunter.place(9.0, 1.0);
+        final Movable hunterMovable = new Movable();
+        hunterMovable.setVelocity(-0.5, 0.5);
         final SteeringScene scene = new SteeringScene(world, (steering, position) ->
         {
             steering.seek(5.0, 5.0, 0.2);
             steering.flee(4.0, 4.0, 3.0, 0.2);
             steering.arrive(6.0, 2.0, 2.0, 0.2);
-            steering.pursue(1.0, 9.0, 0.5, -0.5, 1.0, 0.2);
-            steering.evade(9.0, 1.0, -0.5, 0.5, 1.0, 3.0, 0.2);
+            steering.pursue(prey, preyMovable, 1.0, 0.2);
+            steering.evade(hunter, hunterMovable, 1.0, 3.0, 0.2);
             steering.wander(2.0, 1.0, 90.0, random, 0.2);
             steering.follow(PATH, 4, 0.5, 1.0, 0.2);
         });

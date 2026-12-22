@@ -20,9 +20,9 @@ package com.b3dgs.lionengine;
  * Logging facade of the engine (ADR-0031, REQ-CORE-006).
  *
  * <p>
- * A message is a constant string, optionally followed by primitive arguments that the facade appends after a space:
- * {@code log.log(LogLevel.WARNING, "Steps dropped:", 3)} writes {@code Steps dropped: 3}. A disabled level returns
- * before any formatting, so it allocates nothing. Code that would build a message itself checks
+ * A message is a constant string, optionally followed by primitive arguments or a text that the facade appends after a
+ * space: {@code log.log(LogLevel.WARNING, "Steps dropped:", 3)} writes {@code Steps dropped: 3}. A disabled level
+ * returns before any formatting, so it allocates nothing. Code that would build a message itself checks
  * {@link #isEnabled(LogLevel)} first.
  * </p>
  *
@@ -202,6 +202,24 @@ public final class Log
      * @throws IllegalArgumentException If {@code level} is {@code null}.
      */
     public void log(LogLevel level, String message, double value)
+    {
+        if (isEnabled(level))
+        {
+            start(message).append(value);
+            sink.write(level, buffer, null);
+        }
+    }
+
+    /**
+     * Logs a message followed by one text, such as a key or a name (ADR-0458): given apart, it is joined to the message
+     * only when the level is enabled.
+     *
+     * @param level The message level (never {@code null}).
+     * @param message The constant message (never {@code null}).
+     * @param value The text, appended after a space; {@code null} is written {@code null}. Not kept.
+     * @throws IllegalArgumentException If {@code level} is {@code null}.
+     */
+    public void log(LogLevel level, String message, CharSequence value)
     {
         if (isEnabled(level))
         {

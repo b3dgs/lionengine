@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -224,8 +225,8 @@ final class TileMapOverviewTest
             {
                 fill(map, random);
             }
-            final TileMapOverview overview = TileMapOverview.create(textures,
-                                                                    List.of(ground, water, forest),
+            final TileMapOverview overview = TileMapOverview.create(List.of(ground, water, forest),
+                                                                    textures,
                                                                     List.of(bottom, means, top));
             assertComposition(overview, bottom, means, top);
 
@@ -361,7 +362,7 @@ final class TileMapOverviewTest
             0x80FF0000, 0x80FF0000, 0, 0x80FF0000, 0xFFFFFFFF
         };
 
-        final TileMapOverview given = TileMapOverview.create(textures, List.of(ground, water), List.of(blue, half));
+        final TileMapOverview given = TileMapOverview.create(List.of(ground, water), textures, List.of(blue, half));
         final int[] pixels = pixels(given);
         assertEquals(0xFF0000FF, pixels[0]);
         // 128 of red over blue: alpha 1, red 128, blue 255 * 127 / 255 = 127.
@@ -370,7 +371,7 @@ final class TileMapOverviewTest
         assertEquals(0, pixels[WIDTH]);
         given.close();
 
-        final TileMapOverview means = TileMapOverview.create(textures, List.of(ground, water));
+        final TileMapOverview means = TileMapOverview.create(List.of(ground, water), textures);
         final int[] mean = pixels(means);
         assertEquals(RED, mean[0]);
         assertEquals(reference(Integer.valueOf(RED), Integer.valueOf(0x7049496E)), mean[(HEIGHT - 1) * WIDTH + 1]);
@@ -399,7 +400,7 @@ final class TileMapOverviewTest
             }
         }
         final TileMapChunks chunks = TileMapChunks.create(ground, textures, 2, 4);
-        final TileMapOverview overview = TileMapOverview.create(textures, List.of(ground), List.of(colors));
+        final TileMapOverview overview = TileMapOverview.create(List.of(ground), textures, List.of(colors));
         assertEquals(1, textures.created);
         final int first = overview.getTexture();
         final int[] before = pixels(overview).clone();
@@ -460,7 +461,7 @@ final class TileMapOverviewTest
     })
     void testRender(int scale)
     {
-        final TileMapOverview overview = TileMapOverview.create(textures, List.of(ground, forest));
+        final TileMapOverview overview = TileMapOverview.create(List.of(ground, forest), textures);
         final CommandBuffer commands = new CommandBuffer(320, 240, 1);
 
         overview.render(commands, -3, 12, scale);
@@ -499,7 +500,7 @@ final class TileMapOverviewTest
     })
     void testCellOfPoint(int scale, int x, int y)
     {
-        final TileMapOverview overview = TileMapOverview.create(textures, List.of(ground));
+        final TileMapOverview overview = TileMapOverview.create(List.of(ground), textures);
 
         assertEquals(-1, overview.getCellX(x - 1, x, scale));
         assertEquals(0, overview.getCellX(x, x, scale));
@@ -539,30 +540,23 @@ final class TileMapOverviewTest
         final List<int[]> shortColors = List.of(new int[TILE_COUNT - 1]);
         final List<int[]> twoColors = List.of(colors, colors);
 
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(null, one));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, null));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, none));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, withNull));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, twice));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, smaller));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, wider));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, one, null));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, one, twoColors));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, one, nullColors));
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, one, shortColors));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(one, null));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(null, textures));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(none, textures));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(withNull, textures));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(twice, textures));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(smaller, textures));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(wider, textures));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(one, textures, null));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(one, textures, twoColors));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(one, textures, nullColors));
+        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(one, textures, shortColors));
         small.close();
         final List<TileMap> closed = List.of(small);
-        assertThrows(IllegalStateException.class, () -> TileMapOverview.create(textures, closed));
+        assertThrows(IllegalStateException.class, () -> TileMapOverview.create(closed, textures));
         assertEquals(0, textures.created);
 
-        // A map that already has an overview: the maps hooked before it are unhooked, the texture released.
-        final List<TileMap> both = List.of(water, ground);
-        final TileMapOverview first = TileMapOverview.create(textures, one, some);
-        assertThrows(IllegalArgumentException.class, () -> TileMapOverview.create(textures, both));
-        assertEquals(textures.created - 1, textures.released);
-        final TileMapOverview second = TileMapOverview.create(textures, List.of(water));
-        assertTrue(backend.isAlive(second.getTexture()));
-
+        final TileMapOverview first = TileMapOverview.create(one, textures, some);
         final CommandBuffer commands = new CommandBuffer(16, 16, 1);
         assertThrows(IllegalArgumentException.class, () -> first.render(null, 0, 0, 1));
         assertThrows(IllegalArgumentException.class, () -> first.render(commands, 0, 0, 0));
@@ -570,18 +564,46 @@ final class TileMapOverviewTest
         assertThrows(IllegalArgumentException.class, () -> first.getCellY(0, 0, -1));
         assertEquals(0, commands.size());
         first.close();
-        second.close();
         wide.close();
     }
 
     /**
-     * Closing releases the texture, unhooks the maps, which take a new overview, is idempotent and refuses every
-     * later call but closing; a map closed before its overview makes its update and its rendering throw.
+     * Two overviews of one map both follow its cells, before the listeners of the game, even one that throws; closing
+     * one leaves the other listening (ADR-0462).
+     */
+    @Test
+    void testTwoOverviews()
+    {
+        final TileMapOverview first = TileMapOverview.create(List.of(ground), textures);
+        final IllegalStateException failure = new IllegalStateException("game");
+        ground.addTileChangedListener((tx, ty, oldTile, newTile) ->
+        {
+            throw failure;
+        });
+        final TileMapOverview second = TileMapOverview.create(List.of(ground, water), textures);
+        final int pixel = (HEIGHT - 1) * WIDTH;
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> ground.set(0, 0, 0)));
+        first.update();
+        second.update();
+        assertEquals(RED, pixels(first)[pixel]);
+        assertEquals(RED, pixels(second)[pixel]);
+
+        first.close();
+        assertThrows(IllegalStateException.class, () -> ground.clear(0, 0));
+        second.update();
+        assertEquals(0, pixels(second)[pixel]);
+        second.close();
+    }
+
+    /**
+     * Closing releases the texture, stops listening to the maps, which take a new overview, is idempotent and refuses
+     * every later call but closing; a map closed before its overview makes its update and its rendering throw.
      */
     @Test
     void testClose()
     {
-        final TileMapOverview overview = TileMapOverview.create(textures, List.of(ground, water));
+        final TileMapOverview overview = TileMapOverview.create(List.of(ground, water), textures);
         final int texture = overview.getTexture();
         final CommandBuffer commands = new CommandBuffer(16, 16, 1);
 
@@ -598,7 +620,7 @@ final class TileMapOverviewTest
         assertThrows(IllegalStateException.class, overview::getTexture);
         ground.set(0, 0, 0);
 
-        final TileMapOverview again = TileMapOverview.create(textures, List.of(water, ground));
+        final TileMapOverview again = TileMapOverview.create(List.of(water, ground), textures);
         assertEquals(RED, pixels(again)[(HEIGHT - 1) * WIDTH]);
         water.close();
         ground.set(1, 0, 0);
@@ -609,7 +631,7 @@ final class TileMapOverviewTest
         assertFalse(again.isClosed());
         again.close();
         assertEquals(textures.created, textures.released);
-        final TileMapOverview last = TileMapOverview.create(textures, List.of(ground));
+        final TileMapOverview last = TileMapOverview.create(List.of(ground), textures);
         assertEquals(textures.created - 1, textures.released);
         last.close();
     }
@@ -622,7 +644,7 @@ final class TileMapOverviewTest
     void testUpdateAndRenderAllocateNothing()
     {
         final CountingStore store = new CountingStore(null);
-        final TileMapOverview overview = TileMapOverview.create(store, List.of(ground, water, forest));
+        final TileMapOverview overview = TileMapOverview.create(List.of(ground, water, forest), store);
         final CommandBuffer commands = new CommandBuffer(320, 240, 1);
         final long[] total = new long[1];
         rounds(overview, commands);

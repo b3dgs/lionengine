@@ -277,20 +277,14 @@ final class SnapshotDecoder
      */
     private boolean skipTraits(long mask)
     {
-        boolean valid = true;
-        for (int rank = 0; valid && rank < traitCount; rank++)
+        for (int rank = 0; rank < traitCount; rank++)
         {
             if ((mask & 1L << rank) != 0L)
             {
-                final int length = reader.readVarInt();
-                valid = length >= 0 && length <= reader.getRemaining();
-                for (int i = 0; valid && i < length; i++)
-                {
-                    reader.readByte();
-                }
+                reader.skip(reader.readVarInt());
             }
         }
-        return valid;
+        return !reader.hasFailed();
     }
 
     /**

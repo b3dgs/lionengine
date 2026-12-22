@@ -22,7 +22,6 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveFrontEnd;
 import com.b3dgs.lionengine.graphics.BitmapFont;
@@ -85,8 +84,7 @@ final class PointerEdit
         final PointerCrate crate = new PointerCrate();
         final PointerGame game = new PointerGame(crate);
         final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, game.getClock(), log, game, game);
-        final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                 loop.getInbox(),
+        final LiveEditor editor = new LiveEditor(loop.getInbox(),
                                                  crate.getResources(),
                                                  List.of(crate.format()),
                                                  new SaveStore(storage),

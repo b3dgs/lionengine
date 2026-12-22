@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
-import java.util.Arrays;
 import java.util.Locale;
 
 import com.b3dgs.lionengine.Configuration;
@@ -25,14 +24,10 @@ import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.graphics.SheetGrid;
-import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * A tileset definition of an LDtk project and its sheet in the group (REQ-MAP-015, ADR-0229, ADR-0264, ADR-0267).
+ * A tileset definition of an LDtk project and its {@link TilesetSheet} (REQ-MAP-015, ADR-0229, ADR-0264, ADR-0267).
  *
  * <p>
  * Fields read: {@code identifier}, {@code relPath} (the path of the image, relative to the project file; a tileset
@@ -102,12 +97,8 @@ final class LdtkTileset
     private final ResourceKey id;
     /** The grid of the sheet. */
     private final SheetGrid grid;
-    /** The number of tiles. */
-    private final int tileCount;
-    /** The collision of each tile. */
-    private final TileCollision[] collisions;
-    /** The heights of the slope tiles. */
-    private final LdtkSlopes slopes;
+    /** The sheet, with the collision and the slope heights of each tile. */
+    private final TilesetSheet sheet;
 
     /**
      * Reads a tileset definition.
@@ -129,7 +120,6 @@ final class LdtkTileset
         {
             throw configuration.createError(COLUMNS, "Too many tiles: " + columns + 'x' + rows);
         }
-        tileCount = columns * rows;
         final int size = TiledTileset.readPositive(configuration, GRID_SIZE);
         grid = new SheetGrid(size,
                              size,
@@ -137,8 +127,16 @@ final class LdtkTileset
                              rows,
                              TiledTileset.readNotNegative(configuration, PADDING),
                              TiledTileset.readNotNegative(configuration, SPACING));
-        collisions = readTags(object, configuration, tileCount);
-        slopes = new LdtkSlopes(configuration, collisions);
+        final TileProperties tiles = new TileProperties(columns * rows);
+        readTags(object, configuration, tiles);
+        LdtkSlopes.read(configuration, tiles);
+        final TilesetDefinition definition = new TilesetDefinition(id,
+                                                                   grid,
+                                                                   tiles,
+                                                                   null,
+                                                                   AutoTileRules.NONE,
+                                                                   configuration);
+        sheet = new TilesetSheet(id, definition, false, configuration, REL_PATH, REL_PATH);
     }
 
     /**
@@ -228,19 +226,16 @@ final class LdtkTileset
     }
 
     /**
-     * Reads the collision of the tiles from the enum tags.
+     * Reads the collision of the tiles from the enum tags, a slope tile without its heights.
      *
      * @param object The definition.
      * @param configuration The definition, for the errors.
-     * @param tileCount The number of tiles.
-     * @return The collision of each tile.
+     * @param result The properties of the tiles, receiving the collision of each.
      * @throws DefinitionException If a tag is not valid, a tile of a tag is outside the tileset, or a tile is tagged
      *             with two of solid, one-way and slope.
      */
-    private static TileCollision[] readTags(JsonObject object, Configuration configuration, int tileCount)
+    private static void readTags(JsonObject object, Configuration configuration, TileProperties result)
     {
-        final TileCollision[] result = new TileCollision[tileCount];
-        Arrays.fill(result, TileCollision.EMPTY);
         if (LdtkProject.isSet(object, TAGS_SOURCE))
         {
             final JsonArray tags = configuration.getArray(ENUM_TAGS);
@@ -255,7 +250,6 @@ final class LdtkTileset
                 }
             }
         }
-        return result;
     }
 
     /**
@@ -263,31 +257,39 @@ final class LdtkTileset
      *
      * @param tiles The tiles of the tag.
      * @param collision The collision of the tag.
-     * @param result The collision of each tile.
+     * @param result The properties of the tiles, receiving the collision of each.
      * @throws DefinitionException If a tile is not an integer, is outside the tileset, or already has another
      *             collision.
      */
-    private static void readTiles(JsonArray tiles, TileCollision collision, TileCollision[] result)
+    private static void readTiles(JsonArray tiles, TileCollision collision, TileProperties result)
     {
         final int count = tiles.size();
         for (int i = 0; i < count; i++)
         {
             final JsonValue value = tiles.get(i);
             final int tile = value.asInt();
-            if (tile < 0 || tile >= result.length)
+            if (tile < 0 || tile >= result.getCount())
             {
-                final String message = "Tile id outside the tileset: " + tile + " (tiles: " + result.length + ')';
+                final String message = "Tile id outside the tileset: " + tile + " (tiles: " + result.getCount() + ')';
                 throw new DefinitionException(message,
                                               value,
                                               null,
                                               TILE_IDS);
             }
-            if (result[tile] != TileCollision.EMPTY && result[tile] != collision)
+            final TileCollision before = result.getCollision(tile);
+            if (before != TileCollision.EMPTY && before != collision)
             {
-                final String tags = nameOf(result[tile]) + " and " + nameOf(collision);
+                final String tags = nameOf(before) + " and " + nameOf(collision);
                 throw new DefinitionException("Tile tagged " + tags + SEPARATOR + tile, value, null, TILE_IDS);
             }
-            result[tile] = collision;
+            if (collision == TileCollision.SLOPE)
+            {
+                result.setSlope(tile, Double.NaN, Double.NaN);
+            }
+            else
+            {
+                result.setCollision(tile, collision);
+            }
         }
     }
 
@@ -361,7 +363,7 @@ final class LdtkTileset
      */
     int getTileCount()
     {
-        return tileCount;
+        return sheet.definition().getTileCount();
     }
 
     /**
@@ -381,86 +383,12 @@ final class LdtkTileset
     }
 
     /**
-     * Checks, before any sheet enters the group, the sheet the group holds under the id, or that the image exists:
-     * a sheet already there must be a grid whose cells have the tile size and are at least as many as the tiles.
+     * Returns the sheet of the tileset with the properties of its tiles.
      *
-     * @param group The group.
-     * @param resources The resources of the image.
-     * @throws DefinitionException If the sheet of the group differs.
-     * @throws ResourceException If the group has no sheet under the id and the image is missing.
+     * @return The sheet, to check and add to a group, whose sheet under the id may have more cells than the tiles.
      */
-    void check(SheetGroup group, Resources resources)
+    TilesetSheet getSheet()
     {
-        if (group.has(id))
-        {
-            final SpriteSheet sheet = group.get(id);
-            if (!fits(sheet))
-            {
-                throw configuration.createError(REL_PATH, "Tileset differs from the sheet of the group: " + id);
-            }
-        }
-        else if (!resources.exists(id))
-        {
-            throw new ResourceException(id, ResourceException.Reason.MISSING, null);
-        }
-    }
-
-    /**
-     * Puts the sheet in a group, unless the group already holds it.
-     *
-     * @param group The group.
-     * @throws DefinitionException If the grid does not fit in the image.
-     * @throws IllegalStateException If the image would exceed the limit of the cache.
-     * @throws ResourceException If the image cannot be read.
-     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the image cannot be decoded.
-     */
-    void addTo(SheetGroup group)
-    {
-        if (!group.has(id))
-        {
-            try
-            {
-                group.add(id, id, grid);
-            }
-            catch (final IllegalArgumentException exception)
-            {
-                final DefinitionException error = configuration.createError(REL_PATH, exception.getMessage());
-                error.initCause(exception);
-                throw error;
-            }
-        }
-    }
-
-    /**
-     * Sets the collision of the solid and one-way tiles, and the slope tiles with their heights, on the tileset of a
-     * loaded map; the other tiles stay {@link TileCollision#EMPTY}.
-     *
-     * @param target The tileset of the map, at least as many tiles as this tileset.
-     */
-    void setCollisions(Tileset target)
-    {
-        for (int tile = 0; tile < collisions.length; tile++)
-        {
-            final TileCollision collision = collisions[tile];
-            if (collision == TileCollision.SOLID || collision == TileCollision.ONE_WAY)
-            {
-                target.setCollision(tile, collision);
-            }
-        }
-        slopes.apply(target);
-    }
-
-    /**
-     * Tells whether a sheet of the group can serve as this tileset.
-     *
-     * @param sheet The sheet.
-     * @return {@code true} if it is a grid of cells of the tile size, at least as many as the tiles.
-     */
-    private boolean fits(SpriteSheet sheet)
-    {
-        return sheet.isGrid()
-               && sheet.getCellWidth() == grid.cellWidth()
-               && sheet.getCellHeight() == grid.cellHeight()
-               && sheet.getCellCount() >= tileCount;
+        return sheet;
     }
 }

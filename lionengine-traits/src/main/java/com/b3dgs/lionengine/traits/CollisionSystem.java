@@ -17,8 +17,9 @@
 
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.ecs.GameSystem;
+import com.b3dgs.lionengine.ListenerArrays;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -27,235 +28,81 @@ import com.b3dgs.lionengine.physics.BroadPhase;
 import com.b3dgs.lionengine.physics.MarkQuery;
 import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
-import com.b3dgs.lionengine.physics.SideQuery;
-import com.b3dgs.lionengine.physics.SlopeQuery;
-import com.b3dgs.lionengine.physics.TileSides;
+import com.b3dgs.lionengine.physics.TileShapes;
 
 /**
- * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose shapes
- * overlap and reports the pairs that start and stop overlapping, and casts rays against them (REQ-STD-005,
- * REQ-STD-008, REQ-STD-010, REQ-STD-011, REQ-MAP-008, REQ-MAP-009, REQ-STD-012, REQ-STD-014, REQ-STD-015,
- * REQ-STD-018, ADR-0011, ADR-0021, ADR-0028, ADR-0030, ADR-0034, ADR-0082, ADR-0083, ADR-0132, ADR-0136, ADR-0210,
- * ADR-0263).
+ * Standard system {@code Collision}: pushes the movers out of the tiles and of the solid objects, then finds the
+ * objects whose shapes overlap, reports the pairs that start and stop overlapping, and casts rays against them
+ * (REQ-STD-005, REQ-STD-008, REQ-STD-010, REQ-STD-011, REQ-STD-012, REQ-STD-014 to REQ-STD-018, REQ-STD-023,
+ * REQ-MAP-008, REQ-MAP-009, REQ-MAP-021, ADR-0030, ADR-0034, ADR-0082, ADR-0083, ADR-0132, ADR-0136, ADR-0210,
+ * ADR-0257, ADR-0263, ADR-0424, ADR-0463). The exact rules are those of {@code docs/features/collision.md}.
  *
  * <p>
- * Tiles (ADR-0083): a system created with the storages of {@link Movable} and {@link Jumpable} pushes objects out of
- * the solid shapes of its {@link ShapeQuery} (the solid tiles of a map, given at construction or by
- * {@link #setShapeQuery(ShapeQuery)}; none by default), first at each step, before the object detection, so the pairs
- * are those of the pushed positions. The pushed objects are the non-trigger ones having a {@link Transformable}, a
- * {@link Collidable} and a {@link Movable} and none of the excluded trait types ({@link #getTileQuery()}): triggers are
- * never pushed out, and an object without {@link Movable} is not pushed. Every pushed object collides with the tiles,
- * whatever its layer and mask. For each one, its displacement of the step being measured from its previous position
- * (captured by {@link TransformCaptureSystem} at the step start):
+ * <b>First, the push-out.</b> A mover is an object having a {@link Transformable}, a {@link Collidable} that is not a
+ * trigger, a {@link Movable} and none of the excluded trait types. From its displacement of the step, measured from the
+ * previous position {@link TransformCaptureSystem} captured, each mover is stopped, one axis after the other (X, then
+ * Y), touching:
  * </p>
- * <ol>
- * <li>X pass: its box at {@code (x, previousY)}; moving right, it is put at the left of the leftmost overlapping shape,
- * moving left at the right of the rightmost one;</li>
- * <li>Y pass: its box at the resolved X and {@code y}; moving down, it is put on the highest overlapping shape, moving
- * up under the lowest one;</li>
- * <li>an axis without displacement has no pass; a velocity component pointing into a shape that stopped the object is
- * set to {@code 0};</li>
- * <li>the {@link Jumpable} of the object, if it has one, is grounded if and only if the Y pass pushed it up (a contact
- * below); with no shape, platform, side or slope query, the flags are not written;</li>
- * <li>each pass that stopped the object reports the side and the shape to the {@link TileContactListener}s
- * ({@link #addTileContactListener(TileContactListener)}, ADR-0136), synchronously.</li>
- * </ol>
+ * <ul>
+ * <li>the tiles given with {@link #setTiles(TileShapes)}, whatever its layer and mask: the solid ones on every side;
+ * the one-way platforms only when it falls onto their top; the slopes, from above, which it lands on, climbs and
+ * descends; the sided cells by the sides they have. A game with one map gives the map itself;</li>
+ * <li>the solid, platform and pushable objects whose layers and masks accept it ({@link CollisionRole}): a moving solid
+ * or platform object also carries what stands on it and pushes what is in its way, a pushable one is pushed by the
+ * movers that walk into it;</li>
+ * <li>the bodies of another system ({@link #setSolidBodies(SolidBodies)}), as solid objects.</li>
+ * </ul>
  *
  * <p>
- * One-way platforms (REQ-MAP-009, ADR-0132): the system also takes a second {@link ShapeQuery}, of the platforms
- * ({@link #setPlatformQuery(ShapeQuery)}, none by default; for a tile map, {@code map::queryPlatforms}). In the Y pass
- * of an object moving down, a platform overlapping its box counts as a solid shape when its top is at or under the
- * bottom of the box at the previous position: the object lands on it, is grounded and stands on it while gravity pulls
- * it. Otherwise a platform is passable: on X, moving up, and for an object already lower than its top, so an object
- * jumps through it from below, walks through it from the sides and lands on it from above.
+ * The velocity component into what stopped a mover is set to {@code 0}, and its {@link Jumpable}, if it has one, is
+ * grounded when something is under it, cleared otherwise. The contacts go to the {@link TileContactListener}s and the
+ * {@link SolidContactListener}s. An object at rest without displacement is not grounded: give it a {@link Gravity}. In
+ * a world where the type {@link Movable} is not registered, nothing moves and there is no push-out.
  * </p>
  *
  * <p>
- * Slopes (REQ-STD-018, ADR-0229 decision 3, ADR-0263): the system also takes a {@link SlopeQuery} of floor slopes
- * ({@link #setSlopeQuery(SlopeQuery)}, none by default; for a tile map, {@code map::querySlopes}). An object meets a
- * slope by its point, the middle of the bottom of its box, at an X inside the box of the slope, edges included, and
- * only from above: its point at the vertical reference must be at or above the surface at its end X, less {@code k}
- * times its horizontal move of the step and {@code 1e-6} m, where the steepness {@code k} of the slope is the absolute
- * rise over the run of its line, {@code 1} at least (REQ-STD-023, ADR-0424: a slope of 45 degrees or gentler has the
- * allowances of one of 45 degrees, a steeper one, up to a rise of 3 for 1, those multiplied by its steepness). A slope
- * has a floor where its line is in its box or above it ({@code Slope.hasFloor}): a steep slope may end inside its
- * cell. A slope never stops an object on X and never from below: it walks through its high end from the side and
- * jumps through it from under it. In the Y pass, among the slopes its box at the end position overlaps:
- * </p>
- * <ol>
- * <li>landing and climbing: an object whose point ends under such a surface is put on it, moving down or up (a path
- * shallower than the slope meets it from above), its downward velocity set to {@code 0}, grounded, the contact below
- * reported with the box of the slope;</li>
- * <li>descending: an object grounded at the previous step (the flag of its {@link Jumpable}) and not moving up whose
- * point ends over such a surface by at most {@code k} times half the width of its box plus its horizontal move, plus
- * {@code 1e-6} m, is
- * put on it too, its box stopped on the way by a solid shape, an object or a platform; an object without
- * {@link Jumpable} only lands;</li>
- * <li>the object ends on the highest of its floors: the solid tops, the platform tops and the surface;</li>
- * <li>stepping: in the X pass, an object grounded at the previous step whose point stood on a slope (within
- * {@code 1e-6} m) is not stopped by a solid shape whose top is at most {@code k} times half the width of its box plus
- * its horizontal move, plus {@code 1e-6} m, above its bottom there, {@code k} of the slope it stood on: it steps onto
- * it in the Y pass, as at the top of a slope.</li>
- * </ol>
- *
- * <p>
- * A grounded object without vertical displacement has a Y pass when slopes are set, so it climbs and descends them
- * without gravity. A pushable pushed on X follows the slope under its point at its new X by the same rules; solid and
- * platform objects are never moved by a slope. A swept object not grounded at the previous step also casts its point
- * along its path against the surfaces, met from above only (at most one slope contact, a contact below); a swept object
- * then ends on the slopes by the Y pass of its end position, grounded at the previous step if it was or if its sweep
- * met a floor.
+ * <b>Then, the pairs.</b> Among the objects having a {@link Transformable} and a {@link Collidable} and none of the
+ * excluded trait types, triggers included, a pair is two objects whose masks include the layer of each other and whose
+ * shapes, boxes or circles, overlap (shapes that only touch do not). The system reports to its
+ * {@link CollisionListener}s every pair that stopped overlapping since the previous step, then every pair that started,
+ * each in ascending {@code (objectA, objectB)}; the pairs of the step are read with {@link #getPairCount()},
+ * {@link #getObjectA(int)} and {@link #getObjectB(int)}. An object that leaves the query (removed, a trait removed)
+ * leaves its pairs. A pair stops nothing by itself: only the roles above do.
  * </p>
  *
  * <p>
- * Sided cells (REQ-MAP-021, REQ-STD-023, ADR-0424): the system also takes a {@link SideQuery} of the cells solid on
- * some of their sides only ({@link #setSideQuery(SideQuery)}, none by default; for a tile map, {@code
- * map::querySides}). A sided cell blocks a mover crossing one of its solid sides from outside, its box beyond that side
- * at its previous position (within {@code 1e-6} m), and nothing else: a {@link TileSides#LEFT} side stops a mover
- * moving right in the X pass at the left of the cell, a {@link TileSides#RIGHT} side one moving left, a
- * {@link TileSides#BOTTOM} side one moving up in the Y pass under the cell, and a {@link TileSides#TOP} side is a floor
- * by the rule of the platforms. The velocity into the side is set to {@code 0} and the contact reported with the box of
- * the cell. A mover already inside a cell is not pushed by a side it was not beyond; a swept mover meets a cell only by
- * one of its solid sides. The movers meet the sides; solid and platform objects are never moved by them.
+ * <b>Speed.</b> An object that moves more than half of the smallest box in a step can pass through a tile or another
+ * object: bound it with {@link Movable#setMaxSpeed(double)}, or make it swept
+ * ({@link Collidable#setSwept(boolean)}): it is then stopped along its path, and its pairs are those it crossed too.
  * </p>
  *
  * <p>
- * Marks (REQ-MAP-023, ADR-0424): the system keeps a {@link MarkQuery} of the marks of the cells ({@link
- * #setMarkQuery(MarkQuery)}, none by default; for a tile map, its {@code TileMarks}) for the {@link GroundProbe}; the
- * marks change no collision.
+ * Units: meters, Y up; the positions, sizes and offsets are finite. The results depend only on the traits, the shapes
+ * and the IDs, never on the iteration order of the query, rendering or a frontend; they are the same on every platform.
  * </p>
  *
  * <p>
- * A pushed box ends exactly touching the shape, never overlapping it. Since boxes that only touch do not overlap, a
- * resting object is grounded at each step only while something moves it down into the floor, such as a {@link Gravity};
- * an object resting without displacement is not grounded. The X pass at the previous Y keeps an object walking on a
- * floor of several tiles from catching on their seams, and a falling object reaching the corner of a wall lands on it.
- * The tile contacts go to the {@link TileContactListener}s (ADR-0136). The displacement per step of an object that is
- * not swept must stay under half of the smallest box, the object's and the tile's (for a tile of 1 m, 0.5 m per step,
- * 30 m/s at a step of 1/60 s), or the object can pass through a tile or be pushed out on the wrong side.
+ * Slot: {@value #SLOT} (ADR-0034), after {@link MovementSystem} ({@value MovementSystem#SLOT}) and before
+ * {@link LifetimeSystem} ({@value LifetimeSystem#SLOT}); the game reacts in its listeners or in systems between the
+ * two. The marks of the cells ({@link #setMarkQuery(MarkQuery)}) are kept for the {@link GroundProbe} and change no
+ * collision.
  * </p>
  *
  * <p>
- * Swept objects ({@link Collidable#setSwept(boolean)}, ADR-0210): a swept object whose box at its previous position
- * overlaps no solid shape is not resolved by the two passes but moved along its path: its box is swept from its
- * previous position along its displacement against the solid shapes and, moving down, the platforms met from above; at
- * the first contact it is put touching the shape, its velocity component into it is set to {@code 0}, the contact is
- * reported like a pass (a contact below grounds it; at a corner, the contact below or above), and the rest of its
- * displacement on the other axis is swept again, so it slides along a floor or a wall; at most two contacts per step.
- * A swept object overlapping a solid shape at its previous position is resolved by the two passes.
- * </p>
- *
- * <p>
- * Objects: for the objects having a {@link Transformable} and a {@link Collidable} and none of the excluded trait
- * types, after the push-out:
- * </p>
- * <ol>
- * <li>builds the box of each object, centered on {@code (x + offsetX, y + offsetY)} with the size of its
- * {@link Collidable} (the bounding box of a circle), and finds the overlapping boxes with a uniform-grid
- * {@link BroadPhase} of the cell size of the system (one per world, {@link BroadPhase#DEFAULT_CELL_SIZE} by default);
- * boxes that only touch by an edge or a corner do not overlap ({@link Box#overlaps(Box)});</li>
- * <li>keeps the pairs whose layers and masks accept each other: each mask includes the other's layer; and whose
- * shapes overlap exactly, a pair with a circle by the strict test of {@link com.b3dgs.lionengine.physics.Circle}
- * (circles that only touch do not overlap; ADR-0210);</li>
- * <li>sorts them by {@code (objectA, objectB)}, {@code objectA < objectB}: the pairs of the step, read by
- * {@link #getPairCount()}, {@link #getObjectA(int)} and {@link #getObjectB(int)};</li>
- * <li>compares them with the pairs of its previous step and reports to its {@link CollisionListener}s every pair that
- * stopped overlapping ({@link CollisionListener#onExit(long, long)}), then every pair that started
- * ({@link CollisionListener#onEnter(long, long)}), each in ascending order. A pair whose object left the query since
- * the previous step (removed, or its {@link Collidable} or {@link Transformable} removed, or an excluded trait added)
- * is an exit.</li>
- * </ol>
- *
- * <p>
- * Solid and platform objects ({@link Collidable#setRole(CollisionRole)}, REQ-STD-016, ADR-0210): in a system created
- * with the tile storages, the non-trigger objects of role {@link CollisionRole#SOLID} or {@link CollisionRole#PLATFORM}
- * block the movers (the non-trigger objects of role {@link CollisionRole#NONE} of the push-out query) whose layers and
- * masks accept them, and are never moved by the collision. First in the push-out, each moving one, in ascending ID,
- * carries its riders (the movers that stood on it at the previous positions) and pushes the movers in its way; then
- * each mover, in ascending ID, is resolved by the passes above against the solid tiles and the solid objects at their
- * end positions, and lands on the platform objects by the one-way rule; a mover pushed or carried during the step that
- * still overlaps a solid tile or a solid object is crushed. The contacts with the objects and the crushes go to the
- * {@link SolidContactListener}s ({@link #addSolidContactListener(SolidContactListener)}). A carried or pushed mover
- * keeps its velocity.
- * </p>
- *
- * <p>
- * Bodies of another system (REQ-DYN-005, ADR-0257): the bodies of the {@link SolidBodies} set by
- * {@link #setSolidBodies(SolidBodies)} (none by default), such as the rigid bodies of the optional module
- * {@code dynamics}, are solid objects of the push-out at the boxes they give for the step. A mover of role
- * {@link CollisionRole#NONE}, not swept, that the X pass puts against one tells it its velocity before the stop; it
- * keeps that velocity if the body gives way, and loses its component into the body otherwise. A body meets a mover by
- * its real shape, a polygon by its outline turned with it rather than by its bounding box, and by the side it comes
- * from (ADR-0307): it blocks a move of the mover only if it was beyond the side the move goes toward at the start of
- * the step, and a mover that starts the step inside it is left there, neither pushed, carried, blocked nor crushed by
- * it, until it is out of it.
- * </p>
- *
- * <p>
- * Pushable objects (REQ-STD-017, ADR-0210): the non-trigger objects of role {@link CollisionRole#PUSHABLE} of the
- * push-out query are movers too (carried, pushed and crushed by the solid and platform objects), resolved before the
- * other movers, in ascending ID, against the solid tiles, the solid objects, the platforms and the other pushables;
- * then they block the other movers like solid objects at their current positions. A mover of role {@link
- * CollisionRole#NONE} walking into one on X (beyond its side at the previous position) first pushes it against its box,
- * the pushable stopped by the solid tiles, the solid objects, the other pushables and the other non-trigger movers of
- * role {@link CollisionRole#NONE} its box would overlap (ADR-0220; no chain), and keeps its velocity unless the
- * pushable stops it; it stands on it and bumps under it on Y. The velocity of a pushed pushable is left as is; a swept
- * mover is stopped by a pushable without pushing it.
- * </p>
- *
- * <p>
- * Otherwise object versus object is detection only (ADR-0030): no object is moved or stopped by another, trigger or
- * not, and every accepted pair is reported, triggers and solid objects included; the game reacts in its listeners or in
- * systems between 4000 and 5000. An object that is not swept and moves more than half of the smallest box per step can
- * pass through another one unseen; the {@link Movable} speed clamp keeps the displacement bounded (ADR-0030, decision
- * 6). A swept object gives the broad phase its path box, the union of its bounding boxes at the previous and the end
- * positions (and, in a step with a swept object, every object does, so that the objects crossing by their relative
- * motion are found), and a pair with it is kept if the shapes overlap at the end of the step or if the swept shape
- * entered the other one during the step: the sweep of its shape from its previous position along its displacement minus
- * the other's displacement meets the other's shape at its previous position, the two not overlapping there (ADR-0210).
- * A shot crossing a target in one step thus reports an enter, then an exit at the next step.
- * </p>
- *
- * <p>
- * Ray cast (ADR-0210): {@link #castRay(double, double, double, double, int, RayHit)} returns the nearest object a ray
- * meets among the objects of the last step, by their shapes at the end of that step (after the push-out), never a
- * trigger, only those whose layer is in the mask of the ray; on a tie, the lower ID. It walks the cells of the broad
- * phase along the ray, nearest first, so its cost grows with the cells crossed, not with the number of objects. A
- * circle is pushed out of the tiles as its bounding box.
- * </p>
- *
- * <p>
- * Units: meters. Determinism: the pushed positions depend only on each object, the shapes and the solid, platform and
- * pushable objects (each mover is resolved alone, after the solids carried and pushed it in ascending ID, the pushables
- * first), the pairs and the events only on the boxes, layers, masks, roles and IDs, never on the iteration order of the
- * query, rendering or a frontend; they are the same on every platform (exact {@code double} comparisons, sort by ID).
- * </p>
- *
- * <p>
- * Slot: {@value #SLOT} (ADR-0034), after {@link MovementSystem} (3000), so the boxes are those of the moved positions,
- * and before {@link LifetimeSystem} (5000); game reactions to collisions run between 4000 and 5000.
- * </p>
- *
- * <p>
- * Preconditions: the storages are the ones {@link World#register(com.b3dgs.lionengine.ecs.TraitType)} returned in the
- * given world; the system is added to that world only, once, with {@link World#addSystem(GameSystem, int)} and
- * {@link #SLOT}; the positions, sizes and offsets are finite. It creates one query (two with the tiles) and one broad
- * phase at construction and allocates nothing per step once its capacities fit the busiest step: they start at the
- * trait capacity of the world for the objects and the pairs and double when a step needs more, and the tile buffer
- * starts empty and grows to {@code max(count, 2 * length)} boxes when a query finds more shapes, a warm-up cost.
- * Runtime thread only.
+ * Preconditions: the trait types are registered in the given world before the system is created, which reads their
+ * storages from it; the system is added to that world only, with {@link World#addSystem(SlottedSystem)}. It allocates
+ * nothing per step once its buffers fit the busiest step, a warm-up cost. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
-public final class CollisionSystem implements GameSystem
+public final class CollisionSystem implements SlottedSystem
 {
     /** The slot of the system (ADR-0034). */
     public static final int SLOT = 4000;
 
-    /** No object met by a ray. */
-    public static final long NO_OBJECT = ObjectRayCaster.NO_OBJECT;
-
+    /** The name of the listeners in the messages. */
+    private static final String LISTENER = "Collision";
     /** No listener. */
     private static final CollisionListener[] NO_LISTENERS = new CollisionListener[0];
 
@@ -277,181 +124,76 @@ public final class CollisionSystem implements GameSystem
     private PairList pairs;
     /** The pairs being found. */
     private PairList found;
-    /** The tile push-out, {@code null} without the tile storages. */
+    /** The push-out. */
     private final TilePushOut pushOut;
     /** The listeners, in registration order, replaced on each change. */
     private CollisionListener[] listeners = NO_LISTENERS;
+    /** The tiles, {@code null} for none. */
+    private ShapeQuery tiles;
     /** The marks of the cells, {@code null} for none. */
     private MarkQuery marks;
 
     /**
-     * Creates the system, with the default cell size and without excluded trait type.
+     * Creates the system, with the default cell size, without tiles and without excluded trait type.
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @throws IllegalArgumentException If an argument is {@code null} or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @throws IllegalArgumentException If the world is {@code null}.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable} and
+     *             {@link Collidable}, if called during a flush, or if the world failed.
      */
-    public CollisionSystem(World world,
-                           TraitStorage<Transformable> transformables,
-                           TraitStorage<Collidable> collidables)
+    public CollisionSystem(World world)
     {
-        this(world, transformables, collidables, BroadPhase.DEFAULT_CELL_SIZE, MovementSystem.NO_EXCLUDED);
+        this(world, Storages.NONE);
     }
 
     /**
-     * Creates the system, with the default cell size, skipping the objects that carry any of the excluded trait types
-     * (REQ-STD-011), for example network proxies (ADR-0038).
+     * Creates the system, with the default cell size and without tiles, skipping the objects that carry any of the
+     * excluded trait types (REQ-STD-011), for example network proxies (ADR-0038).
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the excluded set contains {@code null},
-     *             {@code transformables} or {@code collidables}, or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     * @param excluded The storages of the excluded trait types in the world, possibly none, for the push-out and the
+     *            pairs; the array is not kept.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the excluded set contains {@code null}, a
+     *             storage of another world or one of a type the system uses.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable} and
+     *             {@link Collidable}, if called during a flush, or if the world failed.
      */
-    public CollisionSystem(World world,
-                           TraitStorage<Transformable> transformables,
-                           TraitStorage<Collidable> collidables,
-                           TraitStorage<?>[] excluded)
+    public CollisionSystem(World world, TraitStorage<?>[] excluded)
     {
-        this(world, transformables, collidables, BroadPhase.DEFAULT_CELL_SIZE, excluded);
+        this(world, BroadPhase.DEFAULT_CELL_SIZE, excluded);
     }
 
     /**
-     * Creates the system with the cell size of its world, skipping the objects that carry any of the excluded trait
-     * types (REQ-STD-011).
+     * Creates the system without tiles, with the cell size of its world, skipping the objects that carry any of the
+     * excluded trait types (REQ-STD-011).
      *
      * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
      * @param cellSize The cell size of the broad phase, in meters, positive and finite
-     *            ({@link BroadPhase#DEFAULT_CELL_SIZE} by default).
-     * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the cell size is not positive and finite, the
-     *             excluded set contains {@code null}, {@code transformables} or {@code collidables}, or a storage
-     *             belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
+     *            ({@link BroadPhase#DEFAULT_CELL_SIZE} by default): about the size of the most common objects or more.
+     * @param excluded The storages of the excluded trait types in the world, possibly none, for the push-out and the
+     *            pairs; the array is not kept.
+     * @throws IllegalArgumentException If an argument is {@code null}, the cell size is not positive and finite, or the
+     *             excluded set contains {@code null}, a storage of another world or one of a type the system uses.
+     * @throws IllegalStateException If the world has not registered the types of {@link Transformable} and
+     *             {@link Collidable}, if called during a flush, or if the world failed.
      */
-    public CollisionSystem(World world,
-                           TraitStorage<Transformable> transformables,
-                           TraitStorage<Collidable> collidables,
-                           double cellSize,
-                           TraitStorage<?>[] excluded)
+    public CollisionSystem(World world, double cellSize, TraitStorage<?>[] excluded)
     {
-        this(world, transformables, collidables, null, null, cellSize, excluded, false);
-    }
-
-    /**
-     * Creates the system pushing the objects out of the solid shapes of a query, with the default cell size and without
-     * excluded trait type (ADR-0083).
-     *
-     * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param jumpables The storage of {@link Jumpable#TYPE} in the world, whose grounded flags the push-out writes.
-     * @param tiles The solid shapes, for example the solid tiles of a map; {@code null} for none until
-     *            {@link #setShapeQuery(ShapeQuery)}.
-     * @throws IllegalArgumentException If a storage or the world is {@code null}, or a storage belongs to another
-     *             world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
-     */
-    public CollisionSystem(World world,
-                           TraitStorage<Transformable> transformables,
-                           TraitStorage<Collidable> collidables,
-                           TraitStorage<Movable> movables,
-                           TraitStorage<Jumpable> jumpables,
-                           ShapeQuery tiles)
-    {
-        this(world, transformables, collidables, movables, jumpables, BroadPhase.DEFAULT_CELL_SIZE,
-             MovementSystem.NO_EXCLUDED);
-        pushOut.setShapeQuery(tiles);
-    }
-
-    /**
-     * Creates the system pushing the objects out of solid shapes, with the cell size of its world, skipping the
-     * objects that carry any of the excluded trait types (REQ-STD-011, ADR-0083); the shapes are set by
-     * {@link #setShapeQuery(ShapeQuery)}, none until then.
-     *
-     * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world.
-     * @param jumpables The storage of {@link Jumpable#TYPE} in the world, whose grounded flags the push-out writes.
-     * @param cellSize The cell size of the broad phase, in meters, positive and finite
-     *            ({@link BroadPhase#DEFAULT_CELL_SIZE} by default).
-     * @param excluded The storages of the excluded trait types in the world, possibly none, applied to the object
-     *            detection and to the push-out; the array is not kept.
-     * @throws IllegalArgumentException If an argument is {@code null}, the cell size is not positive and finite, the
-     *             excluded set contains {@code null}, {@code transformables}, {@code collidables} or {@code movables},
-     *             or a storage belongs to another world.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
-     */
-    public CollisionSystem(World world,
-                           TraitStorage<Transformable> transformables,
-                           TraitStorage<Collidable> collidables,
-                           TraitStorage<Movable> movables,
-                           TraitStorage<Jumpable> jumpables,
-                           double cellSize,
-                           TraitStorage<?>[] excluded)
-    {
-        this(world, transformables, collidables, movables, jumpables, cellSize, excluded, true);
-    }
-
-    /**
-     * Creates the system.
-     *
-     * @param world The world the system is added to.
-     * @param transformables The storage of {@link Transformable#TYPE} in the world.
-     * @param collidables The storage of {@link Collidable#TYPE} in the world.
-     * @param movables The storage of {@link Movable#TYPE} in the world, used with the tiles only.
-     * @param jumpables The storage of {@link Jumpable#TYPE} in the world, used with the tiles only.
-     * @param cellSize The cell size of the broad phase, in meters, positive and finite.
-     * @param excluded The storages of the excluded trait types in the world, possibly none; the array is not kept.
-     * @param withTiles {@code true} to push the objects out of the solid shapes.
-     * @throws IllegalArgumentException If an argument is invalid.
-     * @throws IllegalStateException If called during a flush, or if the world failed.
-     */
-    private CollisionSystem(World world,
-                            TraitStorage<Transformable> transformables,
-                            TraitStorage<Collidable> collidables,
-                            TraitStorage<Movable> movables,
-                            TraitStorage<Jumpable> jumpables,
-                            double cellSize,
-                            TraitStorage<?>[] excluded,
-                            boolean withTiles)
-    {
-        MovementSystem.check(world, transformables, "Transformable");
-        if (withTiles)
-        {
-            MovementSystem.check(world, movables, "Movable");
-            MovementSystem.check(world, jumpables, "Jumpable");
-        }
-        MovementSystem.check(world, collidables, "Collidable");
-        MovementSystem.checkExcluded(excluded);
-        final int capacity = Math.max(collidables.getCapacity(), 1);
+        final TraitStorage<Transformable> transformableStorage = Storages.getRequired(world, Transformable.TYPE);
+        final TraitStorage<Collidable> collidableStorage = Storages.getRequired(world, Collidable.TYPE);
+        final int capacity = Math.max(collidableStorage.getCapacity(), 1);
         broadPhase = new BroadPhase(cellSize, capacity);
         colliding = world.createQuery(new TraitStorage<?>[]
         {
-            transformables, collidables
+            transformableStorage, collidableStorage
         }, excluded);
-        this.transformables = transformables.createReader(colliding);
-        this.collidables = collidables.createReader(colliding);
+        transformables = transformableStorage.createReader(colliding);
+        collidables = collidableStorage.createReader(colliding);
         caster = new ObjectRayCaster(broadPhase, capacity);
         shapes = caster.getShapes();
         pairs = new PairList(capacity);
         found = new PairList(capacity);
-        if (withTiles)
-        {
-            pushOut = new TilePushOut(world, transformables, collidables, movables, jumpables, excluded, cellSize);
-        }
-        else
-        {
-            pushOut = null;
-        }
+        pushOut = new TilePushOut(world, excluded, cellSize);
     }
 
     /**
@@ -468,115 +210,95 @@ public final class CollisionSystem implements GameSystem
      * Returns the objects pushed out of the solid shapes.
      *
      * @return The query of the objects having a {@link Transformable}, a {@link Collidable}, a {@link Movable} and no
-     *         excluded trait; the triggers among them are not pushed.
-     * @throws IllegalStateException If the system was created without the tile storages.
+     *         excluded trait; the triggers among them are not pushed. {@code null} if the type {@link Movable} was not
+     *         registered in the world when the system was created: nothing moves.
      */
     public Query getTileQuery()
     {
-        return checkTiles().getQuery();
+        return pushOut.getQuery();
     }
 
     /**
-     * Returns the solid shapes the objects are pushed out of.
+     * Returns the tiles the movers collide with.
      *
-     * @return The shape query, {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
+     * @return The shapes given to {@link #setTiles(TileShapes)} or {@link #setTiles(ShapeQuery)}, {@code null} for
+     *         none.
      */
-    public ShapeQuery getShapeQuery()
+    public ShapeQuery getTiles()
     {
-        return checkTiles().getShapeQuery();
+        return tiles;
     }
 
     /**
-     * Sets the solid shapes the objects are pushed out of, for example the solid tiles of the map of a new level; used
-     * from the next step of the system. One query per world: a game with several maps gives a query of its own that
-     * queries each of them.
+     * Sets the tiles the movers collide with, every kind at once: the solid shapes, the one-way platforms, the slopes
+     * and the sided cells (REQ-MAP-008, REQ-MAP-009, REQ-MAP-021, REQ-STD-018, ADR-0463), for example the map of a new
+     * level; used from the next step of the system. A game with several maps gives shapes of its own that query each of
+     * them. The marks of the cells are apart ({@link #setMarkQuery(MarkQuery)}).
      *
-     * @param tiles The shape query, kept; {@code null} for none (the objects are not pushed and their grounded flags
-     *            not written).
-     * @throws IllegalStateException If the system was created without the tile storages.
+     * @param tiles The shapes, kept; {@code null} for none (without tiles nor solid objects, nothing is pushed and the
+     *            grounded flags are not written).
+     * @throws IllegalStateException If shapes are given and the type {@link Movable} was not registered in the world
+     *             when the system was created: no object could collide with them.
      */
-    public void setShapeQuery(ShapeQuery tiles)
+    public void setTiles(TileShapes tiles)
     {
-        checkTiles().setShapeQuery(tiles);
+        checkMovers(tiles);
+        this.tiles = tiles;
+        if (tiles == null)
+        {
+            pushOut.getTiles().setQueries(null, null, null, null);
+        }
+        else
+        {
+            pushOut.getTiles().setQueries(tiles, tiles::queryPlatforms, tiles::querySlopes, tiles::querySides);
+        }
     }
 
     /**
-     * Returns the one-way platforms the falling objects land on (REQ-MAP-009, ADR-0132).
+     * Sets the tiles the movers collide with as solid shapes only, without platforms, slopes nor sided cells: shapes
+     * that are no map, such as a list of boxes; used from the next step of the system. Shapes that are a
+     * {@link TileShapes} are set whole, as by {@link #setTiles(TileShapes)}.
      *
-     * @return The platform query, {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
-     * @since 11.0.0
+     * @param tiles The solid shapes, kept; {@code null} for none.
+     * @throws IllegalStateException As {@link #setTiles(TileShapes)}.
      */
-    public ShapeQuery getPlatformQuery()
+    public void setTiles(ShapeQuery tiles)
     {
-        return checkTiles().getPlatformQuery();
+        if (tiles instanceof final TileShapes whole)
+        {
+            setTiles(whole);
+        }
+        else
+        {
+            checkMovers(tiles);
+            this.tiles = tiles;
+            pushOut.getTiles().setQueries(tiles, null, null, null);
+        }
     }
 
     /**
-     * Sets the one-way platforms the falling objects land on, for example {@code map::queryPlatforms} of the map of a
-     * new level (REQ-MAP-009, ADR-0132); used from the next step of the system. A platform holds an object falling onto
-     * its top only: it is passable on X, moving up and from under its top.
+     * Checks that some object can collide with the given tiles.
      *
-     * @param platforms The platform query, kept; {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
-     * @since 11.0.0
+     * @param given The tiles, {@code null} for none.
+     * @throws IllegalStateException If there are tiles and no mover.
      */
-    public void setPlatformQuery(ShapeQuery platforms)
+    private void checkMovers(ShapeQuery given)
     {
-        checkTiles().setPlatformQuery(platforms);
+        if (given != null && pushOut.getQuery() == null)
+        {
+            throw new IllegalStateException("Movable not registered in the world when the collision system was created:"
+                                            + " nothing to push out of the tiles");
+        }
     }
 
     /**
-     * Returns the floor slopes the objects land on, climb and descend (REQ-STD-018, ADR-0263).
+     * Returns the push-out, for the {@link GroundProbe}, which reads its queries.
      *
-     * @return The slope query, {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
-     * @since 11.0.0
+     * @return The push-out.
      */
-    public SlopeQuery getSlopeQuery()
+    TilePushOut getPushOut()
     {
-        return checkTiles().getSlopeQuery();
-    }
-
-    /**
-     * Sets the floor slopes the objects land on, climb and descend, for example {@code map::querySlopes} of the map of
-     * a new level (REQ-STD-018, ADR-0263); used from the next step of the system. A slope holds an object meeting its
-     * surface from above only: it never stops it on X or from below.
-     *
-     * @param slopes The slope query, kept; {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
-     * @since 11.0.0
-     */
-    public void setSlopeQuery(SlopeQuery slopes)
-    {
-        checkTiles().setSlopeQuery(slopes);
-    }
-
-    /**
-     * Returns the cells solid on some of their sides only (REQ-MAP-021, ADR-0424).
-     *
-     * @return The side query, {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
-     * @since 11.0.0
-     */
-    public SideQuery getSideQuery()
-    {
-        return checkTiles().getSides().getQuery();
-    }
-
-    /**
-     * Sets the cells solid on some of their sides only, for example {@code map::querySides} of the map of a new level
-     * (REQ-MAP-021, REQ-STD-023, ADR-0424); used from the next step of the system. A sided cell blocks a mover crossing
-     * one of its solid sides from outside, and nothing else.
-     *
-     * @param sides The side query, kept; {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
-     * @since 11.0.0
-     */
-    public void setSideQuery(SideQuery sides)
-    {
-        checkTiles().getSides().setQuery(sides);
+        return pushOut;
     }
 
     /**
@@ -606,11 +328,10 @@ public final class CollisionSystem implements GameSystem
      * Returns the bodies of another system seen as solid objects.
      *
      * @return The bodies, {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
      */
     public SolidBodies getSolidBodies()
     {
-        return checkTiles().getSolidBodies();
+        return pushOut.getSolidBodies();
     }
 
     /**
@@ -619,11 +340,10 @@ public final class CollisionSystem implements GameSystem
      * (ADR-0257).
      *
      * @param bodies The bodies, kept; {@code null} for none.
-     * @throws IllegalStateException If the system was created without the tile storages.
      */
     public void setSolidBodies(SolidBodies bodies)
     {
-        checkTiles().setSolidBodies(bodies);
+        pushOut.setSolidBodies(bodies);
     }
 
     /**
@@ -632,12 +352,11 @@ public final class CollisionSystem implements GameSystem
      *
      * @param listener The listener.
      * @throws IllegalArgumentException If the listener is {@code null} or already registered.
-     * @throws IllegalStateException If the system was created without the tile storages.
      * @since 11.0.0
      */
     public void addTileContactListener(TileContactListener listener)
     {
-        checkTiles().addListener(listener);
+        pushOut.addListener(listener);
     }
 
     /**
@@ -645,12 +364,11 @@ public final class CollisionSystem implements GameSystem
      *
      * @param listener The listener.
      * @throws IllegalArgumentException If the listener is not registered.
-     * @throws IllegalStateException If the system was created without the tile storages.
      * @since 11.0.0
      */
     public void removeTileContactListener(TileContactListener listener)
     {
-        checkTiles().removeListener(listener);
+        pushOut.removeListener(listener);
     }
 
     /**
@@ -659,12 +377,11 @@ public final class CollisionSystem implements GameSystem
      *
      * @param listener The listener.
      * @throws IllegalArgumentException If the listener is {@code null} or already registered.
-     * @throws IllegalStateException If the system was created without the tile storages.
      * @since 11.0.0
      */
     public void addSolidContactListener(SolidContactListener listener)
     {
-        checkTiles().addSolidListener(listener);
+        pushOut.addSolidListener(listener);
     }
 
     /**
@@ -672,12 +389,11 @@ public final class CollisionSystem implements GameSystem
      *
      * @param listener The listener.
      * @throws IllegalArgumentException If the listener is not registered.
-     * @throws IllegalStateException If the system was created without the tile storages.
      * @since 11.0.0
      */
     public void removeSolidContactListener(SolidContactListener listener)
     {
-        checkTiles().removeSolidListener(listener);
+        pushOut.removeSolidListener(listener);
     }
 
     /**
@@ -691,40 +407,26 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
-     * Adds a listener at the end of the list; it receives the events from the next one.
+     * Adds a collision listener at the end of the list, told of the pairs that start and stop overlapping; it receives
+     * the events from the next one, also when added by a listener.
      *
      * @param listener The listener.
      * @throws IllegalArgumentException If the listener is {@code null} or already registered.
      */
-    public void addListener(CollisionListener listener)
+    public void addCollisionListener(CollisionListener listener)
     {
-        if (listener == null || indexOf(listener) >= 0)
-        {
-            throw new IllegalArgumentException("Collision listener is null or already registered");
-        }
-        final CollisionListener[] grown = new CollisionListener[listeners.length + 1];
-        System.arraycopy(listeners, 0, grown, 0, listeners.length);
-        grown[listeners.length] = listener;
-        listeners = grown;
+        listeners = ListenerArrays.add(listeners, listener, LISTENER);
     }
 
     /**
-     * Removes a listener; it receives no event from the next one.
+     * Removes a collision listener; it receives no event from the next one, also when removed by a listener.
      *
      * @param listener The listener.
      * @throws IllegalArgumentException If the listener is not registered.
      */
-    public void removeListener(CollisionListener listener)
+    public void removeCollisionListener(CollisionListener listener)
     {
-        final int index = indexOf(listener);
-        if (index < 0)
-        {
-            throw new IllegalArgumentException("Collision listener not registered");
-        }
-        final CollisionListener[] shrunk = new CollisionListener[listeners.length - 1];
-        System.arraycopy(listeners, 0, shrunk, 0, index);
-        System.arraycopy(listeners, index + 1, shrunk, index, shrunk.length - index);
-        listeners = shrunk;
+        listeners = ListenerArrays.remove(listeners, listener, LISTENER);
     }
 
     /**
@@ -785,13 +487,19 @@ public final class CollisionSystem implements GameSystem
      * @param dy The displacement vertical component, in meters, finite.
      * @param mask The layers the ray meets, {@link Collidable#ALL_LAYERS} for every layer.
      * @param hit The hit receiving the nearest contact, unchanged if none.
-     * @return The ID of the nearest object met, {@link #NO_OBJECT} if none, before the first step included.
+     * @return The ID of the nearest object met, {@link World#NO_OBJECT} if none, before the first step included.
      * @throws IllegalArgumentException If a value is not finite or the hit is {@code null}.
      * @since 11.0.0
      */
     public long castRay(double x, double y, double dx, double dy, int mask, RayHit hit)
     {
         return caster.cast(x, y, dx, dy, mask, hit);
+    }
+
+    @Override
+    public int getSlot()
+    {
+        return SLOT;
     }
 
     /**
@@ -805,10 +513,7 @@ public final class CollisionSystem implements GameSystem
     @Override
     public void update(double stepSeconds)
     {
-        if (pushOut != null)
-        {
-            pushOut.update(colliding, transformables, collidables);
-        }
+        pushOut.update(colliding, transformables, collidables);
         addBoxes();
         final int candidates = broadPhase.findPairs();
         found.clear();
@@ -899,21 +604,6 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
-     * Returns the tile push-out.
-     *
-     * @return The push-out.
-     * @throws IllegalStateException If the system was created without the tile storages.
-     */
-    private TilePushOut checkTiles()
-    {
-        if (pushOut == null)
-        {
-            throw new IllegalStateException("Collision system created without the tile storages");
-        }
-        return pushOut;
-    }
-
-    /**
      * Checks a pair position.
      *
      * @param pair The pair.
@@ -925,23 +615,5 @@ public final class CollisionSystem implements GameSystem
         {
             throw new IllegalArgumentException("Pair outside [0, " + pairs.getCount() + "): " + pair);
         }
-    }
-
-    /**
-     * Returns the position of a listener, by identity.
-     *
-     * @param listener The listener looked for, possibly {@code null}.
-     * @return The position, {@code -1} if absent.
-     */
-    private int indexOf(CollisionListener listener)
-    {
-        for (int i = 0; i < listeners.length; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                return i;
-            }
-        }
-        return -1;
     }
 }

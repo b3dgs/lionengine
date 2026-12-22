@@ -150,6 +150,56 @@ final class LogConsoleTest
     }
 
     /**
+     * The next sink is called without the lock of the console, so that a slow sink of a worker never makes the runtime
+     * thread wait at its next frame (KIT-20, ADR-0467); the message is kept before.
+     */
+    @Test
+    void testNextOutsideLock()
+    {
+        final LogConsole[] console = new LogConsole[1];
+        final List<Boolean> locked = new ArrayList<>();
+        console[0] = new LogConsole((level, message, error) ->
+        {
+            locked.add(Boolean.valueOf(Thread.holdsLock(console[0])));
+            assertEquals(1, console[0].getLineCount());
+        });
+
+        console[0].write(LogLevel.INFO, "text", null);
+
+        assertEquals(List.of(Boolean.FALSE), locked);
+    }
+
+    /**
+     * The copy of the overlay holds the lines with their own levels, the oldest first, into builders emptied before,
+     * and as many lines as there are builders.
+     */
+    @Test
+    void testCopy()
+    {
+        final LogConsole console = new LogConsole(2, LogConsole.DEFAULT_COLUMNS, null);
+        final StringBuilder[] texts =
+        {
+            new StringBuilder("old"), new StringBuilder("old")
+        };
+        final LogLevel[] levels = new LogLevel[2];
+        assertEquals(0, console.copy(texts, levels));
+
+        console.write(LogLevel.INFO, "one", null);
+        console.write(LogLevel.WARNING, "two", null);
+        console.write(LogLevel.ERROR, "three", null);
+
+        assertEquals(2, console.copy(texts, levels));
+        assertEquals("two", texts[0].toString());
+        assertEquals(LogLevel.WARNING, levels[0]);
+        assertEquals("three", texts[1].toString());
+        assertEquals(LogLevel.ERROR, levels[1]);
+        assertEquals(1, console.copy(new StringBuilder[]
+        {
+            new StringBuilder()
+        }, levels));
+    }
+
+    /**
      * Two threads logging at once leave a full console of whole lines.
      *
      * @throws InterruptedException If interrupted.

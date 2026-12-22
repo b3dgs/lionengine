@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.resources;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -35,20 +34,6 @@ import java.util.Map;
  */
 public final class StreamProvider implements ResourceProvider
 {
-    /**
-     * Checks that a key is not {@code null}.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If the key is {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
-
     /** Guards the suppliers. */
     private final Object lock = new Object();
     /** Suppliers by key. */
@@ -71,7 +56,7 @@ public final class StreamProvider implements ResourceProvider
      */
     public void register(ResourceKey key, StreamSupplier supplier)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         if (supplier == null)
         {
             throw new IllegalArgumentException("Supplier must not be null");
@@ -90,7 +75,7 @@ public final class StreamProvider implements ResourceProvider
     @Override
     public boolean has(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         synchronized (lock)
         {
             return suppliers.containsKey(key);
@@ -110,7 +95,7 @@ public final class StreamProvider implements ResourceProvider
     @Override
     public InputStream open(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         final StreamSupplier supplier;
         synchronized (lock)
         {
@@ -146,29 +131,5 @@ public final class StreamProvider implements ResourceProvider
             throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, null);
         }
         return stream;
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @return {@code false}: the application registers suppliers instead.
-     */
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    /**
-     * Refuses writing: the provider is read-only.
-     *
-     * @param key The resource key.
-     * @return Never returns.
-     * @throws IllegalStateException Always.
-     */
-    @Override
-    public OutputStream openWrite(ResourceKey key)
-    {
-        throw new IllegalStateException("Read-only provider of application streams");
     }
 }

@@ -85,6 +85,31 @@ final class UiInputTest
     }
 
     /**
+     * A cleared input holds nothing: no press, no direction, no shortcut code, the pointer outside at its last
+     * position.
+     */
+    @Test
+    void testClear()
+    {
+        final UiInput input = new UiInput();
+        input.setPointer(12.5, -3.25, true, true);
+        input.setPrimary(true, true, true);
+        input.setHeld(Direction.LEFT, true);
+        input.setConfirmPressed(true);
+        input.setBackPressed(true);
+        assertTrue(input.addShortcut('M'));
+
+        input.clear();
+
+        assertFalse(input.isPointerInside());
+        assertEquals(12.5, input.getPointerX());
+        assertFalse(input.isPrimaryPressed() || input.isPrimaryHeld() || input.isPrimaryReleased());
+        assertFalse(input.isHeld(Direction.LEFT));
+        assertFalse(input.isConfirmPressed() || input.isBackPressed());
+        assertEquals(0, input.getShortcutCount());
+    }
+
+    /**
      * A pointer position that is not finite and a {@code null} direction are refused, and nothing changes.
      */
     @Test
@@ -106,8 +131,8 @@ final class UiInputTest
 
     /**
      * The shortcut codes: none by default, kept in the order added up to {@value UiInput#MAX_SHORTCUTS}, removed by
-     * {@link UiInput#clearShortcuts()}; a code meaning none, a fifth code and an index out of range refused, nothing
-     * changed.
+     * {@link UiInput#clearShortcuts()}; a code past the maximum ignored, since the number of keys pressed is up to the
+     * player (KIT-14, ADR-0467); a code meaning none and an index out of range refused, nothing changed.
      */
     @Test
     void testShortcuts()
@@ -119,14 +144,18 @@ final class UiInputTest
         input.addShortcut(-7);
         input.addShortcut('M');
         input.addShortcut(Integer.MAX_VALUE);
+        for (int i = input.getShortcutCount(); i < UiInput.MAX_SHORTCUTS; i++)
+        {
+            assertTrue(input.addShortcut(i));
+        }
         assertEquals(UiInput.MAX_SHORTCUTS, input.getShortcutCount());
         assertEquals('M', input.getShortcut(0));
         assertEquals(-7, input.getShortcut(1));
         assertEquals('M', input.getShortcut(2));
         assertEquals(Integer.MAX_VALUE, input.getShortcut(3));
-        assertThrows(IllegalArgumentException.class, () -> input.addShortcut('S'));
+        assertFalse(input.addShortcut('S'));
         assertThrows(IllegalArgumentException.class, () -> input.getShortcut(-1));
-        assertThrows(IllegalArgumentException.class, () -> input.getShortcut(4));
+        assertThrows(IllegalArgumentException.class, () -> input.getShortcut(UiInput.MAX_SHORTCUTS));
         assertEquals(UiInput.MAX_SHORTCUTS, input.getShortcutCount());
 
         input.clearShortcuts();

@@ -25,7 +25,8 @@ import java.util.Arrays;
  * The game drives the writer value by value: {@link #beginObject()}, {@link #name(String)} then a value for each
  * member, {@link #endObject()}; {@link #beginArray()}, a value for each element, {@link #endArray()}; one root value
  * per document. No tree of values is built. Values: {@code long} (an {@code int} is written as a {@code long}),
- * {@code double}, {@code boolean}, string and {@code null}. Every call returns the writer, so that calls chain.
+ * {@code double}, {@code boolean}, string and {@code null}; {@link #value(JsonValue)} writes back a value read, with
+ * everything it holds. Every call returns the writer, so that calls chain.
  * </p>
  *
  * <p>
@@ -42,13 +43,13 @@ import java.util.Arrays;
  *
  * <p>
  * A refused call writes nothing and leaves the writer as it was, so the document can go on. Refused with
- * {@link IllegalArgumentException}: a {@code null} name or string, a {@code double} that is {@code NaN} or infinite,
- * a name or string with a lone surrogate or longer than {@link JsonReader#DEFAULT_MAX_STRING_LENGTH} characters.
- * Refused with {@link IllegalStateException}: a name used twice in one object, a value without a name inside an
- * object, a name outside an object or right after another name, an end that does not match the open object or array
- * (or that follows a name without its value), a second root value, a nesting deeper than
- * {@link JsonReader#DEFAULT_MAX_DEPTH}, a document growing past {@link JsonReader#DEFAULT_MAX_DOCUMENT_SIZE} bytes,
- * and asking for the bytes of an unfinished document.
+ * {@link IllegalArgumentException}: a {@code null} name, string or value, a {@code double} that is {@code NaN} or
+ * infinite, a name or string with a lone surrogate or longer than {@link JsonReader#DEFAULT_MAX_STRING_LENGTH}
+ * characters. Refused with {@link IllegalStateException}: a name used twice in one object, a value without a name
+ * inside an object, a name outside an object or right after another name, an end that does not match the open object or
+ * array (or that follows a name without its value), a second root value, a nesting deeper than
+ * {@link JsonReader#DEFAULT_MAX_DEPTH}, a document growing past {@link JsonReader#DEFAULT_MAX_DOCUMENT_SIZE} bytes, and
+ * asking for the bytes of an unfinished document.
  * </p>
  *
  * <p>
@@ -66,6 +67,8 @@ public final class JsonWriter
     static final String ERROR_NULL_NAME = "Name must not be null";
     /** Error: a {@code null} string value. */
     static final String ERROR_NULL_STRING = "String must not be null, use nullValue()";
+    /** Error: a {@code null} value read from a document. */
+    static final String ERROR_NULL_VALUE = "Value must not be null, use nullValue()";
     /** Error start: a {@code NaN} or infinite {@code double}. */
     static final String ERROR_NOT_FINITE = "NaN and Infinity are not allowed: ";
     /** Error start: a lone surrogate, followed by its index in the string. */
@@ -155,7 +158,7 @@ public final class JsonWriter
      * @return The number of bytes.
      * @throws IllegalArgumentException If the string is too long or has a lone surrogate.
      */
-    private static int encodedLength(String text)
+    static int encodedLength(String text)
     {
         final int length = text.length();
         if (length > JsonReader.DEFAULT_MAX_STRING_LENGTH)
@@ -468,6 +471,53 @@ public final class JsonWriter
     }
 
     /**
+     * Writes a value read by {@link JsonReader}, an object or an array with everything it holds, members in their order
+     * (ADR-0458). Read back, it is equal to the value given; its layout is the one of this writer. A value refused part
+     * way, such as an object nested too deep here, writes nothing.
+     *
+     * @param value The value (never {@code null}: the JSON literal {@code null} is a {@link JsonNull}, or
+     *            {@link #nullValue()}); its member names are kept by reference until their object ends.
+     * @return This writer.
+     * @throws IllegalArgumentException If the value is {@code null}, or a name or a string it holds is longer than
+     *             {@link JsonReader#DEFAULT_MAX_STRING_LENGTH} characters.
+     * @throws IllegalStateException If a value is not allowed here, if the nesting would exceed
+     *             {@link JsonReader#DEFAULT_MAX_DEPTH}, or if the document would exceed its size limit.
+     */
+    public JsonWriter value(JsonValue value)
+    {
+        if (value == null)
+        {
+            throw new IllegalArgumentException(ERROR_NULL_VALUE);
+        }
+        final int startSize = size;
+        final int startDepth = depth;
+        final int startCount = counts[depth];
+        final int startNames = nameCount;
+        final boolean startPending = pendingName;
+        boolean written = false;
+        try
+        {
+            write(value);
+            written = true;
+        }
+        finally
+        {
+            if (!written)
+            {
+                while (nameCount > startNames)
+                {
+                    removeLastName();
+                }
+                size = startSize;
+                depth = startDepth;
+                counts[depth] = startCount;
+                pendingName = startPending;
+            }
+        }
+        return this;
+    }
+
+    /**
      * Writes a {@code null} value.
      *
      * @return This writer.
@@ -507,6 +557,60 @@ public final class JsonWriter
         depth = 0;
         pendingName = false;
         complete = false;
+    }
+
+    /**
+     * Writes a value read, with everything it holds.
+     *
+     * @param value The value.
+     * @throws IllegalArgumentException If a name or a string is too long.
+     * @throws IllegalStateException If a value is not allowed here, or if the document would exceed a limit.
+     */
+    private void write(JsonValue value)
+    {
+        switch (value.getKind())
+        {
+            case OBJECT -> writeObject(value.asObject());
+            case ARRAY -> writeArray(value.asArray());
+            case STRING -> value(value.asString());
+            case LONG -> value(value.asLong());
+            case DOUBLE -> value(value.asDouble());
+            case BOOLEAN -> value(value.asBoolean());
+            default -> nullValue();
+        }
+    }
+
+    /**
+     * Writes an object read, with its members in their order.
+     *
+     * @param object The object.
+     */
+    private void writeObject(JsonObject object)
+    {
+        beginObject();
+        final int count = object.size();
+        for (int i = 0; i < count; i++)
+        {
+            name(object.getKey(i));
+            write(object.getValue(i));
+        }
+        endObject();
+    }
+
+    /**
+     * Writes an array read.
+     *
+     * @param array The array.
+     */
+    private void writeArray(JsonArray array)
+    {
+        beginArray();
+        final int count = array.size();
+        for (int i = 0; i < count; i++)
+        {
+            write(array.get(i));
+        }
+        endArray();
     }
 
     /**

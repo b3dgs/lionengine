@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.composition;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,10 +29,8 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -64,11 +61,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * <b>Order and atomicity.</b> Every definition and every kind of the level is read before any object is created, so a
  * refused value creates nothing. The objects are then created in the order of the level (its layers from the bottom,
- * the objects of each layer in order), the world flushed, the {@link Transformable}s of the objects of files placed and
- * added, and the world flushed again when one was added: the objects are alive and complete when the build returns,
- * and the listeners of the world see each object of a file created with the traits of its file, then its
- * {@link Transformable} added when its file has none. A kind or the world failing before the first flush, or that
- * flush refused (a build during an update), removes the objects created before it, at the next flush. The returned
+ * the objects of each layer in order), each object of a file placed as it is created, then the world is flushed once:
+ * the objects are alive and complete when the build returns, and the listeners of the world see each one at its place,
+ * with all its traits (ADR-0463). A kind or the world failing before the flush, or that flush refused (a build during
+ * an update), removes the objects created before it, at the next flush. The returned
  * ids are the objects of the game: it removes them with the world or through these ids, for example to build the
  * level again after a change (the reloader of levels).
  * </p>
@@ -90,8 +86,8 @@ public final class LevelObjects
     static final String ERROR_TRANSFORMABLE = "The trait registry registers no id of the Transformable trait";
 
     /**
-     * Returns the check of the values of the objects of a level, to give to its reader
-     * ({@link LevelReader#load(Resources, ResourceKey, com.b3dgs.lionengine.Schema, ValuesCheck)}), over the
+     * Returns the check of the values of the objects of a level, to give to its loader
+     * ({@link com.b3dgs.lionengine.level.LevelLoader#withCheck(ValuesCheck)}), over the
      * registries the game builds its objects with (decision 9 of the level format).
      *
      * <p>
@@ -132,27 +128,6 @@ public final class LevelObjects
         {
             throw new IllegalArgumentException("Resources, trait factories and object kinds must not be null");
         }
-    }
-
-    /**
-     * Lists the objects of a level, in the order of the level.
-     *
-     * @param level The level.
-     * @return The objects of its object layers, from its bottom layer.
-     */
-    private static List<LevelObject> collect(Level level)
-    {
-        final List<LevelObject> objects = new ArrayList<>();
-        final List<LevelLayer> layers = level.layers();
-        final int count = layers.size();
-        for (int i = 0; i < count; i++)
-        {
-            if (layers.get(i) instanceof final ObjectLayer layer)
-            {
-                objects.addAll(layer.objects());
-            }
-        }
-        return objects;
     }
 
     /** The resources of the object files. */
@@ -206,9 +181,9 @@ public final class LevelObjects
      * Creates the objects of a level in the world.
      *
      * <p>
-     * Reads every definition and kind first, then creates the objects in the order of the level, flushes the world,
-     * places the {@link Transformable} of each object of a file, adding one when its file has none, and flushes the
-     * world again when one was added. A level without objects changes nothing.
+     * Reads every definition and kind first, then creates the objects in the order of the level, the
+     * {@link Transformable} of each object of a file placed, or added when its file has none, and flushes the world
+     * once. A level without objects changes nothing.
      * </p>
      *
      * @param level The level, read by {@link LevelReader} (never {@code null}).
@@ -253,7 +228,7 @@ public final class LevelObjects
         {
             throw new IllegalArgumentException("Offset not finite: " + offsetX + ", " + offsetY);
         }
-        final List<LevelObject> objects = collect(level);
+        final List<LevelObject> objects = level.getObjects();
         final int count = objects.size();
         final ObjectDefinition[] definitions = new ObjectDefinition[count];
         final LevelObjectKind[] made = new LevelObjectKind[count];
@@ -262,10 +237,6 @@ public final class LevelObjects
         if (count > 0)
         {
             create(objects, definitions, made, ids, offsetX, offsetY);
-            if (place(objects, definitions, ids, offsetX, offsetY))
-            {
-                world.flush();
-            }
         }
         return ids;
     }
@@ -325,7 +296,7 @@ public final class LevelObjects
     private LevelObjectKind readKind(LevelObject object)
     {
         final String id = object.id();
-        if (!LevelValues.isRegistered(kinds.getIds(), id))
+        if (!kinds.has(id))
         {
             throw new DefinitionException(LevelValues.ERROR_UNKNOWN_KIND + id, id, null);
         }
@@ -364,6 +335,10 @@ public final class LevelObjects
                                             offsetX,
                                             offsetY);
                 created++;
+                if (definitions[created - 1] != null)
+                {
+                    place(ids[created - 1], objects.get(created - 1), offsetX, offsetY);
+                }
             }
             world.flush();
             flushed = true;
@@ -411,44 +386,21 @@ public final class LevelObjects
     }
 
     /**
-     * Places the objects of files at the positions of the level, after the flush that created them.
+     * Places an object of a file at its position in the level: the {@link Transformable} its definition added, waiting
+     * for the flush, or a new one.
      *
-     * @param objects The objects, in the order of the level.
-     * @param definitions The definitions of the objects of files.
-     * @param ids The IDs of the objects created.
+     * @param id The ID of the object, pending.
+     * @param object The object of the level.
      * @param offsetX The horizontal offset of the level, in meters.
      * @param offsetY The vertical offset of the level, in meters.
-     * @return {@code true} if a {@link Transformable} was added, attached at the next flush.
      */
-    private boolean place(List<LevelObject> objects,
-                          ObjectDefinition[] definitions,
-                          long[] ids,
-                          double offsetX,
-                          double offsetY)
+    private void place(long id, LevelObject object, double offsetX, double offsetY)
     {
-        boolean added = false;
-        for (int i = 0; i < ids.length; i++)
+        Transformable transformable = transformables.getStaged(id);
+        if (transformable == null)
         {
-            final long id = ids[i];
-            if (definitions[i] != null && world.isAlive(id))
-            {
-                final Transformable transformable;
-                if (transformables.has(id))
-                {
-                    transformable = transformables.get(id);
-                }
-                else
-                {
-                    transformable = transformables.add(id);
-                    added = true;
-                }
-                final LevelObject object = objects.get(i);
-                final double x = object.x() + offsetX;
-                final double y = object.y() + offsetY;
-                transformable.setPosition(x, y);
-                transformable.setPreviousPosition(x, y);
-            }
+            transformable = transformables.add(id);
         }
-        return added;
+        transformable.place(object.x() + offsetX, object.y() + offsetY);
     }
 }

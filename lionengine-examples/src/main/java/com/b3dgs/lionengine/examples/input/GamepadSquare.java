@@ -82,18 +82,17 @@ public final class GamepadSquare implements Scene
     /** Duration of a rumble, in seconds. */
     public static final double RUMBLE_SECONDS = 0.3;
     /** Bindings: arrow keys, D-pad and left stick. */
-    public static final Bindings BINDINGS = new BindingsBuilder().bind(MOVE_X, Key.LEFT, -1)
-                                                                  .bind(MOVE_X, Key.RIGHT, 1)
-                                                                  .bind(MOVE_X, GamepadButton.DPAD_LEFT, -1)
-                                                                  .bind(MOVE_X, GamepadButton.DPAD_RIGHT, 1)
+    public static final Bindings BINDINGS = new BindingsBuilder().bindNegative(MOVE_X, Key.LEFT)
+                                                                  .bind(MOVE_X, Key.RIGHT)
+                                                                  .bindNegative(MOVE_X, GamepadButton.DPAD_LEFT)
+                                                                  .bind(MOVE_X, GamepadButton.DPAD_RIGHT)
                                                                   .bind(MOVE_X, GamepadAxis.LEFT_X)
-                                                                  .bind(MOVE_Y, Key.UP, -1)
-                                                                  .bind(MOVE_Y, Key.DOWN, 1)
-                                                                  .bind(MOVE_Y, GamepadButton.DPAD_UP, -1)
-                                                                  .bind(MOVE_Y, GamepadButton.DPAD_DOWN, 1)
+                                                                  .bindNegative(MOVE_Y, Key.UP)
+                                                                  .bind(MOVE_Y, Key.DOWN)
+                                                                  .bindNegative(MOVE_Y, GamepadButton.DPAD_UP)
+                                                                  .bind(MOVE_Y, GamepadButton.DPAD_DOWN)
                                                                   .bind(MOVE_Y, GamepadAxis.LEFT_Y)
-                                                                  .bind(RUMBLE, GamepadButton.A)
-                                                                  .bind(RUMBLE, Key.SPACE)
+                                                                  .bind(RUMBLE, GamepadButton.A, Key.SPACE)
                                                                   .build();
     /** Space between the marks and around them, in pixels. */
     private static final int GAP = 4;
@@ -247,11 +246,5 @@ public final class GamepadSquare implements Scene
         textures.release(squareTexture);
         textures.release(connectedTexture);
         textures.release(disconnectedTexture);
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing more to release: the textures are released at exit.
     }
 }

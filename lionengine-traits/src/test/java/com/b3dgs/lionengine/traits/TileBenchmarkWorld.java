@@ -112,13 +112,14 @@ final class TileBenchmarkWorld
         gravities = world.register(Gravity.TYPE);
         collidables = world.register(Collidable.TYPE);
         jumpables = world.register(Jumpable.TYPE);
-        collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, grid);
+        collision = new CollisionSystem(world);
+        collision.setTiles(grid);
         hopping = collision.getTileQuery();
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
         world.addSystem(s -> hop(), HOP_SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
     }
 
     /**
@@ -156,7 +157,7 @@ final class TileBenchmarkWorld
             collision.addSolidContactListener(new SolidContactListener()
             {
                 @Override
-                public void onSolidContact(long object, long solid, TileSide contact)
+                public void onSolidContact(long object, long solid, MoverSide contact)
                 {
                     solidContacts++;
                     if (collidables.get(solid).getRole() == CollisionRole.PUSHABLE)

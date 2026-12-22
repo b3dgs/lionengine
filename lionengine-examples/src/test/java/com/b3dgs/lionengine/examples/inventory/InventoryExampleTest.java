@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.inventory;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -66,6 +67,24 @@ final class InventoryExampleTest
         assertEquals(4, backpack.count(InventoryExample.SCROLL));
         assertEquals(2, backpack.count(InventoryExample.ROUND_SHIELD));
         assertTrue(backpack.canPlace(new Item(InventoryExample.LEATHER_ARMOR), 6, 1));
+    }
+
+    /**
+     * The pouch dropped on the second shield takes its place, and the shield is held.
+     */
+    @Test
+    void testSwap()
+    {
+        final Inventory backpack = InventoryExample.fill();
+
+        final Item held = InventoryExample.swap(backpack);
+
+        assertSame(InventoryExample.ROUND_SHIELD, held.getDefinition());
+        assertArrayEquals(new String[]
+        {
+            ".AASSPRRLP", "WAASSL..L.", "WAA..L..BB", "W.......BB"
+        }, InventoryExample.cells(backpack));
+        assertEquals(1, backpack.count(InventoryExample.ROUND_SHIELD));
     }
 
     /**

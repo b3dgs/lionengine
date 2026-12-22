@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.bog.app;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.CameraFollow;
 import com.b3dgs.lionengine.showcase.bog.DemoBattle;
 import com.b3dgs.lionengine.showcase.bog.Faction;
 import com.b3dgs.lionengine.showcase.bog.Fog;
@@ -158,16 +157,6 @@ final class Demo
     }
 
     /**
-     * Gives the camera of the scene its lookup: the point of the director.
-     *
-     * @param camera The camera.
-     */
-    void attach(Camera camera)
-    {
-        camera.getFollow().setLookup(director);
-    }
-
-    /**
      * Prepares the camera of a new match: no follow until the director chose its point, its smoothing set.
      *
      * @param camera The camera.
@@ -190,10 +179,9 @@ final class Demo
     {
         director.hear(match.getEvents());
         director.update(match, stepSeconds);
-        final CameraFollow follow = camera.getFollow();
-        if (!follow.isActive() && director.isChosen())
+        if (director.isChosen())
         {
-            follow.start(Director.KEY);
+            camera.getFollow().setTarget(director.getPointX(), director.getPointY());
         }
     }
 

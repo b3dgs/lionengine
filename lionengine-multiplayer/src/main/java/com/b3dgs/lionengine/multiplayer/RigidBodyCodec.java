@@ -77,7 +77,7 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
     private static final int SLEEPING = 8;
     /** All the flags. */
     private static final int FLAGS = FIXED | SENSOR | BULLET | SLEEPING;
-    /** The instance of {@link StandardCodecs#RIGID_BODY}. */
+    /** The instance of {@link DynamicsCodecs#RIGID_BODY}. */
     static final RigidBodyCodec INSTANCE = new RigidBodyCodec();
 
     /** Degrees of a full turn. */

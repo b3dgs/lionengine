@@ -157,8 +157,8 @@ final class ParticleLoaderTest
      */
     private DefinitionException assertDefinitionError()
     {
-        final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> ParticleLoader.load(resources, KEY));
+        final ParticleLoader loader = new ParticleLoader(resources);
+        final DefinitionException error = assertThrows(DefinitionException.class, () -> loader.load(KEY));
         assertEquals(0, provider.getUnclosed());
         assertEquals(KEY.path(), error.getSource());
         return error;
@@ -244,7 +244,7 @@ final class ParticleLoaderTest
                                                                            .blend(BlendMode.ADDITIVE)
                                                                            .build();
 
-        final ParticleDefinition definition = ParticleLoader.load(resources, KEY);
+        final ParticleDefinition definition = new ParticleLoader(resources).load(KEY);
 
         assertSameValues(expected, definition);
         assertEquals(0, provider.getUnclosed());
@@ -259,11 +259,11 @@ final class ParticleLoaderTest
         final ParticleDefinition expected = new ParticleDefinitionBuilder().build();
 
         define(definition(null));
-        assertSameValues(expected, ParticleLoader.load(resources, KEY));
+        assertSameValues(expected, new ParticleLoader(resources).load(KEY));
 
         define(definition("\"area\": {}, \"direction\": {}, \"size\": {}, \"color\": {}, \"opacity\": {}, "
                           + "\"rotation\": {}, \"frames\": {}, \"comment\": \"Defaults\""));
-        assertSameValues(expected, ParticleLoader.load(resources, KEY));
+        assertSameValues(expected, new ParticleLoader(resources).load(KEY));
     }
 
     /**
@@ -286,7 +286,7 @@ final class ParticleLoaderTest
                                                                            .frames(0, 3, ParticleFrames.RANDOM)
                                                                            .build();
 
-        assertSameValues(expected, ParticleLoader.load(resources, KEY));
+        assertSameValues(expected, new ParticleLoader(resources).load(KEY));
     }
 
     /**
@@ -389,9 +389,10 @@ final class ParticleLoaderTest
         define(definition("\"comment\": \"" + "x".repeat(4096) + "\""));
         final JsonReader small = new JsonReader(32, 8, 32);
 
-        assertThrows(DefinitionException.class, () -> ParticleLoader.load(resources, KEY, small));
+        final ParticleLoader limited = new ParticleLoader(resources, small);
+        assertThrows(DefinitionException.class, () -> limited.load(KEY));
         assertEquals(0, provider.getUnclosed());
-        assertSameValues(new ParticleDefinitionBuilder().build(), ParticleLoader.load(resources, KEY));
+        assertSameValues(new ParticleDefinitionBuilder().build(), new ParticleLoader(resources).load(KEY));
     }
 
     /**
@@ -400,21 +401,20 @@ final class ParticleLoaderTest
     @Test
     void testResourceErrors()
     {
-        final ResourceException missing = assertThrows(ResourceException.class,
-                                                       () -> ParticleLoader.load(resources, KEY));
+        final ParticleLoader loader = new ParticleLoader(resources);
+        final ResourceException missing = assertThrows(ResourceException.class, () -> loader.load(KEY));
         assertEquals(ResourceException.Reason.MISSING, missing.getReason());
         assertEquals(KEY, missing.getKey());
 
         define(definition(null));
         provider.failOn(KEY);
-        final ResourceException unreadable = assertThrows(ResourceException.class,
-                                                          () -> ParticleLoader.load(resources, KEY));
+        final ResourceException unreadable = assertThrows(ResourceException.class, () -> loader.load(KEY));
         assertEquals(ResourceException.Reason.INACCESSIBLE, unreadable.getReason());
         assertEquals(0, provider.getUnclosed());
 
-        assertThrows(IllegalArgumentException.class, () -> ParticleLoader.load(null, KEY));
-        assertThrows(IllegalArgumentException.class, () -> ParticleLoader.load(resources, null));
-        assertThrows(IllegalArgumentException.class, () -> ParticleLoader.load(resources, KEY, null));
+        assertThrows(IllegalArgumentException.class, () -> new ParticleLoader(null));
+        assertThrows(IllegalArgumentException.class, () -> loader.load(null));
+        assertThrows(IllegalArgumentException.class, () -> new ParticleLoader(resources, null));
     }
 
     /**

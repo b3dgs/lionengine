@@ -80,9 +80,9 @@ public final class BackgroundDefinition
     }
 
     /**
-     * Returns the number of planes.
+     * Returns the number of perspective layers.
      *
-     * @return The number of planes of the {@code perspective} list, at least {@code 0}.
+     * @return The number of layers of the {@code perspective} list, at least {@code 0}.
      */
     public int getPerspectiveCount()
     {

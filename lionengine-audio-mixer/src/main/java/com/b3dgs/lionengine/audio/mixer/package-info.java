@@ -18,8 +18,9 @@
 /**
  * Software mixer shared by the audio backends: {@link com.b3dgs.lionengine.audio.mixer.SoftwareMixer} mixes the voices
  * of the backend SPI into one 16-bit stereo output, {@link com.b3dgs.lionengine.audio.mixer.MixLoop} runs it on the
- * mixing thread of a backend into a {@link com.b3dgs.lionengine.audio.mixer.MixOutput} (ADR-0070, ADR-0126,
- * REQ-AUDIO-002).
+ * mixing thread of a backend into a {@link com.b3dgs.lionengine.audio.mixer.MixOutput}, and
+ * {@link com.b3dgs.lionengine.audio.mixer.MixedBackend} is the shell those backends extend (ADR-0070, ADR-0126,
+ * ADR-0464, REQ-AUDIO-002).
  *
  * <p>
  * Shared code (Java 21, dexed on Android, ADR-0044): {@code audio-javasound} writes it to a Java Sound line on the

@@ -25,6 +25,8 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.StringTableBuilder;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 
 /**
@@ -83,6 +85,22 @@ final class ItemCatalogExampleTest
         assertEquals(3, catalog.getAttributes().size());
         assertEquals(4, catalog.getDefinition("belt_pouch").getContainerColumns());
         assertEquals(2, catalog.getDefinition("belt_pouch").getContainerRows());
+    }
+
+    /**
+     * The name of an item with a string is the one of the strings, any other text the one of the catalog.
+     */
+    @Test
+    void testTexts()
+    {
+        final ItemCatalog catalog = ItemCatalogExample.load(ItemCatalogExample.createResources());
+        final StringTable strings = new StringTableBuilder("en").put("item.arrow", "Bolt").build();
+
+        final List<String> lines = ItemCatalogExample.describe(catalog, ItemCatalogExample.createTexts(strings));
+
+        final List<String> expected = new ArrayList<>(DESCRIPTIONS);
+        expected.set(expected.indexOf("#FFFFFFFF Arrow"), "#FFFFFFFF Bolt");
+        assertEquals(expected, lines);
     }
 
     /**

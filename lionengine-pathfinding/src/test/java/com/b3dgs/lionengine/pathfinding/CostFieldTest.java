@@ -569,10 +569,10 @@ final class CostFieldTest
     }
 
     /**
-     * The arguments refused.
+     * The arguments a new field refuses, and the values it keeps.
      */
     @Test
-    void testRefusals()
+    void testCreationRefusals()
     {
         assertThrows(IllegalArgumentException.class, () -> new CostField(0, 1, GridMoves.FOUR, 1));
         assertThrows(IllegalArgumentException.class, () -> new CostField(1, 0, GridMoves.FOUR, 1));
@@ -584,6 +584,15 @@ final class CostFieldTest
         assertEquals(3, field.getWidth());
         assertEquals(2, field.getHeight());
         assertEquals(GridMoves.EIGHT, field.getMoves());
+    }
+
+    /**
+     * The sources, the grids and the destinations a field refuses.
+     */
+    @Test
+    void testRefusals()
+    {
+        final CostField field = new CostField(3, 2, GridMoves.EIGHT, 1);
         final CostTextGrid grid = new CostTextGrid("...", "...");
         final CostTextGrid other = new CostTextGrid("..", "..");
         final CostTextGrid taller = new CostTextGrid("...", "...", "...");
@@ -605,10 +614,23 @@ final class CostFieldTest
         assertThrows(IllegalArgumentException.class, () -> field.computeNearest(grid, area, 0, cells));
         assertThrows(IllegalArgumentException.class, () -> field.computeNearest(grid, area, 3, cells));
         assertThrows(IllegalArgumentException.class, () -> field.computeNearest(grid, area, 1, null));
-        assertThrows(IllegalArgumentException.class, () -> field.getCost(-1, 0));
-        assertThrows(IllegalArgumentException.class, () -> field.getNext(3, 0));
-        assertThrows(IllegalArgumentException.class, () -> field.isReached(0, -1));
-        assertThrows(IllegalArgumentException.class, () -> field.isReached(0, 2));
+    }
+
+    /**
+     * The cells outside the field.
+     */
+    @Test
+    void testOutsideRefused()
+    {
+        final CostField field = new CostField(3, 2, GridMoves.EIGHT, 1);
+        final int count = field.getWidth() * field.getHeight();
+
+        assertThrows(IndexOutOfBoundsException.class, () -> field.getCost(-1, 0));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.getNext(3, 0));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.getNext(CostField.NONE));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.getNext(count));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.isReached(0, -1));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.isReached(0, 2));
     }
 
     /**

@@ -110,13 +110,14 @@ public final class Patrolling
         final Patrol fallerPatrol = patrols.add(faller);
         fallerPatrol.setBounds(FALLER_MIN_X, FALLER_MAX_X);
         fallerPatrol.setSpeed(FALLER_SPEED);
-        patrol = new PatrolSystem(world, transformables, movables, patrols);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(patrol, PatrolSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, new Ground()),
-                        CollisionSystem.SLOT);
+        patrol = new PatrolSystem(world);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(patrol);
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new Ground());
+        world.addSystem(collision);
         world.flush();
     }
 
@@ -198,8 +199,7 @@ public final class Patrolling
     private void guard(long id, double x, double y)
     {
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, y);
-        transformable.setPreviousPosition(x, y);
+        transformable.place(x, y);
         transformable.setSize(SIZE, SIZE);
         movables.add(id);
         final Gravity gravity = gravities.add(id);

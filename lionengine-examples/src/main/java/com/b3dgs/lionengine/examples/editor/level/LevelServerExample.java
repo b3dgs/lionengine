@@ -22,7 +22,6 @@ import java.io.PrintStream;
 
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
@@ -74,8 +73,7 @@ public final class LevelServerExample
                                      in,
                                      out,
                                      err,
-                                     registry -> registry.setPictures(new ViewPictures()),
-                                     new EngineExtension(),
+                                     new ViewPictures(),
                                      LevelServerExample::register);
         // #endregion agent-server
     }

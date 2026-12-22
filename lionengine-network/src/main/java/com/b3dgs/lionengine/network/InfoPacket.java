@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.RegistryIds;
+
 /**
  * Content of the information packets after their header, written and read here: {@code INFO_REQUEST} and
  * {@code INFO_RESPONSE} (REQ-NET-013, ADR-0039 sections 11 and 12, ADR-0103 decision 4, ADR-0110).
@@ -267,7 +269,7 @@ final class InfoPacket
     {
         final boolean players = isIn(maxPlayers, ServerConfig.LOWEST_MAX_PLAYERS, ServerConfig.HIGHEST_MAX_PLAYERS)
                                 && isIn(playerCount, 0, maxPlayers);
-        final boolean names = serverName.equals(Names.validName(serverName)) && Names.isRegistryId(gameId);
+        final boolean names = serverName.equals(Names.validName(serverName)) && RegistryIds.isValid(gameId);
         return protocolVersion > 0 && players && names;
     }
 }

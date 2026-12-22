@@ -38,6 +38,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConditionedTransport;
+import com.b3dgs.lionengine.network.ConnectionListener;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.ConnectionStats;
 import com.b3dgs.lionengine.network.Discovery;
@@ -50,6 +51,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkConditions;
 import com.b3dgs.lionengine.network.NetworkServer;
 import com.b3dgs.lionengine.network.NetworkTime;
+import com.b3dgs.lionengine.network.RejectReason;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.ServerInfo;
 import com.b3dgs.lionengine.network.Transport;
@@ -70,9 +72,9 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * Transports (ADR-0101, network batch 2): IP literals parsed without lookup and formatted as RFC 5952 states, the
  * IPv4-mapped form turned into IPv4 by {@code InetAddress.getByAddress}; two {@code UdpTransport} on {@code 127.0.0.1}
  * and one on the wildcard address through the {@code DatagramChannel} calls of API 1 ({@code open()},
- * {@code socket().bind}, {@code configureBlocking(false)}, {@code send}, {@code receive}) and the {@code Buffer} methods
- * {@code clear}, {@code limit} and {@code position}, with the sender reported, the same instance for a known sender and
- * an oversized datagram dropped and counted; a {@code LoopbackNetwork} delivering at the next poll; a
+ * {@code socket().bind}, {@code configureBlocking(false)}, {@code send}, {@code receive}) and the {@code Buffer}
+ * methods {@code clear}, {@code limit} and {@code position}, with the sender reported, the same instance for a known
+ * sender and an oversized datagram dropped and counted; a {@code LoopbackNetwork} delivering at the next poll; a
  * {@code ConditionedTransport} on a controlled time, its exact latency, and its arrivals for a seed equal to the JVM
  * ones (the {@code RandomSource} draws and the rounding of the delays). The application declares
  * {@code android.permission.INTERNET}.
@@ -583,7 +585,14 @@ public final class NetworkTest
                                                      time))
         {
             final String[] refusal = new String[1];
-            other.addListener((state, reject, disconnect, text) -> refusal[0] = String.valueOf(reject));
+            other.addConnectionListener(new ConnectionListener()
+            {
+                @Override
+                public void onRejected(RejectReason reason, String text)
+                {
+                    refusal[0] = reason.name();
+                }
+            });
             ann.connect();
             other.connect();
             for (int i = 0; i < SECOND; i++)
@@ -631,7 +640,7 @@ public final class NetworkTest
         {
             client.connect();
             final long start = System.nanoTime();
-            while (client.getState() == ConnectionState.CONNECTING && System.nanoTime() - start < TIMEOUT)
+            while (server.getConnectionCount() == 0 && System.nanoTime() - start < TIMEOUT)
             {
                 server.update();
                 client.update();

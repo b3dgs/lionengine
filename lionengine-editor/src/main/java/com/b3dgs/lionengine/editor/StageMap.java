@@ -100,7 +100,7 @@ public final class StageMap
             }
         }
         final List<String> starts = new ArrayList<>();
-        for (final ResourceKey start : workspace.getRegistry().getStartLevels())
+        for (final ResourceKey start : workspace.getRegistry().getLevels().getStartLevels())
         {
             if (levels.containsKey(start.path()))
             {
@@ -134,12 +134,12 @@ public final class StageMap
             {
                 root = new JsonReader().read(Files.readAllBytes(file.toPath()), file.getPath());
             }
-            final Level level = LevelReader.read(root, workspace.getRegistry().getLevelProperties(), null);
+            final Level level = LevelReader.read(root, workspace.getRegistry().getLevels().getProperties(), null);
             exits = exits(workspace.getKey(file).path(), level);
         }
         catch (final IOException | DefinitionException | ResourceException | IllegalArgumentException exception)
         {
-            refusal = refusal == null ? ValidateCommand.describe(exception) : refusal;
+            refusal = refusal == null ? Diagnostics.describe(exception) : refusal;
         }
         return new Read(file, refusal, exits);
     }

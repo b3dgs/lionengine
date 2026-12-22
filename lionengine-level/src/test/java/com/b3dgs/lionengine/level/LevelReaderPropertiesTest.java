@@ -65,7 +65,7 @@ final class LevelReaderPropertiesTest
     /** A nested object. */
     private static final Parameter<Configuration> GOAL = RICH.object("goal", POINT)
                                                              .description("Goal.")
-                                                             .defaultValue(null);
+                                                             .optional();
     /** A list of objects. */
     private static final Parameter<List<Configuration>> CHECKPOINTS = RICH.object("checkpoints", POINT)
                                                                           .list()

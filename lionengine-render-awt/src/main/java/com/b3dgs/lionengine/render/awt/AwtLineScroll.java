@@ -110,12 +110,11 @@ final class AwtLineScroll
         {
             frame = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         }
-        left = Math.max(stage.getViewportX(), 0);
-        top = Math.max(stage.getViewportY(), 0);
         final LineTable table = stage.getLineTable();
-        final long lines = Math.min(height, table.getLineCount());
-        bottom = (int) Math.min((long) stage.getViewportY() + stage.getViewportHeight(), lines);
-        span = (int) Math.min((long) stage.getViewportX() + stage.getViewportWidth(), width) - left;
+        left = stage.getClipLeft(width);
+        top = stage.getClipTop(height);
+        bottom = Math.min(stage.getClipBottom(height), table.getLineCount());
+        span = stage.getClipRight(width) - left;
         if (span > 0 && top < bottom)
         {
             if (isMapped(table))

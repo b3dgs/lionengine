@@ -20,15 +20,16 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Reads the wire values written by {@link NetWriter} from a byte array allocated once at creation (REQ-NET-015,
- * REQ-NET-003, ADR-0039 section 9, ADR-0100).
+ * REQ-NET-003, ADR-0039 section 9, ADR-0100, ADR-0466).
  *
  * <p>
- * Content comes from the network, so it is checked as it is read and never trusted. A read past the end of the
- * loaded bytes, a varint longer than its type, with bits beyond its type or not in its shortest form, a boolean byte
- * other than {@code 0} or {@code 1}, a string longer than its maximum or not well-formed UTF-8 marks the reader
- * <em>failed</em> instead of throwing: from then on every read returns {@code 0}, {@code false} or an empty string,
- * and {@link #hasFailed()} tells the session to drop the packet and count it. A message codec calls {@link #fail()}
- * for a value out of its own range. The next {@code load} clears the failure.
+ * Content comes from the network, so it is checked as it is read and never trusted. A read past the end of the loaded
+ * bytes, a varint longer than its type, with bits beyond its type or not in its shortest form, a boolean byte other
+ * than {@code 0} or {@code 1}, a string longer than its maximum or not well-formed UTF-8, a count of bytes negative,
+ * not left to read or larger than the room of their array marks the reader <em>failed</em> instead of throwing: from
+ * then on every read returns {@code 0}, {@code false} or an empty string, and {@link #hasFailed()} tells the session to
+ * drop the packet and count it. A message codec calls {@link #fail()} for a value out of its own range. The next
+ * {@code load} clears the failure.
  * </p>
  *
  * <p>
@@ -469,11 +470,39 @@ public final class NetReader
     }
 
     /**
-     * Skips bytes, the content of a message in a channel entry, read later from {@link #getBuffer()}.
+     * Reads bytes written by {@link NetWriter#writeBytes(byte[], int, int)} into an array. Their number may come from
+     * the network: one that is negative, over the bytes left or over the room of the array fails the reader, and the
+     * array is unchanged.
      *
-     * @param bytes The bytes to skip, at least {@code 0}; failed if they are not left.
+     * @param target The array (never {@code null}).
+     * @param offset The index in {@code target} of the first byte, in {@code [0, target.length]}.
+     * @param length The number of bytes.
+     * @throws IllegalArgumentException If {@code target} is {@code null} or the offset is out of it.
      */
-    void skip(int bytes)
+    public void readBytes(byte[] target, int offset, int length)
+    {
+        if (target == null || offset < 0 || offset > target.length)
+        {
+            throw new IllegalArgumentException(ERROR_RANGE + offset);
+        }
+        if (length > target.length - offset)
+        {
+            failed = true;
+        }
+        else if (take(length))
+        {
+            System.arraycopy(buffer, position, target, offset, length);
+            position += length;
+        }
+    }
+
+    /**
+     * Skips bytes. Their number may come from the network: one that is negative or over the bytes left fails the
+     * reader.
+     *
+     * @param bytes The number of bytes.
+     */
+    public void skip(int bytes)
     {
         if (take(bytes))
         {
@@ -516,12 +545,12 @@ public final class NetReader
     /**
      * Takes bytes if they are left, otherwise fails.
      *
-     * @param bytes The bytes to take.
+     * @param bytes The bytes to take; a negative count fails.
      * @return {@code true} if they can be read, {@code false} if failed.
      */
     private boolean take(int bytes)
     {
-        if (bytes > size - position)
+        if (bytes < 0 || bytes > size - position)
         {
             failed = true;
         }

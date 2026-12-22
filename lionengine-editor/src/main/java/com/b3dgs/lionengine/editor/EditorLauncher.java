@@ -24,8 +24,9 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The launcher of the editor: fills an {@link EditorRegistry} with extensions, then runs a command of its command line
- * (REQ-EDIT-010, ADR-0334 decision 5, ADR-0337 decision 1, editor-command-line.md).
+ * The launcher of the editor: fills an {@link EditorRegistry} with the {@link EngineExtension} then with the extensions
+ * given, and runs a command of its command line (REQ-EDIT-010, ADR-0334 decision 5, ADR-0337 decision 1, ADR-0469,
+ * editor-command-line.md).
  *
  * <p>
  * Commands, without a window:
@@ -43,10 +44,14 @@ import java.nio.charset.StandardCharsets;
  * <li>{@code import <file> [--level <name>] [--tile-size <meters>] <folder>}: imports a Tiled map or a level of an
  * LDtk project into a level file and its tileset files written into the folder, never over an existing file
  * ({@link LevelImporter}), one line per property or tileset to review, then a summary line;</li>
- * <li>{@code render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...}: draws a level, an
- * object, a sprite sheet or a particle file of the project as the window shows it, into a PNG, with the
- * {@link EditorPictures} of the registry, which a launcher gives ({@link EditorRegistry#setPictures(EditorPictures)},
- * ADR-0414);</li>
+ * <li>{@code import-picture <picture> <tileset> [--tile-size <meters>] [--tolerance <0-255>]
+ * [--background <#rrggbb>] <folder>}: imports a level from a picture drawn with a tileset
+ * ({@link PictureImporter}, ADR-0438);</li>
+ * <li>{@code render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...}: draws a file of the
+ * project as the window shows it, into a PNG, with the {@link EditorPictures} of the registry (ADR-0414): refused
+ * without them, as from the {@link #main(String[])} of this class;</li>
+ * <li>{@code playtest <script> [--report <file>] [--frames <folder>] <folder>...}: runs a level of the game headless
+ * with an input script, through the {@link PlaytestGame} of the registry (ADR-0420);</li>
  * <li>{@code serve <folder>...}: serves the Model Context Protocol over the standard input and output for an agent,
  * on the project of the folders, until the end of the input (ADR-0415);</li>
  * <li>{@code help}: prints the usage.</li>
@@ -59,13 +64,15 @@ import java.nio.charset.StandardCharsets;
  * </p>
  *
  * <p>
- * {@link #main(String[])} is the default launcher, with the {@link EngineExtension}. A game writes its own launcher:
+ * {@link #main(String[])} is the default launcher, with the engine formats alone and no pictures: its command
+ * {@code render} draws nothing. A game writes its own launcher, which gives its extension; without the window, one
+ * that draws gives {@code com.b3dgs.lionengine.editor.view.ViewPictures} too:
  * </p>
  *
  * <pre>
  * public static void main(String[] args)
  * {
- *     EditorLauncher.run(args, new EngineExtension(), new GameExtension());
+ *     EditorLauncher.run(args, new ViewPictures(), new GameExtension());
  * }
  * </pre>
  *
@@ -81,7 +88,7 @@ public final class EditorLauncher
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        run(args, new EngineExtension());
+        run(args);
     }
 
     /**
@@ -89,7 +96,7 @@ public final class EditorLauncher
      * then exits the process with its code: the {@code main} of a game launcher.
      *
      * @param args The command, then its arguments (never {@code null}).
-     * @param extensions The extensions, the {@link EngineExtension} first (never {@code null}, no {@code null}
+     * @param extensions The extensions after that of the engine, in order (never {@code null}, no {@code null}
      *            element).
      * @throws IllegalArgumentException If an argument or an extension is {@code null}.
      * @since 11.0.0
@@ -113,8 +120,8 @@ public final class EditorLauncher
      * @param args The command, then its arguments (never {@code null}).
      * @param out The standard output: the results (never {@code null}).
      * @param err The standard error: the usage and the input and output errors (never {@code null}).
-     * @param extensions The extensions, the {@link EngineExtension} first in a game launcher (never {@code null}, no
-     *            {@code null} element).
+     * @param extensions The extensions after that of the engine, in order (never {@code null}, no {@code null}
+     *            element).
      * @return The exit code: {@code 0} on success, {@code 1} when a data file is invalid or a group of a journal was
      *         not applied, {@code 2} on a usage, input or output error.
      * @throws IllegalArgumentException If an argument or an extension is {@code null}.
@@ -132,8 +139,8 @@ public final class EditorLauncher
      * @param in The standard input: the messages of the agent server, in UTF-8 (never {@code null}).
      * @param out The standard output: the results (never {@code null}).
      * @param err The standard error: the usage and the input and output errors (never {@code null}).
-     * @param extensions The extensions, the {@link EngineExtension} first in a game launcher (never {@code null}, no
-     *            {@code null} element).
+     * @param extensions The extensions after that of the engine, in order (never {@code null}, no {@code null}
+     *            element).
      * @return The exit code: {@code 0} on success, {@code 1} when a data file is invalid or a group of a journal was
      *         not applied, {@code 2} on a usage, input or output error.
      * @throws IllegalArgumentException If an argument or an extension is {@code null}.
@@ -145,20 +152,40 @@ public final class EditorLauncher
                              PrintStream err,
                              EditorExtension... extensions)
     {
-        if (args == null || extensions == null || isMissing(in, out, err))
+        if (args == null || isMissing(in, out, err))
         {
-            throw new IllegalArgumentException("Arguments, streams and extensions must not be null");
+            throw new IllegalArgumentException("Arguments and streams must not be null");
+        }
+        return CommandLine.run(args, createRegistry(extensions), in, out, err);
+    }
+
+    /**
+     * Creates the registry of a launcher: filled by the {@link EngineExtension}, then by extensions, in order.
+     *
+     * @param extensions The extensions after that of the engine (never {@code null}, no {@code null} element, no
+     *            {@link EngineExtension}, which the launcher registers itself).
+     * @return The registry.
+     * @throws IllegalArgumentException If the extensions or one of them is {@code null}, one is the
+     *             {@link EngineExtension}, or one registers what another did.
+     */
+    public static EditorRegistry createRegistry(EditorExtension... extensions)
+    {
+        if (extensions == null)
+        {
+            throw new IllegalArgumentException("Extensions must not be null");
         }
         final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
         for (final EditorExtension extension : extensions)
         {
-            if (extension == null)
+            if (extension == null || extension instanceof EngineExtension)
             {
-                throw new IllegalArgumentException("Extension must not be null");
+                throw new IllegalArgumentException("Not an extension of a game, the launcher registers the "
+                                                   + EngineExtension.class.getSimpleName() + ": " + extension);
             }
             extension.register(registry);
         }
-        return CommandLine.run(args, registry, in, out, err);
+        return registry;
     }
 
     /**

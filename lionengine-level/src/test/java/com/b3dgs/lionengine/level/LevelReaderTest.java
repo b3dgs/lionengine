@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.level;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -583,12 +585,13 @@ final class LevelReaderTest
         provider.put(LevelTilesetsTest.TILESET, LevelTilesetsTest.tileset(16, 16, 8));
         final Resources resources = new Resources(provider);
 
-        final Level level = LevelReader.load(resources, key, LevelReaderPropertiesTest.TIME, null);
+        final Level level = new LevelLoader(resources).withProperties(LevelReaderPropertiesTest.TIME).load(key);
 
         assertEquals(LevelReader.read(json(FULL), LevelReaderPropertiesTest.TIME, null), level);
         assertEquals(0, provider.getUnclosed());
         final ResourceKey missing = new ResourceKey("levels/missing.json");
-        assertThrows(ResourceException.class, () -> LevelReader.load(resources, missing, null, null));
+        final LevelLoader loader = new LevelLoader(resources);
+        assertThrows(ResourceException.class, () -> loader.load(missing));
     }
 
     /**
@@ -600,10 +603,39 @@ final class LevelReaderTest
         final JsonValue array = json("[]");
         assertThrows(DefinitionException.class, () -> LevelReader.read(array, null, null));
         assertThrows(IllegalArgumentException.class, () -> LevelReader.read(null, null, null));
-        final ResourceKey key = new ResourceKey(SOURCE);
-        assertThrows(IllegalArgumentException.class, () -> LevelReader.load(null, key, null, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelLoader(null));
         final Resources resources = new Resources(new FakeResourceProvider(false));
-        assertThrows(IllegalArgumentException.class, () -> LevelReader.load(resources, null, null, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelLoader(resources, null));
+        final LevelLoader loader = new LevelLoader(resources);
+        assertThrows(IllegalArgumentException.class, () -> loader.load(null));
+        assertThrows(IllegalArgumentException.class, () -> loader.withProperties(null));
+        assertThrows(IllegalArgumentException.class, () -> loader.withCheck(null));
+    }
+
+    /**
+     * A loader with a check calls it for each object and leaves the loader it comes from without check; the limits of
+     * its JSON reader apply (ADR-0462).
+     */
+    @Test
+    void testLoader()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        final ResourceKey key = new ResourceKey(SOURCE);
+        provider.put(key, FULL.getBytes(StandardCharsets.UTF_8));
+        provider.put(LevelTilesetsTest.TILESET, LevelTilesetsTest.tileset(16, 16, 8));
+        final Resources resources = new Resources(provider);
+        final List<LevelObject> checked = new ArrayList<>();
+        final LevelLoader loader = new LevelLoader(resources).withProperties(LevelReaderPropertiesTest.TIME);
+
+        final Level level = loader.withCheck((object, place) -> checked.add(object)).load(key);
+        assertEquals(level.getObjects(), checked);
+        assertFalse(checked.isEmpty());
+
+        final int count = checked.size();
+        assertEquals(level, loader.load(key));
+        assertEquals(count, checked.size());
+        final LevelLoader small = new LevelLoader(resources, new JsonReader(16, 4, 16));
+        assertThrows(DefinitionException.class, () -> small.load(key));
     }
 
     /**
@@ -614,8 +646,8 @@ final class LevelReaderTest
     {
         assertSame(LevelReader.getSchema(), LevelReader.getSchema());
         assertSame(LevelSchema.SCHEMA, LevelReader.getSchema());
-        assertEquals(LevelReader.FORMAT, LevelSchema.KIND.getChoices().get(0));
-        assertEquals(LevelReader.VERSION, LevelSchema.FILE_VERSION.getMax().intValue());
+        assertEquals(LevelReader.FORMAT, LevelSchema.SCHEMA.get(0).getChoices().get(0));
+        assertEquals(LevelReader.VERSION, LevelSchema.SCHEMA.get(1).getMax());
         final ParameterBuilder<Integer> builder = LevelReader.getSchema().integer("extra").description("Extra.");
         assertThrows(IllegalStateException.class, builder::required);
     }

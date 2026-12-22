@@ -21,10 +21,11 @@ package com.b3dgs.lionengine.network;
  * REQ-NET-016, REQ-NET-017, ADR-0039 section 1, ADR-0101).
  *
  * <p>
- * Implementations: {@link UdpTransport} (one non-blocking UDP socket), the transports of a {@link LoopbackNetwork} (in
- * process, no socket) and {@link ConditionedTransport} (a wrapper adding latency, jitter, loss, duplication and
- * reordering to what another transport receives). The abstract suite {@code TransportContract} of the
- * {@code network} test JAR (ADR-0045) checks this contract on each of them.
+ * Implementations: {@link UdpTransport} (one non-blocking UDP socket), {@link StreamTransport} (TCP connections, for
+ * the links that carry TCP only), the transports of a {@link LoopbackNetwork} (in process, no socket) and
+ * {@link ConditionedTransport} (a wrapper adding latency, jitter, loss, duplication and reordering to what another
+ * transport receives). The abstract suite {@code TransportContract} of the {@code network} test JAR (ADR-0045) checks
+ * this contract on each of them.
  * </p>
  *
  * <ul>
@@ -35,8 +36,10 @@ package com.b3dgs.lionengine.network;
  * network a datagram may be lost, duplicated or reordered, and a datagram to an address where nothing is bound is
  * lost without error.</li>
  * <li>Receiving: {@link #poll(NetReader)} loads the next received datagram into a reader and returns its sender, or
- * returns {@code null} when none waits, without blocking; a session calls it until it returns {@code null}, once per
- * update. A datagram is returned once, by the first poll after it arrived.</li>
+ * returns {@code null} when none waits, without blocking; a session calls it once per update until it returns
+ * {@code null}, 2,048 times at most, the datagrams left being polled by its next update (ADR-0466). A datagram is
+ * returned once. Its sender can be answered: its port is never {@code 0}, a transport dropping a datagram that names no
+ * port (ADR-0466).</li>
  * <li>Size: a datagram larger than the {@link #getMaxPayload() maximum payload} is refused at sending with an
  * {@link IllegalArgumentException}; a received datagram larger than it (sent by a peer with a larger maximum, or by a
  * foreign program) is dropped and counted ({@link #getOversizedDrops()}), never returned.</li>
@@ -71,7 +74,9 @@ public interface Transport extends AutoCloseable
      *
      * @param into The reader receiving the datagram (never {@code null}), its capacity at least
      *            {@link #getMaxPayload()}; loaded from its first byte when a datagram is returned, unchanged otherwise.
-     * @return The sender of the datagram, or {@code null} if none waits.
+     * @return The sender of the datagram, its port never {@code 0}, or {@code null} if none waits; a transport that
+     *         drops many datagrams in a row may return {@code null} before the last one waiting, returned by a later
+     *         poll.
      * @throws IllegalArgumentException If {@code into} is {@code null} or smaller than {@link #getMaxPayload()}.
      * @throws IllegalStateException If the transport is closed.
      * @throws NetworkException If the socket fails while receiving.

@@ -1,0 +1,1 @@
+open: | `OQ-284` | Spoofed join requests that hold the player slots | Open, recommendation in its row | Before a public server on the internet |

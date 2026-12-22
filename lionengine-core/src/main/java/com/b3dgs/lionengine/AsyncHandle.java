@@ -44,8 +44,9 @@ public interface AsyncHandle<T>
     /**
      * Returns the progress of the work.
      *
-     * @return The progress in {@code [0, 1]}: bytes read over total when the size is known, otherwise {@code 0} until
-     *         the work completes, then {@code 1}.
+     * @return The progress in {@code [0, 1]}: {@code 0} until the request ends, then {@code 1} once it is ready or
+     *         failed; a cancelled request keeps its progress. Resources do not tell their size, so no value lies
+     *         between the two ({@link AsyncLoading}); {@link LoadGroup} gives the progress of several loads.
      */
     double getProgress();
 
@@ -61,7 +62,8 @@ public interface AsyncHandle<T>
      * Returns the failure of the work.
      *
      * @return The resource exception or the decoding exception of the consuming module when the state is
-     *         {@link AsyncState#FAILED}, {@code null} otherwise.
+     *         {@link AsyncState#FAILED}, an {@link IllegalStateException} whose cause is the error when the work ended
+     *         by an {@link Error} (ADR-0458), {@code null} otherwise.
      */
     RuntimeException getFailure();
 

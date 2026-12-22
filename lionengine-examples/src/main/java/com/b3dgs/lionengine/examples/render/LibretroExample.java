@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.examples.render;
 import java.util.List;
 
 import com.b3dgs.lionengine.platform.DisplayListener;
-import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
@@ -94,21 +93,15 @@ public final class LibretroExample
      * @param resources The resources holding the preset and its shader files.
      * @param platform The started platform, with the backend attached.
      * @param listener The listener told of the effective result once the request is applied.
-     * @return The accepted request.
      */
-    public static DisplayRequest install(RenderBackend backend,
+    public static void install(RenderBackend backend,
                                          Resources resources,
                                          Platform platform,
                                          DisplayListener listener)
     {
         register(backend, resources);
         platform.addDisplayListener(listener);
-        final DisplayRequest current = platform.getEffectiveResult().requested();
-        return platform.apply(new DisplayRequest(current.screenMode(),
-                                                 current.displayMode(),
-                                                 null,
-                                                 current.scalingPolicy(),
-                                                 CHAIN));
+        platform.apply(platform.getDisplayRequest().withFilters(CHAIN));
     }
 
     /**

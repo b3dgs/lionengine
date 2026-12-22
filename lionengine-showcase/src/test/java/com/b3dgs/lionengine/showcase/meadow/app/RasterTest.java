@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -291,7 +292,7 @@ final class RasterTest
     void testBands()
     {
         final Raster raster = game.getRaster();
-        final RasterPalette palette = RasterPaletteLoader.load(Assets.createResources(), Raster.PALETTE_IMAGE);
+        final RasterPalette palette = new RasterPaletteLoader(Assets.createResources()).load(Raster.PALETTE_IMAGE);
         final int[] colors = renderer.getLineColors(raster.getPalette().getHandle());
         final int count = palette.getColorCount();
 
@@ -471,7 +472,6 @@ final class RasterTest
     {
         final PlayScene scene = play();
         final Raster raster = game.getRaster();
-        final int white = game.getAssets().getWhite().getTexture();
 
         frames(1);
 
@@ -492,7 +492,7 @@ final class RasterTest
         assertEquals(View.EFFECT_LAYER, Raster.LAYER);
         assertTrue(tiles > 40, "Tiles: " + tiles);
         assertTrue(above > 5, "Entries of the display: " + above);
-        assertEquals(white, tint.getTexture());
+        assertTrue(isWater(tint));
         assertEquals(Raster.LAYER, tint.getLayer());
         assertEquals(0.0F, tint.getX());
         assertEquals((float) line, tint.getY());
@@ -500,7 +500,7 @@ final class RasterTest
         assertEquals((float) (Game.HEIGHT - line), tint.getScaleY() * tint.getSourceHeight());
         assertEquals(TINT, tint.getTint());
         assertEquals(0.15F, tint.getAlpha());
-        assertEquals(white, top.getTexture());
+        assertTrue(isWater(top));
         assertEquals(0.0F, top.getX());
         assertEquals((float) line, top.getY());
         assertEquals((float) Game.WIDTH, top.getScaleX() * top.getSourceWidth());
@@ -794,12 +794,24 @@ final class RasterTest
     }
 
     /**
+     * Tells whether a command is one of the two rectangles of the water: a white pixel in the layer of the water.
+     *
+     * @param command The command.
+     * @return {@code true} for the blue or the line of the surface.
+     */
+    private boolean isWater(RecordedCommand command)
+    {
+        return command.getLayer() == Raster.LAYER
+               && renderer.getTextureWidth(command.getTexture()) == 1
+               && renderer.getTextureHeight(command.getTexture()) == 1;
+    }
+
+    /**
      * Checks that the water is drawn after the effects of the stage: in the last frame, the blue and the line of the
      * surface are the last two entries of their layer, after at least one effect.
      */
     private void checkWaterLast()
     {
-        final int white = game.getAssets().getWhite().getTexture();
         final List<RecordedCommand> frame = renderer.getLastFrame();
         int entries = 0;
         int last = -1;
@@ -812,10 +824,10 @@ final class RasterTest
             }
         }
         assertTrue(entries > 2, "Entries of the layer of the effects: " + entries);
-        assertEquals(white, frame.get(last).getTexture());
-        assertEquals(white, frame.get(last - 1).getTexture());
+        assertTrue(isWater(frame.get(last)));
+        assertTrue(isWater(frame.get(last - 1)));
         assertEquals(Raster.LAYER, frame.get(last - 2).getLayer());
-        assertNotEquals(white, frame.get(last - 2).getTexture());
+        assertFalse(isWater(frame.get(last - 2)));
     }
 
     /**
@@ -862,7 +874,6 @@ final class RasterTest
         frames(1);
         final double time = game.getBackdrop().getTime();
         final double played = scene.getStage().getTime();
-        final int white = game.getAssets().getWhite().getTexture();
 
         frames(SECOND / 2);
 
@@ -873,7 +884,7 @@ final class RasterTest
         assertEquals(2L,
                      renderer.getLastFrame()
                              .stream()
-                             .filter(command -> command.getLayer() == Raster.LAYER && command.getTexture() == white)
+                             .filter(this::isWater)
                              .count());
         checkWave(game.getRaster().getWaterLine());
     }
@@ -1055,14 +1066,13 @@ final class RasterTest
     void testNoWater()
     {
         final PlayScene scene = play();
-        final int white = game.getAssets().getWhite().getTexture();
 
         final List<RecordedCommand> frame = frame(scene, PlayScene.VIEW_WIDTH / 2.0, 12.0);
 
         assertEquals(Game.HEIGHT, game.getRaster().getWaterLine());
         assertEquals(0L,
                      frame.stream()
-                          .filter(command -> command.getLayer() == Raster.LAYER && command.getTexture() == white)
+                          .filter(this::isWater)
                           .count());
         assertTrue(renderer.getStages(renderer.getFrameCount() - 1).isEmpty());
         for (int line = 0; line < Game.HEIGHT; line++)
@@ -1122,7 +1132,7 @@ final class RasterTest
             backdrop.advance(STEP);
             backdrop.render(count[0] * 3.0);
             raster.resolve(BOTTOM - count[0] % 50, backdrop.getTime());
-            raster.renderWater(commands, game.getAssets().getWhite());
+            raster.renderWater(commands);
         };
 
         assertEquals(0L, AllocationMeasure.steadyState(round, 1L));

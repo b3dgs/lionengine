@@ -38,7 +38,6 @@ import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.editor.EditorLauncher;
-import com.b3dgs.lionengine.editor.EngineExtension;
 
 /**
  * Test the playtest scripts of Fox Hop's meadow run by its editor launcher (playtest-bots.md batch 3, ADR-0422,
@@ -112,7 +111,7 @@ final class FoxHopPlaytestTest
         try (PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
              PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8))
         {
-            code = EditorLauncher.launch(args, outStream, errStream, new EngineExtension(), new FoxHopEditor());
+            code = EditorLauncher.launch(args, outStream, errStream, new FoxHopEditor());
         }
         return new String[]
         {

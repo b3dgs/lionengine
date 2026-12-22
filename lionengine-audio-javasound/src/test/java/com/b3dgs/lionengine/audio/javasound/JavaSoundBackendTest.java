@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.audio.javasound;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,9 +29,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.audio.mixer.ManualOutput;
 import com.b3dgs.lionengine.audio.mixer.RampStream;
 
@@ -230,5 +233,34 @@ final class JavaSoundBackendTest
         final InboxSpy inbox = new InboxSpy();
         assertThrows(IllegalArgumentException.class, () -> new JavaSoundBackend(null));
         assertThrows(IllegalArgumentException.class, () -> new JavaSoundBackend(inbox, 0));
+    }
+
+    /**
+     * A backend is given with or without a line: silent with a warning and its cause without one, silently on the line
+     * with one; the log and the inbox are required.
+     */
+    @Test
+    void testOpenOrSilent()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final List<Throwable> warnings = new ArrayList<>();
+        final Log log = new Log((level, message, error) -> warnings.add(error));
+
+        final AudioBackend backend = JavaSoundBackend.openOrSilent(inbox, log);
+
+        if (backend instanceof SilentAudioBackend)
+        {
+            assertEquals(1, warnings.size());
+            assertInstanceOf(IllegalStateException.class, warnings.get(0));
+        }
+        else
+        {
+            assertInstanceOf(JavaSoundBackend.class, backend);
+            assertTrue(warnings.isEmpty());
+        }
+        assertEquals(JavaSoundBackend.DEFAULT_MAX_VOICES, backend.getMaxVoices());
+        backend.close();
+        assertThrows(IllegalArgumentException.class, () -> JavaSoundBackend.openOrSilent(inbox, null));
+        assertThrows(IllegalArgumentException.class, () -> JavaSoundBackend.openOrSilent(null, log));
     }
 }

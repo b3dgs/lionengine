@@ -31,7 +31,11 @@ package com.b3dgs.lionengine.tilemap;
  * </p>
  *
  * <p>
- * The orientation changes how a cell is drawn, never its tile nor its collision ({@link TileCollision}).
+ * The orientation changes how a cell is drawn, never its tile. The collision of the cell ({@link TileCollision})
+ * ignores the orientation, except the horizontal flip, which mirrors the heights of a slope and the left and right
+ * sides of a sided tile ({@link TileMap#querySlopes(com.b3dgs.lionengine.physics.Box,
+ * com.b3dgs.lionengine.physics.Slope[])}, {@link TileMap#querySides(com.b3dgs.lionengine.physics.Box,
+ * com.b3dgs.lionengine.physics.SidedBox[])}).
  * </p>
  *
  * @since 11.0.0

@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.traits.Collidable;
-import com.b3dgs.lionengine.traits.CollisionSystem;
 
 /**
  * Tests of {@link RayCastExample}.
@@ -38,7 +38,7 @@ final class RayCastExampleTest
     {
         final RayCastExample pit = new RayCastExample();
 
-        assertEquals(CollisionSystem.NO_OBJECT, pit.look(RayCastExample.LOOK_MASK));
+        assertEquals(World.NO_OBJECT, pit.look(RayCastExample.LOOK_MASK));
 
         pit.step();
 
@@ -48,7 +48,7 @@ final class RayCastExampleTest
         assertEquals(-1.0, pit.getHit().getNormalX());
         assertEquals(pit.getGlass(), pit.look(Collidable.ALL_LAYERS));
         assertEquals(8.95 / 12.0, pit.getHit().getFraction(), 1.0E-15);
-        assertEquals(CollisionSystem.NO_OBJECT, pit.look(RayCastExample.GLASS_LAYER << 1));
+        assertEquals(World.NO_OBJECT, pit.look(RayCastExample.GLASS_LAYER << 1));
 
         pit.jump(3, 6.0, RayCastExample.EYE_Y);
 

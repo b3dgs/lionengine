@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.meadow.app;
 
 import java.io.InputStream;
-import java.io.OutputStream;
 
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
@@ -53,17 +52,5 @@ final class ReadOnlyFiles implements ResourceProvider
     public InputStream open(ResourceKey key)
     {
         return files.open(key);
-    }
-
-    @Override
-    public boolean isWritable()
-    {
-        return false;
-    }
-
-    @Override
-    public OutputStream openWrite(ResourceKey key)
-    {
-        throw new IllegalStateException("Read only: " + key.path());
     }
 }

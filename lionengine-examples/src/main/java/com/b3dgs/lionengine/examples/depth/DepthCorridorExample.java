@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.Sprite;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -68,8 +68,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * Headless: the caller owns the image cache, the texture store, the font and the command buffer. The images are
- * loaded and the fade created at the creation, and released by {@link #close()}. The render layer of the font is set
- * to {@link #TEXT_LAYER}.
+ * loaded and the fade created at the creation, and released by {@link #close()}. The text is drawn on the layer
+ * {@link #TEXT_LAYER}.
  * </p>
  *
  * @since 11.0.0
@@ -166,6 +166,8 @@ public final class DepthCorridorExample implements DepthPlay
     private final CorridorWalk walk;
     /** The font of the values. */
     private final BitmapFont font;
+    /** The style of the text. */
+    private final TextStyle textStyle = DepthFont.createStyle(TEXT_LAYER);
     /** Half-width of the corridor, in meters. */
     private double halfWidth = HALF_WIDTH;
     /** Height of the camera, in meters. */
@@ -177,7 +179,7 @@ public final class DepthCorridorExample implements DepthPlay
      * @param cache The image cache of the game, holding the pillar, the door and the mountains of {@link DepthArt}
      *            (never {@code null}).
      * @param textures The texture store of the render backend, for the fade (never {@code null}).
-     * @param font The font of the values (never {@code null}); its render layer is set.
+     * @param font The font of the values (never {@code null}).
      */
     public DepthCorridorExample(ImageCache cache, TextureStore textures, BitmapFont font)
     {
@@ -198,13 +200,11 @@ public final class DepthCorridorExample implements DepthPlay
         scene.setLayer(SCENE_LAYER);
         background = new ParallaxLayer(mountainsImage);
         background.setOffset(0.0, MOUNTAINS_TOP);
-        background.setDepth(MOUNTAINS_DEPTH);
         background.setLayer(BACKGROUND_LAYER);
         walk = new CorridorWalk(textures, new double[]
         {
             0.0, LAST_STOP / 2.0, LAST_STOP
         }, LEG_SECONDS, FADE_SECONDS);
-        font.setLayer(TEXT_LAYER);
         write();
     }
 
@@ -219,11 +219,9 @@ public final class DepthCorridorExample implements DepthPlay
     {
         final long id = world.create();
         final Transformable transformable = transformables.add(id);
-        transformable.setPosition(x, 0.0);
-        transformable.setPreviousPosition(x, 0.0);
+        transformable.place(x, 0.0);
         final Depth depth = depths.add(id);
-        depth.setZ(z);
-        depth.setPreviousZ(z);
+        depth.place(z);
         depth.setAnchor(Depth.DEFAULT_ANCHOR, ANCHOR_BOTTOM);
         return id;
     }
@@ -326,8 +324,7 @@ public final class DepthCorridorExample implements DepthPlay
         for (int i = 0; i < PILLARS; i++)
         {
             final Transformable transformable = transformables.get(pillarIds[i]);
-            transformable.setPosition(side(i) * this.halfWidth, 0.0);
-            transformable.setPreviousPosition(side(i) * this.halfWidth, 0.0);
+            transformable.place(side(i) * this.halfWidth, 0.0);
         }
         write();
     }
@@ -423,11 +420,11 @@ public final class DepthCorridorExample implements DepthPlay
     public void render(CommandBuffer commands, double alpha)
     {
         projection.setCamera(0.0, cameraHeight, walk.getZ(alpha));
-        background.render(commands, projection);
+        background.render(commands, projection, MOUNTAINS_DEPTH);
         objects.update(alpha);
         scene.render(commands);
         walk.render(commands, WIDTH, HEIGHT, FADE_LAYER);
-        font.draw(commands, text, TEXT_MARGIN, TEXT_MARGIN, TextAlign.LEFT, 1, CommandBuffer.NO_TINT);
+        font.draw(commands, text, TEXT_MARGIN, TEXT_MARGIN, textStyle);
     }
 
     @Override

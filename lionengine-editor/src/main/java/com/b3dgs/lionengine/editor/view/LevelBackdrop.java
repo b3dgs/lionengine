@@ -89,7 +89,7 @@ final class LevelBackdrop
      */
     private static Background createBackground(ResourceKey key, ImageCache cache, Resources resources)
     {
-        return new Background(BackgroundLoader.load(resources, key), cache);
+        return new Background(new BackgroundLoader(resources).load(key), cache);
     }
 
     /**
@@ -102,7 +102,7 @@ final class LevelBackdrop
      */
     private static ParticleEmitter createEmitter(LevelEmitter particles, Resources resources, TextureStore textures)
     {
-        final ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(resources, particles.file()),
+        final ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(particles.file()),
                                                             ParticlePreview.CAPACITY,
                                                             new RandomSource(ParticlePreview.SEED),
                                                             textures);
@@ -175,7 +175,7 @@ final class LevelBackdrop
         final int backgroundCount = backgrounds.size();
         for (int i = 0; i < backgroundCount; i++)
         {
-            backgrounds.get(i).advance(stepSeconds);
+            backgrounds.get(i).update(stepSeconds);
         }
         final int emitterCount = emitters.size();
         for (int i = 0; i < emitterCount; i++)

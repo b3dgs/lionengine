@@ -28,12 +28,13 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
+import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.codec.sc68.Sc68TestMusic;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@link Sc68Example} on the test music of {@code audio-codec-sc68} (68000 code of this project: a tone, a
@@ -78,41 +79,40 @@ final class Sc68ExampleTest
         write(memory, Sc68Example.TITLE, Sc68TestMusic.tone());
         write(memory, Sc68Example.LEVEL, module);
         final Resources resources = new Resources(memory);
-        final LongSoundLoader loader = new LongSoundLoader(resources);
+        final LongSoundLoader loader = new LongSoundLoader(resources, Sc68Example.createDecoders(resources));
         final InboxSpy inbox = new InboxSpy();
         final FakeAudioBackend backend = new FakeAudioBackend(inbox);
         final Audio audio = new Audio(backend);
         final int frames = Sc68TestMusic.TONE_FRAMES;
 
-        Sc68Example.register(resources, loader);
-        final Sc68Example.Music title = Sc68Example.playTitle(loader, audio);
-        assertEquals(new PcmFormat(Sc68TestMusic.RATE, PcmFormat.STEREO), title.sound().getFormat());
+        final LongSound title = Sc68Example.playTitle(loader, audio);
+        assertEquals(new PcmFormat(Sc68TestMusic.RATE, PcmFormat.STEREO), title.getFormat());
         backend.advance(frames + 1);
         inbox.deliverAll();
-        assertFalse(audio.isPlaying(title.voice()));
-        title.sound().release();
+        assertFalse(title.isPlaying());
+        title.release();
 
-        final Sc68Example.Music level = Sc68Example.playLevel(loader, audio);
-        assertTrue(level.sound().isStreamed());
-        assertTrue(level.sound().isLooping());
+        final LongSound level = Sc68Example.playLevel(loader, audio);
+        assertTrue(level.isStreamed());
+        assertTrue(level.isLooping());
         backend.advance(3 * frames);
         inbox.deliverAll();
-        assertTrue(audio.isPlaying(level.voice()));
-        assertEquals(3L * frames, backend.getPulledFrames(level.voice()));
+        assertTrue(level.isPlaying());
+        assertEquals(3L * frames, backend.getPulledFrames(backend.getPlayingVoices().get(0)));
 
-        Sc68Example.stop(audio, level);
-        assertTrue(level.sound().isReleased());
+        level.release();
+        assertTrue(level.isReleased());
         assertEquals(0, backend.getPlayingCount());
 
-        final Sc68Example.Music jingle = Sc68Example.playJingle(loader, audio);
-        assertEquals(Sc68Example.JINGLE, jingle.sound().getTrack());
-        assertFalse(jingle.sound().isStreamed());
+        final LongSound jingle = Sc68Example.playJingle(loader, audio);
+        assertEquals(Sc68Example.JINGLE, jingle.getTrack());
+        assertFalse(jingle.isStreamed());
         backend.advance(frames / 2 - 1);
         inbox.deliverAll();
-        assertTrue(audio.isPlaying(jingle.voice()));
+        assertTrue(jingle.isPlaying());
         backend.advance(2);
         inbox.deliverAll();
-        assertFalse(audio.isPlaying(jingle.voice()));
-        jingle.sound().release();
+        assertFalse(jingle.isPlaying());
+        jingle.release();
     }
 }

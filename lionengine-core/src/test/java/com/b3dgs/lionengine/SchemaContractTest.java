@@ -78,11 +78,11 @@ final class SchemaContractTest extends SchemaContract
     private static final Parameter<List<Configuration>> CHILDREN = TREE.object("children", TREE)
                                                                        .list()
                                                                        .description(DESCRIPTION)
-                                                                       .defaultValue(null);
+                                                                       .optional();
     /** Parent of a node. */
     private static final Parameter<Configuration> PARENT = TREE.object("parent", TREE)
                                                                .description(DESCRIPTION)
-                                                               .defaultValue(null);
+                                                               .optional();
 
     /** Schema of every type. */
     private static final Schema TYPES = new Schema();
@@ -103,7 +103,7 @@ final class SchemaContractTest extends SchemaContract
     /** A boolean. */
     private static final Parameter<Boolean> TRIGGER = TYPES.bool("trigger").description(DESCRIPTION).defaultValue(true);
     /** A text without default. */
-    private static final Parameter<String> LABEL = TYPES.text("label").description(DESCRIPTION).defaultValue(null);
+    private static final Parameter<String> LABEL = TYPES.text("label").description(DESCRIPTION).optional();
     /** A choice. */
     private static final Parameter<String> ROLE = TYPES.choice("role", "none", "pusher")
                                                        .description(DESCRIPTION)
@@ -119,7 +119,7 @@ final class SchemaContractTest extends SchemaContract
     /** An optional nested object. */
     private static final Parameter<Configuration> SPOT = TYPES.object("spot", POINT)
                                                               .description(DESCRIPTION)
-                                                              .defaultValue(null);
+                                                              .optional();
     /** A list of integers. */
     private static final Parameter<List<Integer>> FRAMES = TYPES.integer("frames")
                                                                 .min(0)
@@ -136,7 +136,7 @@ final class SchemaContractTest extends SchemaContract
                                                                         .list()
                                                                         .list()
                                                                         .description(DESCRIPTION)
-                                                                        .defaultValue(null);
+                                                                        .optional();
 
     /** Schema of maps and alternatives. */
     private static final Schema SHAPES = new Schema();
@@ -186,7 +186,7 @@ final class SchemaContractTest extends SchemaContract
     private static final Parameter<Map<String, Configuration>> PARTS = SHAPES.registeredObject("parts")
                                                                              .map(Parameter.Type.REGISTRY_ID)
                                                                              .description(DESCRIPTION)
-                                                                             .defaultValue(null);
+                                                                             .optional();
 
     /** Schema of the constraints of ADR-0339. */
     private static final Schema CONSTRAINTS = new Schema();
@@ -598,7 +598,7 @@ final class SchemaContractTest extends SchemaContract
     void testUnreadOptionalFails()
     {
         final Schema schema = new Schema();
-        schema.text("unused").description(DESCRIPTION).defaultValue(null);
+        schema.text("unused").description(DESCRIPTION).optional();
         final Binding binding = new Binding(faulty(schema, parameters -> parameters), Map.of());
 
         assertThrows(AssertionFailedError.class, binding::testParametersRead);
@@ -615,7 +615,7 @@ final class SchemaContractTest extends SchemaContract
         final Schema choice = new Schema();
         choice.choice("role", "a").description(DESCRIPTION).defaultValue("b");
         final Schema nested = new Schema();
-        nested.object("inner", below).description(DESCRIPTION).defaultValue(null);
+        nested.object("inner", below).description(DESCRIPTION).optional();
         final Schema list = new Schema();
         list.real("values").max(1.0).list().description(DESCRIPTION).defaultValue(List.of(0.5, 2.0));
 

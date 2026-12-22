@@ -37,9 +37,10 @@ import java.util.List;
  * <p>
  * {@link #canPlace(Item, int, int)} answers without changing anything; {@link #place(Item, int, int)} puts an item
  * that is nowhere at a cell, {@link #move(Item, int, int)} changes the cell of an item of this inventory (its own cells
- * count as free), {@link #remove(Item)} takes it out. A refused placement or move (occupied cells, cells outside the
- * grid, an item placed elsewhere, in a slot of an {@link Equipment} or spent, a definition the filter refuses)
- * returns {@code false} and changes nothing.
+ * count as free), {@link #remove(Item)} takes it out, and {@link #exchange(Item, int, int)} puts an item that is
+ * nowhere in the place of the one that covers its cells, in one change. A refused placement or move (occupied cells,
+ * cells outside the grid, an item placed elsewhere, in a slot of an {@link Equipment} or spent, a definition the filter
+ * refuses) returns {@code false} and changes nothing.
  * {@link #add(Item)} pours a stackable count into the stacks of its definition that are not full, then places the
  * rest at the first free rectangle. {@link #merge(Item, Item)}, {@link #split(Item, int)},
  * {@link #count(ItemDefinition)} and {@link #take(ItemDefinition, int)} handle the stacks. Two items stack when they
@@ -55,7 +56,8 @@ import java.util.List;
  *
  * <p>
  * An inventory may carry an {@link ItemFilter}, checked by {@link #canPlace(Item, int, int)},
- * {@link #place(Item, int, int)} and {@link #add(Item)}. The content of a container item ({@link Item#getContent()})
+ * {@link #place(Item, int, int)}, {@link #exchange(Item, int, int)} and {@link #add(Item)}. The content of a container
+ * item ({@link Item#getContent()})
  * is an inventory whose filter refuses every container item and the categories the container does not accept. A
  * {@code null} argument, a cell out of the grid given to {@link #getItemAt(int, int)}, or an item that is not in this
  * inventory given to {@link #move(Item, int, int)}, {@link #remove(Item)} or {@link #split(Item, int)} is an
@@ -375,6 +377,40 @@ public final class Inventory
     }
 
     /**
+     * Places an item that is nowhere at a cell, taking out the one item its cells hold (REQ-INV-013, ADR-0467).
+     *
+     * <p>
+     * One change: the listeners are told, once it is complete, of the item removed, then of the item added, so that a
+     * listener that fills free cells finds the cells of the item placed taken. Stacks are not merged: use
+     * {@link #merge(Item, Item)} for two stacks of the same definition.
+     * </p>
+     *
+     * @param held The item (never {@code null}).
+     * @param column The column of the top-left cell the item covers.
+     * @param row The row of the top-left cell the item covers.
+     * @return What the caller holds afterwards, as {@link Equipment#equip(String, Item)}: the item taken out, now
+     *         nowhere, or {@code null} if the cells were free; the item given if it is refused (an item already in an
+     *         inventory, this one included, or in a slot, a spent item, cells outside the grid or covered by two items
+     *         or more, a definition the filter refuses) and nothing changed.
+     * @throws IllegalArgumentException If the item is {@code null}.
+     */
+    public Item exchange(Item held, int column, int row)
+    {
+        checkItem(held);
+        final Item kept;
+        if (held.isNowhere() && isAccepted(held) && isExchangeable(held.getDefinition(), column, row))
+        {
+            kept = findOccupant(held.getDefinition(), column, row);
+            replace(kept, held, column, row);
+        }
+        else
+        {
+            kept = held;
+        }
+        return kept;
+    }
+
+    /**
      * Adds an item that is nowhere, without a cell (REQ-INV-003).
      *
      * <p>
@@ -641,9 +677,37 @@ public final class Inventory
     private boolean fits(Item item, int column, int row)
     {
         final ItemDefinition definition = item.getDefinition();
+        return isInGrid(definition, column, row) && isOnlyOccupant(definition, column, row, item);
+    }
+
+    /**
+     * Tells whether the cells of a definition are in the grid.
+     *
+     * @param definition The definition.
+     * @param column The column of the top-left cell.
+     * @param row The row of the top-left cell.
+     * @return {@code true} if no cell is outside the grid.
+     */
+    private boolean isInGrid(ItemDefinition definition, int column, int row)
+    {
+        final boolean inside = column >= 0 && row >= 0;
+        return inside && column <= columns - definition.getWidth() && row <= rows - definition.getHeight();
+    }
+
+    /**
+     * Tells whether the cells of a definition are free or covered by one item only.
+     *
+     * @param definition The definition.
+     * @param column The column of the top-left cell, the cells being in the grid.
+     * @param row The row of the top-left cell.
+     * @param item The only item that may cover them.
+     * @return {@code true} if no other item covers one of them.
+     */
+    private boolean isOnlyOccupant(ItemDefinition definition, int column, int row, Item item)
+    {
         final int width = definition.getWidth();
         final int height = definition.getHeight();
-        boolean free = column >= 0 && row >= 0 && column <= columns - width && row <= rows - height;
+        boolean free = true;
         for (int y = 0; free && y < height; y++)
         {
             final int start = (row + y) * columns + column;
@@ -654,6 +718,63 @@ public final class Inventory
             }
         }
         return free;
+    }
+
+    /**
+     * Tells whether the cells of a definition are in the grid and covered by one item at most.
+     *
+     * @param definition The definition.
+     * @param column The column of the top-left cell.
+     * @param row The row of the top-left cell.
+     * @return {@code true} if an item of the definition can take their place.
+     */
+    private boolean isExchangeable(ItemDefinition definition, int column, int row)
+    {
+        return isInGrid(definition, column, row)
+               && isOnlyOccupant(definition, column, row, findOccupant(definition, column, row));
+    }
+
+    /**
+     * Takes an item out, if any, and places another one, told to the listeners as one change.
+     *
+     * @param other The item taken out, {@code null} for none.
+     * @param item The item placed, its cells free once the other one is out.
+     * @param column The column of the top-left cell.
+     * @param row The row of the top-left cell.
+     */
+    private void replace(Item other, Item item, int column, int row)
+    {
+        if (other != null)
+        {
+            final int otherColumn = other.getColumn();
+            final int otherRow = other.getRow();
+            detach(other);
+            events.removed(other, otherColumn, otherRow);
+        }
+        put(item, column, row);
+        events.added(item);
+        events.flush(this);
+    }
+
+    /**
+     * Finds an item covering the cells of a definition.
+     *
+     * @param definition The definition.
+     * @param column The column of the top-left cell, the cells being in the grid.
+     * @param row The row of the top-left cell.
+     * @return The first item in row-major order of the cells, {@code null} if they are free.
+     */
+    private Item findOccupant(ItemDefinition definition, int column, int row)
+    {
+        final int size = definition.getWidth() * definition.getHeight();
+        Item found = null;
+        for (int i = 0; i < size && found == null; i++)
+        {
+            final int x = i % definition.getWidth();
+            final int y = i / definition.getWidth();
+            found = cells[(row + y) * columns + column + x];
+        }
+        return found;
     }
 
     /**

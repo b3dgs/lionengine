@@ -35,16 +35,16 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.b3dgs.lionengine.editor.EditorLauncher;
-import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.editor.EditorLauncher;
+import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * The journal of the in-game editor of Fox Hop applied to the files of the game by the command {@code apply} of its
@@ -148,7 +148,7 @@ final class FoxHopApplyTest
             code = EditorLauncher.launch(new String[]
             {
                 "apply", file.toString(), resources.toString()
-            }, stream, stream, new EngineExtension(), new FoxHopEditor());
+            }, stream, stream, new FoxHopEditor());
         }
 
         assertEquals(0, code, out.toString(StandardCharsets.UTF_8));

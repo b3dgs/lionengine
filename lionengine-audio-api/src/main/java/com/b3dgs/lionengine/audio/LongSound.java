@@ -29,11 +29,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * Lifecycle: a new handle reads nothing. {@link #prepare()} makes it ready for direct use: a streamed sound opens its
  * resource, reads its header and decodes its buffer ahead; a fully decoded sound decodes all its samples. Preparing
- * raises the errors of the resource, so a scene prepares its music on entry and the play starts at once.
- * {@link Audio#play(LongSound)} plays it, preparing it first if needed, and {@link Audio#stop(int)} stops it; a long
- * sound plays on one voice at a time. A streamed sound reads its resource while it plays and closes it once it ends
- * or is stopped, so it is prepared again for its next play; a fully decoded sound keeps its samples until its release.
- * {@link #release()} stops it if it plays and frees what it holds; releasing again has no effect (ADR-0007).
+ * raises the errors of the resource, so a scene prepares its music on entry and the play starts at once. {@link
+ * Audio#play(LongSound)} plays it, preparing it first if needed, and {@link #stop()} stops it; a long sound plays on
+ * one voice at a time, which the handle keeps, so that the game keeps the handle only. A streamed sound reads its
+ * resource while it plays and closes it once it ends or is stopped, so it is prepared again for its next play; a fully
+ * decoded sound keeps its samples until its release. {@link #release()} stops it if it plays and frees what it holds;
+ * releasing again has no effect (ADR-0007).
  * </p>
  *
  * <p>
@@ -44,21 +45,24 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * Controls (ADR-0069): the gain of the handle ({@link #setGain(double)}, {@link Audio#MAX_GAIN} by default) multiplies
  * the gain of its mixer group and the master gain, and a change reaches its voice at once; {@link #fade(double,
- * double)} ramps it to a target gain over a duration instead (ADR-0071). The group is {@link MixerGroup#MUSIC} by
- * default ({@link #setGroup(String)}), read at the play. A sound that loops ({@link #setLooping(boolean)}, off by
- * default) is played looping from its next play and never ends by itself: a fully decoded sound loops on its voice, a
- * streamed sound goes on at the loop start of its source when the source ends, if its format states one
- * ({@link PcmSource#continueLoop()}, ADR-0453), else opens its resource again, and goes on decoding in the same chunk,
- * so the loop has no gap and its memory stays the same buffer. A streamed loop that opens its resource again opens a
- * new resource stream for each pass, on the backend's thread.
+ * double)} ramps it to a target gain over a duration instead (ADR-0071), and {@link #fadeOut(double)} ramps the voice
+ * to silence, then stops it, the gain of the handle unchanged (ADR-0464). {@link #pause()} holds the sound where it is
+ * and {@link #resume()} continues it. The group is {@link MixerGroup#MUSIC} by default ({@link #setGroup(String)}),
+ * read at the play. A sound that loops ({@link #setLooping(boolean)}, off by default) is played looping from its next
+ * play and never ends by itself: a fully decoded sound loops on its voice, a streamed sound goes on at the loop start
+ * of its source when the source ends, if its format states one ({@link PcmSource#continueLoop()}, ADR-0453), else opens
+ * its resource again, and goes on decoding in the same chunk, so the loop has no gap and its memory stays the same
+ * buffer. A streamed loop that opens its resource again opens a new resource stream for each pass, on the backend's
+ * thread.
  * </p>
  *
  * <p>
- * Threads: runtime thread only (ADR-0018); {@link #prepare()} and {@link #release()} throw an
- * {@link IllegalStateException} on another thread than the owner of the loader (ADR-0055). While it plays, the
- * backend's thread pulls its buffer, which reads and decodes the resource and touches nothing else; a failure of the
- * stream, or to close it at the end, ends the voice and is reported on the runtime thread, to the {@link Playlist}
- * that plays it.
+ * Threads: runtime thread only (ADR-0018); {@link #prepare()} and {@link #release()} throw an {@link
+ * IllegalStateException} on another thread than the owner of the loader (ADR-0055). While it plays, the backend's
+ * thread pulls its buffer, which reads and decodes the resource and touches nothing else; a failure of the stream, or
+ * to close it at the end, ends the voice and is reported on the runtime thread, to the {@link LongSoundListener} of the
+ * sound ({@link #setListener(LongSoundListener)}) and to the {@link Playlist} that plays it. Without either, it only
+ * ends the sound: set a listener to log it.
  * </p>
  *
  * @since 11.0.0
@@ -88,8 +92,10 @@ public final class LongSound
     private Audio audio;
     /** The voice playing it, {@link AudioBackend#NO_VOICE} when not playing. */
     private int voice = AudioBackend.NO_VOICE;
-    /** The listener of the playlist playing it, {@code null} if none. */
-    private TrackListener listener;
+    /** The playlist playing it, {@code null} if none. */
+    private Playlist playlist;
+    /** The listener of its ends, {@code null} if none. */
+    private LongSoundListener listener;
     /** {@code true} once released. */
     private boolean released;
     /** The gain of the sound. */
@@ -210,18 +216,19 @@ public final class LongSound
 
     /**
      * Sets the gain of the sound; its voice, if it plays, gets its new effective gain at once; if it is fading, it
-     * keeps fading, toward its new effective gain, in its remaining time.
+     * keeps fading, toward its new effective gain, in its remaining time; if it fades out, it goes on to silence and
+     * the gain is for its next play.
      *
      * @param gain The gain, from {@link Audio#MIN_GAIN} to {@link Audio#MAX_GAIN}.
      * @throws IllegalArgumentException If the gain is NaN or outside its range; nothing changes then.
      */
     public void setGain(double gain)
     {
-        AudioChecks.checkGain(gain);
+        VoiceChecks.checkGain(gain);
         this.gain = gain;
         if (audio != null)
         {
-            audio.getVoices().updateGain(this, voice);
+            audio.getVoices().updateGain(this);
         }
     }
 
@@ -239,7 +246,8 @@ public final class LongSound
      * Fades the sound: its gain becomes the target at once, so that {@link #getGain()} returns it, and its voice, if it
      * plays, ramps linearly from the gain it has to its new effective gain over the duration, in the backend. Its voice
      * reports the end of the ramp to the {@link FadeListener} of the {@link Audio} through the inbox; a sound that does
-     * not play only takes the gain and reports nothing. A fade to {@code 0} stops nothing.
+     * not play only takes the gain and reports nothing. A fade to {@code 0} stops nothing: use {@link #fadeOut(double)}
+     * to end the sound. A fade replaces the fade-out of the sound, which plays on then.
      *
      * @param gain The target gain, from {@link Audio#MIN_GAIN} to {@link Audio#MAX_GAIN}.
      * @param seconds The duration, in seconds, finite and not negative; {@code 0} reaches the target at the next audio
@@ -248,13 +256,97 @@ public final class LongSound
      */
     public void fade(double gain, double seconds)
     {
-        AudioChecks.checkGain(gain);
-        AudioChecks.checkSeconds(seconds);
+        VoiceChecks.checkGain(gain);
+        VoiceChecks.checkSeconds(seconds);
         this.gain = gain;
         if (audio != null)
         {
-            audio.getVoices().fade(this, voice, seconds);
+            audio.getVoices().fadeLong(voice, seconds, false);
         }
+    }
+
+    /**
+     * Fades the sound out, then stops it: its voice ramps linearly from the gain it has to silence over the duration,
+     * in the backend, and is stopped at the inbox delivery of the end of the ramp, which calls the {@link
+     * LongSoundListener} of the sound, not the {@link FadeListener} of the {@link Audio}. {@link #getGain()} does not
+     * change, so the next play is heard. No effect if the sound does not play: nothing is to stop, and no listener is
+     * called (ADR-0464).
+     *
+     * <p>
+     * Meanwhile the sound still plays for {@link #isPlaying()}; a change of its gain, of its group or of the master
+     * gain does not reach it; {@link #fade(double, double)} brings it back; the ramp holds while the sound or the
+     * output is paused; {@link #stop()} ends it at once. A {@link Playlist} playing the sound stops with it, also when
+     * the sound ends before the ramp.
+     * </p>
+     *
+     * @param seconds The duration, in seconds, finite and not negative; {@code 0} reaches silence at the next audio
+     *            buffer.
+     * @throws IllegalArgumentException If the duration is invalid; nothing changes then.
+     */
+    public void fadeOut(double seconds)
+    {
+        VoiceChecks.checkSeconds(seconds);
+        if (audio != null)
+        {
+            audio.getVoices().fadeLong(voice, seconds, true);
+        }
+    }
+
+    /**
+     * Stops the sound at once; no effect if it does not play. A streamed sound closes its resource and is no longer
+     * prepared; a {@link Playlist} playing the sound stops with it. No listener is called.
+     */
+    public void stop()
+    {
+        if (audio != null)
+        {
+            audio.stop(voice);
+        }
+    }
+
+    /**
+     * Pauses the sound where it is; no effect if it does not play or is paused. It keeps its voice, and its resource is
+     * not read meanwhile.
+     */
+    public void pause()
+    {
+        if (audio != null)
+        {
+            audio.pause(voice);
+        }
+    }
+
+    /**
+     * Resumes the sound from where it was paused; no effect if it does not play or is not paused.
+     */
+    public void resume()
+    {
+        if (audio != null)
+        {
+            audio.resume(voice);
+        }
+    }
+
+    /**
+     * Tells whether the sound is paused on its own, by {@link #pause()} or by {@link Audio#pause(int)} of its voice;
+     * the master pause is told by {@link Audio#isMasterPaused()}.
+     *
+     * @return {@code true} while it plays paused.
+     */
+    public boolean isPaused()
+    {
+        return audio != null && audio.isPaused(voice);
+    }
+
+    /**
+     * Sets the listener of the ends of the sound, for all its plays; it replaces the previous one. It is the only way
+     * to know that a sound played by {@link Audio#play(LongSound)} failed while it was playing.
+     *
+     * @param listener The listener, {@code null} for none.
+     */
+    public void setListener(LongSoundListener listener)
+    {
+        this.listener = listener;
     }
 
     /**
@@ -358,7 +450,7 @@ public final class LongSound
             final Exception failure = prepared.getFailure();
             if (failure != null)
             {
-                throw closing(prepared, LongSoundLoader.report(key, failure));
+                throw closing(prepared, AudioDecoders.report(key, failure));
             }
             stream = prepared;
         }
@@ -397,10 +489,7 @@ public final class LongSound
         if (!released)
         {
             released = true;
-            if (audio != null)
-            {
-                audio.stop(voice);
-            }
+            stop();
             close();
             buffer = null;
         }
@@ -439,13 +528,13 @@ public final class LongSound
      *
      * @param owner The audio system playing it.
      * @param started The voice.
-     * @param trackListener The listener of the playlist playing it, {@code null} if none.
+     * @param owningPlaylist The playlist playing it, {@code null} if none.
      */
-    void started(Audio owner, int started, TrackListener trackListener)
+    void started(Audio owner, int started, Playlist owningPlaylist)
     {
         audio = owner;
         voice = started;
-        listener = trackListener;
+        playlist = owningPlaylist;
     }
 
     /**
@@ -453,44 +542,38 @@ public final class LongSound
      */
     void stopped()
     {
+        final int stopped = voice;
+        final Playlist current = playlist;
         // A failure to close is dropped: the voice was stopped, so nothing reads the stream any more.
         finish();
-        final TrackListener current = takeListener();
         if (current != null)
         {
-            current.onTrackStopped(this);
+            current.trackStopped(stopped);
         }
     }
 
     /**
-     * Notifies that the voice ended by itself, at the inbox delivery of its end: a streamed sound closes its stream
-     * and reports the failure of its stream, if any.
+     * Notifies that the voice ended by itself or at the end of its fade-out, at the inbox delivery: a streamed sound
+     * closes its stream, then the listener and the playlist are told, with the failure of the stream, if any.
+     *
+     * @param fadedOut {@code true} if the sound was fading out: its playlist stops then.
      */
-    void ended()
+    void ended(boolean fadedOut)
     {
-        Exception failure = null;
-        if (stream != null)
+        final int ended = voice;
+        final Playlist current = playlist;
+        final RuntimeException failure = finishReported();
+        if (listener != null)
         {
-            failure = stream.getFailure();
+            listener.onEnded(this, failure);
         }
-        final IOException closeFailure = finish();
-        if (failure == null)
+        if (current != null && fadedOut)
         {
-            failure = closeFailure;
+            current.trackStopped(ended);
         }
-        final TrackListener current = takeListener();
-        if (current != null)
+        else if (current != null)
         {
-            final RuntimeException reported;
-            if (failure != null)
-            {
-                reported = LongSoundLoader.report(key, failure);
-            }
-            else
-            {
-                reported = null;
-            }
-            current.onTrackEnded(this, reported);
+            current.trackEnded(ended, failure);
         }
     }
 
@@ -531,18 +614,32 @@ public final class LongSound
     {
         audio = null;
         voice = AudioBackend.NO_VOICE;
+        playlist = null;
         return close();
     }
 
     /**
-     * Takes the listener of the playlist that played the sound.
+     * Forgets the voice once it ended, closes the stream, and gives the failure that ended it.
      *
-     * @return The listener, {@code null} if none.
+     * @return The failure of the stream, or to close it, as reported for the key; {@code null} if none.
      */
-    private TrackListener takeListener()
+    private RuntimeException finishReported()
     {
-        final TrackListener current = listener;
-        listener = null;
-        return current;
+        Exception failure = null;
+        if (stream != null)
+        {
+            failure = stream.getFailure();
+        }
+        final IOException closeFailure = finish();
+        if (failure == null)
+        {
+            failure = closeFailure;
+        }
+        RuntimeException reported = null;
+        if (failure != null)
+        {
+            reported = AudioDecoders.report(key, failure);
+        }
+        return reported;
     }
 }

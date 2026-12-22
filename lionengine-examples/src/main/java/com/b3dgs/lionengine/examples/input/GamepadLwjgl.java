@@ -29,9 +29,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.SceneManager;
@@ -80,13 +78,9 @@ public final class GamepadLwjgl
     {
         final LwjglPlatform platform = new LwjglPlatform(WIDTH,
                                                          HEIGHT,
-                                                         new DisplayRequest(ScreenMode.WINDOWED,
-                                                                            null,
-                                                                            null,
-                                                                            ScalingPolicy.FIT,
-                                                                            List.of()),
+                                                         DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
-        final GlRenderBackend backend = new GlRenderBackend(platform, new Resources());
+        final GlRenderBackend backend = new GlRenderBackend(platform);
         platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
@@ -115,9 +109,9 @@ public final class GamepadLwjgl
     static List<InputDevice> attach(InputState state, SdlGamepads gamepads)
     {
         final List<InputDevice> slots = new ArrayList<>();
-        for (int i = 1; i <= gamepads.getSlotCount(); i++)
+        for (int i = 0; i < gamepads.getGamepadCount(); i++)
         {
-            final InputDevice slot = gamepads.getSlot(i);
+            final InputDevice slot = gamepads.getGamepad(i);
             slot.attach(state);
             slots.add(slot);
         }

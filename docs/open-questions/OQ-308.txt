@@ -1,0 +1,1 @@
+open: | `OQ-308` | A preview a game registers for its format | Open, recommendation in its row | The first game that asks for a view of its own format |

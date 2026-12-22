@@ -103,7 +103,7 @@ final class TileMapAnimationTest
         group.add(TILES, IMAGE, new SheetGrid(TILE, TILE));
         map = create();
         changes = new ArrayList<>();
-        map.setTileChangedListener((tx, ty, old, tile) -> changes.add(new int[]
+        map.addTileChangedListener((tx, ty, old, tile) -> changes.add(new int[]
         {
             tx, ty, old, tile
         }));

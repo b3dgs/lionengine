@@ -23,7 +23,8 @@ package com.b3dgs.lionengine.input;
  * <p>
  * Codes are engine-defined {@code int} constants in the pointer range {@code [0x0200, 0x02FF]} of the flat code
  * space of {@link InputCodes}. In a bindings file a button is named {@code POINTER_} followed by the constant name,
- * for example {@code POINTER_LEFT}. Positions come with the analog values (ADR-0035).
+ * for example {@code POINTER_LEFT}. The positions of the pointers are not codes: a step reads them with
+ * {@link InputState#getPointerX(int)} and {@link InputState#getPointerY(int)}.
  * </p>
  *
  * @since 11.0.0

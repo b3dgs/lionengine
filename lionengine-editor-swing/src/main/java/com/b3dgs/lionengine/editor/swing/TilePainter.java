@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
@@ -47,7 +48,7 @@ import com.b3dgs.lionengine.tilemap.TileOrientation;
  * event thread.
  * </p>
  */
-final class TilePainter
+final class TilePainter implements LevelGesture
 {
     /** No layer: no gesture. */
     private static final int NO_LAYER = -1;
@@ -56,6 +57,8 @@ final class TilePainter
     private final LevelPreview preview;
     /** The palette: the tile, its orientation and the auto-tiling. */
     private final TilePalette palette;
+    /** Applies the group of a gesture. */
+    private final Predicate<LevelEdit> post;
     /** The cells of a paint or an erase, in the order the pointer crossed them. */
     private final Set<Spot> stroke = new LinkedHashSet<>();
     /** The tool of the gesture, {@code null} if none. */
@@ -72,40 +75,41 @@ final class TilePainter
      *
      * @param preview The view of the level (never {@code null}).
      * @param palette The palette (never {@code null}).
+     * @param post Applies the group of a gesture, {@code true} if the document took it (never {@code null}).
      */
-    TilePainter(LevelPreview preview, TilePalette palette)
+    TilePainter(LevelPreview preview, TilePalette palette, Predicate<LevelEdit> post)
     {
         super();
 
         this.preview = preview;
         this.palette = palette;
+        this.post = post;
     }
 
     /**
      * Starts a gesture on a cell of a tile layer, the gesture in progress dropped: a paint, an erase or a fill starts
      * there; a pick selects the tile of the cell in the palette.
      *
-     * @param pressed The tool.
-     * @param tileLayer The index of the layer.
-     * @param tx The column, from {@code 0} on the left.
-     * @param ty The row, from {@code 0} at the bottom.
+     * @param press The pointer.
      * @return {@code true} if a gesture started or a tile was picked, {@code false} for a cell outside the level, a
      *         layer that is not a tile layer shown, or an empty cell picked.
      */
-    boolean press(LevelTool pressed, int tileLayer, int tx, int ty)
+    @Override
+    public boolean press(LevelPress press)
     {
         cancel();
-        final TileLayer tiles = getTiles(tileLayer);
+        final TileLayer tiles = getTiles(press.layer());
+        final Point cell = press.cell();
         boolean done = false;
-        if (tiles != null && isInside(tiles, tx, ty))
+        if (tiles != null && isInside(tiles, cell.x, cell.y))
         {
-            if (pressed == LevelTool.PICK)
+            if (press.tool() == LevelTool.PICK)
             {
-                done = pick(tiles, tx, ty);
+                done = pick(tiles, cell.x, cell.y);
             }
             else
             {
-                begin(pressed, tileLayer, new Point(tx, ty));
+                begin(press.tool(), press.layer(), new Point(cell));
                 done = true;
             }
         }
@@ -116,31 +120,32 @@ final class TilePainter
      * Continues the gesture to a cell: the cells crossed since the last one for a paint or an erase, the corner of the
      * rectangle for a fill; nothing without a gesture.
      *
-     * @param tx The column, from {@code 0} on the left, any value.
-     * @param ty The row, from {@code 0} at the bottom, any value.
+     * @param press The pointer.
      */
-    void drag(int tx, int ty)
+    @Override
+    public void drag(LevelPress press)
     {
         final TileLayer tiles = getTiles(layer);
         if (tool != null && tiles != null)
         {
             if (tool != LevelTool.FILL)
             {
-                line(tiles, tx, ty);
+                line(tiles, press.cell().x, press.cell().y);
             }
-            end = new Point(tx, ty);
+            end = new Point(press.cell());
         }
     }
 
     /**
-     * Ends the gesture: its cells become the edit of one group. With the auto-tiling, the edit reads the cells the
-     * rules change from the map when it creates its group, through the map's own {@code place} and {@code destroy}.
+     * Ends the gesture: its cells become one group. With the auto-tiling, the group sets the cells the rules change
+     * from the map, through the map's own {@code place} and {@code destroy}.
      *
-     * @return The edit setting the cells of the gesture, {@code null} without a gesture; its group is {@code null}
-     *         when the rules change no cell, and it throws {@link IllegalArgumentException} when the selected tile is
-     *         not a tile of the tileset.
+     * @param press The pointer.
+     * @return {@code true} if the group was applied, {@code false} when no cell changes or the document refuses it (the
+     *         selected tile is not a tile of the tileset).
      */
-    LevelEdit release()
+    @Override
+    public boolean release(LevelPress press)
     {
         final TileLayer tiles = getTiles(layer);
         final int released = layer;
@@ -156,19 +161,22 @@ final class TilePainter
         }
         cancel();
         final List<LevelEdits.Cell> gesture = cells;
-        LevelEdit edit = null;
+        boolean applied = false;
         if (!gesture.isEmpty())
         {
             final TileMap map = palette.isAutoTiling() ? preview.getMap(released) : null;
-            edit = edits -> setCells(edits, released, map == null ? gesture : AutoTiledCells.of(map, tiles, gesture));
+            applied = post.test(edits -> setCells(edits,
+                                                  released,
+                                                  map == null ? gesture : AutoTiledCells.of(map, tiles, gesture)));
         }
-        return edit;
+        return applied;
     }
 
     /**
      * Drops the gesture in progress.
      */
-    void cancel()
+    @Override
+    public void cancel()
     {
         tool = null;
         layer = NO_LAYER;
@@ -182,7 +190,8 @@ final class TilePainter
      *
      * @return {@code true} from the press of a paint, an erase or a fill to its release.
      */
-    boolean isActive()
+    @Override
+    public boolean isActive()
     {
         return tool != null;
     }

@@ -160,7 +160,7 @@ final class InspectorContractTest
             final Parameter<?> parameter = schema.get(i);
             final String name = parameter.getName();
             final boolean header = file && (Configuration.FORMAT.equals(name) || Configuration.VERSION.equals(name));
-            if (!header && RowBuilder.alternativesOf(schema, parameter) == null)
+            if (!header && SchemaQueries.alternativesOf(schema, parameter) == null)
             {
                 final InspectorRow row = rows.get(index++);
                 assertEquals(kindOf(parameter), row.getKind(), name);

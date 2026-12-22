@@ -66,8 +66,7 @@ final class BackgroundDefinitionFile
      */
     static BackgroundDefinition read(Configuration file)
     {
-        BackgroundSchema.KIND.read(file);
-        BackgroundSchema.FILE_VERSION.readInt(file);
+        BackgroundSchema.HEADER.read(file);
         final int horizon = BackgroundSchema.HORIZON_LINE.readInt(file);
         final List<Configuration> parallaxElements = BackgroundSchema.PARALLAX.read(file);
         final List<Configuration> planeElements = BackgroundSchema.PERSPECTIVE.read(file);

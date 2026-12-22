@@ -94,4 +94,29 @@ final class NetworkConditionsTest
         assertEquals(0L, new ControllableNetworkTime().nanoTime());
         assertThrows(IllegalArgumentException.class, () -> time.advance(-1L));
     }
+
+    /**
+     * Each copy changes the values it names and keeps the others.
+     */
+    @Test
+    void testCopies()
+    {
+        final NetworkConditions conditions = NetworkConditions.PERFECT.withLatency(0.05, 0.01)
+                                                                      .withLoss(0.1)
+                                                                      .withDuplication(0.2)
+                                                                      .withReordering(0.3)
+                                                                      .withSeed(42L);
+
+        assertEquals(new NetworkConditions(0.05, 0.01, 0.1, 0.2, 0.3, 42L), conditions);
+        assertEquals(0.0, NetworkConditions.PERFECT.latency());
+        assertEquals(0.0, NetworkConditions.PERFECT.jitter());
+        assertEquals(0.0, NetworkConditions.PERFECT.loss());
+        assertEquals(0.0, NetworkConditions.PERFECT.duplication());
+        assertEquals(0.0, NetworkConditions.PERFECT.reordering());
+        assertEquals(0L, NetworkConditions.PERFECT.seed());
+        assertThrows(IllegalArgumentException.class, () -> conditions.withLatency(-1.0, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> conditions.withLoss(2.0));
+        assertThrows(IllegalArgumentException.class, () -> conditions.withDuplication(2.0));
+        assertThrows(IllegalArgumentException.class, () -> conditions.withReordering(2.0));
+    }
 }

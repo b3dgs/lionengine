@@ -110,6 +110,16 @@ final class JsonWriterTest
                                       argument,
                                       JsonWriter.ERROR_NOT_FINITE,
                                       rootValue),
+                         Arguments.of(named,
+                                      consumer(w -> w.value((JsonValue) null)),
+                                      argument,
+                                      JsonWriter.ERROR_NULL_VALUE,
+                                      valueEndObject),
+                         Arguments.of(inObject,
+                                      consumer(w -> w.value(new JsonReader().read("[1]", "a.json"))),
+                                      state,
+                                      JsonWriter.ERROR_NAME_EXPECTED,
+                                      endObject),
                          Arguments.of(inArray,
                                       consumer(w -> w.value("a" + HIGH_SURROGATE)),
                                       argument,
@@ -509,6 +519,77 @@ final class JsonWriterTest
 
         assertTrue(error.getMessage().startsWith(message), error::getMessage);
         assertEquals(write(setup.andThen(end)), new String(writer.toBytes(), StandardCharsets.UTF_8));
+    }
+
+    /**
+     * A value read is written back with everything it holds: read again it is the same document, whatever the layout it
+     * was read from, as the root, a member and an element (ADR-0458).
+     */
+    @Test
+    void testReadValue()
+    {
+        final String text = "{\"object\": {\"b\":1,\"a\":[]}, \"array\": [1, -0.0, 2.5, true, null, \"x\\ny\", {}, [[3]]]}";
+        final JsonValue value = new JsonReader().read(text, "a.json");
+        final byte[] whole = new JsonWriter().value(value).toBytes();
+        final String expected = """
+            {
+              "object": {
+                "b": 1,
+                "a": []
+              },
+              "array": [
+                1,
+                -0.0,
+                2.5,
+                true,
+                null,
+                "x\\ny",
+                {},
+                [
+                  [
+                    3
+                  ]
+                ]
+              ]
+            }
+            """;
+        assertEquals(expected, new String(whole, StandardCharsets.UTF_8));
+
+        final byte[] inside = new JsonWriter().beginArray()
+                                              .value(value.asObject().get("array").asArray().get(0))
+                                              .beginObject()
+                                              .name("copy")
+                                              .value(value)
+                                              .name("after")
+                                              .value(1L)
+                                              .endObject()
+                                              .endArray()
+                                              .toBytes();
+        final JsonArray read = new JsonReader().read(inside, "b.json").asArray();
+        assertEquals(1L, read.get(0).asLong());
+        assertEquals(1L, read.get(1).asObject().get("after").asLong());
+        assertArrayEquals(whole, new JsonWriter().value(read.get(1).asObject().get("copy")).toBytes());
+    }
+
+    /**
+     * A value refused part way, nested too deep where it is written, writes nothing: the document goes on, with the
+     * names of the refused value free again.
+     */
+    @Test
+    void testReadValueRefusedPartWay()
+    {
+        final int depth = JsonReader.DEFAULT_MAX_DEPTH;
+        final JsonValue value = new JsonReader().read("{\"a\": 1, \"b\": " + "[".repeat(depth - 1) + "]".repeat(depth - 1)
+                                                      + "}",
+                                                      "a.json");
+        final JsonWriter writer = new JsonWriter().beginObject().name("a").value(2L).name("b");
+
+        assertThrows(IllegalStateException.class, () -> writer.value(value));
+
+        final byte[] expected = new JsonWriter().beginObject().name("a").value(2L).name("b").value(3L).endObject().toBytes();
+        assertArrayEquals(expected, writer.value(3L).endObject().toBytes());
+        final JsonObject read = new JsonReader().read(new JsonWriter().value(value).toBytes(), "b.json").asObject();
+        assertEquals(1L, read.get("a").asLong());
     }
 
     /**

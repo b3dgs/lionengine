@@ -190,4 +190,30 @@ final class DepthTest
 
         assertTrue(Math.round(bytes) <= DEPTH_BYTES, () -> "Depth: " + bytes);
     }
+
+    /**
+     * A placed object is at its depth at the start and at the end of the step; the depth of a frame is exact at its
+     * ends; a depth that is not finite is refused.
+     */
+    @Test
+    void testPlaceAndInterpolated()
+    {
+        final Depth depth = new Depth();
+        depth.place(0.1);
+
+        assertEquals(0.1, depth.getZ());
+        assertEquals(0.1, depth.getPreviousZ());
+
+        depth.setZ(1.0E16);
+
+        assertEquals(0.1, depth.getZ(0.0));
+        assertEquals(1.0E16, depth.getZ(1.0));
+
+        depth.place(2.0);
+        depth.setZ(4.0);
+
+        assertEquals(2.5, depth.getZ(0.25));
+        assertThrows(IllegalArgumentException.class, () -> depth.place(Double.NaN));
+        assertEquals(4.0, depth.getZ());
+    }
 }

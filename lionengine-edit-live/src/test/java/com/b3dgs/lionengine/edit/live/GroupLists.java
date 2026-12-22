@@ -69,7 +69,7 @@ final class GroupLists
         FACTOR.real("x").description("X.").min(0.0).max(2.0).step(0.01).defaultValue(Double.valueOf(1.0));
         FACTOR.real("y").description("Y.").min(0.0).max(2.0).step(0.01).defaultValue(Double.valueOf(1.0));
         LAYER.text("name").description("Name.").required();
-        LAYER.object("factor", FACTOR).description("Factor.").basic().defaultValue(null);
+        LAYER.object("factor", FACTOR).description("Factor.").basic().optional();
         LAYER.integer("depth").description("Depth.").defaultValue(Integer.valueOf(1));
         TILE.real("speed").description("Speed.").min(0.0).basic().defaultValue(Double.valueOf(1.0));
         SCHEMA.choice("format", FORMAT).description("Kind.").required();

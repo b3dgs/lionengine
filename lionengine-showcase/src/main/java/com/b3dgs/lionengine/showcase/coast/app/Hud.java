@@ -238,10 +238,10 @@ final class Hud
     private void icon(int cell, double x, double y)
     {
         final SpriteSheet sheet = assets.getHud();
-        Draw.cell(commands, sheet, cell)
-            .position((float) x, (float) y)
-            .pivot((float) (sheet.getCellWidth() / 2.0), (float) sheet.getCellHeight())
-            .layer(LAYER);
+        sheet.draw(commands, cell)
+             .position((float) x, (float) y)
+             .pivot((float) (sheet.getCellWidth() / 2.0), (float) sheet.getCellHeight())
+             .layer(LAYER);
     }
 
     /**

@@ -60,6 +60,7 @@ final class CameraFollow
   static final double DEFAULT_OFFSET
   void setLookup(FollowLookup lookup)
   void start(long key)
+  void setTarget(double x, double y)
   void stop()
   boolean isActive()
   long getKey()
@@ -83,6 +84,12 @@ final class CameraView
   double getBottom(double alpha)
   double getWidth(double alpha)
   double getHeight(double alpha)
+  double toScreenX(double worldX, double alpha)
+  double toScreenY(double worldY, double alpha)
+  double toWorldX(double screenX, double alpha)
+  double toWorldY(double screenY, double alpha)
+  double toPickingX(double screenX, double alpha)
+  double toPickingY(double screenY, double alpha)
 interface FollowLookup
   int POSITION_LENGTH
   boolean locate(long key, double[] position)
@@ -91,6 +98,7 @@ final class Projection
   static final double DEFAULT_NEAR_RATIO
   static final double DEFAULT_FAR_RATIO
   Projection(int frameWidth, int frameHeight, double viewWidth)
+  void setFrame(int width, int height, double viewWidth)
   int getFrameWidth()
   int getFrameHeight()
   double getViewWidth()

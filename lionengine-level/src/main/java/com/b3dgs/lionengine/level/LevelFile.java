@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * The reading of the root of a level file: its header, its size, its layers, its properties and its references, each
@@ -67,15 +68,14 @@ final class LevelFile
                       LevelTilesets tilesets,
                       LevelLinks links)
     {
-        LevelSchema.KIND.read(file);
-        LevelSchema.FILE_VERSION.readInt(file);
+        LevelSchema.HEADER.read(file);
         final int width = LevelSchema.WIDTH.readInt(file);
         final int height = LevelSchema.HEIGHT.readInt(file);
-        if ((long) width * height > Integer.MAX_VALUE)
+        if ((long) width * height > TileMap.MAX_CELLS)
         {
             throw file.createError(LevelSchema.HEIGHT.getName(),
                                    ERROR_CELLS + width + " x " + height + " cells, above the limit of "
-                                                                 + Integer.MAX_VALUE + " cells of a tile layer");
+                                                                 + TileMap.MAX_CELLS + " cells of a tile layer");
         }
         final double tileSize = LevelSchema.TILE_SIZE.readDouble(file);
         final LevelPlaces places = new LevelPlaces();
@@ -99,8 +99,7 @@ final class LevelFile
      */
     static LevelEmitter readEmitter(Configuration emitter)
     {
-        final String fileName = LevelSchema.EMITTER_FILE.getName();
-        final ResourceKey file = LevelErrors.key(emitter, fileName, LevelSchema.EMITTER_FILE.read(emitter));
+        final ResourceKey file = ResourceKey.read(emitter, LevelSchema.EMITTER_FILE);
         final double x = LevelSchema.EMITTER_X.readDouble(emitter);
         final double y = LevelSchema.EMITTER_Y.readDouble(emitter);
         return new LevelEmitter(file, x, y);
@@ -251,13 +250,7 @@ final class LevelFile
                 backgrounds.add(LevelErrors.key(file, backgroundsName, array.get(i)));
             }
         }
-        final String music = LevelSchema.MUSIC.read(file);
-        ResourceKey musicKey = null;
-        if (music != null)
-        {
-            musicKey = LevelErrors.key(file, LevelSchema.MUSIC.getName(), music);
-        }
-        return new LevelReferences(particles, backgrounds, musicKey);
+        return new LevelReferences(particles, backgrounds, ResourceKey.read(file, LevelSchema.MUSIC));
     }
 
     /**

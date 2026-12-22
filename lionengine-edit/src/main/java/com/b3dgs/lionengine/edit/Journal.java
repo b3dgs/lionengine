@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * <p>
  * A journal serves the attachment of the desktop editor to a running game, the changes of a player kept in user
  * storage, the agents and the command {@code apply}. It is a value: built, read, written and replayed on one thread,
- * and it changes documents only through {@link #replay(Collection)}.
+ * and it changes documents only through the methods that take them.
  * </p>
  *
  * <p>
@@ -62,6 +62,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * and all its {@code test} operations pass; otherwise it is skipped. A group refused by the document (a rule of an
  * operation, the check of the format) is reported, and the replay goes on with the next group; a skipped or refused
  * group changes nothing. The revision of a group is reported, never compared.
+ * {@link #replay(EditDocument, JournalGroup)} applies the same rule to one group made elsewhere and records it here.
  * </p>
  *
  * <p>
@@ -83,6 +84,8 @@ public final class Journal
     static final String REASON_NO_TEST = "the base differs and the group has no test";
     /** Reason: a group of another base whose test fails, followed by the pointer. */
     static final String REASON_TEST = "the base differs and a test failed at ";
+    /** Error: a document or a group is missing. */
+    private static final String ERROR_NULL = "Document and group must not be null";
 
     /**
      * Returns the schema of the root of a journal file, the one its reader reads through.
@@ -167,65 +170,6 @@ public final class Journal
     }
 
     /**
-     * Replays a group on a document.
-     *
-     * @param index The index of the group in the journal.
-     * @param group The group.
-     * @param document The document it names, {@code null} if none is given.
-     * @return The report of the group.
-     */
-    private static ReplayResult.Entry replay(int index, JournalGroup group, EditDocument document)
-    {
-        final Outcome outcome;
-        if (document == null)
-        {
-            outcome = new Outcome(ReplayResult.Status.REFUSED, REASON_NO_DOCUMENT);
-        }
-        else if (document.getHash().equals(group.getBase()))
-        {
-            outcome = tryApply(document, group.getGroup());
-        }
-        else
-        {
-            outcome = replayChanged(document, group.getGroup());
-        }
-        return new ReplayResult.Entry(index,
-                                      group.getDocument(),
-                                      group.getRevision(),
-                                      outcome.status(),
-                                      outcome.reason());
-    }
-
-    /**
-     * Replays a group whose base differs from its document: only with a test, all of them passing.
-     *
-     * @param document The document.
-     * @param group The group.
-     * @return What became of the group.
-     */
-    private static Outcome replayChanged(EditDocument document, OperationGroup group)
-    {
-        final Outcome outcome;
-        if (!hasTest(group))
-        {
-            outcome = new Outcome(ReplayResult.Status.SKIPPED, REASON_NO_TEST);
-        }
-        else
-        {
-            final int failed = document.findFailedTest(group);
-            if (failed < 0)
-            {
-                outcome = tryApply(document, group);
-            }
-            else
-            {
-                outcome = new Outcome(ReplayResult.Status.SKIPPED, REASON_TEST + group.get(failed).getPath().getText());
-            }
-        }
-        return outcome;
-    }
-
-    /**
      * Tells whether a group holds a test.
      *
      * @param group The group.
@@ -242,35 +186,107 @@ public final class Journal
     }
 
     /**
-     * Returns the reason of a refusal.
+     * Finds why the replay rule skips a group.
      *
-     * @param refusal The refusal.
-     * @return Its message, {@code null} if it has none.
+     * @param group The group.
+     * @param document The document it names.
+     * @return The reason, {@code null} if the group is to be applied: its base is the hash of the document, or all its
+     *         tests, one at least, pass.
      */
-    private static String reason(Exception refusal)
+    private static String findSkip(JournalGroup group, EditDocument document)
     {
-        return refusal.getMessage();
+        final OperationGroup operations = group.getGroup();
+        String reason = null;
+        if (!document.getHash().equals(group.getBase()))
+        {
+            if (hasTest(operations))
+            {
+                final int failed = document.findFailedTest(operations);
+                reason = failed < 0 ? null : REASON_TEST + operations.get(failed).getPath().getText();
+            }
+            else
+            {
+                reason = REASON_NO_TEST;
+            }
+        }
+        return reason;
+    }
+
+    /**
+     * Creates the report of a group.
+     *
+     * @param index The index of the group in the journal.
+     * @param group The group.
+     * @param status What became of it.
+     * @param reason Why it was not applied, empty when applied.
+     * @param refusal What the document threw, {@code null} if nothing.
+     * @return The report.
+     */
+    private static ReplayResult.Entry report(int index,
+                                             JournalGroup group,
+                                             ReplayResult.Status status,
+                                             String reason,
+                                             RuntimeException refusal)
+    {
+        return new ReplayResult.Entry(index, group.getDocument(), group.getRevision(), status, reason, refusal);
+    }
+
+    /**
+     * Replays a group on a document by the replay rule.
+     *
+     * @param index The index of the group in the journal.
+     * @param group The group.
+     * @param document The document it names, {@code null} if none is given.
+     * @param into The journal that keeps the group as the document records it, {@code null} for none.
+     * @return The report of the group.
+     */
+    private static ReplayResult.Entry replay(int index, JournalGroup group, EditDocument document, Journal into)
+    {
+        final String skip = document == null ? null : findSkip(group, document);
+        final ReplayResult.Entry entry;
+        if (document == null)
+        {
+            entry = report(index, group, ReplayResult.Status.REFUSED, REASON_NO_DOCUMENT, null);
+        }
+        else if (skip == null)
+        {
+            entry = tryApply(index, group, document, into);
+        }
+        else
+        {
+            entry = report(index, group, ReplayResult.Status.SKIPPED, skip, null);
+        }
+        return entry;
     }
 
     /**
      * Applies a group, as any group.
      *
-     * @param document The document.
+     * @param index The index of the group in the journal.
      * @param group The group.
-     * @return Applied, or refused with the message of the refusal.
+     * @param document The document.
+     * @param into The journal that keeps the group as the document records it, {@code null} for none.
+     * @return The report: applied, or refused with what the document threw.
      */
-    private static Outcome tryApply(EditDocument document, OperationGroup group)
+    private static ReplayResult.Entry tryApply(int index, JournalGroup group, EditDocument document, Journal into)
     {
-        Outcome outcome = new Outcome(ReplayResult.Status.APPLIED, "");
+        ReplayResult.Entry entry = report(index, group, ReplayResult.Status.APPLIED, "", null);
         try
         {
-            document.apply(group);
+            if (into == null)
+            {
+                document.apply(group.getGroup());
+            }
+            else
+            {
+                into.apply(document, group.getGroup());
+            }
         }
         catch (final DefinitionException | ResourceException exception)
         {
-            outcome = new Outcome(ReplayResult.Status.REFUSED, reason(exception));
+            entry = report(index, group, ReplayResult.Status.REFUSED, exception.getMessage(), exception);
         }
-        return outcome;
+        return entry;
     }
 
     /** The groups, in the order they were applied. */
@@ -333,7 +349,7 @@ public final class Journal
     {
         if (document == null || group == null)
         {
-            throw new IllegalArgumentException("Document and group must not be null");
+            throw new IllegalArgumentException(ERROR_NULL);
         }
         final int revision = document.getRevision();
         final String base = document.getHash();
@@ -482,9 +498,31 @@ public final class Journal
         for (int i = 0; i < groups.size(); i++)
         {
             final JournalGroup group = groups.get(i);
-            entries.add(replay(i, group, keyed.get(group.getDocument())));
+            entries.add(replay(i, group, keyed.get(group.getDocument()), null));
         }
         return new ReplayResult(entries);
+    }
+
+    /**
+     * Applies one group made elsewhere (a remote editor, a stored patch) to its document by the replay rule, as
+     * {@link #replay(Collection)} does for each group, and keeps it: a group applied is added at the end of this
+     * journal as {@link #apply(EditDocument, OperationGroup)} adds it, with the revision and the hash the document had
+     * before it and the tests the document inserts, so that it replays on another base as any other. A group skipped or
+     * refused changes neither the document nor this journal (ADR-0468).
+     *
+     * @param document The document (never {@code null}).
+     * @param group The group (never {@code null}); refused if it names another document.
+     * @return The report, its index the size of this journal before the call.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public ReplayResult.Entry replay(EditDocument document, JournalGroup group)
+    {
+        if (document == null || group == null)
+        {
+            throw new IllegalArgumentException(ERROR_NULL);
+        }
+        final boolean named = document.getKey().path().equals(group.getDocument());
+        return replay(groups.size(), group, named ? document : null, this);
     }
 
     /**
@@ -523,15 +561,5 @@ public final class Journal
             operations.get(i).write(writer);
         }
         writer.endArray().endObject();
-    }
-
-    /**
-     * What became of a group.
-     *
-     * @param status The status.
-     * @param reason The reason, empty when applied.
-     */
-    private record Outcome(ReplayResult.Status status, String reason)
-    {
     }
 }

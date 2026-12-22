@@ -34,8 +34,11 @@ package com.b3dgs.lionengine;
  *
  * <p>
  * Immutable once read: any thread may read a value after its publication, for example through an asynchronous
- * handle (ADR-0019). Only the reader of this package creates values; {@link JsonObject#merge(JsonObject, JsonObject)}
- * and {@link JsonObject#with(String, JsonValue)} combine values already read, each keeping its location (ADR-0379).
+ * handle (ADR-0019). Objects and arrays come from the reader of this package only;
+ * {@link JsonObject#merge(JsonObject, JsonObject)} and {@link JsonObject#with(String, JsonValue)} combine values
+ * already read, each keeping its location (ADR-0379). A number, a boolean or a text is also made from the Java value,
+ * for an edit of a document ({@link #of(long)} and its siblings, ADR-0468): it is located at line 1, column 1 of a
+ * source named {@code value}.
  * </p>
  *
  * @since 11.0.0
@@ -48,6 +51,64 @@ public abstract class JsonValue
     private static final String FOUND = ", found ";
     /** Description of a value accepted as a real number. */
     static final String NUMBER = "a number";
+    /** Source of the values made from a Java value. */
+    private static final String MADE = "value";
+
+    /**
+     * Creates an integer.
+     *
+     * @param value The integer.
+     * @return The value, of the kind {@link Kind#LONG}.
+     */
+    public static JsonValue of(long value)
+    {
+        return new JsonNumber(MADE, 1, 1, null, value);
+    }
+
+    /**
+     * Creates a real number.
+     *
+     * @param value The real number, finite.
+     * @return The value, of the kind {@link Kind#DOUBLE} even when integral, so that it is never written as an integer.
+     * @throws IllegalArgumentException If the value is infinite or not a number.
+     */
+    public static JsonValue of(double value)
+    {
+        if (!Double.isFinite(value))
+        {
+            throw new IllegalArgumentException(JsonWriter.ERROR_NOT_FINITE + value);
+        }
+        return new JsonNumber(MADE, 1, 1, null, value);
+    }
+
+    /**
+     * Creates a boolean.
+     *
+     * @param value The boolean.
+     * @return The value, of the kind {@link Kind#BOOLEAN}.
+     */
+    public static JsonValue of(boolean value)
+    {
+        return new JsonBoolean(MADE, 1, 1, null, value);
+    }
+
+    /**
+     * Creates a text.
+     *
+     * @param value The text (never {@code null}).
+     * @return The value, of the kind {@link Kind#STRING}.
+     * @throws IllegalArgumentException If the text is {@code null} or refused by {@link JsonWriter#value(String)}: a
+     *             lone surrogate, or longer than {@link JsonReader#DEFAULT_MAX_STRING_LENGTH} characters.
+     */
+    public static JsonValue of(String value)
+    {
+        if (value == null)
+        {
+            throw new IllegalArgumentException("Text must not be null");
+        }
+        JsonWriter.encodedLength(value);
+        return new JsonString(MADE, 1, 1, null, value);
+    }
 
     /** Source of the document: resource key or caller-given name. */
     private final String source;

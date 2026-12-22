@@ -137,12 +137,6 @@ final class WalkScene implements Scene
     @Override
     public void exit()
     {
-        // Nothing to stop: the demo has no sound.
-    }
-
-    @Override
-    public void dispose()
-    {
-        // The images are released by the demo.
+        // Nothing to stop: the demo has no sound, and releases the images once it ends.
     }
 }

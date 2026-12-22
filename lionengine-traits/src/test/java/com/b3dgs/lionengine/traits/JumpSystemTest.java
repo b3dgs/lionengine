@@ -74,13 +74,14 @@ final class JumpSystemTest
      */
     private JumpSystem pipeline()
     {
-        final JumpSystem jump = new JumpSystem(world, movables, jumpables);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(jump, JumpSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, grid),
-                        CollisionSystem.SLOT);
+        final JumpSystem jump = new JumpSystem(world);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(jump);
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(grid);
+        world.addSystem(collision);
         return jump;
     }
 
@@ -501,8 +502,8 @@ final class JumpSystemTest
     @Test
     void testGroundedByGame()
     {
-        final JumpSystem jump = new JumpSystem(world, movables, jumpables);
-        world.addSystem(jump, JumpSystem.SLOT);
+        final JumpSystem jump = new JumpSystem(world);
+        world.addSystem(jump);
         final long id = world.create();
         movables.add(id).setVelocity(1.5, -2.0);
         final Jumpable jumpable = jumpables.add(id);
@@ -534,11 +535,11 @@ final class JumpSystemTest
     void testExcluded()
     {
         final TraitStorage<Object> proxies = world.register(new MarkerType());
-        final JumpSystem jump = new JumpSystem(world, movables, jumpables, new TraitStorage<?>[]
+        final JumpSystem jump = new JumpSystem(world, new TraitStorage<?>[]
         {
             proxies
         });
-        world.addSystem(jump, JumpSystem.SLOT);
+        world.addSystem(jump);
         final long id = world.create();
         movables.add(id);
         final Jumpable jumpable = jumpables.add(id);
@@ -559,16 +560,23 @@ final class JumpSystemTest
     }
 
     /**
-     * Invalid arguments are refused.
+     * Invalid arguments and a world without the types needed are refused; the system carries its slot (ADR-0463).
      */
     @Test
     void testInvalidArguments()
     {
-        final TraitStorage<?>[] none = {};
-        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(null, movables, jumpables));
-        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(world, null, jumpables));
-        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(world, movables, null));
-        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(world, movables, jumpables, null));
-        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(world, null, jumpables, none));
+        final TraitStorage<?>[] needed =
+        {
+            jumpables
+        };
+        final TraitStorage<?>[] missing = new TraitStorage<?>[1];
+        final World empty = new World();
+
+        assertEquals(JumpSystem.SLOT, new JumpSystem(world).getSlot());
+        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(null));
+        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(world, needed));
+        assertThrows(IllegalArgumentException.class, () -> new JumpSystem(world, missing));
+        assertThrows(IllegalStateException.class, () -> new JumpSystem(empty));
     }
 }

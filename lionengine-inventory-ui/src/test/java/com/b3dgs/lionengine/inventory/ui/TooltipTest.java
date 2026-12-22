@@ -346,7 +346,6 @@ final class TooltipTest
         assertEquals(7, count(top, ReferencePanel.LEVEL_COLOR));
         assertEquals(8, count(top, ReferencePanel.DAMAGE_COLOR));
         assertEquals(12, count(top, ReferencePanel.DESCRIPTION_COLOR));
-        assertEquals(0, font.getLayer());
     }
 
     /**

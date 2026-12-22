@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -68,7 +68,7 @@ final class ShowcaseFontTest
             assertNotEquals(BitmapFont.NO_GLYPH, font.getGlyph(GameText.CHARACTERS.charAt(i)), game);
         }
         final CommandBuffer commands = new CommandBuffer(64, 64, 4);
-        font.draw(commands, "E" + (char) 0xC9, 10, 20, TextAlign.LEFT, 1, CommandBuffer.NO_TINT);
+        font.draw(commands, "E" + (char) 0xC9, 10, 20, new TextStyle());
         assertEquals(2, commands.size());
         assertEquals(7, commands.getSourceHeight(0));
         assertEquals(21.0F, commands.getY(0));

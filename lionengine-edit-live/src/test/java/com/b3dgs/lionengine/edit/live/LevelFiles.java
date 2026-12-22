@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.Level;
@@ -165,7 +166,7 @@ final class LevelFiles
      */
     static JsonValue at(EditDocument document, String pointer)
     {
-        return new GroupBuilder(document.getRoot()).find(pointer);
+        return JsonPointer.parse(pointer).find(document.getRoot());
     }
 
     /**

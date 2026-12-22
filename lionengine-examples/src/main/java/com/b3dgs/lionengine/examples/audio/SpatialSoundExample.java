@@ -94,9 +94,9 @@ public final class SpatialSoundExample
         final SoundEmitter fall = new SoundEmitter();
         fall.setPosition(WATERFALL_X, 0.0);
         final int motorVoice = audio.play(motor, Audio.MAX_PRIORITY, car);
-        final int waterfallVoice = audio.play(waterfall, fall);
-        final int themeVoice = audio.play(theme);
-        return new Valley(motor, waterfall, theme, car, motorVoice, waterfallVoice, themeVoice);
+        audio.play(waterfall, fall);
+        audio.play(theme);
+        return new Valley(motor, waterfall, theme, car, motorVoice);
     }
 
     /**
@@ -165,17 +165,9 @@ public final class SpatialSoundExample
      * @param theme The music, streamed, in the music group.
      * @param car The emitter of the car.
      * @param motorVoice The voice of the motor.
-     * @param waterfallVoice The voice of the waterfall.
-     * @param themeVoice The voice of the music.
      * @since 11.0.0
      */
-    public record Valley(ShortSound motor,
-                         LongSound waterfall,
-                         LongSound theme,
-                         SoundEmitter car,
-                         int motorVoice,
-                         int waterfallVoice,
-                         int themeVoice)
+    public record Valley(ShortSound motor, LongSound waterfall, LongSound theme, SoundEmitter car, int motorVoice)
     {
         // Value type of the example.
     }

@@ -411,8 +411,8 @@ final class FrameSheetDrawingTest
     void testAnimatedSprite()
     {
         final Drawing drawing = new Drawing(false, FRAME_WIDTH / 2.0, FRAME_HEIGHT / 2.0);
-        final AnimatedSprite grid = new AnimatedSprite(new Sprite(drawing.grid));
-        final AnimatedSprite trimmed = new AnimatedSprite(new Sprite(drawing.frames));
+        final AnimatedSprite grid = new AnimatedSprite(drawing.grid);
+        final AnimatedSprite trimmed = new AnimatedSprite(drawing.frames);
         final Animation animation = new Animation(new int[]
         {
             2, 0, 1, 0
@@ -511,7 +511,7 @@ final class FrameSheetDrawingTest
         final Sprite sprite = new Sprite(drawing.frames);
         sprite.setFrame(EMPTY);
         sprite.render(drawing.commands, X, Y);
-        final AnimatedSprite animated = new AnimatedSprite(new Sprite(drawing.frames));
+        final AnimatedSprite animated = new AnimatedSprite(drawing.frames);
         animated.play(new Animation(new int[]
         {
             EMPTY, 1

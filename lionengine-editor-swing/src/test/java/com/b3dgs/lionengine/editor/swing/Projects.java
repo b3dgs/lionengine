@@ -25,12 +25,13 @@ import java.util.List;
 
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.view.ViewPictures;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * What the tests of the window share: the particle files of the examples copied into a folder, a file the particle
@@ -120,7 +121,7 @@ final class Projects
      */
     static double readDrag(Path folder)
     {
-        return ParticleLoader.load(new Resources(new FileProvider(folder.toFile())), new ResourceKey(DUST))
+        return new ParticleLoader(new Resources(new FileProvider(folder.toFile()))).load(new ResourceKey(DUST))
                              .getDrag();
     }
 
@@ -131,7 +132,7 @@ final class Projects
      */
     static EditorRegistry engine()
     {
-        return SwingLauncher.register(new EngineExtension());
+        return EditorLauncher.createRegistry(new ViewPictures());
     }
 
     /**

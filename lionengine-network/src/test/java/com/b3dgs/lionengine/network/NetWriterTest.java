@@ -339,4 +339,33 @@ final class NetWriterTest
 
         assertArrayEquals(hex("A1B2C3D4FFFE"), written(writer));
     }
+
+    /**
+     * Bytes are written from a range of an array and copied out whole; a range out of its array, a missing array and
+     * bytes that do not fit are refused, nothing being written.
+     */
+    @Test
+    void testBytes()
+    {
+        final NetWriter writer = new NetWriter(4);
+        writer.writeBytes(bytes(1, 2, 3, 4, 5), 1, 3);
+        writer.writeBytes(bytes(9), 1, 0);
+
+        assertArrayEquals(bytes(2, 3, 4), written(writer));
+
+        final byte[] target = new byte[5];
+        writer.copyTo(target, 2);
+
+        assertArrayEquals(bytes(0, 0, 2, 3, 4), target);
+        assertThrows(IllegalArgumentException.class, () -> writer.writeBytes(target, 0, 2));
+        assertThrows(IllegalArgumentException.class, () -> writer.writeBytes(null, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> writer.writeBytes(target, -1, 1));
+        assertThrows(IllegalArgumentException.class, () -> writer.writeBytes(target, 0, -1));
+        assertThrows(IllegalArgumentException.class, () -> writer.writeBytes(target, 5, 1));
+        assertThrows(IllegalArgumentException.class, () -> writer.writeBytes(target, Integer.MAX_VALUE, 1));
+        assertThrows(IllegalArgumentException.class, () -> writer.copyTo(target, 3));
+        assertThrows(IllegalArgumentException.class, () -> writer.copyTo(target, -1));
+        assertThrows(IllegalArgumentException.class, () -> writer.copyTo(null, 0));
+        assertArrayEquals(bytes(2, 3, 4), written(writer));
+    }
 }

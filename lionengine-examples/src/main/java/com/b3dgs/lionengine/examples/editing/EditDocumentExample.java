@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * schema and the check of {@link ParticleLoader}) and the resources of the game. The gesture, dragging the slider of
  * the drag from 4 to 6, is one {@link OperationGroup}: a {@code test} of the old value, then a {@code replace}; a
  * front-end builds such groups and never changes the content another way. Before the document takes the change,
- * {@link ParticleLoader#load(Resources, ResourceKey)} reads it through the resources, which serve the new bytes under
+ * {@link ParticleLoader#load(ResourceKey)} reads it through the resources, which serve the new bytes under
  * the key of the file first: a drag below zero is refused by the reader, naming the field and the parameter, and
  * changes nothing. Undo applies the inverse of the gesture, checked the same way. The saved form is the canonical one,
  * the bytes the {@code JsonWriter} of {@code core} writes: one member or element per line, the members in their order,
@@ -86,8 +86,7 @@ public final class EditDocumentExample
     /** Edit format of the particle files: checked by the engine's particle reader, through the resources. */
     public static final EditFormat PARTICLES = new EditFormat(ParticleLoader.FORMAT,
                                                               ParticleLoader.getSchema(),
-                                                              (root, resources, key) -> ParticleLoader.load(resources,
-                                                                                                            key));
+                                                              (root, res, key) -> new ParticleLoader(res).load(key));
     /** Pointer of the drag. */
     private static final String DRAG = "/drag";
     /** Label of the drag gestures. */

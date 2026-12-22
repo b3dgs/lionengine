@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.depth;
 
-import java.util.Collections;
-
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.awt.AwtInput;
@@ -27,7 +25,6 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
@@ -77,11 +74,7 @@ public final class DepthDesktop
     {
         final AwtPlatform platform = new AwtPlatform(WIDTH,
                                                      HEIGHT,
-                                                     new DisplayRequest(ScreenMode.WINDOWED,
-                                                                        null,
-                                                                        null,
-                                                                        ScalingPolicy.FIT,
-                                                                        Collections.emptyList()),
+                                                     DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);

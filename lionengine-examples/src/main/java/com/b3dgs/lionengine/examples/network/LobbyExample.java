@@ -149,7 +149,7 @@ public final class LobbyExample
         final LobbyListener bobLobby = new LobbyListener();
         ann.addPlayerListener(annLobby);
         bob.addPlayerListener(bobLobby);
-        bob.addListener(bobLobby);
+        bob.addConnectionListener(bobLobby);
         final NetworkClient[] clients =
         {
             host, ann, bob

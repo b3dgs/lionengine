@@ -89,8 +89,8 @@ final class NeighbourGridTest
 
     /**
      * Seeded flocks, objects inside and around the rectangle, a third of them on a lattice of the edges of the cells,
-     * some at the same position: every velocity given by each behavior through the grid is that of the behavior over
-     * the whole query, bit for bit, for several cell sizes and radii, a radius of 0 and one larger than the grid
+     * some at the same position: every velocity given by each behavior through the grid is that of the reference walk
+     * of the whole query, bit for bit, for several cell sizes and radii, a radius of 0 and one larger than the grid
      * included.
      */
     @Test
@@ -198,8 +198,7 @@ final class NeighbourGridTest
     }
 
     /**
-     * Objects outside the rectangle are in the border cell nearest to them, a position that is not a number in the
-     * first cell.
+     * Objects outside the rectangle are in the border cell nearest to them.
      */
     @Test
     void testOutsideInBorderCells()
@@ -207,7 +206,7 @@ final class NeighbourGridTest
         add(-100.0, 1.5);
         add(1.5, 1e300);
         add(-1e300, -1e300);
-        add(Double.NaN, Double.NaN);
+        add(-1e300, -1.0);
         add(1e300, 0.0);
         world.flush();
         final NeighbourGrid grid = new NeighbourGrid(0.0, 0.0, 3.0, 3.0, 1.0, 5);
@@ -308,7 +307,7 @@ final class NeighbourGridTest
     }
 
     /**
-     * The forms of the behaviors that read a grid check their arguments before the state, refuse a grid never built
+     * The behaviors of the neighbours check their arguments before the state, refuse a grid never built
      * and velocities of another query, and change nothing then.
      */
     @Test
@@ -379,8 +378,8 @@ final class NeighbourGridTest
     }
 
     /**
-     * Checks, for every object of the flock, that each behavior through the grid gives the velocity of the same
-     * behavior over the whole query, bit for bit; the velocities are set back after each.
+     * Checks, for every object of the flock, that each behavior through the grid gives the velocity of the reference
+     * walk of the whole query, bit for bit; the velocities are set back after each.
      *
      * @param grid The grid, built from the flock.
      * @param radius The radius of the neighbours, in meters.
@@ -395,59 +394,141 @@ final class NeighbourGridTest
             final double y = movable.getVelocityY();
             for (int behavior = 0; behavior < 3; behavior++)
             {
-                steering.start(positions.get(i), movable, steerings.get(i), STEP);
-                steer(behavior, null, radius);
-                steering.apply();
-                final double wholeX = movable.getVelocityX();
-                final double wholeY = movable.getVelocityY();
-                movable.setVelocity(x, y);
-
+                final double[] change = reference(behavior, i, radius);
                 steering.start(positions.get(i), movable, steerings.get(i), STEP);
                 steer(behavior, grid, radius);
                 steering.apply();
 
                 final int object = i;
-                assertEquals(wholeX, movable.getVelocityX(), () -> "Object " + object + ", radius " + radius);
-                assertEquals(wholeY, movable.getVelocityY(), () -> "Object " + object + ", radius " + radius);
+                assertEquals(x + change[0], movable.getVelocityX(), () -> "Object " + object + ", radius " + radius);
+                assertEquals(y + change[1], movable.getVelocityY(), () -> "Object " + object + ", radius " + radius);
                 movable.setVelocity(x, y);
             }
         }
     }
 
     /**
+     * Computes the change of velocity of an object by one behavior of its neighbours of weight 1, walking the whole
+     * query: the reference of the grid.
+     *
+     * @param behavior The behavior: 0 the separation, 1 the alignment, 2 the cohesion.
+     * @param object The position of the object in the query.
+     * @param radius The radius of the neighbours, in meters.
+     * @return The horizontal and vertical change, in meters per second, limited by the steerer of the object.
+     */
+    private double[] reference(int behavior, int object, double radius)
+    {
+        final Transformable self = positions.get(object);
+        double totalX = 0.0;
+        double totalY = 0.0;
+        int neighbours = 0;
+        for (int i = 0; i < flock.getCount(); i++)
+        {
+            final Transformable other = positions.get(i);
+            final double dx = self.getX() - other.getX();
+            final double dy = self.getY() - other.getY();
+            final double squared = dx * dx + dy * dy;
+            if (i != object && squared < radius * radius)
+            {
+                if (behavior == 1)
+                {
+                    totalX += velocities.get(i).getVelocityX();
+                    totalY += velocities.get(i).getVelocityY();
+                }
+                else if (behavior == 2)
+                {
+                    totalX += other.getX();
+                    totalY += other.getY();
+                }
+                else if (squared > 0.0)
+                {
+                    final double distance = Math.sqrt(squared);
+                    final double scale = (1.0 - distance / radius) / distance;
+                    totalX += dx * scale;
+                    totalY += dy * scale;
+                }
+                neighbours++;
+            }
+        }
+        double[] change = new double[2];
+        if (behavior == 0)
+        {
+            final double length = Math.sqrt(totalX * totalX + totalY * totalY);
+            final double factor = velocities.get(object).getMaxSpeed() / Math.max(length, 1.0);
+            change = new double[]
+            {
+                totalX * factor, totalY * factor
+            };
+        }
+        else if (neighbours > 0)
+        {
+            change = toMean(behavior, object, totalX / neighbours, totalY / neighbours);
+        }
+        return limit(change, steerings.get(object).getMaxAcceleration() * STEP);
+    }
+
+    /**
+     * Computes the change of velocity of an object toward the mean of its neighbours: their mean velocity, or the seek
+     * of their mean position.
+     *
+     * @param behavior The behavior: 1 the alignment, 2 the cohesion.
+     * @param object The position of the object in the query.
+     * @param meanX The horizontal mean, in meters per second or in meters.
+     * @param meanY The vertical mean, in meters per second or in meters.
+     * @return The horizontal and vertical change, in meters per second.
+     */
+    private double[] toMean(int behavior, int object, double meanX, double meanY)
+    {
+        double wantedX = meanX;
+        double wantedY = meanY;
+        if (behavior == 2)
+        {
+            final double dx = meanX - positions.get(object).getX();
+            final double dy = meanY - positions.get(object).getY();
+            final double distance = Math.sqrt(dx * dx + dy * dy);
+            final double factor = distance > 0.0 ? velocities.get(object).getMaxSpeed() / distance : 0.0;
+            wantedX = dx * factor;
+            wantedY = dy * factor;
+        }
+        return new double[]
+        {
+            wantedX - velocities.get(object).getVelocityX(), wantedY - velocities.get(object).getVelocityY()
+        };
+    }
+
+    /**
+     * Limits a change of velocity to a length.
+     *
+     * @param change The horizontal and vertical change, in meters per second.
+     * @param limit The largest length, in meters per second.
+     * @return The change limited.
+     */
+    private static double[] limit(double[] change, double limit)
+    {
+        final double length = Math.sqrt(change[0] * change[0] + change[1] * change[1]);
+        final double factor = length > limit ? limit / length : 1.0;
+        return new double[]
+        {
+            change[0] * factor, change[1] * factor
+        };
+    }
+
+    /**
      * Steers the started object with one behavior of the neighbours, weight 1.
      *
      * @param behavior The behavior: 0 the separation, 1 the alignment, 2 the cohesion.
-     * @param grid The grid, {@code null} for the whole query.
+     * @param grid The grid.
      * @param radius The radius of the neighbours, in meters.
      */
     private void steer(int behavior, NeighbourGrid grid, double radius)
     {
         if (behavior == 0)
         {
-            if (grid == null)
-            {
-                steering.separate(positions, radius, 1.0);
-            }
-            else
-            {
-                steering.separate(grid, radius, 1.0);
-            }
+            steering.separate(grid, radius, 1.0);
         }
         else if (behavior == 1)
         {
-            if (grid == null)
-            {
-                steering.align(positions, velocities, radius, 1.0);
-            }
-            else
-            {
-                steering.align(grid, velocities, radius, 1.0);
-            }
-        }
-        else if (grid == null)
-        {
-            steering.cohere(positions, radius, 1.0);
+            steering.align(grid, velocities, radius, 1.0);
         }
         else
         {

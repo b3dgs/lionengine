@@ -24,12 +24,18 @@ import java.util.List;
 
 /**
  * The default {@link ItemDescriber}: the name in the quality color, the attributes in the order and colors of the
- * catalog, then the description lines in the description color (REQ-INV-009, ADR-0170 decision 13, ADR-0174).
+ * catalog, then the description lines in the description color (REQ-INV-009, ADR-0170 decision 13, ADR-0174), each
+ * text given by an {@link ItemTexts} (ADR-0467).
  */
 final class CatalogDescriber implements ItemDescriber
 {
     /** Separator between the label and the value of an attribute line. */
     static final String SEPARATOR = ": ";
+    /** The texts of the catalog. */
+    static final ItemTexts CATALOG_TEXTS = new ItemTexts()
+    {
+        // Every text of the catalog
+    };
     /** Largest number of decimals of a number that is not whole. */
     private static final int DECIMALS = 2;
 
@@ -60,22 +66,26 @@ final class CatalogDescriber implements ItemDescriber
 
     /** The catalog declaring the qualities and the attributes. */
     private final ItemCatalog catalog;
+    /** The texts. */
+    private final ItemTexts texts;
 
     /**
      * Creates the describer of a catalog.
      *
      * @param catalog The catalog (never {@code null}).
-     * @throws IllegalArgumentException If the catalog is {@code null}.
+     * @param texts The texts (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    CatalogDescriber(ItemCatalog catalog)
+    CatalogDescriber(ItemCatalog catalog, ItemTexts texts)
     {
         super();
 
-        if (catalog == null)
+        if (catalog == null || texts == null)
         {
-            throw new IllegalArgumentException("Catalog must not be null");
+            throw new IllegalArgumentException("Catalog and texts must not be null");
         }
         this.catalog = catalog;
+        this.texts = texts;
     }
 
     /**
@@ -85,7 +95,7 @@ final class CatalogDescriber implements ItemDescriber
      * @param attribute The attribute id, one the item has.
      * @return The text of the value.
      */
-    private static String value(Item item, String attribute)
+    static String value(Item item, String attribute)
     {
         final String text;
         if (item.isNumber(attribute))
@@ -130,10 +140,10 @@ final class CatalogDescriber implements ItemDescriber
         final ItemDefinition definition = item.getDefinition();
         final ItemQuality quality = catalog.getQuality(definition.getQuality());
         checkAttributes(definition);
-        final List<String> description = definition.getDescription();
+        final List<String> description = texts.getDescription(definition);
         final List<DescriptionLine> lines = new ArrayList<>(1 + definition.getAttributeIds().size()
                                                             + description.size());
-        lines.add(new DescriptionLine(definition.getName(), quality.color()));
+        lines.add(new DescriptionLine(texts.getName(definition), quality.color()));
         final List<ItemAttribute> attributes = catalog.getAttributes();
         final int count = attributes.size();
         for (int i = 0; i < count; i++)
@@ -141,8 +151,8 @@ final class CatalogDescriber implements ItemDescriber
             final ItemAttribute attribute = attributes.get(i);
             if (item.hasAttribute(attribute.id()))
             {
-                lines.add(new DescriptionLine(attribute.label() + SEPARATOR + value(item, attribute.id()),
-                                              attribute.color()));
+                final String line = texts.getLine(texts.getLabel(attribute), texts.getValue(item, attribute));
+                lines.add(new DescriptionLine(line, attribute.color()));
             }
         }
         final int color = catalog.getDescriptionColor();

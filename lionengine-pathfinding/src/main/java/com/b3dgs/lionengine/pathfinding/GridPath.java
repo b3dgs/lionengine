@@ -82,7 +82,7 @@ public final class GridPath
      *
      * @param index The index of the cell, {@code 0} for the start, {@code getLength() - 1} for the goal.
      * @return The column.
-     * @throws IllegalArgumentException If the index is out of {@code [0, getLength())}.
+     * @throws IndexOutOfBoundsException If the index is out of {@code [0, getLength())}.
      */
     public int getX(int index)
     {
@@ -95,7 +95,7 @@ public final class GridPath
      *
      * @param index The index of the cell, {@code 0} for the start, {@code getLength() - 1} for the goal.
      * @return The row.
-     * @throws IllegalArgumentException If the index is out of {@code [0, getLength())}.
+     * @throws IndexOutOfBoundsException If the index is out of {@code [0, getLength())}.
      */
     public int getY(int index)
     {
@@ -151,13 +151,13 @@ public final class GridPath
      * Checks an index.
      *
      * @param index The index.
-     * @throws IllegalArgumentException If the index is out of {@code [0, getLength())}.
+     * @throws IndexOutOfBoundsException If the index is out of {@code [0, getLength())}.
      */
     private void check(int index)
     {
         if (index < 0 || index >= length)
         {
-            throw new IllegalArgumentException("Index outside [0, " + length + "): " + index);
+            throw new IndexOutOfBoundsException("Index outside [0, " + length + "): " + index);
         }
     }
 }

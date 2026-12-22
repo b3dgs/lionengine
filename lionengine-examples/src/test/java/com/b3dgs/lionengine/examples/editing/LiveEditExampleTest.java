@@ -38,16 +38,15 @@ import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.ReplayResult;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.ObjectReloader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.resources.StreamProvider;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.traits.Movable;
 
@@ -91,6 +90,7 @@ final class LiveEditExampleTest
 
         assertEquals(LiveEditExample.CHANGE_STEP + 1, result.changedAt());
         assertEquals((double) LiveEditExample.NEW_RATE, result.rate());
+        assertEquals((double) LiveEditExample.NEW_RATE, result.lateRate());
         assertTrue(result.document().contains("\"rate\": 32"), result.document());
 
         final Journal journal = new SaveStore(storage).read(LiveEditor.JOURNAL,
@@ -154,8 +154,7 @@ final class LiveEditExampleTest
                                                   ObjectDefinition.getSchema(),
                                                   (root, res, key) -> ObjectDefinition.read(root, registry));
         final InboxSpy inbox = new InboxSpy();
-        final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                 inbox,
+        final LiveEditor editor = new LiveEditor(inbox,
                                                  resources,
                                                  List.of(objects),
                                                  new SaveStore(new MemoryProvider()),

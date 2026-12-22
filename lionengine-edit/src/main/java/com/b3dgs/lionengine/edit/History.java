@@ -29,8 +29,9 @@ import java.util.Set;
  * stack and empties the redo stack; a group that changes nothing (only tests) leaves both stacks unchanged. Undo moves
  * the last step to the redo stack, redo moves it back with the inverse computed again. Merging: a group applied as the
  * continuation of the last step, right after it (no undo or redo in between), joins it when both replace exactly the
- * same pointers and do nothing else than replace and test; the step then holds both recorded groups, one after the
- * other, and the inverse of the first. The undo stack holds at most the limit; the oldest step is dropped.
+ * same pointers and do nothing else than replace and test; the step then holds the tests of the first group with the
+ * values of the last (ADR-0468), so that a slider dragged through many values stays one small group to redo, and the
+ * inverse of the first. The undo stack holds at most the limit; the oldest step is dropped.
  * </p>
  */
 final class History
@@ -106,6 +107,81 @@ final class History
     }
 
     /**
+     * Joins two recorded groups that replace the same pointers into the one that has the effect of both: the first one
+     * with the values of the second. A group that replaces a value inside another one it replaces, or tests a value it
+     * replaced, has no such short form: the operations of both are kept, one after the other.
+     *
+     * @param first The first group.
+     * @param second The second group, applied right after it.
+     * @return The group, with the label of the first.
+     */
+    private static OperationGroup join(OperationGroup first, OperationGroup second)
+    {
+        final List<Operation> joined = new ArrayList<>();
+        if (isIndependent(first) && isIndependent(second))
+        {
+            for (int i = 0; i < first.size(); i++)
+            {
+                final Operation operation = first.get(i);
+                joined.add(operation.getKind() == Operation.Kind.REPLACE ? findReplace(second, operation.getPath())
+                                                                         : operation);
+            }
+        }
+        else
+        {
+            joined.addAll(first.getOperations());
+            joined.addAll(second.getOperations());
+        }
+        return new OperationGroup(joined, first.getLabel());
+    }
+
+    /**
+     * Tells whether no operation of a group reads or replaces what an earlier one replaced.
+     *
+     * @param group The group, of {@code replace} and {@code test} operations.
+     * @return {@code true} if each operation acts on the values the document had before the group.
+     */
+    private static boolean isIndependent(OperationGroup group)
+    {
+        final Set<JsonPointer> replaced = new HashSet<>();
+        boolean independent = true;
+        for (int i = 0; independent && i < group.size(); i++)
+        {
+            final JsonPointer path = group.get(i).getPath();
+            for (final JsonPointer other : replaced)
+            {
+                independent &= !path.equals(other) && !path.isProperPrefixOf(other) && !other.isProperPrefixOf(path);
+            }
+            if (group.get(i).getKind() == Operation.Kind.REPLACE)
+            {
+                replaced.add(path);
+            }
+        }
+        return independent;
+    }
+
+    /**
+     * Finds the replacement of a pointer.
+     *
+     * @param group The group, which replaces the pointer.
+     * @param path The pointer.
+     * @return The {@code replace} operation of the pointer.
+     */
+    private static Operation findReplace(OperationGroup group, JsonPointer path)
+    {
+        Operation found = null;
+        for (int i = 0; found == null && i < group.size(); i++)
+        {
+            final Operation operation = group.get(i);
+            if (operation.getKind() == Operation.Kind.REPLACE && operation.getPath().equals(path))
+            {
+                found = operation;
+            }
+        }
+        return found;
+    }
+
+    /**
      * Records a group applied.
      *
      * @param recorded The recorded group.
@@ -121,9 +197,7 @@ final class History
             if (merge && mergeable && last >= 0 && replaceSame(undo.get(last).recorded(), recorded))
             {
                 final Step step = undo.get(last);
-                final List<Operation> both = new ArrayList<>(step.recorded().getOperations());
-                both.addAll(recorded.getOperations());
-                undo.set(last, new Step(new OperationGroup(both, step.recorded().getLabel()), step.inverse()));
+                undo.set(last, new Step(join(step.recorded(), recorded), step.inverse()));
             }
             else
             {
@@ -192,16 +266,6 @@ final class History
         final Step step = redo.remove(redo.size() - 1);
         push(new Step(step.recorded(), inverse));
         mergeable = false;
-    }
-
-    /**
-     * Returns the limit of the undo stack.
-     *
-     * @return The largest number of steps of the undo stack.
-     */
-    int getLimit()
-    {
-        return limit;
     }
 
     /**

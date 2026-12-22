@@ -19,6 +19,7 @@ final class GameLoop implements LoopDriver
   boolean isRunning()
   void pause()
   void resume()
+  void dropLag()
   void stop()
   void setTimeScale(double scale)
 interface LagListener
@@ -35,6 +36,7 @@ record LoopConfig(int updateRate, double lagCapSeconds, double timeScale, double
   static final double DEFAULT_SNAP_TOLERANCE_SECONDS
   static final int DEFAULT_INBOX_CAPACITY
   static final LoopConfig DEFAULT
+  LoopConfig withUpdateRate(int rate)
   LoopConfig withMaxFrameRate(int rate)
   long stepNanos()
   double stepSeconds()
@@ -47,24 +49,26 @@ interface Scene
   void update(double stepSeconds)
   void render(double alpha, double unscaledDeltaSeconds)
   void exit()
-  void dispose()
 interface SceneFactory<C>
   Scene create(C context)
-final class SceneFlow<C> implements UpdateCallback, RenderCallback
-  void start(C gameContext, LoopControl loopControl)
+final class SceneFlow<C>
+  void start(C gameContext, SceneManager scenes, LoopControl loopControl)
   boolean trigger(String trigger)
   boolean isTransitionPending()
   List<String> getSceneIds()
-  void clear()
-  void update(double stepSeconds)
-  void render(double alpha, double unscaledDeltaSeconds)
 final class SceneFlowBuilder<C>
   static final String ANY_SCENE
   SceneFlowBuilder()
   SceneFlowBuilder<C> scene(String id, SceneFactory<C> factory)
   SceneFlowBuilder<C> start(String id)
-  SceneFlowBuilder<C> transition(String from, String trigger, TransitionKind kind, String to)
-  SceneFlowBuilder<C> transition(String from, String trigger, TransitionCondition<C> condition, TransitionKind kind, String to)
+  SceneFlowBuilder<C> switchTo(String from, String trigger, String to)
+  SceneFlowBuilder<C> switchTo(String from, String trigger, String to, TransitionCondition<C> condition)
+  SceneFlowBuilder<C> push(String from, String trigger, String to)
+  SceneFlowBuilder<C> push(String from, String trigger, String to, TransitionCondition<C> condition)
+  SceneFlowBuilder<C> pop(String from, String trigger)
+  SceneFlowBuilder<C> pop(String from, String trigger, TransitionCondition<C> condition)
+  SceneFlowBuilder<C> exit(String from, String trigger)
+  SceneFlowBuilder<C> exit(String from, String trigger, TransitionCondition<C> condition)
   SceneFlowBuilder<C> listener(TransitionListener transitionListener)
   SceneFlow<C> build()
 final class SceneManager implements UpdateCallback, RenderCallback
@@ -72,9 +76,7 @@ final class SceneManager implements UpdateCallback, RenderCallback
   boolean switchTo(Scene next)
   boolean push(Scene overlay)
   boolean pop()
-  boolean isSwitchPending()
   boolean isChangePending()
-  boolean hasActive()
   Scene getActive()
   int getSceneCount()
   Scene getScene(int index)
@@ -83,8 +85,6 @@ final class SceneManager implements UpdateCallback, RenderCallback
   void render(double alpha, double unscaledDeltaSeconds)
 interface TransitionCondition<C>
   boolean test(C context)
-enum TransitionKind
-  SWITCH, PUSH, POP, EXIT
 interface TransitionListener
   void onTransition(String fromId, String trigger, String toId)
 interface UpdateCallback

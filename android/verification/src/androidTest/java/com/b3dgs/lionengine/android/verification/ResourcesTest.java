@@ -42,21 +42,21 @@ import org.junit.runner.RunWith;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.b3dgs.lionengine.resources.ArchiveProvider;
+import com.b3dgs.lionengine.resources.FileProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
-import com.b3dgs.lionengine.resources.archive.ArchiveProvider;
-import com.b3dgs.lionengine.resources.file.FileProvider;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
- * Runs {@code resources}, {@code resources-memory}, {@code resources-file} and {@code resources-archive} on Android
- * API 26 (ADR-0044, ADR-0212): keys, the provider contract on the memory provider, on the file provider over the
- * application cache folder and on the archive provider over a ZIP archive of that folder, the application-stream
- * provider and the provider chain. Expected values are the ones of the JVM tests (ResourceKeyTest,
- * ResourceProviderContract, ArchiveProviderTest, StreamProviderTest, ResourcesTest).
+ * Runs {@code resources} and its memory, file and archive providers on Android API 26 (ADR-0044, ADR-0212): keys, the
+ * provider contract on the memory provider, on the file provider over the application cache folder and on the archive
+ * provider over a ZIP archive of that folder, the application-stream provider and the provider chain. Expected values
+ * are the ones of the JVM tests (ResourceKeyTest, ResourceProviderContract, ArchiveProviderTest, StreamProviderTest,
+ * ResourcesTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class ResourcesTest

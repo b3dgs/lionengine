@@ -408,4 +408,19 @@ final class GlQuadsTest
         assertEquals(0, quads.size());
         assertFalse(quads.isFull());
     }
+
+    /**
+     * The indices of consecutive quads: two triangles each, over the four vertices of the quad (ADR-0460).
+     */
+    @Test
+    void testIndices()
+    {
+        final short[] indices = new short[2 * GlQuads.INDICES_PER_QUAD];
+        GlQuads.createIndices(2).get(indices);
+
+        assertArrayEquals(new short[]
+        {
+            0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4
+        }, indices);
+    }
 }

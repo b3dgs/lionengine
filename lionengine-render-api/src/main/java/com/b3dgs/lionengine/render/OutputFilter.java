@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.RegistryIds;
+
 /**
  * Identifier of an output filter: a registry id and its place in the chain (ADR-0006, ADR-0025, ADR-0033,
  * REQ-FILTER-001, REQ-FILTER-003).
@@ -66,79 +68,8 @@ public record OutputFilter(String id, FilterKind kind)
     {
         NONE.id(), BILINEAR.id(), HQ2X.id(), HQ3X.id(), CRT.id()
     };
-    /** Separator between the namespace and the name. */
-    private static final char NAMESPACE_SEPARATOR = ':';
     /** Error message of an invalid id. */
     private static final String ERROR_ID = "Invalid filter id: ";
-
-    /**
-     * Checks an id.
-     *
-     * @param id The id to check.
-     * @throws IllegalArgumentException If the id is not valid.
-     */
-    private static void validate(String id)
-    {
-        final int separator = id == null ? -1 : id.indexOf(NAMESPACE_SEPARATOR);
-        if (separator < 0
-            || !isValidPart(id, 0, separator)
-            || !isValidPart(id, separator + 1, id.length()))
-        {
-            throw new IllegalArgumentException(ERROR_ID + id);
-        }
-    }
-
-    /**
-     * Tells whether a part of an id is valid: a lower-case letter, then lower-case letters, digits, {@code _} or
-     * {@code -}.
-     *
-     * @param id The id.
-     * @param start The first index of the part (included).
-     * @param end The last index of the part (excluded).
-     * @return {@code true} if the part is valid.
-     */
-    private static boolean isValidPart(String id, int start, int end)
-    {
-        boolean valid = end > start && isLowerLetter(id.charAt(start));
-        for (int i = start + 1; valid && i < end; i++)
-        {
-            valid = isPartCharacter(id.charAt(i));
-        }
-        return valid;
-    }
-
-    /**
-     * Tells whether a character may follow the first letter of a part.
-     *
-     * @param c The character.
-     * @return {@code true} if the character is a lower-case letter, a digit, {@code _} or {@code -}.
-     */
-    private static boolean isPartCharacter(char c)
-    {
-        return isLowerLetter(c) || isDigit(c) || c == '_' || c == '-';
-    }
-
-    /**
-     * Tells whether a character is an ASCII digit.
-     *
-     * @param c The character.
-     * @return {@code true} if the character is in {@code [0-9]}.
-     */
-    private static boolean isDigit(char c)
-    {
-        return c >= '0' && c <= '9';
-    }
-
-    /**
-     * Tells whether a character is a lower-case ASCII letter.
-     *
-     * @param c The character.
-     * @return {@code true} if the character is in {@code [a-z]}.
-     */
-    private static boolean isLowerLetter(char c)
-    {
-        return c >= 'a' && c <= 'z';
-    }
 
     /**
      * Creates a filter identifier.
@@ -149,8 +80,7 @@ public record OutputFilter(String id, FilterKind kind)
      */
     public OutputFilter
     {
-        validate(id);
-        if (kind == null)
+        if (!RegistryIds.isValid(id) || kind == null)
         {
             throw new IllegalArgumentException(ERROR_ID + id);
         }

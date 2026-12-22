@@ -21,11 +21,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
-import com.b3dgs.lionengine.edit.Operation;
+import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.edit.session.EditorLink;
 import com.b3dgs.lionengine.edit.session.SessionDocument;
 import com.b3dgs.lionengine.edit.session.SessionHello;
@@ -38,7 +37,6 @@ import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.RejectReason;
 import com.b3dgs.lionengine.network.Transport;
-import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
  * A {@link Workspace} attached to a running game through an {@link EditorLink} (ADR-0335 decision 4, ADR-0403,
@@ -72,10 +70,10 @@ import com.b3dgs.lionengine.resources.ResourceException;
  */
 public final class GameAttachment implements AutoCloseable
 {
-    /** Reason of a group skipped by the replay rule. */
-    public static final String SKIPPED = "The base differs and the group has no test";
     /** Reason of a group of a key with no file. */
     public static final String NO_FILE = "No file of the project has this key";
+    /** Base of a group for a document whose content in the game is not known: it matches none, the game refuses it. */
+    private static final String UNKNOWN_BASE = "unknown";
 
     /** The workspace. */
     private final Workspace workspace;
@@ -204,7 +202,10 @@ public final class GameAttachment implements AutoCloseable
     }
 
     /**
-     * Sends the project's version of a linked document to the game.
+     * Sends the project's version of a linked document to the game. The game takes it only over the content the window
+     * knows it has: for a document it has not opened, or whose last group it refused, it answers with a refusal
+     * ({@link AttachmentListener#onRefused(File, String, boolean)}), and the document must first be opened in the game,
+     * then the game attached again.
      *
      * @param file A linked file (never {@code null}).
      * @return The number of the group sent.
@@ -226,7 +227,7 @@ public final class GameAttachment implements AutoCloseable
         final String base = links.getGameHash(key);
         final int number = link.send(new JournalGroup(key,
                                                       0,
-                                                      base == null ? "" : base,
+                                                      base == null ? UNKNOWN_BASE : base,
                                                       ProjectVersion.of(document.getRoot())));
         sent.put(Integer.valueOf(number), new Sent(file, -1));
         return number;
@@ -352,7 +353,7 @@ public final class GameAttachment implements AutoCloseable
         }
         workspace.addListener(changes);
         listening = true;
-        listener.attached(hello);
+        listener.onAttached(hello);
     }
 
     /**
@@ -367,7 +368,7 @@ public final class GameAttachment implements AutoCloseable
         {
             replay(group);
         }
-        listener.linked(links.getDifferent(), links.getLeftOut());
+        listener.onLinked(links.getDifferent(), links.getLeftOut());
     }
 
     /**
@@ -407,7 +408,7 @@ public final class GameAttachment implements AutoCloseable
     {
         stopListening();
         final Object why = rejection == null ? reason : rejection;
-        listener.ended(text == null || text.isEmpty() ? String.valueOf(why) : why + ": " + text);
+        listener.onEnded(text == null || text.isEmpty() ? String.valueOf(why) : why + ": " + text);
     }
 
     /**
@@ -432,49 +433,41 @@ public final class GameAttachment implements AutoCloseable
         final EditDocument document = file == null ? null : links.document(file);
         if (document == null)
         {
-            listener.skipped(key, links.getProblem(NO_FILE));
-        }
-        else if (document.getHash().equals(group.getBase()) || hasTest(group))
-        {
-            final boolean same = document.getHash().equals(links.getGameHash(key));
-            applying = true;
-            try
-            {
-                workspace.apply(file, group.getGroup());
-                if (same)
-                {
-                    links.setGameHash(key, workspace.getDocument(file).getHash());
-                }
-            }
-            catch (final DefinitionException | ResourceException | IllegalStateException exception)
-            {
-                listener.skipped(key, DocumentLinks.describe(exception));
-            }
-            finally
-            {
-                applying = false;
-            }
+            listener.onSkipped(key, links.getProblem(NO_FILE));
         }
         else
         {
-            listener.skipped(key, SKIPPED);
+            final boolean same = document.getHash().equals(links.getGameHash(key));
+            final ReplayResult.Entry entry = apply(file, group);
+            if (entry.status() != ReplayResult.Status.APPLIED)
+            {
+                listener.onSkipped(key, entry.reason());
+            }
+            else if (same)
+            {
+                links.setGameHash(key, workspace.getDocument(file).getHash());
+            }
         }
     }
 
     /**
-     * Tells whether a group holds a test.
+     * Applies a group of the game to a linked file, without sending it back.
      *
+     * @param file The file.
      * @param group The group.
-     * @return {@code true} if one of its operations is a {@code test}.
+     * @return The report of the group.
      */
-    private static boolean hasTest(JournalGroup group)
+    private ReplayResult.Entry apply(File file, JournalGroup group)
     {
-        boolean test = false;
-        for (int i = 0; i < group.getGroup().size(); i++)
+        applying = true;
+        try
         {
-            test |= group.getGroup().get(i).getKind() == Operation.Kind.TEST;
+            return workspace.replay(file, group);
         }
-        return test;
+        finally
+        {
+            applying = false;
+        }
     }
 
     /**
@@ -503,7 +496,7 @@ public final class GameAttachment implements AutoCloseable
                     applying = false;
                 }
             }
-            listener.refused(file, message, last);
+            listener.onRefused(file, message, last);
         }
     }
 

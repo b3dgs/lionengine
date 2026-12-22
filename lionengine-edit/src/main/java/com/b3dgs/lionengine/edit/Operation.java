@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.edit;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 
@@ -36,10 +35,10 @@ import com.b3dgs.lionengine.JsonWriter;
  * </p>
  *
  * <p>
- * A value is any JSON value. Outside {@code core} the only way to make one is to read it, so the factories that take
- * a {@code long}, a {@code double}, a {@code boolean} or a {@code String} write it with a {@link JsonWriter} and read
- * it back. A value keeps its kind: an integer stays an integer and a {@code double} stays a real number, even
- * {@code 1.0}, so that a parameter declared as an integer is never written as a real number.
+ * A value is any JSON value; the factories that take a {@code long}, a {@code double}, a {@code boolean} or a
+ * {@code String} make it with {@link JsonValues}. A value keeps its kind: an integer stays an integer and a
+ * {@code double} stays a real number, even {@code 1.0}, so that a parameter declared as an integer is never written
+ * as a real number.
  * </p>
  *
  * <p>
@@ -59,14 +58,10 @@ public final class Operation
     /** Member: the value of {@code add}, {@code replace} and {@code test}. */
     public static final String VALUE = "value";
 
-    /** Source name of the values made by the factories, reported if one is read in error. */
-    private static final String VALUE_SOURCE = "operation value";
     /** Error start: an operation name that RFC 6902 does not define. */
     private static final String ERROR_OP = "Unknown operation ";
     /** Error: a required member is missing. */
     private static final String ERROR_MISSING = "Missing value";
-    /** Reader of the values made by the factories; immutable and thread-safe. */
-    private static final JsonReader READER = new JsonReader();
     /** Kinds, cached. */
     private static final Kind[] KINDS = Kind.values();
 
@@ -84,6 +79,19 @@ public final class Operation
     }
 
     /**
+     * Creates an {@code add} operation at a pointer.
+     *
+     * @param path The pointer of the target: its parent must exist (never {@code null}).
+     * @param value The value (never {@code null}; the JSON literal {@code null} is a value).
+     * @return The operation.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static Operation add(JsonPointer path, JsonValue value)
+    {
+        return create(Kind.ADD, path, null, value);
+    }
+
+    /**
      * Creates an {@code add} operation with an integer.
      *
      * @param path The pointer of the target: its parent must exist.
@@ -93,7 +101,7 @@ public final class Operation
      */
     public static Operation add(String path, long value)
     {
-        return add(path, toValue(new JsonWriter().value(value)));
+        return add(path, JsonValue.of(value));
     }
 
     /**
@@ -106,7 +114,7 @@ public final class Operation
      */
     public static Operation add(String path, double value)
     {
-        return add(path, toValue(new JsonWriter().value(value)));
+        return add(path, JsonValue.of(value));
     }
 
     /**
@@ -119,7 +127,7 @@ public final class Operation
      */
     public static Operation add(String path, boolean value)
     {
-        return add(path, toValue(new JsonWriter().value(value)));
+        return add(path, JsonValue.of(value));
     }
 
     /**
@@ -133,7 +141,7 @@ public final class Operation
      */
     public static Operation add(String path, String value)
     {
-        return add(path, toValue(new JsonWriter().value(value)));
+        return add(path, JsonValue.of(value));
     }
 
     /**
@@ -144,6 +152,18 @@ public final class Operation
      * @throws IllegalArgumentException If the path is {@code null} or not a valid pointer.
      */
     public static Operation remove(String path)
+    {
+        return create(Kind.REMOVE, path, null, null);
+    }
+
+    /**
+     * Creates a {@code remove} operation at a pointer.
+     *
+     * @param path The pointer of the value to remove (never {@code null}).
+     * @return The operation.
+     * @throws IllegalArgumentException If the path is {@code null}.
+     */
+    public static Operation remove(JsonPointer path)
     {
         return create(Kind.REMOVE, path, null, null);
     }
@@ -162,6 +182,19 @@ public final class Operation
     }
 
     /**
+     * Creates a {@code replace} operation at a pointer.
+     *
+     * @param path The pointer of the value to replace (never {@code null}).
+     * @param value The new value (never {@code null}; the JSON literal {@code null} is a value).
+     * @return The operation.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static Operation replace(JsonPointer path, JsonValue value)
+    {
+        return create(Kind.REPLACE, path, null, value);
+    }
+
+    /**
      * Creates a {@code replace} operation with an integer.
      *
      * @param path The pointer of the value to replace.
@@ -171,7 +204,7 @@ public final class Operation
      */
     public static Operation replace(String path, long value)
     {
-        return replace(path, toValue(new JsonWriter().value(value)));
+        return replace(path, JsonValue.of(value));
     }
 
     /**
@@ -184,7 +217,7 @@ public final class Operation
      */
     public static Operation replace(String path, double value)
     {
-        return replace(path, toValue(new JsonWriter().value(value)));
+        return replace(path, JsonValue.of(value));
     }
 
     /**
@@ -197,7 +230,7 @@ public final class Operation
      */
     public static Operation replace(String path, boolean value)
     {
-        return replace(path, toValue(new JsonWriter().value(value)));
+        return replace(path, JsonValue.of(value));
     }
 
     /**
@@ -211,7 +244,7 @@ public final class Operation
      */
     public static Operation replace(String path, String value)
     {
-        return replace(path, toValue(new JsonWriter().value(value)));
+        return replace(path, JsonValue.of(value));
     }
 
     /**
@@ -223,6 +256,20 @@ public final class Operation
      * @throws IllegalArgumentException If a pointer is {@code null} or not valid.
      */
     public static Operation move(String from, String path)
+    {
+        return create(Kind.MOVE, path, from, null);
+    }
+
+    /**
+     * Creates a {@code move} operation between two pointers.
+     *
+     * @param from The pointer of the value to move: it must exist and must not be a proper prefix of {@code path}
+     *            (never {@code null}).
+     * @param path The pointer of the target: its parent must exist after the removal (never {@code null}).
+     * @return The operation.
+     * @throws IllegalArgumentException If a pointer is {@code null}.
+     */
+    public static Operation move(JsonPointer from, JsonPointer path)
     {
         return create(Kind.MOVE, path, from, null);
     }
@@ -241,6 +288,19 @@ public final class Operation
     }
 
     /**
+     * Creates a {@code copy} operation between two pointers.
+     *
+     * @param from The pointer of the value to copy: it must exist (never {@code null}).
+     * @param path The pointer of the target: its parent must exist (never {@code null}).
+     * @return The operation.
+     * @throws IllegalArgumentException If a pointer is {@code null}.
+     */
+    public static Operation copy(JsonPointer from, JsonPointer path)
+    {
+        return create(Kind.COPY, path, from, null);
+    }
+
+    /**
      * Creates a {@code test} operation: checks that the value at {@code path} equals the given value.
      *
      * @param path The pointer of the value to check: it must exist.
@@ -249,6 +309,19 @@ public final class Operation
      * @throws IllegalArgumentException If an argument is {@code null} or the path is not a valid pointer.
      */
     public static Operation test(String path, JsonValue value)
+    {
+        return create(Kind.TEST, path, null, value);
+    }
+
+    /**
+     * Creates a {@code test} operation at a pointer.
+     *
+     * @param path The pointer of the value to check: it must exist (never {@code null}).
+     * @param value The expected value (never {@code null}; the JSON literal {@code null} is a value).
+     * @return The operation.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static Operation test(JsonPointer path, JsonValue value)
     {
         return create(Kind.TEST, path, null, value);
     }
@@ -263,7 +336,7 @@ public final class Operation
      */
     public static Operation test(String path, long value)
     {
-        return test(path, toValue(new JsonWriter().value(value)));
+        return test(path, JsonValue.of(value));
     }
 
     /**
@@ -276,7 +349,7 @@ public final class Operation
      */
     public static Operation test(String path, double value)
     {
-        return test(path, toValue(new JsonWriter().value(value)));
+        return test(path, JsonValue.of(value));
     }
 
     /**
@@ -289,7 +362,7 @@ public final class Operation
      */
     public static Operation test(String path, boolean value)
     {
-        return test(path, toValue(new JsonWriter().value(value)));
+        return test(path, JsonValue.of(value));
     }
 
     /**
@@ -303,7 +376,7 @@ public final class Operation
      */
     public static Operation test(String path, String value)
     {
-        return test(path, toValue(new JsonWriter().value(value)));
+        return test(path, JsonValue.of(value));
     }
 
     /**
@@ -404,27 +477,35 @@ public final class Operation
      */
     private static Operation create(Kind kind, String path, String from, JsonValue value)
     {
-        if (kind.hasValue() && value == null)
-        {
-            throw new IllegalArgumentException("Value must not be null");
-        }
         JsonPointer source = null;
         if (kind.hasFrom())
         {
             source = JsonPointer.parse(from);
         }
-        return new Operation(kind, JsonPointer.parse(path), source, value);
+        return create(kind, JsonPointer.parse(path), source, value);
     }
 
     /**
-     * Reads back the one value written.
+     * Creates an operation at a pointer.
      *
-     * @param writer The writer holding a complete document of one value.
-     * @return The value read.
+     * @param kind The kind.
+     * @param path The target pointer.
+     * @param from The source pointer, {@code null} unless {@code move} or {@code copy}.
+     * @param value The value, {@code null} unless {@code add}, {@code replace} or {@code test}.
+     * @return The operation.
+     * @throws IllegalArgumentException If a needed pointer or value is {@code null}.
      */
-    private static JsonValue toValue(JsonWriter writer)
+    private static Operation create(Kind kind, JsonPointer path, JsonPointer from, JsonValue value)
     {
-        return READER.read(writer.toBytes(), VALUE_SOURCE);
+        if (path == null || kind.hasFrom() && from == null)
+        {
+            throw new IllegalArgumentException("Pointer must not be null");
+        }
+        if (kind.hasValue() && value == null)
+        {
+            throw new IllegalArgumentException("Value must not be null");
+        }
+        return new Operation(kind, path, from, value);
     }
 
     /**
@@ -552,8 +633,7 @@ public final class Operation
         }
         if (operand != null)
         {
-            writer.name(VALUE);
-            Node.of(operand).write(writer);
+            writer.name(VALUE).value(operand);
         }
         writer.endObject();
     }

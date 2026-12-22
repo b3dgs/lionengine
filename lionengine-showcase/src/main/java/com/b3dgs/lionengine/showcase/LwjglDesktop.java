@@ -28,7 +28,6 @@ import com.b3dgs.lionengine.input.sdl.SdlGamepads;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
@@ -66,7 +65,7 @@ final class LwjglDesktop
                                                          DisplayOptions.desktopRequest(width, height),
                                                          log.getSink());
         DesktopLauncher.setAppearance(platform, title, icon);
-        final GlRenderBackend renderer = new GlRenderBackend(platform, new Resources());
+        final GlRenderBackend renderer = new GlRenderBackend(platform);
         final Showcase game = factory.create(platform, renderer, log);
         final GlfwInput input = new GlfwInput(platform, game.getInbox());
         input.attach(game.getInput());
@@ -120,9 +119,9 @@ final class LwjglDesktop
     private static List<InputDevice> slots(SdlGamepads gamepads)
     {
         final List<InputDevice> slots = new ArrayList<>();
-        for (int index = 1; index <= gamepads.getSlotCount(); index++)
+        for (int slot = 0; slot < gamepads.getGamepadCount(); slot++)
         {
-            slots.add(gamepads.getSlot(index));
+            slots.add(gamepads.getGamepad(slot));
         }
         return slots;
     }

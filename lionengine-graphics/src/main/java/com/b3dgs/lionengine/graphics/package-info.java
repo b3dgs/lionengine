@@ -16,6 +16,21 @@
  */
 
 /**
- * Graphics: pixel buffer, PNG decoder, image cache, sprite sheets, sprites, animations and color transforms.
+ * Graphics, from the pixels of a file to the render commands of a frame.
+ *
+ * <p>
+ * The types, by group:
+ * </p>
+ *
+ * <ul>
+ * <li>pixels: the pixel buffer, the PNG and GIF decoders, the PNG encoder, the image cache and its atlases;</li>
+ * <li>sprites: sprite sheets of a grid or of trimmed frames, their definition files and Aseprite exports, animations,
+ * sprites;</li>
+ * <li>colors: color transforms and mappings, normal maps, index maps, raster palettes, line programs and line
+ * scrolls;</li>
+ * <li>text: bitmap fonts, text styles and text boxes;</li>
+ * <li>effects: particle emitters and screen flashes;</li>
+ * <li>scenery: parallax and perspective layers, backgrounds, depth layers, waters and themes.</li>
+ * </ul>
  */
 package com.b3dgs.lionengine.graphics;

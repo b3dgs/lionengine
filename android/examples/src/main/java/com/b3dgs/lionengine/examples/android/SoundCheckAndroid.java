@@ -16,14 +16,13 @@
  */
 package com.b3dgs.lionengine.examples.android;
 
-import java.util.Collections;
-
 import android.app.Activity;
 import android.media.AudioManager;
 import android.os.Bundle;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.android.AndroidAudioBackend;
 import com.b3dgs.lionengine.composition.BackgroundAudioPause;
 import com.b3dgs.lionengine.examples.audio.SoundCheck;
@@ -32,7 +31,6 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.android.AssetProvider;
@@ -47,11 +45,12 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  *
  * <p>
  * The scene is the one of the desktop example {@code SoundCheckDesktop}, unchanged, and so are its sounds: the task
- * {@code sharedAssets} of the build copies them into the assets of the application, under the folder
- * {@link SoundCheck#FOLDER}, and the scene decodes the OGG music with the same {@code OggVorbisDecoder} as on the
- * desktop. Only the wiring differs: an {@link AssetProvider} rooted at that folder serves the sounds under the same
- * keys, and the audio backend is an {@link AndroidAudioBackend} on the inbox of the loop, which holds the audio focus
- * while it plays. The volume keys control the media stream, the stream of the backend.
+ * {@code sharedAssets} of the build copies them into the assets of the application, under the folder {@link
+ * SoundCheck#FOLDER}, and the scene decodes the OGG music with the same {@code OggVorbisDecoder} as on the desktop.
+ * Only the wiring differs: an {@link AssetProvider} rooted at that folder serves the sounds under the same keys, and
+ * the audio backend is an {@link AndroidAudioBackend} on the inbox of the loop, which holds the audio focus while it
+ * plays, or a silent backend if the device gives no audio track. The volume keys control the media stream, the stream
+ * of the backend.
  * </p>
  *
  * <p>
@@ -73,7 +72,7 @@ public final class SoundCheckAndroid extends Activity
     /** The scenes, the sound check being active once the loop has started. */
     private SceneManager scenes;
     /** The audio backend, closed when the activity finishes. */
-    private AndroidAudioBackend audioBackend;
+    private AudioBackend audioBackend;
 
     /**
      * Creates the activity.
@@ -98,11 +97,7 @@ public final class SoundCheckAndroid extends Activity
         final AndroidPlatform platform = new AndroidPlatform(this,
                                                              SoundCheck.WIDTH,
                                                              SoundCheck.HEIGHT,
-                                                             new DisplayRequest(ScreenMode.FULL_WINDOW,
-                                                                                null,
-                                                                                null,
-                                                                                ScalingPolicy.FIT,
-                                                                                Collections.emptyList()),
+                                                             DisplayRequest.of(ScreenMode.FULL_WINDOW),
                                                              log.getSink());
         final Resources resources = new Resources(new AssetProvider(getAssets(), SoundCheck.FOLDER));
         final GlRenderBackend backend = new GlRenderBackend(platform, resources);
@@ -115,7 +110,7 @@ public final class SoundCheckAndroid extends Activity
             manager.render(alpha, delta);
             backend.present(commands);
         });
-        audioBackend = new AndroidAudioBackend(this, loop.getInbox());
+        audioBackend = AndroidAudioBackend.openOrSilent(this, loop.getInbox(), log);
         final Audio audio = new Audio(audioBackend);
         BackgroundAudioPause.attach(platform, audio);
         manager.switchTo(new SoundCheck(audio, resources, backend.getTextureStore(), commands));

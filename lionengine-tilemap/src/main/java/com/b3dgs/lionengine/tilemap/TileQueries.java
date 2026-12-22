@@ -23,8 +23,8 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * The world placement of a {@link TileMap} and its shape queries: the solid, the platform, the slope and the sided
- * cells overlapping an area (REQ-MAP-008, REQ-MAP-009, REQ-MAP-014, REQ-MAP-021, ADR-0028, ADR-0090, ADR-0132,
- * ADR-0240, ADR-0424).
+ * cells and the cells of given marks overlapping an area (REQ-MAP-008, REQ-MAP-009, REQ-MAP-014, REQ-MAP-021, ADR-0028,
+ * ADR-0090, ADR-0132, ADR-0240, ADR-0424).
  *
  * <p>
  * Package-private, owned by its map: it shares the cells of the map (not copied) and its tileset, and the map checks
@@ -171,7 +171,7 @@ final class TileQueries
     int query(Box area, Box[] results, TileCollision collision)
     {
         checkArguments(area, results);
-        return find(area, results, collision.ordinal());
+        return find(area, results, collision.ordinal(), null);
     }
 
     /**
@@ -185,7 +185,7 @@ final class TileQueries
     int querySlopes(Box area, Slope[] results)
     {
         checkArguments(area, results);
-        return find(area, results, TileCollision.SLOPE.ordinal());
+        return find(area, results, TileCollision.SLOPE.ordinal(), null);
     }
 
     /**
@@ -199,66 +199,105 @@ final class TileQueries
     int querySides(Box area, SidedBox[] results)
     {
         checkArguments(area, results);
-        return find(area, results, SIDED);
+        return find(area, results, SIDED, null);
     }
 
     /**
-     * Finds the cells of a kind overlapping an area, row by row from the bottom.
+     * Finds the cells whose marks meet a mask overlapping an area, each as its full box, for the {@link TileMarks} of
+     * the map.
+     *
+     * @param area The queried area, in world meters.
+     * @param results The boxes receiving the found cells.
+     * @param mask The marks looked for.
+     * @param own The own marks of each cell of the map.
+     * @return The number of cells found.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    int queryMarks(Box area, Box[] results, int mask, int[] own)
+    {
+        checkArguments(area, results);
+        return find(area, results, mask, own);
+    }
+
+    /**
+     * Returns the marks of a cell, own and of its tile.
+     *
+     * @param index The index of the cell.
+     * @param own The own marks of each cell of the map.
+     * @return The mask of the marks.
+     */
+    int marksOf(int index, int[] own)
+    {
+        final int cell = cells[index];
+        int found = own[index];
+        if (cell != TileMap.EMPTY)
+        {
+            found |= tileset.getMarksUnchecked(cell & TileCells.TILE_MASK);
+        }
+        return found;
+    }
+
+    /**
+     * Finds the cells of a kind, or of marks, overlapping an area, row by row from the bottom, each row from the left.
      *
      * @param area The queried area.
      * @param results The boxes, slopes or sided boxes receiving the found cells.
-     * @param kind The ordinal of the collision property of the found cells, or {@link #SIDED}.
+     * @param kind The ordinal of the collision property of the found cells, {@link #SIDED}, or the mask of the marks
+     *            looked for when {@code own} is given.
+     * @param own The own marks of each cell to find cells by their marks, {@code null} to find them by their kind.
      * @return The number of cells found.
      */
-    private int find(Box area, Object[] results, int kind)
+    private int find(Box area, Object[] results, int kind, int[] own)
     {
         final int firstRow = firstCell(area.getMinY(), originY, height);
         final int lastRow = lastCell(area.getMaxY(), originY, height);
+        final int firstColumn = firstCell(area.getMinX(), originX, width);
+        final int lastColumn = lastCell(area.getMaxX(), originX, width);
         final double half = tileSize * HALF;
         int count = 0;
         for (int ty = firstRow; ty <= lastRow; ty++)
         {
             final double y = originY + (ty + HALF) * tileSize;
-            if (Box.overlaps(y - half, y + half, area.getMinY(), area.getMaxY()))
+            final boolean row = Box.overlaps(y - half, y + half, area.getMinY(), area.getMaxY());
+            for (int tx = firstColumn; row && tx <= lastColumn; tx++)
             {
-                count = findRow(area, results, kind, count, ty);
+                final int index = ty * width + tx;
+                final double x = originX + (tx + HALF) * tileSize;
+                final boolean found = own == null ? has(cells[index], kind) : (marksOf(index, own) & kind) != 0;
+                if (found && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
+                {
+                    count = add(results, count, cells[index], x, y);
+                }
             }
         }
         return count;
     }
 
     /**
-     * Writes the cells of a kind of a row overlapping an area, from the left.
+     * Counts a found cell, and writes it when the results have room for it.
      *
-     * @param area The area.
      * @param results The boxes, slopes or sided boxes receiving the found cells.
-     * @param kind The ordinal of the collision property of the found cells, or {@link #SIDED}.
-     * @param found The number of cells found before this row.
-     * @param ty The row, inside the map, whose cells overlap the area vertically.
-     * @return The number of cells found up to this row included.
+     * @param count The number of cells found before this one.
+     * @param cell The value of the cell.
+     * @param x The center horizontal coordinate of the cell, in meters.
+     * @param y The center vertical coordinate of the cell, in meters.
+     * @return The number of cells found, this one included.
      */
-    private int findRow(Box area, Object[] results, int kind, int found, int ty)
+    private int add(Object[] results, int count, int cell, double x, double y)
     {
-        final int firstColumn = firstCell(area.getMinX(), originX, width);
-        final int lastColumn = lastCell(area.getMaxX(), originX, width);
-        final double half = tileSize * HALF;
-        final double y = originY + (ty + HALF) * tileSize;
-        final int row = ty * width;
-        int count = found;
-        for (int tx = firstColumn; tx <= lastColumn; tx++)
+        if (count < results.length)
         {
-            final int cell = cells[row + tx];
-            final double x = originX + (tx + HALF) * tileSize;
-            if (has(cell, kind) && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
+            if (cell == TileMap.EMPTY)
             {
-                if (count < results.length)
-                {
-                    write(results[count], cell, x, y);
-                }
-                count++;
+                // Found by its own marks: an empty cell has no tile, so no slope and no sides.
+                ((Box) results[count]).set(x, y, tileSize, tileSize);
+            }
+            else
+            {
+                write(results[count], cell, x, y);
             }
         }
-        return count;
+        return count + 1;
     }
 
     /**
@@ -266,7 +305,7 @@ final class TileQueries
      * sided box with the sides of its tile, the left and the right swapped by the horizontal flip.
      *
      * @param result The box, slope or sided box receiving the cell.
-     * @param cell The value of the cell.
+     * @param cell The value of the cell, not {@link TileMap#EMPTY}.
      * @param x The center horizontal coordinate of the cell, in meters.
      * @param y The center vertical coordinate of the cell, in meters.
      */

@@ -23,11 +23,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
-import com.b3dgs.lionengine.editor.view.LevelPreview;
-import com.b3dgs.lionengine.editor.view.LevelThemePreview;
-import com.b3dgs.lionengine.editor.view.ObjectPreview;
-import com.b3dgs.lionengine.editor.view.ParticlePreview;
-import com.b3dgs.lionengine.editor.view.SheetPreview;
+import com.b3dgs.lionengine.editor.view.PreviewScenes;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.Resources;
@@ -41,39 +37,16 @@ import com.b3dgs.lionengine.runtime.Clock;
 final class PreviewViews
 {
     /**
-     * Creates the view of a particle document, running its {@link ParticlePreview}.
+     * Creates the view of an opened document, running the preview of its format.
      *
      * @param workspace The workspace.
-     * @param file The file of the particle document, opened.
+     * @param file The file of the document, opened, of a format with a view.
      * @param clock The clock of the loop of the view.
      * @return The view.
-     * @throws IllegalArgumentException If the preview cannot be created (a definition that asks for a frame beyond the
-     *             first); nothing is left open then.
+     * @throws IllegalArgumentException If the preview cannot be created (a file the document names that is missing or
+     *             refused, an image that cannot be decoded, a format without a view); nothing is left open then.
      */
-    static ViewPanel particles(Workspace workspace, File file, Clock clock)
-    {
-        final EditDocument document = workspace.getDocument(file);
-        final EditorRegistry registry = workspace.getRegistry();
-        final int width = registry.getLogicalWidth();
-        final int height = registry.getLogicalHeight();
-        return new ViewPanel(registry,
-                             backend -> new ParticlePreview(document, backend.getTextureStore(), width, height),
-                             clock,
-                             new Log());
-    }
-
-    /**
-     * Creates the view of a sprite sheet document, running its {@link SheetPreview}, its image read from the resources
-     * of the file ({@link Workspace#getResources(File)}).
-     *
-     * @param workspace The workspace.
-     * @param file The file of the sheet document, opened.
-     * @param clock The clock of the loop of the view.
-     * @return The view.
-     * @throws IllegalArgumentException If the preview cannot be created (the reader refuses the sheet, its image
-     *             cannot be read or decoded), with the message of the refusal; nothing is left open then.
-     */
-    static ViewPanel sheet(Workspace workspace, File file, Clock clock)
+    static ViewPanel open(Workspace workspace, File file, Clock clock)
     {
         final EditDocument document = workspace.getDocument(file);
         final EditorRegistry registry = workspace.getRegistry();
@@ -84,108 +57,9 @@ final class PreviewViews
         {
             try
             {
-                return new SheetPreview(document, resources, backend.getTextureStore(), width, height);
+                return PreviewScenes.create(document, registry, resources, backend.getTextureStore(), width, height);
             }
             catch (final DefinitionException | ResourceException | ImageDecodingException exception)
-            {
-                throw new IllegalArgumentException(exception.getMessage(), exception);
-            }
-        }, clock, new Log());
-    }
-
-    /**
-     * Creates the view of an object document, running its {@link ObjectPreview} over the registry of the workspace
-     * (its trait factories, the scale of the game, the sprite it gives for the file), the sheet of its sprite read from
-     * the resources of the file ({@link Workspace#getResources(File)}).
-     *
-     * @param workspace The workspace.
-     * @param file The file of the object document, opened.
-     * @param clock The clock of the loop of the view.
-     * @return The view.
-     * @throws IllegalArgumentException If the preview cannot be created (the reader refuses the object), with the
-     *             message of the refusal; nothing is left open then.
-     */
-    static ViewPanel object(Workspace workspace, File file, Clock clock)
-    {
-        final EditDocument document = workspace.getDocument(file);
-        final EditorRegistry registry = workspace.getRegistry();
-        final Resources resources = workspace.getResources(file);
-        final int width = registry.getLogicalWidth();
-        final int height = registry.getLogicalHeight();
-        return new ViewPanel(registry, backend ->
-        {
-            try
-            {
-                return new ObjectPreview(document, registry, resources, backend.getTextureStore(), width, height);
-            }
-            catch (final DefinitionException exception)
-            {
-                throw new IllegalArgumentException(exception.getMessage(), exception);
-            }
-        }, clock, new Log());
-    }
-
-    /**
-     * Creates the view of a level document, running its {@link LevelPreview} over the registry of the workspace (its
-     * trait factories, the scale of the game, the schema of its level properties, the sprites of its objects), the
-     * files the level names read from the resources of the file ({@link Workspace#getResources(File)}).
-     *
-     * @param workspace The workspace.
-     * @param file The file of the level document, opened.
-     * @param clock The clock of the loop of the view.
-     * @return The view.
-     * @throws IllegalArgumentException If the preview cannot be created (the reader refuses the level or a tileset file
-     *             of its tile layers, a tileset file is missing), with the message of the refusal; nothing is left
-     *             open then.
-     */
-    static ViewPanel level(Workspace workspace, File file, Clock clock)
-    {
-        final EditDocument document = workspace.getDocument(file);
-        final EditorRegistry registry = workspace.getRegistry();
-        final Resources resources = workspace.getResources(file);
-        final int width = registry.getLogicalWidth();
-        final int height = registry.getLogicalHeight();
-        return new ViewPanel(registry, backend ->
-        {
-            try
-            {
-                return new LevelPreview(document, registry, resources, backend.getTextureStore(), width, height);
-            }
-            catch (final DefinitionException | ResourceException exception)
-            {
-                throw new IllegalArgumentException(exception.getMessage(), exception);
-            }
-        }, clock, new Log());
-    }
-
-    /**
-     * Creates the view of a theme document, running its {@link LevelThemePreview} over the registry of the workspace
-     * (the schema of its level properties), the files the theme names read from the resources of the file
-     * ({@link Workspace#getResources(File)}).
-     *
-     * @param workspace The workspace.
-     * @param file The file of the theme document, opened.
-     * @param clock The clock of the loop of the view.
-     * @return The view.
-     * @throws IllegalArgumentException If the preview cannot be created (the reader refuses the theme or a file it
-     *             names, a file or an image is missing, the palette image cannot be decoded), with the message of the
-     *             refusal; nothing is left open then.
-     */
-    static ViewPanel levelTheme(Workspace workspace, File file, Clock clock)
-    {
-        final EditDocument document = workspace.getDocument(file);
-        final EditorRegistry registry = workspace.getRegistry();
-        final Resources resources = workspace.getResources(file);
-        final int width = registry.getLogicalWidth();
-        final int height = registry.getLogicalHeight();
-        return new ViewPanel(registry, backend ->
-        {
-            try
-            {
-                return new LevelThemePreview(document, registry, resources, backend.getTextureStore(), width, height);
-            }
-            catch (final DefinitionException | ResourceException | ImageDecodingException
-                         | UnsupportedOperationException exception)
             {
                 throw new IllegalArgumentException(exception.getMessage(), exception);
             }

@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.meadow.app;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
@@ -96,7 +96,7 @@ final class Particles
      * @param view The view of the frame.
      * @param alpha The interpolation between the last two steps.
      */
-    void render(CommandBuffer commands, ViewTransform view, double alpha)
+    void render(CommandBuffer commands, CameraView view, double alpha)
     {
         dust.render(commands, view, alpha);
         sparkles.render(commands, view, alpha);

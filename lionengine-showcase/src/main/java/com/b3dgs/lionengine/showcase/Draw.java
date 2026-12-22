@@ -17,51 +17,17 @@
 package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * Adds whole images, cells of a sheet and filled bars to the render commands, read at their place in their texture
- * (packed or not). Each method returns the command buffer, to set the position, the layer and the other properties of
- * what it added. Shared by the games of the showcase; allocates nothing.
+ * Adds filled bars to the render commands, from a white image that may be packed with the other images of the game. The
+ * method returns the command buffer, to set the tint, the layer and the other properties of what it added. Shared by
+ * the games of the showcase; allocates nothing.
  *
  * @since 11.0.0
  */
 public final class Draw
 {
-    /**
-     * Adds an image, whole.
-     *
-     * @param commands The render commands of the frame.
-     * @param image The image.
-     * @return The render commands, on the image added.
-     */
-    public static CommandBuffer image(CommandBuffer commands, Image image)
-    {
-        return commands.add(image.getTexture(),
-                            image.getTextureX(),
-                            image.getTextureY(),
-                            image.getWidth(),
-                            image.getHeight());
-    }
-
-    /**
-     * Adds a cell of a sheet.
-     *
-     * @param commands The render commands of the frame.
-     * @param sheet The sheet.
-     * @param cell The cell.
-     * @return The render commands, on the cell added.
-     */
-    public static CommandBuffer cell(CommandBuffer commands, SpriteSheet sheet, int cell)
-    {
-        return commands.add(sheet.getImage().getTexture(),
-                            sheet.getCellX(cell),
-                            sheet.getCellY(cell),
-                            sheet.getCellWidth(),
-                            sheet.getCellHeight());
-    }
-
     /**
      * Adds a filled rectangle: a white image stretched to its size, to be tinted.
      *
@@ -76,8 +42,9 @@ public final class Draw
     public static CommandBuffer bar(CommandBuffer commands, Image white, double x, double y, double width,
                                     double height)
     {
-        return image(commands, white).position((float) x, (float) y)
-                                     .scale((float) (width / white.getWidth()), (float) (height / white.getHeight()));
+        return white.draw(commands)
+                    .position((float) x, (float) y)
+                    .scale((float) (width / white.getWidth()), (float) (height / white.getHeight()));
     }
 
     /**

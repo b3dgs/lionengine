@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.hollow.app;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
-import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.GameSounds;
@@ -310,11 +309,11 @@ final class PlayScene implements Scene
         if ((events & Events.HURT) != 0)
         {
             camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
-            flash.start(RED, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+            flash.flash(RED, SHAKE_TIME, FLASH_ALPHA);
         }
         else if ((events & Events.BURN) != 0)
         {
-            flash.start(ORANGE, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+            flash.flash(ORANGE, SHAKE_TIME, FLASH_ALPHA);
         }
     }
 
@@ -361,12 +360,6 @@ final class PlayScene implements Scene
         hearAmbience(false);
         screen.close();
         screen.takeEvents();
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing to release: the images and the panels belong to the game.
     }
 
     /**

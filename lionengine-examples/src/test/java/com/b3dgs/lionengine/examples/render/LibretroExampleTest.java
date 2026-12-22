@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -54,6 +55,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class LibretroExampleTest
 {
+    /** Window size of the current request. */
+    private static final WindowSize WINDOW = new WindowSize(960, 720);
     /** Glow value of the preset. */
     private static final float PRESET_GLOW = 0.4F;
 
@@ -68,7 +71,7 @@ final class LibretroExampleTest
                                     240,
                                     new DisplayRequest(ScreenMode.WINDOWED,
                                                        null,
-                                                       null,
+                                                       WINDOW,
                                                        ScalingPolicy.FIT,
                                                        Collections.emptyList()),
                                     new Log().getSink());
@@ -89,6 +92,7 @@ final class LibretroExampleTest
         LibretroExample.install(backend, LibretroExample.createResources(), platform, results::add);
         platform.iterate();
         inbox.deliverAll();
+        assertEquals(WINDOW, results.get(0).requested().windowSize(), "The window size of the player is kept");
         return results.get(0);
     }
 

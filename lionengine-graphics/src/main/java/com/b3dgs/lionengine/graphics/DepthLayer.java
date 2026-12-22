@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.graphics;
 
-import java.util.Arrays;
-
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -91,8 +89,6 @@ public final class DepthLayer
     /** Vertical anchor of a new object, as a fraction of its frame from its top: the bottom. */
     public static final double DEFAULT_ANCHOR_Y = 1.0;
 
-    /** Growth factor of a full layer. */
-    private static final int GROWTH = 2;
     /** Half, to round to the nearest. */
     private static final double HALF = 0.5;
     /** Separator of the values of an error. */
@@ -106,40 +102,8 @@ public final class DepthLayer
     private final DepthOrder order;
     /** The depth cue. */
     private final DepthCue cue = new DepthCue();
-    /** Sprites by handle, {@code null} for a handle without object. */
-    private Sprite[] sprites;
-    /** Horizontal positions by handle, in meters. */
-    private double[] xs;
-    /** Vertical positions by handle, in meters. */
-    private double[] ys;
-    /** Depths by handle, in meters. */
-    private double[] zs;
-    /** Horizontal scales by handle. */
-    private double[] scalesX;
-    /** Vertical scales by handle. */
-    private double[] scalesY;
-    /** Horizontal anchors by handle, as fractions of the frame. */
-    private double[] anchorsX;
-    /** Vertical anchors by handle, as fractions of the frame. */
-    private double[] anchorsY;
-    /** Tints by handle. */
-    private int[] tints;
-    /** Alphas by handle. */
-    private double[] alphas;
-    /** Visibility flags by handle. */
-    private boolean[] visibles;
-    /** Order of addition by handle. */
-    private long[] serials;
-    /** Handles free to be given again. */
-    private int[] free;
-    /** Number of free handles. */
-    private int freeCount;
-    /** First handle never given. */
-    private int next;
-    /** Number of objects. */
-    private int count;
-    /** Order of addition of the next object. */
-    private long serial;
+    /** The objects. */
+    private final DepthStore objects;
     /** Render layer of the commands. */
     private int layer;
     /** Smallest drawn size of an object, in pixels. */
@@ -167,19 +131,7 @@ public final class DepthLayer
         }
         this.projection = projection;
         order = new DepthOrder(capacity);
-        sprites = new Sprite[capacity];
-        xs = new double[capacity];
-        ys = new double[capacity];
-        zs = new double[capacity];
-        scalesX = new double[capacity];
-        scalesY = new double[capacity];
-        anchorsX = new double[capacity];
-        anchorsY = new double[capacity];
-        tints = new int[capacity];
-        alphas = new double[capacity];
-        visibles = new boolean[capacity];
-        serials = new long[capacity];
-        free = new int[capacity];
+        objects = new DepthStore(capacity);
     }
 
     /**
@@ -209,35 +161,12 @@ public final class DepthLayer
     {
         ImageCache.checkNotNull(sprite, NAME_SPRITE);
         checkPosition(x, y, z);
-        final int handle;
-        if (freeCount > 0)
+        final int capacity = objects.getCapacity();
+        final int handle = objects.add(sprite, x, y, z);
+        if (objects.getCapacity() > capacity)
         {
-            freeCount--;
-            handle = free[freeCount];
+            order.grow(objects.getCapacity());
         }
-        else
-        {
-            if (next == sprites.length)
-            {
-                grow();
-            }
-            handle = next;
-            next++;
-        }
-        sprites[handle] = sprite;
-        xs[handle] = x;
-        ys[handle] = y;
-        zs[handle] = z;
-        scalesX[handle] = 1.0;
-        scalesY[handle] = 1.0;
-        anchorsX[handle] = DEFAULT_ANCHOR_X;
-        anchorsY[handle] = DEFAULT_ANCHOR_Y;
-        tints[handle] = CommandBuffer.NO_TINT;
-        alphas[handle] = 1.0;
-        visibles[handle] = true;
-        serials[handle] = serial;
-        serial++;
-        count++;
         order.add(handle);
         return handle;
     }
@@ -250,11 +179,8 @@ public final class DepthLayer
      */
     public void remove(int handle)
     {
-        check(handle);
-        sprites[handle] = null;
-        free[freeCount] = handle;
-        freeCount++;
-        count--;
+        objects.check(handle);
+        objects.remove(handle);
         order.remove();
     }
 
@@ -264,11 +190,7 @@ public final class DepthLayer
      */
     public void clear()
     {
-        Arrays.fill(sprites, 0, next, null);
-        freeCount = 0;
-        next = 0;
-        count = 0;
-        serial = 0L;
+        objects.clear();
         order.clear();
     }
 
@@ -279,7 +201,7 @@ public final class DepthLayer
      */
     public int size()
     {
-        return count;
+        return objects.size();
     }
 
     /**
@@ -290,7 +212,7 @@ public final class DepthLayer
      */
     public int getCapacity()
     {
-        return sprites.length;
+        return objects.getCapacity();
     }
 
     /**
@@ -306,13 +228,13 @@ public final class DepthLayer
      */
     public void setPosition(int handle, double x, double y, double z)
     {
-        check(handle);
+        objects.check(handle);
         checkPosition(x, y, z);
-        xs[handle] = x;
-        ys[handle] = y;
-        if (Double.compare(zs[handle], z) != 0)
+        objects.xs[handle] = x;
+        objects.ys[handle] = y;
+        if (Double.compare(objects.zs[handle], z) != 0)
         {
-            zs[handle] = z;
+            objects.zs[handle] = z;
             order.moved();
         }
     }
@@ -326,8 +248,8 @@ public final class DepthLayer
      */
     public double getX(int handle)
     {
-        check(handle);
-        return xs[handle];
+        objects.check(handle);
+        return objects.xs[handle];
     }
 
     /**
@@ -339,8 +261,8 @@ public final class DepthLayer
      */
     public double getY(int handle)
     {
-        check(handle);
-        return ys[handle];
+        objects.check(handle);
+        return objects.ys[handle];
     }
 
     /**
@@ -352,8 +274,8 @@ public final class DepthLayer
      */
     public double getZ(int handle)
     {
-        check(handle);
-        return zs[handle];
+        objects.check(handle);
+        return objects.zs[handle];
     }
 
     /**
@@ -366,9 +288,9 @@ public final class DepthLayer
      */
     public void setSprite(int handle, Sprite sprite)
     {
-        check(handle);
+        objects.check(handle);
         ImageCache.checkNotNull(sprite, NAME_SPRITE);
-        sprites[handle] = sprite;
+        objects.sprites[handle] = sprite;
     }
 
     /**
@@ -380,8 +302,8 @@ public final class DepthLayer
      */
     public Sprite getSprite(int handle)
     {
-        check(handle);
-        return sprites[handle];
+        objects.check(handle);
+        return objects.sprites[handle];
     }
 
     /**
@@ -396,10 +318,10 @@ public final class DepthLayer
      */
     public void setScale(int handle, double x, double y)
     {
-        check(handle);
+        objects.check(handle);
         checkFinite("Scale", x, y);
-        scalesX[handle] = x;
-        scalesY[handle] = y;
+        objects.scalesX[handle] = x;
+        objects.scalesY[handle] = y;
     }
 
     /**
@@ -411,8 +333,8 @@ public final class DepthLayer
      */
     public double getScaleX(int handle)
     {
-        check(handle);
-        return scalesX[handle];
+        objects.check(handle);
+        return objects.scalesX[handle];
     }
 
     /**
@@ -424,8 +346,8 @@ public final class DepthLayer
      */
     public double getScaleY(int handle)
     {
-        check(handle);
-        return scalesY[handle];
+        objects.check(handle);
+        return objects.scalesY[handle];
     }
 
     /**
@@ -442,10 +364,10 @@ public final class DepthLayer
      */
     public void setAnchor(int handle, double x, double y)
     {
-        check(handle);
+        objects.check(handle);
         checkFinite("Anchor", x, y);
-        anchorsX[handle] = x;
-        anchorsY[handle] = y;
+        objects.anchorsX[handle] = x;
+        objects.anchorsY[handle] = y;
     }
 
     /**
@@ -457,8 +379,8 @@ public final class DepthLayer
      */
     public double getAnchorX(int handle)
     {
-        check(handle);
-        return anchorsX[handle];
+        objects.check(handle);
+        return objects.anchorsX[handle];
     }
 
     /**
@@ -470,8 +392,8 @@ public final class DepthLayer
      */
     public double getAnchorY(int handle)
     {
-        check(handle);
-        return anchorsY[handle];
+        objects.check(handle);
+        return objects.anchorsY[handle];
     }
 
     /**
@@ -483,8 +405,8 @@ public final class DepthLayer
      */
     public void setTint(int handle, int argb)
     {
-        check(handle);
-        tints[handle] = argb;
+        objects.check(handle);
+        objects.tints[handle] = argb;
     }
 
     /**
@@ -496,8 +418,8 @@ public final class DepthLayer
      */
     public int getTint(int handle)
     {
-        check(handle);
-        return tints[handle];
+        objects.check(handle);
+        return objects.tints[handle];
     }
 
     /**
@@ -510,9 +432,9 @@ public final class DepthLayer
      */
     public void setAlpha(int handle, double alpha)
     {
-        check(handle);
+        objects.check(handle);
         checkAlpha(alpha);
-        alphas[handle] = alpha;
+        objects.alphas[handle] = alpha;
     }
 
     /**
@@ -524,8 +446,8 @@ public final class DepthLayer
      */
     public double getAlpha(int handle)
     {
-        check(handle);
-        return alphas[handle];
+        objects.check(handle);
+        return objects.alphas[handle];
     }
 
     /**
@@ -537,8 +459,8 @@ public final class DepthLayer
      */
     public void setVisible(int handle, boolean visible)
     {
-        check(handle);
-        visibles[handle] = visible;
+        objects.check(handle);
+        objects.visibles[handle] = visible;
     }
 
     /**
@@ -550,8 +472,8 @@ public final class DepthLayer
      */
     public boolean isVisible(int handle)
     {
-        check(handle);
-        return visibles[handle];
+        objects.check(handle);
+        return objects.visibles[handle];
     }
 
     /**
@@ -667,7 +589,7 @@ public final class DepthLayer
     public void render(CommandBuffer commands)
     {
         ImageCache.checkNotNull(commands, "Commands");
-        order.update(sprites, zs, serials);
+        order.update(objects.sprites, objects.zs, objects.serials);
         drawn = 0;
         final int size = order.size();
         for (int rank = 0; rank < size; rank++)
@@ -699,19 +621,19 @@ public final class DepthLayer
      */
     private boolean draw(CommandBuffer commands, int handle)
     {
-        final double z = zs[handle];
+        final double z = objects.zs[handle];
         final double depthScale = projection.getScale(z);
         boolean written = false;
-        if (visibles[handle] && depthScale > 0.0)
+        if (objects.visibles[handle] && depthScale > 0.0)
         {
-            final Sprite sprite = sprites[handle];
+            final Sprite sprite = objects.sprites[handle];
             final double step = step(depthScale);
-            final double scaleX = sprite.getScaleX() * scalesX[handle] * step;
-            final double scaleY = sprite.getScaleY() * scalesY[handle] * step;
-            final double anchorX = anchorsX[handle] * sprite.getWidth() - sprite.getPivotX();
-            final double anchorY = anchorsY[handle] * sprite.getHeight() - sprite.getPivotY();
-            final double x = projection.toScreenX(xs[handle], z) - scaleX * anchorX;
-            final double y = projection.toScreenY(ys[handle], z) - scaleY * anchorY;
+            final double scaleX = sprite.getScaleX() * objects.scalesX[handle] * step;
+            final double scaleY = sprite.getScaleY() * objects.scalesY[handle] * step;
+            final double anchorX = objects.anchorsX[handle] * sprite.getWidth() - sprite.getPivotX();
+            final double anchorY = objects.anchorsY[handle] * sprite.getHeight() - sprite.getPivotY();
+            final double x = projection.toScreenX(objects.xs[handle], z) - scaleX * anchorX;
+            final double y = projection.toScreenY(objects.ys[handle], z) - scaleY * anchorY;
             if (isLarge(sprite, scaleX, scaleY)
                 && isInFrame(sprite, x, y, scaleX, scaleY)
                 && isWritable(x, y, scaleX, scaleY))
@@ -850,63 +772,27 @@ public final class DepthLayer
      */
     private boolean write(CommandBuffer commands, int handle, double x, double y, double scaleX, double scaleY)
     {
-        final Sprite sprite = sprites[handle];
+        final Sprite sprite = objects.sprites[handle];
         final int before = commands.size();
         sprite.render(commands, x, y);
         final boolean written = commands.size() > before;
         if (written)
         {
-            final double amount = cue.getAmount(projection.getDistance(zs[handle]));
-            int tint = tints[handle];
-            double alpha = sprite.getAlpha() * alphas[handle];
+            final double amount = cue.getAmount(projection.getDistance(objects.zs[handle]));
+            int tint = objects.tints[handle];
+            double alpha = sprite.getAlpha() * objects.alphas[handle];
             if (amount > 0.0)
             {
-                tint = DepthCue.multiply(tint, cue.getTint(amount));
+                tint = Argb.multiply(tint, cue.getTint(amount));
                 alpha *= cue.getAlpha(amount);
             }
             commands.scale((float) scaleX, (float) scaleY).alpha((float) alpha).layer(layer);
             if (tint != CommandBuffer.NO_TINT)
             {
-                commands.tint(DepthCue.multiply(sprite.getTint(), tint));
+                commands.tint(Argb.multiply(sprite.getTint(), tint));
             }
         }
         return written;
-    }
-
-    /**
-     * Doubles the capacity.
-     */
-    private void grow()
-    {
-        final int capacity = sprites.length * GROWTH;
-        sprites = Arrays.copyOf(sprites, capacity);
-        xs = Arrays.copyOf(xs, capacity);
-        ys = Arrays.copyOf(ys, capacity);
-        zs = Arrays.copyOf(zs, capacity);
-        scalesX = Arrays.copyOf(scalesX, capacity);
-        scalesY = Arrays.copyOf(scalesY, capacity);
-        anchorsX = Arrays.copyOf(anchorsX, capacity);
-        anchorsY = Arrays.copyOf(anchorsY, capacity);
-        tints = Arrays.copyOf(tints, capacity);
-        alphas = Arrays.copyOf(alphas, capacity);
-        visibles = Arrays.copyOf(visibles, capacity);
-        serials = Arrays.copyOf(serials, capacity);
-        free = Arrays.copyOf(free, capacity);
-        order.grow(capacity);
-    }
-
-    /**
-     * Checks a handle.
-     *
-     * @param handle The handle.
-     * @throws IllegalArgumentException If the handle is not that of an object of the layer.
-     */
-    private void check(int handle)
-    {
-        if (handle < 0 || handle >= next || sprites[handle] == null)
-        {
-            throw new IllegalArgumentException("Handle not of an object of the layer: " + handle);
-        }
     }
 
     /**

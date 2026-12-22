@@ -19,14 +19,12 @@ package com.b3dgs.lionengine.examples.render;
 import java.util.List;
 
 import com.b3dgs.lionengine.platform.DisplayListener;
-import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * A custom post filter of a game: scanlines that darken every other row of the presented frame (REQ-FILTER-003,
@@ -78,18 +76,12 @@ public final class ScanlinesExample implements CustomFilter
      * @param backend The render backend of the platform.
      * @param platform The started platform, with the backend attached.
      * @param listener The listener told of the effective result once the request is applied.
-     * @return The accepted request.
      */
-    public static DisplayRequest install(RenderBackend backend, Platform platform, DisplayListener listener)
+    public static void install(RenderBackend backend, Platform platform, DisplayListener listener)
     {
         backend.register(new ScanlinesExample());
         platform.addDisplayListener(listener);
-        final DisplayRequest current = platform.getEffectiveResult().requested();
-        return platform.apply(new DisplayRequest(current.screenMode(),
-                                                 current.displayMode(),
-                                                 null,
-                                                 current.scalingPolicy(),
-                                                 List.of(OutputFilter.NONE, SCANLINES)));
+        platform.apply(platform.getDisplayRequest().withFilters(List.of(OutputFilter.NONE, SCANLINES)));
     }
 
     /**
@@ -104,17 +96,6 @@ public final class ScanlinesExample implements CustomFilter
     public OutputFilter getFilter()
     {
         return SCANLINES;
-    }
-
-    /**
-     * Returns no fragment shader: this filter runs on CPU backends only.
-     *
-     * @return {@code null}.
-     */
-    @Override
-    public ResourceKey getFragmentShader()
-    {
-        return null;
     }
 
     @Override

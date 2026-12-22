@@ -19,8 +19,6 @@ package com.b3dgs.lionengine.traits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -31,6 +29,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
@@ -89,17 +88,12 @@ final class PlatformCollisionTest
      */
     private CollisionSystem pipeline(ShapeQuery tiles)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              tiles);
-        collision.setPlatformQuery(platforms);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new ComposedTiles(tiles, platforms));
+        world.addSystem(collision);
         return collision;
     }
 
@@ -274,27 +268,13 @@ final class PlatformCollisionTest
 
         assertEquals(PLATFORM + HALF, y(id));
         assertTrue(jumpables.get(id).isGrounded());
-        assertSame(platforms, collision.getPlatformQuery());
-        assertNull(collision.getShapeQuery());
 
-        collision.setPlatformQuery(null);
+        collision.setTiles(null);
         run(30, STEP);
 
-        assertNull(collision.getPlatformQuery());
+        assertNull(collision.getTiles());
         assertTrue(y(id) < PLATFORM);
         assertTrue(jumpables.get(id).isGrounded());
-    }
-
-    /**
-     * A system created without the tile storages refuses the platform query.
-     */
-    @Test
-    void testWithoutTileStorages()
-    {
-        final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
-
-        assertThrows(IllegalStateException.class, collision::getPlatformQuery);
-        assertThrows(IllegalStateException.class, () -> collision.setPlatformQuery(platforms));
     }
 
     /**

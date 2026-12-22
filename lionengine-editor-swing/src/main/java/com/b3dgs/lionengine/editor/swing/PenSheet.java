@@ -19,32 +19,23 @@ package com.b3dgs.lionengine.editor.swing;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
+import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
-import com.b3dgs.lionengine.graphics.imageio.ImageIoDecoder;
-import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * A sprite sheet whose frames the pen of the drawings of the game draws (ADR-0450): its cells, its pivot and its
  * animations as the engine reads them ({@link SheetLoader}), and a copy of its image as an AWT image. The image of the
- * engine is decoded by an image cache of its own over textures that hold nothing, with the decoders of the engine for
- * {@code png} and {@code gif} and the {@link ImageIoDecoder} for {@code jpg}, {@code jpeg} and {@code bmp}, as the
- * views of the editor read it, and released once copied. Thread: the Swing event thread.
+ * engine is decoded by an image cache of its own ({@link EditorImages}), as the views of the editor read it, and
+ * released once copied. Thread: the Swing event thread.
  */
 final class PenSheet
 {
-    /** The image extensions read by the ImageIO decoder, which the decoders of the engine do not read. */
-    private static final String[] IMAGE_IO =
-    {
-        "jpg", "jpeg", "bmp"
-    };
-
     /**
      * Reads a sheet.
      *
@@ -58,13 +49,7 @@ final class PenSheet
      */
     static PenSheet read(Resources resources, ResourceKey key)
     {
-        final ImageCache cache = new ImageCache(resources, new NoTextures());
-        final ImageIoDecoder decoder = new ImageIoDecoder();
-        for (final String extension : IMAGE_IO)
-        {
-            cache.setDecoder(extension, decoder);
-        }
-        final SheetGroup group = new SheetGroup(cache);
+        final SheetGroup group = new SheetGroup(EditorImages.createCache(resources));
         try
         {
             final SpriteSheet sheet = new SheetLoader(resources).load(group, key);
@@ -149,42 +134,5 @@ final class PenSheet
                     left + width,
                     up + height,
                     null);
-    }
-
-    /**
-     * The textures of the image cache of a sheet: the image is copied, never drawn by a render backend, so a texture is
-     * a number and holds nothing.
-     */
-    private static final class NoTextures implements TextureStore
-    {
-        /** The last texture created. */
-        private int last;
-
-        /**
-         * Creates the textures.
-         */
-        NoTextures()
-        {
-            super();
-        }
-
-        @Override
-        public int create(int width, int height, int[] argb)
-        {
-            last++;
-            return last;
-        }
-
-        @Override
-        public void prepare(int texture)
-        {
-            // Nothing to prepare: a texture holds nothing.
-        }
-
-        @Override
-        public void release(int texture)
-        {
-            // Nothing to release: a texture holds nothing.
-        }
     }
 }

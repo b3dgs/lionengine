@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.BoxBuffer;
 import com.b3dgs.lionengine.physics.Ray;
 import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
@@ -30,7 +31,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  *
  * <p>
  * A path is begun by {@link #begin(double, double, double, double)}; each sweep along it is started by
- * {@link #start(Collidable)}, then tested against the tiles by {@link #test(ShapeQuery, ShapeQuery, SidePass)} and
+ * {@link #start(Collidable)}, then tested against the tiles by {@link #test(TilePass)} and
  * against each object by {@link #meet(Box, boolean, int)}, and its contact moves the path by
  * {@link #slide(double, boolean, double)}. A sided cell is met only by one of its solid sides, from outside
  * (ADR-0424). The shapes are
@@ -46,20 +47,11 @@ import com.b3dgs.lionengine.physics.TileSides;
  * </p>
  *
  * <p>
- * Allocates nothing once its buffer fits: the buffer of the found shapes starts empty and grows to
- * {@code max(count, 2 * length)} boxes when a query finds more shapes than it holds (a warm-up cost), then the query
- * is repeated, as the push-out does (ADR-0083).
+ * Allocates nothing once its {@link BoxBuffer} of the found shapes fits (a warm-up cost).
  * </p>
  */
 final class TileSweep
 {
-    /** No box. */
-    private static final Box[] NO_BOXES = new Box[0];
-    /** Half of a size. */
-    private static final double HALF = 0.5;
-    /** Ulps of the bounds added around a path box. */
-    private static final double MARGIN_ULPS = 4.0;
-
     /** The path box queried. */
     private final Box area = new Box();
     /** The hit of the shape tested. */
@@ -73,7 +65,7 @@ final class TileSweep
     /** The box of the sided cell tested. */
     private final Box sided = new Box();
     /** The found shapes. */
-    private Box[] found = NO_BOXES;
+    private final BoxBuffer found = new BoxBuffer();
     /** {@code true} once a contact is kept. */
     private boolean met;
     /** The distance between the centers on the other axis of the contact kept, in meters. */
@@ -236,12 +228,13 @@ final class TileSweep
      * Tests the solid shapes, moving down the platforms met from above, and the sided cells met by one of their solid
      * sides from outside (REQ-MAP-021, ADR-0424).
      *
-     * @param tiles The solid shapes, {@code null} for none.
-     * @param platforms The one-way platforms, {@code null} for none.
-     * @param sides The sided cells, possibly without query.
+     * @param pass The static shapes.
      */
-    void test(ShapeQuery tiles, ShapeQuery platforms, SidePass sides)
+    void test(TilePass pass)
     {
+        final ShapeQuery tiles = pass.getShapeQuery();
+        final ShapeQuery platforms = pass.getPlatformQuery();
+        final SidePass sides = pass.getSides();
         if (tiles != null)
         {
             test(tiles, false);
@@ -331,27 +324,27 @@ final class TileSweep
      * Returns the side of an object stopped by a shape, from the normal of the shape.
      *
      * @param hit The contact, its normal not {@code (0, 0)}.
-     * @return {@link TileSide#FLOOR} for a normal up, {@link TileSide#CEILING} down, {@link TileSide#RIGHT} left,
-     *         {@link TileSide#LEFT} right.
+     * @return {@link MoverSide#FLOOR} for a normal up, {@link MoverSide#CEILING} down, {@link MoverSide#RIGHT} left,
+     *         {@link MoverSide#LEFT} right.
      */
-    static TileSide getSide(RayHit hit)
+    static MoverSide getSide(RayHit hit)
     {
-        final TileSide side;
+        final MoverSide side;
         if (hit.getNormalY() > 0.0)
         {
-            side = TileSide.FLOOR;
+            side = MoverSide.FLOOR;
         }
         else if (hit.getNormalY() < 0.0)
         {
-            side = TileSide.CEILING;
+            side = MoverSide.CEILING;
         }
         else if (hit.getNormalX() < 0.0)
         {
-            side = TileSide.RIGHT;
+            side = MoverSide.RIGHT;
         }
         else
         {
-            side = TileSide.LEFT;
+            side = MoverSide.LEFT;
         }
         return side;
     }
@@ -362,7 +355,7 @@ final class TileSweep
      * @param movable The velocity.
      * @param side The side of the object stopped.
      */
-    static void stop(Movable movable, TileSide side)
+    static void stop(Movable movable, MoverSide side)
     {
         final double vx = movable.getVelocityX();
         final double vy = movable.getVelocityY();
@@ -390,10 +383,11 @@ final class TileSweep
      */
     private void test(ShapeQuery query, boolean platform)
     {
-        final int count = query(query);
+        final int count = found.query(query, area);
         for (int i = 0; i < count; i++)
         {
-            if ((platform || !isStep(found[i])) && keep(found[i], platform ? TileSides.TOP : TileSides.ALL))
+            final Box candidate = found.get(i);
+            if ((platform || !isStep(candidate)) && keep(candidate, platform ? TileSides.TOP : TileSides.ALL))
             {
                 object = SolidObjects.NONE;
             }
@@ -524,36 +518,10 @@ final class TileSweep
      */
     private void setArea()
     {
-        final double minX = Math.min(moving.getMinX(), moving.getMinX() + dx);
-        final double maxX = Math.max(moving.getMaxX(), moving.getMaxX() + dx);
-        final double minY = Math.min(moving.getMinY(), moving.getMinY() + dy);
-        final double maxY = Math.max(moving.getMaxY(), moving.getMaxY() + dy);
-        final double magnitude = Math.max(Math.max(Math.abs(minX), Math.abs(maxX)),
-                                          Math.max(Math.abs(minY), Math.abs(maxY)));
-        final double margin = Math.ulp(magnitude) * MARGIN_ULPS;
-        area.set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX + margin * 2.0, maxY - minY + margin * 2.0);
-    }
-
-    /**
-     * Finds the shapes overlapping the path box, growing the buffer when they do not fit.
-     *
-     * @param query The shapes.
-     * @return The number of shapes found, all in the buffer.
-     */
-    private int query(ShapeQuery query)
-    {
-        int count = query.query(area, found);
-        if (count > found.length)
-        {
-            final Box[] grown = new Box[Math.max(count, found.length * 2)];
-            System.arraycopy(found, 0, grown, 0, found.length);
-            for (int i = found.length; i < grown.length; i++)
-            {
-                grown[i] = new Box();
-            }
-            found = grown;
-            count = query.query(area, found);
-        }
-        return count;
+        PathBox.set(area,
+                    Math.min(moving.getMinX(), moving.getMinX() + dx),
+                    Math.min(moving.getMinY(), moving.getMinY() + dy),
+                    Math.max(moving.getMaxX(), moving.getMaxX() + dx),
+                    Math.max(moving.getMaxY(), moving.getMaxY() + dy));
     }
 }

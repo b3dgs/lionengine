@@ -104,7 +104,7 @@ final class Opponent
         final boolean coming = ball.getVelocityX() * direction < 0.0;
         if (coming && !incoming)
         {
-            wait.start(difficulty.reaction, false);
+            wait.start(difficulty.reaction);
             error = (random.nextDouble() * 2.0 - 1.0) * difficulty.error;
         }
         incoming = coming;
@@ -126,7 +126,7 @@ final class Opponent
      */
     void prepareServe()
     {
-        wait.start(Tuning.CPU_SERVE_DELAY, false);
+        wait.start(Tuning.CPU_SERVE_DELAY);
     }
 
     /**

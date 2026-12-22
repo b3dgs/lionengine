@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.composition;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,6 +53,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.LoopState;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.runtime.SceneFlow;
+import com.b3dgs.lionengine.runtime.SceneFlowBuilder;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -148,13 +151,40 @@ final class GameWiringTest
         assertSame(scene, wiring.getScenes().getActive());
         assertSame(wiring.getLoop().getInbox(), wiring.getInbox());
 
-        wiring.getLoop().stop();
+        wiring.stop();
         frame();
         wiring.close();
 
         assertEquals(LoopState.STOPPED, wiring.getLoop().getState());
-        assertEquals("dispose", scene.getEvents().get(scene.getEvents().size() - 1));
-        assertFalse(wiring.getScenes().hasActive());
+        assertEquals("exit", scene.getEvents().get(scene.getEvents().size() - 1));
+        assertNull(wiring.getScenes().getActive());
+    }
+
+    /**
+     * A scene flow drives the scenes of the wiring (ADR-0458): started on its scene manager and its loop, with the
+     * platform started by the game, it enters its scenes in the frames of the wiring and stops the loop.
+     */
+    @Test
+    void testSceneFlow()
+    {
+        final InputState input = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build());
+        final RecordingScene scene = new RecordingScene(wiring, input);
+        final SceneFlow<Object> flow = new SceneFlowBuilder<>().scene("game:level", context -> scene)
+                                                               .start("game:level")
+                                                               .exit("game:level", "quit")
+                                                               .build();
+        flow.start(null, wiring.getScenes(), wiring.getLoop());
+        platform.start(wiring.getLoop(), wiring.getInbox());
+        frame();
+        assertSame(scene, wiring.getScenes().getActive());
+        assertEquals(1, backend.getLastFrame().size());
+
+        assertTrue(flow.trigger("quit"));
+        frame();
+        assertEquals(LoopState.STOPPED, wiring.getLoop().getState());
+        assertEquals("exit", scene.getEvents().get(scene.getEvents().size() - 1));
+        assertNull(wiring.getScenes().getActive());
+        wiring.close();
     }
 
     /**
@@ -203,8 +233,8 @@ final class GameWiringTest
     }
 
     /**
-     * The loop hook is called before the input states advance and around each render, the frame presented before its
-     * last call; a replaced hook is no longer called (ADR-0153).
+     * The loop hook is called before the input states advance, once the scenes updated and around each render, the
+     * frame presented before its last call; a replaced hook is no longer called (ADR-0153, ADR-0467).
      */
     @Test
     void testLoopHook()
@@ -231,6 +261,7 @@ final class GameWiringTest
                              "after render 1",
                              "before step released",
                              "update pressed",
+                             "after step down",
                              "before render 1",
                              "render",
                              "after render 2",
@@ -452,6 +483,12 @@ final class GameWiringTest
         }
 
         @Override
+        public void afterStep()
+        {
+            events.add(input.isDown(JUMP) ? "after step down" : "after step released");
+        }
+
+        @Override
         public void beforeRender()
         {
             events.add("before render " + backend.getFrameCount());
@@ -541,12 +578,6 @@ final class GameWiringTest
         public void exit()
         {
             events.add("exit");
-        }
-
-        @Override
-        public void dispose()
-        {
-            events.add("dispose");
         }
     }
 }

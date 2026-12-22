@@ -108,7 +108,6 @@ public final class BindingsLoader
     {
         checkNotNull(key, "Key");
         checkNotNull(actions, "Actions");
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return Bindings.read(reader.read(bytes, key.path()), actions);
+        return Bindings.read(resources.readJson(key, reader), actions);
     }
 }

@@ -88,10 +88,10 @@ public final class Cast
         hunters = world.register(Hunter.TYPE);
         eaterQuery = world.createQuery(walkers, eaters);
         hunterQuery = world.createQuery(walkers, hunters);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        final CollisionSystem collisions = new CollisionSystem(world, transformables, collidables);
-        collisions.addListener(listener);
-        world.addSystem(collisions, CollisionSystem.SLOT);
+        world.addSystem(new TransformCaptureSystem(world));
+        final CollisionSystem collisions = new CollisionSystem(world);
+        collisions.addCollisionListener(listener);
+        world.addSystem(collisions);
     }
 
     /**
@@ -205,8 +205,7 @@ public final class Cast
             final long id = query.getId(i);
             final Walker walker = walkers.get(id);
             final Transformable transformable = transformables.get(id);
-            transformable.setPosition(walker.getX(), walker.getY());
-            transformable.setPreviousPosition(walker.getX(), walker.getY());
+            transformable.place(walker.getX(), walker.getY());
         }
     }
 

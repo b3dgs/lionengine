@@ -115,7 +115,7 @@ final class ThemeGeneratorTest
     /** The files of the tests. */
     private final ThemeFixture fixture = new ThemeFixture();
     /** The palette of the files: three source colors. */
-    private final RasterPalette palette = RasterPaletteLoader.load(fixture.resources, ThemeFixture.PALETTE);
+    private final RasterPalette palette = new RasterPaletteLoader(fixture.resources).load(ThemeFixture.PALETTE);
 
     /**
      * Test the same key colors give the same file, and other key colors another one.
@@ -174,7 +174,7 @@ final class ThemeGeneratorTest
                                                                                                  LEVEL_LINES);
         fixture.put(ThemeFixture.FIRST, new String(file, UTF_8));
 
-        final ThemeDefinition definition = ThemeLoader.load(fixture.resources, ThemeFixture.FIRST);
+        final ThemeDefinition definition = new ThemeLoader(fixture.resources).load(ThemeFixture.FIRST);
         final ThemeSky sky = definition.getSky();
         final ThemeGradation gradation = definition.getGradation();
 
@@ -253,7 +253,7 @@ final class ThemeGeneratorTest
         }
         assertEquals(0x224488, colors[0]);
         fixture.put(ThemeFixture.FIRST, new String(file, UTF_8));
-        assertEquals(4, ThemeLoader.load(fixture.resources, ThemeFixture.FIRST).getColorDepth());
+        assertEquals(4, new ThemeLoader(fixture.resources).load(ThemeFixture.FIRST).getColorDepth());
     }
 
     /**

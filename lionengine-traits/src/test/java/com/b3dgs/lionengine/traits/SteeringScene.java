@@ -53,7 +53,7 @@ final class SteeringScene
         movables = world.register(Movable.TYPE);
         steerers = world.register(Steerer.TYPE);
         world.addSystem(new SteerSystem(world, transformables, movables, steerers, behaviors), SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
     }
 
     /**

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.GridLayout;
+import java.io.File;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -29,6 +30,7 @@ import javax.swing.JTextField;
 
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
@@ -73,6 +75,21 @@ final class PlaceInspector
     /** The columns of the layout. */
     private static final int COLUMNS = 2;
 
+    /**
+     * Creates the inspector of the places of a level file, its fields bound: an exit leads to the levels of the project
+     * and to their entries ({@link LevelLinks}).
+     *
+     * @param apply Applies an edit, returning the message of its refusal or {@code null}.
+     * @param workspace The workspace.
+     * @param file The level file.
+     * @return The inspector.
+     */
+    static PlaceInspector create(Function<LevelEdit, String> apply, Workspace workspace, File file)
+    {
+        final LevelLinks links = new LevelLinks(workspace, file);
+        return new PlaceInspector(apply, links::getLevels, links::getEntries).bind();
+    }
+
     /** Applies an edit, returning its refusal. */
     private final Function<LevelEdit, String> apply;
     /** The keys of the level files of the project. */
@@ -109,9 +126,9 @@ final class PlaceInspector
      * @param levels The keys of the level files of the project.
      * @param entries The names of the entries of a level file, by its key; empty if it cannot be read.
      */
-    PlaceInspector(Function<LevelEdit, String> apply,
-                   Supplier<List<String>> levels,
-                   Function<String, List<String>> entries)
+    private PlaceInspector(Function<LevelEdit, String> apply,
+                           Supplier<List<String>> levels,
+                           Function<String, List<String>> entries)
     {
         super();
 
@@ -132,7 +149,7 @@ final class PlaceInspector
      *
      * @return The inspector.
      */
-    PlaceInspector bind()
+    private PlaceInspector bind()
     {
         name.addActionListener(event -> commitName());
         order.addActionListener(event -> commitOrder());

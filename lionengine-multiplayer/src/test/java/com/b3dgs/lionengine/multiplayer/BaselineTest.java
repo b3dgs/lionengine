@@ -228,7 +228,7 @@ final class BaselineTest
             assertFalse(reader.hasFailed());
             assertEquals(lead, read.getLead());
             assertEquals(3L, read.peekTick());
-            assertEquals(1 + 1 + SnapshotMessage.sizeOfVarInt(SnapshotMessage.encodeLead(lead)) + 3, writer.getSize());
+            assertEquals(1 + 1 + NetWriter.varIntBytes(SnapshotMessage.encodeLead(lead)) + 3, writer.getSize());
         }
         assertEquals(0, SnapshotMessage.encodeLead(SnapshotMessage.NO_LEAD));
         assertEquals(1, SnapshotMessage.encodeLead(0));
@@ -279,7 +279,7 @@ final class BaselineTest
             assertFalse(reader.hasFailed());
             assertEquals(epoch, read.getEpoch());
             assertEquals(3L, read.peekTick());
-            assertEquals(SnapshotMessage.sizeOfVarInt(epoch) + 1 + 1 + 3, writer.getSize());
+            assertEquals(NetWriter.varIntBytes(epoch) + 1 + 1 + 3, writer.getSize());
         }
 
         final NetWriter beyond = new NetWriter(16);
@@ -326,9 +326,9 @@ final class BaselineTest
         reader.load(large);
         assertEquals(Integer.MAX_VALUE - 1, codec.read(reader).getFrameAck());
         assertFalse(reader.hasFailed());
-        assertEquals(1, SnapshotMessage.sizeOfVarInt(0));
-        assertEquals(5, SnapshotMessage.sizeOfVarInt(Integer.MAX_VALUE));
-        assertEquals(2, SnapshotMessage.sizeOfVarInt(128));
+        assertEquals(1, NetWriter.varIntBytes(0));
+        assertEquals(5, NetWriter.varIntBytes(Integer.MAX_VALUE));
+        assertEquals(2, NetWriter.varIntBytes(128));
 
         final NetWriter beyond = new NetWriter(16);
         beyond.writeVarInt(0);

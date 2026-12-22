@@ -52,24 +52,16 @@ import com.b3dgs.lionengine.render.WrapMode;
  */
 final class AwtLines
 {
-    /** Largest value of a channel. */
-    private static final double CHANNEL_MAX = 255.0;
-    /** Half a unit, to round a channel. */
-    private static final double HALF = 0.5;
     /** Half the largest value of a channel: the alpha times the opacity from which an entry covers a normal. */
     private static final double HALF_MAX = 127.5;
     /** Mask of a channel. */
-    private static final int CHANNEL = 0xFF;
-    /** Bits of a channel. */
-    private static final int CHANNEL_BITS = 8;
+    private static final int CHANNEL = AwtPixels.CHANNEL;
     /** Shift of the alpha of a pixel. */
-    private static final int ALPHA_SHIFT = 24;
+    private static final int ALPHA_SHIFT = AwtPixels.ALPHA_SHIFT;
     /** Smallest opaque texel, the texels compared as unsigned values: one test tells an opaque texel. */
     private static final int OPAQUE = 0xFF000000;
     /** Mask of the colors of a pixel. */
-    private static final int RGB = 0xFFFFFF;
-    /** Number of color channels. */
-    private static final int CHANNELS = 3;
+    private static final int RGB = AwtPixels.RGB;
     /** Bits of the fraction of a position: {@link LineTable#ONE} is one pixel. */
     private static final int FRACTION_BITS = Integer.numberOfTrailingZeros(LineTable.ONE);
     /** Alpha from which a texel of an entry at full opacity covers a normal: half, rounded up. */
@@ -109,7 +101,7 @@ final class AwtLines
     /** Logical frame height in pixels. */
     private final int height;
     /** Tint of the entry read, by channel from blue to red, in {@code [0, 255]}. */
-    private final double[] tint = new double[CHANNELS];
+    private final double[] tint = new double[AwtPixels.CHANNELS];
     /** Pixels of the logical frame, taken from its image at the first entry. */
     private int[] frame;
     /** Normals of the frame the entry read covers, {@code null} when it covers none. */
@@ -164,17 +156,12 @@ final class AwtLines
         read(command, textures);
         normals = covered;
         final LineTable table = command.getLineTable();
-        final int viewportX = command.getViewportX();
-        final int viewportY = command.getViewportY();
-        final long left = (long) viewportX + (int) Math.floor(command.getX());
-        final long top = (long) viewportY + (int) Math.floor(command.getY());
-        final long first = Math.max(left, Math.max(viewportX, 0));
-        final long end = Math.min(left + command.getLineWidth(),
-                                  Math.min((long) viewportX + command.getViewportWidth(), width));
-        final long clipTop = Math.max(viewportY, 0);
-        final long clipBottom = Math.min((long) viewportY + command.getViewportHeight(), height);
-        final int from = Math.clamp(clipTop - top, 0, table.getLineCount());
-        final int to = Math.clamp(clipBottom - top, 0, table.getLineCount());
+        final long left = (long) command.getViewportX() + (int) Math.floor(command.getX());
+        final long top = (long) command.getViewportY() + (int) Math.floor(command.getY());
+        final long first = Math.max(left, command.getClipLeft(width));
+        final long end = Math.min(left + command.getLineWidth(), command.getClipRight(width));
+        final int from = Math.clamp(command.getClipTop(height) - top, 0, table.getLineCount());
+        final int to = Math.clamp(command.getClipBottom(height) - top, 0, table.getLineCount());
         if (first < end)
         {
             final int count = (int) (end - first);
@@ -211,11 +198,8 @@ final class AwtLines
         repeated = command.getLineWrap() == WrapMode.REPEAT;
         mode = command.getBlend();
         final int color = command.getTint();
-        opacity = (color >>> ALPHA_SHIFT) / CHANNEL_MAX * command.getAlpha();
-        for (int channel = 0; channel < CHANNELS; channel++)
-        {
-            tint[channel] = color >> channel * CHANNEL_BITS & CHANNEL;
-        }
+        opacity = AwtPixels.opacity(color) * command.getAlpha();
+        AwtPixels.readTint(color, tint);
         final boolean untinted = color == CommandBuffer.NO_TINT && Float.compare(command.getAlpha(), 1.0F) == 0;
         plain = untinted && mode == BlendMode.NORMAL;
         final boolean inside = sourceX >= 0 && sourceX + (long) sourceWidth <= textureWidth;
@@ -316,7 +300,7 @@ final class AwtLines
             }
             else if (color >>> ALPHA_SHIFT != 0)
             {
-                pixels[i] = AwtRaster.over(pixels[i], color, color >>> ALPHA_SHIFT);
+                pixels[i] = AwtPixels.over(pixels[i], color, color >>> ALPHA_SHIFT);
             }
         }
     }
@@ -385,7 +369,7 @@ final class AwtLines
             }
             else if (color >>> ALPHA_SHIFT != 0)
             {
-                pixels[i] = AwtRaster.over(pixels[i], color, color >>> ALPHA_SHIFT);
+                pixels[i] = AwtPixels.over(pixels[i], color, color >>> ALPHA_SHIFT);
             }
         }
     }
@@ -417,7 +401,7 @@ final class AwtLines
             }
             else if (alpha != 0)
             {
-                pixels[i] = AwtRaster.over(pixels[i], color, alpha);
+                pixels[i] = AwtPixels.over(pixels[i], color, alpha);
             }
             if (alpha >= COVERING)
             {
@@ -469,7 +453,7 @@ final class AwtLines
         }
         else if (alpha != 0)
         {
-            frame[target] = alpha == CHANNEL ? color & RGB : AwtRaster.over(frame[target], color, alpha);
+            frame[target] = alpha == CHANNEL ? color & RGB : AwtPixels.over(frame[target], color, alpha);
             if (normals != null && alpha >= COVERING)
             {
                 normals[target] = AwtNormals.NONE;
@@ -486,40 +470,14 @@ final class AwtLines
      */
     private void drawPixel(int target, int color)
     {
-        final double alpha = (color >>> ALPHA_SHIFT) / CHANNEL_MAX * opacity;
+        final double alpha = AwtPixels.opacity(color) * opacity;
         if (alpha > 0.0)
         {
-            final int pixel = frame[target];
-            int result = 0;
-            for (int channel = 0; channel < CHANNELS; channel++)
-            {
-                final int shift = channel * CHANNEL_BITS;
-                final double tinted = (color >> shift & CHANNEL) * tint[channel] / CHANNEL_MAX;
-                result |= (int) (blend(pixel >> shift & CHANNEL, tinted, alpha) + HALF) << shift;
-            }
-            frame[target] = result & RGB;
+            frame[target] = AwtPixels.combine(frame[target], color, tint, alpha, mode);
             if (normals != null && (color >>> ALPHA_SHIFT) * opacity >= HALF_MAX)
             {
                 normals[target] = AwtNormals.NONE;
             }
         }
-    }
-
-    /**
-     * Combines a channel of a source with a channel of the frame by the blend mode of the entry read (ADR-0196).
-     *
-     * @param target The channel of the frame, in {@code [0, 255]}.
-     * @param source The channel of the source times its tint, in {@code [0, 255]}.
-     * @param alpha The opacity of the source, in {@code [0, 1]}.
-     * @return The channel of the frame, in {@code [0, 255]}, not rounded.
-     */
-    private double blend(double target, double source, double alpha)
-    {
-        return switch (mode)
-        {
-            case ADDITIVE -> Math.min(CHANNEL_MAX, target + source * alpha);
-            case MULTIPLY -> target * (1.0 - alpha + alpha * source / CHANNEL_MAX);
-            default -> source * alpha + target * (1.0 - alpha);
-        };
     }
 }

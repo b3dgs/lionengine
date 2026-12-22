@@ -447,4 +447,38 @@ final class EditorShellTest
         assertEquals(4.0, getDrag(dust), PRECISION);
         assertEquals(inspector, TabContents.getInspector(shell.getTabs().getContent(dust)));
     }
+
+    /**
+     * Test saving a document whose file changed on the disk while the window kept the focus: the question is asked
+     * first; the version of the disk taken is not a save, the document kept is written over it (ADR-0469).
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testSaveConflict(@TempDir Path temp) throws IOException
+    {
+        final File dust = Projects.copyExamples(temp);
+        shell.openProject(List.of(temp.toFile()));
+        shell.openFile(dust);
+        final String text = Files.readString(dust.toPath(), StandardCharsets.UTF_8);
+        shell.getWorkspace().apply(dust, Projects.drag(Projects.NEW_DRAG));
+        Files.writeString(dust.toPath(), text.replace("\"drag\": 4", "\"drag\": 5"), StandardCharsets.UTF_8);
+        dialogs.setReload(true);
+
+        assertFalse(shell.save());
+
+        assertEquals(5.0, getDrag(dust), PRECISION);
+        assertEquals(5.0, Projects.readDrag(temp), PRECISION);
+
+        shell.getWorkspace().apply(dust, Projects.drag(Projects.NEW_DRAG));
+        Files.writeString(dust.toPath(), text.replace("\"drag\": 4", "\"drag\": 3"), StandardCharsets.UTF_8);
+        dialogs.setReload(false);
+
+        assertTrue(shell.saveAll());
+
+        assertEquals(Projects.NEW_DRAG, Projects.readDrag(temp), PRECISION);
+        assertFalse(shell.hasChanges());
+        assertEquals(List.of("reload dust.json", "reload dust.json"), dialogs.getCalls());
+    }
 }

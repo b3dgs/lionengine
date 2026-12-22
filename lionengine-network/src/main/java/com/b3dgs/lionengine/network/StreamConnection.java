@@ -90,6 +90,8 @@ final class StreamConnection
     private NetAddress peer;
     /** {@code true} while the connection opened by this side is not established. */
     private boolean connecting;
+    /** Datagrams queued while the connection is not established: never sent if it fails before it is. */
+    private int unsent;
     /** Bytes of an oversized datagram still to skip. */
     private int skip;
     /** Oversized datagrams skipped since the last {@link #takeOversized()}. */
@@ -98,6 +100,8 @@ final class StreamConnection
     private boolean loaded;
     /** Last failure of the channel, kept for diagnosis, {@code null} if none. */
     private IOException failure;
+    /** {@code true} once the peer sent a whole datagram, or for a connection opened by this side. */
+    private boolean used;
     /** Closed flag. */
     private boolean closed;
 
@@ -115,6 +119,7 @@ final class StreamConnection
         this.maxPayload = maxPayload;
         this.peer = peer;
         this.connecting = connecting;
+        used = peer != null;
         input = ByteBuffer.allocate(OPENING + HEADER + maxPayload);
         inputView = input;
     }
@@ -138,6 +143,17 @@ final class StreamConnection
     NetAddress getPeer()
     {
         return peer;
+    }
+
+    /**
+     * Tells whether the connection carried something: an accepted connection whose peer never sent a whole datagram
+     * gives its place to a new one when the transport is full (ADR-0466).
+     *
+     * @return {@code true} once the peer sent a whole datagram, and always for a connection opened by this side.
+     */
+    boolean isUsed()
+    {
+        return used;
     }
 
     /**
@@ -174,6 +190,10 @@ final class StreamConnection
         {
             putShort(output, size);
             output.put(datagram.getBuffer(), 0, size);
+            if (connecting)
+            {
+                unsent++;
+            }
             flush();
         }
         return fits;
@@ -190,6 +210,7 @@ final class StreamConnection
             if (connecting && channel.finishConnect())
             {
                 connecting = false;
+                unsent = 0;
             }
             if (!connecting && output.position() > 0)
             {
@@ -250,6 +271,21 @@ final class StreamConnection
     }
 
     /**
+     * Returns the datagrams queued for a connection that failed before it was established, and forgets them: the
+     * system refused to reach the peer, when the connection was finished and not when it was opened, so that they
+     * were never sent. {@code 0} for a connection that was established, even if it failed later: what it queued then
+     * is lost on the way, as any datagram may be.
+     *
+     * @return The number of datagrams.
+     */
+    int takeUnsent()
+    {
+        final int count = unsent;
+        unsent = 0;
+        return count;
+    }
+
+    /**
      * Returns the oversized datagrams skipped since the last call, and starts counting again.
      *
      * @return The number of datagrams.
@@ -299,7 +335,8 @@ final class StreamConnection
     }
 
     /**
-     * Reads the opening of an accepted connection; a wrong magic closes it.
+     * Reads the opening of an accepted connection; a wrong magic or a port {@code 0}, which nothing can answer, closes
+     * it.
      *
      * @return {@code true} once read.
      */
@@ -308,10 +345,12 @@ final class StreamConnection
         boolean read = false;
         if (input.remaining() >= OPENING)
         {
-            if (getShort(input) == MAGIC)
+            final int magic = getShort(input);
+            final int port = getShort(input);
+            if (magic == MAGIC && port != UdpTransport.EPHEMERAL_PORT)
             {
                 final InetSocketAddress remote = (InetSocketAddress) channel.socket().getRemoteSocketAddress();
-                peer = NetAddress.of(new InetSocketAddress(remote.getAddress(), getShort(input)));
+                peer = NetAddress.of(new InetSocketAddress(remote.getAddress(), port));
                 read = true;
             }
             else
@@ -347,6 +386,7 @@ final class StreamConnection
                 into.load(input.array(), input.position(), size);
                 inputView.position(input.position() + size);
                 loaded = true;
+                used = true;
                 read = true;
             }
             else

@@ -62,8 +62,6 @@ final class InventoryPanelTest
 {
     /** Layer of the panel. */
     private static final int LAYER = 5;
-    /** Layer of the font before the panel draws. */
-    private static final int FONT_LAYER = 9;
     /** Left edge of the panel. */
     private static final int PANEL_X = 72;
     /** Top edge of the panel. */
@@ -122,7 +120,6 @@ final class InventoryPanelTest
                                          new SheetGrid(ReferencePanel.GLYPH, ReferencePanel.GLYPH)),
                               ReferencePanel.DIGITS,
                               ReferencePanel.ADVANCE);
-        font.setLayer(FONT_LAYER);
         style = new UiStyle(font);
         commands = new CommandBuffer(320, 180, 8);
         panel = new InventoryPanel(ReferencePanel.layout(), style, ReferencePanel.DEFINITIONS, cache);
@@ -238,7 +235,7 @@ final class InventoryPanelTest
      * The reference backpack: the background scaled over the panel, the 40 cells scaled to their cells row by row, the
      * ten icons in the order of the items at their cells, the counts of the six stacks of more than one at the
      * bottom-right of their cells, then the sword centered in the weapon slot; every command on the layer of the
-     * panel, the layer of the font restored.
+     * panel.
      */
     @Test
     void testReferenceFrame()
@@ -306,7 +303,6 @@ final class InventoryPanelTest
         {
             0, 0, 16, 48
         }, 88, 22, 1.0F);
-        assertEquals(FONT_LAYER, font.getLayer());
     }
 
     /**

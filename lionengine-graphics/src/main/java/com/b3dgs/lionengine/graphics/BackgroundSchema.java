@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.graphics;
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
@@ -176,7 +177,7 @@ final class BackgroundSchema
                                                                           .description("Parts of the scroll the layer"
                                                                                        + " follows.")
                                                                           .basic()
-                                                                          .defaultValue(null);
+                                                                          .optional();
     /** The bands of a parallax layer. */
     static final Parameter<List<Configuration>> BANDS = PARALLAX_LAYER.object("bands", BAND)
                                                                       .dottedNames()
@@ -220,12 +221,12 @@ final class BackgroundSchema
     static final Parameter<Configuration> PARALLAX_DRIFT = PARALLAX_LAYER.object(DRIFT, DRIFTS)
                                                                          .dottedNames()
                                                                          .description("Speed of the layer by itself.")
-                                                                         .defaultValue(null);
+                                                                         .optional();
     /** The repetition of a parallax layer. */
     static final Parameter<Configuration> REPEAT = PARALLAX_LAYER.object("repeat", REPEATS)
                                                                  .dottedNames()
                                                                  .description("Axes on which the image repeats.")
-                                                                 .defaultValue(null);
+                                                                 .optional();
     /** The render layer of a parallax layer. */
     static final Parameter<Integer> PARALLAX_LAYER_INDEX = PARALLAX_LAYER.integer(LAYER)
                                                                          .description(LAYER_TEXT)
@@ -276,9 +277,10 @@ final class BackgroundSchema
                                                      .required();
     /** The image of a plane. */
     static final Parameter<String> PLANE_IMAGE = PLANE.resourceKey(IMAGE).description(IMAGE_TEXT).required();
+    /** The names of the orientations of a plane. */
+    private static final String[] ORIENTATIONS = DefinitionValues.names(PerspectiveLayer.Orientation.values());
     /** The orientation of a plane. */
-    static final Parameter<String> ORIENTATION = PLANE.choice("orientation",
-                                                             names(PerspectiveLayer.Orientation.values()))
+    static final Parameter<String> ORIENTATION = PLANE.choice("orientation", ORIENTATIONS)
                                                       .description("Side of the view: a floor or a ceiling.")
                                                       .defaultValue(PerspectiveLayer.Orientation.FLOOR.name());
     /** The factors of a plane. */
@@ -286,14 +288,14 @@ final class BackgroundSchema
                                                               .dottedNames()
                                                               .description("Parts of the scroll the plane follows.")
                                                               .basic()
-                                                              .defaultValue(null);
+                                                              .optional();
     /** The scales of a plane. */
     static final Parameter<Configuration> SCALE = PLANE.object("scale", SCALES)
                                                        .dottedNames()
                                                        .description("Scales of the far and of the near edge: their"
                                                                     + " ratio is the depth of the view.")
                                                        .basic()
-                                                       .defaultValue(null);
+                                                       .optional();
     /** The horizontal offset of a plane. */
     static final Parameter<Double> PLANE_X = PLANE.real(X)
                                                   .unit(Unit.PIXELS)
@@ -339,16 +341,8 @@ final class BackgroundSchema
 
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The kind of the file. */
-    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, BackgroundLoader.FORMAT)
-                                                .description("Kind of the file.")
-                                                .required();
-    /** The version of the file. */
-    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
-                                                         .description("Version of the file format.")
-                                                         .min(1)
-                                                         .max(BackgroundLoader.VERSION)
-                                                         .required();
+    /** The header of the file. */
+    static final FormatHeader HEADER = SCHEMA.header(BackgroundLoader.FORMAT, BackgroundLoader.VERSION);
     /** The horizon. */
     static final Parameter<Integer> HORIZON_LINE = SCHEMA.integer("horizon")
                                                          .unit(Unit.PIXELS)
@@ -377,22 +371,6 @@ final class BackgroundSchema
     static
     {
         SCHEMA.close();
-    }
-
-    /**
-     * Gives the names of the values of an enumeration.
-     *
-     * @param values The values.
-     * @return The names, in order.
-     */
-    private static String[] names(Enum<?>[] values)
-    {
-        final String[] names = new String[values.length];
-        for (int i = 0; i < values.length; i++)
-        {
-            names[i] = values[i].name();
-        }
-        return names;
     }
 
     /**

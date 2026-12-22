@@ -215,6 +215,108 @@ final class PageTest
     }
 
     /**
+     * The gap of a widget is added before it in a column and in a row, not before the first visible one; {@link
+     * Page#layout()} places the widgets again as the last call did, with those shown now (KIT-16, USE-8, ADR-0467).
+     */
+    @Test
+    void testGapsAndLayout()
+    {
+        final Button a = new Button("a", "");
+        final Button b = new Button("b", "");
+        final Button c = new Button("c", "");
+        page.add(a);
+        page.add(b);
+        page.layout();
+        assertBounds(a, 0, 0, 1, 1);
+        a.setGapBefore(7);
+        b.setGapBefore(5);
+        assertEquals(5, b.getGapBefore());
+        assertEquals(0, c.getGapBefore());
+        assertThrows(IllegalArgumentException.class, () -> b.setGapBefore(-1));
+
+        page.column(10, 20, 100, 12, 3);
+        assertBounds(a, 10, 20, 100, 12);
+        assertBounds(b, 10, 40, 100, 12);
+        page.add(c);
+        a.setVisible(false);
+        page.layout();
+        assertBounds(b, 10, 20, 100, 12);
+        assertBounds(c, 10, 35, 100, 12);
+
+        a.setVisible(true);
+        page.row(0, 0, 40, 10, 2);
+        assertBounds(b, 47, 0, 40, 10);
+        page.grid(0, 0, 2, 40, 10, 0);
+        assertBounds(b, 40, 0, 40, 10);
+        c.setBounds(1, 1, 1, 1);
+        page.layout();
+        assertBounds(c, 0, 10, 40, 10);
+        assertEquals(2, page.getColumns());
+    }
+
+    /**
+     * The game gives the focus to a widget of an open page, a disabled one passing it on; a widget of another page is
+     * refused (KIT-16, USE-8, ADR-0467).
+     */
+    @Test
+    void testSetFocus()
+    {
+        final Button a = new Button("a", "");
+        final Button b = new Button("b", "");
+        final Button c = new Button("c", "");
+        page.add(a);
+        page.add(b);
+        page.add(c);
+        screen.open(page);
+
+        page.setFocus(b);
+        assertSame(b, page.getFocus());
+        b.setEnabled(false);
+        page.setFocus(b);
+        assertSame(c, page.getFocus());
+        final Button loose = new Button("loose", "");
+        assertThrows(IllegalArgumentException.class, () -> page.setFocus(loose));
+        assertThrows(IllegalArgumentException.class, () -> page.setFocus(null));
+        assertSame(c, page.getFocus());
+    }
+
+    /**
+     * A page cleared frees the ids and the shortcut codes of its widgets, drops their links and keeps its placement; it
+     * is refused while the page is in the stack (KIT-17, ADR-0467).
+     */
+    @Test
+    void testClear()
+    {
+        final Button a = new Button("a", "");
+        final Button b = new Button("b", "");
+        a.setShortcut('A');
+        page.add(a);
+        page.add(b);
+        page.link(a, Direction.UP, b);
+        page.column(10, 20, 100, 12, 3);
+        screen.open(page);
+        screen.open(new Page(screen));
+        assertThrows(IllegalStateException.class, page::clear);
+        assertEquals(List.of(a, b), page.getWidgets());
+        screen.closePage();
+        screen.closePage();
+
+        page.clear();
+        assertEquals(List.of(), page.getWidgets());
+        assertNull(page.getFocus());
+        assertNull(a.getPage());
+        assertNull(a.getLink(Direction.UP));
+        final Button twin = new Button("a", "");
+        twin.setShortcut('A');
+        page.add(twin);
+        page.layout();
+        assertBounds(twin, 10, 20, 100, 12);
+        final Page other = new Page(screen);
+        other.add(b);
+        assertSame(other, b.getPage());
+    }
+
+    /**
      * A size below 1 or a negative spacing is refused by the column and the row, and nothing changes.
      */
     @Test

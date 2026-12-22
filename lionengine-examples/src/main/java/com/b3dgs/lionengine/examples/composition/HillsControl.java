@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
+import com.b3dgs.lionengine.composition.GameWiring;
+import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.input.Action;
@@ -39,15 +41,38 @@ final class HillsControl implements GameSystem
     static final Action RUN = new Action(0, "run", ActionKind.ANALOG);
     /** Jump action. */
     static final Action JUMP = new Action(1, "jump", ActionKind.DIGITAL);
-    /** The keyboard bindings: A and D or the arrows to run, the space bar, W or up to jump. */
-    static final Bindings BINDINGS = new BindingsBuilder().bind(RUN, Key.A, -1)
-                                                          .bind(RUN, Key.D, 1)
-                                                          .bind(RUN, Key.LEFT, -1)
-                                                          .bind(RUN, Key.RIGHT, 1)
-                                                          .bind(JUMP, Key.SPACE)
-                                                          .bind(JUMP, Key.W)
-                                                          .bind(JUMP, Key.UP)
+    /** Quit action. */
+    static final Action QUIT = new Action(2, "quit", ActionKind.DIGITAL);
+    /** The keyboard bindings: A and D or the arrows to run, the space bar, W or up to jump, escape to quit. */
+    static final Bindings BINDINGS = new BindingsBuilder().bindNegative(RUN, Key.A)
+                                                          .bind(RUN, Key.D)
+                                                          .bindNegative(RUN, Key.LEFT)
+                                                          .bind(RUN, Key.RIGHT)
+                                                          .bind(JUMP, Key.SPACE, Key.W, Key.UP)
+                                                          .bind(QUIT, Key.ESCAPE)
                                                           .build();
+
+    /**
+     * Creates the hook that ends the game on {@link #QUIT}, read at the end of each step whatever the scene does.
+     *
+     * @param input The input state of the player.
+     * @param wiring The wiring of the game.
+     * @return The hook, to set on the wiring.
+     */
+    static LoopHook createQuit(InputState input, GameWiring wiring)
+    {
+        return new LoopHook()
+        {
+            @Override
+            public void afterStep()
+            {
+                if (input.wasPressed(QUIT))
+                {
+                    wiring.stop();
+                }
+            }
+        };
+    }
 
     /** The input state of the player. */
     private final InputState input;

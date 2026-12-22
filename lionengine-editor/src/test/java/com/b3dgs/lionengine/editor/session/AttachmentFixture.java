@@ -32,7 +32,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.session.GameSession;
 import com.b3dgs.lionengine.edit.session.SessionConfig;
@@ -45,11 +44,11 @@ import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
+import com.b3dgs.lionengine.resources.FileProvider;
+import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.resources.file.FileProvider;
-import com.b3dgs.lionengine.resources.file.FileStorageProvider;
 
 /**
  * A game with its in-game editor and session over a loopback network, and a workspace of the same files attached to it
@@ -163,8 +162,7 @@ final class AttachmentFixture implements AutoCloseable
                 throw new DefinitionException("Drag too high", "drag", "drag");
             }
         });
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+        editor = new LiveEditor(inbox,
                                 new Resources(new FileProvider(game.toFile())),
                                 List.of(strict),
                                 new SaveStore(new FileStorageProvider(temp.resolve("save").toFile())),
@@ -274,14 +272,14 @@ final class AttachmentFixture implements AutoCloseable
         List<String> leftOut;
 
         @Override
-        public void attached(SessionHello received)
+        public void onAttached(SessionHello received)
         {
             hello = received;
             lines.add("attached " + received.gameId());
         }
 
         @Override
-        public void linked(List<File> files, List<String> keys)
+        public void onLinked(List<File> files, List<String> keys)
         {
             different = files;
             leftOut = keys;
@@ -289,25 +287,25 @@ final class AttachmentFixture implements AutoCloseable
         }
 
         @Override
-        public void skipped(String key, String reason)
+        public void onSkipped(String key, String reason)
         {
             lines.add("skipped " + key + ": " + reason);
         }
 
         @Override
-        public void refused(File file, String message, boolean undone)
+        public void onRefused(File file, String message, boolean undone)
         {
             lines.add("refused " + file.getName() + " " + undone);
         }
 
         @Override
-        public void state(boolean paused, int slowdown)
+        public void onState(boolean paused, int slowdown)
         {
             lines.add("state " + paused + " " + slowdown);
         }
 
         @Override
-        public void ended(String reason)
+        public void onEnded(String reason)
         {
             lines.add("ended " + reason);
         }

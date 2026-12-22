@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * The level calls {@link SceneManager#push(Scene)} when the player pauses; at the next frame boundary the pause menu
  * is entered on top of the stack. From then on only the menu is updated, so the level's time stands still, but both
  * are rendered, the level first: a game draws the frozen level under the menu. The menu calls
- * {@link SceneManager#pop()} to resume: it is exited and disposed, and the level continues where it was, without
+ * {@link SceneManager#pop()} to resume: it is exited, and the level continues where it was, without
  * being entered again. Without a platform, the example drives the loop with a simulated clock, as
  * {@code SceneExample} does.
  * </p>

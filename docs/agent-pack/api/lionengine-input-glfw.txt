@@ -3,12 +3,5 @@
 
 package com.b3dgs.lionengine.input.glfw
 
-final class GlfwInput implements InputDevice
+final class GlfwInput extends AdapterDevice
   GlfwInput(LwjglPlatform platform, Inbox inbox)
-  long getDroppedCount()
-  void attach(InputState state)
-  void detach()
-  boolean isAttached()
-  boolean isAttachedTo(InputState state)
-  int getIndex()
-  boolean isConnected()

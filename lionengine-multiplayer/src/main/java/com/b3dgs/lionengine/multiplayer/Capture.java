@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.multiplayer;
 
 import java.util.Arrays;
 
-import com.b3dgs.lionengine.network.NetReader;
+import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * The replicated state of a server world at one snapshot tick, kept by the {@link SnapshotHistory} for the deltas:
@@ -95,7 +95,7 @@ final class Capture
     }
 
     /**
-     * Adds an object after the last one; its traits follow with {@link #addTrait(int, NetReader, int)}.
+     * Adds an object after the last one; its traits follow with {@link #addTrait(int, NetWriter)}.
      *
      * @param networkId The network id, above the one of the last object.
      * @param typeRank The object type rank.
@@ -128,11 +128,11 @@ final class Capture
      * Adds a trait to the last object, after its traits of lower rank.
      *
      * @param rank The trait rank.
-     * @param source The reader of the bytes, positioned on the first.
-     * @param length The number of bytes.
+     * @param source The writer of its bytes.
      */
-    void addTrait(int rank, NetReader source, int length)
+    void addTrait(int rank, NetWriter source)
     {
+        final int length = source.getSize();
         if (entryCount == offsets.length)
         {
             offsets = Growth.grow(offsets, entryCount + 1);
@@ -146,10 +146,7 @@ final class Capture
         offsets[entryCount] = size;
         lengths[entryCount] = length;
         ranks[entryCount] = rank;
-        for (int i = 0; i < length; i++)
-        {
-            bytes[size + i] = source.readByte();
-        }
+        source.copyTo(bytes, size);
         size += length;
         entryCount++;
         firstEntries[count] = entryCount;

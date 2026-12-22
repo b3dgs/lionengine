@@ -126,13 +126,13 @@ public final class GameAttachmentExample
         }
 
         @Override
-        public void attached(SessionHello hello)
+        public void onAttached(SessionHello hello)
         {
             lines.add("attached " + hello.gameId());
         }
 
         @Override
-        public void linked(List<File> different, List<String> leftOut)
+        public void onLinked(List<File> different, List<String> leftOut)
         {
             lines.add("different " + different.size());
         }

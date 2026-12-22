@@ -169,7 +169,7 @@ final class TileFillCells
      *
      * @param values The index among the values seen of the value of each cell filled.
      * @param result The result, receiving the cells changed.
-     * @throws IllegalStateException If called from the tile-changed listener of the map, at the first cell.
+     * @throws IllegalStateException If called from a tile-changed listener of the map, at the first cell.
      */
     void apply(int[] values, TileFillResult result)
     {

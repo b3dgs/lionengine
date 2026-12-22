@@ -47,20 +47,19 @@ import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelEmitter;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelObject;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Collidable;
@@ -138,7 +137,8 @@ final class LevelGame
     LevelGame(Path folder, TextureStore textures)
     {
         final Resources resources = new Resources(new FileProvider(folder.toFile()));
-        level = LevelReader.load(resources, new ResourceKey(LevelPreviewExample.LEVEL), properties(), null);
+        level = new LevelLoader(resources).withProperties(properties())
+                                          .load(new ResourceKey(LevelPreviewExample.LEVEL));
         camera = new Camera(width, height, width / LevelPreviewExample.PIXELS_PER_METER);
         camera.setPosition(level.width() * level.tileSize() / 2.0, level.height() * level.tileSize() / 2.0);
         camera.capture();
@@ -148,11 +148,11 @@ final class LevelGame
         maps = LevelMaps.create(level, group, resources);
         for (final ResourceKey key : level.references().backgrounds())
         {
-            backgrounds.add(new Background(BackgroundLoader.load(resources, key), cache));
+            backgrounds.add(new Background(new BackgroundLoader(resources).load(key), cache));
         }
         for (final LevelEmitter particles : level.references().particles())
         {
-            final ParticleEmitter emitter = new ParticleEmitter(ParticleLoader.load(resources, particles.file()),
+            final ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(particles.file()),
                                                                 ParticlePreview.CAPACITY,
                                                                 new RandomSource(ParticlePreview.SEED),
                                                                 textures);
@@ -164,7 +164,7 @@ final class LevelGame
         objects = build(resources);
         for (final LevelObject object : ((ObjectLayer) level.layers().get(LevelPreviewExample.THINGS)).objects())
         {
-            final AnimatedSprite sprite = new AnimatedSprite(new Sprite(sheet));
+            final AnimatedSprite sprite = new AnimatedSprite(sheet);
             final boolean crate = object.file() != null;
             sprite.play(sheet.getAnimation(crate ? ObjectPreviewExample.WALK : LevelPreviewExample.COIN_ANIMATION));
             sprites.add(sprite);
@@ -196,9 +196,9 @@ final class LevelGame
     private long[] build(Resources resources)
     {
         final TraitFactoryRegistry traits = new TraitFactoryRegistry(world);
-        traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
-        traits.register("lionengine:collidable", collidables, Collidable.FACTORY);
-        traits.register("lionengine:rigid-body", bodies, RigidBody.FACTORY);
+        traits.register(Transformable.ID, transformables, Transformable.FACTORY);
+        traits.register(Collidable.ID, collidables, Collidable.FACTORY);
+        traits.register(RigidBody.ID, bodies, RigidBody.FACTORY);
         final Registry<LevelObjectKind> kinds = new Registry<>();
         kinds.register(LevelPreviewExample.COIN, COIN_SCHEMA, this::readCoin);
         return new LevelObjects(resources, traits, kinds, world).build(level);
@@ -278,7 +278,7 @@ final class LevelGame
         }
         for (final Background background : backgrounds)
         {
-            background.advance(seconds);
+            background.update(seconds);
         }
         for (final ParticleEmitter emitter : emitters)
         {

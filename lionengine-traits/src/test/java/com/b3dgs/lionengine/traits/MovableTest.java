@@ -112,4 +112,20 @@ final class MovableTest
         assertEquals(1e6, movable.getVelocityX());
         assertEquals(-1e6, movable.getVelocityY());
     }
+
+    /**
+     * A velocity that is not finite is refused, and nothing is changed.
+     */
+    @Test
+    void testVelocityNotFinite()
+    {
+        final Movable movable = new Movable();
+        movable.setVelocity(1.0, 2.0);
+
+        assertThrows(IllegalArgumentException.class, () -> movable.setVelocity(Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> movable.setVelocity(0.0, Double.NEGATIVE_INFINITY));
+
+        assertEquals(1.0, movable.getVelocityX());
+        assertEquals(2.0, movable.getVelocityY());
+    }
 }

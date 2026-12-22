@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,10 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.UncheckedIOException;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,7 +102,8 @@ final class RasterPaletteLoaderTest
      */
     private DefinitionException mistake()
     {
-        return assertThrows(DefinitionException.class, () -> RasterPaletteLoader.load(resources, KEY));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        return assertThrows(DefinitionException.class, () -> loader.load(KEY));
     }
 
     /**
@@ -132,7 +129,7 @@ final class RasterPaletteLoaderTest
     {
         final PixelBuffer pixels = store(3, 3, GRAY, GREEN, DARK, BLUE, GRAY, GREEN, GREEN, DARK, BLUE);
 
-        final RasterPalette palette = RasterPaletteLoader.load(resources, KEY);
+        final RasterPalette palette = new RasterPaletteLoader(resources).load(KEY);
 
         assertEquals(RasterPalette.of(pixels), palette);
         assertEquals(3, palette.getColorCount());
@@ -146,8 +143,8 @@ final class RasterPaletteLoaderTest
     @Test
     void testMissing()
     {
-        final ResourceException exception = assertThrows(ResourceException.class,
-                                                         () -> RasterPaletteLoader.load(resources, KEY));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        final ResourceException exception = assertThrows(ResourceException.class, () -> loader.load(KEY));
 
         assertEquals(ResourceException.Reason.MISSING, exception.getReason());
     }
@@ -161,8 +158,8 @@ final class RasterPaletteLoaderTest
         provider.put(KEY, new byte[8]);
         provider.failOn(KEY);
 
-        final ResourceException exception = assertThrows(ResourceException.class,
-                                                         () -> RasterPaletteLoader.load(resources, KEY));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        final ResourceException exception = assertThrows(ResourceException.class, () -> loader.load(KEY));
 
         assertEquals(ResourceException.Reason.INACCESSIBLE, exception.getReason());
         assertEquals(0, provider.getUnclosed());
@@ -179,8 +176,8 @@ final class RasterPaletteLoaderTest
             1, 2, 3, 4, 5, 6, 7, 8, 9
         });
 
-        final ImageDecodingException exception = assertThrows(ImageDecodingException.class,
-                                                              () -> RasterPaletteLoader.load(resources, KEY));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        final ImageDecodingException exception = assertThrows(ImageDecodingException.class, () -> loader.load(KEY));
 
         assertTrue(exception.getMessage().startsWith(KEY.path()), exception.getMessage());
         assertEquals(0, provider.getUnclosed());
@@ -257,39 +254,12 @@ final class RasterPaletteLoaderTest
                 };
             }
 
-            @Override
-            public boolean isWritable()
-            {
-                return false;
-            }
-
-            @Override
-            public OutputStream openWrite(ResourceKey key)
-            {
-                throw new IllegalStateException();
-            }
         };
-        final Resources broken = new Resources(failing);
+        final RasterPaletteLoader loader = new RasterPaletteLoader(new Resources(failing));
 
-        final ResourceException exception = assertThrows(ResourceException.class,
-                                                         () -> RasterPaletteLoader.load(broken, KEY));
+        final ResourceException exception = assertThrows(ResourceException.class, () -> loader.load(KEY));
 
         assertEquals(ResourceException.Reason.INACCESSIBLE, exception.getReason());
-    }
-
-    /**
-     * The loader has no instance.
-     *
-     * @throws ReflectiveOperationException If the constructor cannot be reached.
-     */
-    @Test
-    void testNoInstance() throws ReflectiveOperationException
-    {
-        final Constructor<RasterPaletteLoader> constructor = RasterPaletteLoader.class.getDeclaredConstructor();
-        constructor.setAccessible(true);
-
-        final InvocationTargetException error = assertThrows(InvocationTargetException.class, constructor::newInstance);
-        assertInstanceOf(AssertionError.class, error.getCause());
     }
 
     /**
@@ -298,7 +268,7 @@ final class RasterPaletteLoaderTest
     @Test
     void testNullResources()
     {
-        assertThrows(IllegalArgumentException.class, () -> RasterPaletteLoader.load(null, KEY));
+        assertThrows(IllegalArgumentException.class, () -> new RasterPaletteLoader(null));
     }
 
     /**
@@ -307,6 +277,7 @@ final class RasterPaletteLoaderTest
     @Test
     void testNullKey()
     {
-        assertThrows(IllegalArgumentException.class, () -> RasterPaletteLoader.load(resources, null));
+        final RasterPaletteLoader loader = new RasterPaletteLoader(resources);
+        assertThrows(IllegalArgumentException.class, () -> loader.load(null));
     }
 }

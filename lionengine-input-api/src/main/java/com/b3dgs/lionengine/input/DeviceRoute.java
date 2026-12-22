@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.input;
 
 /**
  * Runtime side of a {@link DeviceEvents}: the attached state, the codes the device pressed in it, the axes it set, the
- * pointers it moved and the connection of the device (ADR-0097, ADR-0098, ADR-0099).
+ * pointers it moved and the connection of the device (ADR-0097, ADR-0098, ADR-0099, ADR-0465).
  *
  * <p>
  * Runtime thread only.
@@ -26,6 +26,15 @@ package com.b3dgs.lionengine.input;
  */
 final class DeviceRoute
 {
+    /** Change: everything held is released (focus loss, or a drop to catch up). */
+    static final int RELEASE = 1;
+    /** Change: the device is disconnected. */
+    static final int DISCONNECT = 1 << 1;
+    /** Change: the device is connected, after a disconnection if both are given. */
+    static final int CONNECT = 1 << 2;
+    /** Change: pointer {@code 0} left the surface; the pointer {@code p} has this bit shifted by {@code p}. */
+    static final int EXIT = 1 << 3;
+
     /** Whether each code is pressed by this device in the attached state, by code. */
     private final boolean[] held = new boolean[InputCodes.LIMIT];
     /** Value of each axis set by this device in the attached state, by code minus {@link GamepadAxis#FIRST}. */
@@ -56,6 +65,34 @@ final class DeviceRoute
     }
 
     /**
+     * Applies delivered changes: the release of everything, the pointer exits, the disconnection, then the connection.
+     *
+     * @param changes The bits of the changes, {@code 0} for none.
+     */
+    void applyChanges(int changes)
+    {
+        if ((changes & RELEASE) != 0)
+        {
+            releaseAll();
+        }
+        for (int pointer = 0; changes >= EXIT && pointer < moved.length; pointer++)
+        {
+            if ((changes & EXIT << pointer) != 0)
+            {
+                applyExit(pointer);
+            }
+        }
+        if ((changes & DISCONNECT) != 0)
+        {
+            disconnect();
+        }
+        if ((changes & CONNECT) != 0)
+        {
+            connect();
+        }
+    }
+
+    /**
      * Applies a delivered press or release to the attached state, once per change of the code.
      *
      * @param code The input code.
@@ -68,11 +105,11 @@ final class DeviceRoute
             held[code] = down;
             if (down)
             {
-                target.press(code);
+                target.press(index, code);
             }
             else
             {
-                target.release(code);
+                target.release(index, code);
             }
         }
     }
@@ -88,7 +125,7 @@ final class DeviceRoute
         if (target != null)
         {
             axes[axis - GamepadAxis.FIRST] = value;
-            target.setAxis(axis, value);
+            target.setAxis(index, axis, value);
         }
     }
 
@@ -129,7 +166,7 @@ final class DeviceRoute
      *
      * @param pointer The pointer index.
      */
-    void applyExit(int pointer)
+    private void applyExit(int pointer)
     {
         if (target != null && moved[pointer])
         {
@@ -169,7 +206,7 @@ final class DeviceRoute
      * Releases the held codes in the attached state and sets the axes it set to {@code 0}, staying attached (focus
      * loss). Pointer positions are kept.
      */
-    void releaseAll()
+    private void releaseAll()
     {
         if (target != null)
         {
@@ -178,7 +215,7 @@ final class DeviceRoute
                 if (held[code])
                 {
                     held[code] = false;
-                    target.release(code);
+                    target.release(index, code);
                 }
             }
             resetAxes();
@@ -188,7 +225,7 @@ final class DeviceRoute
     /**
      * Applies a delivered connection: the device is connected, and the attached state gets a connected edge.
      */
-    void connect()
+    private void connect()
     {
         connected = true;
         if (target != null)
@@ -201,7 +238,7 @@ final class DeviceRoute
      * Applies a delivered disconnection: what the device holds is released, its pointers are flagged outside, the
      * device is disconnected, and the attached state gets a disconnected edge.
      */
-    void disconnect()
+    private void disconnect()
     {
         if (target != null)
         {
@@ -244,7 +281,7 @@ final class DeviceRoute
             if (Double.compare(axes[i], 0.0) != 0)
             {
                 axes[i] = 0.0;
-                target.setAxis(GamepadAxis.FIRST + i, 0.0);
+                target.setAxis(index, GamepadAxis.FIRST + i, 0.0);
             }
         }
     }

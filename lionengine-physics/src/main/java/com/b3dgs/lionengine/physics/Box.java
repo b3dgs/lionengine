@@ -128,6 +128,23 @@ public final class Box
     }
 
     /**
+     * Sets the box from its bounds: the center {@code ((minX + maxX) / 2, (minY + maxY) / 2)} and the size
+     * {@code (maxX - minX, maxY - minY)}, each rounded once, so a bound read back may differ from the given one by the
+     * last bits.
+     *
+     * @param minX The left bound, in meters, finite.
+     * @param minY The bottom bound, in meters, finite.
+     * @param maxX The right bound, in meters, finite, not under the left one.
+     * @param maxY The top bound, in meters, finite, not under the bottom one.
+     * @throws IllegalArgumentException If the center or the size of these bounds is not finite, or an upper bound is
+     *             under the lower one; the box is left unchanged.
+     */
+    public void setBounds(double minX, double minY, double maxX, double maxY)
+    {
+        set((minX + maxX) * HALF, (minY + maxY) * HALF, maxX - minX, maxY - minY);
+    }
+
+    /**
      * Copies another box.
      *
      * @param other The box copied.

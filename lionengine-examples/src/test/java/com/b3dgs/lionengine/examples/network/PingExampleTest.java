@@ -39,7 +39,7 @@ final class PingExampleTest
     @Test
     void testPerfect()
     {
-        final PingResult result = PingExample.run(STEPS, PingExample.PERFECT);
+        final PingResult result = PingExample.run(STEPS, NetworkConditions.PERFECT);
 
         assertEquals(new PingResult(STEPS, STEPS, 0.0), result);
     }

@@ -85,7 +85,7 @@ final class Kinds
         FACTOR.real("x").description("X.").min(0.0).max(2.0).step(0.01).defaultValue(Double.valueOf(1.0));
         FACTOR.real("y").description("Y.").min(0.0).max(2.0).step(0.01).defaultValue(Double.valueOf(1.0));
         LAYER.text("name").description("Name.").minLength(1).required();
-        LAYER.object("factor", FACTOR).description("Factor.").defaultValue(null);
+        LAYER.object("factor", FACTOR).description("Factor.").optional();
         SCHEMA.choice(Configuration.FORMAT, FORMAT).description("Kind.").required();
         SCHEMA.integer(Configuration.VERSION).description("Version.").min(1).max(1).required();
         SCHEMA.integer("count").description("Count.").min(0).max(10).basic().defaultValue(Integer.valueOf(3));
@@ -106,7 +106,7 @@ final class Kinds
         SCHEMA.resourceKey("image").description("Image.").optional();
         SCHEMA.registryId("target").description("Target.").optional();
         SCHEMA.color("tint").description("Tint.").defaultValue(Integer.valueOf(0xFF10_2030));
-        SCHEMA.object("factor", FACTOR).description("Factor.").basic().defaultValue(null);
+        SCHEMA.object("factor", FACTOR).description("Factor.").basic().optional();
         SCHEMA.object("layers", LAYER).list().maxCount(3).description("Layers.").defaultValue(List.of());
         SCHEMA.integer("points").min(0).list().maxCount(3).description("Points.").optional();
         SCHEMA.real("weights").min(0.0).map(Parameter.Type.TEXT).description("Weights.").defaultValue(Map.of());
@@ -349,7 +349,7 @@ final class Kinds
     {
         final JsonWriter writer = new JsonWriter();
         writer.beginArray();
-        Values.writeJson(writer, value);
+        writer.value(value);
         writer.endArray();
         final String text = new String(writer.toBytes(), StandardCharsets.UTF_8).replaceAll("\\s+", "");
         return text.substring(1, text.length() - 1);

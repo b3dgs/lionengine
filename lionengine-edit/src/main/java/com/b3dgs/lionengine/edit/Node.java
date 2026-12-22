@@ -30,13 +30,16 @@ import com.b3dgs.lionengine.JsonWriter;
  *
  * <p>
  * Objects and arrays are changed in place by the operations; a scalar is immutable, so a copy of a tree shares its
- * scalars. Numbers keep their kind: an integer stays a {@code long}, any other number a {@code double}.
+ * scalars, kept as they were read. Numbers keep their kind: an integer stays a {@code long}, any other number a
+ * {@code double}.
  * </p>
  */
 final class Node
 {
     /** Largest {@code double} below which an integral {@code double} fits a {@code long}: 2 to the power 63. */
     private static final double LONG_LIMIT = 0x1p63;
+    /** Least size of the line of a value in the canonical text: its indentation, one character and the line feed. */
+    private static final int LINE_SIZE = 4;
 
     /**
      * Creates the tree of a value.
@@ -50,11 +53,7 @@ final class Node
         {
             case OBJECT -> ofObject(value.asObject());
             case ARRAY -> ofArray(value.asArray());
-            case LONG -> new Node(JsonValue.Kind.LONG, value.asLong(), 0.0, null, false);
-            case DOUBLE -> new Node(JsonValue.Kind.DOUBLE, 0L, value.asDouble(), null, false);
-            case STRING -> new Node(JsonValue.Kind.STRING, 0L, 0.0, value.asString(), false);
-            case BOOLEAN -> new Node(JsonValue.Kind.BOOLEAN, 0L, 0.0, null, value.asBoolean());
-            default -> new Node(JsonValue.Kind.NULL, 0L, 0.0, null, false);
+            default -> new Node(value.getKind(), value);
         };
     }
 
@@ -66,7 +65,7 @@ final class Node
      */
     private static Node ofObject(JsonObject object)
     {
-        final Node node = new Node(JsonValue.Kind.OBJECT, 0L, 0.0, null, false);
+        final Node node = new Node(JsonValue.Kind.OBJECT, null);
         final int size = object.size();
         for (int i = 0; i < size; i++)
         {
@@ -84,7 +83,7 @@ final class Node
      */
     private static Node ofArray(JsonArray array)
     {
-        final Node node = new Node(JsonValue.Kind.ARRAY, 0L, 0.0, null, false);
+        final Node node = new Node(JsonValue.Kind.ARRAY, null);
         final int size = array.size();
         for (int i = 0; i < size; i++)
         {
@@ -106,19 +105,21 @@ final class Node
         final boolean same;
         if (a.kind == JsonValue.Kind.LONG && b.kind == JsonValue.Kind.LONG)
         {
-            same = a.integer == b.integer;
+            same = a.scalar.asLong() == b.scalar.asLong();
         }
         else if (a.kind == JsonValue.Kind.DOUBLE && b.kind == JsonValue.Kind.DOUBLE)
         {
-            same = Double.compare(a.real, b.real) == 0 || isZero(a.real) && isZero(b.real);
+            final double first = a.scalar.asDouble();
+            final double second = b.scalar.asDouble();
+            same = Double.compare(first, second) == 0 || isZero(first) && isZero(second);
         }
         else if (a.kind == JsonValue.Kind.LONG)
         {
-            same = isInteger(b.real, a.integer);
+            same = isInteger(b.scalar.asDouble(), a.scalar.asLong());
         }
         else
         {
-            same = isInteger(a.real, b.integer);
+            same = isInteger(a.scalar.asDouble(), b.scalar.asLong());
         }
         return same;
     }
@@ -149,14 +150,8 @@ final class Node
 
     /** Kind of the value. */
     private final JsonValue.Kind kind;
-    /** Value of a {@link JsonValue.Kind#LONG} number. */
-    private final long integer;
-    /** Value of a {@link JsonValue.Kind#DOUBLE} number. */
-    private final double real;
-    /** Value of a {@link JsonValue.Kind#STRING}, {@code null} for another kind. */
-    private final String text;
-    /** Value of a {@link JsonValue.Kind#BOOLEAN}. */
-    private final boolean truth;
+    /** The scalar as read, {@code null} for an object or an array. */
+    private final JsonValue scalar;
     /** Member names of an object, in order, empty and immutable for another kind. */
     private final List<String> keys;
     /** Member values of an object or elements of an array, in order, empty and immutable for a scalar. */
@@ -166,18 +161,12 @@ final class Node
      * Creates a node.
      *
      * @param kind The kind.
-     * @param integer The value of an integer.
-     * @param real The value of a real number.
-     * @param text The value of a string.
-     * @param truth The value of a boolean.
+     * @param scalar The scalar, {@code null} for an object or an array.
      */
-    private Node(JsonValue.Kind kind, long integer, double real, String text, boolean truth)
+    private Node(JsonValue.Kind kind, JsonValue scalar)
     {
         this.kind = kind;
-        this.integer = integer;
-        this.real = real;
-        this.text = text;
-        this.truth = truth;
+        this.scalar = scalar;
         keys = kind == JsonValue.Kind.OBJECT ? new ArrayList<>() : List.of();
         values = kind == JsonValue.Kind.OBJECT || kind == JsonValue.Kind.ARRAY ? new ArrayList<>() : List.of();
     }
@@ -331,7 +320,7 @@ final class Node
         Node copy = this;
         if (isContainer())
         {
-            copy = new Node(kind, 0L, 0.0, null, false);
+            copy = new Node(kind, null);
             if (kind == JsonValue.Kind.OBJECT)
             {
                 copy.keys.addAll(keys);
@@ -381,12 +370,33 @@ final class Node
         {
             case OBJECT -> writeObject(writer);
             case ARRAY -> writeArray(writer);
-            case LONG -> writer.value(integer);
-            case DOUBLE -> writer.value(real);
-            case STRING -> writer.value(text);
-            case BOOLEAN -> writer.value(truth);
-            default -> writer.nullValue();
+            default -> writer.value(scalar);
         }
+    }
+
+    /**
+     * Returns the least size of the canonical text of this value inside a container: each value has its own line,
+     * indented, so the size of a tree is bounded by the size of its text (ADR-0468).
+     *
+     * @return The size, in characters, at most the one of the text the {@link JsonWriter} writes.
+     */
+    long getTextSize()
+    {
+        long size = LINE_SIZE;
+        if (kind == JsonValue.Kind.STRING)
+        {
+            size += scalar.asString().length();
+        }
+        final int count = values.size();
+        for (int i = 0; i < count; i++)
+        {
+            size += values.get(i).getTextSize();
+            if (kind == JsonValue.Kind.OBJECT)
+            {
+                size += keys.get(i).length();
+            }
+        }
+        return size;
     }
 
     /**
@@ -411,8 +421,8 @@ final class Node
         {
             case OBJECT -> sameMembers(other);
             case ARRAY -> sameElements(other);
-            case STRING -> text.equals(other.text);
-            case BOOLEAN -> truth == other.truth;
+            case STRING -> scalar.asString().equals(other.scalar.asString());
+            case BOOLEAN -> scalar.asBoolean() == other.scalar.asBoolean();
             default -> true;
         };
     }

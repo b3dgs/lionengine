@@ -3,6 +3,27 @@
 
 package com.b3dgs.lionengine.platform
 
+abstract class AbstractPlatform implements Platform
+  final void attach(RenderBackend backend)
+  final void addCloseListener(CloseListener listener)
+  final void removeCloseListener(CloseListener listener)
+  final void addDisplayListener(DisplayListener listener)
+  final void removeDisplayListener(DisplayListener listener)
+  final void addFocusListener(FocusListener listener)
+  final void removeFocusListener(FocusListener listener)
+  final void addLifecycleListener(LifecycleListener listener)
+  final void removeLifecycleListener(LifecycleListener listener)
+  final boolean isSupported(ScreenMode mode)
+  final List<DisplayMode> getDisplayModes()
+  final void apply(DisplayRequest request)
+  final DisplayRequest getDisplayRequest()
+  final EffectiveResult getEffectiveResult()
+  final PresentationGeometry getPresentationGeometry()
+  LogicalSize setLogicalSize(LogicalSize size)
+  final int getLogicalWidth()
+  final int getLogicalHeight()
+  final int getSurfaceWidth()
+  final int getSurfaceHeight()
 interface CloseListener
   boolean onCloseRequested()
 interface DisplayListener
@@ -11,29 +32,38 @@ record DisplayMode(int width, int height, int refreshRate, int bitDepth)
   static final int UNKNOWN
   boolean isRefreshRateKnown()
   boolean isBitDepthKnown()
+enum DisplayModePolicy
+  DESKTOP, SYSTEM, VIRTUAL
 record DisplayRequest(ScreenMode screenMode, DisplayMode displayMode, WindowSize windowSize, ScalingPolicy scalingPolicy, List<OutputFilter> filters)
+  static DisplayRequest of(ScreenMode screenMode)
   DisplayRequest(ScreenMode screenMode, DisplayMode displayMode, WindowSize windowSize, ScalingPolicy scalingPolicy, List<OutputFilter> filters)
+  DisplayRequest withScreenMode(ScreenMode mode)
+  DisplayRequest withDisplayMode(DisplayMode mode)
+  DisplayRequest withWindowSize(WindowSize size)
+  DisplayRequest withScalingPolicy(ScalingPolicy policy)
+  DisplayRequest withFilters(List<OutputFilter> chain)
 final class DisplayState
-  DisplayState(int logicalWidth, int logicalHeight)
-  void setSurface(int width, int height)
+  DisplayState(int logicalWidth, int logicalHeight, DisplayModePolicy policy, DisplayMode current)
+  void setSupported(Set<ScreenMode> modes)
+  void setDisplayModes(List<DisplayMode> modes)
+  void apply(DisplayRequest request)
+  boolean setCurrent(DisplayMode mode)
+  boolean resize(int width, int height)
   LogicalSize setLogicalSize(LogicalSize size)
-  int getLogicalWidth()
-  int getLogicalHeight()
-  void setWindowBounds(int width, int height)
-  void setFixedWindowSize(int width, int height)
-  WindowSize selectWindowSize(WindowSize requested)
+  boolean setWindowBounds(int width, int height)
+  boolean setFixedWindowSize(int width, int height)
   void setBackend(RenderBackend backend)
   void addListener(DisplayListener listener)
   void removeListener(DisplayListener listener)
   boolean post(Inbox inbox)
-  void setSupported(Set<ScreenMode> modes)
   boolean isSupported(ScreenMode mode)
-  ScreenMode selectScreenMode(ScreenMode requested)
-  static boolean matches(DisplayMode requested, DisplayMode mode)
-  void setDisplayModes(List<DisplayMode> modes)
+  DisplayMode getTarget()
+  ScreenMode getScreenMode()
+  WindowSize getWindowSize()
+  DisplayMode getDisplayMode()
   List<DisplayMode> getDisplayModes()
-  DisplayMode selectDisplayMode(DisplayMode requested, DisplayMode current)
-  void resolve(DisplayRequest request, DisplayMode displayMode, String reasons)
+  int getLogicalWidth()
+  int getLogicalHeight()
   int getSurfaceWidth()
   int getSurfaceHeight()
   EffectiveResult getResult()
@@ -41,6 +71,13 @@ final class DisplayState
 record EffectiveResult(DisplayRequest requested, DisplayRequest effective, boolean degraded, String reason)
 interface FocusListener
   void onFocusChanged(boolean focused)
+final class FramePacer
+  static final int DEFAULT_REFRESH_RATE
+  static final int BACKGROUND_RATE
+  static long getPeriod(DisplayMode mode, int maxFrameRate)
+  static long getBackgroundPeriod(DisplayMode mode, int maxFrameRate)
+  static boolean isCapped(DisplayMode mode, int maxFrameRate)
+  static void waitUntil(long deadline)
 interface HardwareKeyboard
   boolean isAttached()
 interface LifecycleListener
@@ -52,11 +89,10 @@ interface MulticastLock
   boolean isHeld()
 interface Platform
   <T> T getCapability(Class<T> type)
-  boolean hasCapability(Class<?> type)
+  default boolean hasCapability(Class<?> type)
   void start(LoopDriver driver, Inbox inbox)
   void attach(RenderBackend backend)
   WorkerPool getWorkerPool()
-  LogSink getLogSink()
   void addCloseListener(CloseListener listener)
   void removeCloseListener(CloseListener listener)
   void addDisplayListener(DisplayListener listener)
@@ -67,7 +103,8 @@ interface Platform
   void removeLifecycleListener(LifecycleListener listener)
   boolean isSupported(ScreenMode mode)
   List<DisplayMode> getDisplayModes()
-  DisplayRequest apply(DisplayRequest request)
+  void apply(DisplayRequest request)
+  DisplayRequest getDisplayRequest()
   EffectiveResult getEffectiveResult()
   PresentationGeometry getPresentationGeometry()
   LogicalSize setLogicalSize(LogicalSize size)
@@ -83,7 +120,13 @@ interface PlatformEvent extends InboxEvent
     SURFACE_RESIZED, FOCUS_GAINED, FOCUS_LOST, BACKGROUND, FOREGROUND, CLOSE_REQUESTED, CONTEXT_LOST, CONTEXT_RESTORED
 interface PlatformEventHandler
   void onPlatformEvent(PlatformEvent event)
+final class PlatformEvents
+  PlatformEvents()
+  boolean post(Inbox inbox, PlatformEvent event)
+  void retry(Inbox inbox)
 final class PlatformListeners
+  static <T> T[] added(T[] listeners, T listener)
+  static <T> T[] removed(T[] listeners, T listener)
   PlatformListeners()
   void addClose(CloseListener listener)
   void removeClose(CloseListener listener)
@@ -106,6 +149,7 @@ final class PostedPlatformEvent implements PlatformEvent
   int getSurfaceHeight()
   void deliver()
 record PresentationGeometry(int x, int y, int width, int height, double scaleX, double scaleY)
+  static PresentationGeometry of(ScalingPolicy policy, int logicalWidth, int logicalHeight, int surfaceWidth, int surfaceHeight)
   boolean contains(double deviceX, double deviceY)
   double toLogicalX(double deviceX)
   double toLogicalY(double deviceY)

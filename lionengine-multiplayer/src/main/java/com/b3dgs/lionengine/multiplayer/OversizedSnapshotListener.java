@@ -21,14 +21,17 @@ package com.b3dgs.lionengine.multiplayer;
  *
  * <p>
  * Set on the server with {@link ServerWorld#setOversizedListener(OversizedSnapshotListener)}. Called by
- * {@link ServerWorld#update(double)} once for each player and snapshot not sent, after
- * {@link ServerWorld#getOversizedSnapshots()} counted it. The client keeps its last state and its baseline: the next
- * snapshot that fits brings it back to the server values. The game raises the limit with
- * {@link ServerWorld#setMaxSnapshotFragments(int)} or filters relevance with a {@link RelevanceFilter}.
+ * {@link ServerWorld#update(double)} once for each player and snapshot not sent, once the snapshots of every player
+ * were sent and {@link ServerWorld#getOversizedSnapshots()} counted them; a player that a previous call removed is left
+ * out. The client keeps its last state and its baseline: the next snapshot that fits brings it back to the server
+ * values. The game raises the limit with {@link ServerWorld#setMaxSnapshotFragments(int)} or filters relevance with a
+ * {@link RelevanceFilter}.
  * </p>
  *
  * <p>
- * Runtime thread only; the listener must not close the server world or the session.
+ * Runtime thread only; the listener may kick the player, or another one
+ * ({@link com.b3dgs.lionengine.network.NetworkServer#kick(int, String)}, ADR-0466); it must not close the server world
+ * or the session.
  * </p>
  *
  * @since 11.0.0

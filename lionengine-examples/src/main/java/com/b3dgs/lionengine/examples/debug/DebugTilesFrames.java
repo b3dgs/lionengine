@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.debug.LevelMarkersDrawing;
 import com.b3dgs.lionengine.debug.TileCollisionDrawing;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -45,6 +46,8 @@ final class DebugTilesFrames implements AutoCloseable
     private final TileCollisionDrawing tiles;
     /** The drawing of the level. */
     private final LevelMarkersDrawing markers;
+    /** The drawing of a second level, placed at the right of the first one. */
+    private final LevelMarkersDrawing neighbour;
     /** The view of the camera. */
     private final ViewTransform view = new ViewTransform(DebugTilesExample.SCALE,
                                                          0.0,
@@ -63,7 +66,9 @@ final class DebugTilesFrames implements AutoCloseable
         shapes = new Shapes(textures);
         tiles = new TileCollisionDrawing(map, DebugTilesMap.build(map), shapes, font);
         tiles.setMarkNames(DebugTilesMap.MARK_NAMES);
-        markers = new LevelMarkersDrawing(DebugTilesLevel.create(), shapes, font);
+        final Level level = DebugTilesLevel.create();
+        markers = new LevelMarkersDrawing(level, shapes, font);
+        neighbour = new LevelMarkersDrawing(level, level.width() * level.tileSize(), 0.0, shapes, font);
     }
 
     /**
@@ -78,8 +83,10 @@ final class DebugTilesFrames implements AutoCloseable
         final CommandBuffer commands = new CommandBuffer(DebugTilesExample.WIDTH, DebugTilesExample.HEIGHT, CAPACITY);
         tiles.setFamilies(tileFamilies);
         markers.setFamilies(markerFamilies);
+        neighbour.setFamilies(markerFamilies);
         tiles.draw(commands, view, DebugTilesExample.WIDTH, DebugTilesExample.HEIGHT);
         markers.draw(commands, view);
+        neighbour.draw(commands, view);
         return commands.size();
     }
 

@@ -16,16 +16,16 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.composition.LevelChange;
 import com.b3dgs.lionengine.composition.LevelOffset;
 import com.b3dgs.lionengine.level.LevelExit;
-import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelPreload;
-import com.b3dgs.lionengine.level.LevelRequest;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
@@ -105,10 +105,9 @@ final class StreamingScene implements Scene
         frame++;
         if (frame == START_FRAME)
         {
-            preload = LevelPreload.start(new LevelRequest(game.getResources(),
-                                                          LevelStreamingExample.SECOND,
-                                                          null,
-                                                          game.getObjects().getCheck()),
+            final LevelLoader loader = new LevelLoader(game.getResources()).withCheck(game.getObjects().getCheck());
+            preload = LevelPreload.start(loader,
+                                         LevelStreamingExample.SECOND,
                                          game.getCache(),
                                          game.getGroup(),
                                          workers,
@@ -133,12 +132,6 @@ final class StreamingScene implements Scene
         {
             preload.cancel();
         }
-    }
-
-    @Override
-    public void dispose()
-    {
-        // The game owns what the scene uses.
     }
 
     /**
@@ -189,14 +182,12 @@ final class StreamingScene implements Scene
      */
     private LevelExit findExit()
     {
-        for (final LevelLayer layer : game.getLevel().layers())
+        final List<LevelExit> exits = game.getLevel().getExits();
+        if (exits.isEmpty())
         {
-            if (layer instanceof final ObjectLayer objects && !objects.exits().isEmpty())
-            {
-                return objects.exits().get(0);
-            }
+            throw new IllegalStateException("The level played has no exit");
         }
-        throw new IllegalStateException("The level played has no exit");
+        return exits.get(0);
     }
 
     /**

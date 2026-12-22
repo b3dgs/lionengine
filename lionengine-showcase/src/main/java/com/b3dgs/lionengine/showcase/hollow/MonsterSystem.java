@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.pathfinding.GridDistances;
 import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.NeighbourGrid;
 import com.b3dgs.lionengine.traits.Steerer;
 import com.b3dgs.lionengine.traits.Steering;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -57,6 +58,8 @@ final class MonsterSystem implements GameSystem
 
     /** Distance under which a monster walks straight at the soldier, in meters. */
     private static final double DIRECT = 1.6;
+    /** The most monsters in the crowd: the living ones, and as many fallen in the step and not buried yet. */
+    private static final int CROWD_CAPACITY = 2 * Tuning.MAX_MONSTERS;
     /** Center of a cell, from its corner, in meters. */
     private static final double CENTER = 0.5;
     /** Horizontal moves to the eight neighbor cells, the straight ones first. */
@@ -78,12 +81,12 @@ final class MonsterSystem implements GameSystem
     private final Field field;
     /** The search of the distances to the soldier. */
     private final GridDistances search;
-    /** The distance of each cell to the soldier, in moves. */
-    private final int[] distances;
     /** The steering of the walks. */
     private final Steering steering = new Steering();
     /** The positions of the monsters still alive: those not buried. */
     private final TraitReader<Transformable> herd;
+    /** The monsters still alive by cell of the level, built at each step. */
+    private final NeighbourGrid crowd;
     /** Column of the cell the distances were computed for, {@code -1} before the first search. */
     private int preyColumn = -1;
     /** Row of the cell the distances were computed for. */
@@ -121,8 +124,8 @@ final class MonsterSystem implements GameSystem
         this.realm = realm;
         field = realm.getField();
         search = new GridDistances(field.getWidth(), field.getHeight());
-        distances = new int[field.getWidth() * field.getHeight()];
         herd = realm.createLivingReader();
+        crowd = new NeighbourGrid(0.0, 0.0, field.getWidth(), field.getHeight(), Tuning.CROWD, CROWD_CAPACITY);
     }
 
     /**
@@ -234,6 +237,7 @@ final class MonsterSystem implements GameSystem
         preyX = prey.getX();
         preyY = prey.getY();
         refresh((int) Math.floor(preyX), (int) Math.floor(preyY));
+        crowd.build(herd);
         final Query query = realm.getMonsterQuery();
         for (int i = 0; i < query.getCount(); i++)
         {
@@ -367,7 +371,7 @@ final class MonsterSystem implements GameSystem
         final boolean moved = x != preyColumn || y != preyRow;
         if (moved && field.isFree(x, y))
         {
-            search.compute(field, x, y, false, false, distances);
+            search.compute(field, x, y);
             preyColumn = x;
             preyRow = y;
         }
@@ -389,9 +393,9 @@ final class MonsterSystem implements GameSystem
             final int nx = x + NEIGHBOR_X[move];
             final int ny = y + NEIGHBOR_Y[move];
             final boolean open = move < STRAIGHT || field.isFree(nx, y) && field.isFree(x, ny);
-            if (open && field.isFree(nx, ny) && distances[ny * field.getWidth() + nx] < least)
+            if (open && field.isFree(nx, ny) && search.getDistance(nx, ny) < least)
             {
-                least = distances[ny * field.getWidth() + nx];
+                least = search.getDistance(nx, ny);
                 best = move;
             }
         }
@@ -411,7 +415,7 @@ final class MonsterSystem implements GameSystem
         motion.setMaxSpeed(speed);
         steering.start(position, motion, steerer, step);
         steering.arrive(position.getX() + dx, position.getY() + dy, REACHED, 1.0);
-        steering.separate(herd, Tuning.CROWD, Tuning.CROWD_WEIGHT);
+        steering.separate(crowd, Tuning.CROWD, Tuning.CROWD_WEIGHT);
         steering.apply();
         fighter.show(Pose.WALK);
         fighter.face(Facing.of(dx, dy));

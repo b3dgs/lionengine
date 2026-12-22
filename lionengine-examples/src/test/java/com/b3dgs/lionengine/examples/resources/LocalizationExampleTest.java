@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.examples.resources;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 
@@ -59,16 +58,16 @@ final class LocalizationExampleTest
 
         assertEquals(List.of("Score : 120", "0 vie restante", "1 vie restante", "2 vies restantes", "Commencer", "Quit"),
                      LocalizationExample.lines(french, "120"));
-        assertEquals(List.of("menu.quit"), french.findMissing(LocalizationExample.load("en")));
+        assertEquals(List.of("menu.quit: missing"), french.findProblems(LocalizationExample.load("en")));
     }
 
     /**
-     * A language not shipped is refused; the example runs.
+     * A language not shipped is read in English; the example runs.
      */
     @Test
     void testMain()
     {
-        assertThrows(IllegalArgumentException.class, () -> LocalizationExample.load("de"));
+        assertEquals("en", LocalizationExample.load("de").getLanguage());
         assertDoesNotThrow(() -> LocalizationExample.main(new String[0]));
         assertDoesNotThrow(() -> LocalizationExample.main(new String[]
         {

@@ -24,7 +24,6 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
-import com.b3dgs.lionengine.tilemap.TileMapLoader;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 
 /**
@@ -54,7 +53,7 @@ import com.b3dgs.lionengine.tilemap.TiledMapLoader;
  * </pre>
  *
  * <p>
- * A {@link TileMapLoader} reads it through {@link Resources} into the scene's {@link SheetGroup}: the
+ * A {@link TiledMapLoader} reads it through {@link Resources} into the scene's {@link SheetGroup}: the
  * {@link TiledMapLoader} adds the tileset sheet under the key of the {@code .tsj} file, or uses it when another map
  * already added it, and returns a {@link TileMap} that holds its own handle on the group. Tiled writes the rows from
  * the top, so the last row of {@code data} is the bottom row of the map, {@code ty = 0}; a global tile id of
@@ -111,7 +110,7 @@ public final class TileMapLoadExample
         // #region map-load
         final ImageCache cache = new ImageCache(resources, textures);
         final SheetGroup scene = new SheetGroup(cache);
-        final TileMapLoader loader = new TiledMapLoader(resources);
+        final TiledMapLoader loader = new TiledMapLoader(resources);
 
         final TileMap map = loader.load(scene, LEVEL);
         // #endregion map-load

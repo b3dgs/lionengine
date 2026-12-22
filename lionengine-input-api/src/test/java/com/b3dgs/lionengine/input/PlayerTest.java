@@ -39,12 +39,12 @@ final class PlayerTest
     private static final Action MOVE = new Action(1, "move", ActionKind.ANALOG);
     /** Bindings of the first player: the keyboard. */
     private static final Bindings KEYBOARD = new BindingsBuilder().bind(JUMP, Key.W)
-                                                                  .bind(MOVE, Key.A, -1)
-                                                                  .bind(MOVE, Key.D, 1)
+                                                                  .bindNegative(MOVE, Key.A)
+                                                                  .bind(MOVE, Key.D)
                                                                   .build();
     /** Bindings of the second player: a gamepad. */
     private static final Bindings GAMEPAD = new BindingsBuilder().bind(JUMP, GamepadButton.A)
-                                                                 .bind(MOVE, GamepadAxis.LEFT_X, 1, 0.0)
+                                                                 .bindAxis(MOVE, GamepadAxis.LEFT_X, 1, 0.0)
                                                                  .build();
 
     /**
@@ -56,30 +56,7 @@ final class PlayerTest
      */
     private static DeviceEvents device(InboxSpy inbox, int index)
     {
-        return new DeviceEvents(inbox,
-                                DeviceEvents.DEFAULT_CAPACITY,
-                                new PointerConversion()
-                                {
-                                    @Override
-                                    public boolean contains(double deviceX, double deviceY)
-                                    {
-                                        return true;
-                                    }
-
-                                    @Override
-                                    public double toLogicalX(double deviceX)
-                                    {
-                                        return deviceX;
-                                    }
-
-                                    @Override
-                                    public double toLogicalY(double deviceY)
-                                    {
-                                        return deviceY;
-                                    }
-                                },
-                                index,
-                                true);
+        return new DeviceEvents(inbox, index, true);
     }
 
     /**

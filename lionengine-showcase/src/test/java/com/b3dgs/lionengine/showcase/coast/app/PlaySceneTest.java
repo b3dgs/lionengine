@@ -431,6 +431,6 @@ final class PlaySceneTest
         final Race attract = rig.getGame().getAttract().getRace();
         assertTrue(attract.getSpeed() > 0.0);
         assertEquals(30.0, countSteps(attract, 30), 1.0);
-        scene.dispose();
+        scene.exit();
     }
 }

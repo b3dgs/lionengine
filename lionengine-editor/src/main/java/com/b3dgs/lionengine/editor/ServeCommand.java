@@ -68,35 +68,64 @@ final class ServeCommand
      */
     int run(List<String> folders, InputStream in)
     {
-        int code = CommandLine.USAGE;
         final List<File> files = new ArrayList<>();
         for (final String folder : folders)
         {
             files.add(new File(folder));
         }
+        final Workspace workspace = open(files);
+        return workspace == null ? CommandLine.USAGE : serve(workspace, in);
+    }
+
+    /**
+     * Opens the project.
+     *
+     * @param folders The folders of the project.
+     * @return The workspace, {@code null} if a folder is missing, said with the usage on the standard error.
+     */
+    private Workspace open(List<File> folders)
+    {
+        Workspace workspace = null;
         try
         {
-            final Workspace workspace = new Workspace(registry, files);
-            err.println("Serving " + workspace.getFiles().size() + " data files of " + folders.size() + " folders.");
-            final AgentServer server = new AgentServer(workspace, out);
-            server.serve(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
-            for (final File file : workspace.getOpened())
-            {
-                if (workspace.isChanged(file))
-                {
-                    err.println("Not saved: " + AgentFiles.path(workspace, file));
-                }
-            }
-            code = CommandLine.SUCCESS;
+            workspace = new Workspace(registry, folders);
         }
         catch (final IllegalArgumentException exception)
         {
-            err.println(ValidateCommand.describe(exception));
+            err.println(Diagnostics.describe(exception));
             err.println(CommandLine.HELP);
+        }
+        return workspace;
+    }
+
+    /**
+     * Serves a project until the end of the input, then names the files left changed.
+     *
+     * @param workspace The workspace.
+     * @param in The standard input.
+     * @return The exit code.
+     */
+    private int serve(Workspace workspace, InputStream in)
+    {
+        int code = CommandLine.USAGE;
+        err.println("Serving " + workspace.getFiles().size() + " data files of " + workspace.getFolders().size()
+                    + " folders.");
+        try
+        {
+            final AgentServer server = new AgentServer(workspace, out, err);
+            server.serve(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            code = CommandLine.SUCCESS;
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read the input: " + ValidateCommand.describe(exception));
+            err.println("Cannot read the input: " + Diagnostics.describe(exception));
+        }
+        for (final File file : workspace.getOpened())
+        {
+            if (workspace.isChanged(file))
+            {
+                err.println("Not saved: " + AgentFiles.path(workspace, file));
+            }
         }
         return code;
     }

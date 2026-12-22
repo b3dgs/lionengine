@@ -22,14 +22,15 @@ import java.util.List;
 
 /**
  * Widgets of one screen in order, with an axis or a grid, a wrap flag, links and one focused widget (REQ-UI-002,
- * REQ-UI-008, ADR-0198 decisions 3, 8 and 10, ADR-0201, ADR-0207, ADR-0276, ADR-0281).
+ * REQ-UI-008, ADR-0198 decisions 3, 8 and 10, ADR-0201, ADR-0207, ADR-0276, ADR-0281, ADR-0467).
  *
  * <p>
  * A page belongs to the {@link UiScreen} given at its creation: {@link #add(Widget)} refuses an id that a widget of
  * any page of that screen already has, so that every refusal happens while the game builds its menus. The widgets
- * keep the order of their addition. Their rectangles are set by the game, or placed one under the other by
- * {@link #column(int, int, int, int, int)}, side by side by {@link #row(int, int, int, int, int)}, or in the cells of a
- * grid by {@link #grid(int, int, int, int, int, int)}.
+ * keep the order of their addition, until {@link #clear()} removes them all. Their rectangles are set by the game, or
+ * placed one under the other by {@link #column(int, int, int, int, int)}, side by side by {@link #row(int, int, int,
+ * int, int)}, or in the cells of a grid by {@link #grid(int, int, int, int, int, int)}; {@link #layout()} places them
+ * again after a change.
  * </p>
  *
  * <p>
@@ -45,8 +46,8 @@ import java.util.List;
  * for its widget and direction, for grids and dialogs; a link whose target is not focusable moves nothing. A focused
  * widget made disabled or hidden passes the focus to the next focusable widget in the order of the page, from the end
  * back to the start, or to none, at the next update of the screen; a page without focus takes its first focusable
- * widget there. The pointer gives the focus to the widget it presses, and a hovering mouse to the widget it enters
- * ({@link UiScreen}).
+ * widget there. The game gives it with {@link #setFocus(Widget)}. The pointer gives the focus to the widget it presses,
+ * and a hovering mouse to the widget it enters ({@link UiScreen}).
  * </p>
  *
  * <p>
@@ -65,6 +66,12 @@ import java.util.List;
  * <p>
  * Shortcut codes ({@link Widget#setShortcut(int)}): two widgets of a page never have the same code, whatever their
  * state; a code of the input activates the enabled, visible widget of the top page that has it ({@link UiScreen}).
+ * </p>
+ *
+ * <p>
+ * Dialogs (ADR-0467): a page may have a frame ({@link #setFrame(int, int, int, int)}), drawn under its widgets in the
+ * frame look of the {@link UiTheme}, and be an overlay ({@link #setOverlay(boolean)}): the page under it in the stack
+ * is then still drawn, below it, while only the overlay hears the player.
  * </p>
  *
  * <p>
@@ -113,6 +120,18 @@ public final class Page
     private final List<Widget> widgets = Collections.unmodifiableList(ordered);
     /** The axis. */
     private Axis axis = Axis.VERTICAL;
+    /** The last placement, {@code null} for none. */
+    private Placement placement;
+    /** The left edge of the frame. */
+    private int frameX;
+    /** The top edge of the frame. */
+    private int frameY;
+    /** The width of the frame, {@code 0} for no frame. */
+    private int frameWidth;
+    /** The height of the frame, {@code 0} for no frame. */
+    private int frameHeight;
+    /** {@code true} if the page under this one stays drawn. */
+    private boolean overlay;
     /** The columns of the grid, {@code 0} for a page not placed in a grid. */
     private int columns;
     /** {@code true} if the focus wraps at the ends. */
@@ -178,6 +197,31 @@ public final class Page
     }
 
     /**
+     * Removes every widget, for a page rebuilt when its data changes: a list of mods, a shop (ADR-0467). Their ids and
+     * their shortcut codes are free again, their links are removed, and each may be added to a page again. The axis,
+     * the wrap flag and the last placement are kept, so that {@link #layout()} places the new widgets as the ones
+     * before.
+     *
+     * @throws IllegalStateException If the page is in the stack of its screen: close it first; nothing changes then.
+     */
+    public void clear()
+    {
+        if (screen.isOpened(this))
+        {
+            throw new IllegalStateException("Page to clear is in the stack");
+        }
+        final int count = ordered.size();
+        for (int i = 0; i < count; i++)
+        {
+            final Widget widget = ordered.get(i);
+            screen.unregister(widget);
+            widget.detach();
+        }
+        ordered.clear();
+        focus = null;
+    }
+
+    /**
      * Returns the widgets.
      *
      * @return A live unmodifiable view of the widgets, in the order of their addition.
@@ -230,6 +274,80 @@ public final class Page
     }
 
     /**
+     * Sets the frame of the page, drawn under its widgets and over the page under an overlay: the panel of a dialog,
+     * the background of a list of options. The pointer over it is over the interface ({@link UiScreen}).
+     *
+     * @param x The left edge, in pixels of the logical frame relative to the viewport.
+     * @param y The top edge, in pixels of the logical frame relative to the viewport, Y down.
+     * @param width The width, in pixels (at least {@code 1}).
+     * @param height The height, in pixels (at least {@code 1}).
+     * @throws IllegalArgumentException If a size is below {@code 1}; nothing changes then.
+     */
+    public void setFrame(int x, int y, int width, int height)
+    {
+        Widget.checkSize(width, height);
+        frameX = x;
+        frameY = y;
+        frameWidth = width;
+        frameHeight = height;
+    }
+
+    /**
+     * Removes the frame of the page: a page has none by default.
+     */
+    public void removeFrame()
+    {
+        frameWidth = 0;
+        frameHeight = 0;
+    }
+
+    /**
+     * Tells whether the page under this one in the stack is drawn below it.
+     *
+     * @return {@code true} for an overlay, {@code false} by default.
+     */
+    public boolean isOverlay()
+    {
+        return overlay;
+    }
+
+    /**
+     * Sets whether the page is an overlay, a dialog over the page that opened it: the page under it in the stack is
+     * drawn first, two layers below, without focus nor press, and is not updated.
+     *
+     * @param overlay {@code true} for an overlay, {@code false} to draw this page alone.
+     */
+    public void setOverlay(boolean overlay)
+    {
+        this.overlay = overlay;
+    }
+
+    /**
+     * Draws the frame of the page, if any.
+     *
+     * @param canvas The canvas.
+     */
+    void drawFrame(WidgetCanvas canvas)
+    {
+        canvas.drawFrame(frameX, frameY, frameWidth, frameHeight);
+    }
+
+    /**
+     * Tells whether a point lies in the frame of the page.
+     *
+     * @param px The horizontal position, in pixels of the logical frame.
+     * @param py The vertical position, in pixels of the logical frame, Y down.
+     * @return {@code true} if the page has a frame that holds it, the left and top edges in, the others out.
+     */
+    boolean isInFrame(double px, double py)
+    {
+        final double x = px - frameX;
+        final double y = py - frameY;
+        final boolean horizontal = x >= 0.0 && x < frameWidth;
+        return horizontal && y >= 0.0 && y < frameHeight;
+    }
+
+    /**
      * Links a widget to another for a direction: the focus goes from the widget to the target in that direction, in
      * place of the axis rule; it moves nothing while the target is not focusable. A new link replaces the previous one.
      *
@@ -255,13 +373,13 @@ public final class Page
     }
 
     /**
-     * Places the visible widgets one under the other, in order: the widget of rank {@code i} among them at
-     * {@code (x, y + i * (rowHeight + spacing))}, of size {@code width} by {@code rowHeight}. A hidden widget keeps its
-     * rectangle and takes no row; placing the page again after showing it gives it one. Ends the grid of a page placed
-     * in a grid: the focus follows the axis again.
+     * Places the visible widgets one under the other, in order, each {@code rowHeight + spacing} pixels under the
+     * previous one plus its own gap ({@link Widget#setGapBefore(int)}, not read for the first one), of size
+     * {@code width} by {@code rowHeight}. A hidden widget keeps its rectangle and takes no row; {@link #layout()} gives
+     * it one after showing it. Ends the grid of a page placed in a grid: the focus follows the axis again.
      *
      * @param x The left edge of the widgets, in pixels of the logical frame.
-     * @param y The top edge of the first widget, in pixels of the logical frame, Y down.
+     * @param y The top edge of the first visible widget, in pixels of the logical frame, Y down.
      * @param width The width of each widget, in pixels (at least {@code 1}).
      * @param rowHeight The height of each widget, in pixels (at least {@code 1}).
      * @param spacing The space between two widgets, in pixels (at least {@code 0}).
@@ -270,30 +388,16 @@ public final class Page
      */
     public void column(int x, int y, int width, int rowHeight, int spacing)
     {
-        Widget.checkSize(width, rowHeight);
-        checkSpacing(spacing);
-        checkWidths(width);
-        columns = 0;
-        int top = y;
-        final int count = ordered.size();
-        for (int i = 0; i < count; i++)
-        {
-            final Widget widget = ordered.get(i);
-            if (widget.isVisible())
-            {
-                widget.setBounds(x, top, width, rowHeight);
-                top += rowHeight + spacing;
-            }
-        }
+        line(new Placement(PlacementKind.COLUMN, x, y, width, rowHeight, spacing));
     }
 
     /**
-     * Places the visible widgets side by side, in order: the widget of rank {@code i} among them at
-     * {@code (x + i * (columnWidth + spacing), y)}, of size {@code columnWidth} by {@code height}. A hidden widget
-     * keeps its rectangle and takes no column; placing the page again after showing it gives it one. Ends the grid of
-     * a page placed in a grid: the focus follows the axis again.
+     * Places the visible widgets side by side, in order, each {@code columnWidth + spacing} pixels right of the
+     * previous one plus its own gap ({@link Widget#setGapBefore(int)}, not read for the first one), of size
+     * {@code columnWidth} by {@code height}. A hidden widget keeps its rectangle and takes no column; {@link #layout()}
+     * gives it one after showing it. Ends the grid of a page placed in a grid: the focus follows the axis again.
      *
-     * @param x The left edge of the first widget, in pixels of the logical frame.
+     * @param x The left edge of the first visible widget, in pixels of the logical frame.
      * @param y The top edge of the widgets, in pixels of the logical frame, Y down.
      * @param columnWidth The width of each widget, in pixels (at least {@code 1}).
      * @param height The height of each widget, in pixels (at least {@code 1}).
@@ -303,19 +407,71 @@ public final class Page
      */
     public void row(int x, int y, int columnWidth, int height, int spacing)
     {
-        Widget.checkSize(columnWidth, height);
-        checkSpacing(spacing);
-        checkWidths(columnWidth);
+        line(new Placement(PlacementKind.ROW, x, y, columnWidth, height, spacing));
+    }
+
+    /**
+     * Places the widgets again as the last {@link #column(int, int, int, int, int)},
+     * {@link #row(int, int, int, int, int)} or {@link #grid(int, int, int, int, int, int)} did, with the widgets the
+     * page has and shows now: after a widget was shown, hidden, added, or given another gap (ADR-0467). Does nothing on
+     * a page not placed so yet.
+     *
+     * @throws IllegalArgumentException If the track of a {@link Slider} to place is narrower than {@code 1} pixel at
+     *             the width of the placement; nothing changes then.
+     */
+    public void layout()
+    {
+        final Placement last = placement;
+        if (last != null)
+        {
+            if (last.kind() == PlacementKind.GRID)
+            {
+                grid(last.x(), last.y(), columns, last.width(), last.height(), last.spacing());
+            }
+            else
+            {
+                line(last);
+            }
+        }
+    }
+
+    /**
+     * Places the visible widgets in a line, and keeps the placement.
+     *
+     * @param next The placement, a column or a row.
+     * @throws IllegalArgumentException If a value is invalid, or a visible widget cannot be drawn at the width; nothing
+     *             changes then.
+     */
+    private void line(Placement next)
+    {
+        Widget.checkSize(next.width(), next.height());
+        checkSpacing(next.spacing());
+        checkWidths(next.width());
+        placement = next;
         columns = 0;
-        int left = x;
+        int left = next.x();
+        int top = next.y();
+        boolean first = true;
         final int count = ordered.size();
         for (int i = 0; i < count; i++)
         {
             final Widget widget = ordered.get(i);
             if (widget.isVisible())
             {
-                widget.setBounds(left, y, columnWidth, height);
-                left += columnWidth + spacing;
+                final int gap = first ? 0 : widget.getGapBefore();
+                first = false;
+                if (next.kind() == PlacementKind.COLUMN)
+                {
+                    top += gap;
+                    widget.setBounds(left, top, next.width(), next.height());
+                    top += next.height() + next.spacing();
+                }
+                else
+                {
+                    left += gap;
+                    widget.setBounds(left, top, next.width(), next.height());
+                    left += next.width() + next.spacing();
+                }
             }
         }
     }
@@ -325,7 +481,8 @@ public final class Page
      * documentation): the widget of rank {@code i} in the order of the page, hidden or not, at
      * {@code (x + (i % columns) * (cellWidth + spacing), y + (i / columns) * (cellHeight + spacing))}, of size
      * {@code cellWidth} by {@code cellHeight}. A hidden widget keeps its cell, empty while it is hidden. A widget added
-     * later has the cell of its rank for the focus, and its rectangle once the page is placed again.
+     * later has the cell of its rank for the focus, and its rectangle once the page is placed again
+     * ({@link #layout()}). The gaps of the widgets are not read.
      *
      * @param x The left edge of the first column, in pixels of the logical frame.
      * @param y The top edge of the first row, in pixels of the logical frame, Y down.
@@ -351,6 +508,7 @@ public final class Page
             ordered.get(i).checkWidth(this, cellWidth);
         }
         this.columns = columns;
+        placement = new Placement(PlacementKind.GRID, x, y, cellWidth, cellHeight, spacing);
         for (int i = 0; i < count; i++)
         {
             final int left = x + i % columns * (cellWidth + spacing);
@@ -390,13 +548,23 @@ public final class Page
     }
 
     /**
-     * Gives the focus to a widget of the page, by the pointer.
+     * Gives the focus to a widget of the page, without telling the listener: the option a menu starts on (ADR-0467). To
+     * call after the opening of the page, which gives the focus to its first focusable widget; for a page opened by a
+     * button, from {@link UiListener#onActivated(Widget)}.
      *
-     * @param widget The focusable widget.
+     * @param widget The widget (never {@code null}, of this page); a disabled or hidden one passes the focus on to the
+     *            next focusable widget, as when a focused widget becomes so.
+     * @throws IllegalArgumentException If the widget is {@code null} or not of this page; nothing changes then.
      */
-    void setFocus(Widget widget)
+    public void setFocus(Widget widget)
     {
+        Widget.checkNotNull(widget, NAME_WIDGET);
+        if (widget.getPage() != this)
+        {
+            throw new IllegalArgumentException("Focus to a widget of another page: " + widget.getId());
+        }
         focus = widget;
+        validateFocus();
     }
 
     /**
@@ -747,5 +915,33 @@ public final class Page
         VERTICAL,
         /** Widgets side by side: {@link Direction#LEFT} and {@link Direction#RIGHT} move the focus. */
         HORIZONTAL
+    }
+
+    /**
+     * How the widgets of a page were placed.
+     */
+    private enum PlacementKind
+    {
+        /** One under the other. */
+        COLUMN,
+        /** Side by side. */
+        ROW,
+        /** In the cells of a grid, of the columns of the page. */
+        GRID
+    }
+
+    /**
+     * The last placement of the widgets, to do it again.
+     *
+     * @param kind How they were placed.
+     * @param x The left edge of the first widget.
+     * @param y The top edge of the first widget.
+     * @param width The width of each widget.
+     * @param height The height of each widget.
+     * @param spacing The space between two widgets.
+     */
+    private record Placement(PlacementKind kind, int x, int y, int width, int height, int spacing)
+    {
+        // The values of a call
     }
 }

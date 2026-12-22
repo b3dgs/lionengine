@@ -21,12 +21,12 @@ import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
 import com.b3dgs.lionengine.Inbox;
-import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FadeListener;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmStream;
+import com.b3dgs.lionengine.audio.VoiceChecks;
 import com.b3dgs.lionengine.audio.VoiceListener;
 
 /**
@@ -56,7 +56,8 @@ import com.b3dgs.lionengine.audio.VoiceListener;
  * A fade lasts its duration rounded up to whole buffers, at least one: each buffer of the ramp, before it is mixed,
  * moves the gain of its voice linearly toward the target, and once its last buffer is mixed at the target, the
  * completion is posted from the mixing thread with an event of the same pool. The pool keeps a free event for every
- * voice playing and every fade running, so that both posts always find one.
+ * voice playing and every fade running, so that both posts always find one. A completion posted, then followed by a new
+ * fade of its voice before its delivery, is dropped at the delivery (ADR-0464).
  * </p>
  *
  * <p>
@@ -82,44 +83,6 @@ public final class SoftwareMixer implements AudioBackend
     private static final int FRAME_BYTES = PcmFormat.STEREO * (Short.SIZE / Byte.SIZE);
     /** Message of a closed mixer. */
     private static final String MESSAGE_CLOSED = "Audio mixer closed";
-
-    /**
-     * Checks a pan, a pitch and a low-pass cutoff.
-     *
-     * @param pan The pan.
-     * @param pitch The pitch.
-     * @param lowPass The cutoff, in Hz.
-     * @throws IllegalArgumentException If one is NaN or outside its range.
-     */
-    private static void checkShape(double pan, double pitch, double lowPass)
-    {
-        if (!(pan >= Audio.MIN_PAN && pan <= Audio.MAX_PAN))
-        {
-            throw new IllegalArgumentException("Pan outside -1 to 1: " + pan);
-        }
-        if (!(pitch >= Audio.MIN_PITCH && pitch <= Audio.MAX_PITCH))
-        {
-            throw new IllegalArgumentException("Pitch outside 0.5 to 2: " + pitch);
-        }
-        if (Double.isNaN(lowPass) || lowPass <= 0.0)
-        {
-            throw new IllegalArgumentException("Low-pass cutoff not positive: " + lowPass);
-        }
-    }
-
-    /**
-     * Checks a gain.
-     *
-     * @param gain The gain.
-     * @throws IllegalArgumentException If the gain is NaN or outside {@code [0, 1]}.
-     */
-    private static void checkGain(double gain)
-    {
-        if (!(gain >= 0.0 && gain <= 1.0))
-        {
-            throw new IllegalArgumentException("Gain outside 0 to 1: " + gain);
-        }
-    }
 
     /** The lock of the voices, the pool and the states; never held while a voice is mixed. */
     private final ReentrantLock lock = new ReentrantLock();
@@ -165,8 +128,8 @@ public final class SoftwareMixer implements AudioBackend
     private int claimedNumber;
     /** The gain of the voice claimed for its buffer, mixing thread only. */
     private double claimedGain;
-    /** {@code true} if the fade of the voice claimed reached its target with this buffer, mixing thread only. */
-    private boolean claimedReached;
+    /** The fade of the claimed voice that reached its target now, {@code 0} if none, mixing thread only. */
+    private int claimedFade;
 
     /**
      * Creates a mixer, open, with every voice free.
@@ -236,9 +199,14 @@ public final class SoftwareMixer implements AudioBackend
      * @param target The bytes of the buffer, 16-bit signed little-endian interleaved stereo, at least
      *            {@link #getBufferBytes()} long (never {@code null}).
      * @return {@code true} if mixed, {@code false} once closed, and {@code target} is left as it is.
+     * @throws IllegalArgumentException If {@code target} is {@code null} or too short; nothing is mixed then.
      */
     public boolean mix(byte[] target)
     {
+        if (target == null || target.length < getBufferBytes())
+        {
+            throw new IllegalArgumentException("Mix target null or shorter than " + getBufferBytes() + " bytes");
+        }
         final boolean silent;
         boolean open;
         lock.lock();
@@ -283,19 +251,23 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     /**
-     * Gives back an end event and calls the listener of its kind, on the runtime thread.
+     * Gives back an end event and calls the listener of its kind, on the runtime thread; the end of a fade that a newer
+     * fade of its voice replaced is dropped.
      *
      * @param end The event delivered.
      */
     void deliver(VoiceEnd end)
     {
         final int voice;
-        final boolean fade;
+        final int fade;
+        final boolean replaced;
         lock.lock();
         try
         {
             voice = end.getVoice();
-            fade = end.isFade();
+            fade = end.getFade();
+            final MixVoice found = find(voice);
+            replaced = found != null && found.getFades() != fade;
             ends[freeEnds] = end;
             freeEnds++;
         }
@@ -303,99 +275,15 @@ public final class SoftwareMixer implements AudioBackend
         {
             lock.unlock();
         }
-        if (fade)
+        final VoiceListener currentListener = listener;
+        final FadeListener currentFadeListener = fadeListener;
+        if (fade == VoiceEnd.NO_FADE && currentListener != null)
         {
-            final FadeListener current = fadeListener;
-            if (current != null)
-            {
-                current.onFadeEnded(voice);
-            }
+            currentListener.onVoiceEnded(voice);
         }
-        else
+        else if (fade != VoiceEnd.NO_FADE && !replaced && currentFadeListener != null)
         {
-            final VoiceListener current = listener;
-            if (current != null)
-            {
-                current.onVoiceEnded(voice);
-            }
-        }
-    }
-
-    /**
-     * Returns the size of the pool of end events, for the tests.
-     *
-     * @return The events of the pool, free or posted.
-     */
-    int getEventPoolSize()
-    {
-        lock.lock();
-        try
-        {
-            return ends.length;
-        }
-        finally
-        {
-            lock.unlock();
-        }
-    }
-
-    /**
-     * Returns the gain of a voice, for the tests.
-     *
-     * @param voice The voice.
-     * @return The gain, NaN if the voice does not play.
-     */
-    double getGain(int voice)
-    {
-        lock.lock();
-        try
-        {
-            final MixVoice found = find(voice);
-            return found == null ? Double.NaN : found.getGain();
-        }
-        finally
-        {
-            lock.unlock();
-        }
-    }
-
-    /**
-     * Returns the pan of a voice, for the tests.
-     *
-     * @param voice The voice.
-     * @return The pan, NaN if the voice does not play.
-     */
-    double getPan(int voice)
-    {
-        lock.lock();
-        try
-        {
-            final MixVoice found = find(voice);
-            return found == null ? Double.NaN : found.getPan();
-        }
-        finally
-        {
-            lock.unlock();
-        }
-    }
-
-    /**
-     * Returns the pitch of a voice, for the tests.
-     *
-     * @param voice The voice.
-     * @return The pitch, NaN if the voice does not play.
-     */
-    double getPitch(int voice)
-    {
-        lock.lock();
-        try
-        {
-            final MixVoice found = find(voice);
-            return found == null ? Double.NaN : found.getPitch();
-        }
-        finally
-        {
-            lock.unlock();
+            currentFadeListener.onFadeEnded(voice);
         }
     }
 
@@ -438,65 +326,21 @@ public final class SoftwareMixer implements AudioBackend
     @Override
     public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
     {
-        if (buffer == null)
-        {
-            throw new IllegalArgumentException("Buffer must not be null");
-        }
-        checkGain(gain);
-        checkShape(pan, pitch, lowPass);
-        lock.lock();
-        try
-        {
-            final MixVoice voice = take();
-            int number = NO_VOICE;
-            if (voice != null)
-            {
-                number = nextVoice;
-                nextVoice++;
-                voice.start(number, buffer, gain, looping);
-                shape(voice, pan, pitch, lowPass);
-            }
-            return number;
-        }
-        finally
-        {
-            lock.unlock();
-        }
+        VoiceChecks.checkPlay(buffer, gain, pan, pitch, lowPass);
+        return start(buffer, null, gain, pan, pitch, lowPass, looping);
     }
 
     @Override
     public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
-        if (stream == null)
-        {
-            throw new IllegalArgumentException("Stream must not be null");
-        }
-        checkGain(gain);
-        checkShape(pan, pitch, lowPass);
-        lock.lock();
-        try
-        {
-            final MixVoice voice = take();
-            int number = NO_VOICE;
-            if (voice != null)
-            {
-                number = nextVoice;
-                nextVoice++;
-                voice.start(number, stream, gain);
-                shape(voice, pan, pitch, lowPass);
-            }
-            return number;
-        }
-        finally
-        {
-            lock.unlock();
-        }
+        VoiceChecks.checkPlay(stream, gain, pan, pitch, lowPass);
+        return start(null, stream, gain, pan, pitch, lowPass, false);
     }
 
     @Override
     public void setGain(int voice, double gain)
     {
-        checkGain(gain);
+        VoiceChecks.checkGain(gain);
         lock.lock();
         try
         {
@@ -515,11 +359,8 @@ public final class SoftwareMixer implements AudioBackend
     @Override
     public void fade(int voice, double gain, double seconds)
     {
-        checkGain(gain);
-        if (!(seconds >= 0.0 && seconds < Double.POSITIVE_INFINITY))
-        {
-            throw new IllegalArgumentException("Fade duration not finite and not negative: " + seconds);
-        }
+        VoiceChecks.checkGain(gain);
+        VoiceChecks.checkSeconds(seconds);
         final long buffers = Math.max(1L, (long) Math.ceil(seconds * outputRate / bufferFrames));
         lock.lock();
         try
@@ -544,7 +385,7 @@ public final class SoftwareMixer implements AudioBackend
     @Override
     public void setPan(int voice, double pan)
     {
-        checkShape(pan, Audio.NORMAL_PITCH, Audio.NO_LOW_PASS);
+        VoiceChecks.checkPan(pan);
         lock.lock();
         try
         {
@@ -563,7 +404,7 @@ public final class SoftwareMixer implements AudioBackend
     @Override
     public void setPitch(int voice, double pitch)
     {
-        checkShape(Audio.CENTER_PAN, pitch, Audio.NO_LOW_PASS);
+        VoiceChecks.checkPitch(pitch);
         lock.lock();
         try
         {
@@ -582,7 +423,7 @@ public final class SoftwareMixer implements AudioBackend
     @Override
     public void setLowPass(int voice, double cutoff)
     {
-        checkShape(Audio.CENTER_PAN, Audio.NORMAL_PITCH, cutoff);
+        VoiceChecks.checkLowPass(cutoff);
         lock.lock();
         try
         {
@@ -701,19 +542,54 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     /**
-     * Gives a voice just started its pan, pitch and cutoff, under the lock, so that its first buffer has them.
+     * Starts a sound on a free voice, with its controls from its first buffer.
      *
-     * @param voice The voice.
-     * @param pan The pan.
-     * @param pitch The pitch.
-     * @param lowPass The cutoff.
+     * @param buffer The buffer to play, {@code null} for a stream.
+     * @param stream The stream to play, {@code null} for a buffer.
+     * @param gain The gain, checked.
+     * @param pan The pan, checked.
+     * @param pitch The pitch, checked.
+     * @param lowPass The cutoff, checked.
+     * @param looping {@code true} to loop a buffer.
+     * @return The voice number, {@link #NO_VOICE} if every voice is busy.
+     * @throws IllegalStateException If closed.
      */
-    private static void shape(MixVoice voice, double pan, double pitch, double lowPass)
+    private int start(PcmBuffer buffer,
+                      PcmStream stream,
+                      double gain,
+                      double pan,
+                      double pitch,
+                      double lowPass,
+                      boolean looping)
     {
-        voice.setPan(pan);
-        voice.setPitch(pitch);
-        voice.setLowPass(lowPass);
-        voice.latch();
+        lock.lock();
+        try
+        {
+            final MixVoice voice = take();
+            int number = NO_VOICE;
+            if (voice != null)
+            {
+                number = nextVoice;
+                nextVoice++;
+                if (stream == null)
+                {
+                    voice.start(number, buffer, gain, looping);
+                }
+                else
+                {
+                    voice.start(number, stream, gain);
+                }
+                voice.setPan(pan);
+                voice.setPitch(pitch);
+                voice.setLowPass(lowPass);
+                voice.latch();
+            }
+            return number;
+        }
+        finally
+        {
+            lock.unlock();
+        }
     }
 
     /**
@@ -794,12 +670,12 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     /**
-     * Finds a playing voice, under the lock.
+     * Finds a playing voice, under the lock, or in a test that mixes on its own thread.
      *
      * @param voice The voice number.
      * @return The voice, {@code null} if it does not play.
      */
-    private MixVoice find(int voice)
+    MixVoice find(int voice)
     {
         MixVoice found = null;
         for (int i = 0; i < voices.length && found == null && voice != NO_VOICE; i++)
@@ -833,13 +709,26 @@ public final class SoftwareMixer implements AudioBackend
      * lock again, frees it if it ended and posts its end or the end of its fade. A voice that ends during the last
      * buffer of its fade posts its end only.
      *
+     * <p>
+     * A claimed voice is always given back, even when its read throws an {@link Error}, which leaves this mixer and
+     * ends the mixing thread: the voice ends, and no control waits for a read that is over (ADR-0464).
+     * </p>
+     *
      * @param voice The voice.
      */
     private void mixVoice(MixVoice voice)
     {
         if (claim(voice))
         {
-            settle(voice, read(voice, claimedGain));
+            boolean ended = true;
+            try
+            {
+                ended = read(voice, claimedGain);
+            }
+            finally
+            {
+                settle(voice, ended);
+            }
         }
     }
 
@@ -859,11 +748,7 @@ public final class SoftwareMixer implements AudioBackend
             final boolean claimed = number != NO_VOICE && !voice.isPaused() && !closed && !outputPaused;
             if (claimed)
             {
-                claimedReached = voice.step();
-                if (claimedReached)
-                {
-                    fading--;
-                }
+                claimedFade = voice.step() ? voice.getFades() : VoiceEnd.NO_FADE;
                 claimedNumber = number;
                 claimedGain = voice.getGain();
                 voice.latch();
@@ -878,8 +763,9 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     /**
-     * Gives a claimed voice back, under the lock: wakes the controls waiting for it, frees it if it ended and posts
-     * its end, or the end of its fade.
+     * Gives a claimed voice back, under the lock: wakes the controls waiting for it, frees it if it ended and posts its
+     * end, or the end of its fade. A fade that reached its target is counted as running until here, so that the pool
+     * keeps its event while the voice is read without the lock (ADR-0464).
      *
      * @param voice The voice read.
      * @param ended {@code true} if it ended during this buffer.
@@ -896,14 +782,18 @@ public final class SoftwareMixer implements AudioBackend
                 streamFailure = mixFailure;
                 mixFailure = null;
             }
+            if (claimedFade != VoiceEnd.NO_FADE)
+            {
+                fading--;
+            }
             if (ended)
             {
                 free(voice);
-                post(claimedNumber, false);
+                post(claimedNumber, VoiceEnd.NO_FADE);
             }
-            else if (claimedReached)
+            else if (claimedFade != VoiceEnd.NO_FADE)
             {
-                post(claimedNumber, true);
+                post(claimedNumber, claimedFade);
             }
         }
         finally
@@ -958,9 +848,9 @@ public final class SoftwareMixer implements AudioBackend
      * the pool and the end is lost, as the inbox counts it.
      *
      * @param voice The voice.
-     * @param fade {@code true} for the end of its fade, {@code false} for its own end.
+     * @param fade The number of its fade that ended, {@link VoiceEnd#NO_FADE} for its own end.
      */
-    private void post(int voice, boolean fade)
+    private void post(int voice, int fade)
     {
         freeEnds--;
         final VoiceEnd end = ends[freeEnds];

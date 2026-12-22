@@ -49,13 +49,13 @@ final class InputStateAnalogTest
      */
     private static Bindings bindings()
     {
-        return new BindingsBuilder().bind(MOVE_X, Key.LEFT, -1)
+        return new BindingsBuilder().bindNegative(MOVE_X, Key.LEFT)
                                     .bind(MOVE_X, Key.RIGHT)
-                                    .bind(MOVE_X, GamepadAxis.LEFT_X, 1, DEAD_ZONE)
-                                    .bind(MOVE_Y, Key.UP, -1)
-                                    .bind(MOVE_Y, Key.DOWN, 1)
-                                    .bind(MOVE_Y, GamepadAxis.LEFT_Y, -1, DEAD_ZONE)
-                                    .bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, DEAD_ZONE)
+                                    .bindAxis(MOVE_X, GamepadAxis.LEFT_X, 1, DEAD_ZONE)
+                                    .bindNegative(MOVE_Y, Key.UP)
+                                    .bind(MOVE_Y, Key.DOWN)
+                                    .bindAxis(MOVE_Y, GamepadAxis.LEFT_Y, -1, DEAD_ZONE)
+                                    .bindAxis(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, DEAD_ZONE)
                                     .bind(JUMP, Key.SPACE)
                                     .build();
     }
@@ -248,7 +248,7 @@ final class InputStateAnalogTest
         state.advance();
 
         final Bindings swapped = new BindingsBuilder().bind(MOVE_X, Key.LEFT)
-                                                      .bind(new Action(4, "turn", ActionKind.ANALOG), Key.LEFT, -1)
+                                                      .bindNegative(new Action(4, "turn", ActionKind.ANALOG), Key.LEFT)
                                                       .build();
         state.setBindings(swapped);
         assertEquals(-1.0, state.getValue(MOVE_X));

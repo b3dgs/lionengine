@@ -123,7 +123,7 @@ final class HostAllocationTest
                                                                                   Collections.emptyList()),
                                                                new Log().getSink());
         host = new Host(StandardLevel.serverConfig(),
-                        StandardLevel.clientConfig(Host.LOOPBACK_ADDRESS, "Host"),
+                        "Host",
                         transport,
                         time,
                         platform);

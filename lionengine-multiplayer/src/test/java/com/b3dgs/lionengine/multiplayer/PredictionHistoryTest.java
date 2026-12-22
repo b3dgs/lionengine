@@ -222,7 +222,8 @@ final class PredictionHistoryTest
             }
         }
         final SnapshotMessage message = SnapshotBytes.message(writer);
-        assertEquals(TICK, applier.check(message, LOCAL));
+        assertTrue(applier.check(message, LOCAL));
+        assertEquals(TICK, applier.getDecoder().getTick());
         return history.matches(TICK, applier, message);
     }
 

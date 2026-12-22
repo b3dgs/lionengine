@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -195,7 +195,7 @@ final class TileCollisionDrawingTest
         {
             for (int i = 0; i < texts.length; i++)
             {
-                fixture.getFont().draw(buffer, texts[i], positions[i][0], positions[i][1], TextAlign.LEFT, 1, color);
+                fixture.getFont().draw(buffer, texts[i], positions[i][0], positions[i][1], new TextStyle().tint(color));
             }
         });
     }

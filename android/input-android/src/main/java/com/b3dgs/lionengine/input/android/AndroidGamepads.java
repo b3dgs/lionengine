@@ -25,11 +25,10 @@ import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.input.PointerConversion;
 
 /**
  * Gamepad slots: one engine device per slot, each kept by a plugged gamepad for as long as it stays connected
- * (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122).
+ * (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122, ADR-0465).
  *
  * <p>
  * There are {@link #SLOTS} slots, one per device index after the built-in device: slot {@code s} is the device of
@@ -39,7 +38,9 @@ import com.b3dgs.lionengine.input.PointerConversion;
  * slot until it disconnects, which posts the disconnection (releasing what it held) and frees the slot. A gamepad that
  * connects while every slot is taken is ignored. Buttons are pressed and released by their engine code, axes take
  * their raw values (the dead zone is the state's), and the hat posts the D-pad: a hat value below {@code -0.5} presses
- * the left or up button, above {@code 0.5} the right or down button, the other released.
+ * the left or up button, above {@code 0.5} the right or down button, the other released. The hat posts only when its
+ * direction changes: a gamepad whose D-pad sends keys keeps its hat at rest, and moving a stick, which gives the hat
+ * too, does not release the direction held as a key (ADR-0465).
  * </p>
  *
  * <p>
@@ -72,6 +73,10 @@ final class AndroidGamepads
     private final InputDevice[] devices = new InputDevice[SLOTS];
     /** Android device id of each slot, {@link #FREE} when free. */
     private final int[] ids = new int[SLOTS];
+    /** Horizontal direction last posted by the hat of each slot: {@code -1} left, {@code 0} none, {@code 1} right. */
+    private final int[] hatX = new int[SLOTS];
+    /** Vertical direction last posted by the hat of each slot: {@code -1} up, {@code 0} none, {@code 1} down. */
+    private final int[] hatY = new int[SLOTS];
     /** Motors of the gamepad of each slot, {@link Motors#NONE} when free. */
     private final AtomicReferenceArray<Motors> motors = new AtomicReferenceArray<>(SLOTS);
     /** Source of the motors. */
@@ -83,27 +88,25 @@ final class AndroidGamepads
      * Creates the slots, disconnected and detached.
      *
      * @param inbox The inbox of the loop.
-     * @param conversion The pointer conversion of the devices (unused by a gamepad, required by its events).
      */
-    AndroidGamepads(Inbox inbox, PointerConversion conversion)
+    AndroidGamepads(Inbox inbox)
     {
-        this(inbox, conversion, MotorSource.NONE);
+        this(inbox, MotorSource.NONE);
     }
 
     /**
      * Creates the slots, disconnected and detached, with the motors of a source.
      *
      * @param inbox The inbox of the loop.
-     * @param conversion The pointer conversion of the devices (unused by a gamepad, required by its events).
      * @param source The source of the motors of the gamepads.
      */
-    AndroidGamepads(Inbox inbox, PointerConversion conversion, MotorSource source)
+    AndroidGamepads(Inbox inbox, MotorSource source)
     {
         this.source = source;
         Arrays.fill(ids, FREE);
         for (int slot = 0; slot < SLOTS; slot++)
         {
-            events[slot] = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, conversion, slot + 1, false);
+            events[slot] = new DeviceEvents(inbox, slot + 1, false);
             devices[slot] = new AndroidGamepad(events[slot], motors, slot, focused);
             motors.set(slot, Motors.NONE);
         }
@@ -141,6 +144,7 @@ final class AndroidGamepads
             if (slot != FREE)
             {
                 ids[slot] = id;
+                restHat(slot);
                 motors.set(slot, source.getGamepad(id));
                 events[slot].connect();
             }
@@ -216,7 +220,8 @@ final class AndroidGamepads
     }
 
     /**
-     * Sets the hat of a gamepad, connecting it first: posts the D-pad buttons it presses and releases.
+     * Sets the hat of a gamepad, connecting it first: posts the D-pad buttons it presses and releases, nothing while
+     * its direction stays the same.
      *
      * @param id The Android device id.
      * @param x The horizontal hat value, {@code -1} left, {@code 1} right.
@@ -227,8 +232,8 @@ final class AndroidGamepads
         final int slot = connect(id);
         if (slot != FREE)
         {
-            direction(events[slot], x, GamepadButton.DPAD_LEFT, GamepadButton.DPAD_RIGHT);
-            direction(events[slot], y, GamepadButton.DPAD_UP, GamepadButton.DPAD_DOWN);
+            hatX[slot] = direction(slot, x, hatX[slot], GamepadButton.DPAD_LEFT, GamepadButton.DPAD_RIGHT);
+            hatY[slot] = direction(slot, y, hatY[slot], GamepadButton.DPAD_UP, GamepadButton.DPAD_DOWN);
         }
     }
 
@@ -285,6 +290,7 @@ final class AndroidGamepads
             if (ids[slot] != FREE)
             {
                 events[slot].releaseAll();
+                restHat(slot);
                 motors.get(slot).stop();
             }
         }
@@ -325,29 +331,54 @@ final class AndroidGamepads
     }
 
     /**
-     * Posts one direction of the hat as two D-pad buttons.
+     * Forgets the directions the hat of a slot posted: the hat is at rest.
      *
-     * @param pad The events of the gamepad.
+     * @param slot The slot.
+     */
+    private void restHat(int slot)
+    {
+        hatX[slot] = 0;
+        hatY[slot] = 0;
+    }
+
+    /**
+     * Posts one direction of the hat as two D-pad buttons, when it is not the direction posted last.
+     *
+     * @param slot The slot of the gamepad.
      * @param value The hat value of the direction.
+     * @param last The direction posted last: {@code -1}, {@code 0} or {@code 1}.
      * @param negative The button of the negative side.
      * @param positive The button of the positive side.
+     * @return The direction posted: {@code -1}, {@code 0} or {@code 1}, {@code 0} when its press was dropped, so that
+     *         the next event of the hat posts it again.
      */
-    private static void direction(DeviceEvents pad, double value, int negative, int positive)
+    private int direction(int slot, double value, int last, int negative, int positive)
     {
+        final int side;
         if (value < -HAT)
         {
-            pad.release(positive);
-            pad.press(negative);
+            side = -1;
         }
         else if (value > HAT)
         {
-            pad.release(negative);
-            pad.press(positive);
+            side = 1;
         }
         else
         {
-            pad.release(negative);
-            pad.release(positive);
+            side = 0;
         }
+        boolean pressed = true;
+        if (side != last)
+        {
+            if (last != 0)
+            {
+                events[slot].release(last < 0 ? negative : positive);
+            }
+            if (side != 0)
+            {
+                pressed = events[slot].press(side < 0 ? negative : positive);
+            }
+        }
+        return pressed ? side : 0;
     }
 }

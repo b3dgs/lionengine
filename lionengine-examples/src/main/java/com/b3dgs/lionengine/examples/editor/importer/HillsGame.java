@@ -21,8 +21,8 @@ import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.editor.EditorExtension;
+import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelImport;
 
 /**
@@ -46,14 +46,11 @@ public final class HillsGame implements EditorExtension
     /**
      * Returns the registry of the editor with the formats of the engine and the data of the game.
      *
-     * @return The registry, filled by the {@link EngineExtension}, then by the extension of the game.
+     * @return The registry, filled by the extension of the engine, then by that of the game.
      */
     public static EditorRegistry createRegistry()
     {
-        final EditorRegistry registry = new EditorRegistry();
-        new EngineExtension().register(registry);
-        new HillsGame().register(registry);
-        return registry;
+        return EditorLauncher.createRegistry(new HillsGame());
     }
 
     /**
@@ -88,7 +85,7 @@ public final class HillsGame implements EditorExtension
               .defaultValue(Double.valueOf(SPEED));
         final Registry<String> kinds = new Registry<>();
         kinds.register(RUNNER, runner, HillsGame::notBuilt);
-        registry.setLevelObjects(kinds);
-        registry.addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
+        registry.getLevels().setObjects(kinds);
+        registry.getLevels().addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
     }
 }

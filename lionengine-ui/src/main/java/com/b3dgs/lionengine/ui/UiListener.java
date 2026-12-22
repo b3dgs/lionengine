@@ -46,7 +46,7 @@ public interface UiListener
 
     /**
      * A widget was activated: a {@link Button} confirmed while focused, or pressed and released by the pointer, after
-     * the page it opens, if any, was opened.
+     * the page it opens, if any, was opened; the selected row of a {@link ListBox}; a {@link CustomWidget} of the game.
      *
      * @param widget The widget activated.
      */
@@ -67,6 +67,21 @@ public interface UiListener
     default void onChanged(Widget widget)
     {
         // Nothing by default
+    }
+
+    /**
+     * The player went to the next or the previous value of a {@link Choice}, once per step: the direction a game needs
+     * when it steps the value itself ({@link ChoiceValues#UNCOUNTED}, ADR-0467). Calls {@link #onChanged(Widget)} by
+     * default, so that a game that reads the index of its choices overrides that method only; a game that overrides
+     * this one hears the steps of its choices here only.
+     *
+     * @param widget The choice.
+     * @param direction {@code 1} for the next value ({@link Direction#RIGHT}, {@code confirm}, the pointer or a
+     *            shortcut code), {@code -1} for the previous one ({@link Direction#LEFT}).
+     */
+    default void onStepped(Widget widget, int direction)
+    {
+        onChanged(widget);
     }
 
     /**

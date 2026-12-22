@@ -386,7 +386,9 @@ final class ReliableChannelTest
             peer.request(server, rig.clientConfig("Ann"), 1L, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
             final long token = peer.pollAccept().getToken();
-            // The player list follows the acceptance in a DATA packet (ADR-0108)
+            peer.answer(server, token);
+            rig.step();
+            // The player list follows the answer in a DATA packet (ADR-0108)
             peer.drain();
             final int fragmentSize = Entries.reliableFragmentSize(UdpTransport.DEFAULT_MAX_PAYLOAD);
 
@@ -421,7 +423,7 @@ final class ReliableChannelTest
                                                                      "Ann",
                                                                      SessionRig.GAME,
                                                                      SessionRig.VERSION));
-            client.addListener(events);
+            client.addConnectionListener(events);
             ByteChannels.listen(client, clientLog);
             client.connect();
             final long nonce = server.pollRequest().getNonce();
@@ -449,6 +451,8 @@ final class ReliableChannelTest
 
             assertEquals("DISCONNECTED PROTOCOL_ERROR", events.last());
             assertEquals(0, clientLog.size());
+            // The client answered the acceptance at once (ADR-0466)
+            assertEquals(PacketType.DATA, server.poll());
             assertEquals(DisconnectReason.PROTOCOL_ERROR, server.pollDisconnect().getDisconnectReason());
         }
     }

@@ -16,36 +16,36 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * A color laid over the whole frame with a changing opacity: a flash on a hit, a fade to black or from white between
- * two scenes (REQ-SPRITE-013, ADR-0142).
+ * two scenes (REQ-SPRITE-013, ADR-0142, ADR-0461).
  *
  * <p>
- * A {@link #start(int, double, double, double, FlashCurve)} call sets a color, a duration in seconds, a start opacity,
- * an end opacity and a {@link FlashCurve}: a flash is "peak to {@code 0}", a fade out to a color is "{@code 0} to
- * {@code 1}", a fade in is "{@code 1} to {@code 0}". At the end of the duration the opacity stays at the end value
- * until the next call, so a scene stays covered while it changes; {@link #isActive()} tells whether the duration is
- * still running, and {@link #clear()} removes the effect. The time is advanced by {@link #update(double)}: give it the
- * unscaled frame time, so that the effect is neither slowed by the time scale nor stopped by a pause (ADR-0017). It
- * never changes the state of the simulation.
+ * {@link #flash(int, double, double)} shows a color that fades away, {@link #fade(int, double, double, double)} goes
+ * from an opacity to another: a fade out to a color is "{@code 0} to {@code 1}", a fade in is "{@code 1} to {@code 0}".
+ * Both change at a constant speed; {@link #start(int, double, double, double, Easing)} takes the curve of the change.
+ * At the end of the duration the opacity stays at the end value until the next call, so a scene stays covered while it
+ * changes; {@link #isActive()} tells whether the duration is still running, and {@link #clear()} removes the effect.
+ * The time is advanced by {@link #update(double)}: give it the unscaled frame time, so that the effect is neither
+ * slowed by the time scale nor stopped by a pause (ADR-0017). It never changes the state of the simulation.
  * </p>
  *
  * <p>
- * The flash owns a texture of one white pixel, created in the store given and released by {@link #close()}. It is
- * drawn as one entry scaled to the size of the frame, on the layer given to {@link #render(CommandBuffer, int, int,
- * int)}, tinted with its color by a backend that supports the tint effect; another backend draws it white. Rendering
- * adds one entry at most and allocates nothing. Runtime thread only.
+ * The flash owns the {@link Shapes} it draws with, whose texture is created in the store given and released by
+ * {@link #close()}. It is drawn as one rectangle of the size of the frame, on the layer given to
+ * {@link #render(CommandBuffer, int, int, int)}, tinted with its color by a backend that supports the tint effect;
+ * another backend draws it white. Rendering adds one entry at most and allocates nothing. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
 public final class ScreenFlash implements AutoCloseable
 {
-    /** Opaque white pixel of the texture. */
-    private static final int WHITE = 0xFFFFFFFF;
     /** Opaque bit mask of a tint. */
     private static final int OPAQUE = 0xFF000000;
     /** Message of a use after the close. */
@@ -66,12 +66,10 @@ public final class ScreenFlash implements AutoCloseable
         }
     }
 
-    /** Texture store. */
-    private final TextureStore textures;
-    /** Texture of one white pixel. */
-    private final int texture;
+    /** The shapes drawing the rectangle, owned. */
+    private final Shapes shapes;
     /** Tint, opaque. */
-    private int tint = WHITE;
+    private int tint = Shapes.WHITE;
     /** Duration, in seconds. */
     private double duration;
     /** Elapsed time, in seconds. */
@@ -83,7 +81,7 @@ public final class ScreenFlash implements AutoCloseable
     /** Current opacity. */
     private double opacity;
     /** Curve. */
-    private FlashCurve curve = FlashCurve.LINEAR;
+    private Easing curve = Easing.LINEAR;
     /** {@code true} while the duration runs. */
     private boolean active;
     /** {@code true} once closed. */
@@ -99,15 +97,39 @@ public final class ScreenFlash implements AutoCloseable
     {
         super();
 
-        if (textures == null)
-        {
-            throw new IllegalArgumentException("Texture store is null");
-        }
-        this.textures = textures;
-        texture = textures.create(1, 1, new int[]
-        {
-            WHITE
-        });
+        shapes = new Shapes(textures);
+    }
+
+    /**
+     * Starts a flash, replacing the effect running: the color at an opacity, which goes down to {@code 0} at a constant
+     * speed.
+     *
+     * @param rgb The color, {@code 0xRRGGBB} (the alpha byte is ignored).
+     * @param seconds The duration, in seconds, finite and positive.
+     * @param peak The opacity at the start, in {@code [0, 1]}.
+     * @throws IllegalArgumentException If the duration is not finite and positive or the opacity is not in
+     *             {@code [0, 1]}; nothing is changed.
+     * @throws IllegalStateException If the flash is closed.
+     */
+    public void flash(int rgb, double seconds, double peak)
+    {
+        start(rgb, seconds, peak, 0.0, Easing.LINEAR);
+    }
+
+    /**
+     * Starts a fade, replacing the effect running: the opacity goes from a value to another at a constant speed.
+     *
+     * @param rgb The color, {@code 0xRRGGBB} (the alpha byte is ignored).
+     * @param seconds The duration, in seconds, finite and positive.
+     * @param fromOpacity The opacity at the start, in {@code [0, 1]}.
+     * @param toOpacity The opacity at the end, in {@code [0, 1]}, kept after the end.
+     * @throws IllegalArgumentException If the duration is not finite and positive or an opacity is not in
+     *             {@code [0, 1]}; nothing is changed.
+     * @throws IllegalStateException If the flash is closed.
+     */
+    public void fade(int rgb, double seconds, double fromOpacity, double toOpacity)
+    {
+        start(rgb, seconds, fromOpacity, toOpacity, Easing.LINEAR);
     }
 
     /**
@@ -117,12 +139,13 @@ public final class ScreenFlash implements AutoCloseable
      * @param seconds The duration, in seconds, finite and positive.
      * @param fromOpacity The opacity at the start, in {@code [0, 1]}.
      * @param toOpacity The opacity at the end, in {@code [0, 1]}, kept after the end.
-     * @param flashCurve The curve of the change (never {@code null}).
+     * @param easing The curve of the change (never {@code null}, {@linkplain Easing#isMonotone() monotone}).
      * @throws IllegalArgumentException If the duration is not finite and positive, an opacity is not in
-     *             {@code [0, 1]} or the curve is {@code null}; nothing is changed.
+     *             {@code [0, 1]}, or the curve is {@code null} or is {@link Easing#BACK_OUT} or
+     *             {@link Easing#BOUNCE_OUT} (not monotone); nothing is changed.
      * @throws IllegalStateException If the flash is closed.
      */
-    public void start(int rgb, double seconds, double fromOpacity, double toOpacity, FlashCurve flashCurve)
+    public void start(int rgb, double seconds, double fromOpacity, double toOpacity, Easing easing)
     {
         checkOpen();
         if (!Double.isFinite(seconds) || seconds <= 0.0)
@@ -131,16 +154,16 @@ public final class ScreenFlash implements AutoCloseable
         }
         checkOpacity(fromOpacity, "Start opacity");
         checkOpacity(toOpacity, "End opacity");
-        if (flashCurve == null)
+        if (easing == null || !easing.isMonotone())
         {
-            throw new IllegalArgumentException("Curve is null");
+            throw new IllegalArgumentException("Curve null or not monotone: " + easing);
         }
         tint = OPAQUE | rgb;
         duration = seconds;
         elapsed = 0.0;
         from = fromOpacity;
         to = toOpacity;
-        curve = flashCurve;
+        curve = easing;
         opacity = fromOpacity;
         active = true;
     }
@@ -229,16 +252,13 @@ public final class ScreenFlash implements AutoCloseable
         }
         if (opacity > 0.0)
         {
-            commands.add(texture, 0, 0, 1, 1)
-                    .scale((float) width, (float) height)
-                    .tint(tint)
-                    .alpha((float) opacity)
-                    .layer(layer);
+            shapes.color(tint).layer(layer).fillRectangle(commands, 0.0F, 0.0F, (float) width, (float) height);
+            commands.alpha((float) opacity);
         }
     }
 
     /**
-     * Releases the texture. Idempotent; the flash cannot be used afterwards.
+     * Releases the shapes and their texture. Idempotent; the flash cannot be used afterwards.
      */
     @Override
     public void close()
@@ -247,7 +267,7 @@ public final class ScreenFlash implements AutoCloseable
         {
             closed = true;
             active = false;
-            textures.release(texture);
+            shapes.close();
         }
     }
 

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
 
@@ -224,7 +225,7 @@ public final class LineScroll
         {
             final long index = line - start;
             final double angle = TURN * (index - index % linesPerStep + phase) / wavelength;
-            offsets[line] = Double.isFinite(angle) ? toInt(Math.round(amplitude * ParticleAngles.sin(angle))) : 0;
+            offsets[line] = Double.isFinite(angle) ? toInt(Math.round(amplitude * Angles.sin(angle))) : 0;
         }
     }
 

@@ -22,6 +22,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
 
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
+
 /**
  * Access to the game data by resource key, through an ordered list of providers (ADR-0005, ADR-0007, ADR-0032,
  * ADR-0189, REQ-RES-001, REQ-RES-003, REQ-RES-006, REQ-SAVE-002).
@@ -46,20 +50,6 @@ public final class Resources
 {
     /** Size of the read buffer of {@link #readBytes(ResourceKey, int)}, in bytes. */
     private static final int BUFFER_SIZE = 4096;
-
-    /**
-     * Checks that a key is not {@code null}.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If the key is {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
 
     /** Providers, in lookup order. */
     private final ResourceProvider[] providers;
@@ -95,7 +85,7 @@ public final class Resources
      */
     public boolean exists(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         for (final ResourceProvider provider : providers)
         {
             if (provider.has(key))
@@ -117,7 +107,7 @@ public final class Resources
      */
     public InputStream open(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         for (final ResourceProvider provider : providers)
         {
             if (provider.has(key))
@@ -150,7 +140,7 @@ public final class Resources
      */
     public byte[] readBytes(ResourceKey key, int limit)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         if (limit < 0)
         {
             throw new IllegalArgumentException("Limit must not be negative: " + limit);
@@ -176,6 +166,35 @@ public final class Resources
             throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
         }
         return output.toByteArray();
+    }
+
+    /**
+     * Reads a whole JSON file from the first provider that has it, up to the document limit of the reader, and closes
+     * its stream (REQ-DEF-001, ADR-0163, ADR-0457).
+     *
+     * <p>
+     * A file larger than {@link JsonReader#getMaxDocumentSize()} is refused by the reader as any other content error.
+     * The path of the key names the file in the messages of every {@link DefinitionException}. Thread-safe, like
+     * {@link #open(ResourceKey)}.
+     * </p>
+     *
+     * @param key The resource key of the file (never {@code null}).
+     * @param reader The JSON reader, with its limits (never {@code null}).
+     * @return The JSON value of the file.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws ResourceException With reason {@link ResourceException.Reason#MISSING} if no provider has the key, or
+     *             {@link ResourceException.Reason#INACCESSIBLE} if the provider that has it cannot read it.
+     * @throws DefinitionException If the file is larger than the document limit of the reader or is not valid JSON.
+     * @since 11.0.0
+     */
+    public JsonValue readJson(ResourceKey key, JsonReader reader)
+    {
+        KeySpace.checkKey(key);
+        if (reader == null)
+        {
+            throw new IllegalArgumentException("Reader must not be null");
+        }
+        return reader.read(readBytes(key, reader.getMaxDocumentSize()), key.path());
     }
 
     /**
@@ -212,7 +231,7 @@ public final class Resources
      */
     public OutputStream openWrite(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         return getWritable(key.path()).openWrite(key);
     }
 
@@ -257,7 +276,7 @@ public final class Resources
      */
     public boolean delete(ResourceKey key)
     {
-        checkKey(key);
+        KeySpace.checkKey(key);
         return getWritable(key.path()).delete(key);
     }
 

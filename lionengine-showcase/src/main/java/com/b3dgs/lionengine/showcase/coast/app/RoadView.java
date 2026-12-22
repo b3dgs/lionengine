@@ -21,7 +21,6 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.WrapMode;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.coast.Prop;
 import com.b3dgs.lionengine.showcase.coast.Race;
 import com.b3dgs.lionengine.showcase.coast.Roadside;
@@ -168,7 +167,7 @@ final class RoadView
         night = race.getCourse().getStage(carZ) == NIGHT_STAGE;
         projector.project(carZ, carX);
         final Image road = assets.getRoad();
-        Draw.image(commands, road).layer(ROAD_LAYER).lines(projector.getTable(), Game.WIDTH, WrapMode.CLAMP);
+        road.draw(commands).layer(ROAD_LAYER).lines(projector.getTable(), Game.WIDTH, WrapMode.CLAMP);
         sort(alpha);
         for (int i = Projector.DRAW - 1; i >= 0; i--)
         {
@@ -332,14 +331,14 @@ final class RoadView
         if (row < projector.getClip())
         {
             final float scale = (float) (size * pixels / image.getWidth());
-            Draw.image(commands, image)
-                .position((float) (projector.getScreenX() + x * pixels), (float) row)
-                .pivot((float) (image.getWidth() * HALF), (float) (image.getHeight() * HALF))
-                .scale(scale, scale)
-                .tint(color)
-                .alpha((float) (opacity * getFade()))
-                .blend(BlendMode.ADDITIVE)
-                .layer(getLayer());
+            image.draw(commands)
+                 .position((float) (projector.getScreenX() + x * pixels), (float) row)
+                 .pivot((float) (image.getWidth() * HALF), (float) (image.getHeight() * HALF))
+                 .scale(scale, scale)
+                 .tint(color)
+                 .alpha((float) (opacity * getFade()))
+                 .blend(BlendMode.ADDITIVE)
+                 .layer(getLayer());
         }
     }
 
@@ -381,7 +380,7 @@ final class RoadView
         {
             final Image beam = assets.getBeam();
             final int far = row - BEAM_RISE;
-            Draw.image(commands, beam)
+            beam.draw(commands)
                 .position((float) middle, (float) far)
                 .pivot((float) (beam.getWidth() * HALF), (float) beam.getHeight())
                 .scale((float) (BEAM_WIDTH / beam.getWidth()), (float) (BEAM_HEIGHT / beam.getHeight()))
@@ -390,10 +389,10 @@ final class RoadView
                 .blend(BlendMode.ADDITIVE)
                 .layer(FAR_LAYER);
         }
-        Draw.cell(commands, sheet, cell)
-            .position((float) middle, (float) row)
-            .pivot((float) (sheet.getCellWidth() * HALF), (float) sheet.getCellHeight())
-            .layer(CAR_LAYER);
+        sheet.draw(commands, cell)
+             .position((float) middle, (float) row)
+             .pivot((float) (sheet.getCellWidth() * HALF), (float) sheet.getCellHeight())
+             .layer(CAR_LAYER);
         if (night)
         {
             final int lights = row - CAR_TAIL_Y;
@@ -434,14 +433,14 @@ final class RoadView
     private void addTailLight(int x, int y, float opacity)
     {
         final Image image = assets.getGlow();
-        Draw.image(commands, image)
-            .position((float) x, (float) y)
-            .pivot((float) (image.getWidth() * HALF), (float) (image.getHeight() * HALF))
-            .scale(CAR_TAIL_SCALE, CAR_TAIL_SCALE)
-            .tint(TAIL)
-            .alpha(opacity)
-            .blend(BlendMode.ADDITIVE)
-            .layer(CAR_LAYER);
+        image.draw(commands)
+             .position((float) x, (float) y)
+             .pivot((float) (image.getWidth() * HALF), (float) (image.getHeight() * HALF))
+             .scale(CAR_TAIL_SCALE, CAR_TAIL_SCALE)
+             .tint(TAIL)
+             .alpha(opacity)
+             .blend(BlendMode.ADDITIVE)
+             .layer(CAR_LAYER);
     }
 
     /**

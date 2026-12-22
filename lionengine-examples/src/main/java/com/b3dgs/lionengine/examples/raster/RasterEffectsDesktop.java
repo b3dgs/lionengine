@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.raster;
 
-import java.util.Collections;
-
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -26,7 +24,6 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -70,11 +67,7 @@ public final class RasterEffectsDesktop
     {
         final AwtPlatform platform = new AwtPlatform(RasterEffectsExample.WIDTH,
                                                      RasterEffectsExample.HEIGHT,
-                                                     new DisplayRequest(ScreenMode.WINDOWED,
-                                                                        null,
-                                                                        null,
-                                                                        ScalingPolicy.FIT,
-                                                                        Collections.emptyList()),
+                                                     DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);

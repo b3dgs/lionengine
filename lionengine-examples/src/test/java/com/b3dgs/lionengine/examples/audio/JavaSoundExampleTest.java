@@ -23,53 +23,56 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
-import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
-import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 
 /**
- * Runs the headless part of {@link JavaSoundExample} on the fake audio backend (REQ-DOC-001, REQ-AUDIO-002): the
- * desktop part, {@link JavaSoundExample#main(String[])}, is run on a sound device by
- * {@code JavaSoundExampleDeviceTest}.
+ * Tests of the game logic of {@link JavaSoundExample}, headless: on the {@link FakeAudioBackend} and on a machine
+ * without sound device (REQ-AUDIO-002, ADR-0464).
  */
 final class JavaSoundExampleTest
 {
-    /** Frames of a note. */
-    private static final int NOTE_FRAMES = (int) Math.round(JavaSoundExample.NOTE_SECONDS * JavaSoundExample.NOTE_RATE);
+    /** Frames of the music until it is silent, at its rate of 22,050 Hz. */
+    private static final int MUSIC_FRAMES = (int) (JavaSoundExample.MUSIC_SECONDS * 22_050);
 
     /**
-     * The notes play one after the other, each started at the delivery of the end of the previous one, mono at
-     * 22,050 Hz, each softer than the previous; the jingle is done after the last one.
+     * The effect plays over the music, which fades to silence, stops, and is released with it.
      */
     @Test
-    void testJingle()
+    void testPlay()
     {
         final InboxSpy inbox = new InboxSpy();
         final FakeAudioBackend backend = new FakeAudioBackend(inbox);
 
-        final Jingle jingle = JavaSoundExample.start(backend);
+        final JavaSoundExample.Sounds sounds = JavaSoundExample.enter(new Audio(backend), SoundFiles.createResources());
 
-        double gain = Double.MAX_VALUE;
-        for (int i = 0; i < JavaSoundExample.NOTES; i++)
-        {
-            assertFalse(jingle.isDone());
-            assertEquals(i + 1, jingle.getPlayed());
-            assertTrue(backend.getGain(jingle.getVoice()) < gain);
-            gain = backend.getGain(jingle.getVoice());
-            backend.advance(NOTE_FRAMES / 2);
-            inbox.deliverAll();
-            assertEquals(i + 1, backend.getPlayed().size());
-            backend.advance(NOTE_FRAMES);
-            inbox.deliverAll();
-        }
-
-        assertTrue(jingle.isDone());
-        assertEquals(AudioBackend.NO_VOICE, jingle.getVoice());
-        assertEquals(JavaSoundExample.NOTES, backend.getPlayed().size());
-        final PcmBuffer note = backend.getPlayed().get(0);
-        assertEquals(JavaSoundExample.NOTE_RATE, note.getFormat().sampleRate());
-        assertEquals(1, note.getFormat().channels());
-        assertEquals(NOTE_FRAMES, note.getFrames());
+        assertEquals(1, backend.getPlayed().size());
+        assertEquals(1, backend.getStreams().size());
+        backend.advance(MUSIC_FRAMES - 1);
+        inbox.deliverAll();
+        assertTrue(sounds.music().isPlaying());
+        backend.advance(1);
+        inbox.deliverAll();
+        assertFalse(sounds.music().isPlaying());
         assertEquals(0, backend.getPlayingCount());
+        sounds.release();
+        assertTrue(sounds.chime().isReleased());
+        assertTrue(sounds.music().isReleased());
+    }
+
+    /**
+     * Without sound device the same code runs, and the example ends at once.
+     */
+    @Test
+    void testSilent()
+    {
+        final Audio audio = new Audio(new SilentAudioBackend());
+
+        final JavaSoundExample.Sounds sounds = JavaSoundExample.enter(audio, SoundFiles.createResources());
+
+        assertFalse(sounds.music().isPlaying());
+        sounds.release();
+        assertTrue(sounds.music().isReleased());
     }
 }

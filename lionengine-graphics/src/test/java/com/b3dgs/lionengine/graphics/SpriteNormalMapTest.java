@@ -173,7 +173,7 @@ final class SpriteNormalMapTest
     }
 
     /**
-     * An animated sprite sets and reads the normal map of its sprite, which every frame of the animation carries.
+     * Every frame of the animation of an animated sprite carries the normal map of its sprite.
      */
     @Test
     void testAnimatedSprite()
@@ -188,18 +188,17 @@ final class SpriteNormalMapTest
             4, 5
         }, 0.25, AnimationLoop.LOOP));
 
-        hero.setNormalMap(normal);
+        hero.getSprite().setNormalMap(normal);
         hero.update(0.25);
         commands.clear();
         hero.render(commands);
         backend.present(commands);
 
-        assertSame(normal, hero.getNormalMap());
         assertSame(normal, sprite.getNormalMap());
         assertEquals(normal.getTexture(), backend.getLastFrame().get(0).getNormalMap());
         assertEquals(16, backend.getLastFrame().get(0).getSourceX());
         final Image sign = cache.load(SIGN);
-        assertThrows(IllegalArgumentException.class, () -> hero.setNormalMap(sign));
+        assertThrows(IllegalArgumentException.class, () -> sprite.setNormalMap(sign));
         group.release();
     }
 

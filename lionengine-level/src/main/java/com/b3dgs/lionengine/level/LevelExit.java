@@ -24,9 +24,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * The level gives the link as data: the game, or the streaming of the levels, performs it. Read by
- * {@link LevelReader#load(com.b3dgs.lionengine.resources.Resources, ResourceKey, com.b3dgs.lionengine.Schema,
- * ValuesCheck)}, the target level is read and has the entry. Units: meters from the origin of the level, Y up.
- * Immutable: any thread may read it.
+ * {@link LevelLoader#load(ResourceKey)}, the target level is read and has the entry. Units: meters from the origin of
+ * the level, Y up. Immutable: any thread may read it.
  * </p>
  *
  * @param name The name of the exit.

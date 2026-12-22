@@ -227,26 +227,39 @@ final class EditDocumentCheckTest
 
         assertSame(SCHEMA, document.getSchema());
         assertEquals(FORMAT, document.getFormat());
-        assertFalse(none.hasSchema());
         assertNull(none.schema());
         assertEquals("t", none.name());
-        assertTrue(new EditFormat(FORMAT, SCHEMA, this::check).hasSchema());
         assertThrows(IllegalArgumentException.class, () -> new EditFormat(null, SCHEMA, this::check));
         assertThrows(IllegalArgumentException.class, () -> new EditFormat(FORMAT, SCHEMA, null));
     }
 
     /**
-     * The resources of a check are read only: a check cannot write.
+     * The resources over a document serve its canonical bytes at the call under its key, the other files from the
+     * resources given, and write nothing.
      */
     @Test
-    void testReadOnly()
+    void testOver()
     {
-        final ServedResources.GameProvider provider = new ServedResources.GameProvider(new Resources(game));
-        final Resources resources = new ServedResources(new Resources(game), KEY).serve(new byte[0]);
+        final ResourceKey other = new ResourceKey("other.txt");
+        final ResourceKey missing = new ResourceKey("missing.txt");
+        final byte[] bytes =
+        {
+            1, 2
+        };
+        game.register(other, () -> new ByteArrayInputStream(bytes));
+        final EditDocument document = open(FILE);
+        final byte[] before = document.toBytes();
 
-        assertFalse(provider.isWritable());
+        final Resources resources = document.over(new Resources(game));
+
+        assertArrayEquals(before, resources.readBytes(KEY, Integer.MAX_VALUE));
+        assertArrayEquals(bytes, resources.readBytes(other, Integer.MAX_VALUE));
+        assertTrue(resources.exists(KEY));
+        assertTrue(resources.exists(other));
+        assertFalse(resources.exists(missing));
+        assertThrows(ResourceException.class, () -> resources.open(missing));
         assertFalse(resources.isWritable());
-        assertThrows(IllegalStateException.class, () -> provider.openWrite(KEY));
         assertThrows(IllegalStateException.class, () -> resources.openWrite(KEY));
+        assertThrows(IllegalArgumentException.class, () -> document.over(null));
     }
 }

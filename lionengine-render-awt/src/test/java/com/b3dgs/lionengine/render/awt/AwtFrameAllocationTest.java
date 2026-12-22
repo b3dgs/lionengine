@@ -31,7 +31,6 @@ import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.Viewport;
-import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Tests of {@link AwtFrame}: entries alternating between tints, opacities and blend modes allocate nothing in steady
@@ -420,12 +419,6 @@ final class AwtFrameAllocationTest
         public OutputFilter getFilter()
         {
             return ID;
-        }
-
-        @Override
-        public ResourceKey getFragmentShader()
-        {
-            return null;
         }
 
         @Override

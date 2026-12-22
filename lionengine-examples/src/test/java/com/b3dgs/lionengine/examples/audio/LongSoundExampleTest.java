@@ -31,12 +31,13 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
+import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.Playlist;
 import com.b3dgs.lionengine.audio.WavWriter;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@link LongSoundExample} on WAV files built in memory and the fake audio backend, headless (REQ-DOC-001,
@@ -106,7 +107,7 @@ final class LongSoundExampleTest
     }
 
     /**
-     * The theme, longer than 10 s, streams through a buffer of 16,384 frames and is stopped by its voice; the two
+     * The theme, longer than 10 s, streams through a buffer of 16,384 frames and is stopped by its handle; the two
      * level tracks play one after the other, then the playlist stops; on exit everything is released.
      *
      * @throws IOException If the sounds cannot be written.
@@ -120,14 +121,14 @@ final class LongSoundExampleTest
         }
         final List<String> failures = new ArrayList<>();
 
-        final LongSoundExample.Menu menu = LongSoundExample.playTheme(loader, audio);
-        assertTrue(menu.theme().isPlaying());
-        assertTrue(menu.theme().isStreamed());
-        assertEquals(16_384, menu.theme().getChunks() * menu.theme().getChunkFrames());
+        final LongSound theme = LongSoundExample.playTheme(loader, audio);
+        assertTrue(theme.isPlaying());
+        assertTrue(theme.isStreamed());
+        assertEquals(16_384, theme.getChunks() * theme.getChunkFrames());
         play(THEME_SECONDS / 2);
-        assertTrue(audio.isPlaying(menu.voice()));
-        audio.stop(menu.voice());
-        assertFalse(menu.theme().isPlaying());
+        assertTrue(theme.isPlaying());
+        theme.stop();
+        assertFalse(theme.isPlaying());
 
         final Playlist levels = LongSoundExample.playLevels(loader, audio, failures);
         assertEquals(0, levels.getTrack());
@@ -138,8 +139,8 @@ final class LongSoundExampleTest
         assertFalse(levels.isPlaying());
         assertTrue(failures.isEmpty());
 
-        LongSoundExample.exit(menu, levels);
-        assertTrue(menu.theme().isReleased());
+        LongSoundExample.exit(theme, levels);
+        assertTrue(theme.isReleased());
         assertTrue(levels.getSound(0).isReleased());
         assertEquals(0, audio.getLongPlayingCount());
         assertEquals(0, backend.getPlayingCount());

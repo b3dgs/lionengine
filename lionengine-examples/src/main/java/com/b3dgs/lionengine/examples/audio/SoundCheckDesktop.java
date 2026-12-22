@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.audio;
 
-import java.util.Collections;
 import java.util.function.Function;
 
 import com.b3dgs.lionengine.Inbox;
@@ -29,7 +28,6 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -69,11 +67,11 @@ public final class SoundCheckDesktop
      *
      * @param log The log of the game.
      * @return The game.
-     * @throws IllegalStateException If the environment has no display or no sound line.
+     * @throws IllegalStateException If the environment has no display; without sound line the game is silent.
      */
     public static Game create(Log log)
     {
-        return create(log, JavaSoundBackend::new);
+        return create(log, inbox -> JavaSoundBackend.openOrSilent(inbox, log));
     }
 
     /**
@@ -99,11 +97,7 @@ public final class SoundCheckDesktop
     {
         final AwtPlatform platform = new AwtPlatform(SoundCheck.WIDTH,
                                                      SoundCheck.HEIGHT,
-                                                     new DisplayRequest(ScreenMode.WINDOWED,
-                                                                        null,
-                                                                        null,
-                                                                        ScalingPolicy.FIT,
-                                                                        Collections.emptyList()),
+                                                     DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);

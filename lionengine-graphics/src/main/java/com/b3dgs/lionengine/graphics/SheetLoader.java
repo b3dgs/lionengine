@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.graphics;
 import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -129,6 +128,24 @@ public final class SheetLoader
     }
 
     /**
+     * Reads the definition file of a sheet without its image: its grid, its pivot, its animations and its templates,
+     * for code that draws nothing and has no texture store (ADR-0461).
+     *
+     * @param key The resource key of the definition file (never {@code null}).
+     * @return The definition, not checked against the image ({@link SheetDefinition#check(int, int)}).
+     * @throws IllegalArgumentException If the key is {@code null}.
+     * @throws ResourceException If the definition is missing ({@code MISSING}) or cannot be read
+     *             ({@code INACCESSIBLE}); the image is not looked for.
+     * @throws DefinitionException If the definition is not valid: JSON, format, version, or a missing, invalid or
+     *             unknown field.
+     */
+    public SheetDefinition read(ResourceKey key)
+    {
+        ImageCache.checkNotNull(key, NAME_KEY);
+        return new SheetDefinition(resources.readJson(key, reader).asObject());
+    }
+
+    /**
      * Loads a sheet from its definition file and adds it to a group, under the key of the file.
      *
      * @param group The group receiving the sheet (never {@code null}).
@@ -149,9 +166,7 @@ public final class SheetLoader
         ImageCache.checkNotNull(group, "Group");
         ImageCache.checkNotNull(key, NAME_KEY);
         group.checkUsable();
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final JsonObject root = reader.read(bytes, key.path()).asObject();
-        final SheetDefinition definition = new SheetDefinition(root);
+        final SheetDefinition definition = read(key);
         return group.add(key,
                          definition.getImage(),
                          definition.getGrid(),
@@ -184,8 +199,7 @@ public final class SheetLoader
         {
             throw new IllegalArgumentException("Sheet is not a grid sheet: " + sheet.getId());
         }
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final SheetDefinition definition = new SheetDefinition(reader.read(bytes, key.path()).asObject());
+        final SheetDefinition definition = read(key);
         final Image image = sheet.getImage();
         definition.check(image.getWidth(), image.getHeight());
         if (!isSameCells(sheet, definition, image))
@@ -206,16 +220,8 @@ public final class SheetLoader
     private static boolean isSameCells(SpriteSheet sheet, SheetDefinition definition, Image image)
     {
         final SheetGrid grid = definition.getGrid();
-        final int columns = SpriteSheet.count(image.getWidth(),
-                                              grid.cellWidth(),
-                                              grid.columns(),
-                                              grid.margin(),
-                                              grid.spacing());
-        final int rows = SpriteSheet.count(image.getHeight(),
-                                           grid.cellHeight(),
-                                           grid.rows(),
-                                           grid.margin(),
-                                           grid.spacing());
+        final int columns = SheetCells.countColumns(grid, image.getWidth());
+        final int rows = SheetCells.countRows(grid, image.getHeight());
         final boolean size = grid.cellWidth() == sheet.getCellWidth() && grid.cellHeight() == sheet.getCellHeight();
         final boolean count = columns == sheet.getColumns() && rows == sheet.getRows();
         final boolean gap = grid.margin() == sheet.getMargin() && grid.spacing() == sheet.getSpacing();

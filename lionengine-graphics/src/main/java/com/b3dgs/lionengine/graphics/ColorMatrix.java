@@ -56,16 +56,8 @@ public final class ColorMatrix
     private static final double GREEN_WEIGHT = 0.715;
     /** Weight of blue in the luminance, as Android {@code ColorMatrix.setSaturation}. */
     private static final double BLUE_WEIGHT = 0.072;
-    /** Maximum value of a channel. */
-    private static final int CHANNEL_MAX = 255;
     /** Half a unit, for the rounding. */
     private static final double HALF = 0.5;
-    /** Shift of the alpha channel. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Shift of the red channel. */
-    private static final int RED_SHIFT = 16;
-    /** Shift of the green channel. */
-    private static final int GREEN_SHIFT = 8;
     /** Column of the offset. */
     private static final int OFFSET = 4;
     /** Separator of the values in the text. */
@@ -108,9 +100,9 @@ public final class ColorMatrix
         {
             result = 0;
         }
-        else if (value >= CHANNEL_MAX)
+        else if (value >= Argb.CHANNEL_MAX)
         {
-            result = CHANNEL_MAX;
+            result = Argb.CHANNEL_MAX;
         }
         else
         {
@@ -211,14 +203,14 @@ public final class ColorMatrix
      */
     int apply(int argb)
     {
-        final int alpha = argb >>> ALPHA_SHIFT;
-        final int red = (argb >> RED_SHIFT) & CHANNEL_MAX;
-        final int green = (argb >> GREEN_SHIFT) & CHANNEL_MAX;
-        final int blue = argb & CHANNEL_MAX;
-        return channel(row(0, red, green, blue, alpha)) << RED_SHIFT
-               | channel(row(1, red, green, blue, alpha)) << GREEN_SHIFT
+        final int alpha = argb >>> Argb.ALPHA_SHIFT;
+        final int red = (argb >> Argb.RED_SHIFT) & Argb.CHANNEL_MAX;
+        final int green = (argb >> Argb.GREEN_SHIFT) & Argb.CHANNEL_MAX;
+        final int blue = argb & Argb.CHANNEL_MAX;
+        return channel(row(0, red, green, blue, alpha)) << Argb.RED_SHIFT
+               | channel(row(1, red, green, blue, alpha)) << Argb.GREEN_SHIFT
                | channel(row(2, red, green, blue, alpha))
-               | channel(row(ROWS - 1, red, green, blue, alpha)) << ALPHA_SHIFT;
+               | channel(row(ROWS - 1, red, green, blue, alpha)) << Argb.ALPHA_SHIFT;
     }
 
     /**

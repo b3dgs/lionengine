@@ -19,7 +19,7 @@ Any engine behavior; the first release itself (artifacts go to Maven Central, sn
 
 ## Expected content
 
-1. **Maven reactor.** The aggregator `pom.xml` (group `com.b3dgs.lionengine`, version `11.0.0-SNAPSHOT`, one version for all modules) declares one folder per module, `lionengine-<module>`, for: `core`, `runtime`, `platform-api`, `render-api`, `resources`, `resources-file`, `resources-archive`, `resources-memory`, `audio-api`, `graphics`, `tilemap`, `camera`, `input-api`, `ecs`, `physics`, `traits`, `composition` (ADR-0048), `test-support`, `examples`, and the desktop modules `platform-awt`, `render-awt`, `input-awt`, `audio-javasound`, `graphics-imageio`. Other modules are declared by their first batch: `audio-codec-ogg` with its dependency entry (ADR-0033), the Phase 4 and 5 modules.
+1. **Maven reactor.** The aggregator `pom.xml` (group `com.b3dgs.lionengine`, version `11.0.0-SNAPSHOT`, one version for all modules) declares one folder per module, `lionengine-<module>`, for: `core`, `runtime`, `platform-api`, `render-api`, `resources`, `audio-api`, `graphics`, `tilemap`, `camera`, `input-api`, `ecs`, `physics`, `traits`, `composition` (ADR-0048), `test-support`, `examples`, and the desktop modules `platform-awt`, `render-awt`, `input-awt`, `audio-javasound`, `graphics-imageio`. Other modules are declared by their first batch: `audio-codec-ogg` with its dependency entry (ADR-0033), the Phase 4 and 5 modules.
 2. **Each module:** a POM declaring exactly the dependencies of its row in `modules.md` (no more), its root package from ADR-0037 with a `package-info.java` describing its responsibility, the property `radial.base-package` set to that root package, and an empty test source folder published as the module's test JAR (ADR-0045).
 3. **Build configuration:** JUnit 6, latest stable release (ADR-0050); JaCoCo; Javadoc with doclint `all` failing on warnings; sources and Javadoc JARs; compiler release for shared modules `--release 21` (ADR-0044); desktop-only modules use 25.
 4. **Android build** (`android/`, Gradle, ADR-0012): consumes the Maven artifacts of the shared modules, a verification module that really runs D8 on them, core library desugaring enabled. Lint `NewApi` is an error (the batch verifies the setting is accepted by the Android Gradle Plugin version used), and the shared modules' platform tests run on an emulator of the Android minimum (API 21 at the time of the batch, ADR-0044; API 26 since ADR-0162). The batch records the D8/R8, Android Gradle Plugin, JDK and emulator image versions and the first R8 release-build result in [`../android-compatibility.md`](../android-compatibility.md).
@@ -79,6 +79,8 @@ Android/DEX batch (2026-11-25, pull request #909): the `android/` Gradle build a
 - the probes moved the unverified items of [`../implementation-guide.md`](../implementation-guide.md), section 6, to the verified or forbidden lists.
 
 The next batch, [`contract-skeleton.md`](contract-skeleton.md), declared the cross-module contracts in these modules (ADR-0049).
+
+2026-12-22, review ([ADR-0457](../decisions/0457-provider-modules-merged-into-resources.md)): the modules `resources-file`, `resources-archive` and `resources-memory`, declared by this batch, are merged into `resources`.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 10

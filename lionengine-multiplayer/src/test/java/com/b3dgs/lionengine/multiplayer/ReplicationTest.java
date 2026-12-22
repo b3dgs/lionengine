@@ -45,9 +45,9 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Test the replication of a server world to two client worlds over a loopback network with complete snapshots:
- * convergence on the values of each snapshot tick, creations, removals, trait additions and removals, factories, network
- * ids and owners, the exclusion of the proxies from the client systems, and a new pair of worlds on the same sessions
- * (REQ-MP-004, REQ-MP-005, REQ-MP-008, REQ-STD-011, ADR-0038, ADR-0113).
+ * convergence on the values of each snapshot tick, creations, removals, trait additions and removals, factories,
+ * network ids and owners, the exclusion of the proxies from the client systems, and a new pair of worlds on the same
+ * sessions (REQ-MP-004, REQ-MP-005, REQ-MP-008, REQ-STD-011, ADR-0038, ADR-0113).
  */
 final class ReplicationTest
 {
@@ -80,6 +80,8 @@ final class ReplicationTest
         // Without delay the proxies present the newest snapshot applied: its values exactly (ADR-0123).
         ann.replica.setInterpolationDelay(0.0);
         bob.replica.setInterpolationDelay(0.0);
+        // The snapshot of the last step may still arrive.
+        serverStates.put(Integer.valueOf(server.replica.getTick() - 1), server.state());
     }
 
     /**
@@ -321,9 +323,9 @@ final class ReplicationTest
         {
             ann.replica.getProxies()
         };
-        ann.world.addSystem(new GravitySystem(ann.world, ann.moves, ann.gravities, excluded), GravitySystem.SLOT);
-        ann.world.addSystem(new MovementSystem(ann.world, ann.transforms, ann.moves, excluded), MovementSystem.SLOT);
-        server.world.addSystem(new MovementSystem(server.world, server.transforms, server.moves), MovementSystem.SLOT);
+        ann.world.addSystem(new GravitySystem(ann.world, excluded));
+        ann.world.addSystem(new MovementSystem(ann.world, excluded));
+        server.world.addSystem(new MovementSystem(server.world));
         final long local = ann.world.create();
         ann.transforms.add(local);
         ann.moves.add(local).setVelocity(60.0, 0.0);

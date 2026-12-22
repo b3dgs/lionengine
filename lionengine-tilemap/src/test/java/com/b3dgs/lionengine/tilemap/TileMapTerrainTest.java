@@ -87,7 +87,7 @@ final class TileMapTerrainTest
         group.add(TILES, IMAGE, new SheetGrid(1, 1));
         log = new StringBuilder();
         map = new TileMap(group, TILES, 3, 3);
-        map.setTileChangedListener(this::onChange);
+        map.addTileChangedListener(this::onChange);
     }
 
     /**
@@ -111,7 +111,7 @@ final class TileMapTerrainTest
     {
         map.close();
         map = new TileMap(group, TILES, layer[0].length, layer.length);
-        map.setTileChangedListener(this::onChange);
+        map.addTileChangedListener(this::onChange);
         for (int ty = 0; ty < layer.length; ty++)
         {
             for (int tx = 0; tx < layer[0].length; tx++)

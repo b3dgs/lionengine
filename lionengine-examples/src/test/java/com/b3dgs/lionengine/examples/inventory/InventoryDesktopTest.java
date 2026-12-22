@@ -369,7 +369,7 @@ final class InventoryDesktopTest
 
         assertFalse(thread.isAlive());
         assertEquals(LoopState.STOPPED, window.loop().getState());
-        assertFalse(window.scenes().hasActive());
+        assertNull(window.scenes().getActive());
     }
 
     /**

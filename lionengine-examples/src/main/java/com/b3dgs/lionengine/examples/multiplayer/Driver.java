@@ -70,7 +70,7 @@ final class Driver
     static Bindings bindings()
     {
         return new BindingsBuilder().bind(JUMP, Key.SPACE)
-                                    .bind(STEER, GamepadAxis.LEFT_X, 1, Bindings.DEFAULT_DEAD_ZONE)
+                                    .bind(STEER, GamepadAxis.LEFT_X)
                                     .build();
     }
 

@@ -17,16 +17,12 @@
 package com.b3dgs.lionengine.editor;
 
 import java.io.File;
-import java.util.Set;
 
-import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
-import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
@@ -41,51 +37,69 @@ final class DocumentPicture
     static final int DEFAULT_WIDTH = 320;
     /** Height of a picture other than a level when none is given, in pixels. */
     static final int DEFAULT_HEIGHT = 240;
-    /** The formats drawn, those the window previews. */
-    private static final Set<String> FORMATS = Set.of(LevelReader.FORMAT,
-                                                      ObjectDefinition.FORMAT,
-                                                      SheetLoader.FORMAT,
-                                                      ParticleLoader.FORMAT);
+    /** The most fixed steps run before the picture: one hour at the default rate, as a playtest (ADR-0469). */
+    static final int MAX_STEPS = PlaytestSchema.getMaxSteps(LoopConfig.DEFAULT_UPDATE_RATE);
     /** Refusal of a launcher without pictures. */
     static final String NO_PICTURES = "No pictures: the launcher gives no views of the engine";
 
     /**
-     * Tells whether a format has a picture.
+     * Gives the reason why a format has no picture.
      *
+     * @param registry The registry of the editor (never {@code null}).
      * @param format The format, {@code null} for none.
-     * @return {@code true} for a level, an object definition, a sprite sheet or a particle file.
+     * @return The reason, {@code null} if the format is drawn.
      */
-    static boolean isDrawn(String format)
+    static String getRefusal(EditorRegistry registry, String format)
     {
-        return format != null && FORMATS.contains(format);
+        final EditorPictures pictures = registry.getPictures();
+        String refusal = null;
+        if (pictures == null)
+        {
+            refusal = NO_PICTURES;
+        }
+        else if (!pictures.isDrawn(format))
+        {
+            refusal = "No picture of the format " + format;
+        }
+        return refusal;
     }
 
     /**
-     * Returns the size of the picture of a document when none is given: the whole level at scale 1, each side clamped
-     * to [1, {@value #MAX_SIZE}], or {@value #DEFAULT_WIDTH} x {@value #DEFAULT_HEIGHT} for any other format.
+     * Returns the size of the picture of a document, each side not given having its default: that of the whole level
+     * at scale 1, clamped to [1, {@value #MAX_SIZE}], or {@value #DEFAULT_WIDTH} x {@value #DEFAULT_HEIGHT} for any
+     * other format.
      *
-     * @param document The document (never {@code null}).
-     * @param registry The registry of the editor (never {@code null}).
-     * @param resources The resources of the file (never {@code null}).
+     * @param workspace The workspace of the file (never {@code null}).
+     * @param file The data file, opened in the workspace (never {@code null}).
+     * @param width The width given, {@code 0} if not.
+     * @param height The height given, {@code 0} if not.
      * @return The width and the height, in pixels.
+     * @throws IllegalArgumentException If the file is not opened.
      * @throws com.b3dgs.lionengine.DefinitionException If the level reader refuses the level or a tileset it names.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a tileset of the level cannot be read.
      */
-    static int[] getDefaultSize(EditDocument document, EditorRegistry registry, Resources resources)
+    static int[] getSize(Workspace workspace, File file, int width, int height)
     {
+        final EditDocument document = workspace.getDocument(file);
+        if (document == null)
+        {
+            throw new IllegalArgumentException("File not opened: " + file);
+        }
         final int[] size =
         {
-            DEFAULT_WIDTH, DEFAULT_HEIGHT
+            width > 0 ? width : DEFAULT_WIDTH, height > 0 ? height : DEFAULT_HEIGHT
         };
-        if (LevelReader.FORMAT.equals(document.getFormat()))
+        final boolean whole = width > 0 && height > 0;
+        if (!whole && LevelReader.FORMAT.equals(document.getFormat()))
         {
+            final EditorRegistry registry = workspace.getRegistry();
             final Level level = LevelReader.read(document.getRoot(),
-                                                 registry.getLevelProperties(),
+                                                 registry.getLevels().getProperties(),
                                                  null,
-                                                 new TilesetLoader(resources));
+                                                 new TilesetLoader(workspace.getResources(file)));
             final double pixels = level.tileSize() * registry.getPixelsPerMeter();
-            size[0] = clamp(level.width() * pixels);
-            size[1] = clamp(level.height() * pixels);
+            size[0] = width > 0 ? width : clamp(level.width() * pixels);
+            size[1] = height > 0 ? height : clamp(level.height() * pixels);
         }
         return size;
     }
@@ -109,17 +123,13 @@ final class DocumentPicture
     static PixelBuffer draw(Workspace workspace, File file, int width, int height, int steps)
     {
         final EditDocument document = workspace.getDocument(file);
-        if (document == null || !isDrawn(document.getFormat()))
-        {
-            throw new IllegalArgumentException("No picture of " + file);
-        }
         final EditorRegistry registry = workspace.getRegistry();
-        final EditorPictures pictures = registry.getPictures();
-        if (pictures == null)
+        final String refusal = getRefusal(registry, document == null ? null : document.getFormat());
+        if (refusal != null)
         {
-            throw new IllegalArgumentException(NO_PICTURES);
+            throw new IllegalArgumentException(refusal);
         }
-        return pictures.draw(document, registry, workspace.getResources(file), width, height, steps);
+        return registry.getPictures().draw(document, registry, workspace.getResources(file), width, height, steps);
     }
 
     /**

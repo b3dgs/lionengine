@@ -41,9 +41,9 @@ import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Tests of the tileset and level formats in the editor, through the command {@code validate} and an edit document
@@ -158,7 +158,7 @@ final class LevelFormatsTest
         registry.addRoot(ROOT);
         final Schema properties = new Schema();
         properties.integer("timeLimit").description("Time to finish the level.").min(1).defaultValue(Integer.valueOf(60));
-        registry.setLevelProperties(properties);
+        registry.getLevels().setProperties(properties);
         final Schema coin = new Schema();
         coin.integer("points").description("Points given when taken.").min(1).defaultValue(Integer.valueOf(1));
         final Registry<String> kinds = new Registry<>();
@@ -166,7 +166,7 @@ final class LevelFormatsTest
         {
             throw new UnsupportedOperationException("The editor calls no factory");
         });
-        registry.setLevelObjects(kinds);
+        registry.getLevels().setObjects(kinds);
     }
 
     /**

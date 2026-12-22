@@ -186,13 +186,12 @@ final class PatrolExampleTest
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Patrol> patrols = world.register(Patrol.TYPE);
-        final TraitStorage<Transformable> others = new World().register(Transformable.TYPE);
         final TraitStorage<?>[] excluded =
         {
             movables
         };
-        final PatrolSystem system = new PatrolSystem(world, transformables, movables, patrols);
-        world.addSystem(system, PatrolSystem.SLOT);
+        final PatrolSystem system = new PatrolSystem(world);
+        world.addSystem(system);
         final long guard = world.create();
         transformables.add(guard);
         movables.add(guard);
@@ -207,16 +206,11 @@ final class PatrolExampleTest
         assertEquals(-2.0, movables.get(guard).getVelocityX(), "At the right bound 0: turns left");
         assertTrue(patrols.get(statue).isMovingRight(), "Without Movable: not processed");
 
-        final TraitStorage<?>[] none = new TraitStorage<?>[0];
-        assertThrows(IllegalArgumentException.class, () -> new PatrolSystem(null, transformables, movables, patrols));
-        assertThrows(IllegalArgumentException.class, () -> new PatrolSystem(world, null, movables, patrols));
-        assertThrows(IllegalArgumentException.class, () -> new PatrolSystem(world, transformables, null, patrols));
-        assertThrows(IllegalArgumentException.class, () -> new PatrolSystem(world, transformables, movables, null));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new PatrolSystem(world, transformables, movables, patrols, null));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new PatrolSystem(world, transformables, movables, patrols, excluded));
-        assertThrows(IllegalArgumentException.class, () -> new PatrolSystem(world, others, movables, patrols, none));
+        assertThrows(IllegalArgumentException.class, () -> new PatrolSystem(null));
+        assertThrows(IllegalArgumentException.class, () -> new PatrolSystem(world, null));
+        assertThrows(IllegalArgumentException.class, () -> new PatrolSystem(world, excluded));
+        final World empty = new World();
+        assertThrows(IllegalStateException.class, () -> new PatrolSystem(empty));
     }
 
     /**
@@ -230,11 +224,11 @@ final class PatrolExampleTest
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Patrol> patrols = world.register(Patrol.TYPE);
         final TraitStorage<Lifetime> proxies = world.register(Lifetime.TYPE);
-        final PatrolSystem system = new PatrolSystem(world, transformables, movables, patrols, new TraitStorage<?>[]
+        final PatrolSystem system = new PatrolSystem(world, new TraitStorage<?>[]
         {
             proxies
         });
-        world.addSystem(system, PatrolSystem.SLOT);
+        world.addSystem(system);
         final long proxy = world.create();
         transformables.add(proxy);
         movables.add(proxy);
@@ -284,9 +278,9 @@ final class PatrolExampleTest
         final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final TraitStorage<Patrol> patrols = world.register(Patrol.TYPE);
-        final PatrolSystem system = new PatrolSystem(world, transformables, movables, patrols);
-        world.addSystem(system, PatrolSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        final PatrolSystem system = new PatrolSystem(world);
+        world.addSystem(system);
+        world.addSystem(new MovementSystem(world));
         for (int i = 0; i < GUARDS; i++)
         {
             final long id = world.create();

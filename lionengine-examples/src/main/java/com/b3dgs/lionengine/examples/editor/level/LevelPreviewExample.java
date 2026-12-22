@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelData;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.LevelMarker;
@@ -46,7 +47,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * the schema of its level properties, its object kinds with the schemas of their values, and the sprites it draws its
  * objects with: the walk of the sheet {@value #SHEET} for the object file {@value #CRATE}
  * ({@link EditorRegistry#addObjectSprite(ResourceKey, ResourceKey, String)}), its {@value #COIN_ANIMATION} for the
- * object kind {@value #COIN} ({@link EditorRegistry#addKindSprite(String, ResourceKey, String)}). The editor opens the
+ * object kind {@value #COIN} ({@link LevelData#addSprite(String, ResourceKey, String)}). The editor opens the
  * project folder in a {@link Workspace}, opens the level file {@value #LEVEL} as a document, and runs a view of the
  * engine ({@link EngineView}) whose scene is the {@link LevelPreview} of the document over the resources of the file
  * ({@link Workspace#getResources(File)}): the backgrounds of the level, its tile map, the crate built from its file in

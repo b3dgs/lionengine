@@ -34,6 +34,9 @@ final class FlockScene
     /** The maximum acceleration of an object of the flock, in meters per second squared. */
     static final double ACCELERATION = 8.0;
 
+    /** The objects a flock without its own grid holds. */
+    private static final int CAPACITY = 1000;
+
     /** The world. */
     private final World world;
     /** The transformables. */
@@ -48,14 +51,25 @@ final class FlockScene
     private final Query flock;
 
     /**
-     * Creates the world, its storages and systems, the flock walking the whole query.
+     * Creates a grid of one cell, through which each object reads the whole flock.
+     *
+     * @param capacity The largest count of objects.
+     * @return The grid.
+     */
+    static NeighbourGrid createWhole(int capacity)
+    {
+        return new NeighbourGrid(0.0, 0.0, 1.0, 1.0, 1.0, capacity);
+    }
+
+    /**
+     * Creates the world, its storages and systems, each object reading the whole flock.
      *
      * @param world The world.
      * @param walls The walls.
      */
     FlockScene(World world, FlockWalls walls)
     {
-        this(world, walls, null);
+        this(world, walls, createWhole(CAPACITY));
     }
 
     /**
@@ -63,7 +77,7 @@ final class FlockScene
      *
      * @param world The world.
      * @param walls The walls.
-     * @param grid The neighbour grid the flock reads, {@code null} to walk the whole query.
+     * @param grid The neighbour grid the flock reads.
      */
     FlockScene(World world, FlockWalls walls, NeighbourGrid grid)
     {
@@ -73,7 +87,7 @@ final class FlockScene
         steerers = world.register(Steerer.TYPE);
         collidables = world.register(Collidable.TYPE);
         flock = world.createQuery(transformables, movables, steerers);
-        final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+        final CollisionSystem collision = new CollisionSystem(world);
         final FlockSystem system = new FlockSystem(transformables.createReader(flock),
                                                    movables.createReader(flock),
                                                    steerers.createReader(flock),
@@ -81,8 +95,8 @@ final class FlockScene
                                                    collision,
                                                    grid);
         world.addSystem(system, FlockSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(new MovementSystem(world));
+        world.addSystem(collision);
     }
 
     /**

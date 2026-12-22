@@ -33,8 +33,6 @@ final class DepthCue
 {
     /** Largest value of a channel. */
     private static final int CHANNEL_MAX = 255;
-    /** Half of the largest value of a channel, to round a product of two channels. */
-    private static final int CHANNEL_HALF = 127;
     /** Bits of a channel. */
     private static final int CHANNEL_BITS = 8;
     /** Bits of a packed color. */
@@ -59,25 +57,6 @@ final class DepthCue
     DepthCue()
     {
         super();
-    }
-
-    /**
-     * Multiplies two tints, channel by channel.
-     *
-     * @param first The first tint.
-     * @param second The second tint.
-     * @return The product, each channel rounded to the nearest; the other tint when one is
-     *         {@link CommandBuffer#NO_TINT}.
-     */
-    static int multiply(int first, int second)
-    {
-        int result = 0;
-        for (int shift = 0; shift < COLOR_BITS; shift += CHANNEL_BITS)
-        {
-            final int product = (first >>> shift & CHANNEL_MAX) * (second >>> shift & CHANNEL_MAX);
-            result |= (product + CHANNEL_HALF) / CHANNEL_MAX << shift;
-        }
-        return result;
     }
 
     /**

@@ -20,9 +20,6 @@
         <module>lionengine-core</module>
         <module>lionengine-runtime</module>
         <module>lionengine-resources</module>
-        <module>lionengine-resources-file</module>
-        <module>lionengine-resources-archive</module>
-        <module>lionengine-resources-memory</module>
         <module>lionengine-render-api</module>
         <module>lionengine-platform-api</module>
         <module>lionengine-audio-api</module>

@@ -24,15 +24,15 @@ package com.b3dgs.lionengine.tilemap;
  *
  * <p>
  * Package-private, owned by its map: it shares the cells of the map (not copied), and the map checks that it is open
- * and not inside its listener before each call. The mask of a cell has bit {@code 0} north ({@code ty + 1}), then
+ * and not inside a listener before each call. The mask of a cell has bit {@code 0} north ({@code ty + 1}), then
  * clockwise, a bit set for each neighbor that is not empty or is outside the map; the first rule that matches it gives
  * the tile of the cell, upright. With rules of terrains ({@link AutoTileRules#hasTerrains()}), a cell of a terrain
  * sets the bit of each neighbor of a terrain it joins or outside the map and takes the tile of the first rule of its
  * terrain, a cell of no terrain being left as it is. A cell that holds the tile of its rule, or a variant of it
  * ({@link AutoTileRules#getBaseTile(int)}), keeps it. Every change goes through the change path of the map
- * ({@link TileMap#change(TileChangedListener, int, int, int, int)}): the chunks invalidated, the listener told. A rule
- * never empties a cell nor changes its terrain, so a visit changes no mask and its result does not depend on the order
- * of the cells. Nothing is allocated.
+ * ({@link TileMap#change(TileChangedListener[], int, int, int, int)}): the chunks invalidated, the listeners told. A
+ * rule never empties a cell nor changes its terrain, so a visit changes no mask and its result does not depend on the
+ * order of the cells. Nothing is allocated.
  * </p>
  */
 final class TileAutoTiling
@@ -102,12 +102,12 @@ final class TileAutoTiling
      * (ADR-0089, ADR-0231).
      *
      * @param map The map, for its change path.
-     * @param current The listener of the call, {@code null} if none.
+     * @param current The listeners of the call.
      * @param rules The rules of the call.
      * @param tx The horizontal tile coordinate of the destroyed cell.
      * @param ty The vertical tile coordinate of the destroyed cell.
      */
-    void destroyed(TileMap map, TileChangedListener current, AutoTileRules rules, int tx, int ty)
+    void destroyed(TileMap map, TileChangedListener[] current, AutoTileRules rules, int tx, int ty)
     {
         for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
         {
@@ -157,7 +157,7 @@ final class TileAutoTiling
      * without a match, or whose tile is the one of its rule, keeps its tile and its orientation.
      *
      * @param map The map, for its change path.
-     * @param current The listener of the call, {@code null} if none.
+     * @param current The listeners of the call.
      * @param rules The rules of the call.
      * @param tx The horizontal tile coordinate of the bottom-left cell of the area.
      * @param ty The vertical tile coordinate of the bottom-left cell of the area.
@@ -165,7 +165,7 @@ final class TileAutoTiling
      * @param areaHeight The height of the area in tiles, positive.
      */
     void autoTile(TileMap map,
-                  TileChangedListener current,
+                  TileChangedListener[] current,
                   AutoTileRules rules,
                   int tx,
                   int ty,
@@ -195,13 +195,13 @@ final class TileAutoTiling
      * without a match or whose tile is the one of its rule or a variant of it keeping its tile and its orientation.
      *
      * @param map The map, for its change path.
-     * @param current The listener of the call, {@code null} if none.
+     * @param current The listeners of the call.
      * @param rules The rules of the call.
      * @param tx The horizontal tile coordinate, inside the map.
      * @param ty The vertical tile coordinate, inside the map.
      * @param tile The placed tile, a tile of the tileset.
      */
-    void place(TileMap map, TileChangedListener current, AutoTileRules rules, int tx, int ty, int tile)
+    void place(TileMap map, TileChangedListener[] current, AutoTileRules rules, int tx, int ty, int tile)
     {
         final int match = match(rules, tile, tx, ty);
         final boolean given = match == AutoTileRules.NO_MATCH || isShape(rules, tile, match);
@@ -217,14 +217,14 @@ final class TileAutoTiling
      * any, upright; a cell that holds that tile or a variant of it keeps its tile.
      *
      * @param map The map, for its change path.
-     * @param current The listener of the call, {@code null} if none.
+     * @param current The listeners of the call.
      * @param rules The rules of the call.
      * @param tx The horizontal tile coordinate (any value).
      * @param ty The vertical tile coordinate (any value).
      * @param keep {@code true} to keep a cell whose tile is the one of its rule or a variant of it as it is, its
      *            orientation included; {@code false} to set it upright (the destroy of ADR-0089).
      */
-    private void update(TileMap map, TileChangedListener current, AutoTileRules rules, int tx, int ty, boolean keep)
+    private void update(TileMap map, TileChangedListener[] current, AutoTileRules rules, int tx, int ty, boolean keep)
     {
         if (isInside(tx, ty) && cells[ty * width + tx] != TileMap.EMPTY)
         {

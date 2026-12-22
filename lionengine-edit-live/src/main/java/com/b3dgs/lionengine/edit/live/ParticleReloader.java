@@ -16,10 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -57,7 +54,7 @@ public final class ParticleReloader implements LiveReloader
     /** The resources of the game. */
     private final Resources resources;
     /** The emitters, by the key of their file. */
-    private final Map<ResourceKey, List<ParticleEmitter>> emitters = new HashMap<>();
+    private final ReloadTargets<ParticleEmitter> emitters = new ReloadTargets<>("Emitter");
 
     /**
      * Creates a reloader with no emitter.
@@ -84,18 +81,7 @@ public final class ParticleReloader implements LiveReloader
      */
     public void add(ResourceKey key, ParticleEmitter emitter)
     {
-        checkArguments(key, emitter);
-        List<ParticleEmitter> list = emitters.get(key);
-        if (list == null)
-        {
-            list = new ArrayList<>();
-            emitters.put(key, list);
-        }
-        if (indexOf(list, emitter) >= 0)
-        {
-            throw new IllegalArgumentException("Emitter already added for " + key);
-        }
-        list.add(emitter);
+        emitters.add(key, emitter);
     }
 
     /**
@@ -108,14 +94,7 @@ public final class ParticleReloader implements LiveReloader
      */
     public boolean remove(ResourceKey key, ParticleEmitter emitter)
     {
-        checkArguments(key, emitter);
-        final List<ParticleEmitter> list = emitters.get(key);
-        final int index = list == null ? -1 : indexOf(list, emitter);
-        if (index >= 0)
-        {
-            list.remove(index);
-        }
-        return index >= 0;
+        return emitters.remove(key, emitter);
     }
 
     /**
@@ -126,8 +105,7 @@ public final class ParticleReloader implements LiveReloader
      */
     public int getCount(ResourceKey key)
     {
-        final List<ParticleEmitter> list = emitters.get(key);
-        return list == null ? 0 : list.size();
+        return emitters.count(key);
     }
 
     /**
@@ -143,10 +121,10 @@ public final class ParticleReloader implements LiveReloader
     public void reload(EditDocument document)
     {
         final List<ParticleEmitter> list = emitters.get(document.getKey());
-        if (list != null && !list.isEmpty())
+        if (!list.isEmpty())
         {
-            final ParticleDefinition definition = ParticleLoader.load(DocumentProvider.serve(document, resources),
-                                                                      document.getKey());
+            final ParticleLoader loader = new ParticleLoader(document.over(resources));
+            final ParticleDefinition definition = loader.load(document.getKey());
             checkFrames(list, definition, document.getKey());
             for (int i = 0; i < list.size(); i++)
             {
@@ -173,41 +151,6 @@ public final class ParticleReloader implements LiveReloader
             {
                 throw new IllegalArgumentException("Frames differ from an emitter of " + key);
             }
-        }
-    }
-
-    /**
-     * Finds an emitter in a list, by identity.
-     *
-     * @param list The list.
-     * @param emitter The emitter.
-     * @return Its index, {@code -1} if absent.
-     */
-    private static int indexOf(List<ParticleEmitter> list, ParticleEmitter emitter)
-    {
-        int index = -1;
-        for (int i = 0; index < 0 && i < list.size(); i++)
-        {
-            if (list.get(i) == emitter)
-            {
-                index = i;
-            }
-        }
-        return index;
-    }
-
-    /**
-     * Checks a key and an emitter.
-     *
-     * @param key The key.
-     * @param emitter The emitter.
-     * @throws IllegalArgumentException If one is {@code null}.
-     */
-    private static void checkArguments(ResourceKey key, ParticleEmitter emitter)
-    {
-        if (key == null || emitter == null)
-        {
-            throw new IllegalArgumentException("Key and emitter must not be null");
         }
     }
 }

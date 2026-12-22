@@ -57,8 +57,9 @@ final class DynamicsSolverTest
     /**
      * Ten boxes stacked on a static ground stay at rest: after 10 s, each box is within 0.01 m horizontally of its
      * start, and within its contacts below it times the slop plus 0.01 m vertically (each contact rests at the slop);
-     * and no box moves by more than 0.01 m between 1 s and 10 s (no drift, no topple). Sleeping is disabled: this is the
-     * test of the solver at rest; with sleeping, the stack freezes once still (ADR-0233, {@link DynamicsSleepTest}).
+     * and no box moves by more than 0.01 m between 1 s and 10 s (no drift, no topple). Sleeping is disabled: this is
+     * the test of the solver at rest; with sleeping, the stack freezes once still (ADR-0233, {@link
+     * DynamicsSleepTest}).
      *
      * @param rate The steps per second.
      */
@@ -121,7 +122,7 @@ final class DynamicsSolverTest
         {
             tiles[i] = new Box(i - 2.0, -0.5, 1.0, 1.0);
         }
-        scene.system.setShapeQuery(new BoxListQuery(tiles));
+        scene.system.setTiles(new BoxListQuery(tiles));
         final long ball = scene.addCircle(BodyType.DYNAMIC, 0.0, DROP + 0.5, 0.5);
         scene.world.flush();
         scene.body(ball).setRestitution(BOUNCE);

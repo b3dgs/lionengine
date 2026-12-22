@@ -37,7 +37,7 @@ final class DeviceEventsContractTest extends InputDeviceContract
     @Override
     protected InputDevice createDevice(Inbox inbox)
     {
-        return new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, createConversion());
+        return new DeviceEvents(inbox, createConversion());
     }
 
     /**
@@ -117,7 +117,7 @@ final class DeviceEventsContractTest extends InputDeviceContract
     @Override
     protected InputDevice createSlot(Inbox inbox, int index)
     {
-        return new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, createConversion(), index, false);
+        return new DeviceEvents(inbox, index, false);
     }
 
     @Override

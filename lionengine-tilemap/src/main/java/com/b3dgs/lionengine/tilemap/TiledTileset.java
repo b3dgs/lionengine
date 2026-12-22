@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
-import java.util.Arrays;
-
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -26,29 +24,25 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.SheetGrid;
-import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Slope;
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The tileset of a Tiled map, embedded in the map or read from its {@code .tsj} file, and its sheet in the group
+ * The tileset of a Tiled map, embedded in the map or read from its {@code .tsj} file, and its {@link TilesetSheet}
  * (ADR-0032, ADR-0088).
  *
  * <p>
  * Fields read: {@code name} (for the messages, empty when absent), {@code image} (the path of the image, relative to
  * the file of the tileset; a tileset without one, an
  * image collection, is refused), {@code tilewidth}, {@code tileheight}, {@code columns} and {@code tilecount}
- * (positive), {@code margin} and {@code spacing} (zero or positive, {@code 0} by default). The grid of the sheet has
- * {@code columns} columns and as many rows as {@code tilecount} needs. The custom property {@code autotile} of the
- * tileset, of type {@code string} or {@code file}, names its auto-tiling rules file, relative to the file of the
- * tileset like the image (ADR-0032, ADR-0089). Without it, the first wang set of the array {@code wangsets}, or the
- * one named by the property {@code autotile.wangset}, gives the terrain rules of the tileset ({@link TiledWangSet},
- * REQ-MAP-019, ADR-0319); with it, the wang sets are not read and {@code autotile.wangset} is refused. The optional
- * array {@code tiles} gives per-tile data: each entry an object with its {@code id}, required, below {@code tilecount}
- * and given once, and its custom properties; the
+ * (positive, at most {@link TileMap#MAX_TILES} tiles), {@code margin} and {@code spacing} (zero or positive, {@code 0}
+ * by default). The grid of the sheet has {@code columns} columns and as many rows as {@code tilecount} needs. The
+ * custom property {@code autotile} of the tileset, of type {@code string} or {@code file}, names its auto-tiling rules
+ * file, relative to the file of the tileset like the image (ADR-0032, ADR-0089). Without it, the first wang set of the
+ * array {@code wangsets}, or the one named by the property {@code autotile.wangset}, gives the terrain rules of the
+ * tileset ({@link TiledWangSet}, REQ-MAP-019, ADR-0319); with it, the wang sets are not read and {@code
+ * autotile.wangset} is refused. The optional array {@code tiles} gives per-tile data: each entry an object with its
+ * {@code id}, required, below {@code tilecount} and given once, and its custom properties; the
  * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"},
  * {@code "one-way"} or {@code "slope"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0132). A slope tile
  * has the properties {@code slope-left} and {@code slope-right}, of type {@code float} or {@code int}, the heights of
@@ -137,18 +131,12 @@ final class TiledTileset
     private final ResourceKey image;
     /** The grid of the sheet. */
     private final SheetGrid grid;
-    /** The number of tiles. */
-    private final int tileCount;
+    /** The properties of the tiles: the collision, the slope heights and the animation of each tile. */
+    private final TileProperties tileProperties;
     /** The key of the auto-tiling rules file, {@code null} if none. */
     private final ResourceKey rulesKey;
     /** The terrain rules of the wang set, {@link AutoTileRules#NONE} with a rules file or without a wang set. */
     private final AutoTileRules wangRules;
-    /** The collision of each tile, indexed by tile. */
-    private final TileCollision[] collisions;
-    /** The left then the right height of each slope tile, at {@code 2 * tile} and {@code 2 * tile + 1}. */
-    private final double[] slopes;
-    /** The animation of each tile, indexed by tile, {@code null} for a tile without animation. */
-    private final Animation[] animations;
 
     /**
      * Reads a tileset.
@@ -165,10 +153,14 @@ final class TiledTileset
         this.configuration = configuration;
         name = configuration.getString(FIELD_NAME, "");
         image = readImage(id, configuration);
+        final int tileCount = readPositive(configuration, TILE_COUNT);
+        if (tileCount > TileMap.MAX_TILES)
+        {
+            throw configuration.createError(TILE_COUNT, "Too many tiles: " + tileCount);
+        }
         final int tileWidth = readPositive(configuration, TILE_WIDTH);
         final int tileHeight = readPositive(configuration, TILE_HEIGHT);
         final int columns = readPositive(configuration, COLUMNS);
-        tileCount = readPositive(configuration, TILE_COUNT);
         final int rows = (int) ((tileCount + (long) columns - 1L) / columns);
         grid = new SheetGrid(tileWidth,
                              tileHeight,
@@ -178,10 +170,7 @@ final class TiledTileset
                              readNotNegative(configuration, SPACING));
         rulesKey = readAutoTile(id, configuration);
         wangRules = TiledWangSet.read(configuration, rulesKey != null, tileCount);
-        collisions = new TileCollision[tileCount];
-        slopes = new double[2 * tileCount];
-        animations = new Animation[tileCount];
-        readTiles(configuration, collisions, slopes, animations);
+        tileProperties = readTiles(configuration, tileCount);
     }
 
     /**
@@ -282,36 +271,36 @@ final class TiledTileset
      * Reads the collision, the slope heights and the animation of the tiles from the optional array {@code tiles}.
      *
      * @param configuration The tileset object.
-     * @param collisions The collision of each tile, indexed by tile, filled.
-     * @param slopes The left then the right height of each slope tile, at {@code 2 * tile} and {@code 2 * tile + 1},
-     *            filled for the slope tiles.
-     * @param animations The animation of each tile, indexed by tile, filled; {@code null} for a tile without one.
+     * @param tileCount The number of tiles.
+     * @return The properties of the tiles, a tile without entry empty and still.
      * @throws DefinitionException If the array or an entry is not valid.
      */
-    private static void readTiles(Configuration configuration,
-                                  TileCollision[] collisions,
-                                  double[] slopes,
-                                  Animation[] animations)
+    private static TileProperties readTiles(Configuration configuration, int tileCount)
     {
-        Arrays.fill(collisions, TileCollision.EMPTY);
-        final JsonArray tiles = configuration.getArray(TILES, null);
-        if (tiles != null)
+        final TileProperties read = new TileProperties(tileCount);
+        final JsonArray entries = configuration.getArray(TILES, null);
+        if (entries != null)
         {
-            final boolean[] seen = new boolean[collisions.length];
-            final int count = tiles.size();
+            final boolean[] seen = new boolean[tileCount];
+            final int count = entries.size();
             for (int i = 0; i < count; i++)
             {
-                final Configuration tile = new Configuration(tiles.get(i).asObject());
+                final Configuration tile = new Configuration(entries.get(i).asObject());
                 final int id = readTileId(tile, seen);
-                collisions[id] = readCollision(tile);
-                if (collisions[id] == TileCollision.SLOPE)
+                final TileCollision collision = readCollision(tile);
+                if (collision == TileCollision.SLOPE)
                 {
-                    slopes[2 * id] = readSlopeHeight(tile, SLOPE_LEFT);
-                    slopes[2 * id + 1] = readSlopeHeight(tile, SLOPE_RIGHT);
+                    final double left = readSlopeHeight(tile, SLOPE_LEFT);
+                    read.setSlope(id, left, readSlopeHeight(tile, SLOPE_RIGHT));
                 }
-                animations[id] = readAnimation(tile, collisions.length);
+                else
+                {
+                    read.setCollision(id, collision);
+                }
+                read.setAnimation(id, readAnimation(tile, tileCount));
             }
         }
+        return read;
     }
 
     /**
@@ -551,71 +540,13 @@ final class TiledTileset
     }
 
     /**
-     * Returns the key of the auto-tiling rules file of the tileset.
-     *
-     * @return The key, {@code null} if the tileset has no {@code autotile} property.
-     */
-    ResourceKey getRulesKey()
-    {
-        return rulesKey;
-    }
-
-    /**
-     * Returns the terrain rules of the wang set of the tileset (ADR-0319).
-     *
-     * @return The rules of the wang set read, {@link AutoTileRules#NONE} if the tileset names a rules file or has no
-     *         wang set.
-     */
-    AutoTileRules getWangRules()
-    {
-        return wangRules;
-    }
-
-    /**
-     * Sets the collision of the solid, one-way and slope tiles on the tileset of the loaded map, a slope with its
-     * heights; the other tiles stay {@link TileCollision#EMPTY}.
-     *
-     * @param target The tileset of the map, at least as many tiles as this tileset.
-     */
-    void setCollisions(Tileset target)
-    {
-        for (int tile = 0; tile < collisions.length; tile++)
-        {
-            if (collisions[tile] == TileCollision.SLOPE)
-            {
-                target.setSlope(tile, slopes[2 * tile], slopes[2 * tile + 1]);
-            }
-            else if (collisions[tile] != TileCollision.EMPTY)
-            {
-                target.setCollision(tile, collisions[tile]);
-            }
-        }
-    }
-
-    /**
-     * Sets the animations of the tiles on the tileset of the loaded map, each starting at its first frame.
-     *
-     * @param target The tileset of the map, at least as many tiles as this tileset.
-     */
-    void setAnimations(Tileset target)
-    {
-        for (int tile = 0; tile < animations.length; tile++)
-        {
-            if (animations[tile] != null)
-            {
-                target.setAnimation(tile, animations[tile]);
-            }
-        }
-    }
-
-    /**
      * Returns the number of tiles.
      *
      * @return The number of tiles, positive.
      */
     int getTileCount()
     {
-        return tileCount;
+        return tileProperties.getCount();
     }
 
     /**
@@ -629,57 +560,23 @@ final class TiledTileset
     }
 
     /**
-     * Checks the tileset against a group before any sheet enters it (ADR-0291): a sheet already there under its id
-     * must have the tile size and at least as many cells as the tiles, and the image of a sheet that is not there must
-     * exist.
+     * Returns the sheet of the tileset with the properties of its tiles, its auto-tiling rules file read, or the rules
+     * of its wang set without one.
      *
-     * @param group The group.
-     * @param resources The resources of the image.
-     * @throws DefinitionException If the sheet of the group differs.
-     * @throws ResourceException If the image of a sheet not in the group is missing.
+     * @param rulesLoader The reader of the rules files.
+     * @return The sheet, to check and add to a group, whose sheet under the id may have more cells than the tiles.
+     * @throws DefinitionException If the rules file is not valid for the tiles.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the rules file is missing or cannot be read.
      */
-    void check(SheetGroup group, Resources resources)
+    TilesetSheet createSheet(AutoTileRulesLoader rulesLoader)
     {
-        if (group.has(id))
-        {
-            final SpriteSheet sheet = group.get(id);
-            if (sheet.getCellWidth() != grid.cellWidth()
-                || sheet.getCellHeight() != grid.cellHeight()
-                || sheet.getCellCount() < tileCount)
-            {
-                throw configuration.createError(TILE_COUNT, "Tileset differs from the sheet of the group: " + id);
-            }
-        }
-        else if (!resources.exists(image))
-        {
-            throw new ResourceException(image, ResourceException.Reason.MISSING, null);
-        }
-    }
-
-    /**
-     * Puts the sheet in a group, unless the group already holds a sheet under its id, checked by
-     * {@link #check(SheetGroup, Resources)}.
-     *
-     * @param group The group.
-     * @throws DefinitionException If the grid does not fit in the image.
-     * @throws IllegalStateException If the image would exceed the limit of the cache.
-     * @throws ResourceException If the image cannot be read.
-     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the image cannot be decoded.
-     */
-    void addTo(SheetGroup group)
-    {
-        if (!group.has(id))
-        {
-            try
-            {
-                group.add(id, image, grid);
-            }
-            catch (final IllegalArgumentException exception)
-            {
-                final DefinitionException error = configuration.createError(IMAGE_FIELD, exception.getMessage());
-                error.initCause(exception);
-                throw error;
-            }
-        }
+        final AutoTileRules rules = rulesKey == null ? wangRules : rulesLoader.load(rulesKey, getTileCount());
+        final TilesetDefinition definition = new TilesetDefinition(image,
+                                                                   grid,
+                                                                   tileProperties,
+                                                                   rulesKey,
+                                                                   rules,
+                                                                   configuration);
+        return new TilesetSheet(id, definition, false, configuration, TILE_COUNT, IMAGE_FIELD);
     }
 }

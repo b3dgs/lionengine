@@ -41,7 +41,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.input.Action;
 
 /**
@@ -98,16 +97,13 @@ final class ShowcaseDataTest
      */
     private static String launch(List<String> args, EditorExtension... extensions)
     {
-        final EditorExtension[] all = new EditorExtension[extensions.length + 1];
-        all[0] = new EngineExtension();
-        System.arraycopy(extensions, 0, all, 1, extensions.length);
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         final ByteArrayOutputStream err = new ByteArrayOutputStream();
         final int code;
         try (PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
              PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8))
         {
-            code = EditorLauncher.launch(args.toArray(new String[0]), outStream, errStream, all);
+            code = EditorLauncher.launch(args.toArray(new String[0]), outStream, errStream, extensions);
         }
         final String text = out.toString(StandardCharsets.UTF_8) + err.toString(StandardCharsets.UTF_8);
         return text.replace("\r\n", "\n") + code;
@@ -203,7 +199,7 @@ final class ShowcaseDataTest
         {
             bog.add(new File(GAMES, "bog/levels/" + rules + ".autotile").getPath());
         }
-        final File hollow = new File(GAMES, "hollow/" + GrimHollowEditor.RULES);
+        final File hollow = new File(GAMES, "hollow/levels/hollow.autotile");
 
         final String bogResult = launch(bog, new BogAndBoneEditor());
         final String hollowResult = launch(validate(hollow.getPath()), new GrimHollowEditor());

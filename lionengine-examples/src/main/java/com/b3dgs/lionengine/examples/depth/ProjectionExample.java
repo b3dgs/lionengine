@@ -48,12 +48,20 @@ import com.b3dgs.lionengine.camera.Projection;
  * and hides them with this projection.
  * </p>
  *
+ * <p>
+ * Third frame, the logical frame became {@link #WIDE_FRAME_WIDTH} pixels wide, as for a wide screen or half of a split
+ * one: {@link Projection#setFrame(int, int, double)} is given the view width of as many pixels per meter, so the
+ * pillars keep their sizes and the vanishing point moves to the middle of the new frame.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class ProjectionExample
 {
     /** Width of the logical frame, in pixels. */
     public static final int FRAME_WIDTH = 320;
+    /** Width of the logical frame at the third frame, in pixels. */
+    public static final int WIDE_FRAME_WIDTH = 400;
     /** Height of the logical frame, in pixels. */
     public static final int FRAME_HEIGHT = 180;
     /** Width of the view at the reference depth, in meters: 16 pixels per meter. */
@@ -116,7 +124,12 @@ public final class ProjectionExample
                 visible++;
             }
         }
-        return new Result(first, last, height, pickedX, pickedY, visible, foot(projection, FIRST_Z));
+        final Foot hidden = foot(projection, FIRST_Z);
+
+        // Third frame: a wider frame, the camera back at the place of the first one.
+        projection.setFrame(WIDE_FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH * WIDE_FRAME_WIDTH / FRAME_WIDTH);
+        projection.setCamera(0.0, CAMERA_Y, CAMERA_Z);
+        return new Result(first, last, height, new Pick(pickedX, pickedY), visible, hidden, foot(projection, FIRST_Z));
     }
 
     /**
@@ -145,25 +158,37 @@ public final class ProjectionExample
     }
 
     /**
+     * World point of a tap on the screen.
+     *
+     * @param x The horizontal world position, in meters.
+     * @param y The vertical world position, in meters.
+     * @since 11.0.0
+     */
+    public record Pick(double x, double y)
+    {
+        // Value type of the example.
+    }
+
+    /**
      * Result of the example.
      *
      * @param first The foot of the first pillar at the first frame.
      * @param last The foot of the last pillar at the first frame.
      * @param height The height of the first pillar on screen at the first frame, in pixels.
-     * @param pickedX The horizontal world position of a tap on the top of the first pillar, in meters.
-     * @param pickedY The vertical world position of that tap, in meters.
+     * @param picked The world point of a tap on the top of the first pillar.
      * @param visible The number of visible pillars at the second frame.
      * @param hidden The foot of the first pillar at the second frame: on the vanishing point, with a scale of
      *            {@code 0}.
+     * @param wide The foot of the first pillar in the wide frame.
      * @since 11.0.0
      */
     public record Result(Foot first,
                          Foot last,
                          double height,
-                         double pickedX,
-                         double pickedY,
+                         Pick picked,
                          int visible,
-                         Foot hidden)
+                         Foot hidden,
+                         Foot wide)
     {
         // Value type of the example.
     }

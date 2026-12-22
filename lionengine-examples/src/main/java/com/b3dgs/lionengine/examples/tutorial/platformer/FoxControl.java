@@ -51,13 +51,11 @@ public final class FoxControl implements GameSystem
     /** Jump action: held or not. */
     public static final Action JUMP = new Action(1, "jump", ActionKind.DIGITAL);
     /** The keyboard bindings: the arrows or A and D to run, the space bar, up or W to jump. */
-    public static final Bindings BINDINGS = new BindingsBuilder().bind(RUN, Key.LEFT, -1)
-                                                                 .bind(RUN, Key.RIGHT, 1)
-                                                                 .bind(RUN, Key.A, -1)
-                                                                 .bind(RUN, Key.D, 1)
-                                                                 .bind(JUMP, Key.SPACE)
-                                                                 .bind(JUMP, Key.UP)
-                                                                 .bind(JUMP, Key.W)
+    public static final Bindings BINDINGS = new BindingsBuilder().bindNegative(RUN, Key.LEFT)
+                                                                 .bind(RUN, Key.RIGHT)
+                                                                 .bindNegative(RUN, Key.A)
+                                                                 .bind(RUN, Key.D)
+                                                                 .bind(JUMP, Key.SPACE, Key.UP, Key.W)
                                                                  .build();
 
     /**

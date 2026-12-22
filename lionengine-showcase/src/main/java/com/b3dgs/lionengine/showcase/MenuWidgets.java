@@ -24,6 +24,8 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 import com.b3dgs.lionengine.ui.Button;
+import com.b3dgs.lionengine.ui.Choice;
+import com.b3dgs.lionengine.ui.ChoiceValues;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
@@ -33,11 +35,11 @@ import com.b3dgs.lionengine.ui.Widget;
  * the settings at each update (REQ-UI-001 to REQ-UI-005, ADR-0225).
  *
  * <p>
- * An action or a key row is a button, a value row a stepped choice ({@link MenuSteps}) whose value is read from the
- * game at each frame; a row the platform does not offer is a hidden widget, one that does not apply a disabled
- * widget, and the rows are placed again when one appears or goes. Every widget is made once, at the creation. The
- * pages are told apart by their rank, which a game that names its pages in an enumeration takes from the ordinal.
- * Shared by the games of the showcase; runtime thread only.
+ * An action or a key row is a button, a value row a choice whose value the game keeps and steps itself
+ * ({@link ChoiceValues#UNCOUNTED}), its text read from the game at each frame; a row the platform does not offer is a
+ * hidden widget, one that does not apply a disabled widget, and the rows are placed again when one appears or goes.
+ * Every widget is made once, at the creation. The pages are told apart by their rank, which a game that names its pages
+ * in an enumeration takes from the ordinal. Shared by the games of the showcase; runtime thread only.
  * </p>
  *
  * @param <G> The type of the game.
@@ -53,9 +55,7 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
     private final G game;
     /** The rows of each page. */
     private final List<List<O>> rows;
-    /** Where the rows are put. */
-    private final MenuLayout layout;
-    /** The top of the first row. */
+    /** The top of the first row, in pixels. */
     private final int top;
     /** The pages of the screen, in the order of the pages of the menu. */
     private final Page[] screens;
@@ -116,7 +116,6 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
         super();
 
         this.game = game;
-        this.layout = layout;
         this.top = top;
         this.rows = rows;
         screens = new Page[rows.size()];
@@ -129,13 +128,20 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
             for (int i = 0; i < list.size(); i++)
             {
                 final Widget widget = create(page + "." + i, list.get(i), waiting);
+                if (list.get(i).isGapBefore())
+                {
+                    widget.setGapBefore(layout.row());
+                }
                 widgets[page][i] = widget;
                 byWidget.put(widget, list.get(i));
                 screens[page].add(widget);
             }
         }
         refresh();
-        place();
+        for (final Page page : screens)
+        {
+            page.column(layout.labelX(), top, layout.valueX() - layout.labelX(), layout.row(), 0);
+        }
     }
 
     /**
@@ -152,7 +158,7 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
         final Widget widget;
         if (row.hasValue())
         {
-            widget = MenuSteps.create(id, label, new MenuText(() -> row.getValue(game)));
+            widget = new Choice(id, label, new RowValue<>(game, row));
         }
         else
         {
@@ -184,45 +190,9 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
         }
         if (moved)
         {
-            place();
-        }
-    }
-
-    /**
-     * Places the visible widgets of each page, one row each, from the first row.
-     */
-    private void place()
-    {
-        for (final Page page : screens)
-        {
-            page.column(layout.labelX(), top, layout.valueX() - layout.labelX(), layout.row(), 0);
-        }
-        for (int page = 0; page < rows.size(); page++)
-        {
-            shiftGaps(page);
-        }
-    }
-
-    /**
-     * Moves down the visible widgets of a page by the gaps above their rows.
-     *
-     * @param page The rank of the page.
-     */
-    private void shiftGaps(int page)
-    {
-        int shift = 0;
-        boolean first = true;
-        for (int i = 0; i < rows.get(page).size(); i++)
-        {
-            final Widget widget = widgets[page][i];
-            if (widget.isVisible())
+            for (final Page page : screens)
             {
-                if (!first && rows.get(page).get(i).isGapBefore())
-                {
-                    shift += layout.row();
-                }
-                first = false;
-                widget.setBounds(widget.getX(), widget.getY() + shift, widget.getWidth(), widget.getHeight());
+                page.layout();
             }
         }
     }
@@ -235,20 +205,7 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
      */
     public int getHeight(int page)
     {
-        int count = size(page);
-        boolean first = true;
-        for (int i = 0; i < rows.get(page).size(); i++)
-        {
-            if (widgets[page][i].isVisible())
-            {
-                if (!first && rows.get(page).get(i).isGapBefore())
-                {
-                    count++;
-                }
-                first = false;
-            }
-        }
-        return count * layout.row();
+        return getBottom(page) - top;
     }
 
     /**
@@ -271,21 +228,16 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
     }
 
     /**
-     * Opens a page with the choice on its first row that is not before {@code first}: the widgets before it are
-     * disabled while the page takes its focus, then the widgets are shown again from the game ({@link #refresh()}).
+     * Opens a page with the choice on a row, or on the next one that applies.
      *
      * @param screen The screen of the menu.
      * @param page The rank of the page.
-     * @param first The row to choose.
+     * @param first The row to choose, a row of the page.
      */
     public void open(UiScreen screen, int page, O first)
     {
-        for (int i = 0; i < rows.get(page).size() && rows.get(page).get(i) != first; i++)
-        {
-            widgets[page][i].setEnabled(false);
-        }
         screen.open(screens[page]);
-        refresh();
+        screens[page].setFocus(widgets[page][rows.get(page).indexOf(first)]);
     }
 
     /**
@@ -371,5 +323,27 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
             }
         }
         return found;
+    }
+
+    /**
+     * The value of a row, kept and stepped by the game.
+     *
+     * @param <G> The type of the game.
+     * @param game The game.
+     * @param row The row.
+     */
+    private record RowValue<G>(G game, MenuRow<G> row) implements ChoiceValues
+    {
+        @Override
+        public int size()
+        {
+            return UNCOUNTED;
+        }
+
+        @Override
+        public void get(int index, StringBuilder builder)
+        {
+            builder.append(row.getValue(game));
+        }
     }
 }

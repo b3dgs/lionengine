@@ -42,6 +42,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
  */
 final class AdlMidiDecoderTest
 {
+    /** Frames read at a time. */
+    private static final int PIECE = 16_384;
     /** A peak the tune passes: the instruments sound. */
     private static final int AUDIBLE = 500;
     /** The extension of the tune. */
@@ -311,14 +313,14 @@ final class AdlMidiDecoderTest
                                                           AdlMidiEmulator.DOSBOX,
                                                           LOW_RATE,
                                                           AdlMidiDecoder.DEFAULT_MAX_FRAMES);
-        final short[] target = new short[AdlMidiDecoder.BLOCK_FRAMES * 2];
+        final short[] target = new short[PIECE * 2];
         long frames = 0;
         try (PcmSource source = decoder.open(AdlMidiTestMusic.input(AdlMidiTestMusic.held(LONGEST + 60))))
         {
             int read;
             do
             {
-                read = source.read(target, 0, AdlMidiDecoder.BLOCK_FRAMES);
+                read = source.read(target, 0, PIECE);
                 frames += read;
             }
             while (read > 0);

@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.live.ParticleReloader;
+import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -145,7 +146,8 @@ public final class ParticlePreview implements ViewScene
         final byte[] bytes = document.toBytes();
         provider.register(key, () -> new ByteArrayInputStream(bytes));
         final Resources resources = new Resources(provider);
-        emitter = new ParticleEmitter(ParticleLoader.load(resources, key), CAPACITY, new RandomSource(SEED), textures);
+        final ParticleDefinition definition = new ParticleLoader(resources).load(key);
+        emitter = new ParticleEmitter(definition, CAPACITY, new RandomSource(SEED), textures);
         reloader = new ParticleReloader(resources);
         reloader.add(key, emitter);
         emitter.start();

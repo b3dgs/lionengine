@@ -31,12 +31,13 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
+import com.b3dgs.lionengine.physics.ComposedTiles;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
- * Tests of the swept objects of {@link CollisionSystem} against the tiles: a fast shot stopped by a thin wall at steps of
- * 1/30, 1/60 and 1/120 s, the four sides, a corner landing then sliding into a wall (two contacts), the platforms met
- * only from above, an object overlapping a tile at the start resolved by the two passes, and landing, walking and
+ * Tests of the swept objects of {@link CollisionSystem} against the tiles: a fast shot stopped by a thin wall at steps
+ * of 1/30, 1/60 and 1/120 s, the four sides, a corner landing then sliding into a wall (two contacts), the platforms
+ * met only from above, an object overlapping a tile at the start resolved by the two passes, and landing, walking and
  * jumping equal to the two passes for small displacements (REQ-STD-010, REQ-STD-012, REQ-STD-015, ADR-0083, ADR-0132,
  * ADR-0210).
  */
@@ -97,16 +98,11 @@ final class SweptCollisionTest
      */
     private CollisionSystem pipeline(ShapeQuery tiles, ShapeQuery platforms)
     {
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        final CollisionSystem collision = new CollisionSystem(world,
-                                                              transformables,
-                                                              collidables,
-                                                              movables,
-                                                              jumpables,
-                                                              tiles);
-        collision.setPlatformQuery(platforms);
+        world.addSystem(new TransformCaptureSystem(world));
+        world.addSystem(new GravitySystem(world));
+        world.addSystem(new MovementSystem(world));
+        final CollisionSystem collision = new CollisionSystem(world);
+        collision.setTiles(new ComposedTiles(tiles, platforms));
         collision.addTileContactListener((object, side, shape) -> contacts.add(object
                                                                                + " "
                                                                                + side
@@ -114,7 +110,7 @@ final class SweptCollisionTest
                                                                                + shape.getX()
                                                                                + " "
                                                                                + shape.getY()));
-        world.addSystem(collision, CollisionSystem.SLOT);
+        world.addSystem(collision);
         return collision;
     }
 
@@ -281,8 +277,8 @@ final class SweptCollisionTest
     }
 
     /**
-     * A fast object moving down and right lands on the top of the wall at its corner: a contact below, then it slides on
-     * the wall top to its target.
+     * A fast object moving down and right lands on the top of the wall at its corner: a contact below, then it slides
+     * on the wall top to its target.
      */
     @Test
     void testCornerLands()

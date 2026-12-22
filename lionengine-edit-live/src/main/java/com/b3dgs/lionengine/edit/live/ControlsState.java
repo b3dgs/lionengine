@@ -26,13 +26,6 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  */
 final class ControlsState
 {
-    /** Slowdown of a running world: every step. */
-    static final int NORMAL = Simulation.NORMAL;
-    /** Slowdown of half the speed: every second step. */
-    static final int HALF = Simulation.HALF;
-    /** Slowdown of a quarter of the speed: every fourth step. */
-    static final int QUARTER = Simulation.QUARTER;
-
     /** Message of a refused change, followed by the key. */
     private static final String REFUSED = "Edit refused: ";
 

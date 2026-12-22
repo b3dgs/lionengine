@@ -16,9 +16,10 @@
  */
 package com.b3dgs.lionengine.traits;
 
-import com.b3dgs.lionengine.EighthTurn;
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.TraitReader;
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.RayCaster;
 import com.b3dgs.lionengine.physics.RayHit;
@@ -38,13 +39,11 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <li>calls {@link #start(Transformable, Movable, Steerer, double)} with the traits of the object and the step;</li>
  * <li>calls its behaviors, each with a weight, in the order it chooses: {@link #seek(double, double, double)},
  * {@link #flee(double, double, double, double)}, {@link #arrive(double, double, double, double)},
- * {@link #pursue(double, double, double, double, double, double)},
- * {@link #evade(double, double, double, double, double, double, double)},
+ * {@link #pursue(Transformable, Movable, double, double)},
+ * {@link #evade(Transformable, Movable, double, double, double)},
  * {@link #wander(double, double, double, RandomSource, double)},
- * {@link #follow(double[], int, double, double, double)}, {@link #separate(TraitReader, double, double)},
- * {@link #align(TraitReader, TraitReader, double, double)}, {@link #cohere(TraitReader, double, double)}, their forms
- * that read a {@link NeighbourGrid} ({@link #separate(NeighbourGrid, double, double)},
- * {@link #align(NeighbourGrid, TraitReader, double, double)}, {@link #cohere(NeighbourGrid, double, double)}),
+ * {@link #follow(double[], int, double, double, double)}, {@link #separate(NeighbourGrid, double, double)},
+ * {@link #align(NeighbourGrid, TraitReader, double, double)}, {@link #cohere(NeighbourGrid, double, double)},
  * {@link #avoid(RayCaster, ShapeQuery, CollisionSystem, int, double, double, double)};</li>
  * <li>calls {@link #apply()}: the weighted sum {@code ΣΔv} is turned into the acceleration {@code ΣΔv / step}, its
  * length limited to the maximum acceleration of the steerer, and the velocity becomes {@code v + a * step}, written
@@ -61,7 +60,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <li>flee within a radius: {@code Δv = -s * u - v} when {@code d} is under the radius, nothing otherwise or at the
  * point;</li>
  * <li>arrive with a slowing radius: {@code Δv = s * min(1, d / radius) * u - v}; at the point, {@code Δv = -v};</li>
- * <li>pursue and evade a moving point with a maximum prediction time {@code T}: seek or flee the point moved by its
+ * <li>pursue and evade an object with a maximum prediction time {@code T}: seek or flee its position moved by its
  * velocity times {@code min(d / s, T)}, {@code 0} at the point;</li>
  * <li>wander: the wander angle of the steerer grows by {@code (2r - 1) * jitter * step}, {@code r} the next
  * {@link RandomSource#nextDouble()}, and is normalized to {@code [0, 360)}; the object seeks the point at the circle
@@ -69,12 +68,12 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * the wander angle turned counter-clockwise from that heading;</li>
  * <li>follow a path of world points: while the next point is not the last and is within the reach radius, the path
  * index of the steerer moves on; the object seeks the next point, or arrives at the last one;</li>
- * <li>separation from the neighbours, the objects of a query of the flock other than the steered one within a radius,
- * walked in the query order: {@code Δv = s * w}, {@code w} the sum of the unit vectors away from each neighbour scaled
- * by {@code 1 - d / radius}, its length limited to {@code 1}; alignment: {@code Δv = mean(v_j) - v}; cohesion: seek
- * the mean position of the neighbours; nothing without a neighbour (a flock of {@code n} costs {@code n²}; their
- * forms that read a {@link NeighbourGrid} built from the query give the same results, equal ({@code ==}), and cost
- * only the objects of the cells around the steered one);</li>
+ * <li>separation from the neighbours, the objects of the flock other than the steered one within a radius, in the
+ * order of its query: {@code Δv = s * w}, {@code w} the sum of the unit vectors away from each neighbour scaled by
+ * {@code 1 - d / radius}, its length limited to {@code 1}; alignment: {@code Δv = mean(v_j) - v}; cohesion: seek the
+ * mean position of the neighbours; nothing without a neighbour. The flock is read through a {@link NeighbourGrid} the
+ * game system builds once per step before steering any object, so each object costs only the objects of the cells
+ * around it (ADR-0463);</li>
  * <li>obstacle avoidance: a ray from the edge of the box of the object along its heading, of length
  * {@code max(minimum, |v| * time)}, cast against solid shapes and the objects of a collision system; at the nearest
  * hit at the fraction {@code f} with the normal {@code n}, {@code Δv = s * (1 - f) * n}; nothing when nothing is hit
@@ -84,39 +83,26 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <p>
  * The velocity of the movable is written by {@link #apply()} only; the wander angle and the path index of the steerer
  * are changed by their behaviors. The behaviors are summed in the order of the calls, so the same world, seed and
- * calls give the same velocities on every platform ({@link EighthTurn} for the angles, within an eighth of a turn:
- * the bits of {@link StrictMath}, and it allocates nothing). Runtime thread only; nothing allocates once the buffer
- * of the caster of the avoidance fits (a warm-up cost of {@link RayCaster}).
+ * calls give the same velocities on every platform ({@link Angles} for the directions). Runtime thread only; nothing
+ * allocates once the buffer of the caster of the avoidance fits (a warm-up cost of {@link RayCaster}).
  * </p>
  *
  * @since 11.0.0
  */
 public final class Steering
 {
-    /** A full turn, in degrees. */
-    private static final double FULL_TURN = 360.0;
-    /** A quarter turn, in degrees. */
-    private static final double QUARTER_TURN = 90.0;
-    /** An eighth of a turn, in degrees. */
-    private static final double EIGHTH_TURN = 45.0;
-    /** The last quarter of a turn. */
-    private static final int LAST_QUARTER = 3;
-    /** Radians per degree. */
-    private static final double RADIANS = Math.PI / 180.0;
     /** Name of the weight in messages. */
     private static final String NAME_WEIGHT = "Weight";
     /** Name of the radius in messages. */
     private static final String NAME_RADIUS = "Radius";
     /** Name of a point in messages. */
     private static final String NAME_POINT = "Point";
-    /** Name of a velocity in messages. */
-    private static final String NAME_VELOCITY = "Velocity";
     /** Name of the prediction time in messages. */
     private static final String NAME_PREDICTION = "Maximum prediction time";
     /** Half of a size. */
     private static final double HALF = 0.5;
-    /** Message of velocities that do not read the query of the positions. */
-    private static final String MESSAGE_VELOCITIES = "Velocities must read the query of the positions";
+    /** Message of velocities that do not read the query of the grid. */
+    private static final String MESSAGE_VELOCITIES = "Velocities must read the query of the grid";
     /** Ulps of the coordinates of the object added around its box before the start of the ray of the avoidance. */
     private static final double MARGIN_ULPS = 4.0;
 
@@ -193,26 +179,6 @@ public final class Steering
         {
             throw new IllegalArgumentException(name + " is not finite and positive or zero: " + value);
         }
-    }
-
-    /**
-     * Normalizes an angle to {@code [0, 360)}.
-     *
-     * @param angle The angle, in degrees, finite.
-     * @return The same angle, in degrees in {@code [0, 360)}.
-     */
-    private static double normalize(double angle)
-    {
-        double normalized = angle % FULL_TURN;
-        if (normalized < 0.0)
-        {
-            normalized += FULL_TURN;
-        }
-        if (normalized >= FULL_TURN)
-        {
-            normalized = 0.0;
-        }
-        return normalized;
     }
 
     /**
@@ -306,55 +272,55 @@ public final class Steering
     }
 
     /**
-     * Pursues a moving point: seeks the point moved by its velocity times {@code min(d / s, T)}.
+     * Pursues an object: seeks its position moved by its velocity times {@code min(d / s, T)}.
      *
-     * @param x The horizontal position of the point, in meters.
-     * @param y The vertical position of the point, in meters.
-     * @param velocityX The horizontal velocity of the point, in meters per second.
-     * @param velocityY The vertical velocity of the point, in meters per second.
+     * @param target The position of the object pursued, not {@code null}.
+     * @param targetMovable The velocity of the object pursued, not {@code null}.
      * @param maxPrediction The maximum prediction time {@code T}, in seconds, positive or zero.
      * @param weight The weight of the change, positive or zero.
-     * @throws IllegalArgumentException If an argument is not finite, or the time or the weight is negative; nothing
-     *             changes then.
+     * @throws IllegalArgumentException If a trait is {@code null}, or the time or the weight is negative or not
+     *             finite; nothing changes then.
      * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
      */
-    public void pursue(double x, double y, double velocityX, double velocityY, double maxPrediction, double weight)
+    public void pursue(Transformable target, Movable targetMovable, double maxPrediction, double weight)
     {
         final double speed = getSpeed();
-        checkMoving(x, y, velocityX, velocityY, maxPrediction);
+        checkTarget(target, targetMovable);
+        checkPositive(maxPrediction, NAME_PREDICTION);
         checkPositive(weight, NAME_WEIGHT);
+        final double x = target.getX();
+        final double y = target.getY();
         final double time = predict(x, y, speed, maxPrediction);
-        addSeek(x + velocityX * time, y + velocityY * time, speed, weight);
+        addSeek(x + targetMovable.getVelocityX() * time, y + targetMovable.getVelocityY() * time, speed, weight);
     }
 
     /**
-     * Evades a moving point: flees, within a radius, the point moved by its velocity times {@code min(d / s, T)}.
+     * Evades an object: flees, within a radius, its position moved by its velocity times {@code min(d / s, T)}.
      *
-     * @param x The horizontal position of the point, in meters.
-     * @param y The vertical position of the point, in meters.
-     * @param velocityX The horizontal velocity of the point, in meters per second.
-     * @param velocityY The vertical velocity of the point, in meters per second.
+     * @param target The position of the object evaded, not {@code null}.
+     * @param targetMovable The velocity of the object evaded, not {@code null}.
      * @param maxPrediction The maximum prediction time {@code T}, in seconds, positive or zero.
-     * @param radius The radius of the flight around the moved point, in meters, positive or zero.
+     * @param radius The radius of the flight around the moved position, in meters, positive or zero.
      * @param weight The weight of the change, positive or zero.
-     * @throws IllegalArgumentException If an argument is not finite, or the time, the radius or the weight is negative;
-     *             nothing changes then.
+     * @throws IllegalArgumentException If a trait is {@code null}, or the time, the radius or the weight is negative or
+     *             not finite; nothing changes then.
      * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
      */
-    public void evade(double x,
-                      double y,
-                      double velocityX,
-                      double velocityY,
-                      double maxPrediction,
-                      double radius,
-                      double weight)
+    public void evade(Transformable target, Movable targetMovable, double maxPrediction, double radius, double weight)
     {
         final double speed = getSpeed();
-        checkMoving(x, y, velocityX, velocityY, maxPrediction);
+        checkTarget(target, targetMovable);
+        checkPositive(maxPrediction, NAME_PREDICTION);
         checkPositive(radius, NAME_RADIUS);
         checkPositive(weight, NAME_WEIGHT);
+        final double x = target.getX();
+        final double y = target.getY();
         final double time = predict(x, y, speed, maxPrediction);
-        addFlee(x + velocityX * time, y + velocityY * time, radius, speed, weight);
+        addFlee(x + targetMovable.getVelocityX() * time,
+                y + targetMovable.getVelocityY() * time,
+                radius,
+                speed,
+                weight);
     }
 
     /**
@@ -382,7 +348,8 @@ public final class Steering
         checkPositive(weight, NAME_WEIGHT);
         final double speed = getSpeed();
 
-        final double angle = normalize(steerer.getWanderAngle() + (2.0 * random.nextDouble() - 1.0) * jitter * step);
+        final double turn = (2.0 * random.nextDouble() - 1.0) * jitter * step;
+        final double angle = Angles.normalize(steerer.getWanderAngle() + turn);
         steerer.setWanderAngle(angle);
 
         setHeading();
@@ -444,45 +411,10 @@ public final class Steering
      * limited to {@code 1}; nothing without such a neighbour.
      *
      * <p>
-     * A neighbour is an object of the flock other than the steered one (the same {@link Transformable} instance)
-     * whose squared distance to the object is under the squared radius; the flock is walked in the order of its
-     * query, so the cost is the size of the query. A neighbour at the same position counts but gives no direction.
-     * </p>
-     *
-     * @param flock The positions of the flock, a reader of its query, not {@code null}; the steered object in it or
-     *            not.
-     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
-     * @param weight The weight of the change, positive or zero.
-     * @throws IllegalArgumentException If the flock is {@code null}, or the radius or the weight is negative or not
-     *             finite; nothing changes then.
-     * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
-     */
-    public void separate(TraitReader<Transformable> flock, double radius, double weight)
-    {
-        checkFlock(flock);
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
-        final double speed = getSpeed();
-        final double square = radius * radius;
-        clearNeighbours();
-        final int count = flock.getQuery().getCount();
-        for (int i = 0; i < count; i++)
-        {
-            final Transformable other = flock.get(i);
-            addAway(other, other.getX(), other.getY(), radius, square);
-        }
-        addSeparation(speed, weight);
-    }
-
-    /**
-     * Separates the object from its neighbours read in a neighbour grid: the result of
-     * {@link #separate(TraitReader, double, double)} over the query of the last build of the grid, equal
-     * ({@code ==}), the cost being the objects of the cells read.
-     *
-     * <p>
-     * The objects of the cells that overlap the box of the radius around the object are walked in the order of the
-     * query, at the positions copied by the build; the others are farther than the radius. The result is that over the
-     * whole query as long as no position changed since the build.
+     * A neighbour is an object of the grid other than the steered one (the same {@link Transformable} instance) whose
+     * squared distance to the object is under the squared radius; one at the same position gives no direction. Only the
+     * objects of the cells that overlap the box of the radius around the object are read, in the order of the query of
+     * the grid, at the positions copied by its last build.
      * </p>
      *
      * @param grid The grid of the flock, built, not {@code null}; the steered object in it or not.
@@ -515,57 +447,10 @@ public final class Steering
      * neighbour.
      *
      * <p>
-     * A neighbour is an object of the flock other than the steered one (the same {@link Transformable} instance)
-     * whose squared distance to the object is under the squared radius, a neighbour at the same position included;
-     * the flock is walked in the order of its query, the velocity of a neighbour read at its position in the query.
-     * </p>
-     *
-     * @param positions The positions of the flock, a reader of its query, not {@code null}; the steered object in it
-     *            or not.
-     * @param velocities The velocities of the flock, a reader of the same query, not {@code null}.
-     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
-     * @param weight The weight of the change, positive or zero.
-     * @throws IllegalArgumentException If a reader is {@code null}, the readers do not read the same query, or the
-     *             radius or the weight is negative or not finite; nothing changes then.
-     * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
-     */
-    public void align(TraitReader<Transformable> positions,
-                      TraitReader<Movable> velocities,
-                      double radius,
-                      double weight)
-    {
-        checkFlock(positions);
-        if (velocities == null || velocities.getQuery() != positions.getQuery())
-        {
-            throw new IllegalArgumentException(MESSAGE_VELOCITIES);
-        }
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
-        checkSpeed();
-        final double square = radius * radius;
-        clearNeighbours();
-        final int count = positions.getQuery().getCount();
-        for (int i = 0; i < count; i++)
-        {
-            final Transformable other = positions.get(i);
-            if (isNeighbour(other, other.getX(), other.getY(), square))
-            {
-                addVelocity(velocities.get(i));
-            }
-        }
-        addAlignment(weight);
-    }
-
-    /**
-     * Aligns the velocity of the object with that of its neighbours read in a neighbour grid: the result of
-     * {@link #align(TraitReader, TraitReader, double, double)} over the query of the last build of the grid, equal
-     * ({@code ==}), the cost being the objects of the cells read.
-     *
-     * <p>
-     * The objects of the cells that overlap the box of the radius around the object are walked in the order of the
-     * query, at the positions copied by the build; the others are farther than the radius. The velocity of a
-     * neighbour is read by the reader at its position in the query, as it is at the call. The result is that over the
-     * whole query as long as no position changed since the build.
+     * A neighbour is an object of the grid other than the steered one (the same {@link Transformable} instance) whose
+     * squared distance to the object is under the squared radius, one at the same position included. Only the objects
+     * of the cells that overlap the box of the radius around the object are read, in the order of the query of the
+     * grid, at the positions copied by its last build; the velocity of a neighbour is read at the call.
      * </p>
      *
      * @param grid The grid of the flock, built, not {@code null}; the steered object in it or not.
@@ -611,45 +496,10 @@ public final class Steering
      * Keeps the object with its neighbours: seeks their mean position; nothing without a neighbour.
      *
      * <p>
-     * A neighbour is an object of the flock other than the steered one (the same {@link Transformable} instance)
-     * whose squared distance to the object is under the squared radius, a neighbour at the same position included;
-     * the flock is walked in the order of its query.
-     * </p>
-     *
-     * @param flock The positions of the flock, a reader of its query, not {@code null}; the steered object in it or
-     *            not.
-     * @param radius The radius of the neighbours, in meters, positive or zero ({@code 0}: no neighbour).
-     * @param weight The weight of the change, positive or zero.
-     * @throws IllegalArgumentException If the flock is {@code null}, or the radius or the weight is negative or not
-     *             finite; nothing changes then.
-     * @throws IllegalStateException If the steering is not started or the maximum speed of the object is infinite.
-     */
-    public void cohere(TraitReader<Transformable> flock, double radius, double weight)
-    {
-        checkFlock(flock);
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
-        final double speed = getSpeed();
-        final double square = radius * radius;
-        clearNeighbours();
-        final int count = flock.getQuery().getCount();
-        for (int i = 0; i < count; i++)
-        {
-            final Transformable other = flock.get(i);
-            addPosition(other, other.getX(), other.getY(), square);
-        }
-        addCohesion(speed, weight);
-    }
-
-    /**
-     * Keeps the object with its neighbours read in a neighbour grid: the result of
-     * {@link #cohere(TraitReader, double, double)} over the query of the last build of the grid, equal ({@code ==}),
-     * the cost being the objects of the cells read.
-     *
-     * <p>
-     * The objects of the cells that overlap the box of the radius around the object are walked in the order of the
-     * query, at the positions copied by the build; the others are farther than the radius. The result is that over the
-     * whole query as long as no position changed since the build.
+     * A neighbour is an object of the grid other than the steered one (the same {@link Transformable} instance) whose
+     * squared distance to the object is under the squared radius, one at the same position included. Only the objects
+     * of the cells that overlap the box of the radius around the object are read, in the order of the query of the
+     * grid, at the positions copied by its last build.
      * </p>
      *
      * @param grid The grid of the flock, built, not {@code null}; the steered object in it or not.
@@ -739,7 +589,7 @@ public final class Steering
             normalY = shapeHit.getNormalY();
         }
         final long object = objects.castRay(rayX, rayY, dx, dy, mask, objectHit);
-        if (object != CollisionSystem.NO_OBJECT && objectHit.getFraction() < fraction)
+        if (object != World.NO_OBJECT && objectHit.getFraction() < fraction)
         {
             fraction = objectHit.getFraction();
             normalX = objectHit.getNormalX();
@@ -804,22 +654,18 @@ public final class Steering
     }
 
     /**
-     * Checks the arguments of a moving point.
+     * Checks the traits of the object pursued or evaded.
      *
-     * @param x The horizontal position of the point.
-     * @param y The vertical position of the point.
-     * @param velocityX The horizontal velocity of the point.
-     * @param velocityY The vertical velocity of the point.
-     * @param maxPrediction The maximum prediction time.
-     * @throws IllegalArgumentException If a value is not finite or the time is negative.
+     * @param target Its position.
+     * @param targetMovable Its velocity.
+     * @throws IllegalArgumentException If a trait is {@code null}.
      */
-    private static void checkMoving(double x, double y, double velocityX, double velocityY, double maxPrediction)
+    private static void checkTarget(Transformable target, Movable targetMovable)
     {
-        checkFinite(x, NAME_POINT);
-        checkFinite(y, NAME_POINT);
-        checkFinite(velocityX, NAME_VELOCITY);
-        checkFinite(velocityY, NAME_VELOCITY);
-        checkPositive(maxPrediction, NAME_PREDICTION);
+        if (target == null || targetMovable == null)
+        {
+            throw new IllegalArgumentException("Traits of the target must not be null");
+        }
     }
 
     /**
@@ -901,20 +747,6 @@ public final class Steering
         if (Double.isInfinite(movable.getMaxSpeed()))
         {
             throw new IllegalStateException("Maximum speed of a steered object must be finite");
-        }
-    }
-
-    /**
-     * Checks a reader of a flock.
-     *
-     * @param flock The reader.
-     * @throws IllegalArgumentException If the reader is {@code null}.
-     */
-    private static void checkFlock(TraitReader<Transformable> flock)
-    {
-        if (flock == null)
-        {
-            throw new IllegalArgumentException("Flock must not be null");
         }
     }
 
@@ -1106,42 +938,14 @@ public final class Steering
     }
 
     /**
-     * Sets the unit vector of an angle: the quarter turns are taken exactly, and {@link EighthTurn} computes the rest
-     * within an eighth of a turn, with the bits of {@link StrictMath} on every platform and without allocation
-     * (ADR-0292).
+     * Sets the unit vector of an angle, with the same bits on every platform and without allocation ({@link Angles}).
      *
      * @param degrees The angle, in degrees in {@code [0, 360)}, counter-clockwise from {@code +X}.
      */
     private void setDirection(double degrees)
     {
-        final int quarter = Math.min(LAST_QUARTER, (int) (degrees / QUARTER_TURN));
-        final double rest = degrees - quarter * QUARTER_TURN;
-        final double cos;
-        final double sin;
-        if (rest <= EIGHTH_TURN)
-        {
-            cos = EighthTurn.cos(rest * RADIANS);
-            sin = EighthTurn.sin(rest * RADIANS);
-        }
-        else
-        {
-            cos = EighthTurn.sin((QUARTER_TURN - rest) * RADIANS);
-            sin = EighthTurn.cos((QUARTER_TURN - rest) * RADIANS);
-        }
-        directionX = switch (quarter)
-        {
-            case 0 -> cos;
-            case 1 -> -sin;
-            case 2 -> -cos;
-            default -> sin;
-        };
-        directionY = switch (quarter)
-        {
-            case 0 -> sin;
-            case 1 -> cos;
-            case 2 -> -sin;
-            default -> -cos;
-        };
+        directionX = Angles.cos(degrees);
+        directionY = Angles.sin(degrees);
     }
 
     /**

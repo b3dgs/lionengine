@@ -20,17 +20,16 @@ import java.util.List;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
-import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuLook;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.StandardOptions;
+import com.b3dgs.lionengine.ui.UiActions;
 
 /**
  * The menu, over the picture of the marsh at dusk: play, the options and quit, chosen with the arrows, the D-pad of a
@@ -202,13 +201,13 @@ final class MenuScene extends ShowcaseMenu<Game>
     {
         super(game,
               game.getControls().getInput(),
-              new MenuActions(Controls.UP,
-                              Controls.DOWN,
-                              Controls.LEFT,
-                              Controls.RIGHT,
-                              Controls.CONFIRM,
-                              Controls.BACK,
-                              Controls.CLICK),
+              new UiActions(Controls.UP,
+                            Controls.DOWN,
+                            Controls.LEFT,
+                            Controls.RIGHT,
+                            Controls.CONFIRM,
+                            Controls.BACK,
+                            Controls.CLICK),
               new MenuLook(game.getAssets().getFont(),
                            game.getAssets().getCache(),
                            LAYOUT,
@@ -298,10 +297,10 @@ final class MenuScene extends ShowcaseMenu<Game>
         final Game game = getGame();
         final CommandBuffer commands = game.getCommands();
         final Assets assets = game.getAssets();
-        Draw.image(commands, assets.getBackdrop()).position(0.0F, 0.0F).layer(BACK_LAYER);
+        assets.getBackdrop().draw(commands).position(0.0F, 0.0F).layer(BACK_LAYER);
         final Image title = assets.getTitle();
         final int left = (Game.WIDTH - title.getWidth()) / 2;
-        Draw.image(commands, title).position((float) left, TITLE_Y).layer(TITLE_LAYER);
+        title.draw(commands).position((float) left, TITLE_Y).layer(TITLE_LAYER);
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
         final GameStrings strings = game.getStrings();

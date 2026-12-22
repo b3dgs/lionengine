@@ -81,7 +81,7 @@ final class PlayerSessionTest
     private NetworkClient join(String name, PlayerLog log)
     {
         final NetworkClient client = rig.client(rig.clientConfig(name));
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.addPlayerListener(log);
         client.connect();
         rig.run(SETTLE);
@@ -376,11 +376,15 @@ final class PlayerSessionTest
         assertEquals(ConnectionState.DISCONNECTED, bobClient.getState());
 
         ann.clear();
-        annClient.addListener((state, reject, disconnect, text) ->
+        annClient.addConnectionListener(new ConnectionListener()
         {
-            if (state == ConnectionState.DISCONNECTED && disconnect == DisconnectReason.KICKED)
+            @Override
+            public void onDisconnected(DisconnectReason reason, String text)
             {
-                annClient.connect();
+                if (reason == DisconnectReason.KICKED)
+                {
+                    annClient.connect();
+                }
             }
         });
         rig.getServer().kick(1, "Again");

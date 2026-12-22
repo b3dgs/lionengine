@@ -78,7 +78,7 @@ final class BackgroundBandsTest
              "parallax": [{"name": "hills", "image": "theme/hills.png", "factor": {"x": 0.5, "y": 0.0},
                            "bands": %s, "y": 8}]}
             """.formatted(bands));
-        return BackgroundLoader.load(files.resources, KEY);
+        return new BackgroundLoader(files.resources).load(KEY);
     }
 
     /**

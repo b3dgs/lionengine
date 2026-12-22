@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.pathfinding.GridPath;
 import com.b3dgs.lionengine.pathfinding.GridPathFinder;
 import com.b3dgs.lionengine.pathfinding.SearchResult;
 import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.NeighbourGrid;
 import com.b3dgs.lionengine.traits.Steerer;
 import com.b3dgs.lionengine.traits.Steering;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -53,8 +54,15 @@ final class GroupMover implements GameSystem
     private final GridPath path = new GridPath(GroupMoveExample.WIDTH * GroupMoveExample.HEIGHT);
     /** The map. */
     private final CostGrid map;
-    /** The positions of the group, for the separation. */
+    /** The positions of the group. */
     private final TraitReader<Transformable> flock;
+    /** The neighbours of each object for the separation, in cells of one meter over the map. */
+    private final NeighbourGrid neighbours = new NeighbourGrid(0.0,
+                                                               0.0,
+                                                               GroupMoveExample.WIDTH,
+                                                               GroupMoveExample.HEIGHT,
+                                                               1.0,
+                                                               GroupMoveExample.GROUP);
     /** The positions, by object index. */
     private final Transformable[] bodies = new Transformable[GroupMoveExample.GROUP];
     /** The velocities, by object index. */
@@ -169,6 +177,7 @@ final class GroupMover implements GameSystem
     {
         step++;
         findPaths();
+        neighbours.build(flock);
         for (int i = 0; i < GroupMoveExample.GROUP; i++)
         {
             steering.start(bodies[i], movables[i], steerers[i], stepSeconds);
@@ -180,7 +189,7 @@ final class GroupMover implements GameSystem
             {
                 steering.follow(points[i], points[i].length / 2, GroupMoveExample.REACH, GroupMoveExample.SLOWING, 1.0);
             }
-            steering.separate(flock, GroupMoveExample.SEPARATION_RADIUS, GroupMoveExample.SEPARATION);
+            steering.separate(neighbours, GroupMoveExample.SEPARATION_RADIUS, GroupMoveExample.SEPARATION);
             steering.apply();
         }
     }

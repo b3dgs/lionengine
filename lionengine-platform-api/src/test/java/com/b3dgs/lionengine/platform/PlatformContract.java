@@ -40,7 +40,6 @@ import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
-import com.b3dgs.lionengine.render.FrameScaling;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -79,6 +78,22 @@ public abstract class PlatformContract
     }
 
     /**
+     * Creates a windowed request of a window size, with {@code FIT} scaling and no filter.
+     *
+     * @param width The window content width in device pixels.
+     * @param height The window content height in device pixels.
+     * @return The request.
+     */
+    private static DisplayRequest windowed(int width, int height)
+    {
+        return new DisplayRequest(ScreenMode.WINDOWED,
+                                  null,
+                                  new WindowSize(width, height),
+                                  ScalingPolicy.FIT,
+                                  Collections.emptyList());
+    }
+
+    /**
      * Creates a platform, not started.
      *
      * @param logicalWidth The logical frame width in pixels.
@@ -114,6 +129,18 @@ public abstract class PlatformContract
     protected abstract void frame(Platform platform);
 
     /**
+     * Runs the first frame right after the start, as the loop of the platform does: without waiting for the events the
+     * window system still has to send. The same as {@link #frame(Platform)} by default; a suite whose frame waits for
+     * them overrides it.
+     *
+     * @param platform The platform just started.
+     */
+    protected void firstFrame(Platform platform)
+    {
+        frame(platform);
+    }
+
+    /**
      * Creates and starts a platform with the suite's frame size and {@code FIT} request.
      *
      * @param driver The loop driver.
@@ -135,17 +162,11 @@ public abstract class PlatformContract
      */
     private static PresentationGeometry expected(Platform platform, ScalingPolicy policy)
     {
-        final FrameScaling scaling = FrameScaling.of(policy,
-                                                     platform.getLogicalWidth(),
-                                                     platform.getLogicalHeight(),
-                                                     platform.getSurfaceWidth(),
-                                                     platform.getSurfaceHeight());
-        return new PresentationGeometry(scaling.x(),
-                                        scaling.y(),
-                                        scaling.width(),
-                                        scaling.height(),
-                                        scaling.scaleX(),
-                                        scaling.scaleY());
+        return PresentationGeometry.of(policy,
+                                       platform.getLogicalWidth(),
+                                       platform.getLogicalHeight(),
+                                       platform.getSurfaceWidth(),
+                                       platform.getSurfaceHeight());
     }
 
     /**
@@ -193,7 +214,7 @@ public abstract class PlatformContract
     }
 
     /**
-     * The worker pool, the log sink and the initial display state are available before the start.
+     * The worker pool and the initial display state are available before the start.
      */
     @Test
     void testInitialState()
@@ -202,7 +223,6 @@ public abstract class PlatformContract
 
         assertNotNull(platform.getWorkerPool());
         assertTrue(platform.getWorkerPool().getWorkerCount() >= 0);
-        assertNotNull(platform.getLogSink());
         assertEquals(FIT, platform.getEffectiveResult().requested());
         assertEquals(ScalingPolicy.FIT, platform.getEffectiveResult().effective().scalingPolicy());
         assertEquals(expected(platform, ScalingPolicy.FIT), platform.getPresentationGeometry());
@@ -428,6 +448,53 @@ public abstract class PlatformContract
     }
 
     /**
+     * The first iteration already sees the surface of the opened window, larger than the logical frame here, with its
+     * geometry, so that a first scene knows it when it is entered (ADR-0459, REQ-DISPLAY-011).
+     */
+    @Test
+    void testSurfaceOfFirstIteration()
+    {
+        final DeliveringDriver driver = new DeliveringDriver();
+        final Platform platform = createPlatform(WIDTH, HEIGHT, windowed(WIDTH * 2, HEIGHT * 2));
+        final int[] seen = new int[2];
+        final PresentationGeometry[] geometry = new PresentationGeometry[1];
+        driver.update = () ->
+        {
+            seen[0] = platform.getSurfaceWidth();
+            seen[1] = platform.getSurfaceHeight();
+            geometry[0] = platform.getPresentationGeometry();
+        };
+
+        platform.start(driver, driver.inbox);
+        firstFrame(platform);
+
+        assertEquals(WIDTH * 2, seen[0]);
+        assertEquals(HEIGHT * 2, seen[1]);
+        assertEquals(new PresentationGeometry(0, 0, WIDTH * 2, HEIGHT * 2, 2.0, 2.0), geometry[0]);
+    }
+
+    /**
+     * A logical size of twice the frame is accepted in the first update of a window that holds it, without waiting for
+     * another frame (ADR-0451, ADR-0459, REQ-DISPLAY-012).
+     */
+    @Test
+    void testLogicalSizeInFirstUpdate()
+    {
+        final DeliveringDriver driver = new DeliveringDriver();
+        final Platform platform = createPlatform(WIDTH, HEIGHT, windowed(WIDTH * 2, HEIGHT * 2));
+        final LogicalSize menu = new LogicalSize(WIDTH * 2, HEIGHT * 2);
+        final LogicalSize[] applied = new LogicalSize[1];
+        driver.update = () -> applied[0] = platform.setLogicalSize(menu);
+
+        platform.start(driver, driver.inbox);
+        firstFrame(platform);
+
+        assertEquals(menu, applied[0]);
+        assertEquals(new PresentationGeometry(0, 0, WIDTH * 2, HEIGHT * 2, 1.0, 1.0),
+                     platform.getPresentationGeometry());
+    }
+
+    /**
      * A resize changes the surface at the next frame boundary, never the logical frame, and recomputes the geometry.
      */
     @Test
@@ -448,7 +515,8 @@ public abstract class PlatformContract
     }
 
     /**
-     * A request is returned as given and applied at the next frame boundary, with its effective result and geometry.
+     * A request is the one of the platform as soon as it is given, and is applied at the next frame boundary, with its
+     * effective result and geometry.
      */
     @Test
     void testApplyAtFrameBoundary()
@@ -459,18 +527,48 @@ public abstract class PlatformContract
         frame(platform);
         final DisplayRequest stretch = request(ScalingPolicy.STRETCH);
 
-        assertSame(stretch, platform.apply(stretch));
+        assertSame(FIT, platform.getDisplayRequest());
+        platform.apply(stretch);
         assertEquals(FIT, platform.getEffectiveResult().requested());
+        assertSame(stretch, platform.getDisplayRequest());
 
         frame(platform);
 
         final EffectiveResult result = platform.getEffectiveResult();
         assertSame(stretch, result.requested());
+        assertSame(stretch, platform.getDisplayRequest());
         assertEquals(ScalingPolicy.STRETCH, result.effective().scalingPolicy());
         assertEquals(ScreenMode.WINDOWED, result.effective().screenMode());
         assertNotNull(result.effective().displayMode());
         assertFalse(result.degraded());
         assertEquals(expected(platform, ScalingPolicy.STRETCH), platform.getPresentationGeometry());
+    }
+
+    /**
+     * A second request before the frame boundary replaces the first; one that starts from the last request given keeps
+     * what the first changed (ADR-0459).
+     */
+    @Test
+    void testTwoRequestsInOneFrame()
+    {
+        final DeliveringDriver driver = new DeliveringDriver();
+        final Platform platform = start(driver);
+        final List<EffectiveResult> results = new ArrayList<>();
+        frame(platform);
+        frame(platform);
+        platform.addDisplayListener(results::add);
+
+        platform.apply(platform.getDisplayRequest().withScalingPolicy(ScalingPolicy.STRETCH));
+        platform.apply(platform.getDisplayRequest().withFilters(List.of(OutputFilter.BILINEAR)));
+        frame(platform);
+
+        assertEquals(1, results.size());
+        assertEquals(new DisplayRequest(ScreenMode.WINDOWED,
+                                        null,
+                                        null,
+                                        ScalingPolicy.STRETCH,
+                                        List.of(OutputFilter.BILINEAR)),
+                     results.get(0).requested());
     }
 
     /**
@@ -620,12 +718,13 @@ public abstract class PlatformContract
     }
 
     /**
-     * A resize that changes the effective result, such as the start of the {@code INTEGER} fallback, is announced to
-     * the display listeners, and only a change is announced (REQ-DISPLAY-007, REQ-DISPLAY-008).
+     * A resize is announced to the display listeners when it changes the effective result, such as the start of the
+     * {@code INTEGER} fallback, and when it changes only the surface and the geometry, the result being equal; nothing
+     * is announced without a change (REQ-DISPLAY-007, REQ-DISPLAY-008, ADR-0459).
      *
      * <p>
-     * A real window can pass through intermediate sizes before it keeps the requested one, each announced when it
-     * changes the result, so the test checks the last result and that no announcement repeats the previous one.
+     * A real window can pass through intermediate sizes before it keeps the requested one, each announced, so the test
+     * checks the last announcement only.
      * </p>
      */
     @Test
@@ -647,10 +746,21 @@ public abstract class PlatformContract
         assertEquals(ScalingPolicy.FIT, last.effective().scalingPolicy());
         assertTrue(last.degraded());
         assertEquals(platform.getEffectiveResult(), last);
-        for (int i = 1; i < results.size(); i++)
-        {
-            assertNotEquals(results.get(i - 1), results.get(i));
-        }
+
+        results.clear();
+        resize(platform, 320, 200);
+        frame(platform);
+        frame(platform);
+
+        assertFalse(results.isEmpty());
+        assertEquals(last, results.get(results.size() - 1), "The same result, on another surface");
+        assertEquals(new PresentationGeometry(26, 0, 267, 200, 200.0 / HEIGHT, 200.0 / HEIGHT),
+                     platform.getPresentationGeometry());
+
+        results.clear();
+        frame(platform);
+        frame(platform);
+        assertTrue(results.isEmpty());
     }
 
     /**
@@ -663,6 +773,8 @@ public abstract class PlatformContract
         final DeliveringDriver driver = new DeliveringDriver();
         final Platform platform = start(driver);
         resize(platform, WIDTH * 2, HEIGHT * 2);
+        frame(platform);
+        // The resize is told to the display listeners at the next frame.
         frame(platform);
         final EffectiveResult before = platform.getEffectiveResult();
         final List<EffectiveResult> results = new ArrayList<>();
@@ -910,6 +1022,8 @@ public abstract class PlatformContract
         private final ManualLoopDriver manual = new ManualLoopDriver();
         /** Inbox handed to the platform. */
         private final InboxSpy inbox = new InboxSpy();
+        /** Called at each iteration, after the delivery, as the updates of a game are; {@code null} for none. */
+        private Runnable update;
 
         /**
          * Creates the driver.
@@ -924,6 +1038,10 @@ public abstract class PlatformContract
         {
             inbox.deliverAll();
             manual.iterate();
+            if (update != null)
+            {
+                update.run();
+            }
         }
 
         @Override
@@ -942,6 +1060,12 @@ public abstract class PlatformContract
         public void resume()
         {
             manual.resume();
+        }
+
+        @Override
+        public void dropLag()
+        {
+            manual.dropLag();
         }
 
         @Override

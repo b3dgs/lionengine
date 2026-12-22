@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.ContactSide;
 import com.b3dgs.lionengine.traits.Movable;
-import com.b3dgs.lionengine.traits.TileSide;
+import com.b3dgs.lionengine.traits.MoverSide;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -542,9 +542,9 @@ public final class Stage
      * @param side The side of the object.
      * @param shape The cell that stopped it.
      */
-    private void onTileContact(long object, TileSide side, Box shape)
+    private void onTileContact(long object, MoverSide side, Box shape)
     {
-        if (object == actors.getHero() && side == TileSide.CEILING && state == StageState.PLAYING)
+        if (object == actors.getHero() && side == MoverSide.CEILING && state == StageState.PLAYING)
         {
             bump((int) Math.floor(shape.getX()), (int) Math.floor(shape.getY()));
         }

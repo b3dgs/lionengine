@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
-import java.util.Arrays;
-
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -49,50 +47,54 @@ final class LdtkSlopes
     /** Member of the height at the right edge. */
     private static final String RIGHT = "slope-right";
 
-    /** The slope tiles, in increasing order. */
-    private final int[] tiles;
-    /** The height at the left edge of each slope tile, {@code NaN} until read. */
-    private final double[] lefts;
-    /** The height at the right edge of each slope tile. */
-    private final double[] rights;
+    /**
+     * Private constructor.
+     */
+    private LdtkSlopes()
+    {
+        throw new UnsupportedOperationException();
+    }
 
     /**
      * Reads the heights of the slope tiles of a tileset.
      *
      * @param tileset The tileset definition.
-     * @param collisions The collision of each tile, read from the tags.
+     * @param tiles The properties of the tiles, their collision read from the tags, the heights of a slope tile
+     *            {@code NaN}; receiving the heights.
      * @throws DefinitionException If a slope tile has no entry, or its data is not a JSON object with two heights in
      *             {@code [-1, 2]}, or an entry of the custom data has no integer {@code tileId}.
      */
-    LdtkSlopes(Configuration tileset, TileCollision[] collisions)
+    static void read(Configuration tileset, TileProperties tiles)
     {
-        super();
+        if (findMissing(tiles) >= 0)
+        {
+            readEntries(tileset, tiles);
+            final int missing = findMissing(tiles);
+            if (missing >= 0)
+            {
+                throw tileset.createError(CUSTOM_DATA, "Slope tile without heights in its custom data: " + missing);
+            }
+        }
+    }
 
-        int count = 0;
-        for (final TileCollision collision : collisions)
+    /**
+     * Finds the first slope tile without its heights.
+     *
+     * @param tiles The properties of the tiles.
+     * @return The tile, {@code -1} if every slope tile has its heights.
+     */
+    private static int findMissing(TileProperties tiles)
+    {
+        int found = -1;
+        final int count = tiles.getCount();
+        for (int tile = 0; tile < count && found < 0; tile++)
         {
-            if (collision == TileCollision.SLOPE)
+            if (Double.isNaN(tiles.getSlopeLeft(tile)))
             {
-                count++;
+                found = tile;
             }
         }
-        tiles = new int[count];
-        lefts = new double[count];
-        rights = new double[count];
-        if (count > 0)
-        {
-            int index = 0;
-            for (int tile = 0; tile < collisions.length; tile++)
-            {
-                if (collisions[tile] == TileCollision.SLOPE)
-                {
-                    tiles[index] = tile;
-                    index++;
-                }
-            }
-            Arrays.fill(lefts, Double.NaN);
-            readEntries(tileset);
-        }
+        return found;
     }
 
     /**
@@ -114,12 +116,13 @@ final class LdtkSlopes
     }
 
     /**
-     * Reads the entries of the custom data, then checks that every slope tile has its heights.
+     * Reads the entries of the custom data.
      *
      * @param tileset The tileset definition.
-     * @throws DefinitionException If an entry is not valid, or a slope tile has no entry.
+     * @param tiles The properties of the tiles, receiving the heights of the slope tiles.
+     * @throws DefinitionException If an entry is not valid.
      */
-    private void readEntries(Configuration tileset)
+    private static void readEntries(Configuration tileset, TileProperties tiles)
     {
         final JsonArray entries = tileset.getArray(CUSTOM_DATA, null);
         if (entries != null)
@@ -128,14 +131,7 @@ final class LdtkSlopes
             final int count = entries.size();
             for (int i = 0; i < count; i++)
             {
-                readEntry(new Configuration(entries.get(i).asObject()), reader);
-            }
-        }
-        for (int i = 0; i < tiles.length; i++)
-        {
-            if (Double.isNaN(lefts[i]))
-            {
-                throw tileset.createError(CUSTOM_DATA, "Slope tile without heights in its custom data: " + tiles[i]);
+                readEntry(new Configuration(entries.get(i).asObject()), reader, tiles);
             }
         }
     }
@@ -145,22 +141,22 @@ final class LdtkSlopes
      *
      * @param entry The entry.
      * @param reader The reader of its text.
+     * @param tiles The properties of the tiles, receiving the heights of a slope tile.
      * @throws DefinitionException If the entry has no integer {@code tileId}, or the text of a slope tile is not a JSON
      *             object with two heights in {@code [-1, 2]}.
      */
-    private void readEntry(Configuration entry, JsonReader reader)
+    private static void readEntry(Configuration entry, JsonReader reader, TileProperties tiles)
     {
         final int tile = entry.getInt(TILE_ID);
-        final int index = Arrays.binarySearch(tiles, tile);
-        if (index >= 0 && Double.isNaN(lefts[index]))
+        final boolean inside = tile >= 0 && tile < tiles.getCount();
+        if (inside && Double.isNaN(tiles.getSlopeLeft(tile)))
         {
             final String data = entry.getString(DATA);
             try
             {
                 final Configuration heights = new Configuration(reader.read(data, DATA).asObject());
                 final double left = readHeight(heights, LEFT);
-                rights[index] = readHeight(heights, RIGHT);
-                lefts[index] = left;
+                tiles.setSlope(tile, left, readHeight(heights, RIGHT));
             }
             catch (final DefinitionException exception)
             {
@@ -172,19 +168,6 @@ final class LdtkSlopes
                 error.initCause(exception);
                 throw error;
             }
-        }
-    }
-
-    /**
-     * Sets the slope tiles with their heights on the tileset of a loaded map.
-     *
-     * @param target The tileset of the map, at least as many tiles as the tileset read.
-     */
-    void apply(Tileset target)
-    {
-        for (int i = 0; i < tiles.length; i++)
-        {
-            target.setSlope(tiles[i], lefts[i], rights[i]);
         }
     }
 }

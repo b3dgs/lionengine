@@ -20,11 +20,12 @@ import java.util.Arrays;
 
 /**
  * Configuration of a {@link NetworkClient}: the server to join and what the connect request carries (REQ-NET-005,
- * REQ-NET-006, REQ-NET-011, REQ-NET-014, ADR-0039 sections 4, 5, 8 and 12, ADR-0103, ADR-0109).
+ * REQ-NET-006, REQ-NET-011, REQ-NET-014, ADR-0039 sections 4, 5, 8 and 12, ADR-0103, ADR-0109, ADR-0466).
  *
  * <p>
  * Immutable: the constructor takes the required values, every other value has its default and is changed by a
- * {@code withXxx} method returning a copy.
+ * {@code withXxx} method returning a copy. {@link ServerConfig#toClient(NetAddress, String)} gives the one that matches
+ * a server.
  * </p>
  *
  * <ul>
@@ -54,6 +55,24 @@ public final class ClientConfig
     private static final String ERROR_NULL = "Missing server address or player name";
     /** Error message of authentication data too large. */
     private static final String ERROR_AUTH_DATA = "Authentication data missing or over 512 bytes";
+
+    /**
+     * Creates the configuration of a client that joins a server.
+     *
+     * @param config The configuration of the server.
+     * @param server The address of the server.
+     * @param playerName The name of the player.
+     * @return The configuration, with the game, the types, the extra content hash and the timeout of the server.
+     * @throws IllegalArgumentException If an argument is {@code null} or the port is {@code 0}.
+     */
+    static ClientConfig of(ServerConfig config, NetAddress server, String playerName)
+    {
+        final ClientConfig client = new ClientConfig(server, playerName, config.getGameId(), config.getGameVersion());
+        client.extraContentHash = config.getExtraContentHash();
+        client.messageTypes = config.getMessageTypes();
+        client.timeout = config.getTimeout();
+        return client;
+    }
 
     /** Server address. */
     private final NetAddress server;
@@ -227,13 +246,14 @@ public final class ClientConfig
     }
 
     /**
-     * Returns the number of game message types.
+     * Tells whether a game message type is registered.
      *
-     * @return The number of registered types.
+     * @param type The type, compared by equality: the same id, delivery and codec.
+     * @return {@code true} if registered, {@code false} otherwise, for {@code null} too.
      */
-    public int getMessageTypeCount()
+    public boolean isRegistered(MessageType<?> type)
     {
-        return messageTypes.size();
+        return messageTypes.indexOf(type) >= 0;
     }
 
     /**

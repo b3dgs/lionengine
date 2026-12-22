@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -51,6 +52,8 @@ public final class GameText
 
     /** The font. */
     private final BitmapFont font;
+    /** The style of the text, set at each drawing. */
+    private final TextStyle style = new TextStyle();
     /** Render commands of the frame. */
     private final CommandBuffer commands;
     /** Buffer of the numbers and times. */
@@ -59,12 +62,14 @@ public final class GameText
     /**
      * Creates the text drawer.
      *
-     * @param font The font, with the layer of the text.
+     * @param font The font.
+     * @param layer The layer of the text.
      * @param commands The render commands of the frame.
      */
-    public GameText(BitmapFont font, CommandBuffer commands)
+    public GameText(BitmapFont font, int layer, CommandBuffer commands)
     {
         this.font = font;
+        style.layer(layer);
         this.commands = commands;
     }
 
@@ -91,7 +96,7 @@ public final class GameText
      */
     public void draw(CharSequence text, double x, double y, int scale, int color)
     {
-        font.draw(commands, text, x, y, TextAlign.LEFT, scale, color);
+        font.draw(commands, text, x, y, style.align(TextAlign.LEFT).scale(scale).tint(color));
     }
 
     /**
@@ -105,7 +110,7 @@ public final class GameText
      */
     public void drawCentered(CharSequence text, double x, double y, int scale, int color)
     {
-        font.draw(commands, text, x, y, TextAlign.CENTER, scale, color);
+        font.draw(commands, text, x, y, style.align(TextAlign.CENTER).scale(scale).tint(color));
     }
 
     /**
@@ -119,7 +124,7 @@ public final class GameText
      */
     public void drawRight(CharSequence text, double x, double y, int scale, int color)
     {
-        font.draw(commands, text, x, y, TextAlign.RIGHT, scale, color);
+        font.draw(commands, text, x, y, style.align(TextAlign.RIGHT).scale(scale).tint(color));
     }
 
     /**

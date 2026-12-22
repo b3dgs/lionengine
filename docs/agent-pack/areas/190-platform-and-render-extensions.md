@@ -38,14 +38,14 @@
 
 `platform.getCapability(HardwareKeyboard.class)` is `null` where a keyboard is always there or the platform cannot tell (AWT, LWJGL, libretro, the headless platform): take it as a keyboard being there; on Android `isAttached()` is `true` while a typing keyboard (`KEYBOARD_QWERTY`) is attached and not hidden, and follows a keyboard plugged in or out at once (configuration changes heard by the platform, nothing posted to the inbox, nothing for the activity to forward); ask it on the runtime thread when a page opens or at each step, it allocates nothing; on Android the typed text comes from a hardware keyboard only (ADR-0205), so offer a typed line (a name, an address, a chat) only while it is `true`; no on-screen keyboard; tests: `HardwareKeyboardContract` and `FakeHardwareKeyboard` (`setAttached`) of the `platform-api` test JAR, set with `HeadlessPlatform.setCapability` (REQ-PLATFORM-005, ADR-0291, ADR-0293)
 
-## Write a platform: share its worker pool, its close, focus and lifecycle listeners and the events it posts
+## Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames
 
 - Module: `platform-api`
-- Types: `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent`
+- Types: `AbstractPlatform`, `DisplayState`, `DisplayModePolicy`, `PlatformEvents`, `FramePacer`, `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent`
 - Example: `PlatformSupportExample`
 - Since: 11.0.0
 
-For platform authors, not for games (ADR-0154): one `PlatformListeners` per platform, `new PostedPlatformEvent(handler, kind, width, height)` posted to the inbox and applied by the handler on the runtime thread, `new ThreadWorkerPool(workers)` closed when the loop ends
+For platform authors, not for games (ADR-0154, ADR-0459): extend `AbstractPlatform` over a `DisplayState` created with the `DisplayModePolicy` of the monitor, open the window in `start`, give its size to `resize` before the first iteration, realize the request when `takeRequest()` answers `true`, and post the events of the window with `post`; `FramePacer` paces a loop the platform runs itself. The parts by themselves: one `PlatformListeners` per platform, `new PostedPlatformEvent(handler, kind, width, height)` posted to the inbox and applied by the handler on the runtime thread, `new ThreadWorkerPool(workers)` closed when the loop ends
 
 ## Write a render backend: read the entries of a frame in drawing order
 
@@ -55,6 +55,15 @@ For platform authors, not for games (ADR-0154): one `PlatformListeners` per plat
 - Since: 11.0.0
 
 For backend authors, not for games (ADR-0156): keep one `RenderCommand`; each frame, for `rank` from `0` to `commands.size()`, `commands.read(rank, command)` fills it with the entry (by ascending layer, then the order added) after one check of the rank, then `command.getTexture()`, `getSourceX()` to `getSourceHeight()`, `getX()`, `getY()`, `getScaleX()`, `getScaleY()`, `getRotation()`, `getPivotX()`, `getPivotY()`, `getTint()`, `getAlpha()`, `getLayer()`, `getBlend()` (combine the entry with the frame by its `BlendMode`, ADR-0196) and `getViewportX()` to `getViewportHeight()` (the whole logical frame when no viewport was set); the checked getters of the buffer (`getEntry(rank)`, then `getX(entry)` and the others) give the same values one by one; nothing allocated (REQ-SPRITE-010); the effect stages (ADR-0209): keep one `RenderStage`, for `rank` from `0` to `commands.getStageCount()`, `commands.readStage(rank, stage)` gives its layer, its filter and its viewport, by ascending layer then the order added; run a stage after every entry of a layer up to its own and before the first entry of a higher layer, those left after the last entry, and skip one whose filter is not supported (REQ-FILTER-009); `stage.getKind()` tells an `EFFECT` from a `LIGHTING`, whose `getAmbient()` and lights (`getLightCount()`, `getLightX(i)` to `getLightIntensity(i)`, `getLightHeight(i)`, read from the buffer without a copy) give the light map of ADR-0209 that multiplies the frame inside the viewport (REQ-SPRITE-016); `command.getNormalMap()` (`CommandBuffer.NO_NORMAL_MAP` for none) gives the normal map of an entry, whose normals the backend draws into a normal image read by the lightings, `D = 1` where none is drawn (ADR-0223, REQ-SPRITE-017)
+
+## Write a render backend: register the custom filters and find the entries a lighting reads
+
+- Module: `render-api`
+- Types: `FilterRegistry`, `LitEntries`, `CustomFilter`, `FilterValues`, `RenderBackend`
+- Example: *(no example: the backends of the engine)*
+- Since: 11.0.0
+
+For backend authors, not for games (ADR-0460): keep one `FilterRegistry`; in `register(filter)`, `FilterValues values = registry.check(filter)` refuses an invalid filter with the rules of the contract, then `registry.add(filter, values)` once the implementation of the backend is ready; the backend keeps its implementations and answers `isSupported` from them. Keep one `LitEntries`: `read(commands)` before drawing a frame, `isEmpty()` when no normal is needed, `contains(entry)` for the entries whose normals are drawn. Clip each entry and stage with `getClipLeft(targetWidth)`, `getClipTop(targetHeight)`, `getClipRight(targetWidth)` and `getClipBottom(targetHeight)` of `RenderCommand` and `RenderStage`, the size of the target drawn on; no allocation
 
 ## Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them
 

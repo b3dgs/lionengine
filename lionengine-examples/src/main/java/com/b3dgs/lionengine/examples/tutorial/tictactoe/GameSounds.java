@@ -108,13 +108,26 @@ public final class GameSounds
 
     // #region sounds-release
     /**
-     * Releases the three sounds. The sounds can be loaded again afterwards.
+     * Releases the sounds loaded. The sounds can be loaded again afterwards.
      */
     public void release()
     {
-        placeSound.release();
-        winSound.release();
-        drawSound.release();
+        release(placeSound);
+        release(winSound);
+        release(drawSound);
+    }
+
+    /**
+     * Releases a sound.
+     *
+     * @param sound The sound, {@code null} if it is not loaded.
+     */
+    private static void release(ShortSound sound)
+    {
+        if (sound != null)
+        {
+            sound.release();
+        }
     }
     // #endregion sounds-release
 }

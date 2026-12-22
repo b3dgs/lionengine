@@ -26,6 +26,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonWriter;
 
 /**
@@ -96,6 +98,21 @@ final class JsonWriterExampleTest
         assertEquals(JsonWriterExample.DEFAULTS,
                      JsonWriterExample.load(JsonWriterExample.save(writer, JsonWriterExample.DEFAULTS), SOURCE));
         assertEquals(changed, JsonWriterExample.load(JsonWriterExample.save(writer, changed), SOURCE));
+    }
+
+    /**
+     * One member of a document is changed, a member the game does not read, such as a comment, being kept.
+     */
+    @Test
+    void testChangedMember()
+    {
+        final String json = saveDefaults().replace("  \"player\"", "  \"comment\": \"By hand\",\n  \"player\"");
+        final JsonObject document = new JsonReader().read(json, SOURCE).asObject();
+
+        final byte[] changed = JsonWriterExample.withMusicVolume(document, 1.0);
+
+        assertEquals(json.replace("0.8", "1.0"), new String(changed, StandardCharsets.UTF_8));
+        assertEquals(1.0, JsonWriterExample.load(changed, SOURCE).musicVolume());
     }
 
     /**

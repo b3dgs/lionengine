@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.editor;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.showcase.nebula.app.Game;
 
@@ -50,7 +49,7 @@ public final class StarMothEditor implements EditorExtension
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        SwingLauncher.run(args, new EngineExtension(), new StarMothEditor());
+        SwingLauncher.run(args, new StarMothEditor());
     }
 
     /**

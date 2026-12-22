@@ -123,7 +123,7 @@ final class DedicatedServerTest
 
         commander.close();
         scenes.clear();
-        assertTrue(garrison.disposed);
+        assertTrue(garrison.exited);
     }
 
     /**
@@ -135,8 +135,8 @@ final class DedicatedServerTest
         private final Barracks barracks;
         /** The updates. */
         private int updates;
-        /** {@code true} once disposed. */
-        private boolean disposed;
+        /** {@code true} once exited. */
+        private boolean exited;
 
         /**
          * Creates the scene.
@@ -170,14 +170,8 @@ final class DedicatedServerTest
         @Override
         public void exit()
         {
-            // Nothing to stop.
-        }
-
-        @Override
-        public void dispose()
-        {
             barracks.close();
-            disposed = true;
+            exited = true;
         }
     }
 }

@@ -36,9 +36,10 @@ import com.b3dgs.lionengine.ecs.World;
 /**
  * The wall-clock benchmark of the flocking (REQ-STD-020, REQ-STD-021, ADR-0079, ADR-0262, ADR-0279): the step of a
  * flock of 200 then 1,000 objects that separate, align, keep together, avoid the walls and the pillars and fly, with
- * the movement and the collision; each object walks either the whole flock for each of its three behaviors of the
- * neighbours, so the cost grows with the square of the size, or the cells around it of a {@link NeighbourGrid} built
- * each step, cells of the radius of the alignment over the room. Reported only, no document stating a budget.
+ * the movement and the collision; each object reads, for each of its three behaviors of the neighbours, either the
+ * whole flock through a {@link NeighbourGrid} of one cell, so the cost grows with the square of the size, or the cells
+ * around it of a grid with cells of the radius of the alignment over the room; the grid is built each step. Reported
+ * only, no document stating a budget.
  *
  * <p>
  * Tagged {@value #TAG}: the blocking build leaves it out; the {@code benchmark} profile runs it, in the non-blocking
@@ -66,7 +67,7 @@ final class FlockBenchmarkTest
     private static final int WARMUP = 300;
     /** Measured steps of each measure. */
     private static final int STEPS = 600;
-    /** The neighbours read over the whole query. */
+    /** The neighbours read through a grid of one cell, the whole query. */
     private static final String WHOLE = "whole query";
     /** The neighbours read through a grid. */
     private static final String GRID = "grid";
@@ -103,7 +104,7 @@ final class FlockBenchmarkTest
               .append(WARMUP)
               .append(" warm-up steps, ")
               .append(STEPS)
-              .append(" measured steps; the neighbours over the whole query or through a neighbour grid of cells of ")
+              .append(" measured steps; the neighbours over the whole query (a grid of one cell) or a grid of cells of ")
               .append(FlockSystem.NEIGHBOUR_RADIUS)
               .append(" m over the room, built each step; reported, not asserted (ADR-0079).\n\n")
               .append("| Objects | Neighbours | Median (µs) | p90 (µs) | p99 (µs) | Max (µs) | Mean (µs) |\n")
@@ -135,8 +136,8 @@ final class FlockBenchmarkTest
      * Builds a flock in its room and measures its step.
      *
      * @param objects The number of objects.
-     * @param grid {@code true} to read the neighbours through a grid over the room, {@code false} to walk the whole
-     *            query.
+     * @param grid {@code true} to read the neighbours through a grid over the room, {@code false} through a grid of one
+     *            cell, the whole query.
      * @return The statistics of the step.
      */
     private static StepStatistics measure(int objects, boolean grid)
@@ -145,11 +146,9 @@ final class FlockBenchmarkTest
         final double width = COLUMNS * SPACING + 30.0;
         final double height = rows * SPACING + 10.0;
         final World world = new World();
-        NeighbourGrid neighbours = null;
-        if (grid)
-        {
-            neighbours = new NeighbourGrid(0.0, 0.0, width, height, FlockSystem.NEIGHBOUR_RADIUS, objects);
-        }
+        final NeighbourGrid neighbours = grid
+                ? new NeighbourGrid(0.0, 0.0, width, height, FlockSystem.NEIGHBOUR_RADIUS, objects)
+                : FlockScene.createWhole(objects);
         final FlockScene scene = new FlockScene(world, FlockWalls.room(width, height), neighbours);
         for (double x = COLUMNS * SPACING + 6.0; x < width - 3.0; x += 6.0)
         {

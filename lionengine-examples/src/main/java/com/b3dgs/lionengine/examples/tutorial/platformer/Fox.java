@@ -104,8 +104,7 @@ public final class Fox
      */
     private static void place(Transformable transformable, double x, double bottom)
     {
-        transformable.setPosition(x, bottom + HEIGHT / 2.0);
-        transformable.setPreviousPosition(x, bottom + HEIGHT / 2.0);
+        transformable.place(x, bottom + HEIGHT / 2.0);
     }
 
     // #region fox-respawn

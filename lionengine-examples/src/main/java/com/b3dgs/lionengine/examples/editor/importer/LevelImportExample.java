@@ -25,10 +25,11 @@ import com.b3dgs.lionengine.editor.ImportReport;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelImporter;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
@@ -38,7 +39,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The launcher of a game gives the editor its import table: here the object of type {@value HillsGame#PLAYER} of the
  * map {@value #MAP} becomes an object of the kind {@value HillsGame#RUNNER}, whose schema gives the type of its values
- * ({@link HillsGame}, {@link com.b3dgs.lionengine.editor.EditorRegistry#addImport(LevelImport)}); a game whose objects
+ * ({@link HillsGame}, {@link com.b3dgs.lionengine.editor.LevelData#addImport(LevelImport)}); a game whose objects
  * are object files names the file instead, and an object of no entry becomes a shape. The {@link LevelImporter} reads
  * the map with the Tiled loader of the engine, then writes the level file and the tileset file of its tiles into a
  * folder of the resource root of the map ({@value #FOLDER}), their keys those of that root, after checking them with
@@ -81,10 +82,8 @@ public final class LevelImportExample
                                                          null,
                                                          TileMap.DEFAULT_TILE_SIZE,
                                                          folder.toFile());
-        final Level level = LevelReader.load(new Resources(new FileProvider(root)),
-                                             new ResourceKey(FOLDER + "/" + report.level().getName()),
-                                             null,
-                                             null);
+        final Resources game = new Resources(new FileProvider(root));
+        final Level level = new LevelLoader(game).load(new ResourceKey(FOLDER + "/" + report.level().getName()));
         return new Result(report, level);
     }
 

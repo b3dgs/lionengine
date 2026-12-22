@@ -25,9 +25,10 @@ package com.b3dgs.lionengine;
  * A submitted request is {@link AsyncState#PENDING}. Its work runs on a worker (on the submitting thread when the
  * pool has no worker) and posts the outcome to the {@link Inbox}; at the delivery, on the runtime thread, the request
  * becomes {@link AsyncState#READY} with the value of its completion, or {@link AsyncState#FAILED} with the exception
- * of its work or of its completion. A request cancelled before then becomes {@link AsyncState#CANCELLED} and its
- * result is discarded without completion. So the state and the progress change only at inbox delivery, even with a
- * pool without worker.
+ * of its work or of its completion; an {@link Error} of the work, such as a lack of memory, fails it too, as the cause
+ * of an {@link IllegalStateException} (ADR-0458). A request cancelled before then becomes {@link AsyncState#CANCELLED}
+ * and its result is discarded without completion. So the state and the progress change only at inbox delivery, even
+ * with a pool without worker.
  * </p>
  *
  * <p>

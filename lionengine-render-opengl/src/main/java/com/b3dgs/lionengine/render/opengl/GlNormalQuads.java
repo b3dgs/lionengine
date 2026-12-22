@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.render.opengl;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
-import java.nio.ShortBuffer;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.render.RenderCommand;
@@ -49,39 +48,12 @@ final class GlNormalQuads
     static final int NORMAL_COORD = GlQuads.WORDS_PER_VERTEX;
     /** Index of the matrix of the normals in a vertex. */
     static final int BASIS = NORMAL_COORD + 2;
-    /** Indices of a quad: two triangles. */
-    static final int INDICES_PER_QUAD = 6;
     /** Words of a quad. */
     private static final int WORDS_PER_QUAD = WORDS_PER_VERTEX * GlQuads.VERTICES_PER_QUAD;
-    /** Corners of the two triangles of a quad. */
-    private static final int[] CORNERS =
-    {
-        0, 1, 2, 2, 3, 0
-    };
     /** Index of the second row of the matrix. */
     private static final int SECOND_ROW = 2;
     /** Index of the last value of the matrix. */
     private static final int LAST = 3;
-
-    /**
-     * Creates the indices of the quads of a batch.
-     *
-     * @return The indices, two triangles per quad, from position {@code 0}.
-     */
-    static ShortBuffer createIndices()
-    {
-        final ShortBuffer indices = ByteBuffer.allocateDirect(BATCH_QUADS * INDICES_PER_QUAD * Short.BYTES)
-                                              .order(ByteOrder.nativeOrder())
-                                              .asShortBuffer();
-        for (int quad = 0; quad < BATCH_QUADS; quad++)
-        {
-            for (int i = 0; i < INDICES_PER_QUAD; i++)
-            {
-                indices.put(quad * INDICES_PER_QUAD + i, (short) (quad * GlQuads.VERTICES_PER_QUAD + CORNERS[i]));
-            }
-        }
-        return indices;
-    }
 
     /** Quad of the entry being added. */
     private final GlQuads quad = new GlQuads(1);

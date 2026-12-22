@@ -1,7 +1,7 @@
 ---
 title: Carte de tuiles et caméra
 description: Charger une carte de tuiles depuis un fichier, dessiner la partie visible, et faire suivre une cible par une caméra qui reste dans la carte.
-source: a9b7270ed1f8
+source: 518cecf4dedb
 examples:
   - TileMapLoadExample
   - TileMapRenderExample
@@ -23,7 +23,7 @@ Dessiner et stocker sont deux choses séparées. La carte dessine **uniquement l
 
 ## Charger une carte depuis un fichier
 
-On écrit rarement un niveau en code. Un `TileMapLoader` le lit dans un fichier : `TiledMapLoader` lit les cartes faites avec l'éditeur Tiled. Le fichier de la carte désigne son jeu de tuiles, et le chargeur trouve l'image grâce à vos `Resources`.
+On écrit rarement un niveau en code. Un chargeur le lit dans un fichier : `TiledMapLoader` lit les cartes faites avec l'éditeur Tiled. Le fichier de la carte désigne son jeu de tuiles, et le chargeur trouve l'image grâce à vos `Resources`.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/tilemap/TileMapLoadExample.java#map-load{java}
 
@@ -57,7 +57,7 @@ Ensuite, à chaque pas de mise à jour : retenir la position précédente, dépl
 
 ## Rester dans la carte
 
-Sans limites, la caméra montre du vide quand le héros atteint le bord du niveau. Donnez-lui des bornes et elle s'arrête aux bords. Le même exemple ajoute une zone morte, pour que la caméra attende tant que la cible reste près du centre, et un décalage pour regarder devant le héros.
+Sans limites, la caméra montre du vide quand le héros atteint le bord du niveau. Donnez-lui des bornes et elle s'arrête aux bords. Le même exemple ajoute une zone morte, pour que la caméra attende tant que la cible reste près du centre, et un décalage pour regarder devant le héros. Son héros n'est pas un objet d'un monde : l'exemple donne donc un point à la caméra avec `setTarget`, sans lookup.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/camera/CameraBoundsExample.java#camera-bounds{java}
 

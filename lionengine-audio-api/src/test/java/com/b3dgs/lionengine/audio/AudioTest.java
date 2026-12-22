@@ -269,7 +269,7 @@ final class AudioTest
     @Test
     void testAllocatesNothing()
     {
-        final SilentAudioBackend silent = new SilentAudioBackend();
+        final NoOpAudioBackend silent = new NoOpAudioBackend();
         final Audio audio = new Audio(silent, 4, VoicePolicy.STEAL);
         final PcmBuffer buffer = shot.getBuffer();
         final Runnable workload = () -> run(audio, silent);
@@ -286,7 +286,7 @@ final class AudioTest
      * @param audio The audio system.
      * @param silent The backend.
      */
-    private void run(Audio audio, SilentAudioBackend silent)
+    private void run(Audio audio, NoOpAudioBackend silent)
     {
         for (int i = 0; i < ITERATIONS; i++)
         {

@@ -42,14 +42,15 @@ import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelExit;
 import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelWriter;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.Transition;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs the places of a level and the progress through them on Android API 26 (REQ-EDIT-014, ADR-0428): the entries,
@@ -228,12 +229,12 @@ public final class LevelTest
                                 StandardCharsets.UTF_8));
 
         final Resources linked = resources(FULL, OTHER);
-        assertEquals(level, LevelReader.load(linked, MEADOW, null, null));
-        assertEquals(1, ((ObjectLayer) LevelReader.load(linked, CAVE, null, null).layers().get(0)).exits().size());
+        assertEquals(level, new LevelLoader(linked).load(MEADOW));
+        assertEquals(1, ((ObjectLayer) new LevelLoader(linked).load(CAVE).layers().get(0)).exits().size());
 
         final Resources missing = resources(String.format(Locale.ROOT, ONE_EXIT, START), null);
         final DefinitionException target = assertThrows(DefinitionException.class,
-                                                        () -> LevelReader.load(missing, MEADOW, null, null));
+                                                        () -> new LevelLoader(missing).load(MEADOW));
         assertEquals(SOURCE, target.getSource());
         assertEquals(3, target.getLine());
         assertEquals("$.layers[0].exits[0].level", target.getPath());
@@ -242,7 +243,7 @@ public final class LevelTest
 
         final Resources noEntry = resources(String.format(Locale.ROOT, ONE_EXIT, "top"), OTHER);
         final DefinitionException entry = assertThrows(DefinitionException.class,
-                                                       () -> LevelReader.load(noEntry, MEADOW, null, null));
+                                                       () -> new LevelLoader(noEntry).load(MEADOW));
         assertEquals(3, entry.getLine());
         assertEquals("$.layers[0].exits[0].entry", entry.getPath());
         assertTrue(entry.getMessage(), entry.getMessage().startsWith("Target level has no entry top"));

@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileAdjacency;
 import com.b3dgs.lionengine.tilemap.TileBlock;
+import com.b3dgs.lionengine.tilemap.TileChangedListener;
 import com.b3dgs.lionengine.tilemap.TileClasses;
 import com.b3dgs.lionengine.tilemap.TileFill;
 import com.b3dgs.lionengine.tilemap.TileFillResult;
@@ -149,9 +150,10 @@ public final class LearntTilingExample
                                          .withSide(TileSides.LEFT, AIR)
                                          .withSide(TileSides.RIGHT, AIR);
         final int[] changes = new int[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+        final TileChangedListener counter = (tx, ty, oldTile, newTile) -> changes[0]++;
+        map.addTileChangedListener(counter);
         ledge.put(map, null, PUT_X, LEDGE_Y);
-        map.setTileChangedListener(null);
+        map.removeTileChangedListener(counter);
 
         final Result result = new Result(filled.getChanged(),
                                          filled.getReported(),

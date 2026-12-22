@@ -253,9 +253,9 @@ final class AudioEmitterTest
         final VariantSet composed = VariantSet.composed(hum, cache.load(HUM));
         final int[] voices = new int[2];
         final int variant = audio.play(random, Audio.DEFAULT_PRIORITY, emitter);
-        assertEquals(2, audio.play(composed, Audio.DEFAULT_PRIORITY, emitter, voices));
+        assertEquals(2, audio.playAll(composed, Audio.DEFAULT_PRIORITY, emitter, voices));
         final int layer = voices[0];
-        assertEquals(1, audio.play(random, Audio.DEFAULT_PRIORITY, emitter, voices));
+        assertEquals(1, audio.playAll(random, Audio.DEFAULT_PRIORITY, emitter, voices));
         final LongSound music = loader.stream(MUSIC);
         final int musicVoice = audio.play(music, emitter);
 

@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.nebula.app;
 
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.MenuInput;
@@ -164,13 +163,13 @@ final class PlayScene implements Scene
         {
             final Transformable moth = stage.getSky().getMothPosition();
             camera.zoomTo(OVER_ZOOM, OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
-            flash.start(WHITE, OVER_SLOW_TIME, 1.0, 0.0, FlashCurve.LINEAR);
+            flash.flash(WHITE, OVER_SLOW_TIME, 1.0);
             slowDown(OVER_SLOW, OVER_SLOW_TIME);
             game.getRumbles().rumble(LOST_LOW, LOST_HIGH, LOST_SECONDS);
         }
         else if ((events & Stage.EVENT_HURT) != 0)
         {
-            flash.start(WHITE, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+            flash.flash(WHITE, SHAKE_TIME, FLASH_ALPHA);
             slowDown(HURT_SLOW, HURT_SLOW_TIME);
             game.getRumbles().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
         }
@@ -225,12 +224,6 @@ final class PlayScene implements Scene
         game.getRumbles().stop();
         slow = 0.0;
         game.setTimeScale(1.0);
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing to release: the images belong to the game.
     }
 
     /**

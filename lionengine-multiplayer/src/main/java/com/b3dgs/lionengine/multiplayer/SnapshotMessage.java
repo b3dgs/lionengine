@@ -78,6 +78,8 @@ final class SnapshotMessage
     /** Largest bytes of a {@code long} varint. */
     private static final int MAX_VARLONG_BYTES = 10;
 
+    /** Writer of one variable-length integer. */
+    private final NetWriter integer = new NetWriter(MAX_VARLONG_BYTES);
     /** The bytes. */
     private byte[] data;
     /** The number of bytes used. */
@@ -92,24 +94,6 @@ final class SnapshotMessage
     private long peeked;
     /** The index after the last varint peeked, {@code -1} if malformed. */
     private int peekedEnd;
-
-    /**
-     * Returns the size of an unsigned varint.
-     *
-     * @param value The value, its 32 bits unsigned.
-     * @return The bytes {@link NetWriter#writeVarInt(int)} writes for it.
-     */
-    static int sizeOfVarInt(int value)
-    {
-        int size = 1;
-        int rest = value >>> GROUP_BITS;
-        while (rest != 0)
-        {
-            size++;
-            rest >>>= GROUP_BITS;
-        }
-        return size;
-    }
 
     /**
      * Encodes an input lead for the wire: {@code 0} for none, otherwise its zigzag form plus one, an unsigned value.
@@ -272,16 +256,9 @@ final class SnapshotMessage
      */
     void appendVarInt(int value)
     {
-        ensure(MAX_VARINT_BYTES);
-        int rest = value;
-        while ((rest & ~GROUP_MASK) != 0)
-        {
-            data[length] = (byte) (rest & GROUP_MASK | GROUP_MORE);
-            length++;
-            rest >>>= GROUP_BITS;
-        }
-        data[length] = (byte) rest;
-        length++;
+        integer.clear();
+        integer.writeVarInt(value);
+        append(integer);
     }
 
     /**
@@ -291,16 +268,21 @@ final class SnapshotMessage
      */
     void appendVarLong(long value)
     {
-        ensure(MAX_VARLONG_BYTES);
-        long rest = value;
-        while ((rest & ~GROUP_MASK) != 0L)
-        {
-            data[length] = (byte) (rest & GROUP_MASK | GROUP_MORE);
-            length++;
-            rest >>>= GROUP_BITS;
-        }
-        data[length] = (byte) rest;
-        length++;
+        integer.clear();
+        integer.writeVarLong(value);
+        append(integer);
+    }
+
+    /**
+     * Appends the bytes of a writer.
+     *
+     * @param source The writer.
+     */
+    void append(NetWriter source)
+    {
+        ensure(source.getSize());
+        source.copyTo(data, length);
+        length += source.getSize();
     }
 
     /**
@@ -346,10 +328,7 @@ final class SnapshotMessage
         else
         {
             ensure(remaining);
-            for (int i = 0; i < remaining; i++)
-            {
-                data[i] = reader.readByte();
-            }
+            reader.readBytes(data, 0, remaining);
             length = remaining;
         }
     }
@@ -375,10 +354,7 @@ final class SnapshotMessage
      */
     void writeTo(NetWriter writer)
     {
-        for (int i = 0; i < length; i++)
-        {
-            writer.writeByte(data[i]);
-        }
+        writer.writeBytes(data, 0, length);
     }
 
     /**

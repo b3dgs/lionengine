@@ -60,8 +60,7 @@ final class ParticlePreviewTest
     /** The edit format of the particle files. */
     private static final EditFormat PARTICLES = new EditFormat(ParticleLoader.FORMAT,
                                                                ParticleLoader.getSchema(),
-                                                               (root, resources, key) -> ParticleLoader.load(resources,
-                                                                                                             key));
+                                                               (root, res, key) -> new ParticleLoader(res).load(key));
     /** Logical frame width. */
     private static final int WIDTH = 640;
     /** Logical frame height. */
