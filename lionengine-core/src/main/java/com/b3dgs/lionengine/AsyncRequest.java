@@ -173,7 +173,7 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
         }
         catch (final ExecutionException exception)
         {
-            workFailure = toFailure(exception.getCause());
+            workFailure = toFailure(exception);
         }
         catch (final InterruptedException exception)
         {
@@ -188,11 +188,12 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     /**
      * Returns the failure of the request for what the work threw.
      *
-     * @param thrown What the work threw.
-     * @return The runtime exception itself; an exception caused by an error.
+     * @param wrapper The exception of the task, whose cause is what the work threw.
+     * @return The runtime exception the work threw itself; an exception caused by the error it threw.
      */
-    private static RuntimeException toFailure(Throwable thrown)
+    private static RuntimeException toFailure(ExecutionException wrapper)
     {
+        final Throwable thrown = wrapper.getCause();
         final RuntimeException failure;
         if (thrown instanceof final RuntimeException exception)
         {
