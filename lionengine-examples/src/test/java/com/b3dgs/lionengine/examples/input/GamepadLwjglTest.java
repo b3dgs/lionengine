@@ -122,7 +122,7 @@ final class GamepadLwjglTest
         try (GamepadLwjgl.Game game = GamepadLwjgl.Game.wire(platform, backend, clock, log))
         {
             platform.start(game.loop(), game.loop().getInbox());
-            assertEquals(4, game.gamepads().getSlotCount());
+            assertEquals(4, game.gamepads().getGamepadCount());
             final GamepadSquare square = game.square();
             try (VirtualGamepad pad = new VirtualGamepad(NAME))
             {

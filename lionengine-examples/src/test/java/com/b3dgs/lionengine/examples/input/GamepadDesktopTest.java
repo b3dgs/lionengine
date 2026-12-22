@@ -213,7 +213,7 @@ final class GamepadDesktopTest
             platform.start(game.loop(), game.loop().getInbox());
             final GamepadSquare square = game.square();
             assertTrue(game.keyboard().isAttached());
-            assertEquals(4, game.gamepads().getSlotCount());
+            assertEquals(4, game.gamepads().getGamepadCount());
             step(game, clock);
             final double startX = square.getX();
             final double startY = square.getY();
@@ -233,7 +233,7 @@ final class GamepadDesktopTest
                 assertTrue(await(game, clock, () -> lines.contains("Gamepad connected in slot: 1")));
                 step(game, clock);
                 assertEquals(2, countLit(backend));
-                assertTrue(game.gamepads().getSlot(1).canRumble());
+                assertTrue(game.gamepads().getGamepad(0).canRumble());
                 pad.press(GamepadButton.A);
                 assertTrue(await(game, clock, () -> pad.getLow() == FULL_RUMBLE));
                 pad.release(GamepadButton.A);

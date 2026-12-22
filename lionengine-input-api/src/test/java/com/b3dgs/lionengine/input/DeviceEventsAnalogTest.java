@@ -44,7 +44,7 @@ final class DeviceEventsAnalogTest
     /** Action of the right trigger, with no dead zone. */
     private static final Action THROTTLE = new Action(0, "throttle", ActionKind.ANALOG);
     /** Bindings of the tests. */
-    private static final Bindings BINDINGS = new BindingsBuilder().bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
+    private static final Bindings BINDINGS = new BindingsBuilder().bindAxis(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
                                                                   .build();
 
     /**
@@ -66,7 +66,7 @@ final class DeviceEventsAnalogTest
     void testAxis()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents events = new DeviceEvents(inbox);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
@@ -95,7 +95,7 @@ final class DeviceEventsAnalogTest
     {
         final InboxSpy inbox = new InboxSpy();
         final Conversion conversion = new Conversion();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, conversion);
+        final DeviceEvents events = new DeviceEvents(inbox, conversion);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
@@ -130,7 +130,7 @@ final class DeviceEventsAnalogTest
     void testDetachPointer()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents events = new DeviceEvents(inbox);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
@@ -158,7 +158,7 @@ final class DeviceEventsAnalogTest
     void testMovesMerged()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 4);
+        final DeviceEvents events = new DeviceEvents(inbox, 4, DeviceEvents.IDENTITY, 0, true);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
@@ -191,7 +191,7 @@ final class DeviceEventsAnalogTest
     void testMoveAfterExitNotMerged()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 8);
+        final DeviceEvents events = new DeviceEvents(inbox, 8, DeviceEvents.IDENTITY, 0, true);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
@@ -215,37 +215,45 @@ final class DeviceEventsAnalogTest
     }
 
     /**
-     * The moves of a pointer are merged into its own event and do not take the ring; the other events share the ring:
-     * when it is full they are dropped and counted, as a move the inbox rejects, and an axis value dropped is posted
-     * again.
+     * The moves of a pointer and the values of an axis are merged into their own event and do not take the ring; the
+     * other events share the ring: when it is full they are dropped and counted, as a move the inbox rejects. A dropped
+     * axis value, posted after a release of everything, is posted again.
      */
     @Test
     void testDropped()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 1);
+        final DeviceEvents events = new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, true);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
         assertTrue(events.move(0, 1.0, 1.0));
         assertTrue(events.move(0, 2.0, 2.0));
         assertTrue(events.exit(0));
-        assertFalse(events.axis(GamepadAxis.RIGHT_TRIGGER, 1.0));
+        assertTrue(events.axis(GamepadAxis.RIGHT_TRIGGER, 0.5));
+        assertTrue(events.axis(GamepadAxis.RIGHT_TRIGGER, 1.0));
         // A move after the exit cannot be merged into the move that waits before it: it needs the ring, which is full.
         assertFalse(events.move(0, 3.0, 3.0));
-        assertEquals(2L, events.getDroppedCount());
+        assertEquals(1L, events.getDroppedCount());
 
         // An inbox of one event: the first move takes it, the move of another pointer is rejected and counted.
-        final DeviceEvents small = new DeviceEvents(new InboxSpy(1), 4);
+        final DeviceEvents small = new DeviceEvents(new InboxSpy(1), 4, DeviceEvents.IDENTITY, 0, true);
         assertTrue(small.move(0, 1.0, 1.0));
         assertFalse(small.move(1, 1.0, 1.0));
         assertTrue(small.move(0, 2.0, 2.0));
         assertEquals(1L, small.getDroppedCount());
 
         step(inbox, state);
-        assertTrue(events.axis(GamepadAxis.RIGHT_TRIGGER, 1.0));
-        step(inbox, state);
         assertEquals(1.0, state.getValue(THROTTLE));
+
+        assertTrue(events.axis(GamepadAxis.RIGHT_TRIGGER, 0.75));
+        assertTrue(events.releaseAll());
+        assertFalse(events.axis(GamepadAxis.RIGHT_TRIGGER, 0.25));
+        step(inbox, state);
+        assertEquals(0.0, state.getValue(THROTTLE));
+        assertTrue(events.axis(GamepadAxis.RIGHT_TRIGGER, 0.25));
+        step(inbox, state);
+        assertEquals(0.25, state.getValue(THROTTLE));
     }
 
     /**
@@ -255,11 +263,11 @@ final class DeviceEventsAnalogTest
     void testArguments()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 1);
+        final DeviceEvents events = new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, true);
 
-        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(inbox, 1, null));
+        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(inbox, 1, null, 0, true));
         final Conversion conversion = new Conversion();
-        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(null, 1, conversion));
+        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(null, 1, conversion, 0, true));
         assertThrows(IllegalArgumentException.class, () -> events.axis(Key.A, 0.0));
         assertThrows(IllegalArgumentException.class, () -> events.axis(GamepadAxis.LEFT_X, Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> events.press(GamepadAxis.LEFT_X));
@@ -285,7 +293,7 @@ final class DeviceEventsAnalogTest
         {
             // No rendering in this test.
         }).getInbox();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, new Conversion());
+        final DeviceEvents events = new DeviceEvents(inbox, new Conversion());
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
         final double[] sum = new double[1];

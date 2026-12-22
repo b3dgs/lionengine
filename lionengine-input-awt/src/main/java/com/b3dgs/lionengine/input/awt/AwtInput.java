@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.input.awt;
 import java.awt.Canvas;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.input.AdapterDevice;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
@@ -37,6 +38,7 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
  * the listeners on its event thread; they map the AWT key codes (by virtual key code and location) and mouse buttons 1
  * to 3 to engine codes, drop the others, and post the presses and releases to the inbox with reused events ({@link
  * DeviceEvents}, at most {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one delivery). Key repeat is not posted.
+ * The characters the player types are posted too, for {@link InputState#getTypedText()} (ADR-0205).
  * Their delivery, on the runtime thread, applies them to the attached {@link InputState}. The mouse is pointer {@code
  * 0}: its position is posted in device pixels of the canvas (AWT units times the scale of its graphics configuration)
  * when it moves, is dragged or enters the canvas, and converted at delivery to logical-frame pixels with the inverse of
@@ -44,7 +46,15 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
  * presented frame; leaving the canvas flags it outside at its last position (ADR-0098). When the canvas loses the
  * focus, which happens when its window loses it, every key and button held is released, with released edges at the next
  * step; a key still held counts from its next press (ADR-0099). It is the built-in device of the desktop: index {@code
- * 0}, always connected; a desktop gamepad needs a recorded dependency (ADR-0035).
+ * 0}, always connected; the gamepads come from {@code input-sdl} beside it.
+ * </p>
+ *
+ * <p>
+ * Keyboard layout (ADR-0465): AWT gives the virtual key code of the layout the player uses, not the position of the
+ * key, so {@link com.b3dgs.lionengine.input.Key#A} is the key that types {@code A} on any layout, while the GLFW and
+ * Android adapters give the key at the position of {@code A} on a US keyboard. On a US layout they agree; on another
+ * one the same bindings file can put a group such as W, A, S, D on other keys, so a game lets its player change the
+ * keys.
  * </p>
  *
  * <p>
@@ -65,10 +75,27 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
  *
  * @since 11.0.0
  */
-public final class AwtInput implements InputDevice
+public final class AwtInput extends AdapterDevice
 {
-    /** Events of the device. */
-    private final DeviceEvents events;
+    /**
+     * Returns the canvas of a platform.
+     *
+     * @param platform The platform.
+     * @return The canvas of its surface.
+     * @throws IllegalArgumentException If the platform is {@code null} or has no {@link AwtSurface}.
+     */
+    private static Canvas getCanvas(Platform platform)
+    {
+        if (platform == null)
+        {
+            throw new IllegalArgumentException("Platform must not be null");
+        }
+        if (!platform.hasCapability(AwtSurface.class))
+        {
+            throw new IllegalArgumentException("Platform without AWT surface: " + platform);
+        }
+        return platform.getCapability(AwtSurface.class).getCanvas();
+    }
 
     /**
      * Creates the keyboard and mouse of a platform, detached, and registers their listeners on its canvas.
@@ -79,16 +106,18 @@ public final class AwtInput implements InputDevice
      */
     public AwtInput(Platform platform, Inbox inbox)
     {
-        if (platform == null)
-        {
-            throw new IllegalArgumentException("Platform must not be null");
-        }
-        if (!platform.hasCapability(AwtSurface.class))
-        {
-            throw new IllegalArgumentException("Platform without AWT surface: " + platform);
-        }
-        events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, new AwtPointer(platform));
-        final Canvas canvas = platform.getCapability(AwtSurface.class).getCanvas();
+        this(getCanvas(platform), new DeviceEvents(inbox, new AwtPointer(platform)));
+    }
+
+    /**
+     * Creates the keyboard and mouse of a canvas, detached, and registers their listeners on it.
+     *
+     * @param canvas The canvas.
+     * @param events The events of the device.
+     */
+    private AwtInput(Canvas canvas, DeviceEvents events)
+    {
+        super(events);
         final AwtListener listener = new AwtListener(canvas, events);
         canvas.setFocusTraversalKeysEnabled(false);
         canvas.addKeyListener(listener);
@@ -96,51 +125,5 @@ public final class AwtInput implements InputDevice
         canvas.addMouseMotionListener(listener);
         canvas.addMouseWheelListener(listener);
         canvas.addFocusListener(listener);
-    }
-
-    /**
-     * Returns the number of presses and releases dropped because too many waited for one delivery.
-     *
-     * @return The number of dropped events since the creation (zero or more).
-     */
-    public long getDroppedCount()
-    {
-        return events.getDroppedCount();
-    }
-
-    @Override
-    public void attach(InputState state)
-    {
-        events.attach(state);
-    }
-
-    @Override
-    public void detach()
-    {
-        events.detach();
-    }
-
-    @Override
-    public boolean isAttached()
-    {
-        return events.isAttached();
-    }
-
-    @Override
-    public boolean isAttachedTo(InputState state)
-    {
-        return events.isAttachedTo(state);
-    }
-
-    @Override
-    public int getIndex()
-    {
-        return events.getIndex();
-    }
-
-    @Override
-    public boolean isConnected()
-    {
-        return events.isConnected();
     }
 }

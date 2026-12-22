@@ -25,9 +25,9 @@ import com.b3dgs.lionengine.Inbox;
  * ADR-0097, ADR-0098, ADR-0099).
  *
  * <p>
- * Published in the {@code input-api} test JAR. Built on {@link DeviceEvents}, so it follows the device contract: posting
- * allocates nothing, at most {@link #CAPACITY} posts may wait for one delivery, a press of a pressed code (key repeat)
- * is not posted. Posts come from one thread at a time (the test thread, or one producer thread).
+ * Published in the {@code input-api} test JAR. Built on {@link DeviceEvents}, so it follows the device contract:
+ * posting allocates nothing, at most {@link #CAPACITY} posts may wait for one delivery, a press of a pressed code (key
+ * repeat) is not posted. Posts come from one thread at a time (the test thread, or one producer thread).
  * </p>
  *
  * <p>
@@ -40,32 +40,10 @@ import com.b3dgs.lionengine.Inbox;
  *
  * @since 11.0.0
  */
-public final class FakeDevice implements InputDevice
+public final class FakeDevice extends AdapterDevice
 {
     /** Number of events that may wait for one delivery. */
     public static final int CAPACITY = 256;
-
-    /** Conversion of a device without one: positions already in logical-frame pixels, always inside. */
-    private static final PointerConversion IDENTITY = new PointerConversion()
-    {
-        @Override
-        public boolean contains(double deviceX, double deviceY)
-        {
-            return true;
-        }
-
-        @Override
-        public double toLogicalX(double deviceX)
-        {
-            return deviceX;
-        }
-
-        @Override
-        public double toLogicalY(double deviceY)
-        {
-            return deviceY;
-        }
-    };
 
     /** Events of the device. */
     private final DeviceEvents events;
@@ -89,8 +67,7 @@ public final class FakeDevice implements InputDevice
      */
     public FakeDevice(Inbox inbox, InputState target)
     {
-        events = new DeviceEvents(inbox, CAPACITY);
-        events.attach(target);
+        this(inbox, target, DeviceEvents.IDENTITY);
     }
 
     /**
@@ -104,8 +81,7 @@ public final class FakeDevice implements InputDevice
      */
     public FakeDevice(Inbox inbox, InputState target, int index, boolean connected)
     {
-        events = new DeviceEvents(inbox, CAPACITY, IDENTITY, index, connected);
-        events.attach(target);
+        this(new DeviceEvents(inbox, CAPACITY, DeviceEvents.IDENTITY, index, connected), target);
     }
 
     /**
@@ -118,7 +94,20 @@ public final class FakeDevice implements InputDevice
      */
     public FakeDevice(Inbox inbox, InputState target, PointerConversion conversion)
     {
-        events = new DeviceEvents(inbox, CAPACITY, conversion);
+        this(new DeviceEvents(inbox, CAPACITY, conversion, 0, true), target);
+    }
+
+    /**
+     * Creates a device attached to a state, posting to events.
+     *
+     * @param events The events.
+     * @param target The state the events are applied to (never {@code null}).
+     * @throws IllegalArgumentException If the state is {@code null}.
+     */
+    private FakeDevice(DeviceEvents events, InputState target)
+    {
+        super(events);
+        this.events = events;
         events.attach(target);
     }
 
@@ -293,52 +282,22 @@ public final class FakeDevice implements InputDevice
     }
 
     @Override
-    public void attach(InputState state)
-    {
-        events.attach(state);
-    }
-
-    @Override
     public void detach()
     {
-        events.detach();
+        super.detach();
         stopRumble();
-    }
-
-    @Override
-    public boolean isAttached()
-    {
-        return events.isAttached();
-    }
-
-    @Override
-    public boolean isAttachedTo(InputState state)
-    {
-        return events.isAttachedTo(state);
-    }
-
-    @Override
-    public int getIndex()
-    {
-        return events.getIndex();
-    }
-
-    @Override
-    public boolean isConnected()
-    {
-        return events.isConnected();
     }
 
     @Override
     public boolean canRumble()
     {
-        return motors && events.isConnected();
+        return motors && isConnected();
     }
 
     @Override
     public void rumble(double low, double high, double seconds)
     {
-        InputDevice.super.rumble(low, high, seconds);
+        super.rumble(low, high, seconds);
         if (canRumble())
         {
             if (low > 0.0 || high > 0.0)

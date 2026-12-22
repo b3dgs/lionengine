@@ -75,6 +75,27 @@ public final class InputTest
     private static final Action MOVE = new Action(2, "move", ActionKind.ANALOG);
     /** Tolerance of the analog values. */
     private static final double EPSILON = 1E-12;
+    /** Conversion of a device whose positions are in logical-frame pixels already. */
+    private static final PointerConversion LOGICAL = new PointerConversion()
+    {
+        @Override
+        public boolean contains(double deviceX, double deviceY)
+        {
+            return true;
+        }
+
+        @Override
+        public double toLogicalX(double deviceX)
+        {
+            return deviceX;
+        }
+
+        @Override
+        public double toLogicalY(double deviceY)
+        {
+            return deviceY;
+        }
+    };
     /** Bindings file. */
     private static final String FILE = "{\n"
                                        + "  \"format\": \"lionengine.bindings\",\n"
@@ -252,7 +273,7 @@ public final class InputTest
     public void testDeviceEvents()
     {
         final ListInbox inbox = new ListInbox();
-        final DeviceEvents events = new DeviceEvents(inbox, 2);
+        final DeviceEvents events = new DeviceEvents(inbox, 2, LOGICAL, 0, true);
         final InputState state = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build());
 
         assertFalse(events.isAttached());
@@ -333,7 +354,7 @@ public final class InputTest
         {
             1.0
         };
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, new PointerConversion()
+        final DeviceEvents events = new DeviceEvents(inbox, new PointerConversion()
         {
             @Override
             public boolean contains(double deviceX, double deviceY)
@@ -353,7 +374,7 @@ public final class InputTest
                 return (deviceY - 10.0) / scale[0];
             }
         });
-        final InputState state = new InputState(new BindingsBuilder().bind(MOVE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
+        final InputState state = new InputState(new BindingsBuilder().bindAxis(MOVE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0)
                                                                      .build());
         events.attach(state);
 
@@ -403,29 +424,10 @@ public final class InputTest
         final Player first = new Player(new BindingsBuilder().bind(JUMP, Key.W).declare(FIRE).declare(MOVE).build());
         final Player second = new Player(new BindingsBuilder().bind(JUMP, GamepadButton.A)
                                                               .declare(FIRE)
-                                                              .bind(MOVE, GamepadAxis.LEFT_X, 1, 0.0)
+                                                              .bindAxis(MOVE, GamepadAxis.LEFT_X, 1, 0.0)
                                                               .build());
-        final DeviceEvents keyboard = new DeviceEvents(inbox, 8);
-        final DeviceEvents gamepad = new DeviceEvents(inbox, 8, new PointerConversion()
-        {
-            @Override
-            public boolean contains(double deviceX, double deviceY)
-            {
-                return false;
-            }
-
-            @Override
-            public double toLogicalX(double deviceX)
-            {
-                return deviceX;
-            }
-
-            @Override
-            public double toLogicalY(double deviceY)
-            {
-                return deviceY;
-            }
-        }, 3, false);
+        final DeviceEvents keyboard = new DeviceEvents(inbox);
+        final DeviceEvents gamepad = new DeviceEvents(inbox, 3, false);
         first.assign(keyboard);
         second.assign(gamepad);
         final InputState one = first.getState();

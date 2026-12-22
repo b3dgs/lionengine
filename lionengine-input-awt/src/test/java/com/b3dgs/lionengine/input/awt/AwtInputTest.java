@@ -169,11 +169,11 @@ final class AwtInputTest
 
         AwtInputFixtures.send(AwtInputFixtures.key(canvas,
                                                    KeyEvent.KEY_PRESSED,
-                                                   KeyEvent.VK_META,
+                                                   KeyEvent.VK_NUM_LOCK,
                                                    KeyEvent.KEY_LOCATION_STANDARD));
         AwtInputFixtures.send(AwtInputFixtures.key(canvas,
                                                    KeyEvent.KEY_RELEASED,
-                                                   KeyEvent.VK_UP,
+                                                   KeyEvent.VK_EQUALS,
                                                    KeyEvent.KEY_LOCATION_NUMPAD));
         AwtInputFixtures.send(AwtInputFixtures.mouse(canvas, MouseEvent.MOUSE_PRESSED, MouseEvent.NOBUTTON));
         AwtInputFixtures.send(AwtInputFixtures.mouse(canvas, MouseEvent.MOUSE_RELEASED, MouseEvent.NOBUTTON));

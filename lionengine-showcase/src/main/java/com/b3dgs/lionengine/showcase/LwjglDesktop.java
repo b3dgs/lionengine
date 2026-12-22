@@ -120,9 +120,9 @@ final class LwjglDesktop
     private static List<InputDevice> slots(SdlGamepads gamepads)
     {
         final List<InputDevice> slots = new ArrayList<>();
-        for (int index = 1; index <= gamepads.getSlotCount(); index++)
+        for (int slot = 0; slot < gamepads.getGamepadCount(); slot++)
         {
-            slots.add(gamepads.getSlot(index));
+            slots.add(gamepads.getGamepad(slot));
         }
         return slots;
     }

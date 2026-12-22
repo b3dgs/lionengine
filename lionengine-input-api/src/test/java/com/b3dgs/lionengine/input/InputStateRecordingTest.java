@@ -47,9 +47,9 @@ final class InputStateRecordingTest
     /** Bindings of the tests. */
     private static final Bindings BINDINGS = new BindingsBuilder().bind(JUMP, Key.SPACE)
                                                                   .bind(FIRE, PointerButton.LEFT)
-                                                                  .bind(MOVE, Key.LEFT, -1)
-                                                                  .bind(MOVE, Key.RIGHT, 1)
-                                                                  .bind(MOVE, GamepadAxis.LEFT_X, 1, 0.2)
+                                                                  .bindNegative(MOVE, Key.LEFT)
+                                                                  .bind(MOVE, Key.RIGHT)
+                                                                  .bindAxis(MOVE, GamepadAxis.LEFT_X, 1, 0.2)
                                                                   .build();
 
     /**

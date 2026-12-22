@@ -19,18 +19,15 @@ package com.b3dgs.lionengine.input.android;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
+import com.b3dgs.lionengine.input.AdapterDevice;
 import com.b3dgs.lionengine.input.DeviceEvents;
-import com.b3dgs.lionengine.input.InputDevice;
-import com.b3dgs.lionengine.input.InputState;
 
 /**
  * Device of one gamepad slot, given to the game: the events of the slot without their posting methods, and the motors
  * of its gamepad (REQ-IN-005, REQ-IN-007, ADR-0099, ADR-0122, ADR-0202).
  */
-final class AndroidGamepad implements InputDevice
+final class AndroidGamepad extends AdapterDevice
 {
-    /** Events of the slot. */
-    private final DeviceEvents events;
     /** Motors of the gamepad of each slot. */
     private final AtomicReferenceArray<Motors> motors;
     /** Slot of this device. */
@@ -48,60 +45,30 @@ final class AndroidGamepad implements InputDevice
      */
     AndroidGamepad(DeviceEvents events, AtomicReferenceArray<Motors> motors, int slot, AtomicBoolean focused)
     {
-        this.events = events;
+        super(events);
         this.motors = motors;
         this.slot = slot;
         this.focused = focused;
     }
 
     @Override
-    public void attach(InputState state)
-    {
-        events.attach(state);
-    }
-
-    @Override
     public void detach()
     {
-        events.detach();
+        super.detach();
         motors.get(slot).stop();
-    }
-
-    @Override
-    public boolean isAttached()
-    {
-        return events.isAttached();
-    }
-
-    @Override
-    public boolean isAttachedTo(InputState state)
-    {
-        return events.isAttachedTo(state);
-    }
-
-    @Override
-    public int getIndex()
-    {
-        return events.getIndex();
-    }
-
-    @Override
-    public boolean isConnected()
-    {
-        return events.isConnected();
     }
 
     @Override
     public boolean canRumble()
     {
-        return events.isConnected() && motors.get(slot).isAvailable();
+        return isConnected() && motors.get(slot).isAvailable();
     }
 
     @Override
     public void rumble(double low, double high, double seconds)
     {
-        InputDevice.super.rumble(low, high, seconds);
-        if (events.isConnected() && focused.get())
+        super.rumble(low, high, seconds);
+        if (isConnected() && focused.get())
         {
             AndroidGamepads.start(motors.get(slot), low, high, seconds);
         }

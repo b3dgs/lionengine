@@ -115,9 +115,9 @@ public final class GamepadLwjgl
     static List<InputDevice> attach(InputState state, SdlGamepads gamepads)
     {
         final List<InputDevice> slots = new ArrayList<>();
-        for (int i = 1; i <= gamepads.getSlotCount(); i++)
+        for (int i = 0; i < gamepads.getGamepadCount(); i++)
         {
-            final InputDevice slot = gamepads.getSlot(i);
+            final InputDevice slot = gamepads.getGamepad(i);
             slot.attach(state);
             slots.add(slot);
         }

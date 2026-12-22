@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 
 /**
- * Test the AWT key and mouse button tables (REQ-IN-002, REQ-IN-010, ADR-0097, ADR-0351).
+ * Test the AWT key and mouse button tables (REQ-IN-002, REQ-IN-010, ADR-0097, ADR-0351, ADR-0465).
  */
 final class AwtCodesTest
 {
@@ -53,7 +53,7 @@ final class AwtCodesTest
     /** Number of function keys. */
     private static final int FUNCTIONS = 12;
     /** Number of engine keys of a desktop keyboard (ADR-0096): every key but {@link Key#BACK} (ADR-0122). */
-    private static final int KEYS = 73;
+    private static final int KEYS = 114;
 
     /**
      * Returns each AWT key with its engine code name, at the standard location.
@@ -74,6 +74,7 @@ final class AwtCodesTest
         for (int i = 0; i < FUNCTIONS; i++)
         {
             keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_F1 + i), "KEY_F" + (i + 1)));
+            keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_F13 + i), "KEY_F" + (i + FUNCTIONS + 1)));
         }
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_UP), "KEY_UP"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_DOWN), "KEY_DOWN"));
@@ -98,11 +99,76 @@ final class AwtCodesTest
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_PLUS), "KEY_EQUAL"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_ADD), "KEY_NUMPAD_ADD"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_SUBTRACT), "KEY_NUMPAD_SUBTRACT"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_COMMA), "KEY_COMMA"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_PERIOD), "KEY_PERIOD"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_SLASH), "KEY_SLASH"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_SEMICOLON), "KEY_SEMICOLON"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_QUOTE), "KEY_APOSTROPHE"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_OPEN_BRACKET), "KEY_BRACKET_LEFT"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_CLOSE_BRACKET), "KEY_BRACKET_RIGHT"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_BACK_SLASH), "KEY_BACKSLASH"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_BACK_QUOTE), "KEY_GRAVE"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_CAPS_LOCK), "KEY_CAPS_LOCK"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_PRINTSCREEN), "KEY_PRINT_SCREEN"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_PAUSE), "KEY_PAUSE"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_CONTEXT_MENU), "KEY_MENU"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_WINDOWS), "KEY_SUPER_LEFT"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_META), "KEY_SUPER_LEFT"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_BEGIN), "KEY_NUMPAD_5"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_DECIMAL), "KEY_NUMPAD_DECIMAL"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_SEPARATOR), "KEY_NUMPAD_DECIMAL"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_DIVIDE), "KEY_NUMPAD_DIVIDE"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_MULTIPLY), "KEY_NUMPAD_MULTIPLY"));
         return keys;
     }
 
     /**
-     * Each AWT key maps to the engine key at its position, at the standard and the left location.
+     * Returns each key code sent at the location of the numeric keypad, with and without the num lock, with its engine
+     * code name.
+     *
+     * @return The AWT key code and the engine code name.
+     */
+    static List<Arguments> keypad()
+    {
+        final int[] unlocked =
+        {
+            KeyEvent.VK_INSERT, KeyEvent.VK_END, KeyEvent.VK_DOWN, KeyEvent.VK_PAGE_DOWN, KeyEvent.VK_LEFT,
+            KeyEvent.VK_CLEAR, KeyEvent.VK_RIGHT, KeyEvent.VK_HOME, KeyEvent.VK_UP, KeyEvent.VK_PAGE_UP
+        };
+        final List<Arguments> keys = new ArrayList<>();
+        for (int i = 0; i < DIGITS; i++)
+        {
+            keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_NUMPAD0 + i), "KEY_NUMPAD_" + i));
+            keys.add(Arguments.of(Integer.valueOf(unlocked[i]), "KEY_NUMPAD_" + i));
+        }
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_KP_DOWN), "KEY_NUMPAD_2"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_KP_LEFT), "KEY_NUMPAD_4"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_BEGIN), "KEY_NUMPAD_5"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_KP_RIGHT), "KEY_NUMPAD_6"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_KP_UP), "KEY_NUMPAD_8"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_DELETE), "KEY_NUMPAD_DECIMAL"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_DECIMAL), "KEY_NUMPAD_DECIMAL"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_DIVIDE), "KEY_NUMPAD_DIVIDE"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_MULTIPLY), "KEY_NUMPAD_MULTIPLY"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_ENTER), "KEY_NUMPAD_ENTER"));
+        return keys;
+    }
+
+    /**
+     * A key of the numeric keypad has its own code whatever the num lock, apart from the key that shares its key code.
+     *
+     * @param keyCode The AWT key code.
+     * @param name The engine code name.
+     */
+    @ParameterizedTest
+    @MethodSource("keypad")
+    void testKeypad(int keyCode, String name)
+    {
+        assertEquals(InputCodes.getCode(name), AwtCodes.key(keyCode, KeyEvent.KEY_LOCATION_NUMPAD));
+    }
+
+    /**
+     * Each AWT key maps to its engine key, at the standard and the left location.
      *
      * @param keyCode The AWT key code.
      * @param name The engine code name.
@@ -133,20 +199,20 @@ final class AwtCodesTest
         assertEquals(Key.ALT_LEFT, AwtCodes.key(KeyEvent.VK_ALT, KeyEvent.KEY_LOCATION_UNKNOWN));
         assertEquals(Key.ALT_RIGHT, AwtCodes.key(KeyEvent.VK_ALT_GRAPH, KeyEvent.KEY_LOCATION_RIGHT));
         assertEquals(Key.ALT_RIGHT, AwtCodes.key(KeyEvent.VK_ALT_GRAPH, KeyEvent.KEY_LOCATION_STANDARD));
+        assertEquals(Key.SUPER_RIGHT, AwtCodes.key(KeyEvent.VK_WINDOWS, KeyEvent.KEY_LOCATION_RIGHT));
+        assertEquals(Key.SUPER_RIGHT, AwtCodes.key(KeyEvent.VK_META, KeyEvent.KEY_LOCATION_RIGHT));
         assertEquals(Key.SPACE, AwtCodes.key(KeyEvent.VK_SPACE, KeyEvent.KEY_LOCATION_RIGHT));
     }
 
     /**
-     * The keys of the numeric keypad have no engine code, even those that share a key code with another key, except
-     * its add and subtract keys.
+     * A main-row key code at the location of the numeric keypad has no engine code.
      *
      * @param keyCode The AWT key code.
      */
     @ParameterizedTest
     @ValueSource(ints =
     {
-        KeyEvent.VK_UP, KeyEvent.VK_ENTER, KeyEvent.VK_NUMPAD5, KeyEvent.VK_DELETE, KeyEvent.VK_MINUS,
-        KeyEvent.VK_EQUALS, KeyEvent.VK_PLUS
+        KeyEvent.VK_MINUS, KeyEvent.VK_EQUALS, KeyEvent.VK_PLUS, KeyEvent.VK_NUM_LOCK, KeyEvent.VK_A
     })
     void testNumpad(int keyCode)
     {
@@ -173,8 +239,8 @@ final class AwtCodesTest
     @ParameterizedTest
     @ValueSource(ints =
     {
-        KeyEvent.VK_UNDEFINED, KeyEvent.VK_META, KeyEvent.VK_COMMA, KeyEvent.VK_F13, KeyEvent.VK_CAPS_LOCK,
-        KeyEvent.VK_WINDOWS, -1, SCAN
+        KeyEvent.VK_UNDEFINED, KeyEvent.VK_NUM_LOCK, KeyEvent.VK_SCROLL_LOCK, KeyEvent.VK_NUMPAD5, KeyEvent.VK_F24 + 1,
+        KeyEvent.VK_F13 - 1, -1, SCAN
     })
     void testUnmapped(int keyCode)
     {
@@ -189,7 +255,8 @@ final class AwtCodesTest
     {
         final int[] locations =
         {
-            KeyEvent.KEY_LOCATION_STANDARD, KeyEvent.KEY_LOCATION_LEFT, KeyEvent.KEY_LOCATION_RIGHT
+            KeyEvent.KEY_LOCATION_STANDARD, KeyEvent.KEY_LOCATION_LEFT, KeyEvent.KEY_LOCATION_RIGHT,
+            KeyEvent.KEY_LOCATION_NUMPAD
         };
         final Set<Integer> mapped = new HashSet<>();
         for (int keyCode = 0; keyCode < SCAN; keyCode++)

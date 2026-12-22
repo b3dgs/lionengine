@@ -14,28 +14,27 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.input.sdl;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.Test;
+package com.b3dgs.lionengine.input;
 
 /**
- * Test {@link NoPointer}: the identity, always inside (ADR-0121).
+ * Tells which pointers may take part in a gesture, such as a {@link PinchGesture}: a game keeps out the fingers that
+ * hold its virtual buttons (REQ-IN-011, ADR-0353, ADR-0465).
+ *
+ * <p>
+ * Called on the runtime thread, during the update of the gesture. An implementation kept by the caller, in a field,
+ * makes the update allocate nothing.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class NoPointerTest
+@FunctionalInterface
+public interface PointerFilter
 {
     /**
-     * Positions are kept and always inside.
+     * Tells whether a pointer may take part.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link InputState#POINTERS}{@code )}.
+     * @return {@code true} if it may.
      */
-    @Test
-    void testIdentity()
-    {
-        final NoPointer conversion = new NoPointer();
-
-        assertTrue(conversion.contains(-1.5, 1E9));
-        assertEquals(-1.5, conversion.toLogicalX(-1.5));
-        assertEquals(42.25, conversion.toLogicalY(42.25));
-    }
+    boolean accept(int pointer);
 }

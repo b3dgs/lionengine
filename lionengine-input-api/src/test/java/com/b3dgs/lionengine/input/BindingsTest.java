@@ -218,7 +218,7 @@ final class BindingsTest
         final List<Action> sameName = List.of(JUMP, new Action(3, "jump", ActionKind.DIGITAL));
 
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(null, ACTIONS));
-        assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, null));
+        assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, (List<Action>) null));
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, sameName));
     }
 

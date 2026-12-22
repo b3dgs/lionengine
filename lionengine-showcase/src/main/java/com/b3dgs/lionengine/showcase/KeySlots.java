@@ -63,7 +63,7 @@ public final class KeySlots
             case Key.MINUS -> MINUS;
             case Key.NUMPAD_ADD -> NUMPAD_PLUS;
             case Key.NUMPAD_SUBTRACT -> NUMPAD_MINUS;
-            default -> strip(InputCodes.getName(code)).replace('_', ' ');
+            default -> InputCodes.getShortName(code).replace('_', ' ');
         };
     }
 
@@ -76,19 +76,6 @@ public final class KeySlots
     public static boolean isWheel(int code)
     {
         return code == PointerButton.WHEEL_UP || code == PointerButton.WHEEL_DOWN;
-    }
-
-    /**
-     * Removes the device prefix of a definition-file name.
-     *
-     * @param name The name, of a key or of a pointer button.
-     * @return The name without its prefix.
-     */
-    private static String strip(String name)
-    {
-        final String prefix = name.startsWith(InputCodes.POINTER_PREFIX) ? InputCodes.POINTER_PREFIX
-                                                                          : InputCodes.KEY_PREFIX;
-        return name.substring(prefix.length());
     }
 
     /** Keys, by slot. */

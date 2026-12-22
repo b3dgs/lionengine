@@ -55,10 +55,10 @@ final class DeviceEventsTest
     void testArguments()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 1);
+        final DeviceEvents events = new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, true);
 
-        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(null, 1));
-        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(inbox, 0));
+        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(null, 1, DeviceEvents.IDENTITY, 0, true));
+        assertThrows(IllegalArgumentException.class, () -> new DeviceEvents(inbox, 0, DeviceEvents.IDENTITY, 0, true));
         assertThrows(IllegalArgumentException.class, () -> events.press(0));
         assertThrows(IllegalArgumentException.class, () -> events.release(InputCodes.LIMIT));
         assertEquals(0L, events.getDroppedCount());
@@ -72,7 +72,7 @@ final class DeviceEventsTest
     void testRingFull()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 2);
+        final DeviceEvents events = new DeviceEvents(inbox, 2, DeviceEvents.IDENTITY, 0, true);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
@@ -102,7 +102,7 @@ final class DeviceEventsTest
     void testInboxFull()
     {
         final InboxSpy inbox = new InboxSpy(1);
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents events = new DeviceEvents(inbox);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
 
@@ -125,7 +125,7 @@ final class DeviceEventsTest
     void testReleaseNotPressed()
     {
         final InboxSpy inbox = new InboxSpy();
-        final DeviceEvents events = new DeviceEvents(inbox, 1);
+        final DeviceEvents events = new DeviceEvents(inbox, 1, DeviceEvents.IDENTITY, 0, true);
 
         assertTrue(events.release(Key.SPACE));
         assertTrue(inbox.getPosted().isEmpty());
@@ -145,7 +145,7 @@ final class DeviceEventsTest
         {
             // No rendering in this test.
         }).getInbox();
-        final DeviceEvents events = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents events = new DeviceEvents(inbox);
         final InputState state = new InputState(BINDINGS);
         events.attach(state);
         final int[] pressed = new int[1];

@@ -428,14 +428,14 @@ public final class SettingsReader
     }
 
     /**
-     * Tells whether a code name may be held by a slot of keys: a key, or a notch of the mouse wheel (ADR-0352).
+     * Tells whether a code may be held by a slot of keys: a key, or a notch of the mouse wheel (ADR-0352).
      *
-     * @param name The name of a code.
+     * @param code The input code.
      * @return {@code true} for a key or a notch of the wheel.
      */
-    private static boolean isBindable(String name)
+    private static boolean isBindable(int code)
     {
-        return name.startsWith(InputCodes.KEY_PREFIX) || KeySlots.isWheel(InputCodes.getCode(name));
+        return InputCodes.isKey(code) || KeySlots.isWheel(code);
     }
 
     /**
@@ -452,7 +452,7 @@ public final class SettingsReader
         boolean valid = true;
         for (int i = 0; i < names.length; i++)
         {
-            final boolean key = InputCodes.isName(names[i]) && isBindable(names[i]);
+            final boolean key = InputCodes.isName(names[i]) && isBindable(InputCodes.getCode(names[i]));
             valid &= key && seen.add(names[i]);
             if (key)
             {

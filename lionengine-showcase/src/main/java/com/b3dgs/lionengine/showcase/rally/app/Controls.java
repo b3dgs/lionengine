@@ -89,8 +89,8 @@ final class Controls
         final boolean horizontal = settings.getView() == Settings.View.HORIZONTAL;
         final int negative = settings.getKeys().get(horizontal ? Settings.KEY_UP : Settings.KEY_LEFT);
         final int positive = settings.getKeys().get(horizontal ? Settings.KEY_DOWN : Settings.KEY_RIGHT);
-        final BindingsBuilder builder = new BindingsBuilder().bind(MOVE, negative, -1)
-                                                             .bind(MOVE, positive, 1)
+        final BindingsBuilder builder = new BindingsBuilder().bindNegative(MOVE, negative)
+                                                             .bind(MOVE, positive)
                                                              .bind(SERVE, settings.getKeys().get(Settings.KEY_SERVE))
                                                              .bind(CLICK, PointerButton.LEFT)
                                                              .bind(UP, Key.UP)
@@ -98,16 +98,14 @@ final class Controls
                                                              .bind(LEFT, Key.LEFT)
                                                              .bind(RIGHT, Key.RIGHT)
                                                              .bind(CONFIRM, Key.ENTER)
-                                                             .bind(BACK, Key.ESCAPE)
-                                                             .bind(BACK, Key.BACK)
+                                                             .bind(BACK, Key.ESCAPE, Key.BACK)
                                                              .bind(ROTATE, Key.TAB)
                                                              .bind(UP, GamepadButton.DPAD_UP)
                                                              .bind(DOWN, GamepadButton.DPAD_DOWN)
                                                              .bind(LEFT, GamepadButton.DPAD_LEFT)
                                                              .bind(RIGHT, GamepadButton.DPAD_RIGHT)
                                                              .bind(CONFIRM, GamepadButton.A)
-                                                             .bind(BACK, GamepadButton.B)
-                                                             .bind(BACK, GamepadButton.BACK)
+                                                             .bind(BACK, GamepadButton.B, GamepadButton.BACK)
                                                              .bind(ROTATE, GamepadButton.Y)
                                                              .bind(PAD_SERVE, GamepadButton.A);
         bindPad(builder, PAD_MOVE, horizontal);
@@ -139,14 +137,14 @@ final class Controls
         if (horizontal)
         {
             builder.bind(action, GamepadAxis.LEFT_Y)
-                   .bind(action, GamepadButton.DPAD_UP, -1)
-                   .bind(action, GamepadButton.DPAD_DOWN, 1);
+                   .bindNegative(action, GamepadButton.DPAD_UP)
+                   .bind(action, GamepadButton.DPAD_DOWN);
         }
         else
         {
             builder.bind(action, GamepadAxis.LEFT_X)
-                   .bind(action, GamepadButton.DPAD_LEFT, -1)
-                   .bind(action, GamepadButton.DPAD_RIGHT, 1);
+                   .bindNegative(action, GamepadButton.DPAD_LEFT)
+                   .bind(action, GamepadButton.DPAD_RIGHT);
         }
     }
 

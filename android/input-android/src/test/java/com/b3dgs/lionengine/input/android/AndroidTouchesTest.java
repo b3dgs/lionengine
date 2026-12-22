@@ -36,9 +36,7 @@ final class AndroidTouchesTest
     /** Inbox of the tests. */
     private final InboxSpy inbox = new InboxSpy();
     /** Events of the device. */
-    private final DeviceEvents events = new DeviceEvents(inbox,
-                                                         DeviceEvents.DEFAULT_CAPACITY,
-                                                         AndroidFixtures.conversion());
+    private final DeviceEvents events = new DeviceEvents(inbox, AndroidFixtures.conversion());
     /** Touches under test. */
     private final AndroidTouches touches = new AndroidTouches(events);
     /** State of the device. */

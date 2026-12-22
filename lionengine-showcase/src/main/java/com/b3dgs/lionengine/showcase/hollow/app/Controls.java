@@ -118,17 +118,16 @@ final class Controls
     {
         final KeySlots keys = settings.getKeys();
         final BindingsBuilder builder = new BindingsBuilder();
-        builder.bind(MOVE_Y, keys.get(Settings.UP), 1)
-               .bind(MOVE_Y, keys.get(Settings.DOWN), -1)
-               .bind(MOVE_X, keys.get(Settings.LEFT), -1)
-               .bind(MOVE_X, keys.get(Settings.RIGHT), 1)
+        builder.bind(MOVE_Y, keys.get(Settings.UP))
+               .bindNegative(MOVE_Y, keys.get(Settings.DOWN))
+               .bindNegative(MOVE_X, keys.get(Settings.LEFT))
+               .bind(MOVE_X, keys.get(Settings.RIGHT))
                .bind(RUN, keys.get(Settings.RUN))
                .bind(SWING, keys.get(Settings.SWING))
                .bind(BAG, keys.get(Settings.BAG))
                .bind(ZOOM_IN, keys.get(Settings.ZOOM_IN))
                .bind(ZOOM_OUT, keys.get(Settings.ZOOM_OUT))
-               .bind(SPLIT, Key.CONTROL_LEFT)
-               .bind(SPLIT, Key.CONTROL_RIGHT)
+               .bind(SPLIT, Key.CONTROL_LEFT, Key.CONTROL_RIGHT)
                .bind(USE, PointerButton.RIGHT);
         spare(builder, keys, MOVE_X, Key.LEFT, -1);
         spare(builder, keys, MOVE_X, Key.RIGHT, 1);
@@ -144,19 +143,12 @@ final class Controls
                .bind(BELT_2, Key.DIGIT_2)
                .bind(BELT_3, Key.DIGIT_3)
                .bind(BELT_4, Key.DIGIT_4)
-               .bind(UP, Key.UP)
-               .bind(UP, GamepadButton.DPAD_UP)
-               .bind(DOWN, Key.DOWN)
-               .bind(DOWN, GamepadButton.DPAD_DOWN)
-               .bind(LEFT, Key.LEFT)
-               .bind(LEFT, GamepadButton.DPAD_LEFT)
-               .bind(RIGHT, Key.RIGHT)
-               .bind(RIGHT, GamepadButton.DPAD_RIGHT);
-        return builder.bind(CONFIRM, Key.ENTER)
-                      .bind(CONFIRM, GamepadButton.A)
-                      .bind(BACK, Key.ESCAPE)
-                      .bind(BACK, Key.BACK)
-                      .bind(BACK, GamepadButton.B)
+               .bind(UP, Key.UP, GamepadButton.DPAD_UP)
+               .bind(DOWN, Key.DOWN, GamepadButton.DPAD_DOWN)
+               .bind(LEFT, Key.LEFT, GamepadButton.DPAD_LEFT)
+               .bind(RIGHT, Key.RIGHT, GamepadButton.DPAD_RIGHT);
+        return builder.bind(CONFIRM, Key.ENTER, GamepadButton.A)
+                      .bind(BACK, Key.ESCAPE, Key.BACK, GamepadButton.B)
                       .bind(PAUSE, Key.P)
                       .bind(CLICK, PointerButton.LEFT)
                       .build();
@@ -180,7 +172,14 @@ final class Controls
         }
         if (!taken)
         {
-            builder.bind(action, code, sign);
+            if (sign < 0)
+            {
+                builder.bindNegative(action, code);
+            }
+            else
+            {
+                builder.bind(action, code);
+            }
         }
     }
 

@@ -57,11 +57,9 @@ final class AndroidRouterTest
     /** Inbox of the tests. */
     private final InboxSpy inbox = new InboxSpy();
     /** Events of the built-in device. */
-    private final DeviceEvents keys = new DeviceEvents(inbox,
-                                                       DeviceEvents.DEFAULT_CAPACITY,
-                                                       AndroidFixtures.conversion());
+    private final DeviceEvents keys = new DeviceEvents(inbox, AndroidFixtures.conversion());
     /** Gamepad slots. */
-    private final AndroidGamepads gamepads = new AndroidGamepads(inbox, AndroidFixtures.conversion());
+    private final AndroidGamepads gamepads = new AndroidGamepads(inbox);
     /** Routing under test. */
     private final AndroidRouter router = new AndroidRouter(keys, gamepads);
     /** State of the built-in device. */
@@ -262,10 +260,8 @@ final class AndroidRouterTest
         {
             // No rendering in this test.
         }).getInbox();
-        final DeviceEvents events = new DeviceEvents(loopInbox,
-                                                     DeviceEvents.DEFAULT_CAPACITY,
-                                                     AndroidFixtures.conversion());
-        final AndroidGamepads slots = new AndroidGamepads(loopInbox, AndroidFixtures.conversion());
+        final DeviceEvents events = new DeviceEvents(loopInbox, AndroidFixtures.conversion());
+        final AndroidGamepads slots = new AndroidGamepads(loopInbox);
         final AndroidRouter routing = new AndroidRouter(events, slots);
         final InputState keyState = AndroidFixtures.state();
         final InputState padState = AndroidFixtures.state();

@@ -16,11 +16,10 @@
  */
 package com.b3dgs.lionengine.showcase.hollow.app;
 
-import java.util.function.IntPredicate;
-
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PinchGesture;
+import com.b3dgs.lionengine.input.PointerFilter;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
@@ -133,7 +132,7 @@ final class TouchPad
     /** {@code true} for each pointer that took part in a pinch, until it is lifted. */
     private final boolean[] pinched = new boolean[InputState.POINTERS];
     /** The fingers that may start a pinch: neither on a button nor left from a pinch. */
-    private final IntPredicate free = pointer -> !onButton[pointer] && !pinched[pointer];
+    private final PointerFilter free = pointer -> !onButton[pointer] && !pinched[pointer];
     /** The pinch of two free fingers. */
     private final PinchGesture pinch = new PinchGesture();
     /** {@code true} while the hunt lets the fingers pinch. */

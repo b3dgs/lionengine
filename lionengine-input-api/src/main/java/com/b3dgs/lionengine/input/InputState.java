@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.input;
 /**
  * Action state seen by the update steps, with per-step edges, analog values, pointer positions and device connections
  * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-006, REQ-IN-008, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046,
- * ADR-0096, ADR-0098, ADR-0099, ADR-0111, ADR-0205).
+ * ADR-0096, ADR-0098, ADR-0099, ADR-0111, ADR-0205, ADR-0465).
  *
  * <p>
  * Raw input reaches it on the runtime thread: an adapter posts {@link com.b3dgs.lionengine.InboxEvent}s to the loop's
@@ -47,6 +47,22 @@ package com.b3dgs.lionengine.input;
  * capped at {@code 1}) in the direction of the stick; a trigger takes the dead zone on its own value. The step reads
  * {@link #getValue(Action)}, in {@code [-1, 1]}. A value is a level, not an edge: a press and a release of a button
  * before one step leave it at {@code 0}.
+ * </p>
+ *
+ * <p>
+ * Several devices (ADR-0465): the {@link InputDevice}s attached to one state, such as every gamepad slot of a single
+ * player, are told apart by their index ({@link InputDevice#getIndex()}). A code is held while at least one of them
+ * holds it: a press of a code another device already holds gives no edge, and its release gives one only when no
+ * device holds it any more. An axis takes, among the devices, the value of largest magnitude after the dead zone, the
+ * lowest index on a tie. Two devices of the same index on one state are not told apart. The direct calls {@link
+ * #press(int)}, {@link #release(int)} and {@link #setAxis(int, double)} count as one more device.
+ * </p>
+ *
+ * <p>
+ * Controls of the game itself (ADR-0465), such as the buttons it draws on a touch screen: {@link #setHeld(Action,
+ * boolean)} holds a digital action and {@link #setValue(Action, double)} gives the value of an analog one, beside its
+ * bindings. They count as one more held code and one more binding, with the same edges and the same rule of the largest
+ * magnitude, so that the game reads the action once, whatever the player uses.
  * </p>
  *
  * <p>
@@ -122,6 +138,8 @@ public final class InputState
     private static final int PENDING_PRESSED = 1 << 3;
     /** Pending bit: the action was released since the last step. */
     private static final int PENDING_RELEASED = 1 << 4;
+    /** Source of the codes and axes set without a device, after the device indices. */
+    private static final int DIRECT = DEVICES;
 
     /**
      * Checks bindings.
@@ -139,30 +157,24 @@ public final class InputState
         return bindings;
     }
 
-    /** Whether each code is held, by code (pending state). */
-    private final boolean[] held = new boolean[InputCodes.LIMIT];
+    /** Sources that hold each code, by code, one bit per source: a device index or {@link #DIRECT} (pending state). */
+    private final int[] heldBy = new int[InputCodes.LIMIT];
     /** Current bindings. */
     private Bindings bindings;
     /** Number of held codes of each action, by id (pending state). */
     private int[] heldCount;
     /** State bits of each action, by id: {@link #DOWN}, {@link #PRESSED}, {@link #RELEASED} and the pending edges. */
     private int[] flags;
+    /** Whether the game holds each digital action itself, by id (pending state). */
+    private boolean[] gameHeld;
+    /** Value the game gives each analog action itself, by id (pending state). */
+    private double[] gameValues;
     /** Value of each analog action in the current step, by id. */
     private double[] values;
-    /** Raw value of each axis, by code minus {@link GamepadAxis#FIRST} (pending state). */
-    private final double[] axes = new double[GamepadAxis.NAMES.length];
-    /** Horizontal position of each pointer (pending state). */
-    private final double[] pendingX = new double[POINTERS];
-    /** Vertical position of each pointer (pending state). */
-    private final double[] pendingY = new double[POINTERS];
-    /** Whether each pointer is inside the presented frame (pending state). */
-    private final boolean[] pendingInside = new boolean[POINTERS];
-    /** Horizontal position of each pointer in the current step. */
-    private final double[] pointerX = new double[POINTERS];
-    /** Vertical position of each pointer in the current step. */
-    private final double[] pointerY = new double[POINTERS];
-    /** Whether each pointer is inside the presented frame in the current step. */
-    private final boolean[] pointerInside = new boolean[POINTERS];
+    /** Raw values of the axes, by source: a device index or {@link #DIRECT} (pending state). */
+    private final AxisValues axes = new AxisValues(DIRECT + 1);
+    /** Positions of the pointers, pending and of the current step. */
+    private final PointerPositions pointers = new PointerPositions();
     /** Device indices connected since the last step, one bit per index. */
     private int pendingConnected;
     /** Device indices disconnected since the last step, one bit per index. */
@@ -190,6 +202,8 @@ public final class InputState
         heldCount = new int[bindings.getIdLimit()];
         flags = new int[bindings.getIdLimit()];
         values = new double[bindings.getIdLimit()];
+        gameHeld = new boolean[bindings.getIdLimit()];
+        gameValues = new double[bindings.getIdLimit()];
     }
 
     /**
@@ -211,7 +225,8 @@ public final class InputState
      * edge at the next step if the new codes change whether it is held. An action new to these bindings starts up in
      * the current step and gets a pressed edge at the next step if one of its codes is held. An analog action keeps its
      * value in the current step if declared by both bindings, starts at {@code 0} otherwise, and takes its new codes
-     * at the next step. Allocates the per-action tables.
+     * at the next step. What the game holds itself ({@link #setHeld(Action, boolean)}, {@link #setValue(Action,
+     * double)}) is kept for the actions declared by both. Allocates the per-action tables.
      * </p>
      *
      * @param bindings The new bindings (never {@code null}).
@@ -223,6 +238,8 @@ public final class InputState
         final int[] counts = countHeld(next);
         final int[] nextFlags = new int[counts.length];
         final double[] nextValues = new double[counts.length];
+        final boolean[] nextGameHeld = new boolean[counts.length];
+        final double[] nextGameValues = new double[counts.length];
         for (int id = 0; id < counts.length; id++)
         {
             final Action action = next.getAction(id);
@@ -232,6 +249,9 @@ public final class InputState
                 wasHeld = heldCount[id] > 0;
                 nextFlags[id] = flags[id];
                 nextValues[id] = values[id];
+                nextGameHeld[id] = gameHeld[id];
+                nextGameValues[id] = gameValues[id];
+                counts[id] += gameHeld[id] ? 1 : 0;
             }
             final boolean isHeld = counts[id] > 0;
             if (isHeld && !wasHeld)
@@ -247,6 +267,57 @@ public final class InputState
         heldCount = counts;
         flags = nextFlags;
         values = nextValues;
+        gameHeld = nextGameHeld;
+        gameValues = nextGameValues;
+    }
+
+    /**
+     * Holds or releases a digital action from the game itself, such as a button drawn on a touch screen, beside the
+     * codes bound to it. Applied to the pending state, taken by the next {@link #advance()} with its pressed or
+     * released edge: a control computed from the pointers of a step acts at the next step. The action stays held until
+     * the call that releases it; the same call again does nothing. It is no code: {@link #getPressedCode()} does not
+     * see it. Runtime thread.
+     *
+     * @param action A digital action of the bindings.
+     * @param down {@code true} to hold the action, {@code false} to release it.
+     * @throws IllegalArgumentException If the action is {@code null}, not declared in the bindings, or not digital.
+     */
+    public void setHeld(Action action, boolean down)
+    {
+        final int id = checkDigital(action);
+        if (gameHeld[id] != down)
+        {
+            gameHeld[id] = down;
+            if (down)
+            {
+                hold(id);
+            }
+            else
+            {
+                free(id);
+            }
+        }
+    }
+
+    /**
+     * Gives an analog action a value from the game itself, such as a stick drawn on a touch screen, beside its
+     * bindings: the value of largest magnitude wins, this one on a tie. Applied to the pending state and taken by the
+     * next {@link #advance()}; it stays until the next call, {@code 0} leaving the action to its bindings. Runtime
+     * thread.
+     *
+     * @param action An analog action of the bindings.
+     * @param value The value, clamped to {@code [-1, 1]}, without dead zone.
+     * @throws IllegalArgumentException If the action is {@code null}, not declared in the bindings, or not analog, or
+     *             the value is not a number.
+     */
+    public void setValue(Action action, double value)
+    {
+        final int id = checkAnalog(action);
+        if (Double.isNaN(value))
+        {
+            throw new IllegalArgumentException("Action value must be a number");
+        }
+        gameValues[id] = Math.clamp(value, -1.0, 1.0);
     }
 
     /**
@@ -257,10 +328,23 @@ public final class InputState
      */
     public void press(int code)
     {
+        press(DIRECT, code);
+    }
+
+    /**
+     * Applies the press of a code by a source to the pending state: the code is held from its first source on.
+     *
+     * @param source The device index.
+     * @param code The input code of a button.
+     * @throws IllegalArgumentException If the code is not defined, or is an axis.
+     */
+    void press(int source, int code)
+    {
         InputCodes.checkButton(code);
-        if (!held[code])
+        final int sources = heldBy[code];
+        heldBy[code] = sources | 1 << source;
+        if (sources == 0)
         {
-            held[code] = true;
             if (pendingPressedCode == NO_CODE)
             {
                 pendingPressedCode = code;
@@ -268,12 +352,7 @@ public final class InputState
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
             {
-                final int id = ids[i];
-                if (heldCount[id] == 0)
-                {
-                    flags[id] |= PENDING_PRESSED;
-                }
-                heldCount[id]++;
+                hold(ids[i]);
             }
         }
     }
@@ -286,20 +365,56 @@ public final class InputState
      */
     public void release(int code)
     {
+        release(DIRECT, code);
+    }
+
+    /**
+     * Applies the release of a code by a source to the pending state: the code is held until its last source.
+     *
+     * @param source The device index.
+     * @param code The input code of a button.
+     * @throws IllegalArgumentException If the code is not defined, or is an axis.
+     */
+    void release(int source, int code)
+    {
         InputCodes.checkButton(code);
-        if (held[code])
+        final int sources = heldBy[code];
+        heldBy[code] = sources & ~(1 << source);
+        if (sources != 0 && heldBy[code] == 0)
         {
-            held[code] = false;
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
             {
-                final int id = ids[i];
-                heldCount[id]--;
-                if (heldCount[id] == 0)
-                {
-                    flags[id] |= PENDING_RELEASED;
-                }
+                free(ids[i]);
             }
+        }
+    }
+
+    /**
+     * Counts one more held code of an action, pressed by the first one.
+     *
+     * @param id The action id.
+     */
+    private void hold(int id)
+    {
+        if (heldCount[id] == 0)
+        {
+            flags[id] |= PENDING_PRESSED;
+        }
+        heldCount[id]++;
+    }
+
+    /**
+     * Counts one held code less of an action, released by the last one.
+     *
+     * @param id The action id.
+     */
+    private void free(int id)
+    {
+        heldCount[id]--;
+        if (heldCount[id] == 0)
+        {
+            flags[id] |= PENDING_RELEASED;
         }
     }
 
@@ -328,13 +443,20 @@ public final class InputState
      */
     public void setAxis(int axis, double value)
     {
-        InputCodes.checkAxis(axis);
-        if (Double.isNaN(value))
-        {
-            throw new IllegalArgumentException("Axis value must be a number");
-        }
-        final double min = InputCodes.isStick(axis) ? -1.0 : 0.0;
-        axes[axis - GamepadAxis.FIRST] = Math.clamp(value, min, 1.0);
+        setAxis(DIRECT, axis, value);
+    }
+
+    /**
+     * Applies the raw value of an axis of a source to the pending state, clamped to the range of the axis.
+     *
+     * @param source The device index.
+     * @param axis The axis code.
+     * @param value The raw value, before the dead zone.
+     * @throws IllegalArgumentException If the code is not an axis, or the value is not a number.
+     */
+    void setAxis(int source, int axis, double value)
+    {
+        axes.set(source, axis, value);
     }
 
     /**
@@ -349,14 +471,7 @@ public final class InputState
      */
     public void setPointer(int pointer, double x, double y, boolean inside)
     {
-        checkPointer(pointer);
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Pointer position must be finite");
-        }
-        pendingX[pointer] = x;
-        pendingY[pointer] = y;
-        pendingInside[pointer] = inside;
+        pointers.set(pointer, x, y, inside);
     }
 
     /**
@@ -549,12 +664,7 @@ public final class InputState
      */
     public double getValue(Action action)
     {
-        checkDeclared(action);
-        if (action.kind() != ActionKind.ANALOG)
-        {
-            throw new IllegalArgumentException(ERROR_NOT_ANALOG + action);
-        }
-        return values[action.id()];
+        return values[checkAnalog(action)];
     }
 
     /**
@@ -567,8 +677,7 @@ public final class InputState
      */
     public double getPointerX(int pointer)
     {
-        checkPointer(pointer);
-        return pointerX[pointer];
+        return pointers.getX(pointer);
     }
 
     /**
@@ -581,8 +690,7 @@ public final class InputState
      */
     public double getPointerY(int pointer)
     {
-        checkPointer(pointer);
-        return pointerY[pointer];
+        return pointers.getY(pointer);
     }
 
     /**
@@ -595,8 +703,7 @@ public final class InputState
      */
     public boolean isPointerInside(int pointer)
     {
-        checkPointer(pointer);
-        return pointerInside[pointer];
+        return pointers.isInside(pointer);
     }
 
     /**
@@ -605,9 +712,7 @@ public final class InputState
     private void advanceDevices()
     {
         typedText.advance();
-        System.arraycopy(pendingX, 0, pointerX, 0, POINTERS);
-        System.arraycopy(pendingY, 0, pointerY, 0, POINTERS);
-        System.arraycopy(pendingInside, 0, pointerInside, 0, POINTERS);
+        pointers.advance();
         connected = pendingConnected;
         disconnected = pendingDisconnected;
         pendingConnected = 0;
@@ -646,7 +751,8 @@ public final class InputState
     }
 
     /**
-     * Computes the value of an analog action: the binding of largest magnitude, the first on a tie.
+     * Computes the value of an analog action: of the value the game gives and its bindings, the one of largest
+     * magnitude, the first on a tie.
      *
      * @param id The action id.
      * @return The value in {@code [-1, 1]}.
@@ -656,16 +762,16 @@ public final class InputState
         final int[] codes = bindings.codesOf(id);
         final int[] signs = bindings.signsOf(id);
         final double[] deadZones = bindings.deadZonesOf(id);
-        double best = 0.0;
+        double best = gameValues[id];
         for (int i = 0; i < codes.length; i++)
         {
             final int code = codes[i];
             double value = 0.0;
             if (InputCodes.isAxis(code))
             {
-                value = signs[i] * getAxisValue(code, deadZones[i]);
+                value = signs[i] * axes.get(code, deadZones[i]);
             }
-            else if (held[code])
+            else if (heldBy[code] != 0)
             {
                 value = signs[i];
             }
@@ -675,43 +781,6 @@ public final class InputState
             }
         }
         return best;
-    }
-
-    /**
-     * Returns the value of an axis after a dead zone: radial over the stick for a stick axis, on the value for a
-     * trigger, then rescaled to {@code [0, 1]} in magnitude.
-     *
-     * @param axis The axis code.
-     * @param deadZone The dead zone, in {@code [0, 1)}.
-     * @return The value, in {@code [-1, 1]} for a stick axis and {@code [0, 1]} for a trigger.
-     */
-    private double getAxisValue(int axis, double deadZone)
-    {
-        final double value = axes[axis - GamepadAxis.FIRST];
-        final double result;
-        if (InputCodes.isStick(axis))
-        {
-            final double other = axes[InputCodes.getStickPair(axis) - GamepadAxis.FIRST];
-            final double magnitude = Math.sqrt(value * value + other * other);
-            result = magnitude <= deadZone ? 0.0 : value * rescale(magnitude, deadZone) / magnitude;
-        }
-        else
-        {
-            result = value <= deadZone ? 0.0 : rescale(value, deadZone);
-        }
-        return result;
-    }
-
-    /**
-     * Rescales a magnitude above a dead zone to {@code [0, 1]}.
-     *
-     * @param magnitude The magnitude, above the dead zone.
-     * @param deadZone The dead zone, in {@code [0, 1)}.
-     * @return The rescaled magnitude, capped at {@code 1}.
-     */
-    private static double rescale(double magnitude, double deadZone)
-    {
-        return Math.min(1.0, (magnitude - deadZone) / (1.0 - deadZone));
     }
 
     /**
@@ -753,7 +822,7 @@ public final class InputState
         final int[] counts = new int[next.getIdLimit()];
         for (int code = 0; code < InputCodes.LIMIT; code++)
         {
-            if (held[code])
+            if (heldBy[code] != 0)
             {
                 final int[] ids = next.getActionIds(code);
                 for (int i = 0; i < ids.length; i++)
@@ -777,6 +846,23 @@ public final class InputState
         {
             throw new IllegalArgumentException(ERROR_UNDECLARED + action);
         }
+    }
+
+    /**
+     * Checks that an action can be read as analog.
+     *
+     * @param action The action.
+     * @return The action id.
+     * @throws IllegalArgumentException If the action is {@code null}, not declared in the bindings, or not analog.
+     */
+    private int checkAnalog(Action action)
+    {
+        checkDeclared(action);
+        if (action.kind() != ActionKind.ANALOG)
+        {
+            throw new IllegalArgumentException(ERROR_NOT_ANALOG + action);
+        }
+        return action.id();
     }
 
     /**

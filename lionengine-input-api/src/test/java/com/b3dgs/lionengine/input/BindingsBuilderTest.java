@@ -157,27 +157,57 @@ final class BindingsBuilderTest
                                                            () -> builder.bind(JUMP, GamepadAxis.LEFT_X));
         assertEquals(Bindings.ERROR_AXIS_DIGITAL + "jump", axis.getMessage());
         final IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
-                                                               () -> builder.bind(JUMP, Key.A, -1));
+                                                               () -> builder.bindNegative(JUMP, Key.A));
         assertEquals(Bindings.ERROR_SIGN_DIGITAL + "jump", negative.getMessage());
         final IllegalArgumentException sign = assertThrows(IllegalArgumentException.class,
-                                                           () -> builder.bind(MOVE, Key.A, 0));
+                                                           () -> builder.bindAxis(MOVE, GamepadAxis.LEFT_X, 0, 0.1));
         assertEquals(Bindings.ERROR_SIGN + 0, sign.getMessage());
         final IllegalArgumentException button = assertThrows(IllegalArgumentException.class,
-                                                             () -> builder.bind(MOVE, Key.A, 1, 0.2));
+                                                             () -> builder.bindAxis(MOVE, Key.A, 1, 0.2));
         assertEquals(Bindings.ERROR_DEAD_ZONE_BUTTON + "KEY_A", button.getMessage());
         final IllegalArgumentException zone = assertThrows(IllegalArgumentException.class,
-                                                           () -> builder.bind(MOVE, GamepadAxis.LEFT_X, 1, 1.0));
+                                                           () -> builder.bindAxis(MOVE, GamepadAxis.LEFT_X, 1, 1.0));
         assertEquals(Bindings.ERROR_DEAD_ZONE + 1.0, zone.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> builder.bind(MOVE, GamepadAxis.LEFT_X, 1, -0.1));
-        assertThrows(IllegalArgumentException.class, () -> builder.bind(MOVE, GamepadAxis.LEFT_X, 1, Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> builder.bind(MOVE, GamepadAxis.LEFT_X, 2, 0.1));
-        assertThrows(IllegalArgumentException.class, () -> builder.bind(JUMP, GamepadAxis.LEFT_X, 1, 0.1));
-        assertThrows(IllegalArgumentException.class, () -> builder.bind(MOVE, 0, 1, 0.1));
-        builder.bind(MOVE, GamepadAxis.LEFT_X, -1, 0.0);
+        assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(MOVE, GamepadAxis.LEFT_X, 1, -0.1));
+        assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(MOVE, GamepadAxis.LEFT_X, 1, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(MOVE, GamepadAxis.LEFT_X, 2, 0.1));
+        assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(JUMP, GamepadAxis.LEFT_X, 1, 0.1));
+        assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(MOVE, 0, 1, 0.1));
+        builder.bindAxis(MOVE, GamepadAxis.LEFT_X, -1, 0.0);
         final IllegalArgumentException twice = assertThrows(IllegalArgumentException.class,
                                                             () -> builder.bind(MOVE, GamepadAxis.LEFT_X));
         assertEquals(Bindings.ERROR_DUPLICATE + "GAMEPAD_AXIS_LEFT_X", twice.getMessage());
         assertThrows(IllegalArgumentException.class, () -> builder.bind(null, Key.A));
+    }
+
+    /**
+     * Several codes in one call are bound in their order with one sign; no code only declares the action; the codes
+     * before a refused one stay bound.
+     */
+    @Test
+    void testBindSeveral()
+    {
+        final BindingsBuilder builder = new BindingsBuilder().bind(JUMP, Key.SPACE, Key.W)
+                                                             .bindNegative(MOVE, Key.LEFT, GamepadAxis.LEFT_X)
+                                                             .bind(MOVE, Key.RIGHT)
+                                                             .bind(FIRE);
+        final Bindings bindings = builder.build();
+
+        assertArrayEquals(new int[]
+        {
+            Key.SPACE, Key.W
+        }, bindings.getCodes(JUMP));
+        assertArrayEquals(new int[]
+        {
+            -1, -1, 1
+        }, bindings.signsOf(MOVE.id()));
+        assertEquals(0, bindings.getCodes(FIRE).length);
+
+        final int sign = -1;
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(FIRE, Key.F, sign));
+        assertTrue(builder.isBound(FIRE, Key.F));
+        assertThrows(IllegalArgumentException.class, () -> builder.bind(FIRE, (int[]) null));
+        assertThrows(IllegalArgumentException.class, () -> builder.bindNegative(null, Key.A));
     }
 
     /**

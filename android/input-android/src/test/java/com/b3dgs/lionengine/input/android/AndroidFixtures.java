@@ -136,8 +136,8 @@ final class AndroidFixtures
                                     .bind(RIGHT_PAD, GamepadButton.DPAD_RIGHT)
                                     .bind(UP_PAD, GamepadButton.DPAD_UP)
                                     .bind(DOWN_PAD, GamepadButton.DPAD_DOWN)
-                                    .bind(STEER, GamepadAxis.LEFT_X, 1, 0.0)
-                                    .bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0);
+                                    .bindAxis(STEER, GamepadAxis.LEFT_X, 1, 0.0)
+                                    .bindAxis(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0);
     }
 
     /**

@@ -31,7 +31,9 @@ import com.b3dgs.lionengine.input.InputState;
  * next gamepad removed. A removed gamepad is closed and disconnects its slot, which releases what it held. A button or
  * axis of a gamepad in a slot is mapped by {@link SdlCodes} and posted to its slot; an unmapped one, or one of a
  * gamepad without a slot, is dropped. Focus loss releases what every slot holds; until the focus comes back, buttons
- * and axes are dropped, so a button held through it counts from its next press. Nothing is allocated per event.
+ * and axes are dropped, so a button held through it counts from its next press. Nothing is allocated per event. When
+ * too many events wait for one delivery, what a slot misses is posted again by {@link #recover()}, called by the
+ * gamepad thread between two events (ADR-0465).
  * </p>
  *
  * <p>
@@ -79,10 +81,9 @@ final class GamepadSlots
         devices = new SdlSlot[count];
         ids = new int[count];
         handles = new long[count];
-        final NoPointer conversion = new NoPointer();
         for (int i = 0; i < count; i++)
         {
-            slots[i] = new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY, conversion, first + i, false);
+            slots[i] = new DeviceEvents(inbox, first + i, false);
             devices[i] = new SdlSlot(slots[i]);
         }
     }
@@ -304,6 +305,26 @@ final class GamepadSlots
     }
 
     /**
+     * Posts again what the slots could not post because too many events waited, such as the disconnection of a gamepad
+     * unplugged, without waiting for the next event of its gamepad (ADR-0465).
+     */
+    void recover()
+    {
+        for (int i = 0; i < slots.length; i++)
+        {
+            // Nothing is posted when nothing was dropped: the slot is already told as it is.
+            if (ids[i] == FREE)
+            {
+                slots[i].disconnect();
+            }
+            else
+            {
+                slots[i].connect();
+            }
+        }
+    }
+
+    /**
      * Sets whether the application has the input focus: without it, buttons and axes are dropped.
      *
      * @param focused {@code true} if the application has the input focus.
@@ -330,7 +351,7 @@ final class GamepadSlots
 
     /**
      * Tells whether a button or axis is posted: the gamepad has a slot, the code exists and the application has the
-     * focus. Connects the slot again if its connection was dropped.
+     * focus.
      *
      * @param slot The slot of the gamepad, negative if none.
      * @param code The engine code, {@link SdlCodes#NONE} if none.
@@ -338,8 +359,7 @@ final class GamepadSlots
      */
     private boolean isAccepted(int slot, int code)
     {
-        final boolean accepted = focused && slot >= 0 && code != SdlCodes.NONE;
-        return accepted && slots[slot].connect();
+        return focused && slot >= 0 && code != SdlCodes.NONE;
     }
 
     /**

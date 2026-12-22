@@ -103,7 +103,7 @@ final class PlatformGameExampleTest
                                                                     new Log());
         audio[0] = new FakeAudioBackend(game.getInbox());
         game.attachAudio(audio[0]);
-        final DeviceEvents keys = new DeviceEvents(game.getInbox(), DeviceEvents.DEFAULT_CAPACITY);
+        final DeviceEvents keys = new DeviceEvents(game.getInbox());
         keys.attach(game.getInput());
         game.start();
         final int steps = steps(rate);

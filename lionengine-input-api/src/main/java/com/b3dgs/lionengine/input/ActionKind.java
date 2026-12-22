@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Kind of an {@link Action}: what game logic reads from it (REQ-IN-001, ADR-0035, ADR-0096).
+ * Kind of an {@link Action}: what game logic reads from it (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096, ADR-0098).
  *
  * @since 11.0.0
  */
@@ -29,9 +29,10 @@ public enum ActionKind
      */
     DIGITAL,
     /**
-     * An axis: a value in {@code [-1, 1]} taken from the binding of largest magnitude (ADR-0035). Its bindings and
-     * value are not available yet: {@link BindingsBuilder#bind(Action, int)} refuses a code bound to an analog action
-     * (ADR-0096).
+     * An axis: a value in {@code [-1, 1]} taken from the binding of largest magnitude, read with {@link
+     * InputState#getValue(Action)}. It binds buttons, each giving {@code 1} or {@code -1} while held, and gamepad axes
+     * with a dead zone ({@link BindingsBuilder#bind(Action, int...)}, {@link BindingsBuilder#bindNegative(Action,
+     * int...)}, {@link BindingsBuilder#bindAxis(Action, int, int, double)}).
      */
     ANALOG;
 }

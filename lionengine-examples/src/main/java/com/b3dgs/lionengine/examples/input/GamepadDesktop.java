@@ -153,9 +153,9 @@ public final class GamepadDesktop
     {
         final List<InputDevice> devices = new ArrayList<>();
         devices.add(keyboard);
-        for (int i = 1; i <= gamepads.getSlotCount(); i++)
+        for (int slot = 0; slot < gamepads.getGamepadCount(); slot++)
         {
-            devices.add(gamepads.getSlot(i));
+            devices.add(gamepads.getGamepad(slot));
         }
         for (int i = 0; i < devices.size(); i++)
         {

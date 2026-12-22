@@ -61,10 +61,8 @@ final class AndroidRouterContractTest extends InputDeviceContract
     @Override
     protected InputDevice createDevice(Inbox inbox)
     {
-        final DeviceEvents events = new DeviceEvents(inbox,
-                                                     DeviceEvents.DEFAULT_CAPACITY,
-                                                     AndroidFixtures.conversion());
-        routers.put(events, new AndroidRouter(events, new AndroidGamepads(inbox, AndroidFixtures.conversion())));
+        final DeviceEvents events = new DeviceEvents(inbox, AndroidFixtures.conversion());
+        routers.put(events, new AndroidRouter(events, new AndroidGamepads(inbox)));
         touching.put(events, Boolean.FALSE);
         return events;
     }

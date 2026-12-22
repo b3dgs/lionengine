@@ -45,7 +45,7 @@ final class AndroidGamepadsTest
     /** Inbox of the tests. */
     private final InboxSpy inbox = new InboxSpy();
     /** Gamepads under test. */
-    private final AndroidGamepads gamepads = new AndroidGamepads(inbox, AndroidFixtures.conversion());
+    private final AndroidGamepads gamepads = new AndroidGamepads(inbox);
     /** State of the first slot. */
     private final InputState state = AndroidFixtures.state();
 
@@ -72,7 +72,7 @@ final class AndroidGamepadsTest
     @Test
     void testSlots()
     {
-        final AndroidGamepads other = new AndroidGamepads(new InboxSpy(), AndroidFixtures.conversion());
+        final AndroidGamepads other = new AndroidGamepads(new InboxSpy());
         assertEquals(InputState.DEVICES - 1, AndroidGamepads.SLOTS);
         for (int slot = 0; slot < AndroidGamepads.SLOTS; slot++)
         {
@@ -198,6 +198,38 @@ final class AndroidGamepadsTest
     }
 
     /**
+     * A gamepad whose D-pad sends keys has a hat at rest: a stick event, which gives the hat too, does not release a
+     * direction held as a key; the hat still releases the direction it pressed itself, and starts at rest again after a
+     * release of everything and for the next gamepad of the slot.
+     */
+    @Test
+    void testHatKeepsDirectionKeys()
+    {
+        gamepads.button(FIRST, GamepadButton.DPAD_LEFT, true);
+        gamepads.axis(FIRST, GamepadAxis.LEFT_X, 0.5);
+        gamepads.hat(FIRST, 0.0, 0.0);
+        step();
+        assertTrue(state.isDown(AndroidFixtures.LEFT_PAD));
+
+        gamepads.button(FIRST, GamepadButton.DPAD_LEFT, false);
+        gamepads.hat(FIRST, 0.0, 1.0);
+        step();
+        assertFalse(state.isDown(AndroidFixtures.LEFT_PAD));
+        assertTrue(state.isDown(AndroidFixtures.DOWN_PAD));
+
+        gamepads.releaseAll();
+        gamepads.hat(FIRST, 0.0, 1.0);
+        step();
+        assertTrue(state.wasReleased(AndroidFixtures.DOWN_PAD));
+        assertTrue(state.wasPressed(AndroidFixtures.DOWN_PAD));
+
+        gamepads.disconnect(FIRST);
+        gamepads.hat(SECOND, 0.0, 1.0);
+        step();
+        assertTrue(state.wasPressed(AndroidFixtures.DOWN_PAD));
+    }
+
+    /**
      * Releasing everything releases the buttons and axes of the connected gamepads only; the slots of the others post
      * nothing.
      */
@@ -223,7 +255,7 @@ final class AndroidGamepadsTest
     @Test
     void testDropped()
     {
-        final AndroidGamepads full = new AndroidGamepads(new InboxSpy(1), AndroidFixtures.conversion());
+        final AndroidGamepads full = new AndroidGamepads(new InboxSpy(1));
         full.connect(FIRST);
         full.button(FIRST, GamepadButton.A, true);
 

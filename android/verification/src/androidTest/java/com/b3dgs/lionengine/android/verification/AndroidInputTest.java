@@ -134,8 +134,8 @@ public final class AndroidInputTest
                                                              .bind(TOUCH, PointerButton.LEFT)
                                                              .bind(BUTTON, GamepadButton.A)
                                                              .bind(PAD_LEFT, GamepadButton.DPAD_LEFT)
-                                                             .bind(STEER, GamepadAxis.LEFT_X, 1, 0.0)
-                                                             .bind(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0);
+                                                             .bindAxis(STEER, GamepadAxis.LEFT_X, 1, 0.0)
+                                                             .bindAxis(THROTTLE, GamepadAxis.RIGHT_TRIGGER, 1, 0.0);
         if (back)
         {
             builder.bind(BACK, Key.BACK);
@@ -473,13 +473,13 @@ public final class AndroidInputTest
         assertFalse(input.isAttached());
         assertEquals(0, input.getIndex());
         assertTrue(input.isConnected());
-        assertEquals(InputState.DEVICES - 1, AndroidInput.GAMEPADS);
-        for (int slot = 0; slot < AndroidInput.GAMEPADS; slot++)
+        assertEquals(InputState.DEVICES - 1, input.getGamepadCount());
+        for (int slot = 0; slot < input.getGamepadCount(); slot++)
         {
             assertEquals(slot + 1, input.getGamepad(slot).getIndex());
         }
         assertThrows(IllegalArgumentException.class, () -> input.getGamepad(-1));
-        assertThrows(IllegalArgumentException.class, () -> input.getGamepad(AndroidInput.GAMEPADS));
+        assertThrows(IllegalArgumentException.class, () -> input.getGamepad(InputState.DEVICES - 1));
         assertEquals(0L, input.getDroppedCount());
         assertThrows(IllegalArgumentException.class, () -> input.attach(null));
     }
@@ -622,7 +622,7 @@ public final class AndroidInputTest
 
         assertFalse(dispatch(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0),
                              key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0)));
-        assertFalse(dispatch(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_NUMPAD_5, 0)));
+        assertFalse(dispatch(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_NUM_LOCK, 0)));
         step(state);
         assertEquals(InputState.NO_CODE, state.getPressedCode());
     }

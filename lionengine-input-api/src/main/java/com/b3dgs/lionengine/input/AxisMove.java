@@ -14,39 +14,34 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.input.sdl;
-
-import com.b3dgs.lionengine.input.PointerConversion;
+package com.b3dgs.lionengine.input;
 
 /**
- * Pointer conversion of a gamepad slot, which posts no pointer position: the identity, always inside (ADR-0098,
- * ADR-0121).
+ * The value event of one axis of a {@link DeviceEvents}: its raw values, before the dead zone (ADR-0098, ADR-0465).
  */
-final class NoPointer implements PointerConversion
+final class AxisMove extends MergedEvent
 {
+    /** Runtime side of the device. */
+    private final DeviceRoute route;
+    /** Axis code. */
+    private final int axis;
+
     /**
-     * Creates the conversion.
+     * Creates the event.
+     *
+     * @param route The runtime side of the device.
+     * @param axis The axis code.
      */
-    NoPointer()
+    AxisMove(DeviceRoute route, int axis)
     {
         super();
+        this.route = route;
+        this.axis = axis;
     }
 
     @Override
-    public boolean contains(double deviceX, double deviceY)
+    void apply(double lastX, double lastY)
     {
-        return true;
-    }
-
-    @Override
-    public double toLogicalX(double deviceX)
-    {
-        return deviceX;
-    }
-
-    @Override
-    public double toLogicalY(double deviceY)
-    {
-        return deviceY;
+        route.applyAxis(axis, lastX);
     }
 }

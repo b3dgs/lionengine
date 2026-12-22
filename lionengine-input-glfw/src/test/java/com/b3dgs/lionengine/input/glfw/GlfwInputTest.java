@@ -197,10 +197,10 @@ final class GlfwInputTest
     {
         final LwjglInputListener listener = attach();
 
-        listener.onKey(GLFW.GLFW_KEY_KP_5, true);
-        listener.onKey(GLFW.GLFW_KEY_LEFT_SUPER, true);
+        listener.onKey(GLFW.GLFW_KEY_KP_EQUAL, true);
+        listener.onKey(GLFW.GLFW_KEY_WORLD_1, true);
         listener.onKey(GLFW.GLFW_KEY_UNKNOWN, true);
-        listener.onKey(GLFW.GLFW_KEY_KP_5, false);
+        listener.onKey(GLFW.GLFW_KEY_KP_EQUAL, false);
         listener.onMouseButton(GLFW.GLFW_MOUSE_BUTTON_4, true);
         listener.onMouseButton(GLFW.GLFW_MOUSE_BUTTON_8, false);
         listener.onFocusChanged(true);

@@ -21,11 +21,11 @@ package com.b3dgs.lionengine.input;
  * {@link InputState} it is attached to (REQ-IN-002, REQ-IN-003, REQ-IN-005, ADR-0035, ADR-0040, ADR-0097, ADR-0099).
  *
  * <p>
- * An adapter ({@code input-awt}, {@code input-android}) maps its platform events to engine codes on the platform
- * thread and posts them to the loop's inbox; their delivery, on the runtime thread, applies them to the attached
- * state. A device created detached drops its events until {@link #attach(InputState)}. A press of a code the device
- * already holds (key repeat) is not posted. The abstract suite {@code InputDeviceContract} of the {@code input-api}
- * test JAR checks every implementation.
+ * An adapter ({@code input-awt}, {@code input-android}), usually an {@link AdapterDevice}, maps its platform events to
+ * engine codes on the platform thread and posts them to the loop's inbox; their delivery, on the runtime thread,
+ * applies them to the attached state. A device created detached drops its events until {@link #attach(InputState)}. A
+ * press of a code the device already holds (key repeat) is not posted. The abstract suite {@code InputDeviceContract}
+ * of the {@code input-api} test JAR checks every implementation.
  * </p>
  *
  * <p>

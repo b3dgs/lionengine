@@ -345,8 +345,8 @@ final class InputReplicationTest
         source.setBindings(new BindingsBuilder().bind(TestInputs.JUMP, Key.SPACE)
                                                 .bind(TestInputs.FIRE, Key.F)
                                                 .bind(TestInputs.RIGHT, Key.RIGHT)
-                                                .bind(TestInputs.STEER, Key.LEFT, -1)
-                                                .bind(TestInputs.THROTTLE, Key.UP, 1)
+                                                .bindNegative(TestInputs.STEER, Key.LEFT)
+                                                .bind(TestInputs.THROTTLE, Key.UP)
                                                 .build());
         rig.step();
         assertTrue(ann.replica.getInput().isDown(TestInputs.FIRE));

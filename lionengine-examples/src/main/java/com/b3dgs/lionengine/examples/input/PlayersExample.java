@@ -66,17 +66,14 @@ public final class PlayersExample
     public static final List<Action> ACTIONS = List.of(JUMP, MOVE);
     /** Bindings of player 1: the keyboard. */
     public static final Bindings KEYBOARD = new BindingsBuilder().bind(JUMP, Key.W)
-                                                                 .bind(MOVE, Key.A, -1)
-                                                                 .bind(MOVE, Key.D, 1)
+                                                                 .bindNegative(MOVE, Key.A)
+                                                                 .bind(MOVE, Key.D)
                                                                  .build();
     /** Bindings of player 2: a gamepad, the left stick with the default dead zone. */
     public static final Bindings GAMEPAD = new BindingsBuilder().bind(JUMP, GamepadButton.A)
-                                                                .bind(MOVE, GamepadButton.DPAD_LEFT, -1)
-                                                                .bind(MOVE, GamepadButton.DPAD_RIGHT, 1)
-                                                                .bind(MOVE,
-                                                                      GamepadAxis.LEFT_X,
-                                                                      1,
-                                                                      Bindings.DEFAULT_DEAD_ZONE)
+                                                                .bindNegative(MOVE, GamepadButton.DPAD_LEFT)
+                                                                .bind(MOVE, GamepadButton.DPAD_RIGHT)
+                                                                .bind(MOVE, GamepadAxis.LEFT_X)
                                                                 .build();
     /** Device index of the keyboard. */
     public static final int KEYBOARD_INDEX = 0;

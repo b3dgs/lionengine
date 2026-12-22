@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 
 /**
- * Test the GLFW key and mouse button tables (REQ-IN-002, REQ-IN-010, ADR-0129, ADR-0351).
+ * Test the GLFW key and mouse button tables (REQ-IN-002, REQ-IN-010, ADR-0129, ADR-0351, ADR-0465).
  */
 final class GlfwCodesTest
 {
@@ -50,7 +50,7 @@ final class GlfwCodesTest
     /** Number of function keys. */
     private static final int FUNCTIONS = 12;
     /** Number of engine keys of a desktop keyboard (ADR-0096): every key but {@link Key#BACK} (ADR-0122). */
-    private static final int KEYS = 73;
+    private static final int KEYS = 114;
 
     /**
      * Returns each GLFW key token with its engine code name.
@@ -67,10 +67,12 @@ final class GlfwCodesTest
         for (int i = 0; i < DIGITS; i++)
         {
             keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_0 + i), "KEY_DIGIT_" + i));
+            keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_0 + i), "KEY_NUMPAD_" + i));
         }
         for (int i = 0; i < FUNCTIONS; i++)
         {
             keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_F1 + i), "KEY_F" + (i + 1)));
+            keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_F13 + i), "KEY_F" + (i + FUNCTIONS + 1)));
         }
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_UP), "KEY_UP"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_DOWN), "KEY_DOWN"));
@@ -97,6 +99,25 @@ final class GlfwCodesTest
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_EQUAL), "KEY_EQUAL"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_ADD), "KEY_NUMPAD_ADD"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_SUBTRACT), "KEY_NUMPAD_SUBTRACT"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_DECIMAL), "KEY_NUMPAD_DECIMAL"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_DIVIDE), "KEY_NUMPAD_DIVIDE"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_MULTIPLY), "KEY_NUMPAD_MULTIPLY"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_ENTER), "KEY_NUMPAD_ENTER"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_COMMA), "KEY_COMMA"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_PERIOD), "KEY_PERIOD"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_SLASH), "KEY_SLASH"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_SEMICOLON), "KEY_SEMICOLON"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_APOSTROPHE), "KEY_APOSTROPHE"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_LEFT_BRACKET), "KEY_BRACKET_LEFT"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_RIGHT_BRACKET), "KEY_BRACKET_RIGHT"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_BACKSLASH), "KEY_BACKSLASH"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_GRAVE_ACCENT), "KEY_GRAVE"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_CAPS_LOCK), "KEY_CAPS_LOCK"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_PRINT_SCREEN), "KEY_PRINT_SCREEN"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_PAUSE), "KEY_PAUSE"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_MENU), "KEY_MENU"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_LEFT_SUPER), "KEY_SUPER_LEFT"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_RIGHT_SUPER), "KEY_SUPER_RIGHT"));
         return keys;
     }
 
@@ -114,19 +135,17 @@ final class GlfwCodesTest
     }
 
     /**
-     * Keys without engine code give none: the numeric keypad but its add and subtract keys (even its arrows, enter and
-     * equal), the super and menu keys, the other punctuation, the function keys beyond {@code F12}, the lock keys, a
-     * key without token and values beyond the tokens.
+     * Keys without engine code give none: the equal key of the numeric keypad, the num lock and scroll lock keys, the
+     * extra keys of a non-US keyboard, {@code F25}, a key without token and values beyond the tokens.
      *
      * @param key The GLFW key token.
      */
     @ParameterizedTest
     @ValueSource(ints =
     {
-        GLFW.GLFW_KEY_KP_0, GLFW.GLFW_KEY_KP_8, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_KP_EQUAL, GLFW.GLFW_KEY_LEFT_SUPER,
-        GLFW.GLFW_KEY_RIGHT_SUPER, GLFW.GLFW_KEY_MENU, GLFW.GLFW_KEY_COMMA, GLFW.GLFW_KEY_APOSTROPHE,
-        GLFW.GLFW_KEY_WORLD_1, GLFW.GLFW_KEY_F13, GLFW.GLFW_KEY_F25, GLFW.GLFW_KEY_CAPS_LOCK, GLFW.GLFW_KEY_UNKNOWN,
-        GLFW.GLFW_KEY_LAST + 1, Integer.MIN_VALUE, Integer.MAX_VALUE
+        GLFW.GLFW_KEY_KP_EQUAL, GLFW.GLFW_KEY_NUM_LOCK, GLFW.GLFW_KEY_SCROLL_LOCK, GLFW.GLFW_KEY_WORLD_1,
+        GLFW.GLFW_KEY_WORLD_2, GLFW.GLFW_KEY_F25, GLFW.GLFW_KEY_UNKNOWN, GLFW.GLFW_KEY_LAST + 1, Integer.MIN_VALUE,
+        Integer.MAX_VALUE
     })
     void testUnmapped(int key)
     {

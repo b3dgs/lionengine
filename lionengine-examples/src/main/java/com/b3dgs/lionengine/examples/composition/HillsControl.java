@@ -40,13 +40,11 @@ final class HillsControl implements GameSystem
     /** Jump action. */
     static final Action JUMP = new Action(1, "jump", ActionKind.DIGITAL);
     /** The keyboard bindings: A and D or the arrows to run, the space bar, W or up to jump. */
-    static final Bindings BINDINGS = new BindingsBuilder().bind(RUN, Key.A, -1)
-                                                          .bind(RUN, Key.D, 1)
-                                                          .bind(RUN, Key.LEFT, -1)
-                                                          .bind(RUN, Key.RIGHT, 1)
-                                                          .bind(JUMP, Key.SPACE)
-                                                          .bind(JUMP, Key.W)
-                                                          .bind(JUMP, Key.UP)
+    static final Bindings BINDINGS = new BindingsBuilder().bindNegative(RUN, Key.A)
+                                                          .bind(RUN, Key.D)
+                                                          .bindNegative(RUN, Key.LEFT)
+                                                          .bind(RUN, Key.RIGHT)
+                                                          .bind(JUMP, Key.SPACE, Key.W, Key.UP)
                                                           .build();
 
     /** The input state of the player. */

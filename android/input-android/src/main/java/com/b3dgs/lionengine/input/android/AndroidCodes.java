@@ -29,18 +29,20 @@ import com.b3dgs.lionengine.input.Key;
  *
  * <p>
  * A key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, as on the
- * desktop: the letters, the digits of the main row, {@code F1} to {@code F12}, the arrows (the directional keys of a
+ * desktop: the letters, the digits of the main row, {@code F1} to {@code F24}, the arrows (the directional keys of a
  * keyboard or a remote), {@code SPACE}, {@code ENTER}, {@code ESCAPE}, {@code TAB}, {@code DEL} as {@code BACKSPACE},
  * {@code FORWARD_DEL} as {@code DELETE}, {@code INSERT}, {@code MOVE_HOME}, {@code MOVE_END}, {@code PAGE_UP}, {@code
  * PAGE_DOWN}, the left and right {@code SHIFT}, {@code CTRL} and {@code ALT}, {@code MINUS} as {@link Key#MINUS},
- * {@code EQUALS} and {@code PLUS} as {@link Key#EQUAL}, {@code NUMPAD_ADD} and {@code NUMPAD_SUBTRACT} as {@link
- * Key#NUMPAD_ADD} and {@link Key#NUMPAD_SUBTRACT}, and the back key as {@link Key#BACK}. A button of a gamepad maps to
- * the button at the same position of the standard layout: {@code BUTTON_A}, {@code BUTTON_B}, {@code BUTTON_X}, {@code
- * BUTTON_Y}, {@code BUTTON_L1} and {@code BUTTON_R1} as the shoulders, {@code BUTTON_THUMBL} and {@code BUTTON_THUMBR}
- * as the stick clicks, the directional keys as the D-pad, {@code BUTTON_START} and {@code BUTTON_SELECT} as {@code
- * START} and {@code BACK}. Anything else gives {@link #NONE}: the other keys of the numeric keypad, the other
- * punctuation, the media and volume keys, {@code MENU}, {@code DPAD_CENTER}, the trigger keys {@code BUTTON_L2} and
- * {@code BUTTON_R2} (the triggers are read from their axes), {@code BUTTON_MODE}.
+ * {@code EQUALS} and {@code PLUS} as {@link Key#EQUAL}, the keys of the numeric keypad ({@code NUMPAD_DOT} and {@code
+ * NUMPAD_COMMA} as {@link Key#NUMPAD_DECIMAL}), the punctuation keys, {@code CAPS_LOCK}, {@code SYSRQ} as {@link
+ * Key#PRINT_SCREEN}, {@code BREAK} as {@link Key#PAUSE}, the left and right {@code META} as {@link Key#SUPER_LEFT} and
+ * {@link Key#SUPER_RIGHT} (ADR-0465), and the back key as {@link Key#BACK}. A button of a gamepad maps to the button at
+ * the same position of the standard layout: {@code BUTTON_A}, {@code BUTTON_B}, {@code BUTTON_X}, {@code BUTTON_Y},
+ * {@code BUTTON_L1} and {@code BUTTON_R1} as the shoulders, {@code BUTTON_THUMBL} and {@code BUTTON_THUMBR} as the
+ * stick clicks, the directional keys as the D-pad, {@code BUTTON_START} and {@code BUTTON_SELECT} as {@code START} and
+ * {@code BACK}. Anything else gives {@link #NONE}: the media and volume keys, the lock keys but {@code CAPS_LOCK},
+ * {@code MENU}, left to the system, {@code DPAD_CENTER}, the trigger keys {@code BUTTON_L2} and {@code BUTTON_R2} (the
+ * triggers are read from their axes), {@code BUTTON_MODE}.
  * </p>
  *
  * <p>
@@ -54,7 +56,7 @@ final class AndroidCodes
     static final int NONE = -1;
 
     /** Size of the tables, above every mapped Android key code. */
-    private static final int TABLE = 0x0100;
+    private static final int TABLE = 0x0160;
     /** Engine key of each Android key code of a keyboard, {@link #NONE} where none. */
     private static final int[] KEYS = new int[TABLE];
     /** Engine button of each Android key code of a gamepad, {@link #NONE} where none. */
@@ -63,7 +65,7 @@ final class AndroidCodes
     private static final int LETTERS = 26;
     /** Number of digits. */
     private static final int DIGITS = 10;
-    /** Number of function keys. */
+    /** Number of function keys from {@code F1}, and again from {@code F13}. */
     private static final int FUNCTIONS = 12;
 
     static
@@ -77,12 +79,15 @@ final class AndroidCodes
         for (int i = 0; i < DIGITS; i++)
         {
             KEYS[KeyEvent.KEYCODE_0 + i] = Key.DIGIT_0 + i;
+            KEYS[KeyEvent.KEYCODE_NUMPAD_0 + i] = Key.NUMPAD_0 + i;
         }
         for (int i = 0; i < FUNCTIONS; i++)
         {
             KEYS[KeyEvent.KEYCODE_F1 + i] = Key.F1 + i;
+            KEYS[KeyEvent.KEYCODE_F13 + i] = Key.F13 + i;
         }
         others();
+        punctuation();
         buttons();
     }
 
@@ -118,6 +123,32 @@ final class AndroidCodes
         KEYS[KeyEvent.KEYCODE_PLUS] = Key.EQUAL;
         KEYS[KeyEvent.KEYCODE_NUMPAD_ADD] = Key.NUMPAD_ADD;
         KEYS[KeyEvent.KEYCODE_NUMPAD_SUBTRACT] = Key.NUMPAD_SUBTRACT;
+    }
+
+    /**
+     * Fills the keyboard table with the punctuation, keypad and system keys (ADR-0465).
+     */
+    private static void punctuation()
+    {
+        KEYS[KeyEvent.KEYCODE_NUMPAD_DOT] = Key.NUMPAD_DECIMAL;
+        KEYS[KeyEvent.KEYCODE_NUMPAD_COMMA] = Key.NUMPAD_DECIMAL;
+        KEYS[KeyEvent.KEYCODE_NUMPAD_DIVIDE] = Key.NUMPAD_DIVIDE;
+        KEYS[KeyEvent.KEYCODE_NUMPAD_MULTIPLY] = Key.NUMPAD_MULTIPLY;
+        KEYS[KeyEvent.KEYCODE_NUMPAD_ENTER] = Key.NUMPAD_ENTER;
+        KEYS[KeyEvent.KEYCODE_COMMA] = Key.COMMA;
+        KEYS[KeyEvent.KEYCODE_PERIOD] = Key.PERIOD;
+        KEYS[KeyEvent.KEYCODE_SLASH] = Key.SLASH;
+        KEYS[KeyEvent.KEYCODE_SEMICOLON] = Key.SEMICOLON;
+        KEYS[KeyEvent.KEYCODE_APOSTROPHE] = Key.APOSTROPHE;
+        KEYS[KeyEvent.KEYCODE_LEFT_BRACKET] = Key.BRACKET_LEFT;
+        KEYS[KeyEvent.KEYCODE_RIGHT_BRACKET] = Key.BRACKET_RIGHT;
+        KEYS[KeyEvent.KEYCODE_BACKSLASH] = Key.BACKSLASH;
+        KEYS[KeyEvent.KEYCODE_GRAVE] = Key.GRAVE;
+        KEYS[KeyEvent.KEYCODE_CAPS_LOCK] = Key.CAPS_LOCK;
+        KEYS[KeyEvent.KEYCODE_SYSRQ] = Key.PRINT_SCREEN;
+        KEYS[KeyEvent.KEYCODE_BREAK] = Key.PAUSE;
+        KEYS[KeyEvent.KEYCODE_META_LEFT] = Key.SUPER_LEFT;
+        KEYS[KeyEvent.KEYCODE_META_RIGHT] = Key.SUPER_RIGHT;
     }
 
     /**

@@ -17,28 +17,37 @@
 package com.b3dgs.lionengine.input;
 
 import java.util.Arrays;
-import java.util.concurrent.atomic.AtomicLong;
 
 import com.b3dgs.lionengine.Inbox;
-import com.b3dgs.lionengine.InboxEvent;
 
 /**
  * The raw events of one input device on their way to an {@link InputState}: what an adapter calls from its platform
  * thread, and the {@link InputDevice} it gives the game (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-008,
- * REQ-IN-009, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0205, ADR-0351).
+ * REQ-IN-009, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0161, ADR-0205, ADR-0351, ADR-0465).
  *
  * <p>
  * {@link #press(int)}, {@link #release(int)}, {@link #wheel(double)}, {@link #type(int)}, {@link #axis(int, double)},
  * {@link #move(int, double, double)} and {@link #exit(int)} post an inbox event taken from a ring of {@code capacity}
  * preallocated events, so posting allocates nothing, and the events of one device keep their order. The moves of a
- * pointer are merged: while the move event of a pointer waits for its delivery, a new position of that pointer
- * replaces the waiting one instead of taking another event, so a fast mouse cannot fill the ring during a slow frame;
- * the state of a step is the same, since a step sees the last position only. A move that follows an exit of its
- * pointer, or a connection change, is never merged into an event posted before it. Each event is freed at its
- * delivery, on the runtime thread, where it applies the press, release, axis value or pointer position to the
- * attached state. When the next event of the ring still waits for its delivery, or the inbox rejects it, the event is
- * dropped and counted ({@link #getDroppedCount()}). A press of a code already pressed (key repeat), a release of a
- * code not pressed and an axis value equal to the last one posted are not posted.
+ * pointer and the values of an axis are merged: while the event of a pointer or an axis waits for its delivery, a new
+ * position or value replaces the waiting one instead of taking another event, so neither a fast mouse nor the sticks of
+ * a gamepad can fill the ring during a slow frame; the state of a step is the same, since a step sees the last one
+ * only. A move that follows an exit of its pointer, and a move or a value that follows a connection change or, for a
+ * value, a release of everything, is never merged into an event posted before it. Each event is freed at its delivery,
+ * on the runtime thread, where it applies the press, release, axis value or pointer position to the attached state. A
+ * press of a code already pressed (key repeat), a release of a code not pressed and an axis value equal to the last one
+ * posted are not posted.
+ * </p>
+ *
+ * <p>
+ * Drops: when the next event of the ring still waits for its delivery, or the inbox rejects it, the event is dropped
+ * and counted ({@link #getDroppedCount()}). A dropped move is lost, the next one replaces it. After any other drop the
+ * state catches up with the device at the next event that is posted: its delivery first releases everything the device
+ * holds, flags outside the pointers whose exit was dropped, and applies the disconnection and the connection that were
+ * dropped, then applies the event itself. So a dropped release, focus loss or disconnection never leaves a code held,
+ * and a code still held on the platform counts from its next press, a key repeat included (ADR-0465). Any call that has
+ * nothing to post, such as a repeated {@link #disconnect()} or the release of a code not pressed, tries again to post
+ * what is missing.
  * </p>
  *
  * <p>
@@ -73,25 +82,8 @@ public final class DeviceEvents implements InputDevice
     /** Distance to a whole number of notches under which a sum of wheel fractions counts as whole. */
     private static final double NOTCH_EPSILON = 1.0E-9;
 
-    /** Event kind: press or release of a button. */
-    private static final int BUTTON = 0;
-    /** Event kind: axis value. */
-    private static final int AXIS = 1;
-    /** Event kind: pointer position. */
-    private static final int MOVE = 2;
-    /** Event kind: pointer exit. */
-    private static final int EXIT = 3;
-    /** Event kind: release of everything held (focus loss). */
-    private static final int RELEASE_ALL = 4;
-    /** Event kind: connection of the device. */
-    private static final int CONNECT = 5;
-    /** Event kind: disconnection of the device. */
-    private static final int DISCONNECT = 6;
-    /** Event kind: typed character. */
-    private static final int TYPED = 7;
-
     /** Conversion of a device without one: positions already in logical-frame pixels, always inside. */
-    private static final PointerConversion IDENTITY = new PointerConversion()
+    static final PointerConversion IDENTITY = new PointerConversion()
     {
         @Override
         public boolean contains(double deviceX, double deviceY)
@@ -112,26 +104,20 @@ public final class DeviceEvents implements InputDevice
         }
     };
 
-    /** Inbox posted to. */
-    private final Inbox inbox;
-    /** Ring of reused events. */
-    private final DeviceEvent[] events;
+    /** Posting side: the ring of events, the drops and what they owe. */
+    private final EventRing ring;
     /** Whether each code is posted as pressed, by code (platform thread). */
     private final boolean[] posted = new boolean[InputCodes.LIMIT];
     /** Last value posted for each axis, by code minus {@link GamepadAxis#FIRST} (platform thread). */
     private final double[] postedAxes = new double[GamepadAxis.NAMES.length];
     /** Runtime side: the attached state and what the device changed in it. */
     private final DeviceRoute route;
-    /** Number of dropped events. */
-    private final AtomicLong dropped = new AtomicLong();
     /** Index of the device. */
     private final int index;
     /** Move event of each pointer, which takes the last position of the moves posted since its last delivery. */
     private final PointerMove[] moves = new PointerMove[InputState.POINTERS];
-    /** Whether the move event of each pointer waits and may take a newer position (platform thread). */
-    private final boolean[] moveOpen = new boolean[InputState.POINTERS];
-    /** Index of the next event of the ring (platform thread). */
-    private int next;
+    /** Value event of each axis, by code minus {@link GamepadAxis#FIRST}, which takes the last value posted. */
+    private final AxisMove[] axes = new AxisMove[GamepadAxis.NAMES.length];
     /** Whether the device is posted as connected (platform thread). */
     private boolean postedConnected;
     /** Wheel turn not posted yet, a fraction of one notch, signed as {@link #wheel(double)} (platform thread). */
@@ -139,40 +125,50 @@ public final class DeviceEvents implements InputDevice
 
     /**
      * Creates the events of a built-in device without pointer conversion, detached, at index {@code 0} and always
-     * connected: positions are posted in logical-frame pixels.
+     * connected, with {@link #DEFAULT_CAPACITY} events: positions are posted in logical-frame pixels.
      *
      * @param inbox The inbox of the loop (never {@code null}).
-     * @param capacity The number of events that may wait for one delivery (strictly positive), usually
-     *            {@link #DEFAULT_CAPACITY} or the inbox capacity of the loop.
-     * @throws IllegalArgumentException If {@code inbox} is {@code null} or {@code capacity} is not strictly positive.
+     * @throws IllegalArgumentException If {@code inbox} is {@code null}.
      */
-    public DeviceEvents(Inbox inbox, int capacity)
+    public DeviceEvents(Inbox inbox)
     {
-        this(inbox, capacity, IDENTITY);
+        this(inbox, IDENTITY);
     }
 
     /**
-     * Creates the events of a built-in device, detached, at index {@code 0} and always connected.
+     * Creates the events of a built-in device, detached, at index {@code 0} and always connected, with
+     * {@link #DEFAULT_CAPACITY} events.
      *
      * @param inbox The inbox of the loop (never {@code null}).
-     * @param capacity The number of events that may wait for one delivery (strictly positive), usually
-     *            {@link #DEFAULT_CAPACITY} or the inbox capacity of the loop.
      * @param conversion The conversion of the pointer positions at delivery (never {@code null}).
-     * @throws IllegalArgumentException If {@code inbox} or {@code conversion} is {@code null}, or {@code capacity} is
-     *             not strictly positive.
+     * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public DeviceEvents(Inbox inbox, int capacity, PointerConversion conversion)
+    public DeviceEvents(Inbox inbox, PointerConversion conversion)
     {
-        this(inbox, capacity, conversion, 0, true);
+        this(inbox, DEFAULT_CAPACITY, conversion, 0, true);
     }
 
     /**
-     * Creates the events of a device, detached, with its index and its initial connection: a gamepad slot is created
-     * disconnected, then posts {@link #connect()} when a gamepad is plugged in.
+     * Creates the events of a device without pointer conversion, detached, with its index and its initial connection,
+     * with {@link #DEFAULT_CAPACITY} events: a gamepad slot is created disconnected, then posts {@link #connect()} when
+     * a gamepad is plugged in.
      *
      * @param inbox The inbox of the loop (never {@code null}).
-     * @param capacity The number of events that may wait for one delivery (strictly positive), usually
-     *            {@link #DEFAULT_CAPACITY} or the inbox capacity of the loop.
+     * @param index The index of the device, in {@code [0, }{@link InputState#DEVICES}{@code )}, chosen by the adapter.
+     * @param connected {@code true} if the device starts connected.
+     * @throws IllegalArgumentException If {@code inbox} is {@code null} or {@code index} is out of range.
+     */
+    public DeviceEvents(Inbox inbox, int index, boolean connected)
+    {
+        this(inbox, DEFAULT_CAPACITY, IDENTITY, index, connected);
+    }
+
+    /**
+     * Creates the events of a device, detached, with every setting: a test that needs a small ring gives its capacity.
+     *
+     * @param inbox The inbox of the loop (never {@code null}).
+     * @param capacity The number of events that may wait for one delivery (strictly positive), the moves and axis
+     *            values merged apart.
      * @param conversion The conversion of the pointer positions at delivery (never {@code null}).
      * @param index The index of the device, in {@code [0, }{@link InputState#DEVICES}{@code )}, chosen by the adapter.
      * @param connected {@code true} if the device starts connected.
@@ -190,18 +186,17 @@ public final class DeviceEvents implements InputDevice
             throw new IllegalArgumentException("Capacity must be strictly positive: " + capacity);
         }
         InputState.checkDevice(index);
-        this.inbox = inbox;
         this.index = index;
         postedConnected = connected;
         route = new DeviceRoute(index, connected);
-        events = new DeviceEvent[capacity];
-        for (int i = 0; i < capacity; i++)
-        {
-            events[i] = new DeviceEvent(route, conversion);
-        }
+        ring = new EventRing(inbox, capacity, route, conversion);
         for (int i = 0; i < moves.length; i++)
         {
             moves[i] = new PointerMove(route, conversion, i);
+        }
+        for (int i = 0; i < axes.length; i++)
+        {
+            axes[i] = new AxisMove(route, GamepadAxis.FIRST + i);
         }
     }
 
@@ -294,14 +289,18 @@ public final class DeviceEvents implements InputDevice
             throw new IllegalArgumentException("Axis value must be a number");
         }
         final int slot = axis - GamepadAxis.FIRST;
-        boolean accepted = true;
+        final boolean accepted;
         if (postedConnected && Double.compare(postedAxes[slot], value) != 0)
         {
-            accepted = send(AXIS, axis, false, value, 0.0);
+            accepted = check(ring.send(axes[slot], EventRing.AXIS, axis, value, 0.0));
             if (accepted)
             {
                 postedAxes[slot] = value;
             }
+        }
+        else
+        {
+            accepted = ring.retry();
         }
         return accepted;
     }
@@ -326,7 +325,7 @@ public final class DeviceEvents implements InputDevice
         {
             throw new IllegalArgumentException("Not a typable code point: " + codePoint);
         }
-        return !postedConnected || send(TYPED, codePoint, false, 0.0, 0.0);
+        return postedConnected ? check(ring.send(EventRing.TYPED, codePoint, false, 0.0, 0.0)) : ring.retry();
     }
 
     /**
@@ -345,7 +344,7 @@ public final class DeviceEvents implements InputDevice
         {
             throw new IllegalArgumentException("Pointer position must be finite");
         }
-        return !postedConnected || sendMove(pointer, deviceX, deviceY);
+        return postedConnected ? ring.send(moves[pointer], EventRing.MOVE, pointer, deviceX, deviceY) : ring.retry();
     }
 
     /**
@@ -353,15 +352,26 @@ public final class DeviceEvents implements InputDevice
      * thread.
      *
      * @param pointer The pointer index, in {@code [0, }{@link InputState#POINTERS}{@code )}, {@code 0} for the mouse.
-     * @return {@code true} if posted or the device is disconnected, {@code false} if dropped.
+     * @return {@code true} if posted or the device is disconnected, {@code false} if dropped: the next event posted
+     *         delivers it.
      * @throws IllegalArgumentException If the index is out of range.
      */
     public boolean exit(int pointer)
     {
         InputState.checkPointer(pointer);
-        // A later position of this pointer must be delivered after the exit: it starts a new move event.
-        moveOpen[pointer] = false;
-        return !postedConnected || send(EXIT, pointer, false, 0.0, 0.0);
+        final boolean accepted;
+        if (postedConnected)
+        {
+            // A later position of this pointer must be delivered after the exit: it starts a new move event.
+            moves[pointer].close();
+            ring.owe(DeviceRoute.EXIT << pointer);
+            accepted = ring.flush();
+        }
+        else
+        {
+            accepted = ring.retry();
+        }
+        return accepted;
     }
 
     /**
@@ -373,16 +383,13 @@ public final class DeviceEvents implements InputDevice
      * are kept. A key still held on the platform counts from its next press.
      * </p>
      *
-     * @return {@code true} if posted, {@code false} if dropped (nothing is then released).
+     * @return {@code true} if posted, {@code false} if dropped: the next event posted releases everything first.
      */
     public boolean releaseAll()
     {
-        final boolean accepted = send(RELEASE_ALL, 0, false, 0.0, 0.0);
-        if (accepted)
-        {
-            clearPosted();
-        }
-        return accepted;
+        clearPosted();
+        ring.owe(DeviceRoute.RELEASE);
+        return ring.flush();
     }
 
     /**
@@ -394,16 +401,22 @@ public final class DeviceEvents implements InputDevice
      * device is already posted as connected.
      * </p>
      *
-     * @return {@code true} if posted or already connected, {@code false} if dropped.
+     * @return {@code true} if posted or already connected, {@code false} if dropped: the next event posted delivers the
+     *         connection first.
      */
     public boolean connect()
     {
-        boolean accepted = true;
-        if (!postedConnected)
+        final boolean accepted;
+        if (postedConnected)
         {
-            accepted = send(CONNECT, 0, false, 0.0, 0.0);
-            postedConnected = accepted;
-            Arrays.fill(moveOpen, false);
+            accepted = ring.retry();
+        }
+        else
+        {
+            postedConnected = true;
+            reset();
+            ring.connect();
+            accepted = ring.flush();
         }
         return accepted;
     }
@@ -419,32 +432,34 @@ public final class DeviceEvents implements InputDevice
      * as disconnected.
      * </p>
      *
-     * @return {@code true} if posted or already disconnected, {@code false} if dropped.
+     * @return {@code true} if posted or already disconnected, {@code false} if dropped: a repeated call posts it again,
+     *         and the next event posted, such as the next {@link #connect()}, delivers it first.
      */
     public boolean disconnect()
     {
-        boolean accepted = true;
+        final boolean accepted;
         if (postedConnected)
         {
-            accepted = send(DISCONNECT, 0, false, 0.0, 0.0);
-            Arrays.fill(moveOpen, false);
-            if (accepted)
-            {
-                postedConnected = false;
-                clearPosted();
-            }
+            postedConnected = false;
+            reset();
+            ring.disconnect();
+            accepted = ring.flush();
+        }
+        else
+        {
+            accepted = ring.retry();
         }
         return accepted;
     }
 
     /**
-     * Returns the number of events dropped because the ring or the inbox was full.
+     * Returns the number of events dropped because the ring or the inbox was full, whatever their kind.
      *
      * @return The number of dropped events since the creation (zero or more).
      */
     public long getDroppedCount()
     {
-        return dropped.get();
+        return ring.getDroppedCount();
     }
 
     /**
@@ -458,26 +473,64 @@ public final class DeviceEvents implements InputDevice
     private boolean post(int code, boolean down)
     {
         InputCodes.checkButton(code);
-        boolean accepted = true;
+        final boolean accepted;
         if (postedConnected && posted[code] != down)
         {
-            accepted = send(BUTTON, code, down, 0.0, 0.0);
+            accepted = check(ring.send(EventRing.BUTTON, code, down, 0.0, 0.0));
             if (accepted)
             {
                 posted[code] = down;
             }
         }
+        else
+        {
+            accepted = ring.retry();
+        }
         return accepted;
     }
 
     /**
-     * Forgets the posted codes, axis values and wheel fraction, after a release of everything or a disconnection.
+     * After the drop of a press, a release, an axis value or a character, forgets what is posted and owes the release
+     * of everything.
+     *
+     * @param sent {@code false} if the event was dropped.
+     * @return The argument.
+     */
+    private boolean check(boolean sent)
+    {
+        if (!sent)
+        {
+            clearPosted();
+            ring.owe(DeviceRoute.RELEASE);
+        }
+        return sent;
+    }
+
+    /**
+     * Forgets what is posted at a connection change: the next moves and values are delivered after it.
+     */
+    private void reset()
+    {
+        clearPosted();
+        for (int i = 0; i < moves.length; i++)
+        {
+            moves[i].close();
+        }
+    }
+
+    /**
+     * Forgets the posted codes, axis values and wheel fraction, at a release of everything or a connection change: the
+     * next axis values are delivered after it.
      */
     private void clearPosted()
     {
         Arrays.fill(posted, false);
         Arrays.fill(postedAxes, 0.0);
         wheelRest = 0.0;
+        for (int i = 0; i < axes.length; i++)
+        {
+            axes[i].close();
+        }
     }
 
     /**
@@ -490,95 +543,6 @@ public final class DeviceEvents implements InputDevice
     {
         final boolean pressed = post(code, true);
         return post(code, false) && pressed;
-    }
-
-    /**
-     * Posts the position of a pointer: while the move event of the pointer still waits for its delivery and nothing
-     * that depends on the order was posted for the pointer since (an exit, a connection change), only its position
-     * is replaced, so that any number of moves between two frames take one event; otherwise the move event of the
-     * pointer is posted, or an event of the ring when that one still waits behind an exit.
-     *
-     * @param pointer The pointer index.
-     * @param x The horizontal device position.
-     * @param y The vertical device position.
-     * @return {@code true} if posted or merged, {@code false} if dropped.
-     */
-    private boolean sendMove(int pointer, double x, double y)
-    {
-        final PointerMove move = moves[pointer];
-        final boolean sent;
-        if (moveOpen[pointer] && move.replace(x, y))
-        {
-            sent = true;
-        }
-        else if (move.start(x, y))
-        {
-            sent = postMove(pointer, move);
-        }
-        else
-        {
-            moveOpen[pointer] = false;
-            sent = send(MOVE, pointer, false, x, y);
-        }
-        return sent;
-    }
-
-    /**
-     * Posts the move event of a pointer, marked as waiting, or counts a drop.
-     *
-     * @param pointer The pointer index.
-     * @param move The move event of the pointer.
-     * @return {@code true} if posted, {@code false} if dropped.
-     */
-    private boolean postMove(int pointer, PointerMove move)
-    {
-        final boolean sent = inbox.post(move);
-        moveOpen[pointer] = sent;
-        if (!sent)
-        {
-            move.cancel();
-            dropped.incrementAndGet();
-        }
-        return sent;
-    }
-
-    /**
-     * Posts the next event of the ring, or counts a drop.
-     *
-     * @param kind The event kind.
-     * @param code The input code, or the pointer index.
-     * @param down {@code true} for a press.
-     * @param x The axis value, or the horizontal device position.
-     * @param y The vertical device position.
-     * @return {@code true} if posted, {@code false} if dropped.
-     */
-    private boolean send(int kind, int code, boolean down, double x, double y)
-    {
-        final DeviceEvent event = events[next];
-        boolean sent = false;
-        if (!event.pending)
-        {
-            event.kind = kind;
-            event.code = code;
-            event.down = down;
-            event.x = x;
-            event.y = y;
-            event.pending = true;
-            sent = inbox.post(event);
-            if (sent)
-            {
-                next = (next + 1) % events.length;
-            }
-            else
-            {
-                event.pending = false;
-            }
-        }
-        if (!sent)
-        {
-            dropped.incrementAndGet();
-        }
-        return sent;
     }
 
     @Override
@@ -619,60 +583,5 @@ public final class DeviceEvents implements InputDevice
     public boolean isConnected()
     {
         return route.isConnected();
-    }
-
-    /**
-     * One raw event, reused through the ring and applied at its delivery.
-     */
-    private static final class DeviceEvent implements InboxEvent
-    {
-        /** Runtime side of the device. */
-        private final DeviceRoute route;
-        /** Conversion of the pointer positions. */
-        private final PointerConversion conversion;
-        /** Event kind, written by the platform thread before the post. */
-        private int kind;
-        /** Code or pointer index, written by the platform thread before the post. */
-        private int code;
-        /** {@code true} for a press, written by the platform thread before the post. */
-        private boolean down;
-        /** Axis value or horizontal device position, written by the platform thread before the post. */
-        private double x;
-        /** Vertical device position, written by the platform thread before the post. */
-        private double y;
-        /** {@code true} from the post to the end of the delivery. */
-        private volatile boolean pending;
-
-        /**
-         * Creates an event.
-         *
-         * @param route The runtime side of the device.
-         * @param conversion The conversion of the pointer positions.
-         */
-        DeviceEvent(DeviceRoute route, PointerConversion conversion)
-        {
-            this.route = route;
-            this.conversion = conversion;
-        }
-
-        @Override
-        public void deliver()
-        {
-            switch (kind)
-            {
-                case BUTTON -> route.apply(code, down);
-                case AXIS -> route.applyAxis(code, x);
-                case MOVE -> route.applyMove(code,
-                                             conversion.toLogicalX(x),
-                                             conversion.toLogicalY(y),
-                                             conversion.contains(x, y));
-                case EXIT -> route.applyExit(code);
-                case TYPED -> route.applyTyped(code);
-                case RELEASE_ALL -> route.releaseAll();
-                case CONNECT -> route.connect();
-                default -> route.disconnect();
-            }
-            pending = false;
-        }
     }
 }

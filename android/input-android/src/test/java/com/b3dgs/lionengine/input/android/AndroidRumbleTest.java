@@ -47,7 +47,7 @@ final class AndroidRumbleTest
     /** Inbox of the tests. */
     private final InboxSpy inbox = new InboxSpy();
     /** Gamepads under test. */
-    private final AndroidGamepads gamepads = new AndroidGamepads(inbox, AndroidFixtures.conversion(), new MotorSource()
+    private final AndroidGamepads gamepads = new AndroidGamepads(inbox, new MotorSource()
     {
         @Override
         public Motors getGamepad(int id)
@@ -62,7 +62,7 @@ final class AndroidRumbleTest
         }
     });
     /** Routing under test. */
-    private final AndroidRouter router = new AndroidRouter(new DeviceEvents(inbox, DeviceEvents.DEFAULT_CAPACITY),
+    private final AndroidRouter router = new AndroidRouter(new DeviceEvents(inbox),
                                                            gamepads,
                                                            phone);
 
@@ -184,8 +184,8 @@ final class AndroidRumbleTest
         assertFalse(Motors.NONE.isAvailable());
         assertFalse(MotorSource.NONE.getGamepad(MOTORS).isAvailable());
         assertFalse(MotorSource.NONE.getPhone().isAvailable());
-        final AndroidGamepads plain = new AndroidGamepads(inbox, AndroidFixtures.conversion());
-        assertSame(Motors.NONE, new AndroidRouter(new DeviceEvents(inbox, 1), plain).getPhone());
+        final AndroidGamepads plain = new AndroidGamepads(inbox);
+        assertSame(Motors.NONE, new AndroidRouter(new DeviceEvents(inbox), plain).getPhone());
         Motors.NONE.start(1.0, 1.0, 1L);
         Motors.NONE.stop();
         assertEquals(InputState.DEVICES - 1, AndroidGamepads.SLOTS);

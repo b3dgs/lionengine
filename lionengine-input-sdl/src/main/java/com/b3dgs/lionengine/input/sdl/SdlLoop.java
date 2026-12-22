@@ -139,6 +139,7 @@ final class SdlLoop implements Runnable, FocusListener
         while (!stopped)
         {
             applyFocus();
+            slots.recover();
             slots.applyRumble();
             if (backend.poll(event, WAIT_MILLIS))
             {
@@ -148,7 +149,7 @@ final class SdlLoop implements Runnable, FocusListener
     }
 
     /**
-     * Initializes SDL and tells the waiting thread how it ended.
+     * Initializes SDL and tells the waiting thread how it ended: any failure is thrown by {@link #awaitStart()}.
      *
      * @return {@code true} if SDL is initialized.
      */
@@ -160,7 +161,8 @@ final class SdlLoop implements Runnable, FocusListener
             backend.init();
             initialized = true;
         }
-        catch (final IllegalStateException exception)
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException exception)
         {
             failure = exception;
         }
