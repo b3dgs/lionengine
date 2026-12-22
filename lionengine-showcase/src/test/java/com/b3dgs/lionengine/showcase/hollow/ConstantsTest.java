@@ -26,6 +26,7 @@ import java.lang.reflect.InvocationTargetException;
 
 import org.junit.jupiter.api.Test;
 
+
 /**
  * Tests of the classes that only hold constants or functions: the tuning, the event flags and the loot tables cannot
  * be created, the events are distinct bits and the tuning agrees with the sizes of the game (REQ-DOC-001,
@@ -69,8 +70,6 @@ final class ConstantsTest
         assertInstanceOf(UnsupportedOperationException.class, create(Tuning.class));
         assertInstanceOf(UnsupportedOperationException.class, create(Events.class));
         assertInstanceOf(UnsupportedOperationException.class, create(Drops.class));
-        assertInstanceOf(UnsupportedOperationException.class, create(Palette.class));
-        assertInstanceOf(UnsupportedOperationException.class, create(Sounds.class));
     }
 
     /**
@@ -120,6 +119,6 @@ final class ConstantsTest
         assertTrue(Tuning.GUARD_SLOW < 1.0);
         assertTrue(Tuning.GUARD_KEEP > 0.0 && Tuning.GUARD_KEEP < 1.0);
         assertTrue(Tuning.PARRY_WINDOW > 0.0 && Tuning.PARRY_WINDOW < Tuning.STRIKE_HIT);
-        assertTrue(Tuning.FIRE_HEARD + CAMERA_SLACK <= Tuning.VIEW_WIDTH * Game.HEIGHT / Game.WIDTH / 2.0);
+        assertTrue(Tuning.FIRE_HEARD + CAMERA_SLACK <= Tuning.VIEW_WIDTH * Fixtures.HEIGHT / Fixtures.WIDTH / 2.0);
     }
 }

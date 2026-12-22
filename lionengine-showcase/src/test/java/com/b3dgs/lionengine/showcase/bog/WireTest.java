@@ -16,11 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -28,11 +26,9 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
-import com.b3dgs.lionengine.network.UdpTransport;
 
 /**
- * The messages of network play (ADR-0288): each read back as written, the invalid ones failing the reader; the
- * addresses typed.
+ * The messages of network play (ADR-0288): each read back as written, the invalid ones failing the reader.
  */
 final class WireTest
 {
@@ -170,27 +166,5 @@ final class WireTest
         final NetWriter writer = new NetWriter(CAPACITY);
         writer.writeVarInt(Events.MAX_SENT + 1);
         assertTrue(fails(Events.TYPE, writer));
-    }
-
-    /**
-     * An address typed: a host alone on the default port, a host and a port, an IPv6 literal in brackets with a port;
-     * a host name refused.
-     */
-    @Test
-    void testAddress()
-    {
-        assertEquals(UdpTransport.DEFAULT_PORT, Lobby.parse("192.168.1.5").getPort());
-        assertEquals("192.168.1.5", Lobby.parse("192.168.1.5").getHost());
-        assertEquals(20_000, Lobby.parse("10.0.0.2:20000").getPort());
-        assertEquals(20_001, Lobby.parse("[::1]:20001").getPort());
-        assertEquals(UdpTransport.DEFAULT_PORT, Lobby.parse("::1").getPort());
-        assertArrayEquals(new int[]
-        {
-            UdpTransport.DEFAULT_PORT
-        }, new int[]
-        {
-            Lobby.parse("[::1]").getPort()
-        });
-        assertThrows(IllegalArgumentException.class, () -> Lobby.parse("BAD"));
     }
 }

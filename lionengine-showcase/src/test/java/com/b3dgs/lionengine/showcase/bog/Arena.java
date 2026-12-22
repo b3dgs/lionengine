@@ -20,12 +20,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
+import com.b3dgs.lionengine.ecs.Query;
+
 /**
  * A match on the open field of the skirmishes for the tests of the fights, the sight and the end ({@link Skirmish}):
  * grass everywhere, the town halls at {@code (2, 2)} and {@code (59, 59)} with their four workers, no mine; the events
  * of its steps kept.
  */
-final class Arena implements AutoCloseable
+public final class Arena implements AutoCloseable
 {
     /** The field. */
     private final Skirmish skirmish = new Skirmish();
@@ -41,9 +43,37 @@ final class Arena implements AutoCloseable
      *
      * @param fog The fog.
      */
-    Arena(Fog fog)
+    public Arena(Fog fog)
     {
         match = skirmish.open(fog);
+    }
+
+    /**
+     * Brings down every building of a side and kills its workers, outside a step.
+     *
+     * @param match The match.
+     * @param side The side.
+     */
+    public static void ruin(Match match, int side)
+    {
+        final Board board = match.getBoard();
+        final Query buildings = board.getBuildings();
+        for (int i = 0; i < buildings.getCount(); i++)
+        {
+            if (board.getBuilding(buildings.getId(i)).getSide() == side)
+            {
+                match.getRealm().getGraves().fall(buildings.getId(i));
+            }
+        }
+        final Query units = board.getUnits();
+        for (int i = 0; i < units.getCount(); i++)
+        {
+            final Unit unit = board.getUnit(units.getId(i));
+            if (unit.getSide() == side && unit.getKind().isWorker())
+            {
+                match.getRealm().getGraves().kill(units.getId(i), Side.COUNT + 1 - side);
+            }
+        }
     }
 
     /**
@@ -51,7 +81,7 @@ final class Arena implements AutoCloseable
      *
      * @return The match.
      */
-    Match getMatch()
+    public Match getMatch()
     {
         return match;
     }
@@ -61,7 +91,7 @@ final class Arena implements AutoCloseable
      *
      * @return The fixtures.
      */
-    Fixtures getFixtures()
+    public Fixtures getFixtures()
     {
         return skirmish.getFixtures();
     }
@@ -75,7 +105,7 @@ final class Arena implements AutoCloseable
      * @param y The vertical coordinate of its feet, in meters.
      * @return Its id.
      */
-    long unit(Kind kind, int side, double x, double y)
+    public long unit(Kind kind, int side, double x, double y)
     {
         final long id = match.addUnit(kind, side, x, y);
         match.getBoard().flush();
@@ -91,7 +121,7 @@ final class Arena implements AutoCloseable
      * @param y The row of its bottom-left cell.
      * @return Its id.
      */
-    long building(Kind kind, int side, int x, int y)
+    public long building(Kind kind, int side, int x, int y)
     {
         final long id = match.getBoard().addBuilding(kind, side, x, y);
         match.getGround().occupy(x, y, kind.getSize(), true);
@@ -144,7 +174,7 @@ final class Arena implements AutoCloseable
      *
      * @param count The steps.
      */
-    void run(int count)
+    public void run(int count)
     {
         for (int i = 0; i < count; i++)
         {

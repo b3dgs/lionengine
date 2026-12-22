@@ -23,5 +23,12 @@
  * finding their way to the soldier with the distances of the pathfinding; the backpack, the things worn and the belt
  * of the soldier are an inventory, an equipment and the inventory screen of the engine, played with the mouse; the
  * menu, the display and the sounds share the helpers of the showcase (ADR-0183).
+ *
+ * <p>
+ * This package holds the rules, played without a window or a sound: the field and the levels, drawn or generated, the
+ * soldier and the monsters with their minds, the weapons, the bag and the loot, a battle and a stage. The sub-package
+ * {@code app} holds what plays them on a machine: the scenes, the drawing, the sounds, the input and the launcher
+ * (ADR-0456).
+ * </p>
  */
 package com.b3dgs.lionengine.showcase.hollow;

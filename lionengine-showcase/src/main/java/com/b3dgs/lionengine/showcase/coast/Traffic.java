@@ -27,15 +27,17 @@ package com.b3dgs.lionengine.showcase.coast;
  * {@value #QUEUE} m behind (a step of the lane less, the leader being held after the follower moved): two of one lane
  * never meet. Their state is kept in arrays, nothing is allocated after the creation.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Traffic
+public final class Traffic
 {
     /** Number of kinds of vehicles, the cells of their sheet. */
     static final int KINDS = 8;
     /** Number of lanes. */
     static final int LANES = 3;
     /** Most vehicles on the road. */
-    static final int CAPACITY = 160;
+    public static final int CAPACITY = 160;
     /** Smallest distance between two vehicles of one lane, middle to middle, in meters. */
     static final double QUEUE = 6.0;
 
@@ -166,7 +168,7 @@ final class Traffic
      *
      * @return The number of vehicles of the run.
      */
-    int getCount()
+    public int getCount()
     {
         return count;
     }
@@ -177,7 +179,7 @@ final class Traffic
      * @param index The vehicle, in {@code [0, getCount())}.
      * @return The distance of its middle from the first meter of the road.
      */
-    double getZ(int index)
+    public double getZ(int index)
     {
         return distances[index];
     }
@@ -188,7 +190,7 @@ final class Traffic
      * @param index The vehicle, in {@code [0, getCount())}.
      * @return The distance of its middle from the first meter of the road, a step ago.
      */
-    double getPreviousZ(int index)
+    public double getPreviousZ(int index)
     {
         return previous[index];
     }
@@ -199,7 +201,7 @@ final class Traffic
      * @param index The vehicle, in {@code [0, getCount())}.
      * @return Its distance from the axis, in meters, negative to the left.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return getLaneX(vehicleLanes[index]);
     }
@@ -232,7 +234,7 @@ final class Traffic
      * @param index The vehicle, in {@code [0, getCount())}.
      * @return Its kind, the cell of its picture, in {@code [0, KINDS)}.
      */
-    int getKind(int index)
+    public int getKind(int index)
     {
         return vehicleKinds[index];
     }

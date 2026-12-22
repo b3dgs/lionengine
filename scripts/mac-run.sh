@@ -451,7 +451,7 @@ launch "3d CrtLwjgl" 12 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.render.CrtLw
 ask "3d crt" "CrtLwjgl: the CRT look as on Linux (curvature, scanlines)?"
 launch "3d InputLwjgl" 12 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.input.InputLwjgl
 ask "3d keys" "InputLwjgl: which engine key does each physical key give, on a US layout and on a non-US one (AZERTY)? Keys released after Cmd+Tab?"
-launch "3d NeonRally-lwjgl" 15 $JOPTS $FIRST_THREAD -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.NeonRally --lwjgl
+launch "3d NeonRally-lwjgl" 15 $JOPTS $FIRST_THREAD -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.app.NeonRally --lwjgl
 ask "3d full-screen" "NeonRally --lwjgl: FULL_SCREEN and back, the desktop mode back at the close, the display modes offered by the settings?"
 launch "3d MovingRectangleDesktop" 12 $JOPTS -cp "$EXAMPLES_CP" $EX.render.MovingRectangleDesktop
 ask "3d icon" "Window and Dock icon of MovingRectangleDesktop and MovingRectangleLwjgl: the game's icon, or the default one?"
@@ -471,7 +471,7 @@ if [ "$GAMEPAD" -eq 1 ]; then
     ask "4b awt" "GamepadDesktop (AWT): slot mark lit, square moved by the left stick, unplug and plug again followed, focus away and back?"
     launch "4c GamepadLwjgl" 20 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.input.GamepadLwjgl
     ask "4c glfw" "GamepadLwjgl (GLFW): the same checks?"
-    launch "4d NeonRally-awt" 20 $JOPTS -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.NeonRally
+    launch "4d NeonRally-awt" 20 $JOPTS -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.app.NeonRally
     ask "4d games" "NeonRally on AWT and with --lwjgl, played with the gamepad: works? Connection (USB or Bluetooth) and model?"
 else
     record "4 gamepads" "NOT RUN" "needs a physical gamepad: --gamepad"

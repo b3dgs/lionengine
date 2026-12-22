@@ -24,8 +24,10 @@ package com.b3dgs.lionengine.showcase.coast;
  * It drives the road behind the menu, and the tests use it to check that every difficulty can be won. It reads the run
  * and gives the inputs of a player; it holds no state but its lane, so the same run gives the same drive.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Pilot
+public final class Pilot
 {
     /** Distance ahead a vehicle is seen from, in meters. */
     private static final double LOOK = 120.0;
@@ -54,7 +56,7 @@ final class Pilot
     /**
      * Creates the pilot, in the middle lane.
      */
-    Pilot()
+    public Pilot()
     {
         super();
     }
@@ -64,7 +66,7 @@ final class Pilot
      *
      * @param race The run.
      */
-    void update(Race race)
+    public void update(Race race)
     {
         look(race);
         choose();
@@ -128,7 +130,7 @@ final class Pilot
      *
      * @return The steering, in {@code [-1, 1]}, negative to the left.
      */
-    double getSteer()
+    public double getSteer()
     {
         return steer;
     }
@@ -138,7 +140,7 @@ final class Pilot
      *
      * @return {@code true} while a vehicle ahead is in the way and slower.
      */
-    boolean isBrake()
+    public boolean isBrake()
     {
         return brake;
     }

@@ -53,10 +53,10 @@ final class FieldTest
     /** Half of the height of the box of a trunk that stops an arrow, in meters. */
     private static final double TRUNK_HEIGHT = 0.3;
 
-    /** The assets, which hold the level. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the level. */
+    private final Fixtures fixtures = new Fixtures();
     /** The level. */
-    private final Level level = assets.getLevel();
+    private final Level level = fixtures.getLevel();
     /** The props of the level. */
     private final List<Level.Prop> props = level.getProps();
     /** The field. */
@@ -71,12 +71,12 @@ final class FieldTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -206,7 +206,7 @@ final class FieldTest
         };
         for (final int tile : simple)
         {
-            final int[] cell = TilesTest.find(level.getThings(), tile);
+            final int[] cell = Fixtures.find(level.getThings(), tile);
             assertNotNull(cell, "No tile " + tile);
             final double width = Tiles.getFootprintWidth(tile);
             final double height = Tiles.getFootprintHeight(tile);

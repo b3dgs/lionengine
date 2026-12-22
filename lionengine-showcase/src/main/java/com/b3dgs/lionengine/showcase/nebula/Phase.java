@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.nebula;
 
 /**
  * The phases of a flight.
+ *
+ * @since 11.0.0
  */
-enum Phase
+public enum Phase
 {
     /** The pause before the flight: the moth moves, nothing comes. */
     READY,

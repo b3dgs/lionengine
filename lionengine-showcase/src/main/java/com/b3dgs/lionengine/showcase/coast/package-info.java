@@ -22,5 +22,11 @@
  * ceiling in perspective, the far scenery repeats behind them, and the roadside objects and the traffic are sprites
  * scaled by their distance. The engine note follows the speed through the pitch of a sound emitter; the menu, the
  * display and the sounds share the helpers of the showcase (ADR-0455).
+ *
+ * <p>
+ * This package holds the rules, played without a window or a sound: the course and its roadside, the traffic, the
+ * pilot and a race. The sub-package {@code app} holds what plays them on a machine: the scenes, the drawing, the
+ * sounds, the input and the launcher (ADR-0456).
+ * </p>
  */
 package com.b3dgs.lionengine.showcase.coast;

@@ -27,8 +27,10 @@ import java.util.Locale;
  * of the moth (one, two or three, {@link Stage}); the pattern of a weapon found grows with the power too, its full
  * pattern at the largest power, so that a weapon taken shoots at the power the moth has.
  * </p>
+ *
+ * @since 11.0.0
  */
-enum Weapon
+public enum Weapon
 {
     /** The bolts: the base weapon, a long cyan beam, the number of bolts following the power of the moth. */
     BOLT(Tuning.RELOAD, 1, Tuning.BOLT_SPEED, Tuning.BOLT_LIFE, Tuning.BOLT_WIDTH),
@@ -110,7 +112,7 @@ enum Weapon
      *
      * @return The key, such as {@code weapon.spread}.
      */
-    String getKey()
+    public String getKey()
     {
         return key;
     }
@@ -171,7 +173,7 @@ enum Weapon
      * @param power The power of the moth, from {@code 1} to {@link Tuning#MAX_POWER}.
      * @return The bullets of a shot, at least one.
      */
-    int getCount(int power)
+    public int getCount(int power)
     {
         return angles[power - 1].length;
     }

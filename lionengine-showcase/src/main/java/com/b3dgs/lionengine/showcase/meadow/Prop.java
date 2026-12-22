@@ -20,8 +20,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
  * Game trait of a prop: its kind, and for a plank or a lift the ends of its course, the range its center follows.
+ *
+ * @since 11.0.0
  */
-final class Prop
+public final class Prop
 {
     /** Type of the trait. */
     static final TraitType<Prop> TYPE = new TraitType<>()
@@ -75,7 +77,7 @@ final class Prop
      *
      * @return The kind.
      */
-    PropKind getKind()
+    public PropKind getKind()
     {
         return kind;
     }

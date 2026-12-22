@@ -21,17 +21,19 @@ package com.b3dgs.lionengine.showcase.hollow;
  * lands, bone shards where it strikes a skeleton and splinters where a barrel breaks. The rules stay free of any
  * image; the drawing throws the particles of each splash. A fixed list, emptied at the start of each step, so that
  * nothing is allocated.
+ *
+ * @since 11.0.0
  */
-final class Splashes
+public final class Splashes
 {
     /** Blood. */
-    static final int BLOOD = 0;
+    public static final int BLOOD = 0;
     /** Bone shards. */
     static final int BONES = 1;
     /** Splinters of a broken barrel. */
     static final int WOOD = 2;
     /** Kinds of splashes. */
-    static final int KINDS = 3;
+    public static final int KINDS = 3;
     /** Most splashes told in one step: the ones above are dropped. */
     static final int COUNT = 16;
 
@@ -83,7 +85,7 @@ final class Splashes
      *
      * @return The count, at most {@value #COUNT}.
      */
-    int getCount()
+    public int getCount()
     {
         return told;
     }
@@ -94,7 +96,7 @@ final class Splashes
      * @param index The splash.
      * @return The kind.
      */
-    int getType(int index)
+    public int getType(int index)
     {
         return types[index];
     }
@@ -105,7 +107,7 @@ final class Splashes
      * @param index The splash.
      * @return The place, in meters.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return xs[index];
     }
@@ -116,7 +118,7 @@ final class Splashes
      * @param index The splash.
      * @return The place, in meters.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return ys[index];
     }

@@ -36,15 +36,17 @@ import com.b3dgs.lionengine.pathfinding.PathGrid;
  * the exit of the house (the tile above the door) and to its center are computed once, through the door, for the
  * jellies that leave or come back home. Immutable once created.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Maze
+public final class Maze
 {
     /** Width, in tiles. */
-    static final int WIDTH = 35;
+    public static final int WIDTH = 35;
     /** Height, in tiles. */
-    static final int HEIGHT = 21;
+    public static final int HEIGHT = 21;
     /** Number of tiles. */
-    static final int SIZE = WIDTH * HEIGHT;
+    public static final int SIZE = WIDTH * HEIGHT;
     /** No tile. */
     static final int NONE = -1;
     /** Distance of a tile that cannot be reached. */
@@ -84,7 +86,7 @@ final class Maze
      * @param y The row, from the bottom.
      * @return The tile.
      */
-    static int tile(int x, int y)
+    public static int tile(int x, int y)
     {
         return y * WIDTH + x;
     }
@@ -117,7 +119,7 @@ final class Maze
      * @param tile The tile.
      * @return The position, in meters.
      */
-    static double getCenterX(int tile)
+    public static double getCenterX(int tile)
     {
         return getX(tile) + HALF;
     }
@@ -128,7 +130,7 @@ final class Maze
      * @param tile The tile.
      * @return The position, in meters.
      */
-    static double getCenterY(int tile)
+    public static double getCenterY(int tile)
     {
         return getY(tile) + HALF;
     }
@@ -423,7 +425,7 @@ final class Maze
      * @param y The row, from the bottom.
      * @return {@code true} for a wall or outside.
      */
-    boolean isWall(int x, int y)
+    public boolean isWall(int x, int y)
     {
         final boolean outside = x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT;
         return outside || cells[tile(x, y)] == BLOCKED;
@@ -435,7 +437,7 @@ final class Maze
      * @param tile The tile.
      * @return {@code true} for the door.
      */
-    boolean isDoor(int tile)
+    public boolean isDoor(int tile)
     {
         return cells[tile] == GATE;
     }
@@ -467,7 +469,7 @@ final class Maze
      *
      * @return The key, such as {@code maze.coral}.
      */
-    String getKey()
+    public String getKey()
     {
         return key;
     }

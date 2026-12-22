@@ -31,8 +31,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * or from a distant world, reaches the paths the same way. The listener is set on the layer when the match is made
  * and removed by {@link #close()}.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Woods implements TileChangedListener
+public final class Woods implements TileChangedListener
 {
     /** Wood in a tree at the start. */
     static final int WOOD = 40;
@@ -100,7 +102,7 @@ final class Woods implements TileChangedListener
      * @param y The row.
      * @return {@code true} if a tree with wood.
      */
-    boolean isTree(int x, int y)
+    public boolean isTree(int x, int y)
     {
         return ground.isInside(x, y) && amounts[y * Level.SIZE + x] > 0;
     }
@@ -154,7 +156,7 @@ final class Woods implements TileChangedListener
      *
      * @return The count.
      */
-    int getCount()
+    public int getCount()
     {
         return count;
     }

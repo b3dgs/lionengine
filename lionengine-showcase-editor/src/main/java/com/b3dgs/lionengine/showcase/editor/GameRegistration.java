@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.showcase.PackagedResources;
 
 /**
  * What the editor extensions of the showcase games share: the resource root, the actions and the scale of a game.
@@ -31,15 +32,15 @@ final class GameRegistration
      * it declares and its scale (object-editors.md decision 10, ADR-0370).
      *
      * @param registry The registry of the editor.
-     * @param game A class of the package of the game.
+     * @param game A class of the game, of its package or of its application sub-package
+     *            ({@link PackagedResources#folder(Class)}).
      * @param actions The actions of the game.
      * @param pixelsPerMeter The logical pixels per meter of the camera of the game at zoom 1.
      */
     static void register(EditorRegistry registry, Class<?> game, List<Action> actions, double pixelsPerMeter)
     {
         registry.setPixelsPerMeter(pixelsPerMeter);
-        final String name = game.getName();
-        registry.addRoot(name.substring(0, name.lastIndexOf('.')).replace('.', '/'));
+        registry.addRoot(PackagedResources.folder(game));
         final int count = actions.size();
         for (int i = 0; i < count; i++)
         {

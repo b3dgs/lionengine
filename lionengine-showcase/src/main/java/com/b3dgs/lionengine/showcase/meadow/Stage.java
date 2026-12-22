@@ -40,31 +40,33 @@ import com.b3dgs.lionengine.traits.Transformable;
  * with full health, the score and the coins kept; with no life left the game is over. The time counts while the fox
  * runs. The events of a step tell the scene what to play and show.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Stage
+public final class Stage
 {
     /** Event: the fox jumped. */
-    static final int EVENT_JUMP = 1;
+    public static final int EVENT_JUMP = 1;
     /** Event: a coin was taken. */
-    static final int EVENT_COIN = 1 << 1;
+    public static final int EVENT_COIN = 1 << 1;
     /** Event: a monster was stomped. */
-    static final int EVENT_STOMP = 1 << 2;
+    public static final int EVENT_STOMP = 1 << 2;
     /** Event: the fox was hurt. */
-    static final int EVENT_HURT = 1 << 3;
+    public static final int EVENT_HURT = 1 << 3;
     /** Event: a block was hit from below. */
-    static final int EVENT_BUMP = 1 << 4;
+    public static final int EVENT_BUMP = 1 << 4;
     /** Event: a heart was taken. */
-    static final int EVENT_HEART = 1 << 5;
+    public static final int EVENT_HEART = 1 << 5;
     /** Event: an extra life. */
-    static final int EVENT_LIFE = 1 << 6;
+    public static final int EVENT_LIFE = 1 << 6;
     /** Event: the fox lost a life. */
-    static final int EVENT_DIE = 1 << 7;
+    public static final int EVENT_DIE = 1 << 7;
     /** Event: the level is cleared. */
-    static final int EVENT_CLEAR = 1 << 8;
+    public static final int EVENT_CLEAR = 1 << 8;
     /** Event: the game is over. */
-    static final int EVENT_OVER = 1 << 9;
+    public static final int EVENT_OVER = 1 << 9;
     /** Event: something entered the water. */
-    static final int EVENT_SPLASH = 1 << 11;
+    public static final int EVENT_SPLASH = 1 << 11;
 
     /** Slot of the rules of the contacts, after the collision (4000) and before the lifetime (5000). */
     private static final int CONTACT_SLOT = 4500;
@@ -123,7 +125,7 @@ final class Stage
      *
      * @param level The level, with its map.
      */
-    Stage(Level level)
+    public Stage(Level level)
     {
         this.level = level;
         map = level.getMap();
@@ -136,7 +138,7 @@ final class Stage
      *
      * @param height The height, in meters from the bottom of the level.
      */
-    void setWaterHeight(double height)
+    public void setWaterHeight(double height)
     {
         waterHeight = height;
     }
@@ -146,7 +148,7 @@ final class Stage
      *
      * @return The height, in meters from the bottom of the level.
      */
-    double getWaterHeight()
+    public double getWaterHeight()
     {
         return waterHeight;
     }
@@ -157,7 +159,7 @@ final class Stage
      * @param startLives The lives.
      * @param startHealth The health of each life.
      */
-    void start(int startLives, int startHealth)
+    public void start(int startLives, int startHealth)
     {
         lives = startLives;
         maxHealth = startHealth;
@@ -213,7 +215,7 @@ final class Stage
      * @param jump {@code true} while the jump key is held.
      * @param seconds The time of the step, in seconds.
      */
-    void update(int move, boolean jump, double seconds)
+    public void update(int move, boolean jump, double seconds)
     {
         events = 0;
         taken = 0;
@@ -630,7 +632,7 @@ final class Stage
      *
      * @return The level.
      */
-    Level getLevel()
+    public Level getLevel()
     {
         return level;
     }
@@ -640,7 +642,7 @@ final class Stage
      *
      * @return The actors.
      */
-    Actors getActors()
+    public Actors getActors()
     {
         return actors;
     }
@@ -650,7 +652,7 @@ final class Stage
      *
      * @return The effects.
      */
-    Effects getEffects()
+    public Effects getEffects()
     {
         return effects;
     }
@@ -660,7 +662,7 @@ final class Stage
      *
      * @return The coins taken in the last step.
      */
-    int getTakenCount()
+    public int getTakenCount()
     {
         return taken;
     }
@@ -671,7 +673,7 @@ final class Stage
      * @param index The coin, from {@code 0} to {@link #getTakenCount()} excluded.
      * @return The center, in meters.
      */
-    double getTakenX(int index)
+    public double getTakenX(int index)
     {
         return takenX[index];
     }
@@ -683,7 +685,7 @@ final class Stage
      * @param index The coin, from {@code 0} to {@link #getTakenCount()} excluded.
      * @return The center, in meters.
      */
-    double getTakenY(int index)
+    public double getTakenY(int index)
     {
         return takenY[index];
     }
@@ -695,7 +697,7 @@ final class Stage
      * @param y The row, inside the level.
      * @return {@code true} if a coin is left.
      */
-    boolean hasCoin(int x, int y)
+    public boolean hasCoin(int x, int y)
     {
         return coinGrid[y * level.getWidth() + x];
     }
@@ -705,7 +707,7 @@ final class Stage
      *
      * @return The tile, {@code y * width + x}, negative if none.
      */
-    int getBumpTile()
+    public int getBumpTile()
     {
         return bumpTile;
     }
@@ -715,7 +717,7 @@ final class Stage
      *
      * @return The tile of the tileset.
      */
-    int getBumpCell()
+    public int getBumpCell()
     {
         return bumpNext;
     }
@@ -725,7 +727,7 @@ final class Stage
      *
      * @return From {@code 0} at its start to {@code 1} at its end.
      */
-    double getBumpProgress()
+    public double getBumpProgress()
     {
         return 1.0 - Math.max(0.0, bumpTime) / Tuning.BUMP_TIME;
     }
@@ -735,7 +737,7 @@ final class Stage
      *
      * @return The state.
      */
-    StageState getState()
+    public StageState getState()
     {
         return state;
     }
@@ -745,7 +747,7 @@ final class Stage
      *
      * @return The time, in seconds.
      */
-    double getClock()
+    public double getClock()
     {
         return clock;
     }
@@ -755,7 +757,7 @@ final class Stage
      *
      * @return A combination of the event flags.
      */
-    int getEvents()
+    public int getEvents()
     {
         return events;
     }
@@ -765,7 +767,7 @@ final class Stage
      *
      * @return The health.
      */
-    int getHealth()
+    public int getHealth()
     {
         return health;
     }
@@ -775,7 +777,7 @@ final class Stage
      *
      * @return The health.
      */
-    int getMaxHealth()
+    public int getMaxHealth()
     {
         return maxHealth;
     }
@@ -785,7 +787,7 @@ final class Stage
      *
      * @return The lives, the current one included.
      */
-    int getLives()
+    public int getLives()
     {
         return lives;
     }
@@ -795,7 +797,7 @@ final class Stage
      *
      * @return The score.
      */
-    int getScore()
+    public int getScore()
     {
         return score;
     }
@@ -805,7 +807,7 @@ final class Stage
      *
      * @return The coins.
      */
-    int getCoins()
+    public int getCoins()
     {
         return coins;
     }
@@ -815,7 +817,7 @@ final class Stage
      *
      * @return The time, in seconds.
      */
-    double getTime()
+    public double getTime()
     {
         return time;
     }

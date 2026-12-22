@@ -30,8 +30,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.showcase.meadow.Game;
-import com.b3dgs.lionengine.showcase.meadow.PlayerBuild;
+import com.b3dgs.lionengine.showcase.meadow.app.Game;
+import com.b3dgs.lionengine.showcase.meadow.app.PlayerBuild;
 
 /**
  * The meadow of the player of Fox Hop on a device, in the standard build (player-editor.md, batch 5, REQ-EDIT-005,

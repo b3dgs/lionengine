@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 /**
  * The side a fighter faces. Westward rows have their own grips and are reflected at draw time.
+ *
+ * @since 11.0.0
  */
-enum Facing
+public enum Facing
 {
     /** Toward the bottom of the screen. */
     DOWN("down", false),
@@ -102,7 +104,7 @@ enum Facing
      *
      * @return {@code true} for the left.
      */
-    boolean isMirrored()
+    public boolean isMirrored()
     {
         return mirrored;
     }

@@ -20,8 +20,10 @@ package com.b3dgs.lionengine.showcase.reef;
  * Skill of the computer: the speed of its jellies, how soon they leave their house, and how carefully its puffer keeps
  * away from the jellies in the reverse mode. Its text in the menu is that of the key {@code difficulty.} and its name
  * in small letters (ADR-0204).
+ *
+ * @since 11.0.0
  */
-enum Difficulty
+public enum Difficulty
 {
     /** Slower jellies, released late; a reckless puffer. */
     EASY(0.9, 1.4, 0),
@@ -56,7 +58,7 @@ enum Difficulty
      *
      * @return The factor.
      */
-    double getSpeed()
+    public double getSpeed()
     {
         return speed;
     }

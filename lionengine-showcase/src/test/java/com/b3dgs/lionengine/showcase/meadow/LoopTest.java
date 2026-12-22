@@ -25,8 +25,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -34,7 +32,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * at running speed it goes round once, upside down at the top, facing ahead, its box never moving faster than its run
  * so that the camera follows it smoothly, and leaves the loop forward on the floor, grounded from the next step; from
  * a short run-up it falls off the wall, lands back on the loop and slides back before it, free to run at it again;
- * neither kicks up a landing puff of dust; a hedgehog and a beetle walk through the loop and back on the ground.
+ * a hedgehog and a beetle walk through the loop and back on the ground.
  */
 final class LoopTest
 {
@@ -46,8 +44,6 @@ final class LoopTest
     private static final double WALK = 1.0;
     /** Place of the fox while a monster walks, far from the loop, in meters. */
     private static final double AWAY = 170.5;
-    /** Time of a run through the loop, in seconds. */
-    private static final double RUN = 4.0;
     /** Longest walk, in seconds. */
     private static final double LONGEST = 6.0;
     /** Tolerance of a speed, in meters per second. */
@@ -55,16 +51,10 @@ final class LoopTest
     /** Tolerance of a bottom on the floor, in meters. */
     private static final double ON_FLOOR = 1.0E-9;
 
-    /** The renderer holding the textures. */
-    private final RecordingBackend backend = new RecordingBackend();
-    /** The resources of the game. */
-    private final Resources resources = Assets.createResources();
-    /** The assets. */
-    private final Assets assets = new Assets(resources, backend.getTextureStore());
-    /** The particles. */
-    private final Particles particles = Particles.create(resources, assets, backend.getTextureStore());
+    /** The level, loaded as the game loads it. */
+    private final LevelFixture fixture = new LevelFixture();
     /** The loop of the level. */
-    private final Level.Loop loop = assets.getLevel().getLoops().get(0);
+    private final Level.Loop loop = fixture.getLevel().getLoops().get(0);
     /** The stage. */
     private Stage stage;
     /** The time of a step, in seconds. */
@@ -79,13 +69,12 @@ final class LoopTest
     }
 
     /**
-     * Releases the particles and the assets.
+     * Releases the level.
      */
     @AfterEach
     void release()
     {
-        particles.release();
-        assets.release();
+        fixture.release();
     }
 
     /**
@@ -98,7 +87,7 @@ final class LoopTest
     private long start(int rate, Kind kept)
     {
         step = 1.0 / rate;
-        stage = new Stage(assets.getLevel());
+        stage = new Stage(fixture.getLevel());
         stage.start(Tuning.DEFAULT_LIVES, Tuning.DEFAULT_HEALTH);
         while (stage.getState() == StageState.READY)
         {
@@ -139,29 +128,15 @@ final class LoopTest
     }
 
     /**
-     * Runs the fox at the loop: holds right until it rides the loop, then the move given until it leaves the loop,
-     * then nothing.
+     * Runs the fox at the loop.
      *
      * @param held The move held while riding: {@code 1} right, {@code 0} none.
      * @return What the fox did.
      */
     private LoopRide ride(int held)
     {
-        final Actors actors = stage.getActors();
-        final LoopRide ride = new LoopRide(actors, loop.y(), step);
-        int move = 1;
-        for (int i = 0; i * step < RUN; i++)
-        {
-            final boolean before = actors.getRider().isRiding();
-            final double distance = actors.getRider().getDistance();
-            stage.update(move, false, step);
-            particles.update(stage, step);
-            ride.step(before, distance, particles.getDust().getLandingEmitter().getCount());
-            if (ride.getEntries() > 0)
-            {
-                move = actors.getRider().isRiding() ? held : 0;
-            }
-        }
+        final LoopRide ride = new LoopRide(stage, loop.y(), step);
+        ride.run(held);
         return ride;
     }
 
@@ -183,7 +158,7 @@ final class LoopTest
     /**
      * From a run-up at running speed, the fox goes round the loop once, upside down at the top, without slipping back
      * nor turning, its box never moving faster than its run, and leaves it forward at running speed on the floor,
-     * grounded from the next step, without a landing puff.
+     * grounded from the next step.
      *
      * @param rate The steps per second.
      */
@@ -210,14 +185,13 @@ final class LoopTest
         assertTrue(ride.getFastest() <= Tuning.RUN_SPEED + SPEED_TOLERANCE, () -> "Fastest " + ride.getFastest());
         assertEquals(Tuning.RUN_SPEED, ride.getExitSpeed(), SPEED_TOLERANCE);
         assertTrue(ride.isExitGrounded());
-        assertEquals(0, ride.getPuffs());
         assertStanding();
         assertTrue(stage.getActors().getTransformables().get(fox).getX() > loop.x());
     }
 
     /**
      * From a short run-up, the fox falls off the wall of the loop, lands back on it, slides back and stops before it,
-     * without a landing puff, then runs back for a run-up and goes round.
+     * then runs back for a run-up and goes round.
      *
      * @param rate The steps per second.
      */
@@ -240,7 +214,6 @@ final class LoopTest
         assertEquals(0, ride.getForward());
         assertEquals(1, ride.getBackward());
         assertFalse(ride.isUpsideDown());
-        assertEquals(0, ride.getPuffs());
         assertStanding();
         assertTrue(position.getX() < loop.x(), () -> "Stopped at " + position.getX());
 

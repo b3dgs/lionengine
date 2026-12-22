@@ -24,27 +24,22 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.input.Key;
 
 /**
  * Tests of the end of a match (ADR-0272, "End of a match"; ADR-0286): a side without building, site or worker is
  * defeated and its remaining units die, the other side wins; both in the same step, a draw; a surrender; a site keeps
- * a side standing; the statistics; the banner of a victory and of a defeat, and the way back to the menu after 3 s.
+ * a side standing; the statistics.
  */
 final class EndTest
 {
     /** The middle of the field. */
     private static final double MIDDLE = 32.5;
-    /** Steps the banner waits before a key goes back to the menu. */
-    private static final int WAIT = (int) (Banner.WAIT * Harness.SECOND);
 
     /** The match on the open field. */
     private Arena arena;
-    /** The game. */
-    private Harness harness;
 
     /**
-     * Closes the match and the game.
+     * Closes the match.
      */
     @AfterEach
     void close()
@@ -52,38 +47,6 @@ final class EndTest
         if (arena != null)
         {
             arena.close();
-        }
-        if (harness != null)
-        {
-            harness.close();
-        }
-    }
-
-    /**
-     * Brings down every building of a side and kills its workers, outside a step.
-     *
-     * @param match The match.
-     * @param side The side.
-     */
-    private static void ruin(Match match, int side)
-    {
-        final Board board = match.getBoard();
-        final Query buildings = board.getBuildings();
-        for (int i = 0; i < buildings.getCount(); i++)
-        {
-            if (board.getBuilding(buildings.getId(i)).getSide() == side)
-            {
-                match.getRealm().getGraves().fall(buildings.getId(i));
-            }
-        }
-        final Query units = board.getUnits();
-        for (int i = 0; i < units.getCount(); i++)
-        {
-            final Unit unit = board.getUnit(units.getId(i));
-            if (unit.getSide() == side && unit.getKind().isWorker())
-            {
-                match.getRealm().getGraves().kill(units.getId(i), Side.COUNT + 1 - side);
-            }
         }
     }
 
@@ -118,7 +81,7 @@ final class EndTest
         arena.unit(Kind.SKELETON_GUARD, 2, MIDDLE, MIDDLE);
         arena.step();
         assertEquals(Realm.PLAYING, match.getResult());
-        ruin(match, 2);
+        Arena.ruin(match, 2);
         arena.step();
         assertEquals(1, match.getResult());
         assertTrue(match.getSide(2).isDefeated());
@@ -126,7 +89,7 @@ final class EndTest
         arena.step();
         assertEquals(0, count(match, 2));
         assertEquals(Match.WORKERS + 1, match.getSide(2).getCount(Side.LOST));
-        ruin(match, 1);
+        Arena.ruin(match, 1);
         arena.step();
         assertEquals(1, match.getResult());
     }
@@ -139,8 +102,8 @@ final class EndTest
     {
         arena = new Arena(Fog.OFF);
         final Match match = arena.getMatch();
-        ruin(match, 1);
-        ruin(match, 2);
+        Arena.ruin(match, 1);
+        Arena.ruin(match, 2);
         arena.step();
         assertEquals(Realm.DRAW, match.getResult());
         assertTrue(match.getSide(1).isDefeated());
@@ -175,7 +138,7 @@ final class EndTest
     {
         arena = new Arena(Fog.OFF);
         final Match match = arena.getMatch();
-        ruin(match, 2);
+        Arena.ruin(match, 2);
         final long site = match.getRealm().getSites().plan(Kind.GRAVEYARD, 2, (int) MIDDLE, (int) MIDDLE);
         match.getBoard().flush();
         match.getRealm().getSites().start(site);
@@ -207,55 +170,11 @@ final class EndTest
         match.getSide(1).addWood(7);
         assertEquals(10, match.getSide(1).getCount(Side.GOLD_GATHERED));
         assertEquals(7, match.getSide(1).getCount(Side.WOOD_GATHERED));
-        ruin(match, 2);
+        Arena.ruin(match, 2);
         arena.step();
         assertEquals(Match.WORKERS, match.getSide(1).getCount(Side.SLAIN));
         assertEquals(Match.WORKERS, match.getSide(2).getCount(Side.LOST));
         assertEquals(1, match.getSide(2).getCount(Side.RAZED));
         assertEquals(0, match.getSide(1).getCount(Side.LOST));
-    }
-
-    /**
-     * A victory in the game: the banner of the victory with the statistics of both sides, kept as they were at the
-     * end, a key before 3 s doing nothing and one after it going back to the menu.
-     */
-    @Test
-    void testVictory()
-    {
-        harness = new Harness(false);
-        final PlayScene scene = harness.startMatch();
-        final Match match = scene.getMatch();
-        ruin(match, Match.COMPUTER);
-        harness.frames(2);
-        final Banner banner = scene.getBanner();
-        assertTrue(banner.isShown());
-        assertEquals("VICTORY", banner.getTitle());
-        assertEquals(Integer.toString(Match.WORKERS), banner.getValue(1, Side.LOST));
-        assertEquals(Integer.toString(Match.WORKERS), banner.getValue(0, Side.SLAIN));
-        harness.tap(Key.SPACE);
-        assertEquals(scene, harness.play());
-        harness.frames(WAIT);
-        assertEquals(Integer.toString(Match.WORKERS), banner.getValue(1, Side.LOST));
-        harness.tap(Key.SPACE);
-        harness.frames(1);
-        assertEquals(MenuScene.MAIN, harness.menu().getPage());
-    }
-
-    /**
-     * A surrender from the pause page: {@code RESUME}, {@code SURRENDER}, {@code QUIT}; the banner of the defeat.
-     */
-    @Test
-    void testPauseSurrender()
-    {
-        harness = new Harness(false);
-        final PlayScene scene = harness.startMatch();
-        harness.tap(Key.P);
-        harness.tap(Key.DOWN);
-        assertEquals("SURRENDER", scene.getPause().getChosen());
-        harness.tap(Key.ENTER);
-        harness.frames(2);
-        assertEquals(Match.COMPUTER, scene.getMatch().getResult());
-        assertEquals("DEFEAT", scene.getBanner().getTitle());
-        assertEquals(Pointer.ARROW, scene.getCursor());
     }
 }

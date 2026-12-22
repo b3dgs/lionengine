@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 /**
  * What a fighter is doing, as its sheet names it.
+ *
+ * @since 11.0.0
  */
-enum Pose
+public enum Pose
 {
     /** Standing. */
     IDLE("idle", true),
@@ -57,7 +59,7 @@ enum Pose
      * @param facing The side faced.
      * @return The name: the pose alone for the fall, drawn once for every side, else the pose and the side.
      */
-    String getAnimation(Facing facing)
+    public String getAnimation(Facing facing)
     {
         return names[facing.ordinal()];
     }

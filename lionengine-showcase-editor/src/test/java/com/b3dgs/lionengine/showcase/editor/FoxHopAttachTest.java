@@ -54,7 +54,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.resources.file.FileStorageProvider;
-import com.b3dgs.lionengine.showcase.meadow.EditorAttach;
+import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
 /**
  * Test the workspace of {@link FoxHopEditor} attached to the session of a game over the files of Fox Hop

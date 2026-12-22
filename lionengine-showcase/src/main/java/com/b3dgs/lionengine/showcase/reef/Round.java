@@ -52,25 +52,27 @@ import com.b3dgs.lionengine.traits.Transformable;
  * while the round plays. {@link #getEvents()} tells the scene what happened at the last step, for the sounds and the
  * effects. Runtime thread only; allocates nothing per step.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Round implements CollisionListener
+public final class Round implements CollisionListener
 {
     /** Event: a pearl was eaten. */
-    static final int EVENT_PEARL = 1;
+    public static final int EVENT_PEARL = 1;
     /** Event: a sea star was eaten. */
-    static final int EVENT_STAR = 1 << 1;
+    public static final int EVENT_STAR = 1 << 1;
     /** Event: a jelly was eaten. */
-    static final int EVENT_GULP = 1 << 2;
+    public static final int EVENT_GULP = 1 << 2;
     /** Event: a puffer was caught. */
-    static final int EVENT_CAUGHT = 1 << 3;
+    public static final int EVENT_CAUGHT = 1 << 3;
     /** Event: a level starts. */
-    static final int EVENT_START = 1 << 4;
+    public static final int EVENT_START = 1 << 4;
     /** Event: a level is over. */
-    static final int EVENT_CLEAR = 1 << 5;
+    public static final int EVENT_CLEAR = 1 << 5;
     /** Event: the computer ate a player, with the event of the gulp or the catch: the screen flashes and shakes. */
-    static final int EVENT_HIT = 1 << 6;
+    public static final int EVENT_HIT = 1 << 6;
     /** Most players. */
-    static final int MAX_PLAYERS = 2;
+    public static final int MAX_PLAYERS = 2;
 
     /** Most contacts per step. */
     private static final int MAX_CONTACTS = 16;
@@ -126,7 +128,7 @@ final class Round implements CollisionListener
     /**
      * Creates the round; {@link #start(RoundOptions, long)} starts a game.
      */
-    Round()
+    public Round()
     {
         super();
     }
@@ -137,7 +139,7 @@ final class Round implements CollisionListener
      * @param options The options of the game.
      * @param seed The seed of the random source of the world.
      */
-    void start(RoundOptions options, long seed)
+    public void start(RoundOptions options, long seed)
     {
         this.options = options;
         players = options.side() == Side.SPECTATOR ? 0 : options.players();
@@ -256,7 +258,7 @@ final class Round implements CollisionListener
      *
      * @param stepSeconds The step, in seconds.
      */
-    void update(double stepSeconds)
+    public void update(double stepSeconds)
     {
         events = pending;
         pending = 0;
@@ -537,7 +539,7 @@ final class Round implements CollisionListener
      * @param player The player.
      * @param direction The direction, {@link Direction#NONE} if none.
      */
-    void setIntent(int player, Direction direction)
+    public void setIntent(int player, Direction direction)
     {
         intents[player] = direction;
     }
@@ -548,7 +550,7 @@ final class Round implements CollisionListener
      * @param player The player.
      * @return The direction, {@link Direction#NONE} if none.
      */
-    Direction getIntent(int player)
+    public Direction getIntent(int player)
     {
         return intents[player];
     }
@@ -568,7 +570,7 @@ final class Round implements CollisionListener
      *
      * @return The cast.
      */
-    Cast getCast()
+    public Cast getCast()
     {
         return cast;
     }
@@ -578,7 +580,7 @@ final class Round implements CollisionListener
      *
      * @return The maze.
      */
-    Maze getMaze()
+    public Maze getMaze()
     {
         return maze;
     }
@@ -588,7 +590,7 @@ final class Round implements CollisionListener
      *
      * @return The pearls, by tile.
      */
-    boolean[] getPearls()
+    public boolean[] getPearls()
     {
         return pearls;
     }
@@ -598,7 +600,7 @@ final class Round implements CollisionListener
      *
      * @return The stars, by tile.
      */
-    boolean[] getStars()
+    public boolean[] getStars()
     {
         return stars;
     }
@@ -618,7 +620,7 @@ final class Round implements CollisionListener
      *
      * @return The state.
      */
-    RoundState getState()
+    public RoundState getState()
     {
         return state;
     }
@@ -628,7 +630,7 @@ final class Round implements CollisionListener
      *
      * @return The time, in seconds.
      */
-    double getClock()
+    public double getClock()
     {
         return clock.getRemaining();
     }
@@ -638,7 +640,7 @@ final class Round implements CollisionListener
      *
      * @return The events, a combination of the event flags.
      */
-    int getEvents()
+    public int getEvents()
     {
         return events;
     }
@@ -648,7 +650,7 @@ final class Round implements CollisionListener
      *
      * @return {@code true} if the computer plays the puffer: the players are jellies, or watch.
      */
-    boolean isReverse()
+    public boolean isReverse()
     {
         return options.side().isReverse();
     }
@@ -658,7 +660,7 @@ final class Round implements CollisionListener
      *
      * @return {@code true} if the players watch (no player in the round).
      */
-    boolean isSpectator()
+    public boolean isSpectator()
     {
         return players == 0;
     }
@@ -668,7 +670,7 @@ final class Round implements CollisionListener
      *
      * @return {@code 1} or {@code 2}, {@code 0} for a spectator.
      */
-    int getPlayers()
+    public int getPlayers()
     {
         return players;
     }
@@ -678,7 +680,7 @@ final class Round implements CollisionListener
      *
      * @return The level, from {@code 1}.
      */
-    int getLevel()
+    public int getLevel()
     {
         return level;
     }
@@ -688,7 +690,7 @@ final class Round implements CollisionListener
      *
      * @return The lives of the players, or of the puffer of the computer in the reverse mode.
      */
-    int getLives()
+    public int getLives()
     {
         return lives;
     }
@@ -699,7 +701,7 @@ final class Round implements CollisionListener
      * @param player The player.
      * @return The score.
      */
-    int getScore(int player)
+    public int getScore(int player)
     {
         return scores[player];
     }
@@ -709,7 +711,7 @@ final class Round implements CollisionListener
      *
      * @return The time played, in seconds.
      */
-    double getTime()
+    public double getTime()
     {
         return time;
     }
@@ -719,7 +721,7 @@ final class Round implements CollisionListener
      *
      * @return The time, in seconds, {@code 0} without power.
      */
-    double getPower()
+    public double getPower()
     {
         return power.getRemaining();
     }
@@ -739,7 +741,7 @@ final class Round implements CollisionListener
      *
      * @return The puffer, {@link World#NO_OBJECT} if none.
      */
-    long getCaught()
+    public long getCaught()
     {
         return caught;
     }
@@ -749,7 +751,7 @@ final class Round implements CollisionListener
      *
      * @return The popups.
      */
-    Popups getPopups()
+    public Popups getPopups()
     {
         return popups;
     }

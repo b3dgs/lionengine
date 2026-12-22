@@ -54,8 +54,8 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.FrameTimes;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
-import com.b3dgs.lionengine.showcase.meadow.DevelopmentBuild;
-import com.b3dgs.lionengine.showcase.meadow.Game;
+import com.b3dgs.lionengine.showcase.meadow.app.DevelopmentBuild;
+import com.b3dgs.lionengine.showcase.meadow.app.Game;
 
 /**
  * Device tests of the showcase games on Android (ADR-0145): each activity starts its game on the GL thread, shows its

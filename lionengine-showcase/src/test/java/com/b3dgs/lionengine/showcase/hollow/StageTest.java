@@ -67,8 +67,8 @@ final class StageTest
     /** A row of that open ground, in meters. */
     private static final double ROW = 26.5;
 
-    /** The assets, which hold the level and the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the level and the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The stage. */
     private Stage stage;
     /** Events seen since the last reset, a combination of the event flags. */
@@ -88,18 +88,18 @@ final class StageTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
+        stage = new Stage(fixtures.getLevel(), fixtures.getCatalog(), SEED);
         stage.start(FOES);
         seen = 0;
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -275,8 +275,8 @@ final class StageTest
         assertEquals(Phase.READY, stage.getPhase());
         assertEquals(Events.START, stage.takeEvents());
         assertEquals(0, stage.takeEvents());
-        assertEquals(assets.getLevel().getStartX(), soldier().getX(), DELTA);
-        assertEquals(assets.getLevel().getStartY(), soldier().getY(), DELTA);
+        assertEquals(fixtures.getLevel().getStartX(), soldier().getX(), DELTA);
+        assertEquals(fixtures.getLevel().getStartY(), soldier().getY(), DELTA);
         assertEquals(FOES, stage.getTarget());
         assertEquals(0, stage.getKills());
         assertFalse(stage.isOver());
@@ -285,10 +285,10 @@ final class StageTest
         steps((int) (Tuning.READY_TIME * SECOND) - 3);
 
         assertEquals(Phase.READY, stage.getPhase());
-        assertEquals(assets.getLevel().getStartX(), soldier().getX(), DELTA);
+        assertEquals(fixtures.getLevel().getStartX(), soldier().getX(), DELTA);
         assertEquals(0.0, stage.getTime(), DELTA);
         assertEquals(Tuning.READY_TIME, stage.getPhaseTime(), STEP * 4.0);
-        assertEquals(assets.getLevel().getMonsters().size(), monsters.getCount());
+        assertEquals(fixtures.getLevel().getMonsters().size(), monsters.getCount());
 
         steps(5);
 
@@ -296,7 +296,7 @@ final class StageTest
         assertTrue(stage.getTime() > 0.0);
         assertTrue(stage.getPhaseTime() < Tuning.READY_TIME);
         steps(SECOND);
-        assertTrue(soldier().getX() > assets.getLevel().getStartX() + Tuning.WALK_SPEED / 2.0);
+        assertTrue(soldier().getX() > fixtures.getLevel().getStartX() + Tuning.WALK_SPEED / 2.0);
     }
 
     /**
@@ -358,7 +358,7 @@ final class StageTest
 
         assertEquals(stopped, soldier().getX(), DELTA);
         assertTrue(soldier().getY() < y);
-        assertTrue(assets.getLevel().isFree((int) Math.floor(soldier().getX()), (int) Math.floor(soldier().getY())));
+        assertTrue(fixtures.getLevel().isFree((int) Math.floor(soldier().getX()), (int) Math.floor(soldier().getY())));
     }
 
     /**
@@ -817,7 +817,7 @@ final class StageTest
         steps(1);
         final Query monsters = stage.getRealm().getMonsterQuery();
         final int before = monsters.getCount();
-        assertEquals(assets.getLevel().getMonsters().size(), before);
+        assertEquals(fixtures.getLevel().getMonsters().size(), before);
         steps(SECOND * 2);
         wear(BATTLE_AXE);
         stage.takeEvents();
@@ -876,7 +876,7 @@ final class StageTest
         assertEquals(Tuning.MAX_HEALTH, fighter().getHealth());
         assertEquals(Bag.RUSTY_SWORD, stage.getBag().getEquipment().getItem(Bag.WEAPON).getDefinition().getId());
         assertEquals(2, stage.getBag().getBeltItem(0).getCount());
-        assertEquals(assets.getLevel().getStartX(), soldier().getX(), DELTA);
+        assertEquals(fixtures.getLevel().getStartX(), soldier().getX(), DELTA);
         assertEquals("", stage.getNoticeKey());
         assertEquals(0, loot());
         for (int i = 0; i < Effects.COUNT; i++)
@@ -891,9 +891,9 @@ final class StageTest
     @Test
     void testDeterministic()
     {
-        final Stage first = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
-        final Stage second = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
-        final Stage other = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED + 1L);
+        final Stage first = new Stage(fixtures.getLevel(), fixtures.getCatalog(), SEED);
+        final Stage second = new Stage(fixtures.getLevel(), fixtures.getCatalog(), SEED);
+        final Stage other = new Stage(fixtures.getLevel(), fixtures.getCatalog(), SEED + 1L);
         final Stage[] stages =
         {
             first, second, other
@@ -942,8 +942,8 @@ final class StageTest
     @Test
     void testStartInLevel()
     {
-        final Level wilds = assets.createWilds(SEED);
-        assertNotSame(assets.getLevel(), wilds);
+        final Level wilds = fixtures.createWilds(SEED);
+        assertNotSame(fixtures.getLevel(), wilds);
 
         stage.start(wilds, Tuning.FOES_STEP, Tuning.DEFAULT_LOOT);
         steps(1);

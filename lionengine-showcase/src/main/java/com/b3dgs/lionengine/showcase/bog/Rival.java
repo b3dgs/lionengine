@@ -33,8 +33,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * at most one building a decision, and keeps the gold and wood it spent at the decision, the cost being taken when the
  * order is applied.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Rival
+public final class Rival
 {
     /** Share of the gatherers sent to wood, in percent; the others go to gold. */
     static final int WOOD_SHARE = 40;
@@ -861,7 +863,7 @@ final class Rival
      *
      * @return The count.
      */
-    int getGiven()
+    public int getGiven()
     {
         return given + army.getGiven();
     }
@@ -871,7 +873,7 @@ final class Rival
      *
      * @return The count.
      */
-    int getDecisions()
+    public int getDecisions()
     {
         return decisions;
     }

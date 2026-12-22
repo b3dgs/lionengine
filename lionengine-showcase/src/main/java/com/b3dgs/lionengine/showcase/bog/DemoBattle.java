@@ -43,11 +43,13 @@ import com.b3dgs.lionengine.ecs.Query;
  * their economy, their defense and their attacks. The battle is over {@value #AFTER} s after the last soldier of a
  * side fell, or after {@value #LONGEST} s: the demo then starts the next one. No allocation by step but the orders.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class DemoBattle
+public final class DemoBattle
 {
     /** Least units of an army. */
-    static final int LEAST = 30;
+    public static final int LEAST = 30;
     /** Most units of an army. */
     static final int MOST = 40;
     /** Least value of an army, in gold and wood. */
@@ -59,7 +61,7 @@ final class DemoBattle
     /** Share of the value of an army in close combat units, in percent. */
     static final int CLOSE_SHARE = 60;
     /** Distance of the front of each army from the middle of the map, in meters. */
-    static final double FRONT = 7.0;
+    public static final double FRONT = 7.0;
     /** Units in a row of an army. */
     static final int ROW = 10;
     /** Space between two units of an army, in meters. */
@@ -73,7 +75,7 @@ final class DemoBattle
     /** Longest battle, in seconds. */
     static final double LONGEST = 180.0;
     /** Time from the fall of the last soldier of a side to the end of the battle, in seconds. */
-    static final double AFTER = 4.0;
+    public static final double AFTER = 4.0;
     /** Time between two attack-moves of the soldiers at rest, in seconds. */
     static final double PRESS = 3.0;
     /** Most soldiers of a side sent by an attack-move. */
@@ -119,7 +121,7 @@ final class DemoBattle
     /**
      * Creates a battle, not set up.
      */
-    DemoBattle()
+    public DemoBattle()
     {
         super();
     }
@@ -153,7 +155,7 @@ final class DemoBattle
      * @param match The match, its town halls and workers placed.
      * @param seed The seed of the match.
      */
-    void setup(Match match, long seed)
+    public void setup(Match match, long seed)
     {
         random.reseed(seed);
         time = 0.0;
@@ -407,7 +409,7 @@ final class DemoBattle
      * @return {@code true} once over: {@value #AFTER} s after the last soldier of a side fell, or after
      *         {@value #LONGEST} s.
      */
-    boolean update(Match match, double stepSeconds)
+    public boolean update(Match match, double stepSeconds)
     {
         time += stepSeconds;
         wait -= stepSeconds;
@@ -483,7 +485,7 @@ final class DemoBattle
      * @param side The side.
      * @return The count.
      */
-    static int countSoldiers(Board board, int side)
+    public static int countSoldiers(Board board, int side)
     {
         int count = 0;
         final Query units = board.getUnits();
@@ -503,7 +505,7 @@ final class DemoBattle
      * @param side The side.
      * @return The count.
      */
-    int getArmy(int side)
+    public int getArmy(int side)
     {
         return armies[side - 1];
     }
@@ -514,7 +516,7 @@ final class DemoBattle
      * @param side The side.
      * @return The coordinate, in meters.
      */
-    double getFrontX(int side)
+    public double getFrontX(int side)
     {
         return frontX[side - 1];
     }
@@ -525,7 +527,7 @@ final class DemoBattle
      * @param side The side.
      * @return The coordinate, in meters.
      */
-    double getFrontY(int side)
+    public double getFrontY(int side)
     {
         return frontY[side - 1];
     }

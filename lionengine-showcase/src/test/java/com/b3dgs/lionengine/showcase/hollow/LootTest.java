@@ -36,8 +36,8 @@ final class LootTest
     /** Tolerance of the times, in seconds. */
     private static final double DELTA = 1.0e-9;
 
-    /** The assets, which hold the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The loot. */
     private final Loot loot = new Loot();
 
@@ -50,12 +50,12 @@ final class LootTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -64,7 +64,7 @@ final class LootTest
     @Test
     void testLay()
     {
-        final Item item = new Item(assets.getWares().getCatalog().getDefinition(Bag.GOLD), 5);
+        final Item item = new Item(fixtures.getCatalog().getDefinition(Bag.GOLD), 5);
         assertNull(loot.getItem());
 
         loot.lay(item, true);
@@ -89,7 +89,7 @@ final class LootTest
     void testType()
     {
         final Loot created = Loot.TYPE.create();
-        created.lay(new Item(assets.getWares().getCatalog().getDefinition(Bag.GOLD), 1), true);
+        created.lay(new Item(fixtures.getCatalog().getDefinition(Bag.GOLD), 1), true);
         created.tick(1.0);
 
         Loot.TYPE.reset(created);

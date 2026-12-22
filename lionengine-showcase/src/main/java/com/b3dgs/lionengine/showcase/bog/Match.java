@@ -40,15 +40,17 @@ import com.b3dgs.lionengine.ecs.World;
  * sides, events, map and passability that the view reads, without rules, its fog computed by its own sight; an order
  * given there goes to the server ({@code bog:order}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Match
+public final class Match
 {
     /** Workers of a side at the start. */
-    static final int WORKERS = 4;
+    public static final int WORKERS = 4;
     /** The side of the player of a local match, the host of a network match. */
-    static final int PLAYER = 1;
+    public static final int PLAYER = 1;
     /** The side of the computer in a local match. */
-    static final int COMPUTER = 2;
+    public static final int COMPUTER = 2;
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 
@@ -71,7 +73,7 @@ final class Match
      * @param second The faction of side 2.
      * @param seed The seed of the match.
      */
-    Match(Level level, Faction first, Faction second, long seed)
+    public Match(Level level, Faction first, Faction second, long seed)
     {
         this(level, first, second, seed, Fog.OFF);
     }
@@ -86,7 +88,7 @@ final class Match
      * @param seed The seed of the match.
      * @param fog The option of the fog.
      */
-    Match(Level level, Faction first, Faction second, long seed, Fog fog)
+    public Match(Level level, Faction first, Faction second, long seed, Fog fog)
     {
         this(level, first, second, fog, Board.create(seed), null);
     }
@@ -102,7 +104,7 @@ final class Match
      * @param world The world of the match, drawing from the seed of the match.
      * @param replica How its replicated traits are registered, {@code null} for a local match.
      */
-    Match(Level level, Faction first, Faction second, Fog fog, World world, Replica replica)
+    public Match(Level level, Faction first, Faction second, Fog fog, World world, Replica replica)
     {
         final Ground ground = Realm.read(level);
         final Board board = Board.simulate(world, replica == null ? Replica.of(world) : replica, ground);
@@ -138,7 +140,7 @@ final class Match
      * @param player The side of the player.
      * @param courier Where the orders given go.
      */
-    Match(Level level, Faction first, Faction second, Fog fog, Board board, int player, Consumer<Order> courier)
+    public Match(Level level, Faction first, Faction second, Fog fog, Board board, int player, Consumer<Order> courier)
     {
         realm = new Realm(level, first, second, fog, Realm.read(level), board);
         this.viewerSide = player;
@@ -182,7 +184,7 @@ final class Match
      *
      * @return The side: {@code 1} in a local match, the side of the player in network play.
      */
-    int getPlayer()
+    public int getPlayer()
     {
         return viewerSide;
     }
@@ -220,7 +222,7 @@ final class Match
      * @param y The vertical coordinate of its feet, in meters.
      * @return Its id.
      */
-    long addUnit(Kind kind, int side, double x, double y)
+    public long addUnit(Kind kind, int side, double x, double y)
     {
         return realm.getBoard().addUnit(kind, side, x, y);
     }
@@ -231,7 +233,7 @@ final class Match
      *
      * @return The computer players.
      */
-    Rivals getRivals()
+    public Rivals getRivals()
     {
         return rivals;
     }
@@ -241,7 +243,7 @@ final class Match
      *
      * @param order The order of a side.
      */
-    void give(Order order)
+    public void give(Order order)
     {
         courier.accept(order);
     }
@@ -251,7 +253,7 @@ final class Match
      *
      * @param stepSeconds The step, in seconds.
      */
-    void update(double stepSeconds)
+    public void update(double stepSeconds)
     {
         realm.getEvents().clear();
         realm.getBoard().update(stepSeconds);
@@ -265,7 +267,7 @@ final class Match
      * @param id The unit, alive.
      * @return Its mind.
      */
-    Mind getMind(long id)
+    public Mind getMind(long id)
     {
         return minds.getMind(id);
     }
@@ -275,7 +277,7 @@ final class Match
      *
      * @return The map.
      */
-    Level getLevel()
+    public Level getLevel()
     {
         return realm.getLevel();
     }
@@ -285,7 +287,7 @@ final class Match
      *
      * @return The passability.
      */
-    Ground getGround()
+    public Ground getGround()
     {
         return realm.getGround();
     }
@@ -295,7 +297,7 @@ final class Match
      *
      * @return The objects.
      */
-    Board getBoard()
+    public Board getBoard()
     {
         return realm.getBoard();
     }
@@ -306,7 +308,7 @@ final class Match
      * @param number The number of the side, {@code 1} or {@code 2}.
      * @return The side.
      */
-    Side getSide(int number)
+    public Side getSide(int number)
     {
         return realm.getSide(number);
     }
@@ -316,7 +318,7 @@ final class Match
      *
      * @return The events.
      */
-    Events getEvents()
+    public Events getEvents()
     {
         return realm.getEvents();
     }
@@ -326,7 +328,7 @@ final class Match
      *
      * @return The realm.
      */
-    Realm getRealm()
+    public Realm getRealm()
     {
         return realm;
     }
@@ -340,7 +342,7 @@ final class Match
      * @param y The row of the bottom-left cell of the footprint.
      * @return {@code true} if it can be built there.
      */
-    boolean canBuild(Kind kind, int side, int x, int y)
+    public boolean canBuild(Kind kind, int side, int x, int y)
     {
         return realm.getSites().canBuild(kind, side, x, y);
     }
@@ -348,7 +350,7 @@ final class Match
     /**
      * Stops listening to the layers of the map: the match is over.
      */
-    void close()
+    public void close()
     {
         realm.getWoods().close();
     }
@@ -358,7 +360,7 @@ final class Match
      *
      * @return The time, in seconds.
      */
-    double getTime()
+    public double getTime()
     {
         return realm.getTime();
     }
@@ -368,7 +370,7 @@ final class Match
      *
      * @return {@link Realm#PLAYING}, the side that won, or {@link Realm#DRAW}.
      */
-    int getResult()
+    public int getResult()
     {
         return realm.getResult();
     }
@@ -378,7 +380,7 @@ final class Match
      *
      * @return The sight.
      */
-    Sight getSight()
+    public Sight getSight()
     {
         return realm.getSight();
     }

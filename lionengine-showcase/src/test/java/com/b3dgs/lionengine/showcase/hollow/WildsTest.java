@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -62,8 +63,8 @@ final class WildsTest
     /** Tolerance of the distances, in meters. */
     private static final double DELTA = 1.0e-6;
 
-    /** The assets. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures. */
+    private final Fixtures fixtures = new Fixtures();
 
     /**
      * Creates the test.
@@ -74,12 +75,12 @@ final class WildsTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -190,9 +191,9 @@ final class WildsTest
     {
         for (long seed = FIRST; seed < FIRST + SEEDS; seed++)
         {
-            final Level level = assets.createWilds(seed);
+            final Level level = fixtures.createWilds(seed);
 
-            assertNotSame(assets.getLevel(), level, "Seed " + seed);
+            assertNotSame(fixtures.getLevel(), level, "Seed " + seed);
             assertEquals(Wilds.WIDTH, level.getWidth());
             assertEquals(Wilds.HEIGHT, level.getHeight());
             for (final TileMap map : List.of(level.getGround(), level.getThings(), level.getTops()))
@@ -223,7 +224,7 @@ final class WildsTest
     {
         for (long seed = FIRST; seed < FIRST + SEEDS; seed++)
         {
-            final Level level = assets.createWilds(seed);
+            final Level level = fixtures.createWilds(seed);
             final boolean[] reached = reach(level);
 
             for (int y = 0; y < Wilds.HEIGHT; y++)
@@ -252,7 +253,7 @@ final class WildsTest
     {
         for (long seed = FIRST; seed < FIRST + SEEDS; seed++)
         {
-            final Level level = assets.createWilds(seed);
+            final Level level = fixtures.createWilds(seed);
             final Set<Kind> kinds = EnumSet.noneOf(Kind.class);
             final Set<Integer> cells = new HashSet<>();
             for (final Level.Place place : level.getMonsters())
@@ -283,7 +284,7 @@ final class WildsTest
     {
         for (long seed = FIRST; seed < FIRST + SEEDS; seed++)
         {
-            final Level level = assets.createWilds(seed);
+            final Level level = fixtures.createWilds(seed);
             final Set<PropKind> kinds = EnumSet.noneOf(PropKind.class);
             final Set<Integer> cells = new HashSet<>();
             for (final Level.Prop prop : level.getProps())
@@ -303,7 +304,7 @@ final class WildsTest
     @Test
     void testWaterIsSolid()
     {
-        final Level level = assets.createWilds(FIRST);
+        final Level level = fixtures.createWilds(FIRST);
 
         for (int y = 0; y < Wilds.HEIGHT; y++)
         {
@@ -326,13 +327,13 @@ final class WildsTest
     @Test
     void testShimmerAndCrests()
     {
-        final Level level = assets.createWilds(FIRST);
+        final Level level = fixtures.createWilds(FIRST);
         final TileMap things = level.getThings();
-        final Tileset game = assets.getLevel().getThings().getTileset();
+        final Tileset game = fixtures.getLevel().getThings().getTileset();
         int[] cell = null;
         for (int mask = 0; mask < TilesTest.MASKS && cell == null; mask++)
         {
-            cell = TilesTest.find(things, Tiles.WATER + mask);
+            cell = Fixtures.find(things, Tiles.WATER + mask);
         }
         assertNotNull(cell);
         final int tile = things.get(cell[0], cell[1]);
@@ -344,13 +345,13 @@ final class WildsTest
             assertEquals(game.getAnimation(tile), tileset.getAnimation(tile));
         }
         final int first = TilesTest.shimmerTile(mask, mask % TilesTest.SHIMMER_FRAMES);
-        assertEquals(first, TilesTest.drawn(things, cell[0], cell[1]));
+        assertEquals(first, Fixtures.drawn(things, cell[0], cell[1]));
         for (int step = 0; step < TilesTest.THIRD; step++)
         {
             level.update(TilesTest.STEP);
         }
         final int next = (mask + 1) % TilesTest.SHIMMER_FRAMES;
-        assertEquals(TilesTest.shimmerTile(mask, next), TilesTest.drawn(things, cell[0], cell[1]));
+        assertEquals(TilesTest.shimmerTile(mask, next), Fixtures.drawn(things, cell[0], cell[1]));
         TilesTest.assertCrests(things);
     }
 
@@ -360,9 +361,9 @@ final class WildsTest
     @Test
     void testSeed()
     {
-        final List<Object> first = snapshot(assets.createWilds(FIRST));
-        final List<Object> again = snapshot(assets.createWilds(FIRST));
-        final List<Object> other = snapshot(assets.createWilds(FIRST + 1000L));
+        final List<Object> first = snapshot(fixtures.createWilds(FIRST));
+        final List<Object> again = snapshot(fixtures.createWilds(FIRST));
+        final List<Object> other = snapshot(fixtures.createWilds(FIRST + 1000L));
 
         assertEquals(first, again);
         assertNotEquals(first, other);
@@ -374,10 +375,10 @@ final class WildsTest
     @Test
     void testReuse()
     {
-        final List<Object> first = snapshot(assets.createWilds(FIRST));
-        final List<Object> second = snapshot(assets.createWilds(FIRST + 1L));
-        final List<Object> third = snapshot(assets.createWilds(FIRST + 2L));
-        final List<Object> again = snapshot(assets.createWilds(FIRST));
+        final List<Object> first = snapshot(fixtures.createWilds(FIRST));
+        final List<Object> second = snapshot(fixtures.createWilds(FIRST + 1L));
+        final List<Object> third = snapshot(fixtures.createWilds(FIRST + 2L));
+        final List<Object> again = snapshot(fixtures.createWilds(FIRST));
 
         assertEquals(first, again);
         assertNotEquals(first, second);
@@ -391,7 +392,7 @@ final class WildsTest
     @Test
     void testLayers()
     {
-        final Resources resources = Assets.createResources();
+        final Resources resources = PackagedResources.create(Level.class);
         final SheetGroup group = new SheetGroup(new ImageCache(resources, new RecordingBackend().getTextureStore()));
         final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(group, Level.MAP);
         final Tileset tileset = loaded.getMap(Level.THINGS_LAYER).getTileset();
@@ -454,7 +455,7 @@ final class WildsTest
         int found = 0;
         for (long seed = FIRST; seed < FIRST + SEEDS; seed++)
         {
-            final TileMap ground = assets.createWilds(seed).getGround();
+            final TileMap ground = fixtures.createWilds(seed).getGround();
             for (int y = 1; y < ground.getHeight() - 1; y++)
             {
                 for (int x = 1; x < ground.getWidth() - 1; x++)
@@ -514,7 +515,7 @@ final class WildsTest
         final Set<Integer> seen = new HashSet<>();
         for (long seed = FIRST; seed < FIRST + SEEDS; seed++)
         {
-            final TileMap ground = assets.createWilds(seed).getGround();
+            final TileMap ground = fixtures.createWilds(seed).getGround();
             for (int y = 1; y < ground.getHeight() - 1; y++)
             {
                 for (int x = 1; x < ground.getWidth() - 1; x++)
@@ -545,7 +546,7 @@ final class WildsTest
             }
         }
         assertTrue(seen.contains(Integer.valueOf(Tiles.DIRT)));
-        assertEquals(snapshot(assets.createWilds(FIRST)).get(0), snapshot(assets.createWilds(FIRST)).get(0));
+        assertEquals(snapshot(fixtures.createWilds(FIRST)).get(0), snapshot(fixtures.createWilds(FIRST)).get(0));
     }
 
     /**

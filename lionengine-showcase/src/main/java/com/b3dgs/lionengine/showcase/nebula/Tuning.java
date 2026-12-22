@@ -25,19 +25,21 @@ package com.b3dgs.lionengine.showcase.nebula;
  * degrees. Only the bullets of the moth are swept ({@link Sky}): the speeds keep the other boxes from crossing the moth
  * unseen within a step.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Tuning
+public final class Tuning
 {
     /** Width of the world, in meters. */
-    static final double WIDTH = 20.0;
+    public static final double WIDTH = 20.0;
     /** Height of the world, in meters. */
-    static final double HEIGHT = 11.25;
+    public static final double HEIGHT = 11.25;
     /** Width of the box of the moth. */
     static final double MOTH_WIDTH = 0.9;
     /** Height of the box of the moth. */
     static final double MOTH_HEIGHT = 0.45;
     /** Speed of the moth at full tilt of the keys or the stick. */
-    static final double MOTH_SPEED = 9.0;
+    public static final double MOTH_SPEED = 9.0;
     /** Distance the moth keeps from the edges of the world. */
     static final double MARGIN = 0.7;
     /** Horizontal position of the moth at the start. */
@@ -59,17 +61,17 @@ final class Tuning
     /** Highest power of the moth. */
     static final int MAX_POWER = 3;
     /** Shields by default. */
-    static final int DEFAULT_SHIELDS = 3;
+    public static final int DEFAULT_SHIELDS = 3;
     /** Most shields the menu offers. */
-    static final int MAX_SHIELDS = 5;
+    public static final int MAX_SHIELDS = 5;
     /** Time without damage after a hit. */
     static final double SAFE_TIME = 2.0;
     /** Pause before a flight. */
-    static final double READY_TIME = 1.5;
+    public static final double READY_TIME = 1.5;
     /** Time of a flight: the waves stop, and the nebula is crossed once the sky is empty. */
-    static final double FLIGHT_TIME = 75.0;
+    public static final double FLIGHT_TIME = 75.0;
     /** Time after the end of a flight before a key goes back to the menu. */
-    static final double END_TIME = 1.2;
+    public static final double END_TIME = 1.2;
     /** Time between two waves at the start of a flight. */
     static final double WAVE_GAP_START = 1.6;
     /** Time between two waves at the end of a flight. */
@@ -127,9 +129,9 @@ final class Tuning
     /** Points of a pickup of the weapon already held. */
     static final int PICKUP_POINTS = 100;
     /** Points of a spark taken at full power. */
-    static final int SPARK_POINTS = 200;
+    public static final int SPARK_POINTS = 200;
     /** Points of each shield left when the nebula is crossed. */
-    static final int SHIELD_POINTS = 500;
+    public static final int SHIELD_POINTS = 500;
     /** Time a foe shows white after a hit. */
     static final double FLASH_TIME = 0.08;
 

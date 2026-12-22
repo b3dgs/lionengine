@@ -26,8 +26,10 @@ package com.b3dgs.lionengine.showcase.rally;
  * mouse. The computer moves it with {@link #steer(double, double, double)}. Its length can change between steps, as
  * in the shrink mode.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Paddle
+public final class Paddle
 {
     /** Position of the paddle center along the court. */
     private final double x;
@@ -94,7 +96,7 @@ final class Paddle
     /**
      * Forgets the input of the last step: no aim, no speed, no serve.
      */
-    void clear()
+    public void clear()
     {
         aiming = false;
         speed = 0.0;
@@ -106,7 +108,7 @@ final class Paddle
      *
      * @param target The target of the center across the court.
      */
-    void aim(double target)
+    public void aim(double target)
     {
         aiming = true;
         this.target = target;
@@ -117,7 +119,7 @@ final class Paddle
      *
      * @param speed The speed across the court, in court units per second, signed.
      */
-    void push(double speed)
+    public void push(double speed)
     {
         aiming = false;
         this.speed = speed;
@@ -126,7 +128,7 @@ final class Paddle
     /**
      * Asks to serve at this step.
      */
-    void serve()
+    public void serve()
     {
         serving = true;
     }
@@ -240,7 +242,7 @@ final class Paddle
      *
      * @return The position.
      */
-    double getX()
+    public double getX()
     {
         return x;
     }
@@ -250,7 +252,7 @@ final class Paddle
      *
      * @return The position of the side facing the court.
      */
-    double getFace()
+    public double getFace()
     {
         return face;
     }
@@ -270,7 +272,7 @@ final class Paddle
      *
      * @return The position at the last step.
      */
-    double getY()
+    public double getY()
     {
         return y;
     }
@@ -281,7 +283,7 @@ final class Paddle
      * @param alpha The interpolation factor, {@code 0} for the previous step, {@code 1} for the last one.
      * @return The position.
      */
-    double getY(double alpha)
+    public double getY(double alpha)
     {
         return previousY + (y - previousY) * alpha;
     }
@@ -301,7 +303,7 @@ final class Paddle
      *
      * @return {@code true} for an eased motion.
      */
-    boolean isSmooth()
+    public boolean isSmooth()
     {
         return smoothness.isSmooth();
     }
@@ -321,7 +323,7 @@ final class Paddle
      *
      * @return The length across the court.
      */
-    double getLength()
+    public double getLength()
     {
         return length;
     }

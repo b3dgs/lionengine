@@ -44,21 +44,23 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * The tile maps ask their sheet group, which serves only the thread that loaded it (ADR-0018, ADR-0055): they are
  * all created here, on the thread that owns the cache, and closed with the assets.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Maps
+public final class Maps
 {
     /** Mire Crossing. */
-    static final ResourceKey CROSSING_KEY = new ResourceKey("levels/crossing.tmj");
+    public static final ResourceKey CROSSING_KEY = new ResourceKey("levels/crossing.tmj");
     /** Twin Barrows. */
     static final ResourceKey BARROWS_KEY = new ResourceKey("levels/barrows.tmj");
     /**
      * The rules files of the layers, by layer: the terrains of the dirt for the ground (ADR-0318); the editor extension
      * of the game gives their tile counts (ADR-0342).
      */
-    static final String[] RULES =
-    {
-        "levels/ground.autotile", "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
-    };
+    public static final List<String> RULES = List.of("levels/ground.autotile",
+                                                     "levels/water.autotile",
+                                                     "levels/mountains.autotile",
+                                                     "levels/forest.autotile");
     /** Logged when no random map passed its checks. */
     private static final String NO_RANDOM = "No random map passed its checks; Mire Crossing instead";
 
@@ -81,18 +83,18 @@ final class Maps
      * @param resources The resources of the game.
      * @param group The sheet group the tilesets join.
      */
-    Maps(Resources resources, SheetGroup group)
+    public Maps(Resources resources, SheetGroup group)
     {
         final TiledMapLoader loader = new TiledMapLoader(resources);
         crossingLayers = loader.loadLayers(group, CROSSING_KEY);
         barrowsLayers = loader.loadLayers(group, BARROWS_KEY);
         final AutoTileRulesLoader rulesLoader = new AutoTileRulesLoader(resources);
-        final Tileset[] tilesets = new Tileset[RULES.length];
-        final AutoTileRules[] rules = new AutoTileRules[RULES.length];
-        for (int layer = 0; layer < RULES.length; layer++)
+        final Tileset[] tilesets = new Tileset[RULES.size()];
+        final AutoTileRules[] rules = new AutoTileRules[RULES.size()];
+        for (int layer = 0; layer < RULES.size(); layer++)
         {
             tilesets[layer] = crossingLayers.getMap(Level.NAMES.get(layer)).getTileset();
-            rules[layer] = rulesLoader.load(new ResourceKey(RULES[layer]), tilesets[layer].getTileCount());
+            rules[layer] = rulesLoader.load(new ResourceKey(RULES.get(layer)), tilesets[layer].getTileCount());
         }
         played = layers(group, tilesets, rules);
         served = layers(group, tilesets, rules);
@@ -139,7 +141,7 @@ final class Maps
      *
      * @return The level.
      */
-    Level getCrossing()
+    public Level getCrossing()
     {
         return crossing;
     }
@@ -149,7 +151,7 @@ final class Maps
      *
      * @return The level.
      */
-    Level getBarrows()
+    public Level getBarrows()
     {
         return barrows;
     }
@@ -160,7 +162,7 @@ final class Maps
      * @param level The map, Mire Crossing or Twin Barrows.
      * @return Its copy for a match.
      */
-    Level play(Level level)
+    public Level play(Level level)
     {
         return level.copyTo(played);
     }
@@ -185,7 +187,7 @@ final class Maps
      * @param log The log.
      * @return The level.
      */
-    Level play(MapChoice map, long seed, Log log)
+    public Level play(MapChoice map, long seed, Log log)
     {
         final Level level = map == MapChoice.RANDOM ? createRandom(seed) : open(played, map, seed);
         if (level == null)
@@ -202,7 +204,7 @@ final class Maps
      * @param seed The seed of the match, that draws a random map.
      * @return The level; Mire Crossing when no random map passed its checks.
      */
-    Level play(MapChoice map, long seed)
+    public Level play(MapChoice map, long seed)
     {
         return open(played, map, seed);
     }
@@ -214,7 +216,7 @@ final class Maps
      * @param seed The seed of the match, that draws a random map.
      * @return The level; Mire Crossing when no random map passed its checks.
      */
-    Level serve(MapChoice map, long seed)
+    public Level serve(MapChoice map, long seed)
     {
         return open(served, map, seed);
     }
@@ -253,7 +255,7 @@ final class Maps
     /**
      * Closes the maps.
      */
-    void close()
+    public void close()
     {
         crossingLayers.close();
         barrowsLayers.close();

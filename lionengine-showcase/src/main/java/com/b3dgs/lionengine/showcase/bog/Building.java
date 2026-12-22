@@ -30,8 +30,10 @@ import com.b3dgs.lionengine.pathfinding.GoalReach;
  * A site starts with {@code 1/10} of the health of the building and gains health with its progress. The cells beside
  * its footprint are its goal area ({@link #getArea()}), made at each raise.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Building
+public final class Building
 {
     /** Type of the trait. */
     static final TraitType<Building> TYPE = new TraitType<>()
@@ -52,13 +54,13 @@ final class Building
     /** Stage: the order accepted, the footprint not yet taken. */
     static final int PLANNED = 0;
     /** Stage: a site on its footprint. */
-    static final int SITE = 1;
+    public static final int SITE = 1;
     /** Stage: complete. */
-    static final int COMPLETE = 2;
+    public static final int COMPLETE = 2;
     /** Stage: removed (cancelled or destroyed), gone at the next flush. */
     static final int GONE = 3;
     /** The most units of a training queue. */
-    static final int QUEUE = 5;
+    public static final int QUEUE = 5;
     /** The part of the health of a building a site starts with. */
     static final double SITE_HEALTH = 0.1;
     /** Half of a size. */
@@ -104,7 +106,7 @@ final class Building
     /**
      * Creates a building trait in its reset state.
      */
-    Building()
+    public Building()
     {
         super();
     }
@@ -144,7 +146,7 @@ final class Building
      * @param x The column of the bottom-left cell of its footprint.
      * @param y The row of the bottom-left cell of its footprint.
      */
-    void plan(Kind kind, int side, int x, int y)
+    public void plan(Kind kind, int side, int x, int y)
     {
         raise(kind, side, x, y);
         stage = PLANNED;
@@ -155,7 +157,7 @@ final class Building
     /**
      * Starts the site on its footprint, with its health of a site.
      */
-    void start()
+    public void start()
     {
         stage = SITE;
         health = Math.max(1, (int) Math.round(kind.getHealth() * SITE_HEALTH));
@@ -167,7 +169,7 @@ final class Building
      * @param seconds The work, in seconds of one worker.
      * @return {@code true} if the building is complete.
      */
-    boolean build(double seconds)
+    public boolean build(double seconds)
     {
         work = Math.min(kind.getTime(), work + seconds);
         final double progress = getProgress();
@@ -329,7 +331,7 @@ final class Building
      *
      * @return The kind.
      */
-    Kind getKind()
+    public Kind getKind()
     {
         return kind;
     }
@@ -339,7 +341,7 @@ final class Building
      *
      * @return {@code 1} or {@code 2}.
      */
-    int getSide()
+    public int getSide()
     {
         return side;
     }
@@ -350,7 +352,7 @@ final class Building
      * @param amount The health taken, positive.
      * @return The health left, {@code 0} or less when it falls.
      */
-    int hurt(int amount)
+    public int hurt(int amount)
     {
         health -= amount;
         return health;
@@ -382,7 +384,7 @@ final class Building
      *
      * @return {@code true} if standing.
      */
-    boolean isStanding()
+    public boolean isStanding()
     {
         return stage == SITE || stage == COMPLETE;
     }
@@ -407,7 +409,7 @@ final class Building
      *
      * @return The health.
      */
-    int getHealth()
+    public int getHealth()
     {
         return health;
     }
@@ -417,7 +419,7 @@ final class Building
      *
      * @return The column.
      */
-    int getCellX()
+    public int getCellX()
     {
         return cellX;
     }
@@ -427,7 +429,7 @@ final class Building
      *
      * @return The row.
      */
-    int getCellY()
+    public int getCellY()
     {
         return cellY;
     }
@@ -437,7 +439,7 @@ final class Building
      *
      * @return {@link #PLANNED}, {@link #SITE}, {@link #COMPLETE} or {@link #GONE}.
      */
-    int getStage()
+    public int getStage()
     {
         return stage;
     }
@@ -447,7 +449,7 @@ final class Building
      *
      * @return {@code true} if complete.
      */
-    boolean isComplete()
+    public boolean isComplete()
     {
         return stage == COMPLETE;
     }
@@ -457,7 +459,7 @@ final class Building
      *
      * @return The work done over the work needed, {@code 0} to {@code 1}.
      */
-    double getProgress()
+    public double getProgress()
     {
         return work / kind.getTime();
     }
@@ -497,7 +499,7 @@ final class Building
      *
      * @return The count, at most {@value #QUEUE}.
      */
-    int getQueueSize()
+    public int getQueueSize()
     {
         return size;
     }
@@ -508,7 +510,7 @@ final class Building
      * @param slot The slot, {@code 0} for the head.
      * @return The unit.
      */
-    Kind getQueued(int slot)
+    public Kind getQueued(int slot)
     {
         return trainees[slot];
     }
@@ -528,7 +530,7 @@ final class Building
      *
      * @return The time trained over the time of the unit, {@code 0} without a queue.
      */
-    double getTrainingProgress()
+    public double getTrainingProgress()
     {
         return size == 0 ? 0.0 : Math.min(1.0, training / trainees[0].getTime());
     }

@@ -31,8 +31,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * request of the state machine, applied at the next update of the jellies; {@link #getMode()} tells it at once, so
  * that the rules read the mode the jelly is about to have.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Hunter
+public final class Hunter
 {
     /** Trait type. */
     static final TraitType<Hunter> TYPE = new TraitType<>()
@@ -108,7 +110,7 @@ final class Hunter
      *
      * @return The index, from {@code 0}: its color and how the computer hunts with it.
      */
-    int getIndex()
+    public int getIndex()
     {
         return index;
     }
@@ -128,7 +130,7 @@ final class Hunter
      *
      * @return The mode.
      */
-    HunterMode getMode()
+    public HunterMode getMode()
     {
         final HunterMode mode;
         if (!track.isStarted())

@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.editor.PlaytestContext;
 import com.b3dgs.lionengine.editor.PlaytestGame;
 import com.b3dgs.lionengine.editor.PlaytestProbe;
 import com.b3dgs.lionengine.editor.PlaytestRun;
-import com.b3dgs.lionengine.showcase.meadow.ScriptedPlay;
+import com.b3dgs.lionengine.showcase.meadow.app.ScriptedPlay;
 
 /**
  * The playtest hook of Fox Hop (playtest-bots.md batch 3, ADR-0422): the play of the meadow at its level file, read

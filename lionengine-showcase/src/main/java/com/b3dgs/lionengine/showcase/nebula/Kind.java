@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.nebula;
 
 /**
  * The kinds of foes: two stones that drift and two flyers that steer.
+ *
+ * @since 11.0.0
  */
-enum Kind
+public enum Kind
 {
     /** A rock: drifts slowly, spinning, takes three bolts and breaks into two pebbles. */
     ROCK(Tuning.ROCK_SIZE, 3, 50),
@@ -86,7 +88,7 @@ enum Kind
      *
      * @return {@code true} for a rock or a pebble.
      */
-    boolean isStone()
+    public boolean isStone()
     {
         return this == ROCK || this == PEBBLE;
     }

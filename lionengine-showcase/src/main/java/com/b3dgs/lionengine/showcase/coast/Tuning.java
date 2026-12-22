@@ -24,25 +24,27 @@ package com.b3dgs.lionengine.showcase.coast;
  * the axis, positive to the right, and the height of the road goes up. Distances are meters, speeds meters per second,
  * durations seconds. A segment is {@value #SEGMENT} m of road with one bend and one slope.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Tuning
+public final class Tuning
 {
     /** Length of a segment of the road, in meters. */
-    static final double SEGMENT = 4.0;
+    public static final double SEGMENT = 4.0;
     /** Half the width of the asphalt: three lanes. */
     static final double ROAD_HALF = 5.4;
     /** Width of a lane. */
     static final double LANE = 3.6;
     /** Distance from the axis from where the roadster is off the road: the middle of the kerb. */
-    static final double OFF_ROAD = 5.9;
+    public static final double OFF_ROAD = 5.9;
     /** Farthest the roadster goes from the axis. */
     static final double LIMIT = 10.5;
     /** Half the width of the roadster. */
     static final double CAR_HALF = 0.9;
     /** Top speed of the roadster, 281 km/h. */
-    static final double MAX_SPEED = 78.0;
+    public static final double MAX_SPEED = 78.0;
     /** Top speed during a turbo, 346 km/h. */
-    static final double TURBO_SPEED = 96.0;
+    public static final double TURBO_SPEED = 96.0;
     /** Acceleration from a standstill, fading to nothing at the top speed. */
     static final double ACCELERATION = 20.0;
     /** How much more a turbo accelerates. */
@@ -70,15 +72,15 @@ final class Tuning
     /** Speed a bend of 1 m per segment squared pushes the roadster outward at the top speed. */
     static final double CENTRIFUGAL = 92.0;
     /** Turbo charges at the start. */
-    static final int START_CHARGES = 3;
+    public static final int START_CHARGES = 3;
     /** Most turbo charges held. */
-    static final int MAX_CHARGES = 5;
+    public static final int MAX_CHARGES = 5;
     /** Duration of a turbo. */
     static final double TURBO_TIME = 3.2;
     /** Duration of a count of the start. */
     static final double COUNT_TIME = 0.85;
     /** Counts of the start. */
-    static final int COUNTS = 3;
+    public static final int COUNTS = 3;
     /** Seconds on the clock from which each second ticks. */
     static final int WARN_SECONDS = 5;
     /** Time after the end of a run before a key leaves it. */
@@ -116,7 +118,7 @@ final class Tuning
     /** Distance from the start line to the first vehicle. */
     static final double TRAFFIC_START = 260.0;
     /** Meters per second for one kilometer per hour. */
-    static final double KMH = 3.6;
+    public static final double KMH = 3.6;
 
     /**
      * Private constructor.

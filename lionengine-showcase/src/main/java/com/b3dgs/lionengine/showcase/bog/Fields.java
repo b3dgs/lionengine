@@ -33,8 +33,10 @@ import com.b3dgs.lionengine.pathfinding.GridMoves;
  * A worker follows a field from its cell, each cell to its next one, to a goal cell: its path without a search
  * ({@link #route(CostField, double, double, double[])}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Fields
+public final class Fields
 {
     /** The most town halls a side has. */
     private static final int HALLS = 16;
@@ -132,7 +134,7 @@ final class Fields
      * @param side The side.
      * @return {@code true} if a home of the side.
      */
-    static boolean isHome(Building building, int side)
+    public static boolean isHome(Building building, int side)
     {
         return building.getSide() == side && building.isComplete() && building.getKind().isHall();
     }

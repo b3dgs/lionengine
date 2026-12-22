@@ -41,21 +41,23 @@ import com.b3dgs.lionengine.inventory.ItemDefinition;
  * The weapon worn is an {@link Arm}: its damage, its effort, the time of its swing and, for a bow or a crossbow, its
  * reload and its ammunition, which is counted in the backpack and spent one by shot (ADR-0188).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Bag
+public final class Bag
 {
     /** Id of the grid of the backpack in its panel. */
-    static final String BACKPACK_GRID = "backpack";
+    public static final String BACKPACK_GRID = "backpack";
     /** Id of the grid of the belt in its panel. */
-    static final String BELT_GRID = "belt";
+    public static final String BELT_GRID = "belt";
     /** Slot and category of the weapons. */
-    static final String WEAPON = "weapon";
+    public static final String WEAPON = "weapon";
     /** Slot and category of the shields. */
-    static final String SHIELD = "shield";
+    public static final String SHIELD = "shield";
     /** Slot and category of the armors. */
-    static final String ARMOR = "armor";
+    public static final String ARMOR = "armor";
     /** Slot and category of the helms. */
-    static final String HEAD = "head";
+    public static final String HEAD = "head";
     /** Category of the flasks. */
     static final String POTION = "potion";
     /** Attribute of the damage of a weapon. */
@@ -75,11 +77,11 @@ final class Bag
     /** Id of the gold. */
     static final String GOLD = "gold";
     /** Id of the sword the soldier starts with. */
-    static final String RUSTY_SWORD = "rusty_sword";
+    public static final String RUSTY_SWORD = "rusty_sword";
     /** Id of the flask that heals. */
     static final String HEALTH_POTION = "health_potion";
     /** Id of the arrows, the ammunition of the bows. */
-    static final String ARROW = "arrow";
+    public static final String ARROW = "arrow";
     /** Id of the bolts, the ammunition of the crossbows. */
     static final String BOLT = "bolt";
 
@@ -169,7 +171,7 @@ final class Bag
      * @param count Its count.
      * @return The item, in no inventory.
      */
-    Item create(String id, int count)
+    public Item create(String id, int count)
     {
         return new Item(catalog.getDefinition(id), count);
     }
@@ -180,7 +182,7 @@ final class Bag
      * @param item The item, in no inventory and no slot.
      * @return The count that found no room, which the item keeps; {@code 0} when everything is stored.
      */
-    int store(Item item)
+    public int store(Item item)
     {
         final String category = item.getDefinition().getCategory();
         int left = item.getCount();
@@ -276,7 +278,7 @@ final class Bag
      *
      * @return The damage of the weapon worn, or of the bare hands.
      */
-    int getDamage()
+    public int getDamage()
     {
         return number(equipment.getItem(WEAPON), DAMAGE, Tuning.FIST_DAMAGE);
     }
@@ -315,7 +317,7 @@ final class Bag
      *
      * @return The arrows for a bow, the bolts for a crossbow, {@code null} for another weapon or none.
      */
-    ItemDefinition getAmmo()
+    public ItemDefinition getAmmo()
     {
         final Item weapon = equipment.getItem(WEAPON);
         ItemDefinition ammo = null;
@@ -331,7 +333,7 @@ final class Bag
      *
      * @return The arrows or the bolts in the backpack; {@code 0} for a weapon that shoots nothing.
      */
-    int getAmmoCount()
+    public int getAmmoCount()
     {
         final ItemDefinition ammo = getAmmo();
         return ammo == null ? 0 : backpack.count(ammo);
@@ -384,7 +386,7 @@ final class Bag
      *
      * @return The count of gold in the backpack.
      */
-    int getGold()
+    public int getGold()
     {
         return backpack.count(catalog.getDefinition(GOLD));
     }
@@ -395,7 +397,7 @@ final class Bag
      * @param cell The cell, from {@code 0}.
      * @return The flask, {@code null} if the cell is empty.
      */
-    Item getBeltItem(int cell)
+    public Item getBeltItem(int cell)
     {
         return belt.getItemAt(cell, 0);
     }
@@ -405,7 +407,7 @@ final class Bag
      *
      * @return The backpack.
      */
-    Inventory getBackpack()
+    public Inventory getBackpack()
     {
         return backpack;
     }
@@ -415,7 +417,7 @@ final class Bag
      *
      * @return The belt.
      */
-    Inventory getBelt()
+    public Inventory getBelt()
     {
         return belt;
     }
@@ -425,7 +427,7 @@ final class Bag
      *
      * @return The equipment.
      */
-    Equipment getEquipment()
+    public Equipment getEquipment()
     {
         return equipment;
     }

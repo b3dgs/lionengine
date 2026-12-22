@@ -17,39 +17,20 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
-import com.b3dgs.lionengine.inventory.ItemDefinition;
-
 /**
- * Tests of the poses of a fighter: the names of their animations, which every character sheet has (REQ-DOC-001,
- * ADR-0183).
+ * Tests of the poses of a fighter: the names of their animations (REQ-DOC-001, ADR-0183).
  */
 final class PoseTest
 {
-    /** The assets. */
-    private final Assets assets = LevelTest.load();
-
     /**
      * Creates the test.
      */
     PoseTest()
     {
         super();
-    }
-
-    /**
-     * Releases the assets.
-     */
-    @AfterEach
-    void release()
-    {
-        assets.release();
     }
 
     /**
@@ -69,51 +50,5 @@ final class PoseTest
         {
             assertEquals("die", Pose.DIE.getAnimation(facing));
         }
-    }
-
-    /**
-     * All layers worn by the soldier use the same cells, including the four diagonal rows and the fall.
-     */
-    @Test
-    void testLayers()
-    {
-        final Image body = assets.getSoldier().getImage();
-        assertEquals(body.getWidth(), assets.getFist().getWidth());
-        assertEquals(body.getHeight(), assets.getFist().getHeight());
-        for (final ItemDefinition item : assets.getWares().getCatalog().getDefinitions())
-        {
-            final Image layer = assets.getWorn(item.getId());
-            if (layer != null)
-            {
-                assertEquals(body.getWidth(), layer.getWidth(), item.getId());
-                assertEquals(body.getHeight(), layer.getHeight(), item.getId());
-            }
-        }
-    }
-
-    /**
-     * Every pose and facing has an animation on the soldier sheet and each monster sheet.
-     */
-    @Test
-    void testSheets()
-    {
-        final SpriteSheet[] sheets =
-        {
-            assets.getSoldier(), assets.getMonsterSheet(Kind.SKELETON), assets.getMonsterSheet(Kind.GOBLIN),
-            assets.getMonsterSheet(Kind.TROLL)
-        };
-        for (final SpriteSheet sheet : sheets)
-        {
-            for (final Pose pose : Pose.values())
-            {
-                for (final Facing facing : Facing.values())
-                {
-                    final String name = pose.getAnimation(facing);
-                    assertTrue(sheet.hasAnimation(name), sheet.getId() + " lacks " + name);
-                }
-            }
-        }
-        assertEquals(assets.getMonsterSheet(Kind.SKELETON), assets.getMonsterSheet(Kind.KNIGHT));
-        assertEquals(assets.getMonsterSheet(Kind.GOBLIN), assets.getMonsterSheet(Kind.BRUTE));
     }
 }

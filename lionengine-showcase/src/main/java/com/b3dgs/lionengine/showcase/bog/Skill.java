@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.showcase.bog;
 /**
  * The levels of the computer player (ADR-0272, "Computer player", ADR-0287): the option {@code COMPUTER}, the values
  * of the page's table of levels.
+ *
+ * @since 11.0.0
  */
-enum Skill
+public enum Skill
 {
     /** Easy: a decision every 2 s, 8 workers, 1 barracks, a first attack of 4 soldiers not before 8:00. */
     EASY("level.easy", new Pace(2.0, 8, 1), new Waves(4, 480.0, 180.0, 2), 0),
@@ -62,7 +64,7 @@ enum Skill
      *
      * @return The key, such as {@code level.hard}.
      */
-    String getKey()
+    public String getKey()
     {
         return key;
     }
@@ -73,7 +75,7 @@ enum Skill
      * @param step The step, {@code 1} or {@code -1}.
      * @return The level.
      */
-    Skill next(int step)
+    public Skill next(int step)
     {
         return VALUES[Math.floorMod(ordinal() + step, VALUES.length)];
     }

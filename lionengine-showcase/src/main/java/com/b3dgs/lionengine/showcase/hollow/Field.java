@@ -37,11 +37,13 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * {@link #castBarrel(double, double, double, double, double, RayHit)}. The props keep the order of the level, from the
  * farthest to the nearest, which is the order they are drawn in.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Field implements PathGrid, ShapeQuery
+public final class Field implements PathGrid, ShapeQuery
 {
     /** Distance of the foot of a prop under the middle of its cell, in meters: where it is drawn from and sorted by. */
-    static final double FOOT = 0.2;
+    public static final double FOOT = 0.2;
     /** Width of the box of a trunk, in meters. */
     private static final double TRUNK_WIDTH = 0.36;
     /** Height of the box of a trunk, in meters. */
@@ -484,7 +486,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param damage The damage of the blow.
      * @return {@code true} if the barrel breaks: its cell opens, and nothing stops there anymore.
      */
-    boolean strike(int index, int damage)
+    public boolean strike(int index, int damage)
     {
         final boolean standing = props[index].kind() == PropKind.BARREL && healths[index] > 0;
         boolean broken = false;
@@ -537,7 +539,7 @@ final class Field implements PathGrid, ShapeQuery
      *
      * @return The count, the broken barrels included.
      */
-    int getCount()
+    public int getCount()
     {
         return props.length;
     }
@@ -548,7 +550,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param index The prop.
      * @return The kind.
      */
-    PropKind getKind(int index)
+    public PropKind getKind(int index)
     {
         return props[index].kind();
     }
@@ -559,7 +561,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param index The prop.
      * @return The middle of its cell, in meters.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return props[index].x();
     }
@@ -570,7 +572,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param index The prop.
      * @return The middle of its cell, in meters.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return props[index].y();
     }
@@ -581,7 +583,7 @@ final class Field implements PathGrid, ShapeQuery
      * @param index The prop.
      * @return {@code true} for a barrel once broken.
      */
-    boolean isBroken(int index)
+    public boolean isBroken(int index)
     {
         return healths[index] <= 0;
     }

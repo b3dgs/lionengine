@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.showcase.reef;
 /**
  * A direction of movement in the maze, in world coordinates: Y up. {@link #MOVES} lists the four moves in the order
  * that breaks ties: up, left, down, right.
+ *
+ * @since 11.0.0
  */
-enum Direction
+public enum Direction
 {
     /** No movement. */
     NONE(0, 0),
@@ -38,6 +40,19 @@ enum Direction
     {
         UP, LEFT, DOWN, RIGHT
     };
+    /** The number of moves. */
+    public static final int COUNT = MOVES.length;
+
+    /**
+     * Returns a move by its rank, in the order that breaks ties: up, left, down, right.
+     *
+     * @param rank The rank, from {@code 0} to {@link #COUNT} excluded.
+     * @return The direction.
+     */
+    public static Direction move(int rank)
+    {
+        return MOVES[rank];
+    }
 
     /**
      * Returns the direction a move points to: its dominant axis, the vertical one if they are equal.
@@ -46,7 +61,7 @@ enum Direction
      * @param dy The vertical move, up when positive.
      * @return The direction, one of {@link #MOVES}.
      */
-    static Direction toward(double dx, double dy)
+    public static Direction toward(double dx, double dy)
     {
         final Direction direction;
         if (Math.abs(dy) >= Math.abs(dx))

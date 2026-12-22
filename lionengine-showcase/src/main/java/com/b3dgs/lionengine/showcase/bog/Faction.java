@@ -20,8 +20,10 @@ package com.b3dgs.lionengine.showcase.bog;
  * The two factions of the marsh (ADR-0272, "Identity"): the goblins of the bog town, cheaper, faster and frailer, and
  * the skeletons of the barrow, slower and tougher, each with its own look, voices and names. Both sides of a match
  * may take the same faction: their team colors tell them apart.
+ *
+ * @since 11.0.0
  */
-enum Faction
+public enum Faction
 {
     /** The goblins. */
     GOBLINS("faction.goblins"),
@@ -46,7 +48,7 @@ enum Faction
      *
      * @return The key, such as {@code faction.goblins}.
      */
-    String getKey()
+    public String getKey()
     {
         return key;
     }
@@ -56,7 +58,7 @@ enum Faction
      *
      * @return The goblin digger or the bone thrall.
      */
-    Kind getWorker()
+    public Kind getWorker()
     {
         return this == GOBLINS ? Kind.GOBLIN_DIGGER : Kind.BONE_THRALL;
     }
@@ -66,7 +68,7 @@ enum Faction
      *
      * @return The great hut or the crypt.
      */
-    Kind getHall()
+    public Kind getHall()
     {
         return this == GOBLINS ? Kind.GREAT_HUT : Kind.CRYPT;
     }
@@ -76,7 +78,7 @@ enum Faction
      *
      * @return The mushroom farm or the graveyard.
      */
-    Kind getFarm()
+    public Kind getFarm()
     {
         return this == GOBLINS ? Kind.MUSHROOM_FARM : Kind.GRAVEYARD;
     }
@@ -86,7 +88,7 @@ enum Faction
      *
      * @return The war camp or the bone keep.
      */
-    Kind getBarracks()
+    public Kind getBarracks()
     {
         return this == GOBLINS ? Kind.WAR_CAMP : Kind.BONE_KEEP;
     }
@@ -96,7 +98,7 @@ enum Faction
      *
      * @return The raider or the guard.
      */
-    Kind getMelee()
+    public Kind getMelee()
     {
         return this == GOBLINS ? Kind.GOBLIN_RAIDER : Kind.SKELETON_GUARD;
     }
@@ -106,7 +108,7 @@ enum Faction
      *
      * @return The slinger or the archer.
      */
-    Kind getDistant()
+    public Kind getDistant()
     {
         return this == GOBLINS ? Kind.GOBLIN_SLINGER : Kind.SKELETON_ARCHER;
     }
@@ -116,7 +118,7 @@ enum Faction
      *
      * @return The skeletons for the goblins, the goblins for the skeletons.
      */
-    Faction getOther()
+    public Faction getOther()
     {
         return this == GOBLINS ? SKELETONS : GOBLINS;
     }

@@ -30,8 +30,10 @@ import com.b3dgs.lionengine.inventory.Item;
  * of every entry are multiplied by the share of the loot the player chose, in percent, and capped at a hundred
  * (ADR-0188).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Drops
+public final class Drops
 {
     /** Most items one monster leaves. */
     static final int MOST = 3;

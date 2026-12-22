@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.showcase.bog;
 /**
  * The eight sides a unit faces, counter-clockwise from the right (ADR-0016). Five are drawn (down, down-side, side,
  * up-side, up); the three that face left are the drawn ones mirrored.
+ *
+ * @since 11.0.0
  */
-enum Facing
+public enum Facing
 {
     /** To the right. */
     RIGHT,
@@ -69,7 +71,7 @@ enum Facing
      *
      * @return The rank, from {@code 0} (down) to {@code 4} (up).
      */
-    int getView()
+    public int getView()
     {
         return switch (this)
         {
@@ -86,7 +88,7 @@ enum Facing
      *
      * @return {@code true} for the three facings to the left.
      */
-    boolean isMirrored()
+    public boolean isMirrored()
     {
         return this == UP_LEFT || this == LEFT || this == DOWN_LEFT;
     }

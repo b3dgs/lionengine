@@ -53,8 +53,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * (one-way platform) and a lift (solid) carry them, a crate (pushable) is pushed by them. Created again for each life,
  * so the level starts afresh.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Actors implements FollowLookup
+public final class Actors implements FollowLookup
 {
     /** Collision layer of the fox. */
     static final int HERO_LAYER = 1;
@@ -169,7 +171,7 @@ final class Actors implements FollowLookup
      * @param y The bottom, in meters.
      * @return The ID of the monster, pending.
      */
-    long addMonster(Kind kind, double x, double y)
+    public long addMonster(Kind kind, double x, double y)
     {
         final double width = kind == Kind.BEE ? Tuning.BEE_WIDTH : Tuning.MONSTER_WIDTH;
         final double height = kind.isWalker() ? Tuning.WALKER_HEIGHT : Tuning.FLYER_HEIGHT;
@@ -344,7 +346,7 @@ final class Actors implements FollowLookup
      *
      * @return The world.
      */
-    World getWorld()
+    public World getWorld()
     {
         return world;
     }
@@ -354,7 +356,7 @@ final class Actors implements FollowLookup
      *
      * @return The object.
      */
-    long getHero()
+    public long getHero()
     {
         return hero;
     }
@@ -374,7 +376,7 @@ final class Actors implements FollowLookup
      *
      * @return The physics of the world.
      */
-    Physics getPhysics()
+    public Physics getPhysics()
     {
         return physics;
     }
@@ -384,7 +386,7 @@ final class Actors implements FollowLookup
      *
      * @return The storage.
      */
-    TraitStorage<Transformable> getTransformables()
+    public TraitStorage<Transformable> getTransformables()
     {
         return transformables;
     }
@@ -394,7 +396,7 @@ final class Actors implements FollowLookup
      *
      * @return The storage.
      */
-    TraitStorage<Movable> getMovables()
+    public TraitStorage<Movable> getMovables()
     {
         return movables;
     }
@@ -404,7 +406,7 @@ final class Actors implements FollowLookup
      *
      * @return The storage.
      */
-    TraitStorage<Jumpable> getJumpables()
+    public TraitStorage<Jumpable> getJumpables()
     {
         return jumpables;
     }
@@ -414,7 +416,7 @@ final class Actors implements FollowLookup
      *
      * @return The storage.
      */
-    TraitStorage<Collidable> getCollidables()
+    public TraitStorage<Collidable> getCollidables()
     {
         return collidables;
     }
@@ -424,7 +426,7 @@ final class Actors implements FollowLookup
      *
      * @return The storage.
      */
-    TraitStorage<Hero> getHeroes()
+    public TraitStorage<Hero> getHeroes()
     {
         return heroes;
     }
@@ -434,7 +436,7 @@ final class Actors implements FollowLookup
      *
      * @return The storage.
      */
-    TraitStorage<Monster> getMonsters()
+    public TraitStorage<Monster> getMonsters()
     {
         return monsters;
     }
@@ -444,7 +446,7 @@ final class Actors implements FollowLookup
      *
      * @return The storage.
      */
-    TraitStorage<Item> getItems()
+    public TraitStorage<Item> getItems()
     {
         return items;
     }
@@ -454,7 +456,7 @@ final class Actors implements FollowLookup
      *
      * @return The storage.
      */
-    TraitStorage<Prop> getProps()
+    public TraitStorage<Prop> getProps()
     {
         return props;
     }
@@ -464,7 +466,7 @@ final class Actors implements FollowLookup
      *
      * @return The track rider of the fox.
      */
-    TrackRider getRider()
+    public TrackRider getRider()
     {
         return loops.getRider(hero);
     }
@@ -476,7 +478,7 @@ final class Actors implements FollowLookup
      *
      * @return {@code true} if the fox rides a loop or left one in this step.
      */
-    boolean isOnLoop()
+    public boolean isOnLoop()
     {
         return loops.getRider(hero).isRiding() || heroes.get(hero).isLooping();
     }
@@ -486,7 +488,7 @@ final class Actors implements FollowLookup
      *
      * @return The query.
      */
-    Query getPropQuery()
+    public Query getPropQuery()
     {
         return propQuery;
     }
@@ -496,7 +498,7 @@ final class Actors implements FollowLookup
      *
      * @return The query.
      */
-    Query getMonsterQuery()
+    public Query getMonsterQuery()
     {
         return monsterQuery;
     }
@@ -506,7 +508,7 @@ final class Actors implements FollowLookup
      *
      * @return The query.
      */
-    Query getItemQuery()
+    public Query getItemQuery()
     {
         return itemQuery;
     }

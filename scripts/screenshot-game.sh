@@ -30,14 +30,14 @@ OUTPUT=$2
 shift 2
 
 case "$GAME" in
-    meadow) MAIN=com.b3dgs.lionengine.showcase.meadow.FoxHop ;;
-    hollow) MAIN=com.b3dgs.lionengine.showcase.hollow.GrimHollow ;;
-    bog) MAIN=com.b3dgs.lionengine.showcase.bog.BogAndBone ;;
-    nebula) MAIN=com.b3dgs.lionengine.showcase.nebula.StarMoth ;;
-    rally) MAIN=com.b3dgs.lionengine.showcase.rally.NeonRally ;;
-    reef) MAIN=com.b3dgs.lionengine.showcase.reef.PearlPuff ;;
+    meadow) MAIN=com.b3dgs.lionengine.showcase.meadow.app.FoxHop ;;
+    hollow) MAIN=com.b3dgs.lionengine.showcase.hollow.app.GrimHollow ;;
+    bog) MAIN=com.b3dgs.lionengine.showcase.bog.app.BogAndBone ;;
+    nebula) MAIN=com.b3dgs.lionengine.showcase.nebula.app.StarMoth ;;
+    rally) MAIN=com.b3dgs.lionengine.showcase.rally.app.NeonRally ;;
+    reef) MAIN=com.b3dgs.lionengine.showcase.reef.app.PearlPuff ;;
     colonnade) MAIN=com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade ;;
-    coast) MAIN=com.b3dgs.lionengine.showcase.coast.CopperCoast ;;
+    coast) MAIN=com.b3dgs.lionengine.showcase.coast.app.CopperCoast ;;
     *.*) MAIN=$GAME ;;
     *) echo "Unknown game: $GAME" >&2; exit 2 ;;
 esac

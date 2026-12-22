@@ -89,18 +89,21 @@ while [ $# -gt 0 ]; do
 done
 
 case "$GAME" in
-    neon-rally) NAME="NeonRally"; MAIN="rally.NeonRally" ;;
-    pearl-puff) NAME="PearlPuff"; MAIN="reef.PearlPuff" ;;
-    fox-hop) NAME="FoxHop"; MAIN="meadow.FoxHop" ;;
-    star-moth) NAME="StarMoth"; MAIN="nebula.StarMoth" ;;
-    grim-hollow) NAME="GrimHollow"; MAIN="hollow.GrimHollow" ;;
-    bog-and-bone) NAME="BogAndBone"; MAIN="bog.BogAndBone" ;;
+    neon-rally) NAME="NeonRally"; MAIN="rally.app.NeonRally" ;;
+    pearl-puff) NAME="PearlPuff"; MAIN="reef.app.PearlPuff" ;;
+    fox-hop) NAME="FoxHop"; MAIN="meadow.app.FoxHop" ;;
+    star-moth) NAME="StarMoth"; MAIN="nebula.app.StarMoth" ;;
+    grim-hollow) NAME="GrimHollow"; MAIN="hollow.app.GrimHollow" ;;
+    bog-and-bone) NAME="BogAndBone"; MAIN="bog.app.BogAndBone" ;;
     moonlit-colonnade) NAME="MoonlitColonnade"; MAIN="colonnade.MoonlitColonnade" ;;
-    copper-coast) NAME="CopperCoast"; MAIN="coast.CopperCoast" ;;
+    copper-coast) NAME="CopperCoast"; MAIN="coast.app.CopperCoast" ;;
     *) echo "Unknown game '$GAME' (see --help)" >&2; exit 2 ;;
 esac
 MAIN="com.b3dgs.lionengine.showcase.$MAIN"
+# The files of a game are in the folder of its package; its launcher is in the application sub-package `app` of that
+# package (ADR-0456), but for the demo Moonlit Colonnade, one flat package.
 FOLDER="${MAIN%.*}"
+FOLDER="${FOLDER%.app}"
 FOLDER="${FOLDER//.//}"
 
 # The system of this machine and the architecture of the JDK that packages (its runtime is the one linked into the

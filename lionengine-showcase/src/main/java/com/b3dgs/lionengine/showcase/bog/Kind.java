@@ -27,8 +27,10 @@ package com.b3dgs.lionengine.showcase.bog;
  * {@code building.<id>}). A building of a faction is its town hall, its farm or its barracks
  * ({@link Faction#getHall()}, {@link Faction#getFarm()}, {@link Faction#getBarracks()}).
  * </p>
+ *
+ * @since 11.0.0
  */
-enum Kind
+public enum Kind
 {
     /** The worker of the goblins. */
     GOBLIN_DIGGER("goblin_digger",
@@ -137,7 +139,7 @@ enum Kind
      *
      * @return The id.
      */
-    String getId()
+    public String getId()
     {
         return id;
     }
@@ -147,7 +149,7 @@ enum Kind
      *
      * @return {@code unit.<id>} or {@code building.<id>}.
      */
-    String getKey()
+    public String getKey()
     {
         return key;
     }
@@ -157,7 +159,7 @@ enum Kind
      *
      * @return The faction.
      */
-    Faction getFaction()
+    public Faction getFaction()
     {
         return faction;
     }
@@ -167,7 +169,7 @@ enum Kind
      *
      * @return The health.
      */
-    int getHealth()
+    public int getHealth()
     {
         return arms.health();
     }
@@ -197,7 +199,7 @@ enum Kind
      *
      * @return The time, in seconds, {@code 0} for a building.
      */
-    double getAttackTime()
+    public double getAttackTime()
     {
         return arms.attack();
     }
@@ -217,7 +219,7 @@ enum Kind
      *
      * @return The sight, in cells.
      */
-    int getSight()
+    public int getSight()
     {
         return arms.sight();
     }
@@ -247,7 +249,7 @@ enum Kind
      *
      * @return The side, in cells; {@code 0} for a unit.
      */
-    int getSize()
+    public int getSize()
     {
         return size;
     }
@@ -257,7 +259,7 @@ enum Kind
      *
      * @return The gold.
      */
-    int getGold()
+    public int getGold()
     {
         return price.gold();
     }
@@ -267,7 +269,7 @@ enum Kind
      *
      * @return The wood.
      */
-    int getWood()
+    public int getWood()
     {
         return price.wood();
     }
@@ -277,7 +279,7 @@ enum Kind
      *
      * @return The time, in seconds.
      */
-    double getTime()
+    public double getTime()
     {
         return price.seconds();
     }
@@ -287,7 +289,7 @@ enum Kind
      *
      * @return The food, {@code 0} for a unit and the barracks.
      */
-    int getFood()
+    public int getFood()
     {
         return food;
     }
@@ -297,7 +299,7 @@ enum Kind
      *
      * @return {@code true} for a unit, {@code false} for a building.
      */
-    boolean isUnit()
+    public boolean isUnit()
     {
         return size == 0;
     }
@@ -307,7 +309,7 @@ enum Kind
      *
      * @return {@code true} for a worker.
      */
-    boolean isWorker()
+    public boolean isWorker()
     {
         return this == faction.getWorker();
     }
@@ -317,7 +319,7 @@ enum Kind
      *
      * @return {@code true} for a town hall.
      */
-    boolean isHall()
+    public boolean isHall()
     {
         return this == faction.getHall();
     }
@@ -327,7 +329,7 @@ enum Kind
      *
      * @return The frame, {@code 0} to {@code 2}.
      */
-    int getFrame()
+    public int getFrame()
     {
         final int frame;
         if (isHall())
@@ -366,7 +368,7 @@ enum Kind
      *
      * @return {@code true} for the town hall and the barracks.
      */
-    boolean isTraining()
+    public boolean isTraining()
     {
         return isHall() || this == faction.getBarracks();
     }

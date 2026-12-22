@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
-import com.b3dgs.lionengine.showcase.coast.Game;
+import com.b3dgs.lionengine.showcase.coast.app.Game;
 
 /**
  * Copper Coast on an Android device (ADR-0145, ADR-0455): five virtual buttons steer left and right at the bottom left,

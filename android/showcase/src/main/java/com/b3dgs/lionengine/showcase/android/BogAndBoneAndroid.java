@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
-import com.b3dgs.lionengine.showcase.bog.Game;
+import com.b3dgs.lionengine.showcase.bog.app.Game;
 
 /**
  * Bog and Bone on an Android device (ADR-0145, ADR-0272, ADR-0290): a tap selects an own unit and a tap elsewhere

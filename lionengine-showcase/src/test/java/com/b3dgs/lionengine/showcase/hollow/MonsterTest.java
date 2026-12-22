@@ -98,10 +98,9 @@ final class MonsterTest
     @Test
     void testAskStarted()
     {
-        final Assets assets = LevelTest.load();
-        try
+        try (Fixtures fixtures = new Fixtures())
         {
-            final MonsterSystem system = new MonsterSystem(new Realm(assets.getLevel(), 1L));
+            final MonsterSystem system = new MonsterSystem(new Realm(fixtures.getLevel(), 1L));
             final StateTrack<Mind> track = monster.getTrack();
             MindMachine.MINDS.start(track, system, monster.getInitial());
 
@@ -118,10 +117,6 @@ final class MonsterTest
             assertEquals(Mind.DEAD, monster.getMind());
             assertEquals(Mind.DEAD, track.getRequest());
             assertEquals(Mind.REST, track.getState());
-        }
-        finally
-        {
-            assets.release();
         }
     }
 

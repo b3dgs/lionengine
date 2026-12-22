@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
-import com.b3dgs.lionengine.showcase.hollow.Game;
+import com.b3dgs.lionengine.showcase.hollow.app.Game;
 
 /**
  * Grim Hollow on an Android device (ADR-0145, ADR-0183, ADR-0184): a pad of virtual buttons walks and runs the

@@ -83,7 +83,7 @@ class ScopeTest(unittest.TestCase):
 
     def test_game_and_shared_data(self):
         self.assertTrue(TIER["isolated_games"]())
-        self.assertEqual(["meadow"], planned(GAME + "meadow/Assets.java")["games"])
+        self.assertEqual(["meadow"], planned(GAME + "meadow/app/Assets.java")["games"])
         data = GAME.replace("/java/", "/resources/")
         self.assertEqual(["bog", "meadow"], planned(GAME + "meadow/View.java", data + "bog/tile.png")["games"])
         for shared in (GAME + "Display.java", data + "common/font.png", GAME + "newgame/Game.java"):
@@ -108,14 +108,14 @@ class ScopeTest(unittest.TestCase):
                 self.assertNotIn("games", planned(GAME + "bog/Map.java"))
 
     def test_android_sources(self):
-        for path in (GAME + "meadow/Assets.java", EXAMPLE + "graphics/DesertRun.java",
+        for path in (GAME + "meadow/app/Assets.java", EXAMPLE + "graphics/DesertRun.java",
                      EXAMPLE.replace("/java/", "/resources/") + "graphics/desert/image.png",
                      "lionengine-ecs/src/test/java/com/b3dgs/lionengine/ecs/StepHarness.java",
                      "lionengine-ui/src/main/java/Widget.java"):
             self.assertEqual("complete", planned(path)["android"], path)
         with self.assertRaises(ValueError):
             TIER["java_list"]('sources.set(listOf("com/demo/One.java", dynamic))', "sources")
-        for path in (GAME + "meadow/FoxHop.java", EXAMPLE + "desktop/Window.java",
+        for path in (GAME + "meadow/app/FoxHop.java", EXAMPLE + "desktop/Window.java",
                      "lionengine-ecs/src/test/java/com/b3dgs/lionengine/ecs/PrivateTest.java",
                      "lionengine-editor/src/main/java/Window.java", "scripts/check-modules.py"):
             self.assertEqual("omit", planned(path)["android"], path)
@@ -137,13 +137,13 @@ class SelectionTest(unittest.TestCase):
         required, excluded = MAVEN["selection"](ROOT, plan, True)
         self.assertIn(("render-awt", "com.b3dgs.lionengine.render.awt.AwtLinesTest"), required)
         self.assertIn(("render-awt", "com.b3dgs.lionengine.render.awt.AwtFrameAllocationTest"), required)
-        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.meadow.GameTest"), required)
-        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.bog.LaunchTest"), required)
+        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.meadow.app.GameTest"), required)
+        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.bog.app.LaunchTest"), required)
         self.assertIn("com/b3dgs/lionengine/showcase/bog/BalanceTest.java", excluded)
         self.assertNotIn("com/b3dgs/lionengine/showcase/ShowcaseStringsTest.java", excluded)
         self.assertTrue(any(module == "showcase-editor" for module, _ in required))
         headless, _ = MAVEN["selection"](ROOT, plan, False)
-        self.assertNotIn(("showcase", "com.b3dgs.lionengine.showcase.bog.LaunchTest"), headless)
+        self.assertNotIn(("showcase", "com.b3dgs.lionengine.showcase.bog.app.LaunchTest"), headless)
         window = ("examples", "com.b3dgs.lionengine.examples.input.InputLwjglTest")
         self.assertNotIn(window, headless)
         self.assertIn(window, required)
@@ -299,7 +299,7 @@ class PackageCheckTest(unittest.TestCase):
             app = Path(image, "FoxHop", "lib", "app")
             app.mkdir(parents=True)
             with zipfile.ZipFile(app / "lionengine-showcase.jar", "w") as jar:
-                jar.writestr("com/b3dgs/lionengine/showcase/meadow/FoxHop.class", b"")
+                jar.writestr("com/b3dgs/lionengine/showcase/meadow/app/FoxHop.class", b"")
             with zipfile.ZipFile(app / "other.jar", "w") as jar:
                 for entry in entries:
                     jar.writestr(entry, b"")

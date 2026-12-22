@@ -30,8 +30,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * tiles from {@value #SMALL_RUBBLE} for a footprint of 2 by 2 cells and from {@value #LARGE_RUBBLE} for 3 by 3, by
  * rows from the top. The statistics of the sides are counted.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Graves
+public final class Graves
 {
     /** First tile of the rubble of a footprint of 2 by 2 cells, after the two stumps. */
     static final int SMALL_RUBBLE = Woods.STUMP + Woods.STUMPS;
@@ -90,7 +92,7 @@ final class Graves
      * @param id The unit, not dead yet.
      * @param killer The side that slew it, {@code 0} for none (a side defeated).
      */
-    void kill(long id, int killer)
+    public void kill(long id, int killer)
     {
         final Unit unit = board.getUnit(id);
         if (unit.getHealth() > 0)

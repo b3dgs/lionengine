@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.meadow;
 
 /**
  * The kinds of monsters: two walkers under gravity and two flyers that do not fall.
+ *
+ * @since 11.0.0
  */
-enum Kind
+public enum Kind
 {
     /** A hedgehog: walks slowly and turns back at walls and at the edge of the ground. */
     HEDGEHOG(true, Tuning.HEDGEHOG_SPEED),

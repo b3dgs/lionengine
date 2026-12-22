@@ -41,11 +41,13 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * reached, or where less than {@value #OPEN} percent of the map can be walked, is thrown away and another one is
  * drawn with the next seed, {@value #ATTEMPTS} times at most. The same seed gives the same level.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Wilds
+public final class Wilds
 {
     /** Width of a random level, in tiles. */
-    static final int WIDTH = 80;
+    public static final int WIDTH = 80;
     /** Height of a random level, in tiles. */
     static final int HEIGHT = 60;
     /** Plans drawn before giving up. */
@@ -94,7 +96,7 @@ final class Wilds
      * @param tileset The tileset of the game.
      * @return The layers, which the caller closes: the ground, the things and the tops.
      */
-    static List<TileMap> layers(SheetGroup group, Tileset tileset)
+    public static List<TileMap> layers(SheetGroup group, Tileset tileset)
     {
         final List<TileMap> maps = new ArrayList<>();
         for (int layer = 0; layer < Plan.LAYERS; layer++)
@@ -119,7 +121,7 @@ final class Wilds
      * @return The level, which stands until the next one is made in the same layers; {@code null} if no plan could be
      *         kept, which no seed is known to cause.
      */
-    static Level create(List<TileMap> layers, long seed)
+    public static Level create(List<TileMap> layers, long seed)
     {
         Level level = null;
         for (int attempt = 0; attempt < ATTEMPTS && level == null; attempt++)

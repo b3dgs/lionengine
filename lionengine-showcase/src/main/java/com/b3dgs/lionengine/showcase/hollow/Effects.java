@@ -20,15 +20,17 @@ package com.b3dgs.lionengine.showcase.hollow;
  * The short animated effects of a fight, in a fixed pool so that the game allocates nothing: the trail of a swing and
  * the flames on who burns. The oldest effect is replaced when the pool is full. The blood of a blow, the bone shards
  * and the splinters of a barrel are particles ({@link Splashes}).
+ *
+ * @since 11.0.0
  */
-final class Effects
+public final class Effects
 {
     /** The trail of a swing, turned toward its aim. */
     static final int SLASH = 0;
     /** Flames on who burns. */
     static final int BURN = 1;
     /** Size of the pool. */
-    static final int COUNT = 24;
+    public static final int COUNT = 24;
 
     /** Duration of each type, in seconds: the length of its animation. */
     private static final double[] DURATIONS =
@@ -113,7 +115,7 @@ final class Effects
      * @param index The index in the pool.
      * @return {@code true} if shown.
      */
-    boolean isActive(int index)
+    public boolean isActive(int index)
     {
         return active[index];
     }
@@ -124,7 +126,7 @@ final class Effects
      * @param index The index in the pool.
      * @return The type.
      */
-    int getType(int index)
+    public int getType(int index)
     {
         return types[index];
     }
@@ -135,7 +137,7 @@ final class Effects
      * @param index The index in the pool.
      * @return The position, in meters.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return xs[index];
     }
@@ -146,7 +148,7 @@ final class Effects
      * @param index The index in the pool.
      * @return The position, in meters.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return ys[index];
     }
@@ -157,7 +159,7 @@ final class Effects
      * @param index The index in the pool.
      * @return The angle, in degrees counter-clockwise from the right.
      */
-    double getAngle(int index)
+    public double getAngle(int index)
     {
         return angles[index];
     }
@@ -168,7 +170,7 @@ final class Effects
      * @param index The index in the pool.
      * @return The age, in seconds.
      */
-    double getAge(int index)
+    public double getAge(int index)
     {
         return ages[index];
     }

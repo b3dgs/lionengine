@@ -53,13 +53,15 @@ import com.b3dgs.lionengine.traits.Transformable;
  * otherwise, at least {@code 1}; parried, it takes nothing, neither stops nor throws the soldier back, and strikes a
  * spark from the shield ({@link #damage(int, int, Soldier.Block)}, {@link Soldier#block(double, double)}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Battle
+public final class Battle
 {
     /** Distance under which a monster is struck whatever the aim, in meters. */
     private static final double CLOSE = 0.6;
     /** Height of the middle of a body above its feet, in meters: where the pointer aims and an arrow flies. */
-    static final double CHEST = 0.45;
+    public static final double CHEST = 0.45;
     /** Distance of an arrow from the soldier when it leaves the weapon, in meters. */
     private static final double MUZZLE = 0.4;
     /** Distance of the trail of a swing from the soldier, in meters. */

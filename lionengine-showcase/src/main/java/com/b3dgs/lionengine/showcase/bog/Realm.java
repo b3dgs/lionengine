@@ -21,13 +21,15 @@ package com.b3dgs.lionengine.showcase.bog;
  * passability, the objects, the two sides, the events of the step, the wood of the trees, the fields of the workers,
  * the sites, the sight of the sides, the deaths and the falls, the result and the time of the match (ADR-0286). Made
  * once with the match; the systems read and change it at the steps, and the view reads it.
+ *
+ * @since 11.0.0
  */
-final class Realm
+public final class Realm
 {
     /** Result of a match still played. */
-    static final int PLAYING = 0;
+    public static final int PLAYING = 0;
     /** Result of a match whose two sides were defeated in the same step. */
-    static final int DRAW = -1;
+    public static final int DRAW = -1;
 
     /** The map. */
     private final Level level;
@@ -149,7 +151,7 @@ final class Realm
      *
      * @return The woods.
      */
-    Woods getWoods()
+    public Woods getWoods()
     {
         return woods;
     }
@@ -189,7 +191,7 @@ final class Realm
      *
      * @return The graves.
      */
-    Graves getGraves()
+    public Graves getGraves()
     {
         return graves;
     }

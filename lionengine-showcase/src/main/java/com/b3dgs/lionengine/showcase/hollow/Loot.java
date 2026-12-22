@@ -26,8 +26,10 @@ import com.b3dgs.lionengine.inventory.Item;
  * An item the soldier left there (thrown out of its backpack, or found with no room for it) is not picked up again
  * until the soldier walked away from it, so that it does not come back at once.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Loot
+public final class Loot
 {
     /** Type of the trait. */
     static final TraitType<Loot> TYPE = new TraitType<>()
@@ -100,7 +102,7 @@ final class Loot
      *
      * @return {@code true} while it is not to be picked up.
      */
-    boolean isLeft()
+    public boolean isLeft()
     {
         return left;
     }
@@ -110,7 +112,7 @@ final class Loot
      *
      * @return The item.
      */
-    Item getItem()
+    public Item getItem()
     {
         return item;
     }
@@ -120,7 +122,7 @@ final class Loot
      *
      * @return The time, in seconds.
      */
-    double getAge()
+    public double getAge()
     {
         return age;
     }

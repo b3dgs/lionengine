@@ -48,8 +48,8 @@ final class MindMachineTest
     /** Monsters to slay, more than a test slays. */
     private static final int FOES = 20;
 
-    /** The assets, which hold the level and the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the level and the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The stage. */
     private Stage stage;
     /** The monster followed. */
@@ -73,7 +73,7 @@ final class MindMachineTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
+        stage = new Stage(fixtures.getLevel(), fixtures.getCatalog(), SEED);
         stage.start(FOES);
         stage.update(STEP);
         final Query query = stage.getRealm().getMonsterQuery();
@@ -91,12 +91,12 @@ final class MindMachineTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**

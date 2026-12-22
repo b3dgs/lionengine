@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
-import com.b3dgs.lionengine.showcase.reef.Game;
+import com.b3dgs.lionengine.showcase.reef.app.Game;
 
 /**
  * Pearl Puff on an Android device (ADR-0145): a swipe turns the puff of player 1 and a button in the right margin

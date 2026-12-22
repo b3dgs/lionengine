@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 /**
  * The phases of a hunt.
+ *
+ * @since 11.0.0
  */
-enum Phase
+public enum Phase
 {
     /** The pause before the hunt: the soldier stands, the monsters wait. */
     READY,

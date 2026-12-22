@@ -27,5 +27,11 @@
  * column of light crates it knocks over into a pit, and a tall post that topples across the next pit, a bridge to
  * cross on (REQ-DYN-005, ADR-0266). The menu, the display and the sounds share the helpers of the showcase (ADR-0132,
  * ADR-0133).
+ *
+ * <p>
+ * This package holds the rules, played without a window or a sound: the level and its kinds, the fox, the monsters,
+ * the items and the props with their systems, the physics of the rigid bodies and a stage. The sub-package {@code app}
+ * holds what plays them on a machine: the scenes, the drawing, the sounds, the input and the launcher (ADR-0456).
+ * </p>
  */
 package com.b3dgs.lionengine.showcase.meadow;

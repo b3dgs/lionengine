@@ -32,21 +32,23 @@ import com.b3dgs.lionengine.RandomSource;
  * effects. The paddle length comes from the settings; in the shrink mode a paddle loses a step at each of its returns
  * and both start long again at each serve.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Match
+public final class Match
 {
     /** Event: the ball was returned by a paddle. */
-    static final int EVENT_HIT = 1;
+    public static final int EVENT_HIT = 1;
     /** Event: the ball bounced on a wall. */
-    static final int EVENT_WALL = 2;
+    public static final int EVENT_WALL = 2;
     /** Event: a point ended. */
-    static final int EVENT_GOAL = 4;
+    public static final int EVENT_GOAL = 4;
     /** Event: the match was won, with {@link #EVENT_GOAL}. */
-    static final int EVENT_OVER = 8;
+    public static final int EVENT_OVER = 8;
     /** Player 1, on the side of {@code x = 0}. */
-    static final int FIRST = 1;
+    public static final int FIRST = 1;
     /** Player 2, on the side of {@code x = LENGTH}. */
-    static final int SECOND = 2;
+    public static final int SECOND = 2;
 
     /** Distance between the ball center and the paddle face while the ball waits for the serve. */
     private static final double HOLD = Tuning.BALL_RADIUS + 1.0;
@@ -110,7 +112,7 @@ final class Match
      *
      * @param random The random source of the computer, shared by both players in the demo.
      */
-    Match(RandomSource random)
+    public Match(RandomSource random)
     {
         firstComputer = new Opponent(random);
         secondComputer = new Opponent(random);
@@ -121,10 +123,10 @@ final class Match
      *
      * @param settings The options of the match.
      */
-    void start(Settings settings)
+    public void start(Settings settings)
     {
         mode = settings.getMode();
-        factor = settings.getSpeed().factor;
+        factor = settings.getSpeed().getFactor();
         length = settings.getLength();
         firstComputer.reset(settings.getDifficulty());
         secondComputer.reset(settings.getDifficulty());
@@ -148,7 +150,7 @@ final class Match
      *
      * @param seconds The step duration, in seconds.
      */
-    void update(double seconds)
+    public void update(double seconds)
     {
         events = 0;
         if (phase == Phase.OVER)
@@ -398,7 +400,7 @@ final class Match
      * @param player {@link #FIRST} or {@link #SECOND}.
      * @return The paddle.
      */
-    Paddle getPaddle(int player)
+    public Paddle getPaddle(int player)
     {
         return player == FIRST ? firstPaddle : secondPaddle;
     }
@@ -408,7 +410,7 @@ final class Match
      *
      * @return The position on the face of the paddle.
      */
-    double getHitX()
+    public double getHitX()
     {
         return hitX;
     }
@@ -418,7 +420,7 @@ final class Match
      *
      * @return The position where the ball met the paddle.
      */
-    double getHitY()
+    public double getHitY()
     {
         return hitY;
     }
@@ -428,7 +430,7 @@ final class Match
      *
      * @return The position on the wall.
      */
-    double getWallX()
+    public double getWallX()
     {
         return wallX;
     }
@@ -438,7 +440,7 @@ final class Match
      *
      * @return The position on the wall.
      */
-    double getWallY()
+    public double getWallY()
     {
         return wallY;
     }
@@ -448,7 +450,7 @@ final class Match
      *
      * @return The ball.
      */
-    Ball getBall()
+    public Ball getBall()
     {
         return ball;
     }
@@ -458,7 +460,7 @@ final class Match
      *
      * @return The score.
      */
-    int getFirstScore()
+    public int getFirstScore()
     {
         return firstScore;
     }
@@ -468,7 +470,7 @@ final class Match
      *
      * @return The score.
      */
-    int getSecondScore()
+    public int getSecondScore()
     {
         return secondScore;
     }
@@ -478,7 +480,7 @@ final class Match
      *
      * @return The time, in seconds.
      */
-    double getTime()
+    public double getTime()
     {
         return time;
     }
@@ -488,7 +490,7 @@ final class Match
      *
      * @return {@link #FIRST} or {@link #SECOND}.
      */
-    int getServer()
+    public int getServer()
     {
         return server;
     }
@@ -498,7 +500,7 @@ final class Match
      *
      * @return {@code true} before a serve.
      */
-    boolean isServing()
+    public boolean isServing()
     {
         return phase == Phase.SERVE;
     }
@@ -508,7 +510,7 @@ final class Match
      *
      * @return {@code true} once a player reached the winning score.
      */
-    boolean isOver()
+    public boolean isOver()
     {
         return phase == Phase.OVER;
     }
@@ -518,7 +520,7 @@ final class Match
      *
      * @return {@link #FIRST} or {@link #SECOND}, {@code 0} until the match is over.
      */
-    int getWinner()
+    public int getWinner()
     {
         return winner;
     }
@@ -528,7 +530,7 @@ final class Match
      *
      * @return A combination of {@link #EVENT_HIT}, {@link #EVENT_WALL} and {@link #EVENT_GOAL}, {@code 0} if none.
      */
-    int getEvents()
+    public int getEvents()
     {
         return events;
     }

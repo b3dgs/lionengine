@@ -25,8 +25,9 @@ package com.b3dgs.lionengine.showcase.reef;
  * @param maze The maze of the first level: a crafted layout, or {@link MazeLayouts#RANDOM}.
  * @param difficulty The skill of the computer.
  * @param lives The lives at the start.
+ * @since 11.0.0
  */
-record RoundOptions(int players, Side side, int hunters, int maze, Difficulty difficulty, int lives)
+public record RoundOptions(int players, Side side, int hunters, int maze, Difficulty difficulty, int lives)
 {
     // Values only.
 }

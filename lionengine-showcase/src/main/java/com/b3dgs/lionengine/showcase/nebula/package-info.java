@@ -21,5 +21,11 @@
  * files, with the wasp and the hit silhouettes baked from the same images; a hit slows the time down and shakes the
  * camera, and the last one zooms on the moth; the menu, the display and the sounds share the helpers of the showcase
  * (ADR-0148).
+ *
+ * <p>
+ * This package holds the rules, played without a window or a sound: the sky and its objects, the foes and their waves,
+ * the weapons and a flight. The sub-package {@code app} holds what plays them on a machine: the scenes, the drawing,
+ * the sounds, the input and the launcher (ADR-0456).
+ * </p>
  */
 package com.b3dgs.lionengine.showcase.nebula;

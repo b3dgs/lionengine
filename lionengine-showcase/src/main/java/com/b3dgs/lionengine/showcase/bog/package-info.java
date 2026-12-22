@@ -41,18 +41,10 @@
  * </ol>
  *
  * <p>
- * The application reads the rules and gives them its orders. To read it, start from {@code Game} and its two scenes,
- * {@code MenuScene} and {@code PlayScene}, then:
+ * This package holds the rules, played without a window or a sound: the world, the orders, the units and their
+ * decisions, the economy and the fights, the computer player, the maps and the messages of the network play. The
+ * sub-package {@code app} holds what plays them on a machine: the scenes, the drawing, the sounds, the input and the
+ * launcher (ADR-0456).
  * </p>
- * <ol>
- * <li>the player: {@code Controls}, {@code Selection} with {@code Picking}, {@code Commands}, {@code Gesture} (touch),
- * {@code Scroll} and {@code Lens}, {@code Pointer};</li>
- * <li>the world drawn: {@code View}, {@code Actors}, {@code Effects}, {@code Veil}, {@code Minimap}, the layers and the
- * colors in {@code Paint};</li>
- * <li>the panel: {@code Panel}, with {@code Tally}, {@code Card} and {@code Deck};</li>
- * <li>what answers the events of a step: {@code Reactions}, {@code Soundboard} with {@code Noises} and {@code Music},
- * {@code Hud};</li>
- * <li>the network: {@code Lobby}, {@code Session} and {@code Hosting}, {@code Chat}.</li>
- * </ol>
  */
 package com.b3dgs.lionengine.showcase.bog;

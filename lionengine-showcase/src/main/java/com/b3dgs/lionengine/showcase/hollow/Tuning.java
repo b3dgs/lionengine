@@ -25,15 +25,17 @@ package com.b3dgs.lionengine.showcase.hollow;
  * meters per second, durations seconds. The collision with the tiles is not swept: the fastest walker, the soldier
  * thrown back at {@value #KNOCK_SPEED} m/s, moves {@code 0.12} m per step, under half of its box.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Tuning
+public final class Tuning
 {
     /** Width of the world the frame shows at zoom 1, in meters. */
-    static final double VIEW_WIDTH = 20.0;
+    public static final double VIEW_WIDTH = 20.0;
     /** Width of the box of a walker, at its feet. */
     static final double BODY_WIDTH = 0.5;
     /** Height of the box of a walker, at its feet. */
-    static final double BODY_HEIGHT = 0.4;
+    public static final double BODY_HEIGHT = 0.4;
     /** Speed of the soldier walking. */
     static final double WALK_SPEED = 3.0;
     /** Speed of the soldier running. */
@@ -52,9 +54,9 @@ final class Tuning
     /** Longest time between the raise of the shield and a blow from the front for a parry, which blocks it all. */
     static final double PARRY_WINDOW = 0.2;
     /** Health of the soldier. */
-    static final int MAX_HEALTH = 100;
+    public static final int MAX_HEALTH = 100;
     /** Endurance of the soldier. */
-    static final double MAX_ENDURANCE = 100.0;
+    public static final double MAX_ENDURANCE = 100.0;
     /** Endurance a second of running costs. */
     static final double RUN_COST = 24.0;
     /** Endurance regained per second of rest. */
@@ -62,7 +64,7 @@ final class Tuning
     /** Rest before the endurance comes back, after a run or a swing. */
     static final double REGAIN_DELAY = 0.6;
     /** Endurance an exhausted soldier must regain before it runs or swings again. */
-    static final double RECOVERED = 35.0;
+    public static final double RECOVERED = 35.0;
     /** Duration of a swing of the soldier. */
     static final double SWING_TIME = 0.3;
     /** Time of a swing at which the blow lands. */
@@ -88,7 +90,7 @@ final class Tuning
     /** Part of the speed of the throw of a blow an arrow gives. */
     static final double SHOT_PUSH = 0.5;
     /** Health of a barrel: a blow of the bare hands does not break it, any weapon does. */
-    static final int BARREL_HEALTH = 10;
+    public static final int BARREL_HEALTH = 10;
     /** Distance of a barrel from the place a swing aims at under which it is struck, in meters. */
     static final double BARREL_REACH = 0.85;
     /** Distance from a fire under which the soldier burns, in meters. */
@@ -106,11 +108,11 @@ final class Tuning
     /** Time between two burns of a soldier standing in a fire, in seconds. */
     static final double BURN_PERIOD = 0.5;
     /** Share of the loot, in percent, by default. */
-    static final int DEFAULT_LOOT = 100;
+    public static final int DEFAULT_LOOT = 100;
     /** Step of the share of the loot in the menu, in percent. */
-    static final int LOOT_STEP = 50;
+    public static final int LOOT_STEP = 50;
     /** Largest share of the loot the menu offers, in percent. */
-    static final int MAX_LOOT = 200;
+    public static final int MAX_LOOT = 200;
     /** Armor that halves the damage of a blow. */
     static final double ARMOR_HALF = 12.0;
     /** Speed at which a struck walker is thrown back. */
@@ -120,7 +122,7 @@ final class Tuning
     /** Time without damage of the soldier after a blow. */
     static final double SAFE_TIME = 0.7;
     /** Time a slain monster lies before it is removed. */
-    static final double CORPSE_TIME = 4.0;
+    public static final double CORPSE_TIME = 4.0;
     /** Time between the death of a monster and what it drops reaching the ground. */
     static final double DROP_DELAY = 0.35;
     /** Distance at which a monster sees the soldier. */
@@ -168,7 +170,7 @@ final class Tuning
     /** Distance the soldier must walk away from an item it left before picking it up again. */
     static final double LEAVE_RADIUS = 1.4;
     /** Distance at which the soldier throws an item of its backpack. */
-    static final double TOSS = 1.0;
+    public static final double TOSS = 1.0;
     /** Most monsters alive at once. */
     static final int MAX_MONSTERS = 34;
     /** Time between two monsters coming out of the lairs. */
@@ -178,21 +180,21 @@ final class Tuning
     /** One monster in this many coming out of a lair is the stronger of its family. */
     static final int ELITE_ODDS = 5;
     /** Pause before a hunt. */
-    static final double READY_TIME = 1.2;
+    public static final double READY_TIME = 1.2;
     /** Time after the end of a hunt before a press leaves it. */
-    static final double OVER_TIME = 1.5;
+    public static final double OVER_TIME = 1.5;
     /** Columns of the backpack. */
-    static final int BACKPACK_COLUMNS = 8;
+    public static final int BACKPACK_COLUMNS = 8;
     /** Rows of the backpack. */
-    static final int BACKPACK_ROWS = 5;
+    public static final int BACKPACK_ROWS = 5;
     /** Cells of the belt. */
-    static final int BELT_CELLS = 4;
+    public static final int BELT_CELLS = 4;
     /** Monsters to slay, by default. */
-    static final int DEFAULT_FOES = 30;
+    public static final int DEFAULT_FOES = 30;
     /** Step of the monsters to slay in the menu. */
-    static final int FOES_STEP = 10;
+    public static final int FOES_STEP = 10;
     /** Most monsters to slay the menu offers. */
-    static final int MAX_FOES = 60;
+    public static final int MAX_FOES = 60;
 
     /**
      * Private constructor.

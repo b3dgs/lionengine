@@ -36,27 +36,29 @@ import com.b3dgs.lionengine.traits.Transformable;
  * flight ends when the waves are over and the sky is empty, or when the last shield is lost. The events and the
  * bursts of a step tell the scene what to play and show.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Stage
+public final class Stage
 {
     /** Event: the moth shot. */
-    static final int EVENT_SHOT = 1;
+    public static final int EVENT_SHOT = 1;
     /** Event: a foe took a bolt. */
-    static final int EVENT_HIT = 1 << 1;
+    public static final int EVENT_HIT = 1 << 1;
     /** Event: a foe burst. */
-    static final int EVENT_BURST = 1 << 2;
+    public static final int EVENT_BURST = 1 << 2;
     /** Event: a spark was taken. */
-    static final int EVENT_SPARK = 1 << 3;
+    public static final int EVENT_SPARK = 1 << 3;
     /** Event: the moth lost a shield. */
-    static final int EVENT_HURT = 1 << 4;
+    public static final int EVENT_HURT = 1 << 4;
     /** Event: the nebula is crossed. */
-    static final int EVENT_CROSSED = 1 << 5;
+    public static final int EVENT_CROSSED = 1 << 5;
     /** Event: the last shield is lost. */
-    static final int EVENT_LOST = 1 << 6;
+    public static final int EVENT_LOST = 1 << 6;
     /** Event: a flight starts. */
-    static final int EVENT_START = 1 << 7;
+    public static final int EVENT_START = 1 << 7;
     /** Event: a weapon pickup was taken. */
-    static final int EVENT_PICKUP = 1 << 8;
+    public static final int EVENT_PICKUP = 1 << 8;
 
     /** Slot of the bounds of the moth, after the movement (3000) and before the collision (4000). */
     private static final int BOUNDS_SLOT = 3500;
@@ -120,7 +122,7 @@ final class Stage
      *
      * @param seed The seed of the flights: flight {@code n} draws its waves from {@code seed + n}.
      */
-    Stage(long seed)
+    public Stage(long seed)
     {
         this.seed = seed;
     }
@@ -130,7 +132,7 @@ final class Stage
      *
      * @param startShields The shields of the moth.
      */
-    void start(int startShields)
+    public void start(int startShields)
     {
         sky = new Sky(seed + flights);
         drops = new RandomSource(seed + flights + DROP_SALT);
@@ -164,7 +166,7 @@ final class Stage
      * @param fire {@code true} while the fire is held.
      * @param seconds The time of the step, in seconds.
      */
-    void update(double moveX, double moveY, boolean fire, double seconds)
+    public void update(double moveX, double moveY, boolean fire, double seconds)
     {
         events = pending;
         pending = 0;
@@ -510,7 +512,7 @@ final class Stage
      *
      * @return The objects.
      */
-    Sky getSky()
+    public Sky getSky()
     {
         return sky;
     }
@@ -520,7 +522,7 @@ final class Stage
      *
      * @return The phase.
      */
-    Phase getPhase()
+    public Phase getPhase()
     {
         return phase;
     }
@@ -530,7 +532,7 @@ final class Stage
      *
      * @return {@code true} once a key may go back to the menu.
      */
-    boolean isOver()
+    public boolean isOver()
     {
         return (phase == Phase.CROSSED || phase == Phase.LOST) && clock <= 0.0;
     }
@@ -540,7 +542,7 @@ final class Stage
      *
      * @return A combination of the event flags.
      */
-    int getEvents()
+    public int getEvents()
     {
         return events;
     }
@@ -550,7 +552,7 @@ final class Stage
      *
      * @return From {@code 0} at the start to {@code 1} once the waves are over.
      */
-    double getProgress()
+    public double getProgress()
     {
         return Math.min(1.0, time / Tuning.FLIGHT_TIME);
     }
@@ -560,7 +562,7 @@ final class Stage
      *
      * @param seconds The time, in seconds.
      */
-    void setTime(double seconds)
+    public void setTime(double seconds)
     {
         time = seconds;
     }
@@ -570,7 +572,7 @@ final class Stage
      *
      * @return The shields.
      */
-    int getMaxShields()
+    public int getMaxShields()
     {
         return maxShields;
     }
@@ -580,7 +582,7 @@ final class Stage
      *
      * @return The shields.
      */
-    int getShields()
+    public int getShields()
     {
         return shields;
     }
@@ -590,7 +592,7 @@ final class Stage
      *
      * @return The bolts of a shot, from {@code 1} to {@value Tuning#MAX_POWER}.
      */
-    int getPower()
+    public int getPower()
     {
         return power;
     }
@@ -600,7 +602,7 @@ final class Stage
      *
      * @return The weapon, the bolts until a pickup is taken or the moth is hurt.
      */
-    Weapon getWeapon()
+    public Weapon getWeapon()
     {
         return weapon;
     }
@@ -610,7 +612,7 @@ final class Stage
      *
      * @return The time left without damage, in seconds.
      */
-    double getSafe()
+    public double getSafe()
     {
         return safe.getRemaining();
     }
@@ -620,7 +622,7 @@ final class Stage
      *
      * @return The score.
      */
-    int getScore()
+    public int getScore()
     {
         return score;
     }
@@ -630,7 +632,7 @@ final class Stage
      *
      * @return The place of each bolt when it hit, without size.
      */
-    Marks getHits()
+    public Marks getHits()
     {
         return hits;
     }
@@ -640,7 +642,7 @@ final class Stage
      *
      * @return The center and the size of each burst.
      */
-    Marks getBursts()
+    public Marks getBursts()
     {
         return bursts;
     }

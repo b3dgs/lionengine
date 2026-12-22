@@ -29,8 +29,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * of the state machine, applied at the next update of the minds; {@link #getMind()} tells it at once, so that the
  * rules read the mind the monster is about to have.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Monster
+public final class Monster
 {
     /** Type of the trait. */
     static final TraitType<Monster> TYPE = new TraitType<>()
@@ -212,7 +214,7 @@ final class Monster
      *
      * @return The kind.
      */
-    Kind getKind()
+    public Kind getKind()
     {
         return kind;
     }

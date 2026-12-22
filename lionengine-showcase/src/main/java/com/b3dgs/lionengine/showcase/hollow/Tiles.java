@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.showcase.hollow;
 /**
  * The tiles of the tileset the game names: the indices are those the asset script gives them
  * ({@code generate-hollow-assets.py}), so both change together.
+ *
+ * @since 11.0.0
  */
-final class Tiles
+public final class Tiles
 {
     /** First of the grass tiles. */
     static final int GRASS = 0;
@@ -39,7 +41,7 @@ final class Tiles
     /** A thorn bush. */
     static final int BUSH = 44;
     /** A stump. */
-    static final int STUMP = 45;
+    public static final int STUMP = 45;
     /** A grave. */
     static final int GRAVE = 46;
     /** A cross. */
@@ -71,7 +73,7 @@ final class Tiles
      * First of the water tiles: the mask of its sides where the bank lies is added. Each shimmers: an animated tile of
      * four frames of 0.3 s, its first frame itself, the others in the last six rows of the tileset (ADR-0268).
      */
-    static final int WATER = 72;
+    public static final int WATER = 72;
     /**
      * First of the grass tiles with a detail (tall tufts, pebbles, flowers, fallen leaves, moss, clover, mushrooms, a
      * twig), mixed with the plain grass so that a large lawn does not look tiled (ADR-0313).
@@ -149,7 +151,7 @@ final class Tiles
      * @return The height, in meters: {@code 1} for the cell whole, less for a rock, small stones, a bush, a stump, a
      *         grave or a cross.
      */
-    static double getFootprintHeight(int tile)
+    public static double getFootprintHeight(int tile)
     {
         return switch (tile)
         {
@@ -171,7 +173,7 @@ final class Tiles
      * @return The tile of its upright part, for a rock, small stones, a bush, a stump, a grave, a cross and old bones;
      *         a negative value for any other tile, which keeps under the walkers.
      */
-    static int getUpright(int tile)
+    public static int getUpright(int tile)
     {
         return switch (tile)
         {

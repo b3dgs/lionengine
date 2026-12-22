@@ -18,5 +18,11 @@
  * Neon Rally, a two-paddle ball game: a menu scene and a match scene sharing one game context, the court seen
  * horizontally or vertically, mouse and keyboard players, a computer opponent, a bitmap font for the menu and the
  * heads-up display, and short sounds (ADR-0104).
+ *
+ * <p>
+ * This package holds the rules, played without a window or a sound: the ball, the paddles, the computer opponent, a
+ * match and the settings it reads. The sub-package {@code app} holds what plays them on a machine: the scenes, the
+ * drawing, the sounds, the input and the launcher (ADR-0456).
+ * </p>
  */
 package com.b3dgs.lionengine.showcase.rally;

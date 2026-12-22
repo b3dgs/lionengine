@@ -25,13 +25,15 @@ package com.b3dgs.lionengine.showcase.reef;
  * house of the jellies at its center and a sea star near each corner. The level after the last one is the first again,
  * faster.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class MazeLayouts
+public final class MazeLayouts
 {
     /** Number of crafted layouts. */
     static final int COUNT = 3;
     /** Choice of random layouts ({@link MazeGenerator}), after the crafted ones. */
-    static final int RANDOM = COUNT;
+    public static final int RANDOM = COUNT;
 
     /** Keys of the texts of the names of the crafted layouts, then of the random ones. */
     private static final String[] KEYS =
@@ -122,7 +124,7 @@ final class MazeLayouts
      * @param index The index of a crafted layout, or {@link #RANDOM}.
      * @return The key, such as {@code maze.coral}.
      */
-    static String getKey(int index)
+    public static String getKey(int index)
     {
         return KEYS[index];
     }

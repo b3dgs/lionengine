@@ -22,8 +22,10 @@ import com.b3dgs.lionengine.ecs.GameSystem;
  * The computer players of a match (ADR-0272, "World, steps and orders", ADR-0287): they think at slot
  * {@value #SLOT}, after the orders received are applied, so that their orders join the queue and are applied at the
  * next step, as a distant player's; they hear the events of each step once it is over.
+ *
+ * @since 11.0.0
  */
-final class Rivals implements GameSystem
+public final class Rivals implements GameSystem
 {
     /** Slot of the computer players in a step. */
     static final int SLOT = 600;
@@ -72,7 +74,7 @@ final class Rivals implements GameSystem
      * @param side The side, {@code 1} or {@code 2}.
      * @param skill The level of the computer player.
      */
-    void add(int side, Skill skill)
+    public void add(int side, Skill skill)
     {
         players[side] = Rival.create(realm, minds, orders, side, skill);
     }
@@ -83,7 +85,7 @@ final class Rivals implements GameSystem
      * @param side The side, {@code 1} or {@code 2}.
      * @return The computer player, {@code null} for none.
      */
-    Rival get(int side)
+    public Rival get(int side)
     {
         return players[side];
     }

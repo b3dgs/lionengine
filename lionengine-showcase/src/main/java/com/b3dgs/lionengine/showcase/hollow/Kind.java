@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 /**
  * The monsters of the hollow.
+ *
+ * @since 11.0.0
  */
-enum Kind
+public enum Kind
 {
     /** A skeleton: slow, sturdy, it roams far. */
     SKELETON("skeleton", 30, 10, 1.9, true),

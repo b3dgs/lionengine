@@ -134,10 +134,10 @@ final class DropsTest
                                                                        Bag.BOLT,
                                                                        Bag.HEALTH_POTION));
 
-    /** The assets, which hold the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The bag, which creates the items. */
-    private final Bag bag = new Bag(assets.getWares().getCatalog());
+    private final Bag bag = new Bag(fixtures.getCatalog());
 
     /**
      * Creates the test.
@@ -148,12 +148,12 @@ final class DropsTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**

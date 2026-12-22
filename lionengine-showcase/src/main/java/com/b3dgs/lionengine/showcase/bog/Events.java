@@ -36,8 +36,10 @@ import com.b3dgs.lionengine.network.NetWriter;
  * first ones of the step), then each event as its kind and side (a byte each) and its place as two {@code float}
  * values, enough for a sound or a particle.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Events
+public final class Events
 {
     /** The message type, registered after the replication of the schema on both sides. */
     static final MessageType<Events> TYPE = new MessageType<>("bog:events", Delivery.UNRELIABLE, new Codec());
@@ -45,60 +47,60 @@ final class Events
     static final int MAX_SENT = 64;
 
     /** An order refused: nothing changed (a sound and, with a message event, a text for its side). */
-    static final int REFUSED = 0;
+    public static final int REFUSED = 0;
     /** A stroke on a tree: one wood taken. */
-    static final int STROKE = 1;
+    public static final int STROKE = 1;
     /** A tree felled, its cell opened. */
-    static final int FELLED = 2;
+    public static final int FELLED = 2;
     /** Gold dropped at a town hall. */
-    static final int GOLD_DROPPED = 3;
+    public static final int GOLD_DROPPED = 3;
     /** Wood dropped at a town hall. */
-    static final int WOOD_DROPPED = 4;
+    public static final int WOOD_DROPPED = 4;
     /** A worker gone into a mine. */
-    static final int ENTERED = 5;
+    public static final int ENTERED = 5;
     /** A worker out of a mine with gold. */
-    static final int GLINT = 6;
+    public static final int GLINT = 6;
     /** A hammer stroke on a site. */
-    static final int HAMMER = 7;
+    public static final int HAMMER = 7;
     /** A site started on its footprint. */
-    static final int STARTED = 8;
+    public static final int STARTED = 8;
     /** A building complete. */
-    static final int BUILT = 9;
+    public static final int BUILT = 9;
     /** A unit trained, out of its building. */
-    static final int TRAINED = 10;
+    public static final int TRAINED = 10;
     /** A mine caved in, its gold gone. */
-    static final int CAVED = 11;
+    public static final int CAVED = 11;
     /** A building placed: the order to build it accepted. */
-    static final int PLACED = 12;
+    public static final int PLACED = 12;
     /** A blow of a goblin, at the attacker: the cleaver. */
-    static final int CLEAVER = 13;
+    public static final int CLEAVER = 13;
     /** A blow of a skeleton, at the attacker: the sword. */
-    static final int SWORD = 14;
+    public static final int SWORD = 14;
     /** A sling stone that leaves, at the slinger. */
-    static final int SLING = 15;
+    public static final int SLING = 15;
     /** An arrow that leaves, at the archer. */
-    static final int BOW = 16;
+    public static final int BOW = 16;
     /** A goblin hurt, at it: its side the side of the goblin. */
-    static final int HIT_FLESH = 17;
+    public static final int HIT_FLESH = 17;
     /** A skeleton hurt, at it. */
-    static final int HIT_BONE = 18;
+    public static final int HIT_BONE = 18;
     /** A building or a site hurt, at its middle. */
-    static final int HIT_BUILDING = 19;
+    public static final int HIT_BUILDING = 19;
     /** A sling stone that hits or falls, where it lands. */
-    static final int PEBBLE = 20;
+    public static final int PEBBLE = 20;
     /** A goblin that dies, at its feet. */
-    static final int GOBLIN_DEATH = 21;
+    public static final int GOBLIN_DEATH = 21;
     /** A skeleton that falls apart, at its feet. */
-    static final int SKELETON_DEATH = 22;
+    public static final int SKELETON_DEATH = 22;
     /** A building or a site that falls, at its middle. */
-    static final int FALLEN = 23;
+    public static final int FALLEN = 23;
     /**
      * An enemy its side sees hurt one of its buildings or workers (ADR-0287): the side hurt and the place of the
      * blow, heard by its computer player; no sound, no particle.
      */
     static final int ASSAULT = 24;
     /** The first message of a side: the kinds from it are texts shown to the side. */
-    static final int FIRST_MESSAGE = 32;
+    public static final int FIRST_MESSAGE = 32;
     /** Message: the side lacks gold. */
     static final int NOT_ENOUGH_GOLD = FIRST_MESSAGE;
     /** Message: the side lacks wood. */
@@ -114,9 +116,9 @@ final class Events
     /** Message: a unit trained. */
     static final int TRAINING_COMPLETE = EXHAUSTED + 1;
     /** Message: a building complete. */
-    static final int CONSTRUCTION_COMPLETE = TRAINING_COMPLETE + 1;
+    public static final int CONSTRUCTION_COMPLETE = TRAINING_COMPLETE + 1;
     /** Message: a unit or a building of the side was hurt, at most once every {@value Combat#ALARM} s. */
-    static final int UNDER_ATTACK = CONSTRUCTION_COMPLETE + 1;
+    public static final int UNDER_ATTACK = CONSTRUCTION_COMPLETE + 1;
     /** The keys of the texts of the messages, by kind from {@value #FIRST_MESSAGE}. */
     private static final String[] MESSAGES =
     {
@@ -140,7 +142,7 @@ final class Events
     /**
      * Creates the events, none.
      */
-    Events()
+    public Events()
     {
         super();
     }
@@ -148,7 +150,7 @@ final class Events
     /**
      * Forgets the events of the previous step.
      */
-    void clear()
+    public void clear()
     {
         count = 0;
     }
@@ -161,7 +163,7 @@ final class Events
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
      */
-    void add(int kind, int side, double x, double y)
+    public void add(int kind, int side, double x, double y)
     {
         if (count == kinds.length)
         {
@@ -182,7 +184,7 @@ final class Events
      *
      * @return The count.
      */
-    int getCount()
+    public int getCount()
     {
         return count;
     }
@@ -193,7 +195,7 @@ final class Events
      * @param index The rank of the event in the step.
      * @return The kind.
      */
-    int getKind(int index)
+    public int getKind(int index)
     {
         return kinds[index];
     }
@@ -204,7 +206,7 @@ final class Events
      * @param index The rank of the event in the step.
      * @return The side.
      */
-    int getSide(int index)
+    public int getSide(int index)
     {
         return sides[index];
     }
@@ -215,7 +217,7 @@ final class Events
      * @param index The rank of the event in the step.
      * @return The coordinate, in meters.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return xs[index];
     }
@@ -226,7 +228,7 @@ final class Events
      * @param index The rank of the event in the step.
      * @return The coordinate, in meters.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return ys[index];
     }
@@ -237,7 +239,7 @@ final class Events
      * @param kind The kind.
      * @return {@code true} for a message.
      */
-    static boolean isMessage(int kind)
+    public static boolean isMessage(int kind)
     {
         return kind >= FIRST_MESSAGE && kind < FIRST_MESSAGE + MESSAGES.length;
     }
@@ -248,7 +250,7 @@ final class Events
      * @param kind The kind of the event.
      * @return {@code true} for a blow or a shot that leaves.
      */
-    static boolean isFight(int kind)
+    public static boolean isFight(int kind)
     {
         return kind >= CLEAVER && kind <= BOW;
     }
@@ -259,7 +261,7 @@ final class Events
      * @param kind The kind of a message ({@link #isMessage(int)}).
      * @return The key of its text.
      */
-    static String getMessageKey(int kind)
+    public static String getMessageKey(int kind)
     {
         return MESSAGES[kind - FIRST_MESSAGE];
     }

@@ -115,7 +115,7 @@ final class SettingsTest
         assertEquals(Settings.Speed.STANDARD, settings.getSpeed());
         settings.cycleSpeed(-1);
         assertEquals(Settings.Speed.FAST, settings.getSpeed());
-        assertEquals(Tuning.FAST_FACTOR, settings.getSpeed().factor, 0.0);
+        assertEquals(Tuning.FAST_FACTOR, settings.getSpeed().getFactor(), 0.0);
     }
 
     /**
@@ -127,7 +127,7 @@ final class SettingsTest
         assertEquals(Tuning.EASY_SPEED, Settings.Difficulty.EASY.speed, 0.0);
         assertEquals(Tuning.NORMAL_ERROR, Settings.Difficulty.NORMAL.error, 0.0);
         assertEquals(Tuning.HARD_REACTION, Settings.Difficulty.HARD.reaction, 0.0);
-        assertEquals(1.0, Settings.Speed.STANDARD.factor, 0.0);
+        assertEquals(1.0, Settings.Speed.STANDARD.getFactor(), 0.0);
         assertEquals(32.0, Settings.Length.SHORT.size, 0.0);
         assertEquals(44.0, Settings.Length.NORMAL.size, 0.0);
         assertEquals(64.0, Settings.Length.LONG.size, 0.0);

@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.showcase.android;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.network.NetworkTime;
-import com.b3dgs.lionengine.showcase.meadow.EditorAttach;
+import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
 /**
  * The session of the desktop editor of an application built without the Gradle property {@code showcase.develop}

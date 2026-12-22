@@ -49,8 +49,8 @@ final class MonsterSystemTest
     /** Monsters to slay, more than a test slays. */
     private static final int FOES = 20;
 
-    /** The assets, which hold the level and the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the level and the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The stage. */
     private Stage stage;
     /** Events seen since the last reset, a combination of the event flags. */
@@ -70,7 +70,7 @@ final class MonsterSystemTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
+        stage = new Stage(fixtures.getLevel(), fixtures.getCatalog(), SEED);
         stage.start(FOES);
         steps(1);
         final Query query = stage.getRealm().getMonsterQuery();
@@ -89,12 +89,12 @@ final class MonsterSystemTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -193,7 +193,7 @@ final class MonsterSystemTest
      */
     private boolean free(long id)
     {
-        return LevelTest.isOpen(assets.getLevel(), at(id).getX(), at(id).getY());
+        return LevelTest.isOpen(fixtures.getLevel(), at(id).getX(), at(id).getY());
     }
 
     /**
@@ -317,7 +317,7 @@ final class MonsterSystemTest
     void testChaseAroundWall()
     {
         put(22.5, 40.5);
-        assertFalse(assets.getLevel().isFree(24, 40));
+        assertFalse(fixtures.getLevel().isFree(24, 40));
         final long skeleton = add(Kind.GOBLIN, 26.5, 40.5, 10.0);
         double lowest = 40.5;
         boolean struck = false;

@@ -37,15 +37,17 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <li>The rules are held until the tick of the start ({@link #update()}); the snapshots carry the start meanwhile.</li>
  * <li>Every order of a player ({@code bog:order}, the host's own included) is translated from network ids to the
  * objects of the server and given to the rules with the side of its sender, in the step it is received.</li>
- * <li>At each step: the events cleared at the first slot ({@value #OPEN}); at the last ({@value #CLOSE}), the time of
- * the match advanced, the replicated sides copied, and the events of the step sent to every player
+ * <li>At each step: the events cleared at the first slot, before the orders; at the last, after the end of the
+ * match, the time of the match advanced, the replicated sides copied, and the events of the step sent to every player
  * ({@code bog:events}).</li>
  * <li>A tree felled (its cell of the forest destroyed) and a stump or a rubble (a tile set in the ground) are sent to
  * every player from the tile listeners of the layers ({@code bog:tile}).</li>
  * <li>A player who leaves surrenders: the other wins.</li>
  * </ul>
+ *
+ * @since 11.0.0
  */
-final class Referee implements TraitListener
+public final class Referee implements TraitListener
 {
     /** The slot where the events of a step are cleared, before the orders. */
     static final int CLEAR_SLOT = Orders.SLOT - 1;
@@ -129,7 +131,7 @@ final class Referee implements TraitListener
      * @param players The player id of each side, side 1 first.
      * @return The rules.
      */
-    static Referee open(NetworkServer server,
+    public static Referee open(NetworkServer server,
                         ServerWorld serverWorld,
                         World world,
                         Level level,
@@ -184,7 +186,7 @@ final class Referee implements TraitListener
     /**
      * Lets the rules run once the tick of the start is reached; called before each update of the server world.
      */
-    void update()
+    public void update()
     {
         if (held && serverWorld.getTick() >= start)
         {
@@ -291,7 +293,7 @@ final class Referee implements TraitListener
      * @param objectId The object, replicated.
      * @return Its network id.
      */
-    int networkIdOf(long objectId)
+    public int networkIdOf(long objectId)
     {
         return serverWorld.getReplicated().get(objectId).getNetworkId();
     }
@@ -301,7 +303,7 @@ final class Referee implements TraitListener
      *
      * @return The match of the server.
      */
-    Match getMatch()
+    public Match getMatch()
     {
         return match;
     }
@@ -311,7 +313,7 @@ final class Referee implements TraitListener
      *
      * @return {@code true} while held.
      */
-    boolean isHeld()
+    public boolean isHeld()
     {
         return held;
     }
@@ -321,7 +323,7 @@ final class Referee implements TraitListener
      *
      * @return The count.
      */
-    int getReceived()
+    public int getReceived()
     {
         return received;
     }
@@ -331,7 +333,7 @@ final class Referee implements TraitListener
      *
      * @return The count.
      */
-    int getTold()
+    public int getTold()
     {
         return told;
     }
@@ -339,7 +341,7 @@ final class Referee implements TraitListener
     /**
      * Leaves the session: the listeners removed, the layers left without listener.
      */
-    void close()
+    public void close()
     {
         server.removeMessageListener(OrderMessage.TYPE, orders);
         server.removePlayerListener(leaving);

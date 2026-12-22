@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -69,8 +70,8 @@ final class TerrainTest
         AutoTileRules.NORTH_EAST, AutoTileRules.SOUTH_EAST, AutoTileRules.SOUTH_WEST, AutoTileRules.NORTH_WEST
     };
 
-    /** The assets. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures. */
+    private final Fixtures fixtures = new Fixtures();
 
     /**
      * Creates the test.
@@ -81,12 +82,12 @@ final class TerrainTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -182,7 +183,7 @@ final class TerrainTest
     @Test
     void testRules()
     {
-        final AutoTileRules rules = assets.getLevel().getGround().getTileset().getAutoTileRules();
+        final AutoTileRules rules = fixtures.getLevel().getGround().getTileset().getAutoTileRules();
         final int dirt = rules.getTerrain(Tiles.DIRT);
         final int ash = rules.getTerrain(Tiles.ASH);
         final int water = rules.getTerrain(Tiles.WATER);
@@ -218,7 +219,7 @@ final class TerrainTest
     {
         for (int i = 0; i < SEEDS.length; i++)
         {
-            final Level level = assets.createWilds(SEEDS[i]);
+            final Level level = fixtures.createWilds(SEEDS[i]);
 
             assertNotNull(level);
             assertEquals(HASHES[i], hash(level), "Seed " + SEEDS[i]);
@@ -237,9 +238,9 @@ final class TerrainTest
     @Test
     void testDrawnLevel()
     {
-        assertEquals(DRAWN, hash(assets.getLevel()));
+        assertEquals(DRAWN, hash(fixtures.getLevel()));
 
-        final Resources resources = Assets.createResources();
+        final Resources resources = PackagedResources.create(Level.class);
         final SheetGroup group = new SheetGroup(new ImageCache(resources, new RecordingBackend().getTextureStore()));
         final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(group, Level.MAP);
         try

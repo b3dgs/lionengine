@@ -225,7 +225,7 @@ How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflo
     - the engine key that each physical key gives, on a US layout and on a non-US one (AZERTY, for example);
     - the cursor;
     - the keys released after Cmd+Tab.
-  - `com.b3dgs.lionengine.showcase.rally.NeonRally --lwjgl`:
+  - `com.b3dgs.lionengine.showcase.rally.app.NeonRally --lwjgl`:
     - `FULL_SCREEN` and back to a window;
     - the desktop mode back at the close;
     - the display modes offered by the settings.

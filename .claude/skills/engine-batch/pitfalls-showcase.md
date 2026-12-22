@@ -4,7 +4,7 @@ Read only for a batch on a showcase game or on a `ui` window test, with
 [`lionengine-showcase/AGENTS.md`](../../../lionengine-showcase/AGENTS.md). Part of the engine-batch skill
 ([`SKILL.md`](SKILL.md)).
 
-- A showcase game (Star Moth, 2026-12-02): run only its tests with `-Dtest='**/<package>/*Test'` (a class name alone also
+- A showcase game (Star Moth, 2026-12-02): run only its tests with `-Dtest='**/<package>/**/*Test'` (the rules tests and those of its `app` sub-package, ADR-0456; a class name alone also
   matches the other games); in a test, read nothing from a trait after its object was removed (the trait is recycled and
   reset), flush pending objects with one step before counting them, and give a tap more frames under a time scale below 1
   (fewer steps per frame). To look at the game, a temporary probe test opens the AWT platform under `xvfb-run -a -s
@@ -41,3 +41,8 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   the 32-bit JVM of `architectures (windows-x86)` gives the tests 256 MB, and that job runs only in the full build. To
   meet its heap before the push: `mvn -B -pl lionengine-showcase verify
   -Dshowcase.testLocale="-Duser.language=en -Duser.country=US -Xmx256m"` (the `argLine` property is taken by JaCoCo).
+- A showcase game in two packages (ADR-0456, 2026-12-22): its launcher is `<game>/app/<Launcher>.java` in the `desktop`
+  list of `android/showcase/build.gradle.kts`, in `scripts/screenshot-game.sh` and in `scripts/package-showcase.sh`; a
+  file read with `Class.getResourceAsStream` beside an application class is not found (the files are one folder up:
+  use `PackagedResources`); a rules test that needs a level takes it from the rules fixture of the game, never from
+  `Assets`; and a member of the rules read only by a rules test stays package-private.

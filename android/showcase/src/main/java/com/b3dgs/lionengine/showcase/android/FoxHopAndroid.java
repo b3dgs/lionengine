@@ -26,8 +26,8 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
-import com.b3dgs.lionengine.showcase.meadow.DevelopmentBuild;
-import com.b3dgs.lionengine.showcase.meadow.Game;
+import com.b3dgs.lionengine.showcase.meadow.app.DevelopmentBuild;
+import com.b3dgs.lionengine.showcase.meadow.app.Game;
 
 /**
  * Fox Hop on an Android device (ADR-0145): virtual buttons run left and right at the bottom left, jump at the

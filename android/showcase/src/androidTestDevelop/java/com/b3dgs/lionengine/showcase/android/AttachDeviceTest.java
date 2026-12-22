@@ -39,8 +39,8 @@ import com.b3dgs.lionengine.edit.session.SessionProtocol;
 import com.b3dgs.lionengine.edit.session.SessionWay;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.showcase.meadow.DevelopmentBuild;
-import com.b3dgs.lionengine.showcase.meadow.Game;
+import com.b3dgs.lionengine.showcase.meadow.app.DevelopmentBuild;
+import com.b3dgs.lionengine.showcase.meadow.app.Game;
 
 /**
  * Device test of the desktop editor attached to Fox Hop on Android (REQ-EDIT-005, editor-attachment.md batch 7,

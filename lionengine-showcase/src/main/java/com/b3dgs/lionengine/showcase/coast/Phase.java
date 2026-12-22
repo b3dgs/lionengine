@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.coast;
 
 /**
  * The phases of a run.
+ *
+ * @since 11.0.0
  */
-enum Phase
+public enum Phase
 {
     /** The count before the start: the roadster waits on the line. */
     COUNTDOWN,

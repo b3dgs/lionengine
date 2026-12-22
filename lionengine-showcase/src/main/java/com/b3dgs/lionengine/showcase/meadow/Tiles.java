@@ -37,13 +37,15 @@ package com.b3dgs.lionengine.showcase.meadow;
  * the grass of the ground beside it, mirrored under a descent as the slope above it is. A ramp of one tile over four
  * has a foot tile under each of its first two quarters, whose grass goes below their cell (ADR-0311).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Tiles
+public final class Tiles
 {
     /** First ground tile: grass with both sides joined. */
-    static final int GROUND = 0;
+    public static final int GROUND = 0;
     /** Stone. */
-    static final int STONE = 8;
+    public static final int STONE = 8;
     /** Brick. */
     static final int BRICK = 9;
     /** Bonus block, not hit yet. */
@@ -53,13 +55,13 @@ final class Tiles
     /** Left end of a plank. */
     static final int PLANK_LEFT = 12;
     /** Middle of a plank. */
-    static final int PLANK = 13;
+    public static final int PLANK = 13;
     /** Right end of a plank. */
     static final int PLANK_RIGHT = 14;
     /** Solid and drawn empty, while a block bumps. */
     static final int HIDDEN = 15;
     /** A crate, drawn over the level (it is no tile of the map). */
-    static final int CRATE = 22;
+    public static final int CRATE = 22;
     /** Slope of a hill rising 45 degrees to the right: heights {@code 0} and {@code 1}. */
     static final int HILL = 24;
     /** Low half of a slope rising one tile over two to the right: heights {@code 0} and {@code 0.5}. */

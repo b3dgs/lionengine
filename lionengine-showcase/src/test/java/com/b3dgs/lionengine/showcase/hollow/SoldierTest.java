@@ -45,10 +45,10 @@ final class SoldierTest
     /** Seed of the world. */
     private static final long SEED = 1L;
 
-    /** The assets, which hold the level. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the level. */
+    private final Fixtures fixtures = new Fixtures();
     /** The objects. */
-    private final Realm realm = new Realm(assets.getLevel(), SEED);
+    private final Realm realm = new Realm(fixtures.getLevel(), SEED);
     /** The weapon worn. */
     private final Arm arm = new Arm();
     /** The body of the soldier. */
@@ -71,12 +71,12 @@ final class SoldierTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**

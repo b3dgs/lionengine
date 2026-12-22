@@ -65,8 +65,10 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * advances them with the step of the hunt, so they stand still while the game is paused. Half of the crests of the
  * cliffs are the other half mirrored left to right (REQ-MAP-012).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Level
+public final class Level
 {
     /** The level of the game. */
     static final ResourceKey MAP = new ResourceKey("levels/hollow.tmj");
@@ -95,7 +97,7 @@ final class Level
      * @param group The sheet group its tileset joins.
      * @return The level.
      */
-    static Level load(Resources resources, SheetGroup group)
+    public static Level load(Resources resources, SheetGroup group)
     {
         final TiledLayers layers = new TiledMapLoader(resources).loadLayers(group, MAP);
         layers.getMap(GROUND_LAYER).autoTile();
@@ -298,7 +300,7 @@ final class Level
     /**
      * Closes the maps of the layers.
      */
-    void close()
+    public void close()
     {
         layers.close();
     }
@@ -308,7 +310,7 @@ final class Level
      *
      * @return The width, in tiles.
      */
-    int getWidth()
+    public int getWidth()
     {
         return width;
     }
@@ -318,7 +320,7 @@ final class Level
      *
      * @return The height, in tiles.
      */
-    int getHeight()
+    public int getHeight()
     {
         return height;
     }
@@ -352,7 +354,7 @@ final class Level
      * @param y The row, from the bottom.
      * @return {@code true} if the cell is inside the map and nothing solid stands in it.
      */
-    boolean isFree(int x, int y)
+    public boolean isFree(int x, int y)
     {
         final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
         return inside && passable[y * width + x];
@@ -363,7 +365,7 @@ final class Level
      *
      * @return The map of the layer {@value #GROUND_LAYER}.
      */
-    TileMap getGround()
+    public TileMap getGround()
     {
         return ground;
     }
@@ -373,7 +375,7 @@ final class Level
      *
      * @return The map of the layer {@value #THINGS_LAYER}, whose solid tiles stop the walkers.
      */
-    TileMap getThings()
+    public TileMap getThings()
     {
         return things;
     }
@@ -383,7 +385,7 @@ final class Level
      *
      * @return The map of the layer {@value #TOPS_LAYER}.
      */
-    TileMap getTops()
+    public TileMap getTops()
     {
         return tops;
     }
@@ -393,7 +395,7 @@ final class Level
      *
      * @return The coordinate, in meters.
      */
-    double getStartX()
+    public double getStartX()
     {
         return start.getCenterX();
     }
@@ -403,7 +405,7 @@ final class Level
      *
      * @return The coordinate, in meters.
      */
-    double getStartY()
+    public double getStartY()
     {
         return start.getCenterY();
     }
@@ -413,7 +415,7 @@ final class Level
      *
      * @return Their places and kinds, not to be changed.
      */
-    List<Place> getMonsters()
+    public List<Place> getMonsters()
     {
         return monsters;
     }
@@ -436,7 +438,7 @@ final class Level
      * @return The low props, from the farthest to the nearest by the middle of their base, each row from the left;
      *         unmodifiable.
      */
-    List<Low> getLows()
+    public List<Low> getLows()
     {
         return lows;
     }
@@ -469,8 +471,9 @@ final class Level
      * @param tile The tile, one with an upright part ({@link Tiles#getUpright(int)}).
      * @param column The column of its cell.
      * @param row The row of its cell, from the bottom.
+     * @since 11.0.0
      */
-    record Low(int tile, int column, int row)
+    public record Low(int tile, int column, int row)
     {
         /** Half of a size. */
         private static final double HALF = 0.5;
@@ -481,7 +484,7 @@ final class Level
          *
          * @return The coordinate, in meters.
          */
-        double getBase()
+        public double getBase()
         {
             return row + Tiles.getFootprintHeight(tile) * HALF;
         }

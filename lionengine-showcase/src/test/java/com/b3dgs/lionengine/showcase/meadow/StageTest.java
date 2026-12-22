@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 final class StageTest
 {
     /** Step of the game, in seconds. */
-    private static final double STEP = LevelTest.STEP;
+    private static final double STEP = LevelFixture.STEP;
     /** Steps of a second. */
     private static final int SECOND = 60;
     /** Bottom of the fox standing on the ground of the start, in meters. */
@@ -61,7 +61,7 @@ final class StageTest
      */
     private static double surface(double x)
     {
-        final double into = x - LevelTest.HILL;
+        final double into = x - LevelFixture.HILL;
         final double height;
         if (into < 0.0 || into >= HILL_WIDTH)
         {
@@ -82,8 +82,8 @@ final class StageTest
         return height;
     }
 
-    /** The assets. */
-    private final Assets assets = LevelTest.load();
+    /** The level, loaded as the game loads it. */
+    private final LevelFixture fixture = new LevelFixture();
     /** The stage. */
     private Stage stage;
 
@@ -101,7 +101,7 @@ final class StageTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel());
+        stage = new Stage(fixture.getLevel());
         stage.start(Tuning.DEFAULT_LIVES, Tuning.DEFAULT_HEALTH);
         assertEquals(StageState.READY, stage.getState());
         steps((int) (Tuning.READY_TIME * SECOND) + 1, 0, false);
@@ -109,12 +109,12 @@ final class StageTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the level.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixture.release();
     }
 
     /**
@@ -278,7 +278,7 @@ final class StageTest
     {
         place(16.5, GROUND);
         steps(SECOND / 2, 0, true);
-        assertEquals(Tiles.USED, assets.getMap().get(16, 5));
+        assertEquals(Tiles.USED, fixture.getMap().get(16, 5));
         steps(SECOND, 0, false);
         final int coins = stage.getCoins();
         stage.getEffects().clear();
@@ -298,7 +298,7 @@ final class StageTest
         assertEquals(coins, stage.getCoins());
         assertFalse(stage.getEffects().isActive(0));
         steps(SECOND, 0, false);
-        assertEquals(Tiles.USED, assets.getMap().get(16, 5));
+        assertEquals(Tiles.USED, fixture.getMap().get(16, 5));
     }
 
     /**
@@ -459,15 +459,15 @@ final class StageTest
 
         assertNotEquals(0, events & Stage.EVENT_BUMP);
         assertEquals(1, stage.getCoins());
-        assertEquals(Tiles.USED, assets.getMap().get(16, 5));
+        assertEquals(Tiles.USED, fixture.getMap().get(16, 5));
         assertTrue(stage.getEffects().isActive(0));
 
         steps(SECOND, 0, false);
         place(15.5, GROUND);
         assertNotEquals(0, steps(SECOND / 2, 0, true) & Stage.EVENT_BUMP);
-        assertTrue(stage.getBumpTile() >= 0 || assets.getMap().get(15, 5) == Tiles.BRICK);
+        assertTrue(stage.getBumpTile() >= 0 || fixture.getMap().get(15, 5) == Tiles.BRICK);
         steps(SECOND / 2, 0, false);
-        assertEquals(Tiles.BRICK, assets.getMap().get(15, 5));
+        assertEquals(Tiles.BRICK, fixture.getMap().get(15, 5));
         assertEquals(1, stage.getCoins());
     }
 
@@ -574,9 +574,9 @@ final class StageTest
     void testFoxOverHill()
     {
         alone(-1L);
-        place(LevelTest.HILL - 1.5, GROUND);
+        place(LevelFixture.HILL - 1.5, GROUND);
         final long fox = stage.getActors().getHero();
-        final double right = LevelTest.HILL + HILL_WIDTH + 1.5;
+        final double right = LevelFixture.HILL + HILL_WIDTH + 1.5;
         int count = 0;
         while (fox().getX() < right && count < SECOND * 5)
         {
@@ -586,13 +586,13 @@ final class StageTest
         }
         assertTrue(fox().getX() >= right);
 
-        while (fox().getX() > LevelTest.HILL - 1.5 && count < SECOND * 10)
+        while (fox().getX() > LevelFixture.HILL - 1.5 && count < SECOND * 10)
         {
             steps(1, -1, false);
             assertOnHill(fox);
             count++;
         }
-        assertTrue(fox().getX() <= LevelTest.HILL - 1.5);
+        assertTrue(fox().getX() <= LevelFixture.HILL - 1.5);
         assertEquals(StageState.PLAYING, stage.getState());
     }
 
@@ -605,10 +605,10 @@ final class StageTest
     {
         final long hedgehog = monster(Kind.HEDGEHOG, 24.5);
         alone(hedgehog);
-        place(LevelTest.HILL + 13.5, GROUND);
+        place(LevelFixture.HILL + 13.5, GROUND);
         stage.getActors().getMonsters().get(hedgehog).turn();
         final Transformable position = stage.getActors().getTransformables().get(hedgehog);
-        final double beyond = LevelTest.HILL + HILL_WIDTH + 1.0;
+        final double beyond = LevelFixture.HILL + HILL_WIDTH + 1.0;
         for (int i = 0; i < SECOND * 6 && position.getX() < beyond; i++)
         {
             steps(1, 0, false);
