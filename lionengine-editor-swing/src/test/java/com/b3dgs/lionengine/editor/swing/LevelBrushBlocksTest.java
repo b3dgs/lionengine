@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelBrush;
 import com.b3dgs.lionengine.level.TileLayer;

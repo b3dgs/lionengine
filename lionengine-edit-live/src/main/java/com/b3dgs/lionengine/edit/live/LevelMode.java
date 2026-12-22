@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;

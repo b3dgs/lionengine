@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
-import static com.b3dgs.lionengine.edit.live.LevelFiles.json;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.json;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -38,6 +38,8 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelFiles;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.resources.ResourceKey;

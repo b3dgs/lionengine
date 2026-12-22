@@ -73,6 +73,8 @@ final class LiveInterface implements AutoCloseable
     private final Bar bar;
     /** The color of the backgrounds, {@link UiTheme#NO_FILL} for none. */
     private final int back;
+    /** The width of the frame, in pixels: the one of the background of the bar. */
+    private final int width;
     /** The input of the bar: the pointer only. */
     private final UiInput pointer = new UiInput();
     /** {@code true} once closed. */
@@ -86,7 +88,7 @@ final class LiveInterface implements AutoCloseable
      * @param cache The image cache of the game.
      * @param textures The texture store of the render backend.
      * @param objects What the game exposes to the selection.
-     * @param frontEnd The front-end of the device.
+     * @param layout The places of the interface.
      * @throws ResourceException If an image of the theme cannot be read.
      */
     LiveInterface(LiveEditor editor,
@@ -94,18 +96,17 @@ final class LiveInterface implements AutoCloseable
                   ImageCache cache,
                   TextureStore textures,
                   LiveObjects objects,
-                  LiveFrontEnd frontEnd)
+                  LiveLayout layout)
     {
-        final boolean touch = frontEnd == LiveFrontEnd.TOUCH;
-        final int row = touch ? LiveEditor.TOUCH_ROW : LiveEditor.MOUSE_ROW;
+        width = layout.getWidth();
         controls = new UiScreen(theme, cache, textures);
         panel = new UiScreen(theme, cache, textures);
         shapes = new Shapes(textures);
         picker = new ObjectPicker(objects);
         level = new LevelMode(editor, objects, picker, panel);
         back = theme.getTooltipColor();
-        inspector = new Inspector(editor, panel, objects.getTraits(), touch, row, level);
-        bar = PlayerBar.create(editor, inspector, controls, row);
+        inspector = new Inspector(editor, panel, objects.getTraits(), layout, level);
+        bar = PlayerBar.create(editor, inspector, controls, layout);
         controls.setListener(bar);
         panel.setListener(inspector);
     }
@@ -182,7 +183,7 @@ final class LiveInterface implements AutoCloseable
         shapes.layer(layer);
         if (back != UiTheme.NO_FILL)
         {
-            background(commands, controls, PageBuilder.FRAME_WIDTH);
+            background(commands, controls, width);
             background(commands, panel, 0);
         }
         picker.draw(commands, shapes, view);
@@ -221,9 +222,9 @@ final class LiveInterface implements AutoCloseable
         {
             final int y = Math.max(0, top - LiveEditor.SPACING);
             shapes.color(minWidth > 0 ? back | OPAQUE : back);
-            final int width = Math.max(minWidth, right + LiveEditor.SPACING);
+            final int across = Math.max(minWidth, right + LiveEditor.SPACING);
             final int height = bottom + LiveEditor.SPACING - y;
-            shapes.fillRectangle(commands, 0.0F, (float) y, (float) width, (float) height);
+            shapes.fillRectangle(commands, 0.0F, (float) y, (float) across, (float) height);
         }
     }
 

@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.ReplayResult;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.edit.live.PlayerPatches;
 import com.b3dgs.lionengine.edit.live.PlayerScope;
 import com.b3dgs.lionengine.resources.ClassPathProvider;

@@ -30,7 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;

@@ -29,6 +29,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelFiles;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;

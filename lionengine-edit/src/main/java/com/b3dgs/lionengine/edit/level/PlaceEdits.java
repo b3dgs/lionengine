@@ -14,12 +14,12 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.edit.live;
+package com.b3dgs.lionengine.edit.level;
 
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.JsonPointer;
+import com.b3dgs.lionengine.edit.JsonValues;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -82,21 +82,28 @@ final class PlaceEdits
      * @param layer The index of the object layer.
      * @param member The member of the list.
      * @param index The index of the element, checked.
-     * @param element The new element, as written; {@code null} when it is the old one.
+     * @param old The list holding the element replaced, as the writer of {@code level} writes it.
+     * @param written The list holding the new element, as written.
      * @param label The label of the group.
      * @return The group: the test then the {@code replace} of the element, or its test alone when it is the same.
      */
-    static OperationGroup set(JsonObject root, int layer, String member, int index, JsonValue element, String label)
+    static OperationGroup set(JsonObject root,
+                              int layer,
+                              String member,
+                              int index,
+                              JsonArray old,
+                              JsonArray written,
+                              String label)
     {
         final GroupBuilder builder = new GroupBuilder(root);
         final JsonPointer pointer = GroupBuilder.layer(layer, member).child(index);
-        if (element == null)
+        if (JsonValues.same(old, written))
         {
             builder.test(pointer);
         }
         else
         {
-            builder.replace(pointer, element);
+            builder.replace(pointer, written.get(0));
         }
         return builder.build(label);
     }

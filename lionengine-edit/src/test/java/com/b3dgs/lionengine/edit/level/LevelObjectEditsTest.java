@@ -14,13 +14,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.edit.live;
+package com.b3dgs.lionengine.edit.level;
 
-import static com.b3dgs.lionengine.edit.live.LevelFiles.assertOperation;
-import static com.b3dgs.lionengine.edit.live.LevelFiles.at;
-import static com.b3dgs.lionengine.edit.live.LevelFiles.json;
-import static com.b3dgs.lionengine.edit.live.LevelFiles.level;
-import static com.b3dgs.lionengine.edit.live.LevelFiles.roundTrip;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.assertOperation;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.at;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.json;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.level;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.roundTrip;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

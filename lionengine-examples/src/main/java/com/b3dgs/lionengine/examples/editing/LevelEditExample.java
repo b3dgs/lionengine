@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  *
  * <p>
  * After step {@value #CHANGE_STEP} the runtime thread builds two groups over the level document
- * ({@link com.b3dgs.lionengine.edit.live.LevelEdits}): the first crate moved to {@value #MOVED_X} m, and the cell
+ * ({@link com.b3dgs.lionengine.edit.level.LevelEdits}): the first crate moved to {@value #MOVED_X} m, and the cell
  * ({@value #CELL_X}, {@value #CELL_Y}) set to tile {@value #TILE}; a worker thread posts them, as a tool would
  * ({@link LevelEditTool}). They are not applied during a step: at the start of the next iteration, before step
  * {@value #CHANGE_STEP} + 1, each one is applied to the document, checked by the level reader, and given to the

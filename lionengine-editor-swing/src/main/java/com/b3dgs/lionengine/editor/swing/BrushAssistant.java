@@ -27,7 +27,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.Icon;
 import javax.swing.JComponent;
 
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.LevelBrush;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;

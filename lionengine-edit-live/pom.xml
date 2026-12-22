@@ -59,7 +59,7 @@
             <artifactId>lionengine-ui</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- The groups of the gestures on a level document (ADR-0382). -->
+        <!-- The reloader of the levels and the level mode (ADR-0385). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-level</artifactId>
@@ -69,6 +69,14 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- The level document of the tests (LevelFiles) of the edit test JAR (ADR-0478). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-edit</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>

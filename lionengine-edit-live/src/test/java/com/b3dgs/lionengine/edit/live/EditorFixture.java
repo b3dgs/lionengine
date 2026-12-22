@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.edit.level.LevelFiles;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
@@ -140,6 +141,10 @@ final class EditorFixture implements AutoCloseable
                                                  .defaultValue(Double.valueOf(Double.POSITIVE_INFINITY));
     /** The edit format of the file of every type: refuses {@code visible} false. */
     static final EditFormat ALL_FORMAT = new EditFormat(FORMAT, SCHEMA, EditorFixture::check);
+    /** Width of the frame. */
+    static final int FRAME_WIDTH = 640;
+    /** Height of the frame. */
+    static final int FRAME_HEIGHT = 360;
 
     /** Characters of the font. */
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>";
@@ -153,10 +158,6 @@ final class EditorFixture implements AutoCloseable
     private static final ResourceKey FONT = new ResourceKey("sheets/text");
     /** Capacity of the command buffer. */
     private static final int COMMANDS = 1024;
-    /** Width of the frame. */
-    private static final int FRAME_WIDTH = 640;
-    /** Height of the frame. */
-    private static final int FRAME_HEIGHT = 360;
 
     static
     {
@@ -266,7 +267,19 @@ final class EditorFixture implements AutoCloseable
      */
     void open(LiveFrontEnd frontEnd)
     {
-        editor.openInterface(theme, cache, backend, objects, frontEnd);
+        open(frontEnd, FRAME_WIDTH, FRAME_HEIGHT);
+    }
+
+    /**
+     * Opens the interface in a frame.
+     *
+     * @param frontEnd The front-end.
+     * @param width The width of the frame, in pixels.
+     * @param height The height of the frame, in pixels.
+     */
+    void open(LiveFrontEnd frontEnd, int width, int height)
+    {
+        editor.openInterface(theme, cache, backend, objects, frontEnd, width, height);
     }
 
     /**

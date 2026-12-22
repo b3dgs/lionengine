@@ -16,7 +16,7 @@
         <radial.base-package>com.b3dgs.lionengine.edit</radial.base-package>
     </properties>
     <dependencies>
-        <!-- ADR-0330 decision 7, ADR-0332 decision 7: core and resources only; shared code at the Java 21 level. -->
+        <!-- ADR-0330 decision 7, ADR-0332 decision 7: headless modules only; shared code at the Java 21 level. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
@@ -25,6 +25,12 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0478: the groups of the gestures on a level document (edit.level). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-level</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- ADR-0331: the completeness suite of the schemas, bound to the journal schema (ADR-0345). -->

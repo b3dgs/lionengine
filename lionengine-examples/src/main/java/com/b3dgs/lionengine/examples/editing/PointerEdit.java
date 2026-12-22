@@ -91,7 +91,13 @@ final class PointerEdit
                                                  log);
         editor.register(ObjectDefinition.FORMAT, crate.reloader(LiveEditExample.CRATE));
         final Font font = new Font(cache);
-        editor.openInterface(font.theme, cache, textures, game.getObjects(), LiveFrontEnd.MOUSE);
+        editor.openInterface(font.theme,
+                             cache,
+                             textures,
+                             game.getObjects(),
+                             LiveFrontEnd.MOUSE,
+                             PointerGame.WIDTH,
+                             PointerGame.HEIGHT);
         game.setEditor(editor);
         loop.iterate();
         while (game.getSteps() < STEPS)

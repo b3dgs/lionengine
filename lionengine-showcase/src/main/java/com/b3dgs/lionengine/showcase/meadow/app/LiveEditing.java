@@ -225,7 +225,9 @@ final class LiveEditing implements Editing
                                  game.getAssets().getCache(),
                                  game.getTextures(),
                                  objects,
-                                 frontEnd);
+                                 frontEnd,
+                                 Game.WIDTH,
+                                 Game.HEIGHT);
         }
     }
 

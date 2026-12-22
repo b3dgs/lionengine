@@ -30,14 +30,15 @@ import com.b3dgs.lionengine.ui.UiInput;
  */
 final class PointerGame implements UpdateCallback, RenderCallback
 {
+    /** Width of the frame, in pixels. */
+    static final int WIDTH = 640;
+    /** Height of the frame, in pixels. */
+    static final int HEIGHT = 360;
+
     /** Layer of the interface. */
     private static final int LAYER = 100;
     /** Capacity of the command buffer. */
     private static final int COMMANDS = 512;
-    /** Width of the frame. */
-    private static final int WIDTH = 640;
-    /** Height of the frame. */
-    private static final int HEIGHT = 360;
     /** Pixels per meter, the zoom of the camera included. */
     private static final double SCALE = 32.0;
     /** Horizontal position of the world origin, in pixels. */

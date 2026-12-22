@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.edit.live;
+package com.b3dgs.lionengine.edit.level;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,25 +42,25 @@ import com.b3dgs.lionengine.resources.Resources;
  * object layer {@code things} with a crate of a registry id, a post and a lamp of object files and three shapes, an
  * object layer {@code markers} without shapes, and a level property; opened as an edit document whose check is the
  * level reader with the schema of the properties and a check of the values that refuses a crate whose size is not
- * positive.
+ * positive. Shared with the tests of {@code edit-live} through the test JAR.
  */
-final class LevelFiles
+public final class LevelFiles
 {
     /** Key of the level. */
-    static final ResourceKey KEY = new ResourceKey("levels/meadow.json");
+    public static final ResourceKey KEY = new ResourceKey("levels/meadow.json");
     /** The schema of the level properties. */
-    static final Schema PROPERTIES = new Schema();
+    public static final Schema PROPERTIES = new Schema();
     /** The time of the level. */
-    static final Parameter<Integer> TIME = PROPERTIES.integer("time")
+    public static final Parameter<Integer> TIME = PROPERTIES.integer("time")
                                                      .description("Time.")
                                                      .min(1)
                                                      .defaultValue(Integer.valueOf(60));
     /** The registry id of the crate. */
-    static final String CRATE = "test:crate";
+    public static final String CRATE = "test:crate";
     /** The value of the size of a crate. */
-    static final String SIZE = "size";
+    public static final String SIZE = "size";
     /** The level. */
-    static final String FILE = """
+    public static final String FILE = """
         {
           "format": "lionengine.level",
           "version": 1,
@@ -91,8 +91,34 @@ final class LevelFiles
           "properties": {"time": 300}
         }
         """;
+    /** The level with marks, entries, a checkpoint and an exit. */
+    public static final String MARKED_FILE = """
+        {
+          "format": "lionengine.level",
+          "version": 1,
+          "width": 4,
+          "height": 3,
+          "layers": [
+            {
+              "name": "ground",
+              "tileset": "level/tiles.json",
+              "rows": ["0 1 1 2", ". 3h . .", ". . . 7dv"],
+              "marks": [". 1 . .", ". . . .", ". . . ."]
+            },
+            {
+              "name": "things",
+              "objects": [{"file": "objects/post.json", "name": "post", "x": 3.5, "y": 1.0}],
+              "shapes": [{"name": "start", "point": [0.5, 1.0]}],
+              "entries": [{"name": "start", "point": [0.5, 1.0]}, {"name": "door", "point": [3.0, 1.0]}],
+              "checkpoints": [{"name": "middle", "area": [1.0, 1.0, 1.0, 2.0], "restart": [1.5, 1.0], "order": 1}],
+              "exits": [{"name": "out", "area": [3.0, 1.0, 1.0, 2.0], "level": "levels/next.json", "entry": "start"}]
+            },
+            {"name": "markers", "objects": []}
+          ]
+        }
+        """;
     /** The edit format of the level: the level reader with the properties and the check of the values. */
-    static final EditFormat FORMAT = new EditFormat(LevelReader.FORMAT,
+    public static final EditFormat FORMAT = new EditFormat(LevelReader.FORMAT,
                                                     LevelReader.getSchema(),
                                                     (root, resources, key) -> LevelReader.read(root,
                                                                                                PROPERTIES,
@@ -105,7 +131,7 @@ final class LevelFiles
      * @param object The object.
      * @throws DefinitionException If the size of a crate is not positive.
      */
-    static void check(LevelObject object)
+    public static void check(LevelObject object)
     {
         final JsonValue size = object.values().get(SIZE);
         if (CRATE.equals(object.id()) && size != null && size.asInt() < 1)
@@ -119,7 +145,7 @@ final class LevelFiles
      *
      * @return The document.
      */
-    static EditDocument open()
+    public static EditDocument open()
     {
         return open(FILE);
     }
@@ -130,7 +156,7 @@ final class LevelFiles
      * @param text The level file.
      * @return The document.
      */
-    static EditDocument open(String text)
+    public static EditDocument open(String text)
     {
         return EditDocument.open(text.getBytes(StandardCharsets.UTF_8), KEY, FORMAT, new Resources());
     }
@@ -141,7 +167,7 @@ final class LevelFiles
      * @param text The text of the value.
      * @return The value.
      */
-    static JsonValue json(String text)
+    public static JsonValue json(String text)
     {
         return new JsonReader().read(text, "test");
     }
@@ -152,7 +178,7 @@ final class LevelFiles
      * @param document The document.
      * @return The level.
      */
-    static Level level(EditDocument document)
+    public static Level level(EditDocument document)
     {
         return LevelReader.read(document.getRoot(), PROPERTIES, null);
     }
@@ -164,7 +190,7 @@ final class LevelFiles
      * @param pointer The pointer.
      * @return The value, {@code null} if absent.
      */
-    static JsonValue at(EditDocument document, String pointer)
+    public static JsonValue at(EditDocument document, String pointer)
     {
         return JsonPointer.parse(pointer).find(document.getRoot());
     }
@@ -177,7 +203,7 @@ final class LevelFiles
      * @param kind The expected kind.
      * @param path The expected path.
      */
-    static void assertOperation(OperationGroup group, int index, Operation.Kind kind, String path)
+    public static void assertOperation(OperationGroup group, int index, Operation.Kind kind, String path)
     {
         assertEquals(kind, group.get(index).getKind(), path);
         assertEquals(path, group.get(index).getPath().getText());
@@ -189,7 +215,7 @@ final class LevelFiles
      * @param document The document.
      * @param group The group.
      */
-    static void roundTrip(EditDocument document, OperationGroup group)
+    public static void roundTrip(EditDocument document, OperationGroup group)
     {
         final byte[] before = document.toBytes();
         final OperationGroup recorded = document.apply(group);

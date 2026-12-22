@@ -58,8 +58,6 @@ final class ControlsBar implements Bar
     static final String RESUME_TEXT = "RESUME";
     /** Number of buttons. */
     static final int BUTTONS = 9;
-    /** Width of the bar, in pixels. */
-    static final int WIDTH = BUTTONS * LiveEditor.BUTTON_WIDTH + (BUTTONS - 1) * LiveEditor.SPACING;
 
     /**
      * Returns the message of a refusal.
@@ -106,9 +104,9 @@ final class ControlsBar implements Bar
      * @param editor The editor.
      * @param inspector The inspector.
      * @param screen The screen of the bar, its own.
-     * @param row The height of a row.
+     * @param layout The places of the interface.
      */
-    ControlsBar(LiveEditor editor, Inspector inspector, UiScreen screen, int row)
+    ControlsBar(LiveEditor editor, Inspector inspector, UiScreen screen, LiveLayout layout)
     {
         this.editor = editor;
         this.inspector = inspector;
@@ -121,7 +119,6 @@ final class ControlsBar implements Bar
         redoButton = new Button(REDO, "REDO");
         saveButton = new Button(SAVE, "SAVE");
         final Page page = new Page(screen);
-        page.setAxis(Page.Axis.HORIZONTAL);
         page.add(pauseButton);
         page.add(stepButton);
         page.add(normalButton);
@@ -131,9 +128,7 @@ final class ControlsBar implements Bar
         page.add(redoButton);
         page.add(saveButton);
         page.add(new Button(CLOSE, "CLOSE"));
-        page.row(0, 0, LiveEditor.BUTTON_WIDTH, row, LiveEditor.SPACING);
-        statusLabel.setBounds(0, row + LiveEditor.SPACING, WIDTH, row);
-        page.add(statusLabel);
+        layout.placeBar(page, statusLabel);
         screen.open(page);
         refusals = editor.getRefusalCount();
         notices = editor.getNoticeCount();

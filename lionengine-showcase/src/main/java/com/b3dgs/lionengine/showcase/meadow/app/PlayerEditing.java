@@ -104,7 +104,13 @@ final class PlayerEditing implements Editing
             if (!opened)
             {
                 opened = true;
-                editor.openInterface(theme, game.getAssets().getCache(), game.getTextures(), objects, getFrontEnd());
+                editor.openInterface(theme,
+                                     game.getAssets().getCache(),
+                                     game.getTextures(),
+                                     objects,
+                                     getFrontEnd(),
+                                     Game.WIDTH,
+                                     Game.HEIGHT);
             }
             if (editor.isInterfaceOpen())
             {

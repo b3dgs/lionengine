@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.examples.editing;
 import java.util.List;
 
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 
 /**

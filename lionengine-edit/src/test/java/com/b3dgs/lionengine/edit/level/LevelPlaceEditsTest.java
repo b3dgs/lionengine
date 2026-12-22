@@ -14,13 +14,12 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.edit.live;
+package com.b3dgs.lionengine.edit.level;
 
-import static com.b3dgs.lionengine.edit.live.LevelFiles.assertOperation;
-import static com.b3dgs.lionengine.edit.live.LevelFiles.at;
-import static com.b3dgs.lionengine.edit.live.LevelFiles.level;
-import static com.b3dgs.lionengine.edit.live.LevelFiles.roundTrip;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.assertOperation;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.at;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.level;
+import static com.b3dgs.lionengine.edit.level.LevelFiles.roundTrip;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -32,7 +31,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
@@ -57,32 +55,6 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  */
 final class LevelPlaceEditsTest
 {
-    /** A level with marks, entries, a checkpoint and an exit. */
-    static final String FILE = """
-        {
-          "format": "lionengine.level",
-          "version": 1,
-          "width": 4,
-          "height": 3,
-          "layers": [
-            {
-              "name": "ground",
-              "tileset": "level/tiles.json",
-              "rows": ["0 1 1 2", ". 3h . .", ". . . 7dv"],
-              "marks": [". 1 . .", ". . . .", ". . . ."]
-            },
-            {
-              "name": "things",
-              "objects": [{"file": "objects/post.json", "name": "post", "x": 3.5, "y": 1.0}],
-              "shapes": [{"name": "start", "point": [0.5, 1.0]}],
-              "entries": [{"name": "start", "point": [0.5, 1.0]}, {"name": "door", "point": [3.0, 1.0]}],
-              "checkpoints": [{"name": "middle", "area": [1.0, 1.0, 1.0, 2.0], "restart": [1.5, 1.0], "order": 1}],
-              "exits": [{"name": "out", "area": [3.0, 1.0, 1.0, 2.0], "level": "levels/next.json", "entry": "start"}]
-            },
-            {"name": "markers", "objects": []}
-          ]
-        }
-        """;
     /** Index of the tile layer. */
     private static final int GROUND = 0;
     /** Index of the object layer with the markers. */
@@ -148,7 +120,7 @@ final class LevelPlaceEditsTest
     @Test
     void testSetMarks()
     {
-        final EditDocument document = LevelFiles.open(FILE);
+        final EditDocument document = LevelFiles.open(LevelFiles.MARKED_FILE);
         final OperationGroup group = edits(document).setMarks(GROUND,
                                                               List.of(new LevelEdits.Mark(2, 1, MASK),
                                                                       new LevelEdits.Mark(3, 1, 0)));
@@ -170,7 +142,7 @@ final class LevelPlaceEditsTest
     @Test
     void testCellsAndMarks()
     {
-        final EditDocument document = LevelFiles.open(FILE);
+        final EditDocument document = LevelFiles.open(LevelFiles.MARKED_FILE);
         final OperationGroup group = edits(document).setCells(GROUND,
                                                               List.of(new LevelEdits.Cell(2, 1, 1, 0)),
                                                               List.of(new LevelEdits.Mark(2, 1, MASK)));
@@ -216,7 +188,7 @@ final class LevelPlaceEditsTest
         assertEquals(1, none.size());
         assertOperation(none, 0, Operation.Kind.TEST, "/layers/0/name");
 
-        final EditDocument marked = LevelFiles.open(FILE);
+        final EditDocument marked = LevelFiles.open(LevelFiles.MARKED_FILE);
         final OperationGroup same = edits(marked).setMarks(GROUND, List.of(new LevelEdits.Mark(1, 0, 1)));
         assertEquals(1, same.size());
         assertOperation(same, 0, Operation.Kind.TEST, MARKS + "/0");
@@ -228,7 +200,7 @@ final class LevelPlaceEditsTest
     @Test
     void testMarksRefused()
     {
-        final LevelEdits edits = edits(LevelFiles.open(FILE));
+        final LevelEdits edits = edits(LevelFiles.open(LevelFiles.MARKED_FILE));
         final List<LevelEdits.Mark> one = List.of(new LevelEdits.Mark(0, 0, 1));
         final List<LevelEdits.Mark> none = List.of();
         final List<LevelEdits.Mark> outside = List.of(new LevelEdits.Mark(4, 0, 1));
@@ -250,7 +222,7 @@ final class LevelPlaceEditsTest
     @Test
     void testEntries()
     {
-        final EditDocument document = LevelFiles.open(FILE);
+        final EditDocument document = LevelFiles.open(LevelFiles.MARKED_FILE);
         final OperationGroup added = edits(document).addEntry(MARKERS, new LevelEntry("top", 1.0, 2.0));
         assertEquals(LevelEdits.ADD_ENTRY, added.getLabel());
         assertOperation(added, 0, Operation.Kind.TEST, "/layers/2");
@@ -297,7 +269,7 @@ final class LevelPlaceEditsTest
     @Test
     void testCheckpoints()
     {
-        final EditDocument document = LevelFiles.open(FILE);
+        final EditDocument document = LevelFiles.open(LevelFiles.MARKED_FILE);
         final LevelCheckpoint top = new LevelCheckpoint("top", new LevelArea(0.0, 2.0, 2.0, 1.0), 0.5, 2.0, 2);
         final OperationGroup added = edits(document).addCheckpoint(THINGS, top);
         assertEquals(LevelEdits.ADD_CHECKPOINT, added.getLabel());
@@ -334,7 +306,7 @@ final class LevelPlaceEditsTest
     @Test
     void testExits()
     {
-        final EditDocument document = LevelFiles.open(FILE);
+        final EditDocument document = LevelFiles.open(LevelFiles.MARKED_FILE);
         final LevelExit exit = new LevelExit("up",
                                              new LevelArea(0.0, 2.0, 1.0, 1.0),
                                              new ResourceKey("levels/sky.json"),
@@ -370,13 +342,33 @@ final class LevelPlaceEditsTest
     }
 
     /**
+     * A marker set to the one the file already holds gives its test only, even when the file writes it otherwise than
+     * the writer of the level: a whole number for a real, the members in another order.
+     */
+    @Test
+    void testSameWrittenOtherwise()
+    {
+        final String text = LevelFiles.MARKED_FILE.replace("{\"name\": \"door\", \"point\": [3.0, 1.0]}",
+                                                           "{\"point\": [3, 1], \"name\": \"door\"}")
+                                                  .replace("\"restart\": [1.5, 1.0]", "\"restart\": [1.5, 1]");
+        assertFalse(text.equals(LevelFiles.MARKED_FILE));
+        final EditDocument document = LevelFiles.open(text);
+        final ObjectLayer things = objects(document, THINGS);
+        final OperationGroup entry = edits(document).setEntry(THINGS, 1, things.entries().get(1));
+        assertEquals(1, entry.size());
+        assertOperation(entry, 0, Operation.Kind.TEST, "/layers/1/entries/1");
+        assertEquals(1, edits(document).setCheckpoint(THINGS, 0, things.checkpoints().get(0)).size());
+        assertEquals(1, edits(document).setExit(THINGS, 0, things.exits().get(0)).size());
+    }
+
+    /**
      * Regression: every gesture of the objects, the shapes, the cells, the size and the layers keeps the entries, the
      * checkpoints, the exits and the marks of the level.
      */
     @Test
     void testOtherGesturesKeepMarkers()
     {
-        final EditDocument document = LevelFiles.open(FILE);
+        final EditDocument document = LevelFiles.open(LevelFiles.MARKED_FILE);
         final List<OperationGroup> groups = new ArrayList<>();
         groups.add(edits(document).setCells(GROUND, List.of(new LevelEdits.Cell(1, 0, 3, 0))));
         groups.add(edits(document).moveObject(THINGS, 0, 2.0, 1.0));
@@ -388,7 +380,7 @@ final class LevelPlaceEditsTest
         groups.add(edits(document).moveLayer(MARKERS, THINGS));
         for (final OperationGroup group : groups)
         {
-            final EditDocument copy = LevelFiles.open(FILE);
+            final EditDocument copy = LevelFiles.open(LevelFiles.MARKED_FILE);
             copy.apply(group);
             final Level level = level(copy);
             int entries = 0;
@@ -402,93 +394,8 @@ final class LevelPlaceEditsTest
             assertEquals(4, entries, group.getLabel());
             assertEquals(1, ground(copy).getMarks(1, 0), group.getLabel());
         }
-        final EditDocument resized = LevelFiles.open(FILE);
+        final EditDocument resized = LevelFiles.open(LevelFiles.MARKED_FILE);
         resized.apply(edits(resized).resize(5, 4));
         assertMarkersKept(resized);
-    }
-
-    /**
-     * The live reloader gives the changed marks to the game, cell by cell, and a checkpoint added with the level; a
-     * layer that gains its first marks is refused, nothing changed.
-     */
-    @Test
-    void testReloader()
-    {
-        final EditDocument document = LevelFiles.open(FILE);
-        final World world = new World();
-        final Marks game = new Marks();
-        final LevelReloader reloader = new LevelReloader(LevelFiles.KEY,
-                                                         level(document),
-                                                         new long[0],
-                                                         null,
-                                                         world,
-                                                         game);
-        document.apply(edits(document).setMarks(GROUND,
-                                                List.of(new LevelEdits.Mark(1, 0, 0), new LevelEdits.Mark(2, 2, MASK))));
-        final LevelCheckpoint added = new LevelCheckpoint("end", new LevelArea(0.0, 0.0, 1.0, 1.0), 0.5, 0.5, 2);
-        document.apply(edits(document).addCheckpoint(MARKERS, added));
-
-        reloader.reload(document);
-
-        assertEquals(List.of("ground 1 0 0", "ground 2 2 5"), game.marks);
-        assertEquals(added, ((ObjectLayer) game.level.layers().get(MARKERS)).checkpoints().get(0));
-        assertEquals(1, ((ObjectLayer) game.level.layers().get(THINGS)).exits().size());
-
-        final EditDocument plain = LevelFiles.open();
-        final LevelReloader other = new LevelReloader(LevelFiles.KEY,
-                                                      level(plain),
-                                                      new long[0],
-                                                      LevelFiles.PROPERTIES,
-                                                      world,
-                                                      game);
-        plain.apply(edits(plain).setMarks(GROUND, List.of(new LevelEdits.Mark(0, 0, 1))));
-        assertThrows(IllegalArgumentException.class, () -> other.reload(plain));
-        assertFalse(((TileLayer) other.getLevel().layers().get(GROUND)).hasMarks());
-
-        final long[] none = new long[0];
-        assertArrayEquals(none, reloader.getObjects());
-    }
-
-    /**
-     * A game that records the marks set.
-     */
-    private static final class Marks implements LevelGame
-    {
-        /** The marks set, as {@code layer tx ty marks}. */
-        private final List<String> marks = new ArrayList<>();
-        /** The level given. */
-        private Level level;
-
-        /**
-         * Creates the game.
-         */
-        Marks()
-        {
-            super();
-        }
-
-        @Override
-        public void setCell(String layer, int tx, int ty, int tile, int orientation)
-        {
-            // No cell changes in these tests.
-        }
-
-        @Override
-        public void setMarks(String layer, int tx, int ty, int mask)
-        {
-            marks.add(layer + " " + tx + " " + ty + " " + mask);
-        }
-
-        @Override
-        public long[] build(Level built)
-        {
-            return new long[0];
-        }
-
-        @Override
-        public void setLevel(Level shown, long[] objects)
-        {
-            level = shown;
-        }
     }
 }

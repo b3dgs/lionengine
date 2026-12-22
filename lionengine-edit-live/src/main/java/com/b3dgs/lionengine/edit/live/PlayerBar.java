@@ -43,8 +43,6 @@ final class PlayerBar implements Bar
     static final String STATUS = "edit:status";
     /** The number of buttons. */
     static final int BUTTONS = 3;
-    /** Width of the bar, in pixels. */
-    static final int WIDTH = BUTTONS * LiveEditor.BUTTON_WIDTH + (BUTTONS - 1) * LiveEditor.SPACING;
 
     /** The editor. */
     private final LiveEditor editor;
@@ -62,24 +60,40 @@ final class PlayerBar implements Bar
     private int refusals;
 
     /**
+     * Creates the places of the interface of an editor in a frame, for the bar {@link #create} gives it.
+     *
+     * @param editor The editor.
+     * @param frontEnd The front-end of the device.
+     * @param width The width of the frame, in pixels.
+     * @param height The height of the frame, in pixels.
+     * @return The places.
+     * @throws IllegalArgumentException If a dimension is below {@code 1}.
+     */
+    static LiveLayout createLayout(LiveEditor editor, LiveFrontEnd frontEnd, int width, int height)
+    {
+        final int buttons = editor.getChanges().getPlayer() == null ? ControlsBar.BUTTONS : BUTTONS;
+        return new LiveLayout(frontEnd, width, height, buttons);
+    }
+
+    /**
      * Creates the controls bar of an editor: of a player, or of the development profile.
      *
      * @param editor The editor.
      * @param inspector The inspector.
      * @param screen The screen of the bar.
-     * @param row The height of a row, in pixels.
+     * @param layout The places of the interface.
      * @return The bar, its page open on its screen.
      */
-    static Bar create(LiveEditor editor, Inspector inspector, UiScreen screen, int row)
+    static Bar create(LiveEditor editor, Inspector inspector, UiScreen screen, LiveLayout layout)
     {
         final Bar bar;
         if (editor.getChanges().getPlayer() == null)
         {
-            bar = new ControlsBar(editor, inspector, screen, row);
+            bar = new ControlsBar(editor, inspector, screen, layout);
         }
         else
         {
-            bar = new PlayerBar(editor, inspector, screen, row);
+            bar = new PlayerBar(editor, inspector, screen, layout);
         }
         return bar;
     }
@@ -90,9 +104,9 @@ final class PlayerBar implements Bar
      * @param editor The editor, of the player profile.
      * @param inspector The inspector.
      * @param screen The screen of the bar.
-     * @param row The height of a row, in pixels.
+     * @param layout The places of the interface.
      */
-    PlayerBar(LiveEditor editor, Inspector inspector, UiScreen screen, int row)
+    PlayerBar(LiveEditor editor, Inspector inspector, UiScreen screen, LiveLayout layout)
     {
         this.editor = editor;
         this.inspector = inspector;
@@ -101,13 +115,10 @@ final class PlayerBar implements Bar
         redoButton = new Button(REDO, strings.get(LiveEditor.STRING_REDO));
         refused = strings.get(LiveEditor.STRING_REFUSED);
         final Page page = new Page(screen);
-        page.setAxis(Page.Axis.HORIZONTAL);
         page.add(undoButton);
         page.add(redoButton);
         page.add(new Button(CLOSE, strings.get(LiveEditor.STRING_CLOSE)));
-        page.row(0, 0, LiveEditor.BUTTON_WIDTH, row, LiveEditor.SPACING);
-        statusLabel.setBounds(0, row + LiveEditor.SPACING, WIDTH, row);
-        page.add(statusLabel);
+        layout.placeBar(page, statusLabel);
         screen.open(page);
         refusals = editor.getRefusalCount();
     }

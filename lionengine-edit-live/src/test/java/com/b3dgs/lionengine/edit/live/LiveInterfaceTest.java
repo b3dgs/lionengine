@@ -178,7 +178,7 @@ final class LiveInterfaceTest
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(null, view, 0));
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(fixture.commands, null, 0));
         assertThrows(IllegalArgumentException.class,
-                     () -> fixture.editor.openInterface(null, null, null, fixture.objects, LiveFrontEnd.MOUSE));
+                     () -> fixture.editor.openInterface(null, null, null, fixture.objects, LiveFrontEnd.MOUSE, 1, 1));
     }
 
     /**
@@ -192,7 +192,7 @@ final class LiveInterfaceTest
         fixture.open(LiveFrontEnd.MOUSE);
         fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
         final CommandBuffer commands = fixture.commands;
-        assertBack(0, 0.0, PageBuilder.FRAME_WIDTH, 2.0 * LiveEditor.MOUSE_ROW + 2 * LiveEditor.SPACING);
+        assertBack(0, 0.0, EditorFixture.FRAME_WIDTH, 2.0 * LiveEditor.MOUSE_ROW + 2 * LiveEditor.SPACING);
         assertTrue(commands.getLayer(1) > LAYER);
 
         fixture.click(fixture.screenX(2.75), fixture.screenY(1.75));

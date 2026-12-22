@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.edit.live;
+package com.b3dgs.lionengine.edit.level;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,55 +71,55 @@ import com.b3dgs.lionengine.level.TileLayer;
 public final class LevelEdits
 {
     /** Label of the group of cells set. */
-    public static final String SET_CELLS = "Set cells";
+    static final String SET_CELLS = "Set cells";
     /** Label of the group of a resize. */
-    public static final String RESIZE_LEVEL = "Resize level";
+    static final String RESIZE_LEVEL = "Resize level";
     /** Label of the group of an object added. */
-    public static final String ADD_OBJECT = "Add object";
+    static final String ADD_OBJECT = "Add object";
     /** Label of the group of an object removed. */
-    public static final String REMOVE_OBJECT = "Remove object";
+    static final String REMOVE_OBJECT = "Remove object";
     /** Label of the group of an object moved. */
-    public static final String MOVE_OBJECT = "Move object";
+    static final String MOVE_OBJECT = "Move object";
     /** Label of the group of a value set. */
-    public static final String SET_VALUE = "Set value";
+    static final String SET_VALUE = "Set value";
     /** Label of the group of a value reset. */
-    public static final String RESET_VALUE = "Reset value";
+    static final String RESET_VALUE = "Reset value";
     /** Label of the group of a shape added. */
-    public static final String ADD_SHAPE = "Add shape";
+    static final String ADD_SHAPE = "Add shape";
     /** Label of the group of a shape removed. */
-    public static final String REMOVE_SHAPE = "Remove shape";
+    static final String REMOVE_SHAPE = "Remove shape";
     /** Label of the group of a shape moved, or of one of its points. */
-    public static final String MOVE_SHAPE = "Move shape";
+    static final String MOVE_SHAPE = "Move shape";
     /** Label of the group of a layer added. */
-    public static final String ADD_LAYER = "Add layer";
+    static final String ADD_LAYER = "Add layer";
     /** Label of the group of a layer removed. */
-    public static final String REMOVE_LAYER = "Remove layer";
+    static final String REMOVE_LAYER = "Remove layer";
     /** Label of the group of a layer moved. */
-    public static final String MOVE_LAYER = "Move layer";
+    static final String MOVE_LAYER = "Move layer";
     /** Label of the group of a layer renamed. */
-    public static final String RENAME_LAYER = "Rename layer";
+    static final String RENAME_LAYER = "Rename layer";
     /** Label of the group of marks set. */
-    public static final String SET_MARKS = "Set marks";
+    static final String SET_MARKS = "Set marks";
     /** Label of the group of cells set with their marks. */
-    public static final String SET_CELLS_AND_MARKS = "Set cells and marks";
+    static final String SET_CELLS_AND_MARKS = "Set cells and marks";
     /** Label of the group of an entry added. */
-    public static final String ADD_ENTRY = "Add entry";
+    static final String ADD_ENTRY = "Add entry";
     /** Label of the group of an entry changed or moved. */
-    public static final String SET_ENTRY = "Set entry";
+    static final String SET_ENTRY = "Set entry";
     /** Label of the group of an entry removed. */
-    public static final String REMOVE_ENTRY = "Remove entry";
+    static final String REMOVE_ENTRY = "Remove entry";
     /** Label of the group of a checkpoint added. */
-    public static final String ADD_CHECKPOINT = "Add checkpoint";
+    static final String ADD_CHECKPOINT = "Add checkpoint";
     /** Label of the group of a checkpoint changed or moved. */
-    public static final String SET_CHECKPOINT = "Set checkpoint";
+    static final String SET_CHECKPOINT = "Set checkpoint";
     /** Label of the group of a checkpoint removed. */
-    public static final String REMOVE_CHECKPOINT = "Remove checkpoint";
+    static final String REMOVE_CHECKPOINT = "Remove checkpoint";
     /** Label of the group of an exit added. */
-    public static final String ADD_EXIT = "Add exit";
+    static final String ADD_EXIT = "Add exit";
     /** Label of the group of an exit changed or moved. */
-    public static final String SET_EXIT = "Set exit";
+    static final String SET_EXIT = "Set exit";
     /** Label of the group of an exit removed. */
-    public static final String REMOVE_EXIT = "Remove exit";
+    static final String REMOVE_EXIT = "Remove exit";
 
     /** Member of the name of a layer. */
     private static final String NAME = "name";
@@ -581,12 +581,12 @@ public final class LevelEdits
         final List<LevelEntry> entries = layer(layer, ObjectLayer.class).entries();
         checkIndex(index, entries.size(), layer);
         PlaceEdits.checkEntry(level, checkNotNull(entry).name(), entries.get(index));
-        final boolean same = entries.get(index).equals(entry);
         return PlaceEdits.set(root,
                               layer,
                               PlaceEdits.ENTRIES,
                               index,
-                              same ? null : LevelJson.writtenEntries(entry).get(0),
+                              LevelJson.writtenEntries(entries.get(index)),
+                              LevelJson.writtenEntries(entry),
                               SET_ENTRY);
     }
 
@@ -641,12 +641,12 @@ public final class LevelEdits
         final List<LevelCheckpoint> checkpoints = layer(layer, ObjectLayer.class).checkpoints();
         checkIndex(index, checkpoints.size(), layer);
         PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), checkpoints.get(index));
-        final boolean same = checkpoints.get(index).equals(checkpoint);
         return PlaceEdits.set(root,
                               layer,
                               PlaceEdits.CHECKPOINTS,
                               index,
-                              same ? null : LevelJson.writtenCheckpoints(checkpoint).get(0),
+                              LevelJson.writtenCheckpoints(checkpoints.get(index)),
+                              LevelJson.writtenCheckpoints(checkpoint),
                               SET_CHECKPOINT);
     }
 
@@ -695,12 +695,12 @@ public final class LevelEdits
     {
         final List<LevelExit> exits = layer(layer, ObjectLayer.class).exits();
         checkIndex(index, exits.size(), layer);
-        final boolean same = exits.get(index).equals(checkNotNull(exit));
         return PlaceEdits.set(root,
                               layer,
                               PlaceEdits.EXITS,
                               index,
-                              same ? null : LevelJson.writtenExits(exit).get(0),
+                              LevelJson.writtenExits(exits.get(index)),
+                              LevelJson.writtenExits(checkNotNull(exit)),
                               SET_EXIT);
     }
 
