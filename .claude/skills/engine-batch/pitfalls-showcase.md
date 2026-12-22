@@ -37,3 +37,7 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   reach (the third stretch of a road), a scratch launcher outside the repository calls `DesktopLauncher.launch` with the
   game's factory and moves the game from a daemon thread by reflection; start the run with a click on `PLAY`, the
   pointer of Xvfb resting on another row.
+- The test rig of a game whose tests play whole runs calls `keepLastFrames(1)` on its `RecordingBackend` (ADR-0396):
+  the 32-bit JVM of `architectures (windows-x86)` gives the tests 256 MB, and that job runs only in the full build. To
+  meet its heap before the push: `mvn -B -pl lionengine-showcase verify
+  -Dshowcase.testLocale="-Duser.language=en -Duser.country=US -Xmx256m"` (the `argLine` property is taken by JaCoCo).

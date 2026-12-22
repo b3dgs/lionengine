@@ -70,6 +70,9 @@ final class CoastRig implements AutoCloseable
                                         DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
                                         new Log().getSink());
         final RecordingBackend renderer = new RecordingBackend();
+        // A test drives whole runs, thousands of frames, and reads the commands of the game, never an earlier frame:
+        // every frame kept would not fit the heap of a 32-bit JVM (ADR-0396).
+        renderer.keepLastFrames(1);
         platform.attach(renderer);
         game = Game.create(platform, renderer, () -> now[0], new Log());
         audio = new FakeAudioBackend(game.getInbox());
