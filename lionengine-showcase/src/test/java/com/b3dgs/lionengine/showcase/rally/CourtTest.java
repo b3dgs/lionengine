@@ -50,6 +50,8 @@ final class CourtTest
     private CommandBuffer commands;
     /** The images. */
     private Assets assets;
+    /** The options, giving the view. */
+    private Settings settings;
     /** The court. */
     private Court court;
 
@@ -61,7 +63,8 @@ final class CourtTest
     {
         commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, 64);
         assets = new Assets(Assets.createResources(), new RecordingBackend().getTextureStore());
-        court = new Court(commands, assets);
+        settings = new Settings();
+        court = new Court(commands, assets, settings);
     }
 
     /**
@@ -95,7 +98,7 @@ final class CourtTest
         final double centerX = Tuning.LENGTH / 2.0;
         final double centerY = Tuning.WIDTH / 2.0;
 
-        assertEquals(Settings.View.HORIZONTAL, court.getView());
+        assertEquals(Settings.View.HORIZONTAL, settings.getView());
         assertEquals(Game.WIDTH / 2.0, court.toFrameX(centerX, centerY), DELTA);
         assertEquals(Game.HEIGHT / 2.0, court.toFrameY(centerX, centerY), DELTA);
         assertEquals(court.toFrameX(0.0, 0.0) + 10.0, court.toFrameX(10.0, 0.0), DELTA);
@@ -111,9 +114,9 @@ final class CourtTest
     {
         final double centerX = Tuning.LENGTH / 2.0;
         final double centerY = Tuning.WIDTH / 2.0;
-        court.setView(Settings.View.VERTICAL);
+        settings.rotate();
 
-        assertEquals(Settings.View.VERTICAL, court.getView());
+        assertEquals(Settings.View.VERTICAL, settings.getView());
         assertEquals(Game.WIDTH / 2.0, court.toFrameX(centerX, centerY), DELTA);
         assertEquals(Game.HEIGHT / 2.0, court.toFrameY(centerX, centerY), DELTA);
         assertEquals(court.toFrameY(0.0, 0.0) - 10.0, court.toFrameY(10.0, 0.0), DELTA);
@@ -132,7 +135,7 @@ final class CourtTest
         final double y = 41.5;
 
         assertEquals(y, court.toCourtY(court.toFrameX(x, y), court.toFrameY(x, y)), DELTA);
-        court.setView(Settings.View.VERTICAL);
+        settings.rotate();
         assertEquals(y, court.toCourtY(court.toFrameX(x, y), court.toFrameY(x, y)), DELTA);
     }
 
@@ -146,7 +149,7 @@ final class CourtTest
         final SpriteSheet sheet = assets.getPaddle();
 
         court.drawNeon(sheet, 10.0, 20.0, 2.0, TINT, LAYER);
-        court.setView(Settings.View.VERTICAL);
+        settings.rotate();
         court.drawNeon(sheet, 10.0, 20.0, 2.0, TINT, LAYER);
 
         assertEquals(2, commands.size());
@@ -234,7 +237,7 @@ final class CourtTest
         court.drawFlash(0.0);
         assertEquals(0, commands.size());
 
-        court.impact(Tuning.SHAKE, DURATION, FLASH);
+        court.impact(Court.SHAKE, DURATION, FLASH);
         court.drawFlash(0.0);
         assertEquals(1, commands.size());
         final float start = commands.getAlpha(commands.getEntry(0));
@@ -263,7 +266,7 @@ final class CourtTest
         final double baseY = frameY();
         assertEquals(Game.WIDTH / 2.0 - Tuning.LENGTH / 2.0, baseX, DELTA);
 
-        court.impact(Tuning.END_SHAKE, DURATION, FLASH);
+        court.impact(Court.END_SHAKE, DURATION, FLASH);
         boolean moved = false;
         for (int i = 0; i < (int) (DURATION / STEP) - 2; i++)
         {
@@ -289,7 +292,7 @@ final class CourtTest
     {
         final double expected = court.toCourtY(100.0, 100.0);
 
-        court.impact(Tuning.END_SHAKE, DURATION, FLASH);
+        court.impact(Court.END_SHAKE, DURATION, FLASH);
         for (int i = 0; i < 5; i++)
         {
             court.update(STEP);

@@ -218,7 +218,7 @@ final class GamepadGameTest
         frames(1);
         tap(pads.get(0), GamepadButton.A);
         tap(pads.get(0), GamepadButton.Y);
-        assertEquals(Settings.View.VERTICAL, game.getCourt().getView());
+        assertEquals(Settings.View.VERTICAL, game.getSettings().getView());
         final Paddle paddle = getMatch().getPaddle(Match.FIRST);
         final double start = paddle.getY();
 

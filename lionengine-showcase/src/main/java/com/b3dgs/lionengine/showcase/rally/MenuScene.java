@@ -76,11 +76,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     private static final int PADS_MARGIN = 6;
     /** Top of the help line. */
     private static final int HELP_Y = 344;
-    /** Color of player 1, the first part of the title and the markers. */
-    private static final int CYAN = 0xFF2DE2E6;
-    /** Color of player 2, the second part of the title. */
-    private static final int MAGENTA = 0xFFFF3F9E;
-    /** Color of the other options. */
+    /** Color of the other options, darker than the one of a match. */
     private static final int LAVENDER = 0xFFB4AADC;
     /** Color of an option that does not apply. */
     private static final int DIM = 0xFF5A5478;
@@ -125,11 +121,7 @@ final class MenuScene extends ShowcaseMenu<Game>
                                                 (g, step) -> g.getSettings().cycleLength(step)),
                                MenuOption.value("option.view",
                                                 g -> g.getStrings().getChoice(g.getSettings().getView()),
-                                                (g, step) ->
-                                                {
-                                                    g.getSettings().rotate();
-                                                    g.getControls().apply(g.getSettings());
-                                                }),
+                                                (g, step) -> g.rotateView()),
                                StandardOptions.display(),
                                StandardOptions.resolution(),
                                StandardOptions.crtSwitch(CRT),
@@ -172,7 +164,12 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CONFIRM,
                               Controls.BACK,
                               Controls.CLICK),
-              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, LAVENDER, DIM, CYAN),
+              new MenuLook(game.getAssets().getFont(),
+                           game.getAssets().getCache(),
+                           LAYOUT,
+                           LAVENDER,
+                           DIM,
+                           Palette.CYAN),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
               PAGES,
               PLAY_ROW);
@@ -192,14 +189,6 @@ final class MenuScene extends ShowcaseMenu<Game>
     }
 
     @Override
-    public void enter()
-    {
-        super.enter();
-        final Game game = getGame();
-        game.getCourt().setView(game.getSettings().getView());
-    }
-
-    @Override
     public void update(double stepSeconds)
     {
         getGame().getCourt().update(stepSeconds);
@@ -213,7 +202,7 @@ final class MenuScene extends ShowcaseMenu<Game>
         game.getCourt().drawBackground(alpha);
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
-        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, CYAN, MAGENTA);
+        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, Palette.CYAN, Palette.MAGENTA);
         text.drawCentered(game.getStrings().get(HEADINGS.get(getPage())), center, HEADING_Y, 1, LAVENDER);
         drawFrame(game.getAssets().getWhite());
         drawOptions(MENU_LAYER);
@@ -223,6 +212,6 @@ final class MenuScene extends ShowcaseMenu<Game>
                        1,
                        DIM);
         final String help = getHelp(getPage() == MAIN ? HELP_MAIN : HELP);
-        text.drawCentered(help, center, HELP_Y, 1, isCapturing() ? CYAN : LAVENDER);
+        text.drawCentered(help, center, HELP_Y, 1, isCapturing() ? Palette.CYAN : LAVENDER);
     }
 }

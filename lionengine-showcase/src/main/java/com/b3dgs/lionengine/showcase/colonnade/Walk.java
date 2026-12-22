@@ -78,29 +78,6 @@ final class Walk
     }
 
     /**
-     * Returns a value inside its range.
-     *
-     * @param value The value.
-     * @param min The smallest value.
-     * @param max The largest value.
-     * @return The value, or the limit it passed.
-     */
-    private static double within(double value, double min, double max)
-    {
-        // Not Math.clamp: it is above the Android minimum, where this source is compiled too.
-        double result = value;
-        if (value < min)
-        {
-            result = min;
-        }
-        else if (value > max)
-        {
-            result = max;
-        }
-        return result;
-    }
-
-    /**
      * Advances the walk by one step.
      *
      * @param steering The direction across the walk: {@code -1} to the left, {@code 1} to the right, {@code 0} to stay.
@@ -112,8 +89,8 @@ final class Walk
         previousX = x;
         previousY = y;
         previousZ = z;
-        speed = within(speed + throttle * ACCELERATION * stepSeconds, 0.0, MAX_SPEED);
-        steer = within(steer + steering * STEER_SPEED * stepSeconds, -MAX_STEER, MAX_STEER);
+        speed = Math.clamp(speed + throttle * ACCELERATION * stepSeconds, 0.0, MAX_SPEED);
+        steer = Math.clamp(steer + steering * STEER_SPEED * stepSeconds, -MAX_STEER, MAX_STEER);
         time += stepSeconds;
         z += speed * stepSeconds;
         x = steer + SWAY * Wave.at(time / SWAY_SECONDS);

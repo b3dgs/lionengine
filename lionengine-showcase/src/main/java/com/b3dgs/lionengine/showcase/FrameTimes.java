@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.runtime.Clock;
 
 /**
@@ -25,13 +26,14 @@ import com.b3dgs.lionengine.runtime.Clock;
  * A frame is one iteration of the loop: its update steps, then its render, from the start of its first callback to
  * the end of the presentation of its commands, read on the clock of the loop. The buffer swap the platform does after
  * the presentation, and the time the GPU takes, are not part of it. The last {@link #getCapacity()} frames are kept in
- * a ring allocated once, so that measuring allocates nothing. Runtime thread only: another thread reads the times
- * through an event posted to the inbox of the loop.
+ * a ring allocated once, so that measuring allocates nothing. It is the {@link LoopHook} of a loop that needs no other:
+ * a game that has one of its own calls {@link #begin()} and {@link #end()} from it. Runtime thread only: another thread
+ * reads the times through an event posted to the inbox of the loop.
  * </p>
  *
  * @since 11.0.0
  */
-public final class FrameTimes
+public final class FrameTimes implements LoopHook
 {
     /** Default capacity: one minute of frames at 60 frames per second. */
     public static final int DEFAULT_CAPACITY = 3600;
@@ -87,6 +89,24 @@ public final class FrameTimes
             count++;
             started = false;
         }
+    }
+
+    @Override
+    public void beforeStep()
+    {
+        begin();
+    }
+
+    @Override
+    public void beforeRender()
+    {
+        begin();
+    }
+
+    @Override
+    public void afterRender()
+    {
+        end();
     }
 
     /**

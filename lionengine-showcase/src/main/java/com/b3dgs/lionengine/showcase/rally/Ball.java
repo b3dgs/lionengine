@@ -28,7 +28,7 @@ package com.b3dgs.lionengine.showcase.rally;
 final class Ball
 {
     /** Lowest center position across the court. */
-    private static final double MIN_Y = Tuning.BALL_RADIUS;
+    static final double MIN_Y = Tuning.BALL_RADIUS;
     /** Highest center position across the court. */
     private static final double MAX_Y = Tuning.WIDTH - Tuning.BALL_RADIUS;
 

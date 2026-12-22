@@ -80,10 +80,10 @@ final class Match
     private final Paddle firstPaddle = new Paddle(Tuning.PADDLE_INSET, 1);
     /** Paddle of player 2. */
     private final Paddle secondPaddle = new Paddle(Tuning.LENGTH - Tuning.PADDLE_INSET, -1);
-    /** The computer, playing player 2 against a player and in the demo. */
-    private final Opponent opponent;
-    /** The computer, playing player 1 in the demo. */
-    private final Opponent firstOpponent;
+    /** The computer playing player 1, in the demo. */
+    private final Opponent firstComputer;
+    /** The computer playing player 2, against a player and in the demo. */
+    private final Opponent secondComputer;
     /** Who plays. */
     private Settings.Mode mode = Settings.Mode.VS_CPU;
     /** Paddle length. */
@@ -108,12 +108,12 @@ final class Match
     /**
      * Creates a match.
      *
-     * @param random The random source of the computer.
+     * @param random The random source of the computer, shared by both players in the demo.
      */
     Match(RandomSource random)
     {
-        opponent = new Opponent(random);
-        firstOpponent = new Opponent(random);
+        firstComputer = new Opponent(random);
+        secondComputer = new Opponent(random);
     }
 
     /**
@@ -126,8 +126,8 @@ final class Match
         mode = settings.getMode();
         factor = settings.getSpeed().factor;
         length = settings.getLength();
-        opponent.reset(settings.getDifficulty());
-        firstOpponent.reset(settings.getDifficulty());
+        firstComputer.reset(settings.getDifficulty());
+        secondComputer.reset(settings.getDifficulty());
         firstScore = 0;
         secondScore = 0;
         winner = 0;
@@ -137,11 +137,7 @@ final class Match
         firstPaddle.reset(length.size, mode.isDemo() ? Settings.Smoothness.OFF : smoothness);
         secondPaddle.reset(length.size, mode == Settings.Mode.TWO_PLAYERS ? smoothness : Settings.Smoothness.OFF);
         server = FIRST;
-        phase = Phase.SERVE;
-        if (mode.isDemo())
-        {
-            firstOpponent.prepareServe();
-        }
+        prepareServe();
         // Held twice: the previous position too, so the first frame does not draw the ball moving from the last match.
         ball.hold(firstPaddle.getFace() + HOLD, firstPaddle.getY());
         ball.hold(firstPaddle.getFace() + HOLD, firstPaddle.getY());
@@ -163,8 +159,9 @@ final class Match
         else
         {
             time += seconds;
-            moveFirst(seconds);
-            moveSecond(seconds);
+            // In this order: in the demo both computers draw their errors from the same random source.
+            move(FIRST, seconds);
+            move(SECOND, seconds);
             if (phase == Phase.SERVE)
             {
                 serve(seconds);
@@ -177,34 +174,55 @@ final class Match
     }
 
     /**
-     * Moves the paddle of player 1: the computer in the demo, the player otherwise.
+     * Returns the computer that plays a player.
      *
+     * @param player {@link #FIRST} or {@link #SECOND}.
+     * @return The computer, {@code null} for a human and for the wall of the solo mode.
+     */
+    private Opponent getComputer(int player)
+    {
+        return switch (mode)
+        {
+            case VS_CPU -> player == SECOND ? secondComputer : null;
+            case CPU_VS_CPU -> player == SECOND ? secondComputer : firstComputer;
+            default -> null;
+        };
+    }
+
+    /**
+     * Moves the paddle of a player: the computer, the human, or nothing for the wall of the solo mode.
+     *
+     * @param player {@link #FIRST} or {@link #SECOND}.
      * @param seconds The step duration, in seconds.
      */
-    private void moveFirst(double seconds)
+    private void move(int player, double seconds)
     {
-        if (mode.isDemo())
+        final Paddle paddle = getPaddle(player);
+        final Opponent computer = getComputer(player);
+        if (computer != null)
         {
-            firstOpponent.play(firstPaddle, ball, factor, seconds);
+            computer.play(paddle, ball, factor, seconds);
+        }
+        else if (player == SECOND && mode == Settings.Mode.SOLO_WALL)
+        {
+            paddle.stay();
         }
         else
         {
-            firstPaddle.move(seconds);
+            paddle.move(seconds);
         }
     }
 
     /**
-     * Moves the paddle of player 2: the computer, the second human, or nothing in solo.
-     *
-     * @param seconds The step duration, in seconds.
+     * Waits for the serve of the next point: the computer serves after a delay, a human when it asks.
      */
-    private void moveSecond(double seconds)
+    private void prepareServe()
     {
-        switch (mode)
+        phase = Phase.SERVE;
+        final Opponent computer = getComputer(server);
+        if (computer != null)
         {
-            case VS_CPU, CPU_VS_CPU -> opponent.play(secondPaddle, ball, factor, seconds);
-            case TWO_PLAYERS -> secondPaddle.move(seconds);
-            default -> secondPaddle.stay();
+            computer.prepareServe();
         }
     }
 
@@ -216,7 +234,7 @@ final class Match
     private void serve(double seconds)
     {
         final Paddle paddle = getPaddle(server);
-        final int direction = server == FIRST ? 1 : -1;
+        final int direction = paddle.getDirection();
         ball.hold(paddle.getFace() + direction * HOLD, paddle.getY());
         if (isServeAsked(seconds))
         {
@@ -235,20 +253,8 @@ final class Match
      */
     private boolean isServeAsked(double seconds)
     {
-        final boolean asked;
-        if (server == FIRST)
-        {
-            asked = mode.isDemo() ? firstOpponent.isReadyToServe(seconds) : firstPaddle.isServing();
-        }
-        else if (mode == Settings.Mode.VS_CPU || mode.isDemo())
-        {
-            asked = opponent.isReadyToServe(seconds);
-        }
-        else
-        {
-            asked = secondPaddle.isServing();
-        }
-        return asked;
+        final Opponent computer = getComputer(server);
+        return computer == null ? getPaddle(server).isServing() : computer.isReadyToServe(seconds);
     }
 
     /**
@@ -262,25 +268,19 @@ final class Match
         {
             events |= EVENT_WALL;
             wallX = ball.getX();
-            wallY = ball.getY() < Tuning.WIDTH / 2.0 ? 0.0 : Tuning.WIDTH;
+            wallY = ball.getY() < Tuning.CENTER ? 0.0 : Tuning.WIDTH;
         }
         if (ball.getVelocityX() < 0.0)
         {
-            hit(firstPaddle, 1);
+            hit(firstPaddle);
         }
         else if (mode == Settings.Mode.SOLO_WALL)
         {
-            if (ball.getX() > WALL)
-            {
-                ball.reflect(WALL);
-                events |= EVENT_WALL;
-                wallX = WALL + Tuning.BALL_RADIUS;
-                wallY = ball.getY();
-            }
+            bounceOnWall();
         }
         else
         {
-            hit(secondPaddle, -1);
+            hit(secondPaddle);
         }
         if (ball.getX() < -Tuning.BALL_RADIUS)
         {
@@ -293,13 +293,27 @@ final class Match
     }
 
     /**
+     * Sends the ball back if it passed the wall of the solo mode during the step.
+     */
+    private void bounceOnWall()
+    {
+        if (ball.getX() > WALL)
+        {
+            ball.reflect(WALL);
+            events |= EVENT_WALL;
+            wallX = WALL + Tuning.BALL_RADIUS;
+            wallY = ball.getY();
+        }
+    }
+
+    /**
      * Returns the ball if it crossed the face of a paddle during the step within its reach.
      *
      * @param paddle The paddle the ball moves toward.
-     * @param direction {@code 1} for the paddle of player 1, {@code -1} for the other one.
      */
-    private void hit(Paddle paddle, int direction)
+    private void hit(Paddle paddle)
     {
+        final int direction = paddle.getDirection();
         final double contact = paddle.getFace() + direction * Tuning.BALL_RADIUS;
         final double before = (ball.getX(0.0) - contact) * direction;
         final double after = (ball.getX() - contact) * direction;
@@ -314,25 +328,24 @@ final class Match
                 ball.setX(contact);
                 ball.bounce(direction, offset, Tuning.MAX_SPEED * factor);
                 events |= EVENT_HIT;
-                countReturn(paddle, direction);
+                countReturn(paddle);
             }
         }
     }
 
     /**
-     * Counts a return: shortens the paddle in the shrink mode, and counts the run of player 1 in solo, with the best
-     * run.
+     * Counts a return: shortens the paddle in the shrink mode, and counts the run and the best run in solo, where only
+     * player 1 returns the ball.
      *
      * @param paddle The paddle that returned the ball.
-     * @param direction The direction of the return, {@code 1} for a return of player 1.
      */
-    private void countReturn(Paddle paddle, int direction)
+    private void countReturn(Paddle paddle)
     {
         if (length == Settings.Length.SHRINK)
         {
             paddle.shrink();
         }
-        if (mode == Settings.Mode.SOLO_WALL && direction == 1)
+        if (mode == Settings.Mode.SOLO_WALL)
         {
             firstScore++;
             secondScore = Math.max(secondScore, firstScore);
@@ -375,15 +388,7 @@ final class Match
                 firstPaddle.reset(length.size, firstPaddle.getSmoothness());
                 secondPaddle.reset(length.size, secondPaddle.getSmoothness());
             }
-            phase = Phase.SERVE;
-            if (server == SECOND)
-            {
-                opponent.prepareServe();
-            }
-            else if (mode.isDemo())
-            {
-                firstOpponent.prepareServe();
-            }
+            prepareServe();
         }
     }
 
