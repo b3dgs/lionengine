@@ -255,7 +255,7 @@ final class UnionForms
      * @return The class of its values.
      */
     @SuppressWarnings("java:S1452")
-    private static Class<?> valueClass(Parameter.Type type)
+    static Class<?> valueClass(Parameter.Type type)
     {
         final Class<?> result;
         switch (type)
@@ -267,6 +267,8 @@ final class UnionForms
             case OBJECT -> result = Configuration.class;
             case LIST, RANGE -> result = List.class;
             case MAP -> result = Map.class;
+            case UNION -> result = Object.class;
+            case VALUE -> result = JsonValue.class;
             default -> result = String.class;
         }
         return result;

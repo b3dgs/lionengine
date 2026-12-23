@@ -16,19 +16,124 @@
  */
 package com.b3dgs.lionengine;
 
+import java.util.List;
+
 /**
  * Checks of the values read through a {@link Parameter}: the range of a number, the values of a choice, the alpha of an
  * opaque color, the count of a list, a number not below another and the length of a text (ADR-0331, ADR-0339,
- * ADR-0340). Each refusal is located at the value it concerns and names its parameter (REQ-DEF-002).
+ * ADR-0340). Each refusal is located at the value it concerns and names its parameter (REQ-DEF-002). The messages of
+ * every refused value are here, those of {@link ValueReaders} included.
  */
 final class ValueChecks
 {
+    /** Error start: a value below the minimum. */
+    static final String ERROR_MIN = "Below the minimum ";
+    /** Error start: a value above the maximum. */
+    static final String ERROR_MAX = "Above the maximum ";
+    /** Error start: a value not in the list of a choice. */
+    static final String ERROR_CHOICE = "Unknown value ";
+    /** Error start: a text that is not a registry id. */
+    static final String ERROR_REGISTRY_ID = "Invalid registry id: ";
+    /** Error start: a text that is not a color. */
+    static final String ERROR_COLOR = "Invalid color, expected #RRGGBB or #AARRGGBB: ";
+    /** Error start: a key of a map that is not of its kind. */
+    static final String ERROR_KEY = "Invalid key ";
+    /** Error start: a key of a map given twice in two forms. */
+    static final String ERROR_KEY_TWICE = "Key given twice: ";
+    /** Error start: a color with alpha where an opaque one is expected. */
+    static final String ERROR_OPAQUE = "Invalid color, expected #RRGGBB: ";
+    /** Error start: a list of fewer elements than its minimum count. */
+    static final String ERROR_MIN_COUNT = "Fewer elements than ";
+    /** Error start: a list of more elements than its maximum count. */
+    static final String ERROR_MAX_COUNT = "More elements than ";
+    /** Error start: a list of another count than its other list. */
+    static final String ERROR_SAME_COUNT = "Not as many elements as ";
+    /** Error start: a number below another member. */
+    static final String ERROR_NOT_BELOW = "Below the value of ";
+    /** Error start: a range that is not a number nor two numbers. */
+    static final String ERROR_RANGE = "Expected a number or an array of two numbers [min, max], found ";
+    /** Error start: a range whose minimum is above its maximum. */
+    static final String ERROR_RANGE_ORDER = "Minimum above the maximum: ";
+    /** Error start: a text shorter than its minimum length. */
+    static final String ERROR_MIN_LENGTH = "Shorter than the minimum length ";
+    /** Error start: a text longer than its maximum length. */
+    static final String ERROR_MAX_LENGTH = "Longer than the maximum length ";
+
     /** Separator between a bound and the value in an error. */
     private static final String FOUND = ": ";
     /** Middle of the error of a choice. */
-    private static final String EXPECTED = ", expected one of ";
-    /** Separator of the values of a choice in an error. */
-    private static final String VALUES_SEPARATOR = ", ";
+    static final String EXPECTED = ", expected one of ";
+    /** Separator of the values of a choice and of a range in an error. */
+    static final String VALUES_SEPARATOR = ", ";
+
+    /**
+     * Compares two numbers of a type.
+     *
+     * @param type The type of the numbers.
+     * @param first The first number.
+     * @param second The second number.
+     * @return A negative value, zero or a positive value as the first is below, equal to or above the second.
+     */
+    static int compare(Parameter.Type type, Number first, Number second)
+    {
+        final int comparison;
+        if (type == Parameter.Type.REAL)
+        {
+            comparison = Double.compare(first.doubleValue(), second.doubleValue());
+        }
+        else
+        {
+            comparison = Long.compare(first.longValue(), second.longValue());
+        }
+        return comparison;
+    }
+
+    /**
+     * Checks a value read by itself: every constraint of its parameter but the number member it may not be below.
+     *
+     * @param parameter The parameter of the value.
+     * @param configuration The configuration of the object holding the value.
+     * @param value The value.
+     * @param result The value read.
+     * @param member The name the errors give.
+     * @throws DefinitionException If the value is invalid.
+     */
+    static void check(Parameter<?> parameter,
+                      Configuration configuration,
+                      JsonValue value,
+                      Object result,
+                      String member)
+    {
+        final Parameter.Type type = parameter.getType();
+        if (type == Parameter.Type.REAL)
+        {
+            checkRange(parameter, configuration, value, ((Number) result).doubleValue(), member);
+        }
+        else if (type.isNumber())
+        {
+            checkRange(parameter, configuration, value, ((Number) result).longValue(), member);
+        }
+        else if (type == Parameter.Type.CHOICE)
+        {
+            checkChoice(parameter, configuration, value, (String) result, member);
+        }
+        else if (type == Parameter.Type.COLOR)
+        {
+            checkOpaque(parameter, configuration, value, member);
+        }
+        else if (type == Parameter.Type.LIST)
+        {
+            checkCount(parameter, configuration, value, ((List<?>) result).size(), member);
+        }
+        else if (parameter.hasDottedNames())
+        {
+            ((Configuration) result).prefixMembers(configuration, member);
+        }
+        else if (result instanceof final String text)
+        {
+            checkLength(parameter, configuration, value, text, member);
+        }
+    }
 
     /**
      * Checks the range of an integer.
@@ -49,12 +154,12 @@ final class ValueChecks
         final Number min = parameter.getMin();
         if (min != null && number < min.longValue())
         {
-            throw configuration.createError(value, member, Parameter.ERROR_MIN + min + FOUND + number);
+            throw configuration.createError(value, member, ERROR_MIN + min + FOUND + number);
         }
         final Number max = parameter.getMax();
         if (max != null && number > max.longValue())
         {
-            throw configuration.createError(value, member, Parameter.ERROR_MAX + max + FOUND + number);
+            throw configuration.createError(value, member, ERROR_MAX + max + FOUND + number);
         }
     }
 
@@ -78,12 +183,12 @@ final class ValueChecks
         final Number min = parameter.getMin();
         if (min != null && number < min.doubleValue())
         {
-            throw configuration.createError(value, member, Parameter.ERROR_MIN + min + FOUND + number);
+            throw configuration.createError(value, member, ERROR_MIN + min + FOUND + number);
         }
         final Number max = parameter.getMax();
         if (max != null && number > max.doubleValue())
         {
-            throw configuration.createError(value, member, Parameter.ERROR_MAX + max + FOUND + number);
+            throw configuration.createError(value, member, ERROR_MAX + max + FOUND + number);
         }
     }
 
@@ -107,7 +212,7 @@ final class ValueChecks
         {
             throw configuration.createError(value,
                                             member,
-                                            Parameter.ERROR_CHOICE
+                                            ERROR_CHOICE
                                                             + text
                                                             + EXPECTED
                                                             + String.join(VALUES_SEPARATOR, parameter.getChoices()));
@@ -127,7 +232,7 @@ final class ValueChecks
     {
         if (parameter.isOpaque() && !ColorText.isOpaque(value.asString()))
         {
-            throw configuration.createError(value, member, Parameter.ERROR_OPAQUE + value.asString());
+            throw configuration.createError(value, member, ERROR_OPAQUE + value.asString());
         }
     }
 
@@ -152,13 +257,13 @@ final class ValueChecks
         {
             throw configuration.createError(value,
                                             member,
-                                            Parameter.ERROR_MIN_LENGTH + parameter.getMinLength() + FOUND + length);
+                                            ERROR_MIN_LENGTH + parameter.getMinLength() + FOUND + length);
         }
         if (length > parameter.getMaxLength())
         {
             throw configuration.createError(value,
                                             member,
-                                            Parameter.ERROR_MAX_LENGTH + parameter.getMaxLength() + FOUND + length);
+                                            ERROR_MAX_LENGTH + parameter.getMaxLength() + FOUND + length);
         }
     }
 
@@ -182,13 +287,13 @@ final class ValueChecks
         {
             throw configuration.createError(value,
                                             member,
-                                            Parameter.ERROR_MIN_COUNT + parameter.getMinCount() + FOUND + count);
+                                            ERROR_MIN_COUNT + parameter.getMinCount() + FOUND + count);
         }
         if (count > parameter.getMaxCount())
         {
             throw configuration.createError(value,
                                             member,
-                                            Parameter.ERROR_MAX_COUNT + parameter.getMaxCount() + FOUND + count);
+                                            ERROR_MAX_COUNT + parameter.getMaxCount() + FOUND + count);
         }
         final Parameter<?> sameCount = parameter.getSameCount();
         if (sameCount != null)
@@ -198,7 +303,7 @@ final class ValueChecks
             {
                 throw configuration.createError(value,
                                                 member,
-                                                Parameter.ERROR_SAME_COUNT
+                                                ERROR_SAME_COUNT
                                                                 + sameCount.getName()
                                                                 + ' '
                                                                 + other.asArray().size()
@@ -228,11 +333,11 @@ final class ValueChecks
         {
             lowest = toNumber(parameter.getType(), other);
         }
-        if (lowest != null && ParameterBuilder.compare(parameter.getType(), number, lowest) < 0)
+        if (lowest != null && compare(parameter.getType(), number, lowest) < 0)
         {
             throw configuration.createError(value,
                                             parameter.getName(),
-                                            Parameter.ERROR_NOT_BELOW
+                                            ERROR_NOT_BELOW
                                                                  + notBelow.getName()
                                                                  + ' '
                                                                  + lowest

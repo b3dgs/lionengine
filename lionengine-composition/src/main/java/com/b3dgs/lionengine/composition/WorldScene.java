@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
+import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.physics.TileShapes;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -30,8 +31,9 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
 
 /**
  * The ready-made scene content: a {@link Scene} holding a {@link World}, its {@link Views}, an optional
- * {@link TileMap} with its collision hand-over, optional background {@link ParallaxLayer}s and an optional music
- * (REQ-SCENE-001, REQ-MAP-005, REQ-MAP-008, ADR-0031 section 3, ADR-0040, ADR-0151).
+ * {@link TileMap} or the maps of a level ({@link LevelMaps}) with their collision hand-over, optional background
+ * {@link ParallaxLayer}s and an optional music (REQ-SCENE-001, REQ-MAP-005, REQ-MAP-008, ADR-0031 section 3, ADR-0040,
+ * ADR-0151, ADR-0481).
  *
  * <p>
  * Configured with {@link #builder(CommandBuffer, World, Views)}; the game adds its own objects and systems to the
@@ -43,7 +45,7 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * Step ({@link #update(double)}, after the input states advanced, {@link GameWiring}): each camera captures its
  * position ({@link Camera#capture()}), the world updates (its systems in their slots, then the flush), the step hook
  * runs, each camera updates with the step (its follow target sampled there), then each background layer advances
- * ({@link ParallaxLayer#update(double)}) and the animated tiles of the tile map ({@link TileMap#update(double)},
+ * ({@link ParallaxLayer#update(double)}) and the animated tiles of each tile map ({@link TileMap#update(double)},
  * REQ-MAP-013), which the game does not advance itself. The step hook therefore sees the world after the flush and may
  * change the follow target before the cameras sample it.
  * </p>
@@ -53,17 +55,21 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * layers in the order they were added ({@link ParallaxLayer#render(CommandBuffer, double, double, int, int)} with the
  * whole-pixel position of the camera as scroll), the tile map
  * ({@link TileMap#render(CommandBuffer, int, int, int, int)} with the whole-pixel rectangle of the camera,
- * REQ-MAP-005), then the game's layers; then the viewport is reset to the whole frame. Entries are presented by
- * ascending layer, then in this order. The render reads state only (REQ-LOOP-006). The tile map is drawn from the
- * camera's pixels: it is placed at the origin and the camera has as many pixels per meter as a tile has pixels per tile
- * size ({@link TileMap#setPlacement(double, double, double)}).
+ * REQ-MAP-005), then the game's layers; then the viewport is reset to the whole frame. Of a level, the maps are drawn
+ * in the order of its tile layers, from the bottom one to the one named as the ground, then the game's layers, then the
+ * maps above the ground, such as a foreground that hides the objects. Entries are presented by ascending render layer
+ * ({@link TileMap#setLayer(int)}), then in this order. The render reads state only (REQ-LOOP-006). A tile map is drawn
+ * from the camera's pixels, where it is placed ({@link TileMap#setPlacement(double, double, double)}, as
+ * {@link LevelChange} does): the camera has as many pixels per meter as a tile has pixels per tile size.
  * </p>
  *
  * <p>
  * Lifecycle: {@link #enter()} hands the tile map to the collision system, if both are given, with all its tiles, solid,
  * one-way, slopes and sided cells ({@link CollisionSystem#setTiles(TileShapes)}, ADR-0083, ADR-0090, ADR-0463), then
  * plays the music ({@link Audio#play(LongSound)}); {@link #exit()} stops it ({@link LongSound#stop()}) and removes the
- * map from the collision system, if it still has it.
+ * map from the collision system, if it still has it. Of a level, the map is the one of the ground, handed with its
+ * marks ({@link CollisionSystem#setMarkQuery(com.b3dgs.lionengine.physics.MarkQuery)}).
+ * {@link #setLevel(LevelMaps, String)} replaces the maps between two steps, after a {@link LevelChange} for example.
  * </p>
  *
  * <p>
@@ -102,10 +108,8 @@ public final class WorldScene implements Scene
     private final World world;
     /** The views. */
     private final Views views;
-    /** The tile map, {@code null} if none. */
-    private final TileMap map;
-    /** The collision system given the tile map, {@code null} if none. */
-    private final CollisionSystem collision;
+    /** The tile maps. */
+    private final SceneMaps maps;
     /** The background layers, in render order. */
     private final ParallaxLayer[] background;
     /** The audio system of the music, {@code null} if no music. */
@@ -114,8 +118,6 @@ public final class WorldScene implements Scene
     private final LongSound music;
     /** The step hook of the game. */
     private final UpdateCallback step;
-    /** The renderer of the game's layers. */
-    private final ViewRenderer layers;
     /** The renderer of one view. */
     private final ViewRenderer viewRenderer;
 
@@ -131,32 +133,31 @@ public final class WorldScene implements Scene
         commands = builder.getCommands();
         world = builder.getWorld();
         views = builder.getViews();
-        map = builder.getMap();
-        collision = builder.getCollision();
+        maps = builder.createMaps();
         background = builder.getBackground();
         audio = builder.getAudio();
         music = builder.getMusic();
         step = builder.getStep();
-        layers = builder.getLayers();
-        final TileMap tiles = map;
+        final SceneMaps tiles = maps;
         final ParallaxLayer[] backdrop = background;
-        final ViewRenderer game = layers;
+        final ViewRenderer game = builder.getLayers();
         viewRenderer = (buffer, frame) -> renderView(buffer, frame, backdrop, tiles, game);
     }
 
     /**
-     * Renders one view: the background layers, the tile map, then the game's layers.
+     * Renders one view: the background layers, the tile maps up to the ground, the game's layers, then the tile maps
+     * above.
      *
      * @param buffer The command buffer, its viewport set to the view.
      * @param frame The frame of the view.
      * @param backdrop The background layers.
-     * @param map The tile map, {@code null} if none.
+     * @param tiles The tile maps.
      * @param game The renderer of the game's layers.
      */
     private static void renderView(CommandBuffer buffer,
                                    ViewFrame frame,
                                    ParallaxLayer[] backdrop,
-                                   TileMap map,
+                                   SceneMaps tiles,
                                    ViewRenderer game)
     {
         final int x = frame.getPixelX();
@@ -167,11 +168,9 @@ public final class WorldScene implements Scene
         {
             layer.render(buffer, x, y, width, height);
         }
-        if (map != null)
-        {
-            map.render(buffer, x, y, width, height);
-        }
+        tiles.renderUnder(buffer, frame);
         game.render(buffer, frame);
+        tiles.renderOver(buffer, frame);
     }
 
     /**
@@ -195,15 +194,38 @@ public final class WorldScene implements Scene
     }
 
     /**
+     * Shows the maps of a level in place of the tile map or the level that the scene has: the maps drawn in the order
+     * of the level with the game's layers over the ground, and, in a scene that has a collision system
+     * ({@link WorldSceneBuilder#level(LevelMaps, String, CollisionSystem)}), the ground and its marks handed to it, now
+     * if the scene is in the stack, else when it enters (ADR-0481).
+     *
+     * <p>
+     * Called between two steps or from the step hook, not while the scene renders. The maps replaced are not closed:
+     * the game does it, or its {@link LevelChange} over the next steps.
+     * </p>
+     *
+     * @param level The maps of the level (never {@code null}); the game keeps their ownership and closes them once the
+     *            scene no longer shows them.
+     * @param ground The name of the tile layer that stops the objects, over which they are drawn (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}, or the level has no tile layer of that name;
+     *             nothing is changed.
+     */
+    public void setLevel(LevelMaps level, String ground)
+    {
+        if (level == null || ground == null)
+        {
+            throw new IllegalArgumentException("Level maps and ground layer must not be null");
+        }
+        maps.setLevel(level, ground);
+    }
+
+    /**
      * Hands the tile map to the collision system, if both are given, then plays the music, if any.
      */
     @Override
     public void enter()
     {
-        if (collision != null)
-        {
-            collision.setTiles(map);
-        }
+        maps.enter();
         if (music != null)
         {
             audio.play(music);
@@ -212,7 +234,7 @@ public final class WorldScene implements Scene
 
     /**
      * Runs one step: the cameras capture, the world updates, the step hook runs, the cameras update, the background
-     * and the animated tiles of the tile map advance.
+     * and the animated tiles of the tile maps advance.
      *
      * @param stepSeconds The constant step duration in seconds.
      */
@@ -234,14 +256,11 @@ public final class WorldScene implements Scene
         {
             layer.update(stepSeconds);
         }
-        if (map != null)
-        {
-            map.update(stepSeconds);
-        }
+        maps.update(stepSeconds);
     }
 
     /**
-     * Renders every view: background, tile map, game layers; the viewport is reset to the whole frame afterwards.
+     * Renders every view: background, tile maps, game layers; the viewport is reset to the whole frame afterwards.
      *
      * @param alpha The presentation factor in {@code [0, 1)}.
      * @param unscaledDeltaSeconds The real time since the previous render; not used: the background advances with the
@@ -263,9 +282,6 @@ public final class WorldScene implements Scene
         {
             music.stop();
         }
-        if (collision != null && collision.getTiles() == map)
-        {
-            collision.setTiles(null);
-        }
+        maps.exit();
     }
 }

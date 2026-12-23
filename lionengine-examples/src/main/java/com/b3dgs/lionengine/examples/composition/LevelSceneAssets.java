@@ -40,6 +40,8 @@ final class LevelSceneAssets
     /** The name of the tile layer of the level. */
     static final String GROUND = "ground";
 
+    /** The resources. */
+    private final Resources resources;
     /** The image cache. */
     private final ImageCache images;
     /** The sheets of the tilesets. */
@@ -47,7 +49,7 @@ final class LevelSceneAssets
     /** The level. */
     private final Level level;
     /** The tile maps of the level. */
-    private final LevelMaps maps;
+    private LevelMaps maps;
     /** The sky. */
     private final Image sky;
     /** The runner. */
@@ -66,6 +68,7 @@ final class LevelSceneAssets
     {
         super();
 
+        this.resources = resources;
         images = new ImageCache(resources, textures);
         sheets = new SheetGroup(images);
         level = new LevelLoader(resources).withCheck(check).load(LevelSceneExample.LEVEL);
@@ -96,6 +99,28 @@ final class LevelSceneAssets
     Level getLevel()
     {
         return level;
+    }
+
+    /**
+     * Returns the tile maps of the level.
+     *
+     * @return The maps, one per tile layer.
+     */
+    LevelMaps getMaps()
+    {
+        return maps;
+    }
+
+    /**
+     * Creates the tile maps of the level again, as its file has them.
+     *
+     * @return The maps they replace, to close once nothing shows them.
+     */
+    LevelMaps reloadMaps()
+    {
+        final LevelMaps old = maps;
+        maps = LevelMaps.create(level, sheets, resources);
+        return old;
     }
 
     /**

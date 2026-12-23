@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -175,6 +176,47 @@ final class LevelSceneExampleTest
         assertPosition(game, ids[3], 24.5, 6.5);
         assertEquals(steps(rate) + 1, backend.getFrameCount());
         assertFalse(backend.getLastFrame().isEmpty());
+        game.stop();
+        game.close();
+    }
+
+    /**
+     * The tiles broken by the play are back once restored, drawn by the scene and in its collision, while it plays.
+     */
+    @Test
+    void testRestoreTiles()
+    {
+        final HeadlessPlatform platform = new HeadlessPlatform(LevelSceneExample.WIDTH,
+                                                               LevelSceneExample.HEIGHT,
+                                                               new DisplayRequest(ScreenMode.WINDOWED,
+                                                                                  null,
+                                                                                  null,
+                                                                                  ScalingPolicy.FIT,
+                                                                                  Collections.emptyList()),
+                                                               new Log().getSink());
+        final RecordingBackend backend = new RecordingBackend();
+        final LevelSceneExample game = LevelSceneExample.create(platform,
+                                                                backend,
+                                                                LevelSceneExample.createResources(),
+                                                                LoopConfig.DEFAULT,
+                                                                () -> 0L,
+                                                                new Log());
+        assertThrows(IllegalStateException.class, game::restoreTiles);
+        game.start();
+        platform.iterate();
+        final int drawn = backend.getLastFrame().size();
+        final TileMap broken = game.getGround();
+        final int tile = broken.get(1, 0);
+        broken.clear(1, 0);
+        platform.iterate();
+        assertEquals(drawn - 1, backend.getLastFrame().size());
+
+        game.restoreTiles();
+
+        platform.iterate();
+        assertEquals(drawn, backend.getLastFrame().size());
+        assertEquals(tile, game.getGround().get(1, 0));
+        assertTrue(broken.isClosed());
         game.stop();
         game.close();
     }

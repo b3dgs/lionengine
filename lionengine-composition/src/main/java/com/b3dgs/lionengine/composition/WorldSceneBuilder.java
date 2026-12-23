@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
+import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -84,6 +85,10 @@ public final class WorldSceneBuilder
     private final List<ParallaxLayer> background = new ArrayList<>();
     /** The tile map, {@code null} if none. */
     private TileMap map;
+    /** The maps of the level, {@code null} if none. */
+    private LevelMaps level;
+    /** The name of the ground layer of the level, {@code null} if none. */
+    private String ground;
     /** The collision system given the tile map, {@code null} if none. */
     private CollisionSystem collision;
     /** The audio system of the music, {@code null} if none. */
@@ -113,6 +118,24 @@ public final class WorldSceneBuilder
     }
 
     /**
+     * Checks a collision system.
+     *
+     * @param collision The collision system.
+     * @return The collision system.
+     * @throws IllegalArgumentException If {@code collision} is {@code null}.
+     * @throws IllegalStateException If its world has not registered the type of
+     *             {@link com.b3dgs.lionengine.traits.Movable}.
+     */
+    private static CollisionSystem checkCollision(CollisionSystem collision)
+    {
+        if (checkNotNull(collision, "Collision system").getTileQuery() == null)
+        {
+            throw new IllegalStateException("Movable not registered in the world of the collision system");
+        }
+        return collision;
+    }
+
+    /**
      * Sets the tile map, drawn in each view after the background; no collision hand-over.
      *
      * @param map The tile map, placed at the origin (never {@code null}).
@@ -122,6 +145,7 @@ public final class WorldSceneBuilder
     public WorldSceneBuilder tileMap(TileMap map)
     {
         this.map = checkNotNull(map, TILE_MAP);
+        level = null;
         collision = null;
         return this;
     }
@@ -141,12 +165,33 @@ public final class WorldSceneBuilder
     public WorldSceneBuilder tileMap(TileMap map, CollisionSystem collision)
     {
         checkNotNull(map, TILE_MAP);
-        if (checkNotNull(collision, "Collision system").getTileQuery() == null)
-        {
-            throw new IllegalStateException("Movable not registered in the world of the collision system");
-        }
+        this.collision = checkCollision(collision);
         this.map = map;
-        this.collision = collision;
+        level = null;
+        return this;
+    }
+
+    /**
+     * Sets the maps of a level in place of a tile map: one map per tile layer, drawn in the order of the level, the
+     * game's layers over the one named as the ground and under those that follow it. The ground and its marks are
+     * handed to the collision system while the scene is in the stack, as a map alone is ({@link #tileMap(TileMap,
+     * CollisionSystem)}). {@link WorldScene#setLevel(LevelMaps, String)} changes the level later (ADR-0481).
+     *
+     * @param maps The maps of the level, each drawn where it is placed (never {@code null}).
+     * @param groundLayer The name of the tile layer that stops the objects (never {@code null}).
+     * @param collision The collision system of the world (never {@code null}).
+     * @return This builder.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the level has no tile layer of that name.
+     * @throws IllegalStateException If the world of the collision system has not registered the type of
+     *             {@link com.b3dgs.lionengine.traits.Movable}: nothing could collide with the ground.
+     */
+    public WorldSceneBuilder level(LevelMaps maps, String groundLayer, CollisionSystem collision)
+    {
+        checkNotNull(maps, "Level maps").getLayers().getMap(checkNotNull(groundLayer, "Ground layer"));
+        this.collision = checkCollision(collision);
+        level = maps;
+        ground = groundLayer;
+        map = null;
         return this;
     }
 
@@ -203,7 +248,8 @@ public final class WorldSceneBuilder
     }
 
     /**
-     * Sets the renderer of the game's layers (its objects, effects), called in each view after the tile map.
+     * Sets the renderer of the game's layers (its objects, effects), called in each view after the tile map, or after
+     * the ground of a level and before the maps above it.
      *
      * @param renderer The renderer (never {@code null}); it reads state only.
      * @return This builder.
@@ -256,23 +302,22 @@ public final class WorldSceneBuilder
     }
 
     /**
-     * Returns the tile map.
+     * Creates the tile maps of a scene, which it may replace without changing those of another scene.
      *
-     * @return The tile map, {@code null} if none.
+     * @return The maps, new.
      */
-    TileMap getMap()
+    SceneMaps createMaps()
     {
-        return map;
-    }
-
-    /**
-     * Returns the collision system given the tile map.
-     *
-     * @return The collision system, {@code null} if none.
-     */
-    CollisionSystem getCollision()
-    {
-        return collision;
+        final SceneMaps maps = new SceneMaps(collision);
+        if (level != null)
+        {
+            maps.setLevel(level, ground);
+        }
+        else if (map != null)
+        {
+            maps.setMap(map);
+        }
+        return maps;
     }
 
     /**

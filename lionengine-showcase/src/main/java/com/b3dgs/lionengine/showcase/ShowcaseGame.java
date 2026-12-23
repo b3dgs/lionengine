@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.composition.LoopHook;
+import com.b3dgs.lionengine.composition.SavedDocument;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.SystemCursor;
@@ -72,7 +73,7 @@ public abstract class ShowcaseGame implements Showcase
     /** Text drawer, once the font is set. */
     private GameText text;
     /** The settings file, once the game keeps its settings. */
-    private SettingsFile settings;
+    private SavedDocument<SettingsContent> settings;
     /** The menu, once open. */
     private Scene menu;
     /** The game scene, once open. */

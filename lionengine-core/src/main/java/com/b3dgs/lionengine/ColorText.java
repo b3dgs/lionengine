@@ -34,8 +34,10 @@ final class ColorText
     private static final int OPAQUE = 0xFF000000;
     /** First character of a color. */
     private static final char HASH = '#';
-    /** Format of a color key read: {@code #AARRGGBB} in upper case. */
+    /** Format of a color with alpha, and of a color key read: {@code #AARRGGBB} in upper case. */
     private static final String KEY = "#%08X";
+    /** Format of an opaque color: {@code #RRGGBB} in upper case. */
+    private static final String OPAQUE_TEXT = "#%06X";
 
     /**
      * Reads a color.
@@ -51,7 +53,7 @@ final class ColorText
         final String text = configuration.toText(value, name);
         if (!isColor(text))
         {
-            throw configuration.createError(value, name, Parameter.ERROR_COLOR + text);
+            throw configuration.createError(value, name, ValueChecks.ERROR_COLOR + text);
         }
         return parse(text);
     }
@@ -95,6 +97,26 @@ final class ColorText
     static String toKey(String text)
     {
         return String.format(Locale.ROOT, KEY, Integer.valueOf(parse(text)));
+    }
+
+    /**
+     * Writes a color: {@code #RRGGBB} when opaque, else {@code #AARRGGBB}, in upper case.
+     *
+     * @param color The color, packed {@code 0xAARRGGBB}.
+     * @return The text, which reads back as the color.
+     */
+    static String toText(int color)
+    {
+        final String text;
+        if ((color & OPAQUE) == OPAQUE)
+        {
+            text = String.format(Locale.ROOT, OPAQUE_TEXT, Integer.valueOf(color & ~OPAQUE));
+        }
+        else
+        {
+            text = String.format(Locale.ROOT, KEY, Integer.valueOf(color));
+        }
+        return text;
     }
 
     /**

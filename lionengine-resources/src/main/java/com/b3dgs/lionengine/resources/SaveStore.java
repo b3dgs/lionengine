@@ -16,12 +16,16 @@
  */
 package com.b3dgs.lionengine.resources;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
 
 /**
  * The saves of a game, kept in one writable provider: whole writes with a backup copy, reads with a fallback to the
@@ -32,6 +36,13 @@ import java.util.Set;
  * shadows a save; the same provider may also be one of the providers of the game's {@link Resources}. It deals in
  * bytes: the game encodes a save before {@link #write(ResourceKey, byte[])} (with the JSON writer of {@code core}) and
  * decodes it in the {@link SaveDecoder} of {@link #read(ResourceKey, SaveDecoder)} (with its JSON reader).
+ * </p>
+ *
+ * <p>
+ * Folder: {@link #openOrOff(String, Log)} and {@link #openOrOff(File, Log)} give a store on every machine. When the
+ * folder of the saves cannot be created or written, one warning tells why and saving is off: the store keeps its saves
+ * in memory until the game ends, so the game runs the same code, finds no save at its start and takes its defaults, and
+ * {@link #isOff()} lets it tell the player (ADR-0481).
  * </p>
  *
  * <p>
@@ -72,6 +83,61 @@ public final class SaveStore
     private static final String CURRENT = ".";
     /** Parent segment, never the name of a save. */
     private static final String PARENT = "..";
+    /** Warning of a store whose folder cannot be used. */
+    private static final String OFF = "No folder to save in: saving is off, the saves are lost when the game ends";
+
+    /**
+     * Opens the store of the per-user data folder of a game id on the desktop, created when missing
+     * ({@link FileStorageProvider#forUserData(String)}), or gives a store that is off ({@link #isOff()}) when the
+     * folder cannot be created or written, so that a game runs the same code without a place to save (ADR-0481).
+     *
+     * @param gameId The game id, such as {@code my-game}.
+     * @param log The log, receiving one warning with the cause when saving is off (never {@code null}).
+     * @return The store, with the default read limit ({@link #DEFAULT_READ_LIMIT}).
+     * @throws IllegalArgumentException If {@code gameId} is {@code null} or not a valid game id, or {@code log} is
+     *             {@code null}.
+     */
+    public static SaveStore openOrOff(String gameId, Log log)
+    {
+        return openOrOff(FileStorageProvider.getUserDataFolder(gameId), log);
+    }
+
+    /**
+     * Opens the store of a folder, created with its parents when missing, or gives a store that is off
+     * ({@link #isOff()}) when it cannot be created or written (ADR-0481). On Android the folder is
+     * {@code context.getFilesDir()}.
+     *
+     * <p>
+     * A temporary file is written in the folder and deleted, to know at the start of the game rather than at its first
+     * save.
+     * </p>
+     *
+     * @param folder The folder of the saves; {@code null}, as Android gives while its storage is not available, is a
+     *            folder that cannot be used.
+     * @param log The log, receiving one warning with the cause when saving is off (never {@code null}).
+     * @return The store, with the default read limit ({@link #DEFAULT_READ_LIMIT}).
+     * @throws IllegalArgumentException If {@code log} is {@code null}.
+     */
+    public static SaveStore openOrOff(File folder, Log log)
+    {
+        if (log == null)
+        {
+            throw new IllegalArgumentException("Log must not be null");
+        }
+        SaveStore store;
+        try
+        {
+            final FileStorageProvider provider = new FileStorageProvider(folder);
+            provider.checkWritable();
+            store = new SaveStore(provider);
+        }
+        catch (final IllegalArgumentException | IOException exception)
+        {
+            log.log(LogLevel.WARNING, OFF, exception);
+            store = new SaveStore(new MemoryProvider(), DEFAULT_READ_LIMIT, true);
+        }
+        return store;
+    }
 
     /**
      * Checks the key of a save: not {@code null}, not a backup key.
@@ -124,6 +190,8 @@ public final class SaveStore
     private final Resources resources;
     /** Read limit of a copy, in bytes. */
     private final int readLimit;
+    /** {@code true} if the saves are lost when the game ends, their folder being unusable. */
+    private final boolean off;
     /** Keys whose content was refused by their last read: the next write never copies it over their backup. */
     private final Set<ResourceKey> refused = new HashSet<>();
     /** {@code true} if the last read returned the content of the backup. */
@@ -150,6 +218,20 @@ public final class SaveStore
      */
     public SaveStore(ResourceProvider provider, int readLimit)
     {
+        this(provider, readLimit, false);
+    }
+
+    /**
+     * Creates a store over a writable provider.
+     *
+     * @param provider The provider of the saves.
+     * @param readLimit The largest size of a copy, in bytes.
+     * @param off {@code true} if the provider stands for a folder that cannot be used.
+     * @throws IllegalArgumentException If {@code provider} is {@code null} or not writable, or if {@code readLimit} is
+     *             out of range.
+     */
+    private SaveStore(ResourceProvider provider, int readLimit, boolean off)
+    {
         if (provider == null || !provider.isWritable())
         {
             throw new IllegalArgumentException("Provider must be writable: " + provider);
@@ -161,6 +243,7 @@ public final class SaveStore
         this.provider = provider;
         resources = new Resources(provider);
         this.readLimit = readLimit;
+        this.off = off;
     }
 
     /**
@@ -281,6 +364,18 @@ public final class SaveStore
     public boolean isLastReadFromBackup()
     {
         return lastReadFromBackup;
+    }
+
+    /**
+     * Tells whether saving is off: {@link #openOrOff(File, Log)} found no folder it could use, and what this store
+     * keeps is lost when the game ends. A game may show it, "saving is off", in its menu. A folder that stops
+     * accepting files later does not turn it on: {@link #write(ResourceKey, byte[])} throws.
+     *
+     * @return {@code true} if saving is off, {@code false} for a store over a provider of the game.
+     */
+    public boolean isOff()
+    {
+        return off;
     }
 
     /**

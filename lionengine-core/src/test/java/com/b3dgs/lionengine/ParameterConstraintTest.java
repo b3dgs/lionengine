@@ -298,7 +298,7 @@ final class ParameterConstraintTest
         final String alpha = "{\"tint\": \"#80102030\"}";
         final DefinitionException error = refused(tint, alpha);
         assertLocated(error, alpha, "\"#8", "$.tint", "tint");
-        assertEquals(Parameter.ERROR_OPAQUE + "#80102030 (parameters.json:1:10, $.tint, tint)", error.getMessage());
+        assertEquals(ValueChecks.ERROR_OPAQUE + "#80102030 (parameters.json:1:10, $.tint, tint)", error.getMessage());
         final Configuration primitive = parameters(alpha);
         assertThrows(DefinitionException.class, () -> tint.readInt(primitive));
         final String listed = "{\"tints\": [\"#102030\", \"#FF102030\"]}";
@@ -366,7 +366,7 @@ final class ParameterConstraintTest
         final String twice = "{\"templates\": {\"red\": {\"#FF00FF\": \"#FF0000\", \"#ffff00ff\": \"#00FF00\"}}}";
         final DefinitionException error = refused(templates, twice);
         assertLocated(error, twice, "\"#00FF00", "$.templates.red['#ffff00ff']", "#ffff00ff");
-        assertTrue(error.getMessage().startsWith(Parameter.ERROR_KEY_TWICE + "#ffff00ff"), error.getMessage());
+        assertTrue(error.getMessage().startsWith(ValueChecks.ERROR_KEY_TWICE + "#ffff00ff"), error.getMessage());
     }
 
     /**

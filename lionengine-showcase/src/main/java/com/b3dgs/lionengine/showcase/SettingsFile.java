@@ -16,17 +16,14 @@
  */
 package com.b3dgs.lionengine.showcase;
 
-import java.util.Arrays;
-
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.platform.LifecycleListener;
+import com.b3dgs.lionengine.composition.SavedDocument;
 import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.SaveCodec;
 import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
@@ -35,22 +32,19 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * decision 8, ADR-0193, ADR-0204).
  *
  * <p>
- * The file is read once, when the game keeps it ({@code keep}), before the first menu. A file that is missing,
- * cannot be read, is corrupt or is of a newer version gives the defaults of the game with a logged warning, and a
- * value the game no longer offers gives the default of that option with one ({@link SettingsReader}); the game never
- * stops on it. The file is written by {@link #save()} only when what it would hold differs from what was last read or
- * written, so the menus call it at their checkpoints, when a page is left, and the platform calls it when the
- * application goes to the background (a {@link LifecycleListener}, told on the runtime thread, within the 200 ms of
- * ADR-0147 on Android). A write that fails is logged and tried again at the next checkpoint. The document is the save
- * file convention of ADR-0189 decision 3: {@code format} {@code showcase.<game>.settings}, {@code version}
- * {@value #VERSION}, then the members of the game, then {@code language}, then {@code display}. A file without
- * {@code language}, written before the games had languages, keeps the language of the system. Runtime thread only;
- * nothing is written during play, when no option changes.
+ * The codec of a {@link SavedDocument}, which reads the file before the first menu, writes it at the checkpoints of the
+ * menus and when the application goes to the background, only when it changed, and never stops the game (ADR-0481). The
+ * options are objects that the menus change in place: the codec fills them, and gives them back. A file that is of a
+ * newer version is refused whole, before any option takes a value; a value the game no longer offers gives the default
+ * of that option with a warning ({@link SettingsReader}). The document is the save file convention of ADR-0189 decision
+ * 3: {@code format} {@code showcase.<game>.settings}, {@code version} {@value #VERSION}, then the members of the game,
+ * then {@code language}, then {@code display}. A file without {@code language}, written before the games had languages,
+ * keeps the language of the system. Runtime thread only; nothing is written during play, when no option changes.
  * </p>
  *
  * @since 11.0.0
  */
-public final class SettingsFile implements LifecycleListener
+public final class SettingsFile implements SaveCodec<SettingsContent>
 {
     /** Version of the document. */
     public static final int VERSION = 1;
@@ -61,12 +55,6 @@ public final class SettingsFile implements LifecycleListener
     private static final String FORMAT_END = ".settings";
     /** Last part of the key. */
     private static final String FILE = "/settings.json";
-    /** Message of a file that could not be read. */
-    private static final String NOT_READ = "Settings not read, defaults used: ";
-    /** Message of a file read from its backup. */
-    private static final String FROM_BACKUP = "Settings read from their backup:";
-    /** Message of a file that could not be written. */
-    private static final String NOT_SAVED = "Settings not saved: ";
 
     /**
      * Reads the settings file of a game and keeps it up to date: the game and display options take what the file
@@ -80,33 +68,27 @@ public final class SettingsFile implements LifecycleListener
      * @param strings The texts of the game, whose language the file keeps.
      * @param display The display options of the game.
      * @param log The log of the game, given the warnings.
-     * @return The settings file, to {@link #save()} at the checkpoints of the game and to {@link #detach()} at its end.
+     * @return The settings file, to save at the checkpoints of the game and to detach at its end.
      */
-    public static SettingsFile keep(Platform platform,
-                                    SaveStore store,
-                                    String name,
-                                    SettingsContent game,
-                                    GameStrings strings,
-                                    DisplayOptions display,
-                                    Log log)
+    public static SavedDocument<SettingsContent> keep(Platform platform,
+                                                      SaveStore store,
+                                                      String name,
+                                                      SettingsContent game,
+                                                      GameStrings strings,
+                                                      DisplayOptions display,
+                                                      Log log)
     {
-        final SettingsFile file = new SettingsFile(platform,
-                                                   store,
-                                                   new ResourceKey(name + FILE),
-                                                   FORMAT_START + name + FORMAT_END,
-                                                   new Document(game, strings, display),
-                                                   log);
-        file.load();
-        platform.addLifecycleListener(file);
+        final SettingsContent content = new Document(game, strings, display);
+        final SettingsFile codec = new SettingsFile(FORMAT_START + name + FORMAT_END, content, log);
+        final SavedDocument<SettingsContent> file = new SavedDocument<>(store,
+                                                                        new ResourceKey(name + FILE),
+                                                                        codec,
+                                                                        content,
+                                                                        log);
+        file.attach(platform);
         return file;
     }
 
-    /** The platform of the game. */
-    private final Platform platform;
-    /** The store of the saves. */
-    private final SaveStore store;
-    /** The key of the file. */
-    private final ResourceKey key;
     /** The format of the document. */
     private final String format;
     /** The members of the document. */
@@ -115,124 +97,50 @@ public final class SettingsFile implements LifecycleListener
     private final Log log;
     /** The writer of the documents, reused. */
     private final JsonWriter writer = new JsonWriter();
-    /** The document as last read or written, to tell whether something changed. */
-    private byte[] saved = new byte[0];
 
     /**
-     * Creates the file; {@link #keep(Platform, SaveStore, String, SettingsContent, GameStrings, DisplayOptions, Log)}
-     * reads it and registers it.
+     * Creates the codec; {@link #keep(Platform, SaveStore, String, SettingsContent, GameStrings, DisplayOptions, Log)}
+     * reads the file through it.
      *
-     * @param platform The platform of the game.
-     * @param store The store of the saves.
-     * @param key The key of the file.
      * @param format The format of the document.
      * @param content The members of the document.
      * @param log The log of the game.
      */
-    private SettingsFile(Platform platform,
-                         SaveStore store,
-                         ResourceKey key,
-                         String format,
-                         SettingsContent content,
-                         Log log)
+    private SettingsFile(String format, SettingsContent content, Log log)
     {
-        this.platform = platform;
-        this.store = store;
-        this.key = key;
         this.format = format;
         this.content = content;
         this.log = log;
     }
 
     /**
-     * Saves the file if the options changed since it was last read or written; nothing otherwise. A failure is logged,
-     * and the next call tries again.
-     */
-    public void save()
-    {
-        final byte[] document = encode();
-        if (!Arrays.equals(document, saved))
-        {
-            try
-            {
-                store.write(key, document);
-                saved = document;
-            }
-            catch (final ResourceException exception)
-            {
-                log.log(LogLevel.WARNING, NOT_SAVED + key.path(), exception);
-            }
-        }
-    }
-
-    /**
-     * Stops saving the file when the application goes to the background; the file stays as it is. No effect if already
-     * detached.
-     */
-    public void detach()
-    {
-        platform.removeLifecycleListener(this);
-    }
-
-    /**
-     * Saves the file when the application goes to the background.
+     * Decodes a copy of the file into the options.
      *
-     * @param foreground {@code false} when the application went to the background, {@code true} when it came back.
-     */
-    @Override
-    public void onForegroundChanged(boolean foreground)
-    {
-        if (!foreground)
-        {
-            save();
-        }
-    }
-
-    /**
-     * Reads the file, once; the defaults stay when it cannot be read.
-     */
-    private void load()
-    {
-        try
-        {
-            store.read(key, this::decode);
-            if (store.isLastReadFromBackup())
-            {
-                log.log(LogLevel.WARNING, FROM_BACKUP, key.path());
-            }
-        }
-        catch (final ResourceException | DefinitionException exception)
-        {
-            log.log(LogLevel.WARNING, NOT_READ + key.path(), exception);
-        }
-        saved = encode();
-    }
-
-    /**
-     * Decodes a copy of the file: the decoder given to the store.
-     *
-     * @param read The key read, the file or its backup.
+     * @param key The key read, the file or its backup.
      * @param data The document, in UTF-8.
-     * @return {@link Boolean#TRUE}, the options having taken the values of the file.
+     * @return The options, having taken the values of the file.
      * @throws DefinitionException If the document is corrupt, of another format or of a newer version; the options are
      *             then untouched.
      */
-    private Boolean decode(ResourceKey read, byte[] data)
+    @Override
+    public SettingsContent decode(ResourceKey key, byte[] data)
     {
-        content.read(SettingsReader.parse(read, data, format, VERSION, log));
-        return Boolean.TRUE;
+        content.read(SettingsReader.parse(key, data, format, VERSION, log));
+        return content;
     }
 
     /**
      * Encodes the options as a whole document.
      *
+     * @param value The options.
      * @return The document in UTF-8, a new array.
      */
-    private byte[] encode()
+    @Override
+    public byte[] encode(SettingsContent value)
     {
         writer.reset();
         writer.beginObject().name(Configuration.FORMAT).value(format).name(Configuration.VERSION).value(VERSION);
-        content.write(writer);
+        value.write(writer);
         writer.endObject();
         return writer.toBytes();
     }
