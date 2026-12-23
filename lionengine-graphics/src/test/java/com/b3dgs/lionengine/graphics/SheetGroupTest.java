@@ -202,6 +202,42 @@ final class SheetGroupTest
     }
 
     /**
+     * A group created empty from another one shares its cache and nothing else: an id of one is not in the other, an
+     * image already cached is not read again, the release of one releases nothing of the other; a released handle
+     * creates none.
+     */
+    @Test
+    void testCreateEmpty()
+    {
+        final SpriteSheet hero = group.add(HERO, HERO_IMAGE, GRID);
+
+        final SheetGroup other = group.createEmpty();
+
+        assertEquals(0, other.size());
+        assertFalse(other.has(HERO));
+        final SpriteSheet tiles = other.add(TILES, TILES_IMAGE, GRID);
+        final SpriteSheet again = other.add(HERO, HERO_IMAGE, GRID);
+        assertFalse(group.has(TILES));
+        assertSame(hero, group.get(HERO));
+        assertEquals(hero.getImage().getTexture(), again.getImage().getTexture());
+        assertEquals(2, provider.getOpened());
+        assertEquals(2, cache.size());
+
+        group.add(TILES, TILES_IMAGE, GRID);
+        assertEquals(2, provider.getOpened());
+        other.release();
+        assertTrue(tiles.getImage().isReleased());
+        assertFalse(hero.getImage().isReleased());
+        assertFalse(group.isReleased());
+        assertEquals(2, group.size());
+        assertEquals(2, cache.size());
+
+        group.release();
+        assertEquals(0, cache.size());
+        assertThrows(IllegalStateException.class, group::createEmpty);
+    }
+
+    /**
      * A sheet that cannot be added leaves nothing in the group and nothing in the cache: a missing image, an invalid
      * image, a grid outside the image, an image above the limit of the cache.
      */
@@ -283,6 +319,7 @@ final class SheetGroupTest
         assertRefused(() -> group.has(HERO));
         assertRefused(group::size);
         assertRefused(group::acquire);
+        assertRefused(group::createEmpty);
         assertRefused(group::release);
 
         assertFalse(group.isReleased());

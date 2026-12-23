@@ -21,3 +21,4 @@
 + REQ-ECS-008 | ADR | ADR-0463
 + REQ-ECS-008 | Tests | `WorldStorageTest` (the storage of a type read from the world, a system that gives its slot, ADR-0463)
 + REQ-ECS-006 | Tests | `TraitStagedTest` (the trait added to a pending object read before the flush, ADR-0463)
++ REQ-ECS-007 | ADR | ADR-0498

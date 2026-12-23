@@ -387,6 +387,7 @@ final class SheetGroup
   boolean has(ResourceKey id)
   int size()
   SheetGroup acquire()
+  SheetGroup createEmpty()
   boolean isReleased()
   void release()
 final class SheetLoader

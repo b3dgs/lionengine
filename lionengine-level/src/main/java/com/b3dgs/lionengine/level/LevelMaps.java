@@ -50,9 +50,10 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * the level ({@link TileMap#setPlacement(double, double, double)}, {@code (0, 0)} the bottom-left corner of the level),
  * and filled with the cells and orientations of its layer; the {@link TileMarks} of each map hold the own marks of the
  * cells of its layer and see the marks of its tiles, which come from the tileset file ({@link #getMarks(String)},
- * REQ-MAP-023, ADR-0424). A failed creation adds no sheet to the group and creates no
- * map, but for an image that cannot be decoded or whose grid does not fit: the sheets of the tilesets loaded before it
- * stay in the group, where a new creation uses them, and are released with the group.
+ * REQ-MAP-023, ADR-0424). A failed creation leaves the group unchanged and creates no
+ * map (ADR-0499): the sheets the group does not hold are made in another group over the same image cache first
+ * ({@link SheetGroup#createEmpty()}), where an image that cannot be read or decoded, does not hold its grid or exceeds
+ * the limit of the cache fails.
  * </p>
  *
  * <p>
@@ -74,7 +75,9 @@ public final class LevelMaps
     private static final String SEPARATOR = ": ";
 
     /**
-     * Creates the tile maps of a level over the tileset files of its tile layers.
+     * Creates the tile maps of a level over the tileset files of its tile layers. When it throws one of the exceptions
+     * below, the group is as it was before the call: no sheet is added, and those it held stay, usable (ADR-0499,
+     * level-format.md, "Tile maps of a level").
      *
      * @param level The level (never {@code null}).
      * @param group The sheet group of the caller, receiving the sheet of each tileset not in it yet (never
@@ -84,13 +87,16 @@ public final class LevelMaps
      * @throws IllegalArgumentException If an argument is {@code null}; or a tileset has another cell size than the
      *             tileset of a layer before it, a tile is outside its tileset, a tile is flipped on its diagonal while
      *             its tiles are not square, or {@code width * tileSize} or {@code height * tileSize} is not finite:
-     *             the message names the layer, the row and the column; nothing is added to the group then.
+     *             the message names the layer, the row and the column; the group is unchanged.
      * @throws IllegalStateException If the group is released, or used on another thread than the owner of its image
-     *             cache; or an image would exceed the limit of the cache.
+     *             cache; or an image would exceed the limit of the cache: the group is unchanged.
      * @throws DefinitionException If a tileset file or its rules file is not valid, located in that file, the sheet of
-     *             the group under its key differs from the file, or the grid does not fit in the image.
-     * @throws ResourceException If a tileset file, its rules file or its image is missing or cannot be read.
-     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded.
+     *             the group under its key differs from the file, or the grid does not fit in the image: the group is
+     *             unchanged.
+     * @throws ResourceException If a tileset file, its rules file or its image is missing or cannot be read: the group
+     *             is unchanged.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded: the group is
+     *             unchanged.
      * @since 11.0.0
      */
     public static LevelMaps create(Level level, SheetGroup group, Resources resources)
@@ -227,12 +233,14 @@ public final class LevelMaps
     }
 
     /**
-     * Puts the sheet of each tileset once into the group: those the group holds are checked first, so that a sheet
-     * that differs from its file is refused before any sheet enters the group.
+     * Puts the sheet of each tileset once into the group, all or none: those the group holds are checked first, so that
+     * a sheet that differs from its file is refused before any image is read; the others are made in another group over
+     * the same image cache, where an image that fails leaves the group unchanged, then in the group, which finds their
+     * images in the cache.
      *
      * @param keys The keys of the tilesets of the level.
      * @param tilesets The tilesets, read.
-     * @param group The group.
+     * @param group The group, unchanged if the call throws.
      */
     private static void addSheets(List<ResourceKey> keys, LevelTilesets tilesets, SheetGroup group)
     {
@@ -250,9 +258,35 @@ public final class LevelMaps
                 missing.add(key);
             }
         }
-        for (int i = 0; i < missing.size(); i++)
+        if (!missing.isEmpty())
         {
-            TilesetLoader.load(group, missing.get(i), tilesets.get(missing.get(i)));
+            final SheetGroup trial = group.createEmpty();
+            try
+            {
+                loadSheets(missing, tilesets, trial);
+                loadSheets(missing, tilesets, group);
+            }
+            finally
+            {
+                trial.release();
+            }
+        }
+    }
+
+    /**
+     * Puts the sheets of tilesets into a group, one after the other.
+     *
+     * @param keys The keys of the tilesets, not in the group.
+     * @param tilesets The tilesets, read.
+     * @param group The group.
+     */
+    private static void loadSheets(List<ResourceKey> keys, LevelTilesets tilesets, SheetGroup group)
+    {
+        final int count = keys.size();
+        for (int i = 0; i < count; i++)
+        {
+            final ResourceKey key = keys.get(i);
+            TilesetLoader.load(group, key, tilesets.get(key));
         }
     }
 

@@ -32,7 +32,7 @@
 + REQ-AUDIO-006 | Tests | `AdlMidiAudioTest` (MIDI music streamed through the bounded buffer, a song of an XMIDI file given by the loader, looping without gap and fully decoded on the fake backend, ADR-0369)
 + REQ-DOC-001 | Tests | `AdlMidiExampleTest` (the title music of `AdlMidiExample` played once, the level music from song 1 of an XMIDI file on the bank file of the game data and the DOSBox emulator looping, stopped and released, a jingle from song 2 of the same file, ADR-0369)
 + REQ-AUDIO-002 | Tests | `AdlMidiTest` of `android/verification` (ADR-0369): the libADLMIDI decoder with the AAR `android` of `com.b3dgs:adlmidi` on the API 26 emulator, the test music of `AdlMidiTestMusic` decoded on Nuked OPL3, DOSBox and Opal, with an embedded bank and the bank file, to the samples of the desktop (CRC-32), entirely and by streaming, both songs of an XMIDI file, a missing song and a cut file refused, sources closed before their end
-+ REQ-AUDIO-011 | Tests | ADR-0453 (PROPOSED): `StreamBufferLoopTest.testLoopAtSourceLoopStart` (a looping stream whose source has its own loop start goes on there in the same read, without opening the resource again; a WAV source has none)
++ REQ-AUDIO-011 | Tests | ADR-0453: `StreamBufferLoopTest.testLoopAtSourceLoopStart` (a looping stream whose source has its own loop start goes on there in the same read, without opening the resource again; a WAV source has none)
 + REQ-AUDIO-001 | ADR | ADR-0464
 + REQ-AUDIO-003 | ADR | ADR-0464
 + REQ-AUDIO-005 | ADR | ADR-0464

@@ -4,3 +4,5 @@
 + REQ-SHEET-003 | Tests | (REQ-EDIT-004) `SheetReloadTest` of `graphics` (`testLoadAnimations`, `testLoadAnimationsRefused`, `testSetAnimations`): the animations of a sheet file read again against the sheet
 + REQ-SHEET-003 | ADR | ADR-0461
 + REQ-SHEET-003 | Tests | `SheetDefinitionTest` (a file read without its image, ADR-0461)
++ REQ-SHEET-002 | ADR | ADR-0499
++ REQ-SHEET-002 | Tests | `SheetGroupTest.testCreateEmpty` (an empty group over the same cache, independent of the first, ADR-0499)

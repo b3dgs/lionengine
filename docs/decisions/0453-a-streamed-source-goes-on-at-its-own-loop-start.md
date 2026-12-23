@@ -1,8 +1,8 @@
 # ADR-0453 — A streamed source goes on at its own loop start: a Sonic Arranger subsong loops at its restart position
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-21
-- Decision makers: proposed by the agent on the engine change request [#1405](https://github.com/b3dgs/lionengine/issues/1405) of the Lionheart remake; waits for the owner's review in its pull request
+- Decision makers: proposed by the agent on the engine change request [#1405](https://github.com/b3dgs/lionengine/issues/1405) of the Lionheart remake; accepted by the owner
 - Related requirements: `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-011`
 - Open questions resolved: none
 - Supersedes / superseded by: completes decision 3 of [ADR-0069](0069-audio-controls-gain-looping-pause.md) (a stream loops in the engine by opening its resource again) with a loop start of the source, and the option "a source that never ends" rejected by [ADR-0358](0358-audio-codec-sc68-atari-st-and-amiga-music.md) with a source that ends after its first play and goes on only when its stream loops; extends the `PcmSource` contract of [ADR-0068](0068-long-sounds-streaming-backend-pull-and-playlists.md) and [ADR-0359](0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md) (their other decisions unchanged)
@@ -40,4 +40,4 @@ sc68 runs the player as emulated 68000 code. The player loops at the restart pos
 
 ## Validation
 
-Proposed on 2026-12-21 for the owner's review in its pull request (no `VALIDATED` contract covers the new public method); not accepted until the owner approves it.
+Proposed on 2026-12-21 for the owner's review (no `VALIDATED` contract covers the new public method), accepted by the owner on 2026-12-23 (his answer in the session: "mark ADR-0453 as ACCEPTED").

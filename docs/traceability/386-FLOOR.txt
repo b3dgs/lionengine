@@ -11,3 +11,5 @@
 + REQ-RT-006 | Tests | `AllocationTest` of the showcase package `coast` (a step and a frame of the road behind the menu of Copper Coast, and of a run with the throttle and the steering held: nothing allocated in steady state); ADR-0455
 + REQ-FLOOR-001 | ADR | ADR-0483
 + REQ-FLOOR-001 | Tests | `PerspectiveLayerTest.testGetters` (each value set read back, ADR-0483)
++ REQ-FLOOR-001 | ADR | ADR-0498
++ REQ-FLOOR-003 | ADR | ADR-0498

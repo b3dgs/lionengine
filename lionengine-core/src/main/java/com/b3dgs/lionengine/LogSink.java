@@ -21,8 +21,10 @@ package com.b3dgs.lionengine;
  *
  * <p>
  * The facade checks the level before formatting, so a sink only receives enabled messages and nothing is allocated
- * for a disabled level. The default sink writes {@link LogLevel#ERROR} and {@link LogLevel#WARNING} to
- * {@code System.err}; a platform may install its own (for example the Android log).
+ * for a disabled level. The default sink writes every message it receives to {@code System.err}, whatever its level:
+ * the level of the facade alone selects them, {@link LogLevel#ERROR} and {@link LogLevel#WARNING} by default
+ * ({@link Log#DEFAULT_LEVEL}), {@link LogLevel#INFO} and {@link LogLevel#DEBUG} too once {@link Log#setLevel(LogLevel)}
+ * enables them. A platform may install its own sink (for example the Android log).
  * </p>
  *
  * <p>

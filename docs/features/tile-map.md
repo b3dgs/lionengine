@@ -5,7 +5,7 @@ A grid of tiles taken from a sprite sheet: drawn through a rectangle, changed an
 - State: Available
 - Modules: `tilemap`
 - Requirements: `REQ-MAP-001` to `REQ-MAP-011`, `REQ-MAP-020`
-- Decision records (the reasons, opened by number): ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0088, ADR-0089, ADR-0090, ADR-0132, ADR-0136, ADR-0158, ADR-0182, ADR-0388, ADR-0462, ADR-0463, ADR-0475
+- Decision records (the reasons, opened by number): ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0088, ADR-0089, ADR-0090, ADR-0132, ADR-0136, ADR-0158, ADR-0182, ADR-0388, ADR-0462, ADR-0463, ADR-0475, ADR-0499
 
 ## What it does
 
@@ -93,7 +93,9 @@ Module `tilemap`; signatures: [`lionengine-tilemap.txt`](../agent-pack/api/lione
 - The property `collision` of a tile, a string: `empty`, `solid`, `one-way` or `slope`. The property `autotile` of a tileset, a string or a file: the key of its rules; without it, its wang set.
 - An object is a `TiledObject`: its name, its type (or the `class` of Tiled 1.9), its rectangle in cells of the map, Y up, and its properties as text, read with `getProperty`, `getInt`, `getDouble` and `getBoolean`. A point has no size, a tile object is anchored at its bottom, an ellipse gives its bounds. A polygon, a polyline, a text, a rotation and a negative size are refused.
 
-A missing file is the `ResourceException` of its key. Anything else is a `DefinitionException` with the file, the line, the column and the path. All is checked before the sheet enters the group, under the key of the tileset file, or of the map for an embedded tileset; a sheet already there is shared when its cells fit, refused otherwise.
+A file that is missing or cannot be read is the `ResourceException` of its key, an image that cannot be decoded an `ImageDecodingException`, an image above the limit of the cache an `IllegalStateException`. Anything else is a `DefinitionException` with the file, the line, the column and the path. A sheet enters the group under the key of the tileset file, or of the map for an embedded tileset; one already there is shared when its cells fit, refused otherwise.
+
+All is checked, and every new image decoded and cut into its grid, before a sheet enters the group: a failed load leaves the group unchanged, whichever tileset fails ([`tile-map-extensions.md`](tile-map-extensions.md), "Files and formats"; ADR-0499).
 
 ### `lionengine.autotile`
 
@@ -127,7 +129,7 @@ The tileset file and the rules file have schemas and round trip through the edit
 - `TileMapTest`, `TileMapRenderTest`, `TileMapDestroyTest`, `TileMapCollisionTest`, `AutoTileRulesTest`: the rules above; the same commands on a small and a large map.
 - `TileMapShapeQueryContractTest` and `TileMapPlatformQueryContractTest`: the suite `ShapeQueryContract` of `physics` bound to the map. `TileMapPushOutTest` of `examples`: the collision on a map whose floor is destroyed.
 - `TileMapChunksTest`: the chunks give the picture of the tiles, with the limit, the changes and the closing.
-- `TiledMapLoaderTest`, `TiledLayersTest`, `TiledObjectsTest`, `TiledLayerTest`, `AutoTileRulesLoaderTest`, `Base64DecoderTest`, `ResourcePathsTest`, `MapLayersTest`, `TilesetLoaderTest`, `TilesetWriterTest`: each member read, each refusal with its place.
+- `TiledMapLoaderTest`, `TiledLayersTest`, `TiledObjectsTest`, `TiledLayerTest`, `AutoTileRulesLoaderTest`, `Base64DecoderTest`, `ResourcePathsTest`, `MapLayersTest`, `TilesetLoaderTest`, `TilesetWriterTest`: each member read, each refusal with its place. `MapLoaderFailureTest`: a failed load leaves the group and the cache unchanged.
 - `TileMapAllocationTest`: under 1 KiB in steady state; `TileMapRenderBenchmarkTest` (tag `benchmark`), without budget.
 - On an Android device or emulator: `TileMapTest` of `android/verification`.
 

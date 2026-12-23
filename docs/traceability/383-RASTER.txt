@@ -34,3 +34,4 @@
 + REQ-RASTER-006 | Tests | `ThemeColorsTest` (the two color depths, the mix and its refusals, ADR-0483)
 + REQ-RASTER-007 | ADR | ADR-0483
 + REQ-RASTER-008 | ADR | ADR-0485
++ REQ-RASTER-005 | ADR | ADR-0498

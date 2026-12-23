@@ -98,11 +98,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@link com.b3dgs.lionengine.resources.ResourceException} of its key; invalid content raises a
  * {@link DefinitionException} giving the key of the file, the line, the column and the JSON path of the faulty value.
  * The project, the level, every layer, tile, tileset and entity are read and checked, a sheet already in the group
- * compared and the existence of every new image checked, before a sheet enters the group: such a failed load leaves
- * the group unchanged and holds no handle. An image that exists but cannot be read or decoded, or whose grid does not
- * fit, fails while the sheets enter the group: the sheets of the tilesets before it stay in the group, released with
- * it. Each file is read whole, up to the document limit of the JSON reader. Threads: runtime thread only, like the
- * group; the loader keeps no state between loads.
+ * compared, then every new image read, decoded and cut into its grid, before a sheet enters the group: a load that
+ * throws one of its exceptions leaves the group as it was before the call, holds no handle and leaves in the cache no
+ * image it read (tile-map-extensions.md, "Files and formats"). Each file is read whole, up to the document limit of the
+ * JSON reader. Threads: runtime thread only, like the group; the loader keeps no state between loads.
  * </p>
  *
  * @since 11.0.0
@@ -157,12 +156,13 @@ public final class LdtkMapLoader
      * @return The tile maps, their names and the entities; the caller closes the maps ({@link MapLayers#close()}).
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws IllegalStateException If the group is released or used on another thread than its owner, or an image
-     *             would exceed the limit of the cache.
+     *             would exceed the limit of the cache; the group is unchanged then.
      * @throws DefinitionException If the project, the level, a layer, a tile, a tileset, an entity or a field is not
-     *             valid.
+     *             valid, or the grid of a tileset does not fit in its image; the group is unchanged then.
      * @throws com.b3dgs.lionengine.resources.ResourceException If the project, the file of the level or an image is
-     *             missing or cannot be read.
-     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded.
+     *             missing or cannot be read; the group is unchanged then.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded; the group is
+     *             unchanged then.
      * @since 11.0.0
      */
     public LdtkLevel load(SheetGroup group, ResourceKey key, String level)
@@ -176,11 +176,7 @@ public final class LdtkMapLoader
         final JsonArray instances = found.getArray(LAYERS);
         final List<LdtkLayer> layers = LdtkLayer.read(instances, project);
         final List<LdtkEntity> objects = LdtkEntities.read(instances, project);
-        // Every sheet is checked before the first one is added: a failed load adds nothing to the group.
-        for (final TilesetSheet sheet : checkSheets(layers, group))
-        {
-            sheet.addTo(group);
-        }
+        TilesetSheet.addAll(checkSheets(layers, group), group);
         return build(group, layers, objects);
     }
 

@@ -98,7 +98,7 @@ APIs make units explicit in their Javadoc. Never mix meters and pixels, or secon
 
 The default loop is **independent of machine performance** for the simulation (ADR-0001). It combines:
 - **frameskipping**: rendering may be skipped when the machine cannot keep up, never a simulation step below the lag cap;
-- **presentation between states**: interpolation by default, extrapolation opt-in.
+- **presentation between states**: the render receives `alpha`, the part of a step left, in `[0, 1)`; a game interpolates with it by default. The loop extrapolates nothing: extrapolation is presentation code of a game, opt-in.
 
 Simulation and presentation are separated. A presented state is never fed back into the simulation, so extrapolation cannot degrade accuracy or cause drift.
 

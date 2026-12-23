@@ -294,3 +294,8 @@
 + REQ-EDIT-001 | Tests | `SaveCheckTest` of `editor` and `DocumentSavesBrokenTest.testAccepted` and `testDeclined` of `editor-swing` (a changed level broken on the disk by the save of its tileset is told at once, ADR-0496)
 + REQ-EDIT-010 | Tests | `AgentUnsavedTest.testSaveNamesBroken`, `testSaveNamesNotRepaired` and `testSaveBreaksNothing` (the files the tool `save` broke named in its result, ADR-0496)
 + REQ-EDIT-012 | Tests | `DocumentSavesBrokenTest` and, platform tag, `DocumentSavesWindowTest.testOfferBroken` of `editor-swing` (the changes that repair the files a save broke offered after it, ADR-0496)
++ REQ-EDIT-008 | ADR | ADR-0498
++ REQ-EDIT-009 | ADR | ADR-0498
++ REQ-EDIT-012 | ADR | ADR-0498
++ REQ-EDIT-008 | ADR | ADR-0499
++ REQ-EDIT-008 | Tests | `LevelMapsFailureTest` (`testUndecodable`, `testSmallImage`, `testUnreadable`, `testLimit`: the image of a later tileset that fails leaves the group and the cache as they were, ADR-0499)

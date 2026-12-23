@@ -95,20 +95,32 @@ final class TiledObjects
     }
 
     /**
-     * Creates the layers of a map.
+     * Reads the names of the tile layers of a map.
      *
-     * @param layers The tile layers, in their order, for their names.
-     * @param maps The tile map of each tile layer, in the same order.
-     * @param objects The objects.
-     * @return The layers.
+     * @param layers The tile layers, in their order.
+     * @return The name of each tile layer, in the same order, empty for a layer without name.
+     * @throws DefinitionException If a name is not a text.
      */
-    static TiledLayers layers(List<Configuration> layers, List<TileMap> maps, List<TiledObject> objects)
+    static List<String> readNames(List<Configuration> layers)
     {
         final List<String> names = new ArrayList<>();
         for (final Configuration layer : layers)
         {
             names.add(layer.getString(NAME, NONE));
         }
+        return names;
+    }
+
+    /**
+     * Creates the layers of a map.
+     *
+     * @param names The name of each tile layer, in their order.
+     * @param maps The tile map of each tile layer, in the same order.
+     * @param objects The objects.
+     * @return The layers.
+     */
+    static TiledLayers layers(List<String> names, List<TileMap> maps, List<TiledObject> objects)
+    {
         return new TiledLayers(new MapLayers(names, maps), objects);
     }
 

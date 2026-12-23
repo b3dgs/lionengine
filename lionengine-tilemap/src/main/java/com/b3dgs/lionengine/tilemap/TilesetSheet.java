@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -31,10 +33,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * (ADR-0088, ADR-0264, ADR-0388, ADR-0462).
  *
  * <p>
- * A loader checks every tileset with {@link #check(SheetGroup, Resources)} before it adds the first one with
- * {@link #addTo(SheetGroup)}, so that a file that is refused adds nothing to the group. A group may hold a sheet under
- * the id already, which is then shared: it must be a grid, never a frame sheet, whose cells have the size of the tiles
- * and are enough for them.
+ * A loader checks every tileset with {@link #check(SheetGroup, Resources)}, then adds them together with
+ * {@link #addAll(List, SheetGroup)}, so that a file that is refused, or an image that fails, adds nothing to the group
+ * (REQ-MAP-011, REQ-MAP-015). A group may hold a sheet under the id already, which is then shared: it must be a grid,
+ * never a frame sheet, whose cells have the size of the tiles and are enough for them.
  * </p>
  *
  * @param id The id of the sheet in the group.
@@ -53,6 +55,54 @@ record TilesetSheet(ResourceKey id,
                     String countField,
                     String imageField)
 {
+    /**
+     * Puts sheets in a group together, all or none: each one the group does not hold is made in another group over the
+     * same image cache first, where an image that fails leaves the group of the caller unchanged; the images are cached
+     * then, so nothing fails while the sheets enter the group of the caller.
+     *
+     * @param sheets The sheets, checked with {@link #check(SheetGroup, Resources)}.
+     * @param group The group, holding every sheet after the call, unchanged if the call throws.
+     * @throws DefinitionException If a grid does not fit in its image.
+     * @throws IllegalStateException If an image would exceed the limit of the cache.
+     * @throws ResourceException If an image is missing or cannot be read.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded.
+     */
+    static void addAll(List<TilesetSheet> sheets, SheetGroup group)
+    {
+        final SheetGroup trial = group.createEmpty();
+        try
+        {
+            addMissing(sheets, group, trial);
+            for (final TilesetSheet sheet : sheets)
+            {
+                sheet.addTo(group);
+            }
+        }
+        finally
+        {
+            trial.release();
+        }
+    }
+
+    /**
+     * Makes in a trial group each sheet the group of the caller does not hold, which reads and caches its image: an
+     * image that fails is thrown here, before any sheet enters the group of the caller.
+     *
+     * @param sheets The sheets.
+     * @param group The group of the caller, only read.
+     * @param trial The other group over the same image cache.
+     */
+    private static void addMissing(List<TilesetSheet> sheets, SheetGroup group, SheetGroup trial)
+    {
+        for (final TilesetSheet sheet : sheets)
+        {
+            if (!group.has(sheet.id()))
+            {
+                sheet.addTo(trial);
+            }
+        }
+    }
+
     /**
      * Checks the tileset against a group before any sheet enters it: the sheet the group holds under the id fits, or
      * the image of the sheet to add exists.
