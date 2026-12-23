@@ -843,14 +843,14 @@ The details a batch chose are listed in each record. Those that change what a ru
 
 ### Verification of the follow-up
 
-Run by the lead in the same 4-processor container, on the final code of the branch (no code changed after them, only documents and the documentation generator):
+Run by the lead in the same 4-processor container. The first row and the Sonar row are of the final commit of the code; the other builds ran before the Sonar fixes (37 files, no public signature changed, no file under `android/`), which the full build of the pull request covers:
 
 | Check | Command | Result |
 |---|---|---|
-| Build and every test on JDK 21, platform tests included | `xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" mvn -B -o install -Pplatform-tests` | BUILD SUCCESS in 9 min 48 s: 13,502 tests, 0 failures, 0 errors, 180 skipped by their tags or their own conditions |
-| The same on JDK 25 | the same with `verify` and JDK 25 | BUILD SUCCESS in 11 min 3 s: 13,502 tests, 0 failures, 0 errors, 180 skipped |
-| Benchmarks with their time budgets | `mvn -B -o -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer,lionengine-scenery -am verify -Pbenchmark` | BUILD SUCCESS in 4 min 37 s: the 8 benchmark classes within their budgets |
-| Android: lint against API 26, unit tests of the three Android modules, the launcher, DEX of debug and release, the three applications and their device tests compiled | the Gradle tasks of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job", with `:launcher-android:lintDebug` and `:launcher-android:assembleDebug` | passed |
+| Build and every test on JDK 21, platform tests included | `xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" mvn -B -o install -Pplatform-tests` | BUILD SUCCESS in 7 min 45 s on the final commit: 13,504 tests, 0 failures, 0 errors, 180 skipped by their tags or their own conditions (13,502 before the Sonar fixes, which added two tests) |
+| The same on JDK 25 | the same with `verify` and JDK 25 | BUILD SUCCESS in 11 min 3 s, before the Sonar fixes: 13,502 tests, 0 failures, 0 errors, 180 skipped |
+| Benchmarks with their time budgets | `mvn -B -o -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer,lionengine-scenery -am verify -Pbenchmark` | BUILD SUCCESS in 4 min 37 s, before the Sonar fixes: the 8 benchmark classes within their budgets |
+| Android: lint against API 26, unit tests of the three Android modules, the launcher, DEX of debug and release, the three applications and their device tests compiled | the Gradle tasks of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job", with `:launcher-android:lintDebug` and `:launcher-android:assembleDebug` | passed, before the Sonar fixes |
 | Device tests on the local emulator (API 26, software emulation) | `:verification:connectedDebugAndroidTest :showcase:connectedDebugAndroidTest` on a wiped device | showcase: 12 tests, 0 failures, through `ShowcaseActivity`, which extends the activity of `launcher-android`: the Android launcher ran on a device; verification: 355 tests, 2 failures. `AndroidPlatformTest.testLifecycleOrder` fails on this emulator for `main` too. `AndroidInputTest.testTouches` failed once while two other builds ran, and its class then passed three times in a row on the quiet device: both depend on the speed of the emulator, and the emulator job of the pull request decides |
 | Sonar, before the push | `python3 -I scripts/check-sonar.py` | three runs: 39 issues that `main` does not have, then 2, then none (below) |
 | API index against the compiled classes | `python3 -I scripts/check-api-index.py`, and `--android` | OK: 1,688 names |
