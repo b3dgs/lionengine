@@ -28,7 +28,7 @@ One change model for every front-end of the editor ([ADR-0332](../decisions/0332
 
 ### Module (VALIDATED, ADR-0330 decision 7, ADR-0332 decision 7)
 
-`edit` is a shared, optional, headless module (`lionengine-edit`, root package `com.b3dgs.lionengine.edit`), on `core`, `resources` and, since [ADR-0478](../decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md), `level`, at the Java 21 level with the Android constraints, built by the Android verification job; no object model, no rendering. Only `edit-live` and the editor modules depend on it ([`../architecture/modules.md`](../architecture/modules.md), "Planned modules of the editor"). Batch 1 declares it through flow B of [`../change-process.md`](../change-process.md).
+`edit` is a shared, optional, headless module (`lionengine-edit`, root package `com.b3dgs.lionengine.edit`), on `core`, `resources` and, since [ADR-0478](../decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md), `level`, at the Java 21 level with the Android constraints, built by the Android verification job; no object model, no rendering. Only `edit-live`, `edit-session` and the editor modules, besides `examples`, depend on it ([`../architecture/modules.md`](../architecture/modules.md), "Planned modules of the editor"). Batch 1 declares it through flow B of [`../change-process.md`](../change-process.md).
 
 ### Edit document (VALIDATED, ADR-0332 decision 1)
 
@@ -129,6 +129,7 @@ Module `edit`, root package `com.b3dgs.lionengine.edit` ([`../architecture/inter
 - `EditFormat` and `DocumentCheck` (batch 2, done): the record `EditFormat(name, schema or null, check)`; `DocumentCheck.check(JsonValue root, Resources resources, ResourceKey key)`, throwing `DefinitionException`.
 - `EditDocument` (batches 1 and 2, done): `open(byte[], ResourceKey, EditFormat, Resources)`; `getKey()`, `getFormat()` (the name), `getVersion()`, `getSchema()`, `getRevision()`, `getHash()`, `getRoot()`; `apply(OperationGroup)` returning the recorded group, `apply(OperationGroup, boolean merge)`; `canUndo()`, `undo()`, `canRedo()`, `redo()` (each returning the group it applied, as recorded), `setHistoryLimit(int)`, `DEFAULT_HISTORY_LIMIT`; `toBytes()`; `over(Resources)`, resources that serve the document as edited and the other files from those given (ADR-0468).
 - `Journal`, `JournalGroup` and `ReplayResult` (batch 3, done, [ADR-0345](../decisions/0345-edit-journal-and-its-replay.md)): `Journal.read(bytes, source)` and `read(JsonValue)`, `write(JsonWriter)`, `toBytes()`, `toText()` as `lionengine.journal` (`FORMAT`, `VERSION`), `Journal.getSchema()`; `apply(document, group)`, `apply(document, group, merge)`, `undo(document)` and `redo(document)` add one `JournalGroup` (`getDocument()`, `getRevision()`, `getBase()`, `getGroup()`) per applied group, with the key, revision and hash read before the call; `add(JournalGroup)`, `size()`, `get(int)`, `getGroups()`; `replay(Collection<EditDocument>)` giving a `ReplayResult` (`getEntries()` of `Entry(index, document, revision, status, reason, refusal)`, `refusal` the exception of a group refused by the document, `getApplied()`, `getSkipped()`, `getRefused()`, `isComplete()`, its `Status` `APPLIED`, `SKIPPED`, `REFUSED`); `replay(EditDocument, JournalGroup)` for one group made elsewhere, kept in the journal as recorded when applied (ADR-0468).
+- `FieldPath`, the rule of a field shared by both inspectors ([`desktop-editor.md`](desktop-editor.md) batch 2, [ADR-0360](../decisions/0360-the-rule-of-a-field-in-edit.md)), `JsonValues.same`, and the package `edit.level` with `LevelEdits`, the groups of the gestures on a level document ([ADR-0478](../decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md)).
 - In `editor` (batch 4, done): `EditorRegistry.getEditFormat(String format)` giving the `EditFormat` of a registered format (its name, its schema or `null`, its `FormatReader` as the check, given a `DataFile` of the content checked, its source the path of the key), `null` when the format is not registered, and `EngineExtension` registering `lionengine.journal` with `Journal.getSchema()` and `Journal.read` as its reader (decided, owner decision of 2026-12-11: no ADR, the names follow the batch prompt); (batch 5) the command `apply`, package-private as the other commands.
 
 The canonical names of [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) apply. No public mutable tree: a front-end reads a document through its `JsonValue` root and changes it through operations only.
@@ -151,7 +152,7 @@ No unit of its own: the values are those of the files, declared by their schemas
 
 ## Dependencies
 
-`edit`: `core`, `resources`, `level` (the package `edit.level`, ADR-0478); no third-party library (JSON Patch and JSON Pointer written by the project, [`editor.md`](editor.md), "Dependencies"). Batch 4 adds `edit` to `editor`; `showcase-editor` reaches it through `editor`. Forbidden: any engine module depending on `edit` (only `edit-live` and the editor modules, [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7); a user interface, a renderer or a frontend type in `edit`; reflection.
+`edit`: `core`, `resources`, `level` (the package `edit.level`, ADR-0478); no third-party library (JSON Patch and JSON Pointer written by the project, [`editor.md`](editor.md), "Dependencies"). Batch 4 adds `edit` to `editor`; `showcase-editor` reaches it through `editor`. Forbidden: any engine module depending on `edit` (only `edit-live`, `edit-session` and the editor modules, [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7); a user interface, a renderer or a frontend type in `edit`; reflection.
 
 ## Tests
 
@@ -181,7 +182,7 @@ Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options).
 - [x] Complete Javadoc.
 - [x] Headless example (`EditDocumentExample`), its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling (`scripts/check-modules.py`).
-- [ ] Android/DEX compatibility verified: `edit` built and run by the Android verification job.
+- [x] Android/DEX compatibility verified: `edit` built by the Android verification job and run on its emulator through the in-game editor (`ShowcaseActivityTest.testFoxHopEditor`, `PlayerDeviceTest`); it has no device test of its own.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 430

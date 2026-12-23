@@ -5,8 +5,8 @@
 - Owner: project owner
 - Roadmap phase: Phase 2, see `roadmap.md` (batches: contracts + fake backend + contract tests; short sounds with cache, voices and variants; long sounds with streaming and playlists; first desktop backend `audio-javasound`; mixer groups and fades; desktop OGG decoder `audio-codec-ogg`; Android backend `audio-android` in Phase 4)
 - Affected modules: `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg`, `resources`, `test-support`, `examples`
-- Requirements: `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-RES-004`, `REQ-RES-005`
-- Applicable ADRs: [`ADR-0004`](../decisions/0004-audio-contracts-short-and-long-sounds.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0027`](../decisions/0027-audio-policies-formats-latency-and-first-scope.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0065`](../decisions/0065-audio-pcm-data-decoder-and-backend-contracts.md), [`ADR-0066`](../decisions/0066-short-sounds-wav-decoder-cache-and-voices.md), [`ADR-0067`](../decisions/0067-variant-sets-selection-references-and-composed-play.md), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md), [`ADR-0070`](../decisions/0070-audio-javasound-desktop-backend.md), [`ADR-0071`](../decisions/0071-mixer-groups-and-fades.md), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md), [`ADR-0126`](../decisions/0126-android-audio-backend-shared-mixer-and-ogg-vorbis-on-jorbis.md)
+- Requirements: `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-AUDIO-017`, `REQ-RES-004`, `REQ-RES-005`
+- Applicable ADRs: [`ADR-0004`](../decisions/0004-audio-contracts-short-and-long-sounds.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0027`](../decisions/0027-audio-policies-formats-latency-and-first-scope.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0065`](../decisions/0065-audio-pcm-data-decoder-and-backend-contracts.md), [`ADR-0066`](../decisions/0066-short-sounds-wav-decoder-cache-and-voices.md), [`ADR-0067`](../decisions/0067-variant-sets-selection-references-and-composed-play.md), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md), [`ADR-0070`](../decisions/0070-audio-javasound-desktop-backend.md), [`ADR-0071`](../decisions/0071-mixer-groups-and-fades.md), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md), [`ADR-0126`](../decisions/0126-android-audio-backend-shared-mixer-and-ogg-vorbis-on-jorbis.md), [`ADR-0464`](../decisions/0464-audio-api-and-mixer-hardening.md) (decoders, long sounds by their handle, a machine without sound), [`ADR-0473`](../decisions/0473-streamed-sounds-decoded-on-a-thread-of-their-loader.md) (the decoder thread)
 - Open questions involved: `OQ-176` resolved by ADR-0117 (the `composition` wiring calls the master pause on background, Phase 3); `OQ-191` (on Android the background events reached the runtime thread only after the resume, raised by batch 9) resolved by ADR-0146 and delivered by [`composition.md`](composition.md) batch 1 (ADR-0147: `BackgroundAudioPause` calls the master pause on every platform); `OQ-175`, backend voices kept for the long sounds, raised by batch 4, is resolved by ADR-0070 (the backend has more voices than the short-voice limit); the Android latency is measured on a physical device outside CI (`AndroidAudioLatencyTest`, ADR-0126)
 
 ## Objective
@@ -22,12 +22,12 @@ Spatial audio, pan, pitch and filters (specified and done by [`audio-pan-pitch-a
 - **Short sound:** at most 10 s (a longer file is refused with a defined error); preloaded explicitly, normally by the scene that needs it, or lazily on first play as an option; cached by reference count with no automatic eviction; an opt-in cache limit in bytes; played individually and stopped; stopping a finished sound does nothing.
 - **Voices:** 16 simultaneous short voices by default; on overflow the oldest voice of the lowest priority (`0` to `100`, default `50`) is stolen; drop-new and refuse are selectable.
 - **Variant set:** random selection with no immediate repeat (when at least two variants have a positive weight), optional weights (non-negative `double`, default `1.0`, `0` excludes); or composed: all layers started together. Its own seeded generator, separate from the world's.
-- **Long sound:** streamed by default through a bounded buffer (4 chunks of 4,096 frames); fully decoded preparation on request; released when no longer needed; played and stopped.
+- **Long sound:** streamed by default through a bounded buffer (4 chunks of 4,096 frames) that a thread of its loader fills (ADR-0473); fully decoded preparation on request; released when no longer needed; played and stopped.
 - **Playlist:** predefined long sounds; the next track is prepared ahead and starts when the current one ends; at the end it stops (default) or loops; a failing track is skipped and reported to a listener (playlist, track index, exception) on the runtime thread, or aborts the playlist on request; end-of-track is posted to the inbox and the advance runs on the runtime thread.
 - **First batch controls:** play, stop, volume (gain in `[0, 1]`, master and per sound), looping, pause, resume.
 - **Second batch:** mixer groups `music`, `effects`, `ui` plus game-defined groups; each sound in one group (`effects` for short sounds, `music` for long sounds by default); gain = master × group × sound. Fades: target gain and duration in seconds, linear ramp applied by the backend per audio buffer, completion posted to the inbox.
-- **Formats:** PCM WAV parsed by project code on every backend; OGG Vorbis by `audio-codec-ogg` (JOrbis, ADR-0073) on desktop and on Android (ADR-0126).
-- Variant selection and playlist advance are backend-independent; backends expose play, stop, pause, resume, gain and end-of-track only.
+- **Formats:** PCM WAV parsed by project code on every backend; OGG Vorbis by `audio-codec-ogg` (JOrbis, ADR-0073) on desktop and on Android (ADR-0126); the music formats of the optional codec modules ([`audio-codec-sc68.md`](audio-codec-sc68.md), [`audio-codec-adplug.md`](audio-codec-adplug.md), [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md)).
+- Variant selection and playlist advance are backend-independent; backends expose the voices only: play, stop, pause, resume, gain, fades, pan, pitch, low-pass and the end of a voice.
 
 ## Envisaged APIs / contracts
 
@@ -45,7 +45,9 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 8. `audio-codec-ogg` (desktop OGG Vorbis with JOrbis, approved by the owner on 2026-11-27; its register entry is completed by the batch, ADR-0032, ADR-0073).
 9. `audio-android` in Phase 4, done as [`android-frontend.md`](android-frontend.md) batch 4 (ADR-0126), whose page holds its expected behavior; with it, the software mixer moves to the shared module `audio-mixer` and `audio-codec-ogg` becomes shared.
 
-## State (2026-12-01)
+## State (2026-12-23)
+
+**Names since 2026-12-22**: the notes of the batches below keep the calls of their date; [ADR-0464](../decisions/0464-audio-api-and-mixer-hardening.md) (`Audio.playAll` for a set into an array, `AudioDecoders`, `SilentAudioBackend` in `audio-api`) and [ADR-0473](../decisions/0473-streamed-sounds-decoded-on-a-thread-of-their-loader.md) (`DecoderSettings`, the decoder thread) give the new ones.
 
 Batch 1 (2026-11-26), the `audio-api` contracts, fake backend and contract suites, with the example `BeepExample` and its API-index row. The signatures this page leaves to the batch follow ADR-0065 (owner delegation), within ADR-0004, ADR-0018 and ADR-0027:
 - PCM data: `PcmFormat(sampleRate, channels)` (positive Hz, mono or stereo) and `PcmBuffer`, a fully decoded sound of 16-bit signed samples interleaved by frame. The buffer takes over its array without copying, reads frames by copy with `readFrames` (no allocation, the array is never exposed), and gives `getFrames()` and `getDuration()` in seconds. It is immutable, so a backend thread may read it.
@@ -146,25 +148,6 @@ Batch 9 (2026-12-01), `audio-android`, done as [`android-frontend.md`](android-f
 - Tests: the mixer suites in Maven; JVM tests of the Gradle module (`AndroidAudioBackendContractTest`, `AndroidAudioBackendResampledContractTest`, `AndroidAudioBackendTest`); device tests `AndroidAudioTest` and `OggVorbisTest` on API 21 (CI); `SoundCheckTest` and `SoundCheckDesktopTest` (platform).
 - Reported, not added: no opt-out of the audio focus and no ducking; a dead track ends the mixing thread without error hook, as on the desktop; the CPU cost of JOrbis on the reference device is measured with the showcase (Android batch 6). The audio area is *Available* in [`../engine-features.md`](../engine-features.md): every batch of this page is merged.
 
-## Lifecycle and concurrency
-
-Distinct handles and lifecycles per family. Backgrounding calls `Audio.setMasterPaused`: `BackgroundAudioPause` of `composition`, a lifecycle listener of the platform, does it on the runtime thread on every platform, keeping a pause the game set itself ([`composition.md`](composition.md) batch 1, ADR-0117, ADR-0146, ADR-0147). Decoded caches live in the audio modules, on the runtime thread only. Backend threads and streaming decoders never touch simulation state; they post completions to the inbox (ADR-0018). Backgrounding pauses output (ADR-0031).
-
-## Units and Android/DEX compatibility
-
-Seconds for durations and positions, Hz for sample rate, gain in `[0, 1]`. No `javax.sound` in `audio-api`; `audio-javasound` is desktop only; `audio-mixer` and `audio-codec-ogg` (with JOrbis) are shared code, dexed on Android; `audio-android` uses platform APIs (ADR-0126). Latency targets (50 ms desktop, 100 ms best effort Android) are measured by platform tests outside CI.
-
-## Dependencies
-
-`audio-api` on `core`, `resources`; backends on `audio-api`, and `audio-javasound` and `audio-android` on the shared mixer `audio-mixer` (ADR-0126). Forbidden: any concrete audio library or platform type in `audio-api`. A codec library only in an `audio-codec-*` module with its row in [`../dependencies.md`](../dependencies.md): JOrbis in `audio-codec-ogg` (ADR-0073), shipped on the desktop and on Android (ADR-0126).
-
-## Tests
-
-- Unit tests: seeded variant selection (no repeat, weights, composition), playlist advance (end, loop, failing track), voice stealing per policy, cache hit and miss, short-sound length limit, WAV parsing.
-- Contract tests (`audio-api` test JAR, ADR-0045): reusable suites run on every backend, with a fake backend first.
-- Integration tests: headless fake backend with a controllable clock, including fades and gain products.
-- Platform tests (separate, outside CI): the Java Sound suite, its latency and its example with a sound device (tag `audio-device`, ADR-0070); the Android latency on a physical device (`AndroidAudioLatencyTest`, ADR-0126). Device tests on the API 21 emulator, in CI: `AudioTest`, `AndroidAudioTest`, `OggVorbisTest`.
-
 2026-12-22, review ([ADR-0464](../decisions/0464-audio-api-and-mixer-hardening.md)):
 - A machine without sound device: `JavaSoundBackend.openOrSilent(inbox, log)` and `AndroidAudioBackend.openOrSilent(context, inbox, log)` give a `SilentAudioBackend`, so a game keeps one `Audio`, never `null` (`REQ-AUDIO-017`).
 - Long sounds by their handle: `LongSound.stop`, `pause`, `resume`, `isPaused`, `fadeOut(seconds)` (silence, then the stop, the gain of the handle unchanged) and `setListener(LongSoundListener)`, told the end of the sound and its failure; `Playlist.fadeOut`. The end of a fade that a newer one replaced is never reported. A playlist whose tracks all fail while playing stops.
@@ -181,6 +164,25 @@ Seconds for durations and positions, Hz for sample rate, gain in `[0, 1]`. No `j
 - Test JAR: `StreamPump.read` reads a `PcmStream` as a backend never late; `FakeAudioBackend` uses it.
 - Tests: `StreamFeederTest`, `LongSoundThreadTest`, `StreamBufferTest.testLateRing`, `StreamBufferLoopTest.testNextPassOpenedAhead`, `SoftwareMixerSlowDecoderTest`, `DecoderSettingsTest`; example `LongSoundExample.prepareTheme`.
 - Editor impact: none.
+
+## Lifecycle and concurrency
+
+Distinct handles and lifecycles per family. Backgrounding calls `Audio.setMasterPaused`: `BackgroundAudioPause` of `composition`, a lifecycle listener of the platform, does it on the runtime thread on every platform, keeping a pause the game set itself ([`composition.md`](composition.md) batch 1, ADR-0117, ADR-0146, ADR-0147). Decoded caches live in the audio modules, on the runtime thread only. The streamed sounds of a `LongSoundLoader` are decoded on one daemon thread of the loader, which runs only while one plays (ADR-0473). Backend threads and streaming decoders never touch simulation state; they post completions to the inbox (ADR-0018). Backgrounding pauses output (ADR-0031).
+
+## Units and Android/DEX compatibility
+
+Seconds for durations and positions, Hz for sample rate, gain in `[0, 1]`. No `javax.sound` in `audio-api`; `audio-javasound` is desktop only; `audio-mixer` and `audio-codec-ogg` (with JOrbis) are shared code, dexed on Android; `audio-android` uses platform APIs (ADR-0126). Latency targets (50 ms desktop, 100 ms best effort Android) are measured by platform tests outside CI.
+
+## Dependencies
+
+`audio-api` on `core`, `resources`; backends on `audio-api`, and `audio-javasound` and `audio-android` on the shared mixer `audio-mixer` (ADR-0126). Forbidden: any concrete audio library or platform type in `audio-api`. A codec library only in an `audio-codec-*` module with its row in [`../dependencies.md`](../dependencies.md): JOrbis in `audio-codec-ogg` (ADR-0073), shipped on the desktop and on Android (ADR-0126).
+
+## Tests
+
+- Unit tests: seeded variant selection (no repeat, weights, composition), playlist advance (end, loop, failing track), voice stealing per policy, cache hit and miss, short-sound length limit, WAV parsing.
+- Contract tests (`audio-api` test JAR, ADR-0045): reusable suites run on every backend, with a fake backend first.
+- Integration tests: headless fake backend with a controllable clock, including fades and gain products.
+- Platform tests (separate, outside CI): the Java Sound suite, its latency and its example with a sound device (tag `audio-device`, ADR-0070); the Android latency on a physical device (`AndroidAudioLatencyTest`, ADR-0126). Device tests on the API 26 emulator (API 21 until ADR-0162), in CI: `AudioTest`, `AndroidAudioTest`, `OggVorbisTest`.
 
 ## Acceptance criteria
 

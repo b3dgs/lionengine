@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: before Phase 6 (tuning the showcase games and the texture atlas of rank 8 need the numbers; [`../roadmap.md`](../roadmap.md))
-- Affected modules: `debug` (new), `render-api` (`RenderBackend.getDrawCalls`), `render-awt`, `render-opengl`, `test-support` (its contract binding), `examples`
+- Affected modules: `debug` (new), `render-api` (`RenderBackend.getDrawCalls`), `render-awt`, `render-opengl`, `test-support` (its contract binding), `examples`, `showcase` (batch 2)
 - Requirements: `REQ-DEBUG-001` to `REQ-DEBUG-004`, `REQ-PERF-001`, `REQ-SPRITE-015`, `REQ-CORE-006`
 - Applicable ADRs: [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (no `java.util.function` in shared public APIs), [`ADR-0195`](../decisions/0195-proportional-text-bmfont-files-and-text-boxes.md) (bitmap fonts), [`ADR-0197`](../decisions/0197-drawn-primitives-shapes-of-a-white-pixel.md) (shapes), [`ADR-0199`](../decisions/0199-frame-capture-and-png-encoder.md) (the previous default method of `RenderBackend`), [`ADR-0215`](../decisions/0215-debug-overlay-module.md)
 - Open questions involved: `OQ-219` (resolved by ADR-0215)
@@ -15,7 +15,7 @@ Let a developer see, while the game runs, how long its frames take, how many dra
 
 ## Out of scope
 
-A profiler (no busy time of the update and the render, no call tree); an engine key to show the overlay (the game binds one); localized overlay texts (developer text, English); drawing after the output filters (the overlay is part of the logical frame); tile shapes of the tile map; an allocation counter on Android; a stack trace in the console.
+A profiler (no busy time of the update and the render, no call tree); an engine key to show the overlay (the game binds one); localized overlay texts (developer text, English); drawing after the output filters (the overlay is part of the logical frame); tile shapes of the tile map (drawn since by [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md)); an allocation counter on Android; a stack trace in the console.
 
 ## Expected behavior
 
@@ -46,7 +46,7 @@ Seconds for frame times (shown in milliseconds), logical pixels for positions, b
 
 ## Dependencies
 
-`debug` depends on `core`, `render-api`, `graphics`, `ecs`, `traits` and `camera`; no engine module depends on it. No third-party library.
+`debug` depends on `core`, `render-api`, `graphics`, `ecs`, `traits` and `camera`, on `dynamics` since ADR-0377, on `tilemap` and `level` since ADR-0431, and on `physics`; no module that a game ships depends on it (the desktop `editor`, `examples` and the desktop `showcase` do). No third-party library.
 
 ## Tests
 
@@ -83,7 +83,7 @@ Proposal written on 2026-12-06 and decided the same day (`OQ-219`, [ADR-0215](..
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 365
 phase: 5–6
-modules: `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`
+modules: `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`, `showcase`
 requirements: REQ-DEBUG-001 to REQ-DEBUG-004
 batches: 2
 done: 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215)

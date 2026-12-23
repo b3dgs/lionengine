@@ -21,7 +21,7 @@ The thread hand-off contracts of `core` (`Inbox`, `InboxEvent`, `AsyncHandle<T>`
 
 ### Logging (`Log`, `LogLevel`, `LogSink`)
 
-- Levels `ERROR`, `WARNING`, `INFO`, `DEBUG`; `isEnabled(level)`; messages are constant strings with optional primitive arguments; a disabled level allocates nothing.
+- Levels `ERROR`, `WARNING`, `INFO`, `DEBUG`; `isEnabled(level)`; messages are constant strings with optional primitive or text arguments; a disabled level allocates nothing.
 - Default sink: `ERROR` and `WARNING` to `System.err`, others dropped; a sink can be replaced (a platform installs its own). The logger is an instance passed explicitly or held by the platform object, not a static singleton.
 
 ### JSON reader (`JsonValue`, `JsonObject`, `JsonArray`)

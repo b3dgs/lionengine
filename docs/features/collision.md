@@ -11,11 +11,11 @@
 
 ## Objective
 
-Today collision is detection plus tile push-out: boxes only, every object tested at its end position (a fast shot crosses a thin wall or a target between two steps), no question "what does this line meet first", and an object never stops, carries or pushes another one, so a lift, a door, a crate or a crowd is game code (Grim Hollow pushes its monsters apart in `MonsterSystem`). This feature makes collision **kinematic**: circles beside boxes, ray casts, swept tests for the objects that ask for them, solid objects that block, carry and push, and pushable objects. It stays far from a physics engine: no mass, no rotation, no friction, no bounce, no joints (point 1, [`../vision.md`](../vision.md), "Non-goals").
+Before this feature, collision was detection plus tile push-out: boxes only, every object tested at its end position (a fast shot crossed a thin wall or a target between two steps), no question "what does this line meet first", and an object never stopped, carried or pushed another one, so a lift, a door, a crate or a crowd was game code. This feature makes collision **kinematic**: circles beside boxes, ray casts, swept tests for the objects that ask for them, solid objects that block, carry and push, and pushable objects. It stays far from a physics engine: no mass, no rotation, no friction, no bounce, no joints (point 1, [`../vision.md`](../vision.md), "Non-goals").
 
 ## Out of scope
 
-Rigid bodies: mass, inertia, rotation, friction, restitution, impulses, joints, sleeping (point 1); slopes (specified by [`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229) and shapes other than boxes and circles (`REQ-STD-009`, ADR-0034); a circle pushed out of tiles as a circle (it is pushed as its bounding box, point 2); chains of pushed objects (one level, point 4); momentum given by a moving platform to an object that leaves it (a carried object keeps its own velocity; the game adds the platform's velocity if it wants); swept tests for every object (opt-in, point 3); shape queries other than rays (an area query of objects stays the pair list and the listeners).
+Rigid bodies: mass, inertia, rotation, friction, restitution, impulses, joints, sleeping (point 1; the module `dynamics`, [`rigid-bodies.md`](rigid-bodies.md)); slopes (specified by [`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229) and shapes other than boxes and circles (`REQ-STD-009`, ADR-0034); a circle pushed out of tiles as a circle (it is pushed as its bounding box, point 2); chains of pushed objects (one level, point 4); momentum given by a moving platform to an object that leaves it (a carried object keeps its own velocity; the game adds the platform's velocity if it wants); swept tests for every object (opt-in, point 3); shape queries other than rays (an area query of objects stays the pair list and the listeners).
 
 ## Expected behavior
 
@@ -71,6 +71,8 @@ The collision holds an object on floors only (the axis passes, and the floor slo
 
 ### Shared rules
 
+- **Tolerance.** A shape that enters the rows of a mover by at most `1e-6` m at its top or its bottom is no wall and does not crush it, for the solid tiles, the sided cells, the solid objects, the pushables and the bodies ([ADR-0476](../decisions/0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md) decision 6).
+- **World.** The roles and the swept objects act when the world registers `Movable`; without it the system only detects and `setTiles` refuses tiles (ADR-0463).
 - **Allocation.** Nothing allocated per step and per cast once the buffers fit (the grid, the pair lists, the shape buffers, the order of the IDs), as today (`REQ-PERF-001`, `CollisionAllocationTest`).
 - **Determinism.** The results depend only on the IDs, the positions, the shapes, the layers, masks, roles and flags, never on the query order, rendering or a frontend; exact `double` arithmetic, the same on every platform.
 - **Network.** The codec of `Collidable` in `multiplayer` writes the radius or shape kind, the swept flag and the role with the other fields, each batch adding its own; snapshots stay exact (ADR-0113).
@@ -96,7 +98,7 @@ Everything runs on the runtime thread, in the update phase: the track system at 
 
 ## Units and Android/DEX compatibility
 
-Meters for positions, sizes, radii and displacements; the fraction `t` has no unit; the normal is a unit vector or `(0, 0)`. Only `java.lang.Math` (`sqrt`, `abs`, `min`, `max`, `floor`) and plain arrays: nothing to verify beyond the check of [`../android-compatibility.md`](../android-compatibility.md) in each batch; the device `PhysicsTest` runs the new tests of `physics` on the emulator. The tracks (batch 7) add degrees for their angles, `EighthTurn` of `core` (verified on API 26, ADR-0292) and `StrictMath.atan2` (API 1); they are not yet run by a device test.
+Meters for positions, sizes, radii and displacements; the fraction `t` has no unit; the normal is a unit vector or `(0, 0)`. Only `java.lang.Math` (`sqrt`, `abs`, `min`, `max`, `floor`) and plain arrays: nothing to verify beyond the check of [`../android-compatibility.md`](../android-compatibility.md) in each batch; the device `PhysicsTest` runs the new tests of `physics` on the emulator. The tracks (batch 7) add degrees for their angles, `EighthTurn` of `core` (verified on API 26, ADR-0292) and `StrictMath.atan2` (API 1), run by the device tests `PhysicsTest.testTrackLoop` and `TraitsTest.testTrackRider`.
 
 ## Dependencies
 
@@ -128,13 +130,13 @@ Proposal written and decided on 2026-12-06 (`OQ-216`, [ADR-0210](../decisions/02
 
 ## Acceptance criteria
 
-- [ ] Requirements covered.
+- [x] Requirements covered.
 - [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless examples (`LineOfSightExample`, `RayCastExample`, `BulletExample`, `MovingPlatformExample`, `CrateExample`, `LoopExample`), `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
+- [x] No forbidden coupling.
+- [x] Android/DEX compatibility verified (the Android verification job; `PhysicsTest` and `TraitsTest` on its emulator).
 - [x] Batch 6: the showcase games use the kinematic collision (Fox Hop: `PropTest`, `LevelTest.testFeasible`; Star Moth: `StageTest.testBoltSwept`; Grim Hollow: `BattleTest.testArrowLongStep`, `FieldTest.testQueryWalls`, `testCastBarrel`).
 - [x] Batch 7: tracks (`TrackTest`, `TrackSystemTest`, `TrackRiderTest`, `TrackRiderFactoryContractTest`, `TrackAllocationTest`, `LoopExampleTest`; Fox Hop `LoopTest`).
 

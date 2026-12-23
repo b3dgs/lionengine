@@ -20,7 +20,7 @@ Standard traits and systems (`features/standard-traits.md`); scenes (lifecycle c
 
 ## Expected behavior
 
-- A `World` is created by the game with a configuration (capacities: 1,024 objects and 256 instances per trait type by default; grid cell size for collision; random seed). Several worlds coexist.
+- A `World` is created by the game with a configuration (capacities: 1,024 objects and 256 instances per trait type by default; random seed; the grid cell size of the collision is given to the `CollisionSystem`). Several worlds coexist.
 - **IDs:** `create` returns a packed `long` (generation high 32 bits, index low 32 bits; generation starts at 1, so `0` is never valid). The object is pending until the flush: `isAlive` returns false, `isPending` true ([ADR-0299](../decisions/0299-world-is-pending-and-a-depth-feed-without-a-world-listener.md)), and accessors fail fast, but commands may already be queued with the ID. `remove` removes the object and all its traits at the flush; the index is recycled with a new generation; a stale ID fails fast in accessors, while `isAlive` never throws. `isPending(id)` tells a pending object, from `create()` to the flush that ends its creation (which makes it alive, or creates and removes it when its removal was recorded before), apart from an alive or a stale one; it never throws and allocates nothing ([ADR-0299](../decisions/0299-world-is-pending-and-a-depth-feed-without-a-world-listener.md)).
 - **Traits:** data only; each type registered once with an `int` type ID (duplicate registration fails); instances pooled in dense arrays and reset on removal; add, remove, replace and `has` follow the flush rules; a reference to a removed trait must not be kept.
 - **Queries:** include and exclude sets; a cached dense list updated incrementally; iteration allocates nothing; the order is deterministic for the same operation sequence and is not creation order; `copySortedIds(long[])` copies ascending IDs into a caller buffer.
@@ -125,7 +125,7 @@ Batch 9 (2026-12-11), a trait of a definition applied again to a living object, 
 - No allocation while the pool and the capacities fit (`ObjectDefinitionAllocationTest`, 1,000 objects over 1,000 steps). No new type; a lookup of the id in the entries of the definition, by equality, without allocation.
 - Example: `ObjectDefinitionExample` reads the changed file and gives the fuse of a living bomb its new steps. Tests: `ObjectDefinitionReplaceTest` (the new instance and value at the flush, the other traits the same instances, the state of a new object, the events, an absent trait, the last wins, a removed object, each refusal, a listener), `ObjectDefinitionAllocationTest`, `ObjectDefinitionExampleTest.testReplaceTrait`.
 
-Batches 1 to 9 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids were done by `standard-traits.md` batch 8 (2026-12-01, ADR-0137).
+Batches 1 to 9 are done. The contract suites of the `ecs` test JAR are `TraitFactoryContract` and `TraitSchemaContract`, bound by `traits` and `dynamics`; the factories of the standard trait ids were done by `standard-traits.md` batch 8 (2026-12-01, ADR-0137).
 
 2026-12-22, review ([ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `World.getStorage(type)` and `isRegistered(type)`; `SlottedSystem`, a system that gives its slot, added with `World.addSystem(system)`; `World.register(type, capacity)`; `TraitStorage.getStaged(id)` reads the trait added since the last flush; the errors name the trait, `Jumpable (type 3)`. In the test JAR, `PoolProbe` replaces `CountingType`.
 
@@ -150,10 +150,10 @@ No unit of its own (systems receive the step in seconds). Plain Java arrays only
 
 ## Acceptance criteria
 
-- [ ] Requirements `REQ-ECS-001` to `REQ-ECS-013` verified (all covered by tests; `REQ-ECS-009` on the standard traits and systems since standard-traits batch 2, ADR-0079, ADR-0081).
+- [ ] Requirements `REQ-ECS-001` to `REQ-ECS-013` verified (all covered by tests, `REQ-ECS-009` on the standard traits and systems since standard-traits batch 2, ADR-0079, ADR-0081; left: its Android measure, `AndroidStepBenchmarkTest`, ready since ADR-0145 and run by the owner on the reference device).
 - [x] Automated tests added and passing; complete Javadoc.
 - [x] Headless example (game-defined trait and system) and `api-index.md` entry.
-- [ ] No forbidden coupling; Android/DEX compatibility verified (verified for batches 1 to 5 and 7 by the DEX job and `EcsTest`; the Android benchmark waits for the Android frontend, ADR-0117).
+- [x] No forbidden coupling; Android/DEX compatibility verified (every batch built, linted and dexed by the Android verification job; batches 1 to 5 and 7 run by `EcsTest`).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 140

@@ -31,11 +31,11 @@ A person downloads the editor for Linux, Windows or macOS and runs it without an
 
 ### The script `package-editor.sh` (decisions 1 to 3, batch 1)
 
-- `scripts/package-editor.sh [--launcher <class>] [--name <name>] [--check-image DIR]`, the copy of `package-showcase.sh` for the editor: builds `lionengine-editor-swing` and its dependencies with Maven (`-DskipTests`), copies their JARs (FlatLaf included) into `lib/`, lists the JDK modules with `jdeps --print-module-deps --ignore-missing-deps --multi-release 21`, and makes an application image with `jpackage --type app-image` (its runtime linked by `jlink`).
+- `scripts/package-editor.sh [--launcher <class> --module <module>] [--name <name>] [--source-url <url>] [--output DIR]`, or `--check-image DIR` alone, the copy of `package-showcase.sh` for the editor: builds `lionengine-editor-swing` and its dependencies with Maven (`-DskipTests`), copies their JARs (FlatLaf included) into `lib/`, lists the JDK modules with `jdeps --print-module-deps --ignore-missing-deps --multi-release 21`, and makes an application image with `jpackage --type app-image` (its runtime linked by `jlink`).
 - **Launchers** (decision 1): the window, `<name>` (default `LionEngine Editor`), main class `com.b3dgs.lionengine.editor.swing.SwingLauncher` (or the class of `--launcher`, a game's launcher); and the command line, `<name>-cli`, the same main class as a console launcher (`--add-launcher` with `win-console` on Windows), so `editor validate`, `render` and `serve` run from a terminal.
 - **The runtime notice** (decision 3): a file `RUNTIME.txt` at the root of the image stating the OpenJDK build (`java.vendor`, `java.runtime.version` of the JDK that made it), its license (GPL-2.0-only WITH Classpath-exception-2.0) and where its source is (the source URL of that vendor's build, given by the workflow; `https://openjdk.org/` when the vendor gives none); the `legal/` folder of the runtime kept as `jlink` makes it.
 - **Checks** (decision 2): the editor links the session of phase E6 (it attaches to games), so the check of [ADR-0408](../decisions/0408-the-packaging-check-of-the-session-of-the-desktop-editor.md) does not apply to it; the check of the editor image is that it holds `editor-swing`, `editor`, FlatLaf and no LWJGL native (`--check-image DIR` runs the check alone, with the `jar` tool as [ADR-0408](../decisions/0408-the-packaging-check-of-the-session-of-the-desktop-editor.md)), and that `RUNTIME.txt` and `legal/` exist.
-- The archive: `.tar.gz` on Linux and macOS, `.zip` on Windows, named `lionengine-editor-<version>-<system>`.
+- The archive: `.tar.gz` on Linux and macOS, `.zip` on Windows, named `lionengine-editor-<version>-<system>-<arch>`.
 
 ### The workflow `editor-desktop.yml` (decision 4, batch 2)
 
@@ -85,10 +85,10 @@ Validated on 2026-12-16. Each batch records here what it delivered, with its dat
 
 ## Acceptance criteria
 
-- [ ] `REQ-EDIT-011` covered: the image per system, its runtime and its notice (batches 1 and 2).
-- [ ] The check tests of `scripts/test-ci.py` added and passing.
-- [ ] The image made and run on Linux; the manual runs per system listed.
-- [ ] The `batch-status` block of this page, the rows of `docs/traceability/`, the area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [ ] `REQ-EDIT-011` covered: the image per system, its runtime and its notice (batches 1 and 2; run on Linux only, the workflow run per system is the owner's).
+- [x] The check tests of `scripts/test-ci.py` added and passing.
+- [x] The image made and run on Linux; the manual runs per system listed.
+- [x] The `batch-status` block of this page, the rows of `docs/traceability/`, the area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 497
@@ -96,6 +96,6 @@ phase: E7
 modules: none of the engine; `scripts`, `.github/workflows`
 requirements: REQ-EDIT-011
 batches: 2
-done: 1 to 2
-remaining: none
+done: 1 (2026-12-16, ADR-0417), 2 (2026-12-16, ADR-0418)
+remaining: none; the manual run of the workflow per system is the owner's
 -->

@@ -123,7 +123,7 @@ Meters, seconds, Hz, dimensionless zoom; `double` everywhere, `float` only when 
 
 ## Dependencies
 
-`core` only. The adapter implementing the lookup over a `World` lives in `composition` and in examples.
+`core` only. The adapter implementing the lookup over a `World` is `WorldFollowLookup` of `composition` (ADR-0150).
 
 ## Tests
 

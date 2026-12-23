@@ -16,7 +16,7 @@ An agent building a game reads and changes its levels and definitions with the s
 
 ## Out of scope
 
-- Playtest bots ([ADR-0337](../decisions/0337-agent-surface-of-the-editor.md) decision 3: a later ADR).
+- Playtest bots ([ADR-0337](../decisions/0337-agent-surface-of-the-editor.md) decision 3): their own page, [`playtest-bots.md`](playtest-bots.md), which adds the command `playtest` and its tools to the server.
 - The commands `validate`, `schema`, `import` and `apply` (done in phases E1, E2 and E5); the server calls the same code.
 - A protocol over the network (HTTP, server-sent events): the standard input and output only, the transport of a local agent.
 - The resources, prompts, sampling and roots of the protocol: tools only (decision 3).
@@ -34,7 +34,7 @@ An agent building a game reads and changes its levels and definitions with the s
 
 ### The command `render` (decision 1, batch 1)
 
-- Usage: `render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...`: the data file `<file>` (a level, an object definition, a sprite sheet, a particle file, a theme or a format of the game that registered its view, the formats the window previews, read from the one table `PreviewScenes`), found in the project of the folders as `validate` finds its files, drawn by the view of the window for its format (`LevelPreview`, `ObjectPreview`, `SheetPreview`, `ParticlePreview`) into a frame of the size given (default: the whole level at scale 1, clamped to 4096 x 4096 pixels; `320x240` for any other format), after `--steps` fixed steps of the view (default `0`, at most 216,000, one hour at 60 steps per second; a particle effect needs some to show its particles), then written as an 8-bit RGBA PNG.
+- Usage: `render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...`: the data file `<file>` (a level, an object definition, a sprite sheet, a particle file, a theme or a format of the game that registered its view, the formats the window previews, read from the one table `PreviewScenes`), found in the project of the folders as `validate` finds its files, drawn by the view of the window for its format (`LevelPreview`, `ObjectPreview`, `SheetPreview`, `ParticlePreview`) into a frame of the size given (default: the whole level at scale 1, clamped to 4096 x 4096 pixels; `320x240` for any other format), after `--steps` fixed steps of the view (default `0`, at most 216,000, one hour at 60 steps per second; a particle effect needs some to show its particles), then written as an 8-bit RGB PNG (a frame is opaque, ADR-0414).
 - Drawn by the AWT renderer of `render-awt` off screen (decision 1): `editor` gains `render-awt` and `platform-api`; a platform of the command gives the AWT surface over a canvas never shown, as the platform of the window does, and runs with `java.awt.headless=true` (no display needed); the frame is read by the frame capture of the renderer and encoded by the `PngEncoder` of `graphics` ([ADR-0199](../decisions/0199-frame-capture-and-png-encoder.md)).
 - Exit codes of the command line ([ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md)): `0` written; `1` the file is invalid (its problems printed as by `validate`); `2` a usage, input or output error (a format with no preview, a size out of `[1, 4096]`, an output that cannot be written), nothing written.
 - The same pixels as the window: the view of the format is the one the window shows, so the render parity rule of `REQ-EDIT-006` holds for it.
@@ -67,7 +67,7 @@ An agent building a game reads and changes its levels and definitions with the s
 
 ## Envisaged APIs / contracts
 
-- `editor`: the commands `render` and `serve` of the command line and of `EditorLauncher` (no new public type is needed: the server and the command are package-private behind the launcher); the batch proposes a public type only if a game launcher needs one.
+- `editor`: the commands `render` and `serve` of the command line and of `EditorLauncher` ; the server and the commands are package-private behind the launcher. Public: `EditorPictures`, the pictures a launcher gives to its registry, and `ViewPlatform`, the platform of a view (ADR-0414); `EditorLauncher.launch(args, in, out, err, extensions...)`, which gives the server its input (ADR-0415).
 
 ## Batches (order)
 
@@ -117,12 +117,12 @@ Validated on 2026-12-16. Each batch records here what it delivered, with its dat
 
 ## Acceptance criteria
 
-- [ ] `REQ-EDIT-010` covered: `render` and the agent server (batches 1 to 3).
+- [x] `REQ-EDIT-010` covered: `render` and the agent server (batches 1 to 3).
 - [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] The `batch-status` block of this page, the rows of `docs/traceability/`, the area of `docs/engine-features.md` and `docs/agent-workflow.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling (`scripts/check-modules.py`).
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] The `batch-status` block of this page, the rows of `docs/traceability/`, the area of `docs/engine-features.md` and `docs/agent-workflow.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling (`scripts/check-modules.py`).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 495
@@ -130,6 +130,6 @@ phase: E7
 modules: `editor`; batch 3 `showcase-editor`
 requirements: REQ-EDIT-010, REQ-EDIT-006
 batches: 3
-done: 1 to 3
+done: 1 to 3 (2026-12-16, ADR-0414, ADR-0415, ADR-0416)
 remaining: none
 -->

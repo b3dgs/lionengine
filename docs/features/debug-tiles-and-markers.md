@@ -12,7 +12,7 @@
 
 ## Objective
 
-A developer tuning a level sees, over the game, what the collision sees: the solid sides of each tile in view, the one-way tops and the slope surfaces, the cells that carry marks, and the markers of the level (the rectangles and paths of its shapes, its entries, checkpoints with their order and restart point, exits with their target), each with its name. Each family is switched on or off apart, on a key, and a family switched off costs nothing. Today `debug` outlines the boxes of the objects only.
+A developer tuning a level sees, over the game, what the collision sees: the solid sides of each tile in view, the one-way tops and the slope surfaces, the cells that carry marks, and the markers of the level (the rectangles and paths of its shapes, its entries, checkpoints with their order and restart point, exits with their target), each with its name. Each family is switched on or off apart, on a key, and a family switched off costs nothing. Before this page `debug` outlined the shapes of the objects only.
 
 ## Out of scope
 
