@@ -257,6 +257,8 @@ public final class FakeGl implements Gl
     private boolean recording = true;
     /** Text of a refused compilation, {@code null} to compile. */
     private String compileError;
+    /** Type of the shaders {@link #compileError} refuses, {@code 0} for all. */
+    private int refusedType;
     /** Text of a refused link, {@code null} to link. */
     private String linkError;
     /** Status of the framebuffers. */
@@ -308,7 +310,19 @@ public final class FakeGl implements Gl
      */
     public void setCompileError(String error)
     {
+        setCompileError(error, 0);
+    }
+
+    /**
+     * Makes the next compilations of a type of shader fail.
+     *
+     * @param error The log of the failure, {@code null} to compile.
+     * @param type The type of the shaders refused, {@code 0} for all.
+     */
+    public void setCompileError(String error, int type)
+    {
         compileError = error;
+        refusedType = type;
     }
 
     /**
@@ -1151,7 +1165,8 @@ public final class FakeGl implements Gl
     @Override
     public void glGetShaderiv(int shader, int parameter, int[] values, int offset)
     {
-        values[offset] = compileError == null ? 1 : 0;
+        final boolean refused = compileError != null && (refusedType == 0 || refusedType == types[shader]);
+        values[offset] = refused ? 0 : 1;
     }
 
     @Override

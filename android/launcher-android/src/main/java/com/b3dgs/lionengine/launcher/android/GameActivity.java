@@ -70,7 +70,9 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * logical size, the loop and the log apply as they are; the display request is best effort, a window being the surface
  * inside the system bars; the saves are kept in the private files folder of the application, which is already that of
  * the game, whatever their name is, in memory without a name, and off ({@code SaveStore.isOff()}) when the system
- * gives no folder.
+ * gives no folder; the renderer reads the shaders of the custom output filters from the resources of the options
+ * ({@link LaunchOptions#shaders()}, ADR-0490), here over the assets of the application, when the game registers them in
+ * {@link #create(com.b3dgs.lionengine.composition.GameContext)}.
  * </p>
  *
  * <p>
@@ -119,7 +121,8 @@ public abstract class GameActivity extends Activity implements GameFactory
                                                              options.size().height(),
                                                              options.display(),
                                                              log.getSink());
-        launch = new GameLaunch(options, platform, new GlRenderBackend(platform), System::nanoTime);
+        final GlRenderBackend renderer = new GlRenderBackend(platform, options.shaders());
+        launch = new GameLaunch(options, platform, renderer, System::nanoTime);
         final Inbox inbox = launch.getInbox();
         final AndroidInput input = new AndroidInput(platform, inbox);
         launch.setDevice(input);

@@ -41,6 +41,8 @@ import com.b3dgs.lionengine.input.awt.AwtInput;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
+import com.b3dgs.lionengine.resources.MemoryProvider;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.LoopState;
 import com.b3dgs.lionengine.runtime.Scene;
 
@@ -102,7 +104,8 @@ final class AwtLauncherTest
 
     /**
      * The game gets the platform, the renderer and the devices of this front-end, its window has the title and the icon
-     * of the options, and once it stops its loop, its scene is left before its task runs.
+     * of the options, and once it stops its loop, its scene is left before its task runs. The resources of the shaders,
+     * which this front-end does not use, change nothing (ADR-0490).
      */
     @Test
     @Tag("platform")
@@ -110,7 +113,7 @@ final class AwtLauncherTest
     {
         final WindowIcon icon = new WindowIcon(1, 1, new int[1]);
         require();
-        AwtLauncher.launch(options.withIcon(icon), this::create);
+        AwtLauncher.launch(options.withIcon(icon).withShaders(new Resources(new MemoryProvider())), this::create);
 
         final GameContext context = given.get();
         assertInstanceOf(AwtPlatform.class, context.getPlatform());

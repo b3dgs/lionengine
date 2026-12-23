@@ -16,11 +16,16 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import com.b3dgs.lionengine.LogSink;
+
 /**
  * Fake {@link GlContext} over a {@link FakeGl}, for the JVM tests (ADR-0045, ADR-0114, ADR-0124): current on every
  * thread with the generation {@code 1} at first; {@link #lose()} loses every object and starts a new generation, and
- * {@link #setCurrent(boolean)} makes no context current. Its shading language version is {@code 100} (OpenGL ES 2.0)
- * unless given.
+ * {@link #setCurrent(boolean)} makes no context current. Its log sink keeps the messages ({@link #getMessages()}). Its
+ * shading language version is {@code 100} (OpenGL ES 2.0) unless given.
  *
  * @since 11.0.0
  */
@@ -32,6 +37,8 @@ public final class FakeGlContext implements GlContext
     private int generation = 1;
     /** Shading language version. */
     private final int version;
+    /** Messages written to the log, in order, each after its level: {@code WARNING: text}. */
+    private final List<String> messages = new ArrayList<>();
     /** Whether the context is current. */
     private boolean current = true;
 
@@ -73,6 +80,16 @@ public final class FakeGlContext implements GlContext
     }
 
     /**
+     * Returns the messages the renderer wrote to the log.
+     *
+     * @return The messages, in order, each after its level: {@code WARNING: text}.
+     */
+    public List<String> getMessages()
+    {
+        return List.copyOf(messages);
+    }
+
+    /**
      * Makes the context current or not.
      *
      * @param value {@code true} to make it current.
@@ -98,5 +115,11 @@ public final class FakeGlContext implements GlContext
     public int getShadingLanguageVersion()
     {
         return version;
+    }
+
+    @Override
+    public LogSink getLogSink()
+    {
+        return (level, message, error) -> messages.add(level + ": " + message);
     }
 }

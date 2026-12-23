@@ -195,7 +195,7 @@ public final class AndroidPlatform extends AbstractPlatform
     /** Loading workers. */
     private final ThreadWorkerPool workerPool = new ThreadWorkerPool(WORKERS);
     /** Renderer of the surface and GL context capability. */
-    private final AndroidRenderer renderer = new AndroidRenderer();
+    private final AndroidRenderer renderer = new AndroidRenderer(getLogSink());
     /** Activity of the platform. */
     private final Activity activity;
     /** Display state. */

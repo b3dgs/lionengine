@@ -1004,7 +1004,7 @@ final class GlRenderBackendTest
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
 
         gl.setCompileError("bad shader");
-        assertEquals("Shader not compiled: bad shader",
+        assertEquals("Vertex shader not compiled: bad shader",
                      assertThrows(IllegalStateException.class, () -> backend.present(commands)).getMessage());
         gl.setCompileError(null);
         gl.setLinkError("bad link");
@@ -1052,6 +1052,44 @@ final class GlRenderBackendTest
 
         context.lose();
         assertFalse(backend.prepare(GLOW));
+    }
+
+    /**
+     * The error of the driver is written to the log with the filter and the stage it refuses, once for an error however
+     * often the filter is prepared, and an accepted filter writes nothing; the filters without a program of their own
+     * either. {@code HQ3X} names {@code HQ2X}, the first it needs (ADR-0490).
+     */
+    @Test
+    void testPrepareLog()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+        final String refused = "WARNING: Output filter " + GLOW.id() + " refused by the graphics driver: ";
+
+        gl.setCompileError("0:3: syntax error\n", GlValues.FRAGMENT_SHADER);
+        assertFalse(backend.prepare(GLOW));
+        assertFalse(backend.prepare(GLOW));
+        assertEquals(List.of(refused + "Fragment shader not compiled: 0:3: syntax error"), context.getMessages());
+
+        gl.setCompileError("bad shader", GlValues.VERTEX_SHADER);
+        assertFalse(backend.prepare(GLOW));
+        gl.setCompileError(null);
+        gl.setLinkError("bad link");
+        assertFalse(backend.prepare(GLOW));
+        assertFalse(backend.prepare(OutputFilter.HQ3X));
+        final List<String> messages = context.getMessages();
+        assertEquals(List.of(refused + "Vertex shader not compiled: bad shader",
+                             refused + "Program not linked: bad link",
+                             "WARNING: Output filter " + OutputFilter.HQ2X.id()
+                                                                      + " refused by the graphics driver: Program not "
+                                                                      + "linked: bad link"),
+                     messages.subList(1, messages.size()));
+
+        gl.setLinkError(null);
+        assertTrue(backend.prepare(GLOW));
+        assertTrue(backend.prepare(OutputFilter.NONE));
+        assertEquals(messages, context.getMessages());
     }
 
     /**

@@ -23,14 +23,17 @@ package com.b3dgs.lionengine.render.opengl;
  * A shader that does not compile or a program that does not link is a programming error of the renderer or of a
  * custom filter: {@link #link(Gl, String, String, String[])} throws an {@link IllegalStateException} with the log of
  * the driver, like any failure of the render callback (ADR-0017). A custom filter may be asked first whether it can
- * run (ADR-0479): {@link #build(Gl, String, String, String[], int[], int[])} returns that text instead. The shaders are
- * deleted once linked. Thread: the thread of the context.
+ * run (ADR-0479): {@link #build(Gl, String, String, String[], int[], int[])} returns that text instead. The text names
+ * what failed: the vertex shader, the fragment shader or the link (ADR-0490). The shaders are deleted once linked.
+ * Thread: the thread of the context.
  * </p>
  */
 final class GlPrograms
 {
-    /** Message of a shader that does not compile. */
-    private static final String ERROR_COMPILE = "Shader not compiled: ";
+    /** Message of a vertex shader that does not compile. */
+    private static final String ERROR_VERTEX = "Vertex shader not compiled: ";
+    /** Message of a fragment shader that does not compile. */
+    private static final String ERROR_FRAGMENT = "Fragment shader not compiled: ";
     /** Message of a program that does not link. */
     private static final String ERROR_LINK = "Program not linked: ";
 
@@ -43,15 +46,16 @@ final class GlPrograms
      * @param gl The binding.
      * @param shader The shader name.
      * @param source The source.
+     * @param message The start of the error, naming the stage.
      * @return {@link #BUILT}, or the error with the log of the driver if the shader does not compile.
      */
-    private static String compile(Gl gl, int shader, String source)
+    private static String compile(Gl gl, int shader, String source, String message)
     {
         final int[] status = new int[1];
         gl.glShaderSource(shader, source);
         gl.glCompileShader(shader);
         gl.glGetShaderiv(shader, GlValues.COMPILE_STATUS, status, 0);
-        return status[0] == 0 ? ERROR_COMPILE + gl.glGetShaderInfoLog(shader) : BUILT;
+        return status[0] == 0 ? message + gl.glGetShaderInfoLog(shader) : BUILT;
     }
 
     /**
@@ -98,10 +102,10 @@ final class GlPrograms
     {
         final int vertexShader = gl.glCreateShader(GlValues.VERTEX_SHADER);
         final int fragmentShader = gl.glCreateShader(GlValues.FRAGMENT_SHADER);
-        String error = compile(gl, vertexShader, vertex);
+        String error = compile(gl, vertexShader, vertex, ERROR_VERTEX);
         if (error.isEmpty())
         {
-            error = compile(gl, fragmentShader, fragment);
+            error = compile(gl, fragmentShader, fragment, ERROR_FRAGMENT);
         }
         if (error.isEmpty())
         {

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.platform.lwjgl;
 
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.render.opengl.Gl;
 import com.b3dgs.lionengine.render.opengl.GlContext;
 
@@ -40,6 +41,8 @@ final class LwjglContext implements GlContext
 
     /** GLFW, which gives the binding. */
     private final Glfw glfw;
+    /** Log sink of the platform. */
+    private final LogSink logSink;
     /** Thread where the context is current, {@code null} while there is no window. */
     private final AtomicReference<Thread> thread = new AtomicReference<>();
 
@@ -47,10 +50,12 @@ final class LwjglContext implements GlContext
      * Creates the capability; no context is current until {@link #setThread(Thread)}.
      *
      * @param glfw GLFW.
+     * @param logSink The log sink of the platform.
      */
-    LwjglContext(Glfw glfw)
+    LwjglContext(Glfw glfw, LogSink logSink)
     {
         this.glfw = glfw;
+        this.logSink = logSink;
     }
 
     /**
@@ -93,5 +98,11 @@ final class LwjglContext implements GlContext
     public int getShadingLanguageVersion()
     {
         return SHADING_LANGUAGE;
+    }
+
+    @Override
+    public LogSink getLogSink()
+    {
+        return logSink;
     }
 }
