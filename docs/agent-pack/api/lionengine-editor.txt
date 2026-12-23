@@ -221,6 +221,7 @@ final class Workspace
   Resources getEditedResources(File file)
   Resources getLiveResources(File file)
   List<Problem> getProblems()
+  List<File> findUnsavedCauses(File file)
   boolean canOpen(File file)
   EditDocument open(File file)throws IOException
   EditDocument getDocument(File file)
