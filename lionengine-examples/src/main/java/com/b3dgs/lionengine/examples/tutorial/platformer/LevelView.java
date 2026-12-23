@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.examples.tutorial.platformer;
 
 import com.b3dgs.lionengine.camera.CameraView;
-import com.b3dgs.lionengine.composition.ViewFrame;
+import com.b3dgs.lionengine.composition.view.ViewFrame;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.TextAlign;

@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameWiring;
-import com.b3dgs.lionengine.composition.WorldScene;
+import com.b3dgs.lionengine.composition.view.WorldScene;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
