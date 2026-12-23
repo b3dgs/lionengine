@@ -6,3 +6,4 @@
 | REQ-TECH-006 | Must | VALIDATED | ADR-0001, ADR-0012, ADR-0041, ADR-0044, ADR-0049 | — | `android` CI job: `verifyDebugDex` (D8) and `verifyReleaseDex` (R8) on every shared module; device tests `CoreTest`, `RuntimeTest`, `ResourcesTest`, `RenderTest`, `PlatformTest`, `GraphicsTest` on an API 26 emulator (`android/verification`) | verified by the Android job |
 | REQ-TECH-007 | Must | VALIDATED | ADR-0001, ADR-0012, ADR-0041, ADR-0044 | — | `android` CI job: lint `NewApi` as an error on the shared sources (`android/api-lint`); probes `LanguageProbeTest`, `LibraryProbeTest` on an API 26 emulator; results in `android-compatibility.md` | verified by the Android job |
 | REQ-TECH-008 | Must | VALIDATED | ADR-0001 | — | units in the Javadoc of each public API, its presence enforced by doclint (`REQ-CORE-003`); `CameraViewTest` for the conversions | verified by review and tests |
++ REQ-TECH-002 | ADR | ADR-0498

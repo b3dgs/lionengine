@@ -33,3 +33,4 @@
 + REQ-UI-005 | Tests | `ButtonActionTest` (the action after the page is opened and before the listener, an action that closes the screen, ADR-0477)
 + REQ-UI-007 | ADR | ADR-0477
 + REQ-UI-007 | Tests | `TooltipBoxTest`, `TooltipBoxExampleTest` (the box shared by the screen, the inventory and a game, ADR-0477)
++ REQ-UI-004 | ADR | ADR-0498

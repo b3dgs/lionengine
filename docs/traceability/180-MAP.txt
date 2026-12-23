@@ -65,3 +65,6 @@
 + REQ-MAP-021 | ADR | ADR-0489
 + REQ-MAP-009 | Tests | `PushOutRoundingTest.testOneWay`, `testOneWayTolerance` and `testAlongPlatform` (ADR-0489)
 + REQ-MAP-021 | Tests | `PushOutRoundingTest.testAlongSides`, and `testOneWay` and `testOneWayTolerance` for a sided top (ADR-0489)
++ REQ-MAP-014 | ADR | ADR-0498
++ REQ-MAP-020 | ADR | ADR-0498
++ REQ-MAP-022 | ADR | ADR-0498

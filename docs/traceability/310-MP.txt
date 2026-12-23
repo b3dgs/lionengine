@@ -23,3 +23,4 @@
 + REQ-MP-014 | Tests | `HostTest.testHostName` (ADR-0466)
 + REQ-MP-010 | ADR | ADR-0474
 + REQ-MP-010 | Tests | `StepRateTest`, `StepRateExampleTest` (another step rate than the server, ADR-0474)
++ REQ-MP-004 | ADR | ADR-0498

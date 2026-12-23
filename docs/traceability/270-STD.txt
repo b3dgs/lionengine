@@ -60,3 +60,5 @@
 + REQ-STD-010 | Tests | the cases `testAlong*`, `testLoweredAlongWall`, `testDeeperThanColumns` and `testOneWay*` of `PushOutRoundingTest` (a wall entered by a rounding error neither lifts, lowers nor crushes, both sides of the tolerance, ADR-0489)
 + REQ-STD-015 | ADR | ADR-0489
 + REQ-STD-015 | Tests | `PushOutRoundingTest.testSweptFastOnPlatform` (a fast swept object placed one rounding error under a platform lands on it, ADR-0489)
++ REQ-STD-009 | ADR | ADR-0498
++ REQ-STD-018 | ADR | ADR-0498
