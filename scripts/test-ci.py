@@ -63,29 +63,25 @@ class FeaturePageTest(unittest.TestCase):
     PAGE = ("# Page\n\n- State: {state}\n- Modules: `core`\n- Requirements: `REQ-A-001`\n\n## Rules\n\n"
             "- State: a rule of the page, not its head.\n\n## Editor impact\n\nNone: no file.\n\n"
             "<!-- batch-status\norder: {order}\n{more}-->\n")
-    OLD = ("# Old\n\n## State (2026-01-01)\n\n<!-- batch-status\norder: 5\nphase: 1\nmodules: `old`\n"
-           "requirements: REQ-B-*\nbatches: 2\ndone: 1 (2026-01-01)\nremaining: {remaining}\n-->\n")
 
     @classmethod
     def page(cls, state="Available", order=10, more=""):
         return cls.PAGE.format(state=state, order=order, more=more)
 
-    def tables(self, pages, pending=None):
+    def tables(self, pages):
         """Return the generated table and list of a folder of pages, as one text each."""
         with tempfile.TemporaryDirectory() as folder:
             features = Path(folder, "docs/features")
             features.mkdir(parents=True)
             for name, text in {"README.md": "", **pages}.items():
                 (features / name).write_text(text, encoding="utf-8")
-            if pending is not None:
-                (features / ".present-state-pending").write_text(pending, encoding="utf-8")
             regions = DOCS["features_readme"](folder)
         self.assertEqual({"feature-pages", "remaining-work"}, set(regions))
         return ["\n".join(regions[name][0][skip:]) for name, skip in (("feature-pages", 2), ("remaining-work", 0))]
 
-    def refused(self, message, pages, pending=None):
+    def refused(self, message, pages):
         with self.assertRaises(DOCS["SourceError"]) as error:
-            self.tables(pages, pending)
+            self.tables(pages)
         self.assertIn(message, str(error.exception))
 
     def test_present_state_only(self):
@@ -114,19 +110,6 @@ class FeaturePageTest(unittest.TestCase):
         self.refused("order must be a whole number", {"a.md": self.page(order="last")})
         self.refused("next-rank on an Available page", {"a.md": self.page(more="next-rank: 1\n")})
         self.refused("holds a '|'", {"a.md": self.page("In progress: a | b")})
-
-    def test_pending_pages(self):
-        pages = {"a.md": self.page(), "old.md": self.OLD.format(remaining="none; one note")}
-        table, left = self.tables(pages, "old.md\n")
-        self.assertIn("| [`old.md`](old.md) | Available | `old` | REQ-B-* |", table)
-        self.assertNotIn("2026", table + left)
-        pages["old.md"] = self.OLD.format(remaining="2")
-        self.assertEqual("- [`old.md`](old.md): In progress: 2", self.tables(pages, "old.md\n")[1])
-        self.refused("no line '- State: ...'", pages)
-        self.refused("take it off", pages, "a.md\n\nold.md\n")
-        self.refused("no feature page docs/features/gone.md", pages, "old.md\ngone.md\n")
-        self.refused("listed twice", pages, "old.md\nold.md\n")
-        self.refused("delete this file", {"a.md": self.page()}, "\n")
 
     def test_page_check(self):
         check = CHECK_DOCS["check_feature_page"]

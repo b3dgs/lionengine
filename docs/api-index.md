@@ -1,6 +1,6 @@
 # API index
 
-**Status: VALIDATED — structure of the index. Rows name tasks and modules now; types and examples are filled by the batch that creates them.**
+**Status: VALIDATED — structure of the index. Each row names a task, its module, its types and its example.**
 
 Purpose: let a developer or an AI agent find, by **task**, which public types to use and which example to copy, without reading the whole code base.
 

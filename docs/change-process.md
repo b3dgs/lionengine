@@ -60,7 +60,7 @@ A new module is an architecture change: it always goes through a proposal and an
    - [`architecture/interfaces.md`](architecture/interfaces.md): the module's root package, the link to its public signatures and its seams (ADR-0049);
    - `requirements.md` and `traceability/NNN-<AREA>.txt` (the sources of `traceability.md`): new `REQ-*` for the module;
    - `open-questions.md` and `open-questions/OQ-NNN.txt`: new questions added, answered ones removed from both (flow A, step 4);
-   - `decisions/` (ADR and its index file), `glossary.md`, `roadmap.md` (phase and ordering), `testing.md` (new matrix row), `api-index/NNN-<part>.txt`;
+   - `decisions/` (ADR and its index file), `glossary.md`, `roadmap.md` (phase and ordering), `testing.md` (its contract suites, tags and budgets, when it adds one), `api-index/NNN-<part>.txt`;
    - build: Maven module declaration and the dependency-rule check (REQ-CORE-005, ADR-0012, ADR-0015);
    - [`dependencies.md`](dependencies.md) if the module adds a dependency (ADR-0032).
 5. **Create the skeleton first.** Empty module, `package-info.java` describing its responsibility, dependencies as decided, build and dependency-rule check passing, Android/DEX job passing if the module is shared code. No behavior yet.

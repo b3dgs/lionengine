@@ -63,7 +63,6 @@ The shape is that of [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLAT
 - **Records as numbers.** A rule may end with `(ADR-NNNN)` as its reason. No sentence tells what a record decided at the time, nor which record replaced which.
 - **Shorter, never at the cost of a rule.** A page whose log is most of it usually loses about half or more. A page of a showcase game keeps what the game is, what it proves of the engine and its rules.
 - **Never touch** a decision record, a generated region or a Java file. A page is neither renamed nor deleted: the records link to it.
-- `features/.present-state-pending` names the pages not rewritten yet, which the checks read by their former shape. The change that rewrites a page takes its name off the file; the one that takes the last name off deletes the file.
 
 ## Java Javadoc
 
@@ -89,7 +88,7 @@ Requirements use stable `REQ-*` identifiers. Decisions use `ADR-NNNN`. Open ques
 
 The check covers Markdown under `docs/`, the root README, AGENTS and CLAUDE files, the showcase instructions and each Markdown file one directory below `.agents/skills/` or `.claude/skills/`; a skill needs a `SKILL.md` named after its folder for both tools. Link new entry points from the [agent workflow](agent-workflow.md). Only pages under `docs/` require a status line.
 
-`python3 -I scripts/check-docs.py` (also run by the `docs-check` workflow) verifies: relative links, orphan files, undefined or duplicate `REQ-*`/`OQ-*`/`ADR-*`, consistency between `requirements.md` and `traceability.md`, the `Status:` line of each document, that every feature page is linked from `engine-features.md`, and that every generated region equals what its sources give (below). In a feature page it refuses a missing or wrong head, an unknown key of the `batch-status` block, a section of a log or of a plan of batches, a missing or empty "Editor impact", a date outside code, and a question that is not open. It must pass before any documentation change is merged.
+`python3 -I scripts/check-docs.py` (also run by the `docs-check` workflow) verifies: relative links, orphan files, undefined or duplicate `REQ-*`/`OQ-*`/`ADR-*`, consistency between `requirements.md` and `traceability.md`, the `Status:` line of each document, that every feature page is linked from `engine-features.md`, and that every generated region equals what its sources give (below). In a feature page it refuses a missing or wrong head, an unknown key of the `batch-status` block, a section of a log or of a plan of batches, a missing or empty "Editor impact", a date outside code, and a question that is not open. In any document of `docs/` but the decision records and `batch-history.md` it refuses a closed question. In `open-questions.md` it refuses a question marked resolved, a row of a question outside the last table, and an open question without its section or its file. It must pass before any documentation change is merged.
 
 ## Generated documents
 

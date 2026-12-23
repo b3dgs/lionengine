@@ -16,8 +16,7 @@ driver merge=lionengine-docs in .gitattributes (scripts/merge-docs.py); the chec
 merge=union. Regions and their sources:
   docs/features/README.md   feature-pages, remaining-work: the lines "- State:", "- Modules:" and "- Requirements:" at
                             the head of each feature page of docs/features/, and the batch-status block at its end,
-                            which gives its order (ADR-0497). The pages listed in docs/features/.present-state-pending
-                            are read by the former keys of that block until they are rewritten;
+                            which gives its order (ADR-0497);
   docs/engine-features.md   area-states, area-summary: the area-state line under each area heading of the same file;
   docs/decisions/README.md  accepted-decisions, proposed-decisions, supersession-map: one file per decision,
                             docs/decisions/index/NNNN.txt (its "index:" and "supersession:" lines), and the Status line
@@ -102,11 +101,8 @@ def region_markers(name, sources):
 
 BLOCK_START = "<!-- batch-status"
 BLOCK_KEYS = ("order", "next-rank")
-# The keys of a page not rewritten yet, listed in PENDING_FILE: removed with that file.
-OLD_BLOCK_KEYS = ("order", "phase", "modules", "requirements", "batches", "done", "remaining", "next-rank")
 HEAD_LINE = re.compile(r"^- (State|Modules|Requirements): *(.*)$")
 PAGE_STATE = re.compile(r"Available|Specified|In progress: \S.*")
-PENDING_FILE = ("docs", "features", ".present-state-pending")
 FEATURES_SOURCES = "the head and the batch-status block of each feature page"
 
 
@@ -114,24 +110,6 @@ def feature_page_names(root):
     """Return the file names of the feature pages, in name order."""
     return sorted(name for name in os.listdir(os.path.join(root, "docs", "features"))
                   if name.endswith(".md") and name != "README.md")
-
-
-def pending_pages(root):
-    """Return the names of the feature pages not rewritten to the present state yet, one per line of PENDING_FILE."""
-    path = os.path.join(root, *PENDING_FILE)
-    if not os.path.exists(path):
-        return set()
-    where = "/".join(PENDING_FILE)
-    names = [line.strip() for line in read(path).splitlines() if line.strip()]
-    if not names:
-        raise SourceError(f"{where}: no page is left to rewrite: delete this file")
-    known = set(feature_page_names(root))
-    for name in names:
-        if name not in known:
-            raise SourceError(f"{where}: no feature page docs/features/{name}")
-        if names.count(name) > 1:
-            raise SourceError(f"{where}: {name} is listed twice")
-    return set(names)
 
 
 def check_table_cell(value, where):
@@ -191,22 +169,11 @@ def feature_page(text, where):
     return fields
 
 
-def old_feature_page(text, where):
-    """Return the fields of a page not rewritten yet, its state read from the "remaining" key of its former block."""
-    if not re.search(r"^done: ", text, re.M):
-        raise SourceError(f"{where}: rewritten to the present state, so take it off {'/'.join(PENDING_FILE)}")
-    block = batch_status_block(text, where, OLD_BLOCK_KEYS)
-    left = block["remaining"]
-    block["state"] = "Available" if left.startswith("none") else f"In progress: {left}"
-    return block
-
-
 def features_readme(root):
-    pending = pending_pages(root)
     pages = []
     for name in feature_page_names(root):
         text = read(os.path.join(root, "docs", "features", name))
-        fields = (old_feature_page if name in pending else feature_page)(text, f"docs/features/{name}")
+        fields = feature_page(text, f"docs/features/{name}")
         pages.append((name, fields))
     pages.sort(key=lambda page: (int(page[1]["order"]), page[0]))
     index = ["| Page | State | Modules | Requirements |", "|---|---|---|---|"]

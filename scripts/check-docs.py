@@ -26,8 +26,7 @@ Checks:
  10. every skill has an entry named after its folder for both tools (.agents/skills, .claude/skills);
  11. a feature page states the present (ADR-0497, docs/documentation.md): no section of a batch log or of a batch plan, a
      section "Editor impact" that is not empty, no date and no closed question; its head and its batch-status block are
-     checked with the generated regions (check 9). The pages listed in docs/features/.present-state-pending are not
-     rewritten yet and skipped;
+     checked with the generated regions (check 9);
  12. open-questions.md holds the open questions only (ADR-0497): one section "## OQ-NNN: <subject>" per file of
      docs/open-questions/, none without its file, no question marked resolved and no row of a question but in the last
      table, the numbers closed without a record.
@@ -130,10 +129,10 @@ def main(root):
     errors = []
     generator = load_generator()
     try:
-        pending = generator.pending_pages(root)
         open_ids, closed_ids = generator.question_numbers(root)
+        sources = True
     except (generator.SourceError, OSError):  # Reported by check 9.
-        pending, open_ids, closed_ids = None, set(), set()
+        sources, open_ids, closed_ids = False, set(), set()
     md_files = [os.path.join(root, name) for name in ENTRY_FILES if os.path.isfile(os.path.join(root, name))]
     skills = {}
     for provider in (".agents", ".claude"):
@@ -176,8 +175,8 @@ def main(root):
     docs_dir = os.path.join(root, "docs")
     features_dir = os.path.join(docs_dir, "features")
     pages = set()
-    if pending is not None and os.path.isdir(features_dir):
-        pages = {os.path.join(features_dir, name) for name in generator.feature_page_names(root) if name not in pending}
+    if sources and os.path.isdir(features_dir):
+        pages = {os.path.join(features_dir, name) for name in generator.feature_page_names(root)}
 
     # 3 and 4: identifiers
     requirements = os.path.join(root, "docs", "requirements.md")
@@ -269,7 +268,7 @@ def main(root):
         errors.extend(f"{rel(path)}: {message}" for message in check_feature_page(texts[path], open_ids))
 
     # 12: open-questions.md holds the open questions only (ADR-0497)
-    if pending is not None and open_questions in texts:
+    if sources and open_questions in texts:
         errors.extend(f"{rel(open_questions)}: {message}" for message in check_questions(texts[open_questions], open_ids))
 
     if errors:
