@@ -668,6 +668,15 @@ final class AwtPlatformWindowTest
     /**
      * A start that fails while the window opens leaves no window: here the wait for the AWT event thread is
      * interrupted, and the window that thread still opens is closed (ADR-0459).
+     *
+     * <p>
+     * The test holds the AWT event thread until the start has failed, so that the interrupted wait is the one for the
+     * window. {@link EventQueue#invokeAndWait(Runnable)} waits, and is interrupted, only while its event is not
+     * dispatched: an event thread left free can open the window before the starting thread waits, the interruption
+     * then stops the loop and the start returns without a failure (20 and 33 runs of 300 with the processors busy).
+     * Holding the event thread also starts it before the interruption, which the JDK consumes when it starts that
+     * thread (the test alone in a JVM).
+     * </p>
      */
     @Test
     void testFailedStartClosesWindow()
@@ -675,12 +684,23 @@ final class AwtPlatformWindowTest
         platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK);
         final InboxSpy inbox = new InboxSpy();
         final StoppingDriver driver = new StoppingDriver(inbox, 1, null);
+        final CountDownLatch failed = new CountDownLatch(1);
+        EventQueue.invokeLater(() -> hold(failed));
 
         Thread.currentThread().interrupt();
-        assertThrows(IllegalStateException.class, () -> platform.start(driver, inbox));
-        assertTrue(Thread.interrupted());
+        final boolean interrupted;
+        try
+        {
+            assertThrows(IllegalStateException.class, () -> platform.start(driver, inbox));
+        }
+        finally
+        {
+            interrupted = Thread.interrupted();
+            failed.countDown();
+        }
+        assertTrue(interrupted);
 
-        // The first wait lets the window open if it had not, the second one lets its closing end.
+        // The first wait lets the window open, the second one lets its closing end.
         AwtFixtures.flush();
         AwtFixtures.flush();
         assertFalse(platform.getCapability(AwtSurface.class).getCanvas().isDisplayable());
