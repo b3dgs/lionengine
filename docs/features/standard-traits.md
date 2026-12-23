@@ -1,173 +1,174 @@
-# Feature: standard traits and systems
+# Standard traits and systems
 
-**Status: VALIDATED**
+The traits and systems every 2D game needs (position, movement, gravity, jump, collision, lifetime), built on `ecs` and `physics` only, and the model of the traits a game writes itself.
 
-- Owner: project owner
-- Roadmap phase: Phase 3, see `roadmap.md`
-- Flow: B of [`change-process.md`](../change-process.md) (new modules `traits` and `physics`); ADRs written and accepted
-- Affected modules: `traits`, `physics`, `ecs`, `core`, `test-support`, `examples`
-- Requirements: `REQ-STD-001` to `REQ-STD-013`, `REQ-PHYS-001`, `REQ-TRAIT-001`, `REQ-TRAIT-002`
-- Applicable ADRs: [`ADR-0137`](../decisions/0137-standard-traits-factories-of-the-standard-trait-ids.md) (batch 8), [`ADR-0136`](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (batch 9), [`ADR-0134`](../decisions/0134-ecs-trait-factory-registry-and-object-definition-files.md), [`ADR-0085`](../decisions/0085-standard-traits-pipeline-test-dependency-check-and-extension-model.md) (batch 6), [`ADR-0084`](../decisions/0084-standard-traits-jump-system-press-edges-coyote-buffer-and-cut.md) (batch 5), [`ADR-0080`](../decisions/0080-standard-traits-transformable-movable-capture-and-movement.md) (batch 1), [`ADR-0081`](../decisions/0081-standard-traits-gravity-lifetime-and-benchmark-on-standard-traits.md) (batch 2), [`ADR-0082`](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (batch 3), [`ADR-0083`](../decisions/0083-standard-traits-tile-push-out-grounded-and-shape-query-suite.md) (batch 4), [`ADR-0011`](../decisions/0011-ecs-dynamic-objects-traits-and-standard-traits.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0030`](../decisions/0030-ecs-details-ids-flush-scheduling-collision-and-traits.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0038`](../decisions/0038-network-model-server-authority-snapshots-prediction.md)
-- Open questions involved: none (`OQ-178` is resolved by ADR-0117: `ecs.md` batch 7, then batch 8 of this page)
+- State: Available
+- Modules: `traits`, `physics`
+- Requirements: `REQ-STD-001` to `REQ-STD-008`, `REQ-STD-010` to `REQ-STD-013`, `REQ-PHYS-001`, `REQ-TRAIT-001`, `REQ-TRAIT-002`, `REQ-RT-007`, `REQ-DEF-002`
+- Decision records (the reasons, opened by number): ADR-0011, ADR-0030, ADR-0034, ADR-0080, ADR-0081, ADR-0082, ADR-0083, ADR-0084, ADR-0085, ADR-0136, ADR-0137, ADR-0157, ADR-0463, ADR-0471, ADR-0476, ADR-0489
 
-## Objective
+## What it does
 
-A standard, documented set of traits and systems expected from a 2D game engine, built only on `ecs` and `physics`, that also serves as the model for game-defined traits.
+- Data-only traits an object carries, and one system per behavior, run in a fixed order at each step.
+- Falling, landing, walking against tiles and jumping with a coyote time, a jump buffer and a variable height.
+- Pairs of overlapping objects reported as enter and exit events, filtered by layers and masks; tile contacts by side.
+- Objects created from definition files, by the factory of each trait.
 
-## Out of scope
+The circles, rays, swept, solid and pushable objects and the tracks are in [`collision.md`](collision.md), the slopes and the solid sides in [`tile-map-extensions.md`](tile-map-extensions.md) and [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md), the steering in [`game-ai.md`](game-ai.md), `Depth` in [`two-and-a-half-d.md`](two-and-a-half-d.md), `Hanger` in [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md), `Projectile` in [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md).
 
-Shapes other than axis-aligned boxes, slopes (specified by [`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229), swept detection and object-versus-object response (later, ADR-0034; circles, rays, swept objects, solid and pushable objects and moving platforms are specified in [`collision.md`](collision.md), ADR-0210); the one-way platforms of the tile push-out came with the tile map ([`tile-map.md`](tile-map.md) batch 6, ADR-0132); rendering and animation links; the candidates of `REQ-STD-009`.
+## Rules
 
-## Expected behavior
+Units: meters (Y up), m/s, m/s², seconds, the step constant; every value is a `double`.
 
-Systems run in this order each step, by slot: `JumpSystem` (1000), `GravitySystem` (2000), `MovementSystem` (3000), `CollisionSystem` (4000), `LifetimeSystem` (5000); the flush then applies structural changes. The other standard systems take slots of their own: `DepthCaptureSystem` with the capture of the previous positions, before the first one, `TrackSystem` (3100), `HangSystem` (3200) and `ProjectileSystem` (4500). Game systems take slots between them (ADR-0034). Each standard system accepts, when created, additional trait types that its query excludes (default none), so that objects carrying them are skipped, for example the `NetProxy` trait of network proxies (`REQ-STD-011`, ADR-0038).
+### Order of a step
 
-| Trait | Data (units) | System behavior |
+| Slot | System | Role |
 |---|---|---|
-| `Transformable` | position of the object center, size (full width and height), previous position (meters, `double`) | previous position captured at the step start, for interpolation with `alpha` |
-| `Movable` | velocity (m/s), maximum speed (m/s) | `MovementSystem`: integrates velocity into position with the step in seconds; clamps the speed |
-| `Gravity` | acceleration (m/s², negative Y pulls down), terminal velocity (m/s, a magnitude) | `GravitySystem`: accelerates `Movable`, never beyond the terminal velocity |
-| `Jumpable` | impulse (m/s, positive), grounded, coyote time (s, default 0.1), jump buffer (s, default 0.1), variable-height cut factor (default 0.5, off by default) | `JumpSystem`: applies the impulse on a request when grounded, within the coyote time, or when a buffered request meets the ground; on early release while ascending, multiplies the upward velocity by the cut factor when enabled |
-| `Collidable` | axis-aligned box (or a circle of a radius, since [`collision.md`](collision.md) batch 2): width, height and center offset from the position (meters, offset default `(0, 0)`), layer, mask, trigger flag; swept flag (tested along its path, since [`collision.md`](collision.md) batch 3); role (`NONE`, `SOLID`, `PLATFORM`: an object that blocks, carries and pushes the movers, since [`collision.md`](collision.md) batch 4; `PUSHABLE`: a mover the others push, since batch 5) | `CollisionSystem`: uniform-grid broad phase (cell size per world, default 2 m); a pair collides only if each mask includes the other's layer; reports enter and exit events after the system; triggers never block; tiles block through an axis-separated push-out that sets `grounded` from a contact below |
-| `Lifetime` | duration (s) | `LifetimeSystem`: requests removal on expiry (applied at the flush) |
+| `Integer.MIN_VALUE` | `TransformCaptureSystem`, `DepthCaptureSystem` | keep the state of the step start |
+| 1000 | `JumpSystem` | |
+| 2000 | `GravitySystem` | |
+| 3000 | `MovementSystem` | |
+| 3100, 3200 | `TrackSystem`, `HangSystem` | |
+| 4000 | `CollisionSystem` | |
+| 4500 | `ProjectileSystem` | |
+| 5000 | `LifetimeSystem` | |
 
-Registry ids for object definition files: `lionengine:transformable`, `lionengine:movable`, `lionengine:gravity`, `lionengine:jumpable`, `lionengine:collidable`, `lionengine:lifetime`, `lionengine:steerer` of the steering ([`game-ai.md`](game-ai.md), ADR-0255, parameter `maxAcceleration`), `lionengine:depth` ([`two-and-a-half-d.md`](two-and-a-half-d.md)), `lionengine:track-rider` ([`collision.md`](collision.md)), `lionengine:hanger` ([`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md)) and `lionengine:projectile` ([`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md)); `StandardTraits.register(registry)` registers them all (ADR-0463); parameter names are the field names above in lower camel case (`maxSpeed`, `terminalVelocity`, `coyoteTime`, ...) (ADR-0032). Each class exposes its factory as a `FACTORY` constant (ADR-0137); the parameters, defaults and ranges are the table of ADR-0137 decision 4: configuration only, the runtime state is not a parameter, `Collidable` reads `layer` and `mask` as `int` bit sets and its box as `width`, `height`, `offsetX` and `offsetY`.
+- The flush that ends the step applies the structural changes. Game systems take the slots between: input and intent below 1000, decisions that set velocities from 1000 to 2000, reactions to collisions from 4000 to 5000, bookkeeping after 5000 (ADR-0034).
+- A system is created from its world, `new MovementSystem(world)`, and added to that world only. The game registers its trait types first: a required type missing is an `IllegalStateException`, an optional one (`Movable` and `Jumpable` for `CollisionSystem`) registered later is not seen.
+- Each system takes, as an option, trait types that its query excludes, none by default: the objects that carry them are skipped, the network proxies for example (`REQ-STD-011`). `getQuery()` gives the objects it processes.
+- An object that lacks a trait of the query of a system is skipped by it.
 
-Collision rule without swept detection: per-step displacement must stay under half the smallest collider, helped by the `Movable` speed clamp.
+### `Transformable` and the capture
 
-## Envisaged APIs / contracts
+- Position of the center, full width and height, previous position; all `0` in the reset state.
+- `TransformCaptureSystem` copies the position of every `Transformable` into its previous position. `getX(alpha)` and `getY(alpha)` interpolate between the two for a frame.
+- `place(x, y)` sets the position and the previous one: the way to create or teleport an object. `setPosition` moves only the position. A position that is not finite is refused.
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Objects and traits); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch. Each trait is data only; each system implements the `ecs` system contract and declares its slot; `physics` provides the box shape, overlap test, shape-query contract (implemented by `tilemap`) and broad phase.
+### `Movable` and `MovementSystem`
 
-## Batches (order)
+- Velocity (reset `0`) and maximum speed (reset `Double.POSITIVE_INFINITY`, no limit). A velocity that is not finite, a maximum speed negative or not a number are refused.
+- The system first clamps the magnitude of the velocity to the maximum speed, the direction kept, then adds `velocity * stepSeconds` to the position.
 
-1. `Transformable`, `Movable`, `Movement` (`REQ-STD-001`, `REQ-STD-002`); done on 2026-11-28 with the previous-position capture and `REQ-STD-011` for its two systems (ADR-0080).
-2. `Gravity` (`REQ-STD-003`) and `Lifetime` (`REQ-STD-006`); done on 2026-11-28 with `REQ-STD-011` for their two systems and the benchmark measured again on the standard traits (ADR-0081).
-3. `physics` box, overlap and broad phase; `Collidable` and `Collision` for objects (`REQ-PHYS-001`, `REQ-STD-005`); done on 2026-11-28 with the shape-query contract, the enter and exit events and `REQ-STD-011` for its system (ADR-0082).
-4. Tile push-out and `grounded` through the `physics` shape query (`REQ-STD-010`, `REQ-MAP-008`); done on 2026-11-28 against `ShapeQuery` only, with `Jumpable` brought forward as data, the shape-query contract suite and `REQ-STD-011` for the push-out (ADR-0083).
-5. `Jumpable` and `Jump` (`REQ-STD-004`); done on 2026-11-28 with the jump held flag, the readable coyote and buffer times remaining and `REQ-STD-011` for its system (ADR-0084).
-6. Pipeline documentation, example and extension guide (`REQ-STD-007`, `REQ-STD-008`); done on 2026-11-28 with the pipeline integration test driven by the game loop, the dependency check and the game-defined `Patrol` example, closing `REQ-TRAIT-001` and `REQ-TRAIT-002` (ADR-0085).
-7. Extra excluded trait types at system creation (`REQ-STD-011`); may be done with any earlier batch (done for `TransformCaptureSystem` and `MovementSystem` by batch 1, for `GravitySystem` and `LifetimeSystem` by batch 2, for `CollisionSystem` by batch 3, for its tile push-out by batch 4 and for `JumpSystem` by batch 5: done for every standard system).
-8. Factories of the standard ids `lionengine:transformable` to `lionengine:lifetime` registered in the trait factory registry of `ecs.md` batch 7 (a `TraitFactory` per standard trait for `TraitFactoryRegistry`, each bound to the contract suite `TraitFactoryContract` of the `ecs` test JAR, ADR-0134), each reading the parameter object of its trait with the defaults of this page (`REQ-RT-007`, `REQ-DEF-002`, ADR-0032, ADR-0117); after `ecs.md` batch 7; done on 2026-12-01, see its state below (ADR-0137).
-9. Tile contacts of the push-out and the side of an object contact (`REQ-STD-012`, `REQ-STD-013`, ADR-0136), added at the owner's request of 2026-12-01 for the platform game of the showcase.
+### `Gravity` and `GravitySystem`
 
-## State (2026-11-28)
+- Vertical acceleration (reset `0`, negative pulls down, finite) and terminal velocity, a magnitude (reset `Double.POSITIVE_INFINITY`; negative or not a number is refused).
+- The system adds `acceleration * stepSeconds` to the vertical velocity of a `Movable`, never past the terminal velocity in the direction of the acceleration. A velocity already beyond it is kept, neither cut nor increased. The horizontal velocity does not change.
 
-The standard traits are complete: batches 1 to 9 are done (batch 9, ADR-0136, tile contacts and contact side).
+### `Jumpable` and `JumpSystem`
 
-Since 2026-12-02 ([ADR-0157](../decisions/0157-trait-reader-over-a-query.md), `OQ-197` point 3) the standard systems read the traits their queries include through a `TraitReader`, by position in the query, instead of the checked access by ID; their constructors, their order and their results are unchanged (the optional `Jumpable` of a pushed object keeps the checked access). The standard step is about a quarter shorter on the desktop reference; the numbers are in the ADR.
+- Impulse (m/s, reset `0`), coyote time and jump buffer (s, default `0.1` each), cut factor in `[0, 1]` (default `0.5`), variable height (off by default); a negative or non-finite value is refused.
+- The game writes the state of its jump action at each step with `setJumpHeld`, in a system below 1000: `traits` knows no input. The system finds the press and the release itself, so holding the jump does not jump again on landing.
+- A press requests a jump at once and sets the buffer time remaining to the jump buffer; without a press the buffer counts down and requests a jump while above `0`. The coyote time remaining is set to the coyote time at each step seen grounded, and counts down otherwise. Neither goes below `0`; both are readable.
+- A requested jump is applied when the object is grounded or the coyote time remaining is above `0`: the vertical velocity becomes the impulse, `grounded` is cleared and both times are set to `0`, so there is no double jump. A buffered press jumps at the step after the landing.
+- With the variable height, a release while the vertical velocity is above `0` multiplies it by the cut factor, once per jump. A release, or a step that sees the object no longer rising, ends the jump that can be cut.
+- `grounded` is written by the push-out; a game may write it too.
 
+### `Collidable` and the pairs
 
-Batch 1 (2026-11-28), `Transformable`, `Movable`, the previous-position capture and the `Movement` system, with the example `MovementExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0080](../decisions/0080-standard-traits-transformable-movable-capture-and-movement.md) (owner answers and delegation of the batch):
+- A box (width, height, offset of its center from the position, in meters) or a circle, a layer and a mask (`int` bit sets, 32 layers), a trigger flag, a swept flag and a role. Reset state: a box of size `0`, offset `(0, 0)`, layer `Collidable.DEFAULT_LAYER` (`1`), mask `Collidable.ALL_LAYERS` (`-1`), not a trigger, not swept, role `NONE`. A size negative or not finite and an offset not finite are refused.
+- `CollisionSystem` keeps the pairs of objects whose masks each include the layer of the other and whose shapes overlap. The overlap is strict: shapes that only touch do not overlap.
+- After the push-out of its step, it reports to its `CollisionListener`s every pair that stopped overlapping, then every pair that started, each in ascending `(objectA, objectB)` with `objectA < objectB`. The pairs of the step are read with `getPairCount()`, `getObjectA` and `getObjectB`.
+- Triggers are in the pairs and block nothing. A pair moves nothing: only the roles do.
+- An object that leaves the query (removed, a trait removed, an excluded trait added) leaves its pairs at the next step of the system, its ID stale if it was removed.
+- Listeners run inside the step: they may change traits and record structural changes. A listener added or removed during a delivery counts from the next event. `null` or a listener already added is refused.
+- Broad phase: a uniform grid whose cell size is given per world, `BroadPhase.DEFAULT_CELL_SIZE` (2 m) by default.
 
-- `Transformable` (center position, full size, previous position, m) and `Movable` (velocity, maximum speed, m/s), data only, private `double` fields with accessors; each class has a public `TraitType` constant `TYPE`, registered by the game in each world (`world.register(Transformable.TYPE)`). Reset state: every field `0`, and no speed limit (`Double.POSITIVE_INFINITY`); a negative or `NaN` maximum speed is an `IllegalArgumentException`. A game placing or teleporting an object sets its previous position too.
-- `TransformCaptureSystem` at slot `Integer.MIN_VALUE`, before every other system: copies the position into the previous position of every `Transformable`, with or without `Movable`, so the previous position is the one of the step start; registered first among the systems of its slot.
-- `MovementSystem` at slot 3000: clamps the velocity on its magnitude, direction kept, then adds `velocity * stepSeconds` to the position (explicit Euler, constant step).
-- Both systems are created with the world and the storages of `register`, and optionally an array of excluded trait types (`REQ-STD-011`, done for these two); each has one query, exposed by `getQuery()`, and allocates nothing per step (`MovementAllocationTest`, 1 KiB tolerance over 1,000 steps of 1,000 objects).
-- Bytes per instance on the desktop JVM, in the Javadoc: 64 per `Transformable`, 40 per `Movable` (`TraitMemoryTest`, the allocation-counter method of `StepBenchmarkTest`). The `ecs` benchmark is measured again with batch 2, once `Gravity` and `Lifetime` exist (ADR-0079).
-- Tests: `TransformableTest`, `MovableTest`, `TransformCaptureSystemTest`, `MovementSystemTest` (steps of 1/30, 1/60 and 1/120 s), `MovementAllocationTest`, `TraitMemoryTest`, `MovementExampleTest`; the device test `TraitsTest`.
+### Push-out of the tiles and `grounded`
 
-Batch 2 (2026-11-28), `Gravity` and `Lifetime` with their systems, the example `FallExample` and its API-index row, and the `REQ-ECS-009` benchmark on the standard traits. The details this page leaves to the batch follow [ADR-0081](../decisions/0081-standard-traits-gravity-lifetime-and-benchmark-on-standard-traits.md) (owner answers and delegation of the batch):
+The first part of the step of `CollisionSystem`, so the pairs see the pushed positions.
 
-- `Gravity` (acceleration, m/s², and terminal velocity, m/s) and `Lifetime` (duration, s), data only, private `double` fields with accessors (`getAcceleration`, `setAcceleration`, `getTerminalVelocity`, `setTerminalVelocity`, `getDuration`, `setDuration`) and a public `TYPE` constant each. The acceleration is vertical only, negative pulls down. Reset state: no acceleration and no terminal velocity (`Double.POSITIVE_INFINITY`); a lifetime that never expires (`Double.POSITIVE_INFINITY`). A negative or `NaN` terminal velocity or duration is an `IllegalArgumentException`.
-- `GravitySystem` at slot 2000, on the objects having `Movable` and `Gravity` (no `Transformable` needed; an object without `Movable` is skipped): adds `acceleration * stepSeconds` to the vertical velocity, never past the terminal velocity in the direction of the acceleration (`-terminalVelocity` for a pull down); a vertical velocity already beyond it is kept, neither cut nor increased; the horizontal velocity is unchanged; `MovementSystem` then clamps the whole speed to `maxSpeed`.
-- `LifetimeSystem` at slot 5000, on the objects having `Lifetime`: the duration is the remaining one, counted down in place by the step; at or under `0` the system requests `World.remove(id)`, applied by the flush ending the step (systems after 5000 still see the object in that step), so the removal is requested once. An object of duration `d` expires after about `ceil(d / dt)` steps, one more when the `double` subtraction leaves a remainder.
-- Both systems take the world, the storages and optionally an array of excluded trait types (`REQ-STD-011`), have one query exposed by `getQuery()`, and allocate nothing per step (`GravityLifetimeAllocationTest`, 1 KiB tolerance over 1,000 steps of 1,000 objects with one expiry and one creation per step).
-- Bytes per instance on the desktop JVM, in the Javadoc: 32 per `Gravity`, 24 per `Lifetime` (`TraitMemoryTest`).
-- Benchmark (ADR-0079): the stand-ins are replaced in place by the standard traits. The scene (`BenchmarkWorld`) and `StepBenchmarkTest`, `BenchmarkAllocationTest` and `BenchmarkScalingTest` are in the `traits` test sources, with five systems (`TransformCaptureSystem`, `GravitySystem`, `MovementSystem`, `LifetimeSystem` and the spawner at 6000); `StepHarness` and `CountingType` are public in the `ecs` test JAR. Command `mvn -B -pl lionengine-traits -am verify -Pbenchmark`, report `lionengine-traits/target/benchmark-reports/step.md`. Values in `testing.md`, "Measured budgets".
-- Tests: `GravityTest`, `LifetimeTest`, `GravitySystemTest` and `LifetimeSystemTest` (steps of 1/30, 1/60 and 1/120 s), `GravityLifetimeAllocationTest`, `TraitMemoryTest`, `BenchmarkAllocationTest`, `BenchmarkScalingTest`, `StepBenchmarkTest` (tag `benchmark`), `FallExampleTest`; the device test `TraitsTest`.
+- `setTiles(tiles)` gives the tiles from the next step: a `TileMap` (its solid shapes, platforms, slopes and sides at once) or any `ShapeQuery` of solid shapes; `null` for none. A game with several maps gives one query over them. Without the type `Movable` registered when the system was created, giving tiles is an `IllegalStateException`.
+- Pushed: the objects that have a `Transformable`, a `Collidable` that is not a trigger, a `Movable` and no excluded type (`getTileQuery()`). The tiles have no layer.
+- From the displacement since the previous position: an X pass with the box at the end X and the previous Y, then a Y pass at the X found. Moving right, the box stops at the left of the leftmost shape it overlaps; moving down, on the highest one; the same for the other two directions. An axis without displacement has no pass, but an object standing on a slope stays on it.
+- The box ends exactly touching the shape. The velocity component into the shape is set to `0`; one that points away is kept.
+- A `Jumpable` is grounded when the Y pass put the object on something, and not grounded otherwise. An object at rest without displacement is therefore not grounded: give it a `Gravity`.
+- The X pass at the previous Y keeps a walker from catching on the seams between floor tiles. A shape that enters the rows of the mover by at most `1e-6` m at its top or bottom is no wall, one that enters its columns by at most `1e-6` m at its left or right neither holds nor stops it (ADR-0476, ADR-0489).
+- Speed: an object that is not swept must move less than half of the smallest box, its own or a tile, per step. With 1 m tiles and a box of 0.5 m, that is 0.25 m per step, 15 m/s at 60 steps per second; bound it with the maximum speed or a terminal velocity.
 
-Batch 3 (2026-11-28), the first types of `physics` and the collision of objects, with the example `CollisionExample` and its API-index row. The signatures and details this page leaves to the batch follow [ADR-0082](../decisions/0082-standard-traits-collision-box-broad-phase-collidable-and-events.md) (owner answers and delegation of the batch):
+### Contacts
 
-- `physics`, plain data on `core` only (`REQ-PHYS-001`): `Box`, a mutable value (center `x`, `y`, full `width` and `height`, m; finite values, size positive or zero) with its bounds and a **strict** overlap test, `minA < maxB && minB < maxA` on both axes, so boxes touching by an edge or a corner do not overlap; `ShapeQuery`, `int query(Box area, Box[] results)`, which writes the solid shapes overlapping the area into the caller's boxes and returns their count even beyond the buffer, allocates nothing and keeps nothing, implemented by `tilemap` with batch 4 (reference `BoxListQuery` in the `physics` test JAR); `BroadPhase(cellSize, capacity)`, an unbounded hashed uniform grid (`clear`, `add(box)` returning the index, `findPairs`, `getFirst(pair) < getSecond(pair)`), each pair once (kept by the cell of the lower-left corner of its overlap), capacities doubling when needed and never shrinking, no allocation in steady state, at most `BroadPhase.MAX_ENTRIES` (`2^30`) cell entries.
-- `Collidable` (box size and center offset from the position, m, offset default `(0, 0)`; `int` layer and mask bit sets, 32 layers; trigger flag), data only, private fields with accessors (`getWidth`, `getHeight`, `setSize`, `getOffsetX`, `getOffsetY`, `setOffset`, `getLayer`, `setLayer`, `getMask`, `setMask`, `isTrigger`, `setTrigger`) and a public `TYPE`. Reset state: a box of size `0`, offset `(0, 0)`, layer `Collidable.DEFAULT_LAYER` (`1`), mask `Collidable.ALL_LAYERS` (`-1`), not a trigger. A negative or non-finite size and a non-finite offset are an `IllegalArgumentException`.
-- `CollisionSystem` at slot 4000, on the objects having `Transformable` and `Collidable`: builds each box at `(x + offsetX, y + offsetY)`, finds the overlapping pairs with its `BroadPhase`, keeps those whose masks include each other's layer, sorts them by `(objectA, objectB)` with `objectA < objectB` (readable by `getPairCount`, `getObjectA`, `getObjectB`), then reports to its `CollisionListener`s (`onEnter`, `onExit`, default no-op, registered on the system with `addListener` and `removeListener`) every exit, then every enter, each in ascending pair order. Every accepted pair reports, triggers included: object versus object is detection only, nothing is moved. An object leaving the query while overlapping (removed, its `Collidable` or `Transformable` removed, an excluded trait added) reports an exit at the next step of the system, its ID stale if removed. Listeners run inside the step: they may change traits and record structural changes (applied at the flush); a registration during a delivery takes effect from the next event.
-- The cell size is per world, one `CollisionSystem` per world: `CollisionSystem(world, transformables, collidables, cellSize, excluded)`, the other constructors using `BroadPhase.DEFAULT_CELL_SIZE` (2 m). Excluded trait types as for the other systems (`REQ-STD-011`); one query exposed by `getQuery()`; the broad phase and pair lists start at the trait capacity of the world and double when a step needs more, a warm-up cost; no allocation per step after it (`BroadPhaseAllocationTest`, `CollisionAllocationTest`, 1 KiB tolerance over 1,000 steps of 1,000 boxes or moving objects).
-- Bytes per instance on the desktop JVM, in the Javadoc: 56 per `Collidable` (`TraitMemoryTest`); 64 since the circle shape of [`collision.md`](collision.md) batch 2.
-- Benchmark: the `REQ-ECS-009` scene keeps 1,000 objects × 4 traits; the collision is measured by a separate scene (`CollisionBenchmarkWorld`, 1,000 and 10,000 moving squares of 0.5 m, 4 m² per object, with the capture, `Movement`, a bounce and `Collision`) in `StepBenchmarkTest`, reported without a budget; values in `testing.md`, "Measured budgets".
-- The trigger flag changes no detection: the tile push-out of batch 4 never blocks a trigger.
-- Tests: `BoxTest`, `BroadPhaseTest` (against a brute-force reference on seeded random boxes at five cell sizes), `BroadPhaseAllocationTest`, `ShapeQueryTest`, `CollidableTest`, `PairListTest`, `CollisionSystemTest` (layers and masks both ways, event order, removals, triggers, listeners during a delivery, moving objects at steps of 1/30, 1/60 and 1/120 s, a random moving scene against a brute-force reference), `CollisionAllocationTest`, `TraitMemoryTest`, `StepBenchmarkTest` (tag `benchmark`), `CollisionExampleTest`; the device test `PhysicsTest`.
+- `addTileContactListener`: each side of a mover that a tile stopped is reported with `MoverSide` (`LEFT`, `RIGHT`, `FLOOR`, `CEILING`) and the shape at that bound, the nearest to the center of the mover when several share it. A platform is a `FLOOR` contact. The box given is valid during the call only.
+- `ContactSide.of(first, firstBox, second, secondBox, tolerance)` tells from which side an object met another one, from their boxes at the previous step: `ABOVE` and `BELOW` are tested first, then `LEFT`, `RIGHT`, else `INSIDE`. A corner counts as a landing. The tolerance is in meters, zero or positive. The collision keeps no side per pair.
 
-Batch 4 (2026-11-28), the tile push-out and `grounded`, with the example `LandingExample` and its API-index row. The details this page leaves to the batch follow [ADR-0083](../decisions/0083-standard-traits-tile-push-out-grounded-and-shape-query-suite.md) (owner answers and delegation of the batch):
+### `Lifetime` and `LifetimeSystem`
 
-- Done against `ShapeQuery` only: the tile map implements it since tile-map batch 5 (2026-11-29, ADR-0090), so a game passes its `TileMap` (checked by `TileMapPushOutTest` in the `examples` tests) or any other `ShapeQuery` (the example's `Ground`, the reference `BoxListQuery` and the grid stand-in `TileGrid` of the tests).
-- `Jumpable` brought forward as data, the `Jump` system staying batch 5: private fields `impulse` (m/s, positive or zero), `grounded`, `coyoteTime` and `jumpBuffer` (s, positive or zero, default `0.1` each, `Jumpable.DEFAULT_COYOTE_TIME`, `Jumpable.DEFAULT_JUMP_BUFFER`), `cutFactor` (in `[0, 1]`, default `Jumpable.DEFAULT_CUT_FACTOR`, `0.5`) and its switch `variableHeight` (off), with accessors and a public `TYPE`; a negative or non-finite impulse or time and a factor outside `[0, 1]` are an `IllegalArgumentException`; 48 bytes per instance (`TraitMemoryTest`). The game may set `grounded` too.
-- The push-out runs inside `CollisionSystem` (slot 4000), first in its step, before the object detection, so the pairs see the pushed positions. It is created with `CollisionSystem(world, transformables, collidables, movables, jumpables, tiles)` or `(world, transformables, collidables, movables, jumpables, cellSize, excluded)`; `setShapeQuery(tiles)` replaces the query (a map change, from the next step; `null` for none), one per world (several maps: one query of the game over them); `getShapeQuery()` and `getTileQuery()` read them. The batch 3 constructors have no push-out, their tile methods an `IllegalStateException`.
-- Pushed objects: every non-trigger object having `Transformable`, `Collidable` and `Movable` and none of the excluded types (the second query, `getTileQuery()`); triggers never; an object without `Movable` is not pushed; no tile layer or mask.
-- Algorithm, per object, from its displacement since its previous position (captured at the step start): an X pass with the box at `(x, previousY)`, against the X displacement (left of the leftmost overlapping shape when moving right, right of the rightmost one when moving left), then a Y pass at the resolved X and `y`, against the Y displacement (on the highest shape when moving down, under the lowest one when moving up); no pass on an axis without displacement; the box ends exactly touching (the last ulps adjusted); a velocity component pointing into the stopping shape is set to `0`, one pointing away is kept; the `Jumpable`, if any, is grounded if and only if the Y pass pushed the object up. No tolerance: since touching boxes do not overlap, a resting object is grounded at each step only while a gravity moves it into the floor. No tile event. The X pass at the previous Y keeps a walking object from catching on the seams between floor tiles, and a falling object reaching the top corner of a wall lands on it.
-- Half-collider rule: the displacement per step stays under half of the smallest box, the object's and the tile's (0.5 m per step for 1 m tiles and boxes of at least 1 m, 0.25 m for a box of 0.5 m: 15 m/s at 1/60 s); a terminal velocity or `maxSpeed` keeps it there.
-- The result buffer starts empty and grows to `max(count, 2 * length)` boxes, a warm-up cost; no allocation per step (`TileCollisionAllocationTest`, 1 KiB over 1,000 steps of 1,000 objects).
-- `ShapeQueryContract`, the abstract contract suite in the `physics` test JAR (tiles of 1 m at the origin, columns and rows in `[0, 8)`): strict overlap, written boxes, count beyond the buffer, untouched remainder, `null` arguments, order, nothing kept, no allocation; bound by `BoxListQueryContractTest` and `TileGridContractTest`, and by the tile map with its batch.
-- Benchmark: the tile scene `TileBenchmarkWorld` (squares of 0.5 m walking and hopping in a tile arena of 4 m² per object) measured by `StepBenchmarkTest` at 1,000 and 10,000 objects in the collision section of the report, without a budget; values in `testing.md`, "Measured budgets".
-- Tests: `JumpableTest`, `TileCollisionTest` (floor, wall from both sides, corner, ceiling, floor seams, `grounded` set and cleared, triggers, objects without `Movable` and excluded ones, query replaced, offset, buffer growth and exact contact, a velocity pointing away kept, pairs after the push-out, invalid arguments; steps of 1/30, 1/60 and 1/120 s with gravity and movement), `BoxListQueryContractTest`, `TileGridContractTest`, `TileCollisionAllocationTest`, `TraitMemoryTest`, `StepBenchmarkTest` (tag `benchmark`), `LandingExampleTest`; the device test `PhysicsTest`.
+- The duration (s) is the time left, counted down in place; reset `Double.POSITIVE_INFINITY`, which never expires; negative or not a number is refused.
+- At or under `0`, the system requests `World.remove`, applied by the flush of the step: the systems after 5000 still see the object. An object of duration `d` lives about `ceil(d / step)` steps, one more when the subtraction leaves a remainder.
 
-Batch 5 (2026-11-28), the `Jump` system, with the example `JumpExample` and its API-index row. The details this page leaves to the batch follow [ADR-0084](../decisions/0084-standard-traits-jump-system-press-edges-coyote-buffer-and-cut.md) (owner answers and delegation of the batch):
+### `physics`
 
-- Request: `Jumpable` gains a jump held flag (`isJumpHeld`, `setJumpHeld`), written by the game at each step from its jump action, in a game system below 1000 (`REQ-MP-002`: `traits` has no input dependency); the system detects the press (held now, not at its previous step) and the release itself, so nothing is cleared; holding the jump never jumps again on landing.
-- Timers: the coyote and buffer times remaining (s), readable (`getCoyoteRemaining`, `getBufferRemaining`), `0` in the reset state, written only by the system. The coyote time remaining is set to the coyote time at each step seen grounded and counted down by the step otherwise (the coyote time starts at the last grounded step); a press sets the buffer remaining to the jump buffer and requests a jump at once; without a press the buffer is counted down and requests a jump while above `0`. Both never go below `0`.
-- `JumpSystem` at slot 1000, on the objects having `Movable` and `Jumpable` and none of the excluded types (`REQ-STD-011`; constructors `(world, movables, jumpables)` and `(world, movables, jumpables, excluded)`, one query exposed by `getQuery()`; an object without `Movable` skipped). A requested jump is applied if `grounded` (written by the collision of the previous step) or the coyote time remaining is above `0`: the vertical velocity is replaced by the impulse (the horizontal one kept), `grounded` is cleared and both windows are set to `0` (once per window, no double jump). A buffered press therefore jumps at the step after the collision landed the object. With the variable height on, a release while the vertical velocity is above `0` multiplies it by the cut factor, once per jump; a release or a step that sees the object no longer ascending ends the jump that can be cut. A window `w` at a step `dt` accepts the `k`-th step while `w - k * dt`, by repeated subtraction, stays above `0`.
-- No allocation per step (`JumpAllocationTest`, 1 KiB over 1,000 steps of 1,000 objects pressing, holding and releasing on a tile floor). The benchmark scenes are unchanged.
-- Bytes per instance on the desktop JVM: 72 per `Jumpable` with the five runtime fields, in its Javadoc (`TraitMemoryTest`; 48 with the batch 4 data only).
-- The full pipeline integration test of `REQ-STD-008`, with `Lifetime` and a controllable clock, is delivered by batch 6.
-- Tests: `JumpableTest`, `JumpSystemTest` (the jump when grounded, the coyote window and the jump buffer accepted just inside and refused just outside, the cut on and off, no cut while descending, no double jump, `grounded` set by the game, excluded types, objects without `Movable`, invalid arguments; steps of 1/30, 1/60 and 1/120 s with gravity, movement and the tile push-out), `JumpAllocationTest`, `TraitMemoryTest`, `JumpExampleTest`; the device test `PhysicsTest`.
+- `Box`: center, full width and height, finite, a size zero or positive. The overlap test is `minA < maxB && minB < maxA` on both axes.
+- `ShapeQuery.query(area, results)` writes the shapes that overlap the area strictly into the boxes of the caller and returns their count, even beyond the buffer. It allocates and keeps nothing.
+- `BroadPhase(cellSize, capacity)`: an unbounded hashed grid over boxes without any ECS type. `clear`, `add`, `findPairs`, then `getFirst(pair) < getSecond(pair)`, each pair once. The tables double when needed and never shrink; at most `BroadPhase.MAX_ENTRIES` (`2^30`) cell entries.
 
-Batch 6 (2026-11-28), the pipeline documentation, example and extension guide, with the examples `PipelineExample` and `PatrolExample` and their API-index rows. The details this page leaves to the batch follow [ADR-0085](../decisions/0085-standard-traits-pipeline-test-dependency-check-and-extension-model.md) (owner answers and delegation of the batch):
+### A trait of a game
 
-- Pipeline integration test (`REQ-STD-008`): `PipelineExampleTest` in `examples`, on the world `Pipeline` of `PipelineExample`: on the floor of `Ground`, a crate falls and lands, a hero jumps when a game pad system at 500 holds the jump, enters a trigger sensor above it while ascending and exits it while falling back (enter and exit events to a `CollisionListener`), and a game spark system at 4500 creates at the enter a spark with a `Lifetime` of 0.25 s, removed at the flush of its expiry step; the capture, `Jump`, `Gravity`, `Movement`, `Collision` with the tiles and `Lifetime` at their slots. Driven by the runtime `GameLoop` with `ControllableClock` (60 Hz) at display rates of 60, 144 and 30 Hz, the state after the same steps is identical to `World.update` with the loop's step; also run at 1/30, 1/60 and 1/120 s. Exact steps at 1/60 s (jump 31, crate landing 36, enter and spark 42, spark removed at the flush of 58, exit 78, hero landing 90) and the order inside one step, read by probe systems at 1500, 2500, 3500, 4400 and 5500.
-- Dependencies: `TraitDependencyTest` (`traits` tests) checks by reflection on the declared signatures that no trait names a system, the traits form no cycle (the only edge is `Collidable` on `Transformable`), no system names another system, and only `java.lang`, `core`, `ecs`, `physics` and `traits` types are named.
-- Extension model (`REQ-STD-007`): the recipe "Recipe: a game-defined trait and system" of [`../game-development-guide.md`](../game-development-guide.md), and the `traits` package Javadoc (pipeline order, game ranges, flush, dependencies, model). The compiled example adds the game-defined `Patrol` trait (bounds of the center X, m, speed, m/s, direction; reset `(0, 0)`, `0`, right) and `PatrolSystem` at the game slot 1500 in `examples`, run with the capture, `Gravity`, `Movement` and `Collision` (`PatrolExample`, world `Patrolling`): 40 bytes per instance, no allocation per step.
-- Javadoc pass: the units of `TransformCaptureSystem` added; the other traits and systems already stated their units, invariants, slot, preconditions, interactions and bytes per instance. No engine signature changes; the benchmark scenes and the Android verification are unchanged.
-- `REQ-TRAIT-001` and `REQ-TRAIT-002` are verified (traceability).
-- Tests: `PipelineExampleTest`, `PatrolExampleTest` (with the bytes per instance and the allocation test, 1 KiB over 1,000 steps of 1,000 guards), `TraitDependencyTest`.
+A game writes its traits the same way: a data-only class with a `TYPE` constant and a documented reset state, a system created from the world with optional excluded types, its query exposed, no allocation per step, a slot of the game ranges. The recipe is "Recipe: a game-defined trait and system" in [`../game-development-guide.md`](../game-development-guide.md), the example `PatrolExample`.
 
-Batch 8 (2026-12-01), the factories of the standard trait ids, with the example `HeroDefinitionExample` and its API-index row. The details this page leaves to the batch follow [ADR-0137](../decisions/0137-standard-traits-factories-of-the-standard-trait-ids.md) (owner answers and delegation of the batch):
+## API
 
-- A `public static final TraitFactory<T> FACTORY` on each of `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable` and `Lifetime`, registered by the game under the ids of ADR-0032 in the `TraitFactoryRegistry` of `ecs.md` batch 7 with the storage of the trait type.
-- Configuration parameters only: the previous position, `grounded`, the jump held flag and the coyote and buffer times remaining are refused as unread parameters; the previous position of a created `Transformable` equals its position. Defaults and ranges as in the table of ADR-0137 decision 4; `Gravity.acceleration`, `Jumpable.impulse`, the `Collidable` size and `Lifetime.duration` are required, since this page states no default for them (the ADR records the choice, reversible). `Collidable` reads `layer` and `mask` as `int` bit sets, the box as `width`, `height`, `offsetX` and `offsetY`.
-- Ranges are checked at read time (`DefinitionException` naming the id and the parameter); the initializers call the public setters and allocate nothing.
-- Tests: `TransformableFactoryContractTest`, `MovableFactoryContractTest`, `GravityFactoryContractTest`, `JumpableFactoryContractTest`, `CollidableFactoryContractTest`, `LifetimeFactoryContractTest` (each binds `TraitFactoryContract` once, with the no-allocation test), `HeroDefinitionExampleTest` (the pipeline test of objects created from files: the hero from a file lands at the step of the hand-built one of `LandingExample`, the spark expires and is removed at the flush); the device test `TraitsTest.testStandardFactories`.
+Modules `traits` and `physics`; signatures: [`lionengine-traits.txt`](../agent-pack/api/lionengine-traits.txt), [`lionengine-physics.txt`](../agent-pack/api/lionengine-physics.txt).
 
-Batch 9 (2026-12-01), tile contacts and contact side, with the examples `BlockHitExample` and `StompExample` and their API-index rows, in the pull request that answered the requests of Fox Hop. The details follow [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (owner answers of 2026-12-01, details under the owner's delegation):
+| Type | Example |
+|---|---|
+| `Transformable`, `TransformCaptureSystem`, `Movable`, `MovementSystem` | `MovementExample` |
+| `Gravity`, `GravitySystem`, `Lifetime`, `LifetimeSystem` | `FallExample` |
+| `Collidable`, `CollisionSystem`, `CollisionListener` | `CollisionExample` |
+| push-out: `ShapeQuery`, `setTiles` | `LandingExample` |
+| `Jumpable`, `JumpSystem` | `JumpExample` |
+| `TileContactListener`, `MoverSide` | `BlockHitExample` |
+| `ContactSide` | `StompExample` |
+| the whole pipeline | `PipelineExample` |
+| `StandardTraits`, the factories | `HeroDefinitionExample` |
 
-- `TileSide` (`LEFT`, `RIGHT`, `FLOOR`, `CEILING`) and `TileContactListener.onTileContact(object, side, shape)`, registered by `CollisionSystem.addTileContactListener` and removed by `removeTileContactListener` on a system with the tile storages: each pass of the push-out that stopped an object reports its side and the shape at the bound, the nearest to the object center when several share it, valid during the call; a landing on a platform is a `FLOOR` contact; nothing without listener, no allocation.
-- `ContactSide` (`ABOVE`, `BELOW`, `LEFT`, `RIGHT`, `INSIDE`) and `ContactSide.of(first, firstBox, second, secondBox, tolerance)`: the side from the previous boxes, above and below first.
-- Tests: `TileContactTest`, `ContactSideTest`, `BlockHitExampleTest`, `StompExampleTest`; device test `PhysicsTest.testTileContactsAndSide`, checked on the JVM with a temporary JUnit 5 copy.
-- 2026-12-22, review ([ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): every standard system is created from the world, `new MovementSystem(world[, excluded])`, and knows its slot: the game registers its trait types before it creates the systems (a required one missing is an `IllegalStateException`, an optional one registered later is not seen). `CollisionSystem(world)`, `(world, excluded)` or `(world, cellSize, excluded)`, its tiles given by `setTiles`, its listeners by `addCollisionListener`. `Transformable.place(x, y)`, `getX(alpha)` and `getY(alpha)`; `setPosition`, `Movable.setVelocity` and `Gravity.setAcceleration` refuse a value that is not finite; `MoverSide` replaces `TileSide`; the `ID` constant of each trait and `StandardTraits.register(registry)`.
-- 2026-12-22, review ([ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `Track`, the steering and the rigid bodies normalize their angles with `Angles.normalize`: zero is never `-0.0`; `Sorts` of `core` sorts the ids of the systems. Nothing changes for a game but the signatures of `Steering` ([`game-ai.md`](game-ai.md)). [ADR-0471](../decisions/0471-shared-helpers-adopted-and-the-file-header-declared-once.md): `Track` and the steering take their sine and cosine from `Angles`, the same bits as before; `Transformable.setPreviousPosition` refuses a value that is not finite; `ListenerArrays` is in `core`.
-- 2026-12-23, follow-up of the review ([ADR-0476](../decisions/0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md) decision 6): **a change of behavior** of the push-out: a shape that enters the rows of a mover by at most 1e-6 m at its top or its bottom is no wall ([`collision.md`](collision.md)).
-- 2026-12-23, answer to the open questions of the review ([ADR-0489](../decisions/0489-the-last-two-tests-of-the-push-out-given-their-tolerance.md)): **a change of behavior** of the push-out: on Y, a shape that enters the columns of a mover by at most 1e-6 m at its left or its right does not stop it, and the top of a platform is met from at most 1e-6 m under it ([`collision.md`](collision.md)).
+Each trait has the constants `TYPE` (registered in a world), `ID` and `FACTORY`.
 
-## Lifecycle and concurrency
+## Files and formats
 
-Same as `ecs`: runtime thread only, structural changes at the flush, no singleton.
+In an object definition file ([`ecs.md`](ecs.md)), the traits are named `lionengine:transformable`, `lionengine:movable`, `lionengine:gravity`, `lionengine:jumpable`, `lionengine:collidable` and `lionengine:lifetime`. `StandardTraits.register(registry)` registers their factories, those of `lionengine:steerer`, `lionengine:depth`, `lionengine:track-rider`, `lionengine:hanger` and `lionengine:projectile`, and the trait types the world does not have.
 
-## Units and Android/DEX compatibility
+| Trait | Parameters (default) |
+|---|---|
+| `lionengine:transformable` | `x`, `y`, `width`, `height` (`0`; sizes zero or positive) |
+| `lionengine:movable` | `velocityX`, `velocityY` (`0`), `maxSpeed` (no limit) |
+| `lionengine:gravity` | `acceleration` (required), `terminalVelocity` (no limit) |
+| `lionengine:jumpable` | `impulse` (required), `coyoteTime` (`0.1`), `jumpBuffer` (`0.1`), `cutFactor` (`0.5`), `variableHeight` (`false`) |
+| `lionengine:collidable` | `width` and `height`, or `radius` (one of the two shapes required), `offsetX`, `offsetY` (`0`), `layer` (`1`), `mask` (`-1`), `trigger` (`false`), `swept` (`false`), `role` (`none`, `solid`, `platform`, `pushable`; `none`) |
+| `lionengine:lifetime` | `duration` (required) |
 
-Meters, m/s, m/s², seconds, constant step (REQ-TECH-003 to REQ-TECH-005); `double`. Pure math, no reflection, no `java.awt`.
+- A parameter is configuration only: the previous position, `grounded`, the jump held flag and the times remaining are not parameters, and an unread parameter is refused. A created `Transformable` starts with its previous position equal to its position.
+- The ranges are those of the setters, checked when the file is read: a `DefinitionException` names the trait and the parameter.
 
-## Dependencies
+## Lifecycle and threads
 
-`traits` on `ecs`, `physics`, `core`; `physics` on `core`. Forbidden: rendering, input, platform modules, `tilemap` (tile collision goes through the `physics` shape-query contract).
+- Runtime thread only, no singleton. The traits are pooled by the world and reset to the states above.
+- No system allocates per step once its buffers fit the busiest step; `CollisionSystem` starts at the trait capacity of the world and doubles when a step needs more.
+- Memory per instance on the desktop JVM: `Transformable` 64 bytes, `Movable` 40, `Gravity` 32, `Lifetime` 24, `Collidable` 72, `Jumpable` 72.
+- `traits` depends on `ecs`, `physics` and `core`, `physics` on `core`: no rendering, input or tile map; the tiles come through the contracts of `physics`. No trait names a system, no system names another one.
+- The results depend only on the traits, the shapes and the IDs, never on the order of a query, the rendering or the platform.
+
+## Platforms
+
+Pure arithmetic, no reflection, no `java.awt`: the same on the desktop and on Android.
+
+## Editor impact
+
+Each factory declares its parameters in a schema, so the editor shows and checks them in the panels of an object ([`object-editors.md`](object-editors.md), [`parameter-schemas.md`](parameter-schemas.md)). A new parameter of a trait is declared there.
 
 ## Tests
 
-- Unit tests: each system at several step durations (movement and clamp, terminal velocity, jump windows and cut, expiry); overlap, layer/mask pairs, enter and exit events, push-out and grounded on a tile floor.
-- Contract tests: trait and system conventions shared with `ecs`; shape-query contract suite run by `tilemap`.
-- Integration tests: headless pipeline with a controllable clock (falling, landing, jumping and colliding object): `PipelineExampleTest`, batch 6.
-- Performance tests: broad phase against a brute-force reference (`BroadPhaseTest`, `CollisionSystemTest`, batch 3); part of the 1,000 objects × 4 traits budget (`REQ-ECS-009`). The benchmark ran on stand-ins of `Transformable`, `Movable`, `Gravity` and `Lifetime` until these existed ([ADR-0079](../decisions/0079-ecs-benchmark-harness-stand-in-scene-and-trend-job.md)); batch 2 replaced the stand-ins with them, measured again with the `ecs` harness (`StepHarness`, tag `benchmark`) from the `traits` tests and recorded the values in `testing.md` ([ADR-0081](../decisions/0081-standard-traits-gravity-lifetime-and-benchmark-on-standard-traits.md)); each standard trait records its bytes per instance in its Javadoc, measured the same way (ADR-0034).
+- One suite per trait, per system and per factory (`TraitFactoryContract`), at 30, 60 and 120 steps per second; `TileCollisionTest`, `PushOutRoundingTest`, `TileContactTest` and `ContactSideTest` for the push-out and the contacts; `CollisionSystemTest` and `BroadPhaseTest` against a brute-force reference.
+- `ShapeQueryContract`, in the test JAR of `physics`: bound by every implementation, the tile map included.
+- `PipelineExampleTest`: the whole pipeline driven by the game loop with a controllable clock, the same state at display rates of 30, 60 and 144 Hz.
+- `TraitDependencyTest`: the dependency rules above, on the declared signatures. `TraitsSchemaContractTest`: the schemas against what the factories read.
+- `MovementAllocationTest`, `GravityLifetimeAllocationTest`, `CollisionAllocationTest`, `TileCollisionAllocationTest`, `JumpAllocationTest`, `BroadPhaseAllocationTest`: under 1 KiB over 1,000 steps of 1,000 objects. `TraitMemoryTest`: the bytes per instance.
+- `StepBenchmarkTest` (tag `benchmark`, `mvn -B -pl lionengine-traits -am verify -Pbenchmark`): the scenes of [`../testing.md`](../testing.md), "Measured budgets".
+- On an Android device or emulator: `TraitsTest` and `PhysicsTest` of `android/verification`.
 
-## Acceptance criteria
+## Not done
 
-- [x] Requirements `REQ-STD-001` to `REQ-STD-010` verified (and `REQ-RT-007`, `REQ-DEF-002` for the standard ids by batch 8; `REQ-STD-001` and `REQ-STD-002` by batch 1, `REQ-STD-003` and `REQ-STD-006` by batch 2, `REQ-STD-005` and `REQ-PHYS-001` by batch 3, `REQ-STD-010` by batches 3 and 4, `REQ-STD-004` by batches 4 and 5, `REQ-STD-011` for every standard system by batches 1 to 5; `REQ-STD-007` and `REQ-STD-008` by batch 6; `REQ-STD-012` and `REQ-STD-013` by batch 9).
-- [x] Automated tests added and passing; complete Javadoc for every trait and system, with units, slot and bytes per instance (done for `Transformable`, `Movable`, `Gravity`, `Lifetime`, `Collidable`, `TransformCaptureSystem`, `MovementSystem`, `GravitySystem`, `CollisionSystem` and `LifetimeSystem`, and for `Box`, `BroadPhase` and `ShapeQuery` in `physics`; `Jumpable` and the tile push-out of `CollisionSystem` by batch 4; `JumpSystem` and the runtime fields of `Jumpable` by batch 5; the pipeline test, the dependency check and the Javadoc pass by batch 6).
-- [x] Example and `api-index.md` entry; no forbidden coupling; Android/DEX compatibility verified (batch 1: `MovementExample`, its row, device test `TraitsTest`; batch 2: `FallExample`, its row, `TraitsTest` extended; batch 3: `CollisionExample`, its row, device test `PhysicsTest`; batch 4: `LandingExample`, its row, `PhysicsTest` extended; batch 5: `JumpExample`, its row, `PhysicsTest` extended; batch 6: `PipelineExample` and `PatrolExample`, their rows, no engine code to verify on Android; batch 8: `HeroDefinitionExample`, its row, `TraitsTest` extended).
+- The further standard traits of `REQ-STD-009`: controller intent, render link, tag, friction, health, parent link.
 
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 150
-phase: 3
-modules: `traits`, `physics`
-requirements: REQ-STD-*, REQ-PHYS-001
-batches: 9
-done: 1 (2026-11-28, ADR-0080), 2 (2026-11-28, ADR-0081), 3 (2026-11-28, ADR-0082), 4 (2026-11-28, ADR-0083), 5 (2026-11-28, ADR-0084), 6 (2026-11-28, ADR-0085), 7 (with batches 1 to 5), 8 (2026-12-01, ADR-0137), 9 (2026-12-01, ADR-0136)
-remaining: none
 -->
