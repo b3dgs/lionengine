@@ -72,13 +72,7 @@ record TilesetSheet(ResourceKey id,
         final SheetGroup trial = group.createEmpty();
         try
         {
-            for (final TilesetSheet sheet : sheets)
-            {
-                if (!group.has(sheet.id()))
-                {
-                    sheet.addTo(trial);
-                }
-            }
+            addMissing(sheets, group, trial);
             for (final TilesetSheet sheet : sheets)
             {
                 sheet.addTo(group);
@@ -87,6 +81,25 @@ record TilesetSheet(ResourceKey id,
         finally
         {
             trial.release();
+        }
+    }
+
+    /**
+     * Makes in a trial group each sheet the group of the caller does not hold, which reads and caches its image: an
+     * image that fails is thrown here, before any sheet enters the group of the caller.
+     *
+     * @param sheets The sheets.
+     * @param group The group of the caller, only read.
+     * @param trial The other group over the same image cache.
+     */
+    private static void addMissing(List<TilesetSheet> sheets, SheetGroup group, SheetGroup trial)
+    {
+        for (final TilesetSheet sheet : sheets)
+        {
+            if (!group.has(sheet.id()))
+            {
+                sheet.addTo(trial);
+            }
         }
     }
 
