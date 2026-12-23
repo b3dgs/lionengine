@@ -1,1 +1,2 @@
 index: - [`ADR-0006`](0006-display-scaling-effective-result-and-fallback-orders.md) — Display scaling policy, effective-result report and fallback orders; extends ADR-0002 (accepted 2026-11-22).
+resolution: | [ADR-0006](decisions/0006-display-scaling-effective-result-and-fallback-orders.md) scaling policies, effective-result report, fallback orders | OQ-091, OQ-120 | OQ-122 | owner decisions of #859 |

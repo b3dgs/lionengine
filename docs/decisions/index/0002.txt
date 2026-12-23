@@ -1,1 +1,2 @@
 index: - [`ADR-0002`](0002-display-modes-resolution-and-output-filtering.md) — Display modes, resolution selection and output filtering contracts (accepted 2026-11-22).
+resolution: | [ADR-0002](decisions/0002-display-modes-resolution-and-output-filtering.md) screen modes in `platform-api`, output filtering in `render-api`, best-effort requests, filters on the whole frame | OQ-050, OQ-090, OQ-092 | OQ-091, OQ-093 to OQ-096, OQ-119, OQ-120 | owner decisions 1B, 2A, 3A and 4A of #850 |

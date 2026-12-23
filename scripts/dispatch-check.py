@@ -19,13 +19,16 @@ Without --changed, the prompts are batches to run at the same time; it fails whe
      files, SKILL.md, may be declared);
   2. two prompts declare overlapping paths (a folder and a file in it, two globs whose fixed parts overlap, or the same
      file, unless both name different sections of it);
-  3. two prompts reserve overlapping numbers, or a prompt reserves a number already merged.
+  3. two prompts reserve overlapping numbers, or a prompt reserves a number already merged. The OQ numbers merged are
+     those of the open questions (docs/open-questions/OQ-NNN.txt), of the "resolution:" lines of the decisions
+     (docs/decisions/index/NNNN.txt) and of the last table of docs/open-questions.md (closed without a record).
 It prints the high-water mark: the highest ADR and OQ numbers merged or reserved by the prompts, so that the next
 reservation starts above it.
 
 With --changed, it compares the files the current branch changed since its merge base with REF (default
 origin/main) with the declared set of the prompt, and the new ADR and OQ numbers with its reserved ranges; it
-fails on a changed file outside the set or on a number outside the ranges. Generated files are excepted: a document
+fails on a changed file outside the set, on a number outside the ranges, or on an OQ number that the branch loses (a
+question removed without a "resolution:" line). Generated files are excepted: a document
 whose changes all lie in its generated regions, and every file of the agent pack but its hand-written ones (whether
 they match their sources is the check of scripts/check-docs.py).
 Exit code 0 when everything holds, 1 otherwise, 2 for a usage error.
@@ -43,7 +46,10 @@ IDS_FIELD = re.compile(r"^Reserved IDs:\s*(.*)$", re.M)
 ID_RANGE = re.compile(r"\b(ADR|OQ)-(\d+)(?:\s+to\s+(?:ADR|OQ)-(\d+))?")
 GLOB = re.compile(r"[*?\[]")
 ADR_FILE = re.compile(r"^docs/decisions/(\d{4})-.+\.md$")
-OQ_ROW = re.compile(r"^\| (OQ-\d+) \|", re.M)
+# The lines that hold the number of a question: its file, the "resolution:" line of a decision, a row of
+# docs/open-questions.md. The same lines are searched by git grep in a commit.
+OQ_LINE = r"^(open|resolution): |^\| OQ-[0-9]+ \|"
+OQ_SOURCES = ("docs/open-questions", "docs/open-questions.md", "docs/decisions/index")
 
 
 def generators():
@@ -155,7 +161,11 @@ def overlap(first, second):
 def merged_numbers(root):
     adr = [int(m.group(1)) for name in os.listdir(os.path.join(root, "docs", "decisions"))
            if (m := ADR_FILE.match("docs/decisions/" + name))]
-    oq = [int(ident[3:]) for ident in OQ_ROW.findall(read(os.path.join(root, "docs", "open-questions.md")))]
+    try:
+        opened, closed = GENERATE_DOCS.question_numbers(root)
+    except GENERATE_DOCS.SourceError as error:
+        raise PromptError(str(error)) from error
+    oq = [int(ident[3:]) for ident in opened | closed]
     return {"ADR": max(adr, default=0), "OQ": max(oq, default=0)}
 
 
@@ -201,10 +211,20 @@ def dispatch(root, prompts):
     return errors
 
 
-def git(root, *arguments):
+def questions_at(root, commit):
+    """Return the OQ identifiers, open and closed, that a commit holds."""
+    found = set()
+    for line in git(root, "grep", "-hE", OQ_LINE, commit, "--", *OQ_SOURCES, codes=(0, 1)).splitlines():
+        # An open question and a row are named by their first number; the text that follows may cite others.
+        found |= GENERATE_DOCS.question_identifiers(
+            line if line.startswith("resolution:") else re.search(r"OQ-\d+|$", line).group())
+    return found
+
+
+def git(root, *arguments, codes=(0,)):
     result = subprocess.run(["git", *arguments], cwd=root, capture_output=True, text=True, encoding="utf-8",
                             check=False)
-    if result.returncode != 0:
+    if result.returncode not in codes:
         raise PromptError(f"git {' '.join(arguments)}: {result.stderr.strip()}")
     return result.stdout
 
@@ -245,11 +265,14 @@ def changed(root, prompt, base):
         match = ADR_FILE.match(path)
         if match and not allowed("ADR", int(match.group(1))):
             errors.append(f"{path}: ADR-{match.group(1)} is outside the reserved IDs of {prompt}")
-    before = set(OQ_ROW.findall(git(root, "show", f"{merge_base}:docs/open-questions.md")))
-    after = set(OQ_ROW.findall(read(os.path.join(root, "docs", "open-questions.md"))))
+    before = questions_at(root, merge_base)
+    after = questions_at(root, "HEAD")
     for ident in sorted(after - before):
         if not allowed("OQ", int(ident[3:])):
             errors.append(f"{ident} is new and outside the reserved IDs of {prompt}")
+    for ident in sorted(before - after):
+        errors.append(f"{ident} is lost: name it in the resolution line of the decision that closes it, or in the last "
+                      "table of docs/open-questions.md")
     print(f"{len(files)} changed file(s) compared with the declared set of {prompt}.")
     return errors
 

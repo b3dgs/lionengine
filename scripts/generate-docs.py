@@ -24,7 +24,8 @@ merge=union. Regions and their sources:
                             of the ADR, which places it in the accepted or the proposed list;
   docs/open-questions.md    open-now: one file per open question, docs/open-questions/OQ-NNN.txt (its "open:" line).
                             The "resolution:" lines of docs/decisions/index/NNNN.txt are checked and rendered nowhere: a
-                            closed question is found there by its number;
+                            closed question is found there by its number, and one closed without a record in the last
+                            table of the document;
   docs/api-index.md         index-by-task: one file per module part, docs/api-index/NNN-<part>.txt, holding its rows,
                             concatenated in file name order;
   docs/traceability.md      matrix: one file per requirement area, docs/traceability/NNN-<AREA>.txt, holding the rows of
@@ -366,22 +367,29 @@ def decisions_readme(root):
 # --- docs/open-questions.md: one file per open question ------------------------------------------------------------
 
 OQ_FILE = re.compile(r"^OQ-(\d{3,})\.txt$")
-
-
 OQ_NUMBER = re.compile(r"OQ-(\d{3,})")
 OQ_RANGE = re.compile(r"OQ-(\d{3,}) to OQ-(\d{3,})")
+# A row of the last table of open-questions.md: a number used, and closed by no decision record.
+OQ_CLOSED_ROW = re.compile(r"^\| (OQ-\d{3,}) \|", re.M)
+
+
+def question_identifiers(text):
+    """Return the identifiers a text names, the ranges "OQ-001 to OQ-008" spelled out."""
+    found = {"OQ-" + number for number in OQ_NUMBER.findall(text)}
+    for first, last in OQ_RANGE.findall(text):
+        found.update(f"OQ-{number:03d}" for number in range(int(first), int(last) + 1))
+    return found
 
 
 def question_numbers(root):
-    """Return (open, closed): the identifiers of the open questions and those the "resolution:" lines name."""
+    """Return (open, closed): the identifiers of the open questions, and those the "resolution:" lines of the decisions
+    name or the last table of open-questions.md holds. A number of either set is never given again."""
     folder = os.path.join(root, "docs", "open-questions")
     opened = {"OQ-" + match.group(1) for match in map(OQ_FILE.match, os.listdir(folder)) if match}
-    closed = set()
+    closed = set(OQ_CLOSED_ROW.findall(read(os.path.join(root, "docs", "open-questions.md"))))
     for _, _, _, fields in decision_entries(root):
         for line in fields["resolution"]:
-            closed.update("OQ-" + number for number in OQ_NUMBER.findall(line))
-            for first, last in OQ_RANGE.findall(line):
-                closed.update(f"OQ-{number:03d}" for number in range(int(first), int(last) + 1))
+            closed |= question_identifiers(line)
     return opened, closed - opened
 
 
@@ -496,12 +504,8 @@ GENERATORS = (
 )
 
 
-# Regions no longer generated (ADR-0497): left as they are where they still stand, until their document is rewritten.
-RETIRED_REGIONS = ("resolution-log",)
-
-
 def regenerate(text, regions, where):
-    """Return the text with the body of each region replaced; every region must appear once, but the retired ones."""
+    """Return the text with the body of each region replaced; every region must appear once."""
     output = []
     seen = []
     lines = text.split("\n")
@@ -515,7 +519,7 @@ def regenerate(text, regions, where):
             index += 1
             continue
         name = match.group(1)
-        if name not in regions and name not in RETIRED_REGIONS:
+        if name not in regions:
             raise SourceError(f"{where}:{index + 1}: unknown generated region {name}")
         if name in seen:
             raise SourceError(f"{where}:{index + 1}: generated region {name} appears twice")
@@ -527,10 +531,6 @@ def regenerate(text, regions, where):
             end += 1
         if end == len(lines) or END.match(lines[end]).group(1) != name:
             raise SourceError(f"{where}:{index + 1}: generated region {name} is not closed by its own end line")
-        if name in RETIRED_REGIONS:
-            output += lines[index:end + 1]
-            index = end + 1
-            continue
         content, sources = regions[name]
         begin_line, end_line = region_markers(name, sources)
         output += [begin_line, ""] + content + ["", end_line]

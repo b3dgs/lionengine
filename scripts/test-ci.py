@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -150,20 +151,37 @@ class QuestionTest(unittest.TestCase):
             index = Path(folder, "docs/decisions/index")
             index.mkdir(parents=True)
             Path(folder, "docs/open-questions").mkdir()
+            Path(folder, "docs/open-questions.md").write_text("# Q\n\n| OQ-004 | withdrawn |\n", encoding="utf-8")
             Path(folder, "docs/decisions/0001-a.md").write_text("# A\n\n- Status: ACCEPTED\n", encoding="utf-8")
             (index / "0001.txt").write_text("index: - [`ADR-0001`](0001-a.md) \u2014 A\n"
                                             "resolution: | [ADR-0001](decisions/0001-a.md) a | OQ-001 to OQ-003 "
                                             "| OQ-010 | \u2014 |\n", encoding="utf-8")
             Path(folder, "docs/open-questions/OQ-010.txt").write_text("open: | `OQ-010` | b | Open | c |\n",
                                                                       encoding="utf-8")
-            self.assertEqual(({"OQ-010"}, {"OQ-001", "OQ-002", "OQ-003"}), DOCS["question_numbers"](folder))
+            self.assertEqual(({"OQ-010"}, {f"OQ-00{number}" for number in range(1, 5)}), DOCS["question_numbers"](folder))
             self.assertEqual({"open-now"}, set(DOCS["open_questions"](folder)))
 
-    def test_retired_region_left_as_it_is(self):
+    def test_unknown_region_refused(self):
         old = "<!-- generated:begin resolution-log (old) -->\n\n| a |\n\n<!-- generated:end resolution-log -->\n"
-        self.assertEqual(old, DOCS["regenerate"](old, {}, "page"))
         with self.assertRaises(DOCS["SourceError"]):
-            DOCS["regenerate"](old.replace("resolution-log", "next-batch"), {}, "page")
+            DOCS["regenerate"](old, {}, "page")
+
+    def test_document_holds_the_open_questions_only(self):
+        check = CHECK_DOCS["check_questions"]
+        good = ("# Q\n\n<!-- generated:begin open-now (x) -->\n\n| `OQ-010` | b | Open | c |\n\n"
+                "<!-- generated:end open-now -->\n\n## OQ-010: the subject\n\nOptions.\n\n"
+                "## Numbers used and closed without a record\n\n| Number | End |\n|---|---|\n| OQ-004 | x |\n")
+        self.assertEqual([], check(good, {"OQ-010"}))
+        self.assertEqual(["section of OQ-010 without its file docs/open-questions/OQ-010.txt"], check(good, set()))
+        self.assertEqual(["no section '## OQ-011: <subject>' for docs/open-questions/OQ-011.txt"],
+                         check(good, {"OQ-010", "OQ-011"}))
+        row = "| OQ-012 | **RESOLVED** by a decision. | Phase 1 |\n\n## Numbers"
+        errors = check(good.replace("## Numbers", row), {"OQ-010"})
+        self.assertEqual(2, len(errors), errors)
+        self.assertIn("row of OQ-012", errors[0])
+        self.assertIn("marked resolved leaves the document", errors[1])
+        self.assertIn("OQ-010 is open and in the table", " ".join(check(good + "| OQ-010 | x |\n", {"OQ-010"})))
+        self.assertEqual(["duplicate definition of OQ-004"], check(good + "| OQ-004 | y |\n", {"OQ-010"}))
 
 
 class ScopeTest(unittest.TestCase):
@@ -599,6 +617,58 @@ class DispatchCheckTest(unittest.TestCase):
     def write(folder, path, text):
         Path(folder, path).parent.mkdir(parents=True, exist_ok=True)
         Path(folder, path).write_text(text, encoding="utf-8")
+
+    def questions(self, folder, opened=(), closed="", without_record=()):
+        """Write a decision that closes the given questions, the files of the open ones and the document."""
+        self.write(folder, "docs/decisions/0001-a.md", "# A\n\n- Status: ACCEPTED\n")
+        self.write(folder, "docs/decisions/index/0001.txt", "index: - [`ADR-0001`](0001-a.md) \u2014 A\n" + (
+            f"resolution: | [ADR-0001](decisions/0001-a.md) a | {closed} | \u2014 | owner |\n" if closed else ""))
+        for ident in opened:
+            self.write(folder, f"docs/open-questions/{ident}.txt", f"open: | `{ident}` | a | Open | b |\n")
+        self.write(folder, "docs/open-questions/README.md", "# Sources\n")
+        self.write(folder, "docs/open-questions.md", "# Open questions\n\n## Numbers used and closed without a record"
+                   "\n\n" + "".join(f"| {ident} | withdrawn |\n" for ident in without_record))
+
+    def test_closed_numbers_never_offered_again(self):
+        for opened, closed, without_record in ((["OQ-010"], "OQ-011, OQ-020 to OQ-041", []),
+                                               (["OQ-041"], "OQ-011", ["OQ-040"]), (["OQ-010"], "OQ-011", ["OQ-041"])):
+            with tempfile.TemporaryDirectory() as folder:
+                self.questions(folder, opened, closed, without_record)
+                for number, code in ((41, 1), (42, 0)):
+                    self.write(folder, "prompt.md", self.PROMPT.format("a.txt").replace("none", f"OQ-0{number}"))
+                    result = self.run_check(folder, "prompt.md")
+                    self.assertEqual(code, result.returncode, result.stdout + result.stderr)
+                    self.assertIn("Merged: ADR-0001, OQ-041.", result.stdout)
+                self.assertIn("the next reservation starts at ADR-0002, OQ-043", result.stdout)
+
+    def changed_questions(self, before, after):
+        """Run --changed with OQ-020 reserved on a branch that takes the questions from one state to another."""
+        with tempfile.TemporaryDirectory() as folder:
+            git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+            subprocess.run([*git, "init", "-q"], cwd=folder, check=True)
+            self.write(folder, "prompt.md", self.PROMPT.format("docs/**").replace("none", "OQ-020"))
+            for name, state in (("base", before), ("batch", after)):
+                shutil.rmtree(Path(folder, "docs"), ignore_errors=True)
+                self.questions(folder, *state)
+                subprocess.run([*git, "add", "-A"], cwd=folder, check=True)
+                subprocess.run([*git, "commit", "-q", "-m", name], cwd=folder, check=True)
+                subprocess.run([*git, "tag", name], cwd=folder, check=True)
+            return self.run_check(folder, "--changed", "prompt.md", "--base", "base")
+
+    def test_questions_of_a_branch(self):
+        base = (["OQ-010"], "OQ-001 to OQ-003", [])
+        for after in ((["OQ-010", "OQ-020"], "OQ-001 to OQ-003", []), ([], "OQ-001 to OQ-003, OQ-010, OQ-020", []),
+                      ([], "OQ-001 to OQ-003", ["OQ-010"])):
+            result = self.changed_questions(base, after)
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        for after, message in (((["OQ-010", "OQ-021"], base[1], []), "OQ-021 is new and outside the reserved IDs"),
+                               ((["OQ-010"], "OQ-001 to OQ-004", []), "OQ-004 is new and outside the reserved IDs"),
+                               (([], base[1], []), "OQ-010 is lost"),
+                               ((["OQ-010"], "OQ-001 to OQ-002", []), "OQ-003 is lost")):
+            result = self.changed_questions(base, after)
+            self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+            self.assertIn("1 problem(s) found", result.stdout)
+            self.assertIn(message, result.stdout)
 
     def changed(self, *paths):
         """Run --changed on a branch that changes the given files, against a prompt declaring the API index part."""

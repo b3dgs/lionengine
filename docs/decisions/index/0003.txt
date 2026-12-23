@@ -1,1 +1,2 @@
 index: - [`ADR-0003`](0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md) — Sprite, animation and sprite sheet contracts in `graphics` (accepted 2026-11-22).
+resolution: | [ADR-0003](decisions/0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md) `graphics` depends on `render-api` and emits its commands | OQ-051, OQ-054 | OQ-100 to OQ-108 | owner decision 3B of #852 |

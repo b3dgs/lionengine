@@ -9,10 +9,11 @@ Standard library only. Exit code 0 when everything is consistent, 1 otherwise.
 Checks:
   1. relative Markdown links point to existing files;
   2. every Markdown file is reachable from README.md or CLAUDE.md (no orphan);
-  3. every REQ-*, OQ-* and ADR-* reference is defined; an OQ-* number is defined by its row in open-questions.md, by its
-     file in docs/open-questions/ or, once closed, by the "resolution:" line of a decision; the decision records and
-     batch-history.md are frozen, so their OQ-* numbers are not checked;
-  4. no duplicate REQ-* or OQ-* definition;
+  3. every REQ-*, OQ-* and ADR-* reference is defined; an OQ-* number is defined by its file in docs/open-questions/ or,
+     once closed, by the "resolution:" line of a decision or the last table of open-questions.md; a document of docs/
+     cites the open ones only, but that table; the decision records and batch-history.md are frozen, so their OQ-*
+     numbers are not checked;
+  4. no duplicate REQ-* definition (OQ-*: check 12);
   5. requirements.md and traceability.md list exactly the same requirements,
      with the same priority and status;
   6. every document under docs/ declares a Status line near its top (a feature page: its State line, check 11);
@@ -26,7 +27,10 @@ Checks:
  11. a feature page states the present (ADR-0497, docs/documentation.md): no section of a batch log or of a batch plan, a
      section "Editor impact" that is not empty, no date and no closed question; its head and its batch-status block are
      checked with the generated regions (check 9). The pages listed in docs/features/.present-state-pending are not
-     rewritten yet and skipped.
+     rewritten yet and skipped;
+ 12. open-questions.md holds the open questions only (ADR-0497): one section "## OQ-NNN: <subject>" per file of
+     docs/open-questions/, none without its file, no question marked resolved and no row of a question but in the last
+     table, the numbers closed without a record.
 """
 import glob
 import importlib.util
@@ -42,7 +46,6 @@ REQ_ROW = re.compile(
     r"^\| (REQ-[A-Z]+-\d+) \| .*? \| (Must|Should|Could) \| ([^|]+?) \| .* \|$"
 )
 REQ_ANY_ROW = re.compile(r"^\| (REQ-[A-Z]+-\d+) \|", re.M)
-OQ_ROW = re.compile(r"^\| (OQ-\d+) \|", re.M)
 TRACE_ROW = re.compile(
     r"^\| (REQ-[A-Z]+-\d+) \| (Must|Should|Could) \| ([^|]+?) \|"
 )
@@ -53,6 +56,14 @@ STATUS = re.compile(r"^(\*\*)?(- )?Status:", re.M)
 # Accented letters that French uses and English documentation does not (AGENTS.md section 0).
 FRENCH_ACCENT = re.compile("[àâäçéèêëîïôöùûüÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ]")
 
+# The questions of open-questions.md: a section of an open one, a mark of a closed one, the table of the numbers closed
+# without a record.
+OQ_SECTION = re.compile(r"^## (OQ-\d+): \S", re.M)
+OQ_ROW = re.compile(r"^\| `?(OQ-\d+)`? \|", re.M)
+OQ_RESOLVED = re.compile(r"\b(?:RESOLVED|ANSWERED|CLOSED)\b")
+OQ_CLOSED_HEADING = "## Numbers used and closed without a record\n"
+GENERATED_REGION = re.compile(r"^<!-- generated:begin .*?^<!-- generated:end .*?$", re.M | re.S)
+
 # Sections a feature page no longer has (ADR-0497), with or without a parenthesis after their name.
 GONE_SECTION = re.compile(r"^## (State|Batches|Acceptance criteria|Out of scope|Envisaged APIs|"
                           r"Envisaged APIs / contracts)(?: \(.*)?$", re.M)
@@ -60,6 +71,9 @@ EDITOR_IMPACT = re.compile(r"^## Editor impact\n+(?!#|<!--)\S", re.M)
 DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
 # What is not prose: a fenced block, a code span, the target of a link.
 NOT_PROSE = re.compile(r"^```.*?^```$|`[^`\n]*`|\]\([^)\n]*\)", re.M | re.S)
+
+
+CLOSED_CITED = "question that is not open (cite the decision that closed it)"
 
 
 def check_feature_page(text, open_ids):
@@ -72,7 +86,27 @@ def check_feature_page(text, open_ids):
         errors.append(f"date in a document of the present state (ADR-0497): {', '.join(dates)}")
     closed = sorted(set(OQ_REF.findall(text)) - open_ids)
     if closed:
-        errors.append(f"question that is not open (cite the decision that closed it): {', '.join(closed)}")
+        errors.append(f"{CLOSED_CITED}: {', '.join(closed)}")
+    return errors
+
+
+def check_questions(text, open_ids):
+    """Return what open-questions.md holds against the open questions, whose files open_ids names."""
+    head, _, table = GENERATED_REGION.sub("", text).partition(OQ_CLOSED_HEADING)
+    sections = OQ_SECTION.findall(head)
+    rows = OQ_ROW.findall(table)
+    errors = [f"duplicate definition of {ident}" for ident in sorted(set(sections + rows))
+              if (sections + rows).count(ident) > 1]
+    errors += [f"no section '## {ident}: <subject>' for docs/open-questions/{ident}.txt"
+               for ident in sorted(open_ids - set(sections))]
+    errors += [f"section of {ident} without its file docs/open-questions/{ident}.txt"
+               for ident in sorted(set(sections) - open_ids)]
+    errors += [f"row of {ident}: an open question has a section, a closed one leaves the document (ADR-0497)"
+               for ident in sorted(set(OQ_ROW.findall(head)))]
+    errors += [f"{ident} is open and in the table of the numbers closed without a record"
+               for ident in sorted(set(rows) & open_ids)]
+    errors += [f"line {number}: a question marked resolved leaves the document (ADR-0497)"
+               for number, line in enumerate(text.splitlines(), start=1) if OQ_RESOLVED.search(line)]
     return errors
 
 
@@ -139,23 +173,27 @@ def main(root):
     for path in sorted(set(md_files) - linked - roots):
         errors.append(f"orphan file (not linked from anywhere): {rel(path)}")
 
+    docs_dir = os.path.join(root, "docs")
+    features_dir = os.path.join(docs_dir, "features")
+    pages = set()
+    if pending is not None and os.path.isdir(features_dir):
+        pages = {os.path.join(features_dir, name) for name in generator.feature_page_names(root) if name not in pending}
+
     # 3 and 4: identifiers
     requirements = os.path.join(root, "docs", "requirements.md")
     open_questions = os.path.join(root, "docs", "open-questions.md")
     traceability = os.path.join(root, "docs", "traceability.md")
     decisions = os.path.join(root, "docs", "decisions")
     req_ids = REQ_ANY_ROW.findall(texts.get(requirements, ""))
-    oq_ids = OQ_ROW.findall(texts.get(open_questions, ""))
-    for kind, ids in (("REQ", req_ids), ("OQ", oq_ids)):
-        for ident in sorted({i for i in ids if ids.count(i) > 1}):
-            errors.append(f"duplicate {kind} definition: {ident}")
+    for ident in sorted({i for i in req_ids if req_ids.count(i) > 1}):
+        errors.append(f"duplicate REQ definition: {ident}")
     adr_ids = set()
     if os.path.isdir(decisions):
         for name in os.listdir(decisions):
             match = re.match(r"^(\d{4})-.*\.md$", name)
             if match:
                 adr_ids.add(match.group(1))
-    known_oq = set(oq_ids) | open_ids | closed_ids
+    known_oq = open_ids | closed_ids
     for path, text in texts.items():
         for ident in sorted(set(REQ_REF.findall(text)) - set(req_ids)):
             errors.append(f"undefined requirement {ident} in {rel(path)}")
@@ -164,6 +202,12 @@ def main(root):
             errors.append(f"undefined open question {ident} in {rel(path)}")
         for number in sorted(set(ADR_REF.findall(text)) - adr_ids):
             errors.append(f"undefined decision ADR-{number} in {rel(path)}")
+
+        if path.startswith(docs_dir + os.sep) and not frozen and path not in pages:
+            cited = text.partition(OQ_CLOSED_HEADING)[0] if path == open_questions else text
+            closed = sorted(set(OQ_REF.findall(cited)) & closed_ids)
+            if closed:
+                errors.append(f"{rel(path)}: {CLOSED_CITED}: {', '.join(closed)}")
 
     # 5: requirements <-> traceability
     if requirements in texts and traceability in texts:
@@ -189,11 +233,6 @@ def main(root):
                 )
 
     # 6: status headers
-    docs_dir = os.path.join(root, "docs")
-    features_dir = os.path.join(docs_dir, "features")
-    pages = set()
-    if pending is not None and os.path.isdir(features_dir):
-        pages = {os.path.join(features_dir, name) for name in generator.feature_page_names(root) if name not in pending}
     for path, text in texts.items():
         if path.startswith(docs_dir + os.sep) and path not in pages:
             head = "\n".join(text.splitlines()[:8])
@@ -229,13 +268,17 @@ def main(root):
     for path in sorted(pages):
         errors.extend(f"{rel(path)}: {message}" for message in check_feature_page(texts[path], open_ids))
 
+    # 12: open-questions.md holds the open questions only (ADR-0497)
+    if pending is not None and open_questions in texts:
+        errors.extend(f"{rel(open_questions)}: {message}" for message in check_questions(texts[open_questions], open_ids))
+
     if errors:
         print(f"{len(errors)} problem(s) found:")
         for message in errors:
             print(f"  - {message}")
         return 1
     print(f"OK: {len(md_files)} Markdown files, {len(req_ids)} requirement rows, "
-          f"{len(oq_ids)} open questions, {len(adr_ids)} ADR(s).")
+          f"{len(open_ids)} open question(s), {len(adr_ids)} ADR(s).")
     return 0
 
 

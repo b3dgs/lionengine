@@ -1,1 +1,2 @@
 index: - [`ADR-0008`](0008-awt-desktop-implementer-of-platform-api.md) — AWT desktop implementer of `platform-api` (`platform-awt`) (accepted 2026-11-22).
+resolution: | [ADR-0008](decisions/0008-awt-desktop-implementer-of-platform-api.md) `platform-awt` implements `platform-api` on desktop | OQ-119 | OQ-123, OQ-124 | owner decisions of #861 |
