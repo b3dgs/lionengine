@@ -1,112 +1,91 @@
-# Feature: core foundation (logging, JSON, definitions, registry, random)
+# Core foundation
 
-**Status: VALIDATED**
+The building blocks without dependency that every module uses: the log, the strict JSON reader, the typed reading of definition files, the registry of types, the random source, the angles and the argument checks.
 
-- Owner: project owner
-- Roadmap phase: Phase 1, first batches after the build skeleton
-- Affected modules: `core`, `examples` (fixtures in the `core` test JAR, ADR-0045)
+- State: Available
+- Modules: `core`
 - Requirements: `REQ-CORE-006`, `REQ-DEF-001` to `REQ-DEF-003`, `REQ-RT-007`, `REQ-DET-003`
-- Applicable ADRs: [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md)
-- Open questions involved: none
+- Decision records (the reasons, opened by number): ADR-0020, ADR-0028, ADR-0031, ADR-0032, ADR-0037, ADR-0078, ADR-0292, ADR-0458, ADR-0471, ADR-0482, ADR-0485, ADR-0488
 
-## Objective
+## What it does
 
-The dependency-free building blocks every other module uses: a logging facade, a strict JSON reader with precise errors, typed access to definition data, an explicit registry of data-driven types, and a seeded random generator.
+- Logs without allocating for a disabled level.
+- Reads a JSON file and says each mistake with its file, line, column and path.
+- Creates an object from an identifier and its parameters, without reflection.
+- Gives the same random numbers and the same sines on every platform.
 
-## Out of scope
+Elsewhere in `core`: the threads and the loop ([`game-loop.md`](game-loop.md)), the parameter schemas ([`parameter-schemas.md`](parameter-schemas.md)), timers, tweens and easing ([`timing-and-tweens.md`](timing-and-tweens.md)), state machines ([`game-ai.md`](game-ai.md)), texts ([`localization.md`](localization.md)).
 
-The thread hand-off contracts of `core` (`Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncState`, `LoadGroup`, `WorkerPool`, `LoopControl`, `LoopDriver`, ADR-0040): they live in `core` but are specified and delivered by the batches of [`game-loop.md`](game-loop.md). Reading files (the JSON reader takes characters or bytes; opening resources belongs to `resources`); concrete definition formats (each owning module defines its own: sheets in `graphics`, maps in `tilemap`, objects in `ecs`).
+## Rules
 
-## Expected behavior
+### Log
 
-### Logging (`Log`, `LogLevel`, `LogSink`)
+- Levels `ERROR`, `WARNING`, `INFO`, `DEBUG`. `setLevel` gives the least severe enabled one, `WARNING` by default.
+- A message is a constant text, with one or two numbers, a text or an exception; the argument follows a space.
+- A `LogSink` receives the enabled messages only, in a buffer the log uses again: a sink that keeps it copies it. The default one writes to `System.err`. The log is an object given to who needs it, never a singleton.
 
-- Levels `ERROR`, `WARNING`, `INFO`, `DEBUG`; `isEnabled(level)`; messages are constant strings with optional primitive or text arguments; a disabled level allocates nothing.
-- Default sink: `ERROR` and `WARNING` to `System.err`, others dropped; a sink can be replaced (a platform installs its own). The logger is an instance passed explicitly or held by the platform object, not a static singleton.
+### JSON reader
 
-### JSON reader (`JsonValue`, `JsonObject`, `JsonArray`)
+- RFC 8259 only, UTF-8; a byte-order mark at the start is skipped.
+- Refused: a key twice, a comment, a trailing comma, `NaN` and `Infinity`, a wrong escape, the escape of a lone surrogate, a raw control character, an unterminated value, content after the root, invalid UTF-8.
+- An integer without fraction nor exponent that fits a `long` is a `long`; any other number is a `double`, refused when it is infinite.
+- The members keep the order of the document.
+- Limits, given to the constructor: 16 MiB per document, a depth of 64, 1,048,576 characters per string.
+- An error is a `DefinitionException`: `Duplicate key (hero.json:3:5, $.animations.walk.frames[3])`. Lines and columns count from 1, in UTF-16 characters; a line ends with a line feed, a carriage return, or both. A key that is no ASCII identifier is written `['name']`.
 
-- RFC 8259 only, UTF-8 input (a leading byte-order mark is ignored). Errors: duplicate keys, comments, trailing commas, `NaN`, `Infinity`, invalid escapes, unterminated values, content after the root value.
-- Numbers: an integral literal without fraction or exponent that fits a `long` is a `long`; any other number is a `double`.
-- Object keys keep their document order.
-- Limits, configurable: 16 MiB per document, nesting depth 64, 1 MiB per string; exceeding one is an error.
-- Every error is a `DefinitionException` with the resource key (or a caller-given source name), line, column (both from 1) and JSON path (`$.animations.walk.frames[3]`).
+### Definition files
 
-### Definition files and typed configuration (`Configuration`)
+- `"format"` names the format, `"version"` counts from 1: a loader refuses another format and a later version. A format with a schema declares both with `Schema.header(format, maxVersion)`.
+- `Configuration` reads the members of one object by name, with or without a default. A missing value, a wrong type or a number out of range is a `DefinitionException` that names the parameter, and the identifier when a registry creates.
+- A member nobody read, but `"comment"`, is an error: `Unknown field`. `checkAllRead()` tells it, the child objects included.
+- `createError(name, message)` makes the error of a check of the reader, at the place of the member.
 
-- An engine definition file has `"format"` (for example `lionengine.sheet`) and `"version"` (`int` from 1); a loader rejects an unknown format or a version above the one it supports.
-- `Configuration` is a read-only view of one JSON object with getters by name: `getInt`, `getLong`, `getDouble`, `getBoolean`, `getString`, `getObject`, `getArray`, each with and without a default. Missing required values, wrong types and out-of-range values throw `DefinitionException` naming the parameter (and the id when created by the registry).
-- Strict fields: after a factory returns, any field it did not read except `"comment"` is an error.
+### Registry
 
-### Registry (`Registry<T>`)
+- An identifier is `namespace:name`, each part `[a-z][a-z0-9_-]*` (`RegistryIds`); that of the engine is `lionengine`.
+- `register(id[, schema], factory)` at the start; an invalid or used identifier is a `DefinitionException`.
+- `create(id, configuration)` refuses an unknown identifier at the place of the configuration, calls the factory, then checks that every member was read.
+- Several registries may live together.
 
-- An instance (several may coexist), filled at startup: `register(id, factory)`. Ids are `namespace:name`, each part `[a-z][a-z0-9_-]*`; the engine uses `lionengine`.
-- `create(id, configuration)` calls the factory. Unknown id, duplicate registration and invalid parameters throw `DefinitionException` naming the id (and parameter).
-- No reflection, `ServiceLoader` or class scanning.
+### Random source
 
-### Random source (`RandomSource`)
+- `RandomSource`: xoshiro256\*\*, its state filled from a `long` seed by SplitMix64; integer operations only, so the same numbers everywhere. `reseed(seed)` starts again.
+- `nextInt(bound)` is in `[0, bound)` without bias (multiply and reject of Lemire); `nextInt(min, max)` includes both ends.
+- `nextDouble()` is in `[0, 1)`, from the high 53 bits; `nextDouble(min, max)` in the range. `nextBoolean()` is the highest bit.
 
-- SplitMix64 expands a `long` seed into the state of xoshiro256\*\*; methods: next `long`, next `int` in `[0, bound)` without modulo bias, next `double` in `[0, 1)`, next `boolean`; `reseed(long)` restarts the sequence in place (added by ECS batch 5, ADR-0078). Integer operations only; results identical on every platform.
-- Tests compare with the published reference outputs of both algorithms.
+### Angles and checks
 
-## Envisaged APIs / contracts
+- `Angles.sin`, `cos` and `normalize` take degrees and give the bits of `StrictMath`, without allocation; `EighthTurn` does it for radians.
+- `Checks` holds the argument checks of the engine, one form of message each: `<name> must not be null`, `must be finite: `, `must be positive: `, `must be finite and positive: `, `must not be negative: `, `must be finite and not negative: `, `must be in [0, 1]: `, then the value.
 
-Canonical names from ADR-0037: `Log`, `LogLevel`, `LogSink`, `JsonValue`, `JsonObject`, `JsonArray`, `DefinitionException`, `Configuration`, `Registry<T>`, `RandomSource`. Factories are role-named interfaces (`XxxFactory` with `create`), not `java.util.function`. `LogLevel`, `LogSink` and `DefinitionException` are declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)); the batches below implement the behavior around them.
+## API
 
-## Batches (order)
+Module `core`; signatures: [`lionengine-core.txt`](../agent-pack/api/lionengine-core.txt). Examples: `DefinitionExample` (a definition read, an object created by a registry), `RandomExample`.
 
-1. Logging facade (`REQ-CORE-006`).
-2. JSON reader and `DefinitionException` (`REQ-DEF-001`, part of `REQ-DEF-002`).
-3. `Configuration` and `Registry<T>` (`REQ-DEF-002`, `REQ-DEF-003`, `REQ-RT-007`).
-4. `RandomSource` (`REQ-DET-003`).
+| Type | Role |
+|---|---|
+| `Log`, `LogLevel`, `LogSink` | log |
+| `JsonReader`, `JsonValue`, `JsonObject`, `JsonArray`, `JsonWriter` | JSON |
+| `Configuration`, `FormatHeader`, `DefinitionException` | definition files |
+| `Registry`, `RegistryFactory`, `RegistryIds` | registry |
+| `RandomSource`, `Angles`, `EighthTurn`, `Checks` | numbers and checks |
 
-## Lifecycle and concurrency
+## Lifecycle and threads
 
-All types are not thread-safe except immutable parsed values, which may be read by any thread after publication; the reader itself can run on a loading worker (ADR-0019).
+A `JsonReader` and the parsed values are immutable, readable from any thread: a file may be read on a loading worker. The other types belong to one thread.
 
-## Units and Android/DEX compatibility
+## Platforms
 
-No units. Pure Java on `java.lang` and `java.util` collections; no `java.util.function`, `Optional`, streams or `java.time` (ADR-0037).
+Pure Java, the same on Android.
 
-## Dependencies
+## Editor impact
 
-None (JDK only).
+The schemas given to a registry and to a format are what the editor reads ([`parameter-schemas.md`](parameter-schemas.md)); a message of `Checks` is what it shows for a refused argument.
 
 ## Tests
 
-- Unit tests: every reader error with its line, column and path; numbers at `long` bounds; Unicode escapes and surrogate pairs; limits; typed getters with and without defaults; strict fields; id validation; duplicate and unknown ids; two independent registries; random reference vectors and bound without bias; logging levels and allocation with a disabled level.
+In `core`: `LogTest`, `JsonReaderTest`, `JsonWriterTest`, `JsonValueTest`, `ConfigurationTest`, `FormatHeaderTest`, `RegistryTest`, `RegistryIdsTest`, `RandomSourceTest` (the published outputs of both algorithms), `AnglesTest` (the bits of `StrictMath`), `ChecksTest`.
 
-## State (2026-11-24)
-
-Batches 1 to 4 are implemented in `core`, with the examples `DefinitionExample` and `RandomExample` in `examples` and their API-index rows. Names and details chosen by the batches, within this page and ADR-0032:
-- `JsonReader` reads bytes (UTF-8, strict decoding) or characters, with the limits as constructor arguments; it is immutable and thread-safe. `JsonValue.Kind` gives the kind of a value; the typed accessors (`asString`, `asInt`, `asLong`, `asDouble`, `asBoolean`, `asObject`, `asArray`) fail with a `DefinitionException` located at the value.
-- Positions: the column counts UTF-16 characters from 1; a line ends with a line feed, a carriage return and line feed, or a lone carriage return. JSON paths use `.name` for an ASCII identifier and `['name']` otherwise. A `\u` escape of an unpaired surrogate is an error. A string length error is located at the opening quote.
-- `DefinitionException` gains a third constructor, `(message, JsonValue value, id, parameter)`, for errors that need both the file position and the registry id and parameter (ADR-0032, section 1): the contract skeleton constructors cannot carry both within the five-parameter limit of the build.
-- `Configuration` reads a `JsonObject`; `getObject` returns a child configuration checked with its parent; `checkFormat(format, maxVersion)` checks the file header (a format with a schema declares it with `Schema.header`, ADR-0471); `createError(name, message)` builds the error of a factory check; `checkAllRead()` is public so that a loader reading a file itself applies the strict-field rule.
-- `RegistryFactory<T>` is the factory callback (`create(Configuration)`). `Registry<T>.create(id, configuration)` binds the configuration to the id, calls the factory and checks that every member was read; an invalid or unknown id at creation is located at the configuration.
-- `Log`: the level set with `setLevel` is the least severe enabled level, `WARNING` by default, so the default `System.err` sink receives errors and warnings only. Arguments are appended after a space.
-- `RandomSource`: `nextInt(bound)` uses Lemire's multiply-and-reject method; `nextDouble` uses the high 53 bits; `nextBoolean` the highest bit. The tests compare with the reference outputs of the authors' C code as published by Apache Commons RNG.
-
-Not in these batches: iterating the member names of a `Configuration` (needed by the object definition file, whose `traits` keys are registry ids) is added by the ECS batch that reads that file.
-
-2026-12-22, review ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)): `RegistryIds` holds the form of an id and of a name; `ParameterBuilder.defaultValue(null)` is refused, `optional()` declaring a parameter without default value; `Parameter.getChoices()` is never `null`; a color takes ASCII digits only; `JsonWriter.value(JsonValue)`; `RandomSource.nextInt(min, max)`, both bounds included, and `nextDouble(min, max)`; `Log.log(level, message, text)`; the limits `getMaxDepth()` and `getMaxStringLength()` of `JsonReader` are no longer public. Tests: `RegistryIdsTest`, `SchemaTest`, `JsonWriterTest`, `RandomSourceTest`, `LogTest`. [ADR-0471](../decisions/0471-shared-helpers-adopted-and-the-file-header-declared-once.md): `Schema.header(format, maxVersion)` declares the two members of the header of a format and gives the `FormatHeader` that reads them, with the messages of `checkFormat`; `JsonValue.of`; `ListenerArrays`; `RegistryIds` in every module that checks an id; the cosine of `Angles` with the bits of `StrictMath`, as its sine. Tests: `FormatHeaderTest`, `ListenerArraysTest`, `JsonValueTest`, `AnglesTest`.
-
-2026-12-23, follow-up of the review ([ADR-0482](../decisions/0482-one-public-class-of-argument-checks.md)): `Checks` holds the argument checks of the engine, `notNull`, `finite`, `positive`, `notNegative` and `unit`, with one form of message, `Zoom duration must be finite and not negative: -0.5`. 21 modules used it in place of their copies then; the exceptions and the values refused are the same, the texts of the messages change. Tests: `ChecksTest`.
-
-2026-12-23, follow-up of the review ([ADR-0485](../decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md)): the render, editor and edit modules, `composition`, `resources`, the examples and the showcase use `Checks` too; what is left is listed in the record. `Clock`, the monotonic time source of the loop and of the network, is in `core` (`OQ-319`). Editor impact: the texts of the messages of refused arguments.
-
-2026-12-23, answer to the open questions of the review ([ADR-0488](../decisions/0488-an-angle-already-in-one-turn-returned-at-once.md)): `Angles` returns an angle already in `[0, 360)` without the remainder; every result keeps its bits (`AnglesTest.testBitsOfTurn`, `testBitsOfEdges`). Editor impact: none.
-
-## Acceptance criteria
-
-- [x] Requirements covered; complete Javadoc; headless example (read a definition, create an object from a registry); API-index entry.
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 30
-phase: 1
-modules: `core`
-requirements: REQ-CORE-006, REQ-DEF-*, REQ-RT-007, REQ-DET-003
-batches: 4
-done: 1 to 4 (2026-11-24)
-remaining: none
 -->

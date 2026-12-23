@@ -1,97 +1,95 @@
-# Feature: animated sprite
+# Animated sprite
 
-**Status: VALIDATED**
+An animation is a list of cells of a sprite sheet with their durations and a loop mode; an animated sprite plays it on a sprite, advanced by the update step.
 
-- Owner: project owner
-- Roadmap phase: Phase 2, see `roadmap.md` (batch order: sprite sheet, sprite, animated sprite)
-- Affected modules: `graphics`, `render-api`, `resources`, `test-support`, `examples`
+- State: Available
+- Modules: `graphics`
 - Requirements: `REQ-ANIM-001` to `REQ-ANIM-003`, `REQ-SPR-002`
-- Applicable ADRs: [`ADR-0003`](../decisions/0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0058`](../decisions/0058-animator-transitions-finish-and-frame-advance.md)
-- Open questions involved: none
+- Decision records (the reasons, opened by number): ADR-0003, ADR-0017, ADR-0026, ADR-0033, ADR-0058, ADR-0461
 
-## Objective
+## What it does
 
-Define, load and play animations on sprites driven by the simulation update step.
+- Defines an animation in code or in the definition file of a sprite sheet.
+- Plays, pauses, resumes, stops and replaces it on a sprite, in one of three loop modes.
+- Gives the cell to show at a time or at a progress, without any playback state.
 
-## Out of scope
+The animations tied to the states of an object (`AnimationStates`) are in [`game-ai.md`](game-ai.md); the animated tiles in [`tile-map-extensions.md`](tile-map-extensions.md).
 
-Sprite transforms and color (see [`sprite.md`](sprite.md)); sheet representation (see [`sprite-sheet.md`](sprite-sheet.md)).
+## Rules
 
-## Expected behavior
+Durations and steps are in seconds; a frame is the index of a cell of the sheet.
 
-- An animation is a list of cell indices (`frames`), a frame duration in seconds (`frameDuration`), optional per-frame durations (`frameDurations`, one per frame, overriding `frameDuration`) and a loop mode: `once` (stops on the last frame), `loop` (restarts at the first) or `ping-pong` (plays forward then backward, the end frames shown once per turn).
-- Animations are built in code or read from the `animations` object of the sprite sheet definition; invalid data (empty frames, negative or zero duration, index out of range, unknown loop mode) fails with the definition exception.
-- States: stopped, playing, paused, finished (`once` only). `play` starts from the first frame; `pause` keeps the frame; `resume` continues from a pause; `stop` returns to the first frame in the stopped state. A call that makes no sense in the current state (for example `resume` while playing) throws `IllegalStateException`.
-- Time advances only from the update step with the constant step in seconds; several frames may be skipped in one step when the step is longer than a frame; rendering never changes the animation state (`REQ-LOOP-006`).
-- Frames come from cells of the same shared source.
+### Animation
 
-## Envisaged APIs / contracts
+- `Animation` is immutable: at least one frame, each index zero or positive, a cell allowed to repeat; one duration for all the frames or one per frame, each positive and finite; a loop mode. The arrays are copied. An invalid value is an `IllegalArgumentException`.
+- Loop modes, `AnimationLoop`, with the word of the definition file: `ONCE` (`once`) stops on the last frame, `LOOP` (`loop`) starts again at the first, `PING_PONG` (`ping-pong`) goes forward then backward, each end frame shown once per turn (`0 1 2 1 0 1 …`).
+- Two animations are equal when their frames, their durations by frame and their loop mode are.
+- `getDuration()` is the length of one pass; that of a ping-pong goes forward and back, each end frame counted once.
+- `getFrameAt(seconds)` gives the cell an animator shows at that time: a negative time gives the first one, `ONCE` stays on the last. `getFrameAtProgress(progress)` gives that of a part of the pass, clamped to `[0, 1]`. A time that is not finite and a progress that is not a number are refused.
+- An index outside the frames of the animation is an `IndexOutOfBoundsException`.
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Images, sprites and animations); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: animation value, animator state machine, animated sprite.
+### Animator
 
-## Batches (order)
+| Call | Valid | Effect |
+|---|---|---|
+| `play(animation)` | in every state | starts at the first frame, `PLAYING` |
+| `pause()` | `PLAYING` | keeps the frame and the time spent in it, `PAUSED` |
+| `resume()` | `PAUSED` | goes on, `PLAYING` |
+| `stop()` | in every state | back to the first frame, `STOPPED` |
+| `replace(animation)` | once an animation was played | keeps the state, the frame index and the time spent in it; an index past the last frame becomes the last one at its start |
 
-1. Animation value and loader from the sheet definition (`REQ-ANIM-001`). The sheet loader of [`sprite-sheet.md`](sprite-sheet.md) batch 4 already checks the `animations` of a definition, frames against the cells included, and keeps nothing; this batch builds the animation values from them.
-2. Animator state machine and loop modes (`REQ-ANIM-002`).
-3. Animated sprite driven by the update step (`REQ-ANIM-003`).
+- Any other call is an `IllegalStateException` that names the state, `Animator STOPPED, cannot pause`, and changes nothing. An animator starts `STOPPED`, without an animation.
+- `update(stepSeconds)` advances only while `PLAYING`; the step is zero or positive and finite. When the time spent in a frame reaches its duration, that duration is taken off and the next frame starts: the time left carries over, and a long step crosses several frames.
+- `ONCE` is `FINISHED` when its last frame was shown for its whole duration. It stays on that frame and drops the time left.
+- Reading changes nothing. `getFrame()` without an animation is an `IllegalStateException`.
 
-## State (2026-11-26)
+### Animated sprite
 
-Batch 1 (2026-11-26), the animation value and its loader, with the example `AnimationDefinitionExample` and its API-index row. Names and details chosen by the batch, within this page, ADR-0026 and ADR-0033:
-- `Animation` (`graphics`, canonical name of ADR-0037): an immutable value of frames (cell indices, at least one, each zero or positive, a cell may repeat), a duration per frame in seconds (positive and finite) and a loop mode. `new Animation(frames, frameDuration, loop)` gives every frame the same duration, `new Animation(frames, frameDurations, loop)` one per frame; the arrays are copied. Invalid values are an `IllegalArgumentException`. `getFrameCount()`, `getFrame(index)`, `getFrameDuration(index)` (`IndexOutOfBoundsException` outside the frames), `getLoop()`. Equality is by frames, resolved durations and loop mode, so one duration for every frame equals the same duration given per frame.
-- `AnimationLoop` (`graphics`): `ONCE`, `LOOP`, `PING_PONG`, with `getName()` giving the word of the definition (`once`, `loop`, `ping-pong`).
-- Loading: the sheet loader keeps the `animations` of a definition as `Animation` values, `frameDurations` overriding `frameDuration`, frames checked against the cells of the sheet; `SpriteSheet.getAnimation(name)` (`IllegalStateException` for a name the sheet does not have), `hasAnimation(name)` and `getAnimationNames()` (order of the file). A sheet added in code has none. The errors of the file stay those of [`sprite-sheet.md`](sprite-sheet.md) batch 4 (`DefinitionException` with file, line, column and path); a duration that is not finite is refused too.
-- An animation built in code is not bound to a sheet: batch 3 checks its frames against the cells of the sheet of the sprite that plays it. An animation only describes; time advances in the animator of batch 2.
-- Tests: `AnimationTest` (both constructors, copies, equality, text, loop names, invalid values, indexes outside); `SheetLoaderTest.testFullDefinition` and `testDefaults` (animations kept, durations resolved); `SpriteSheetTest` (`testNoAnimation`, `testAnimations`); `AnimationDefinitionExampleTest`; device test `GraphicsTest.testAnimation` on API 21.
+- `AnimatedSprite` joins a `Sprite`, which keeps its transform, colors, layer, normal map and raster (`getSprite()`), and an animator.
+- `play` and `replace` first check that every frame of the animation is a frame of the sprite: an `IllegalArgumentException` changes nothing.
+- `play`, `replace`, `stop` and `update` give the frame of the animator to the sprite. Before the first play, the sprite keeps its own frame.
+- `render(commands)` and `render(commands, x, y)` only read: an interpolated position never changes the frame nor the time.
 
-Batch 2 (2026-11-26), the animator, with the example `AnimatorExample` and its API-index row. The details this page leaves open follow ADR-0058 (owner delegation), within this page and ADR-0026:
-- `Animator` (`graphics`, canonical name of ADR-0037) and `AnimatorState` (`STOPPED`, `PLAYING`, `PAUSED`, `FINISHED`). An animator is created stopped, without animation. `play(animation)` and `stop()` are valid in every state: `play` starts from the first frame, also when already playing; `stop` returns to the first frame. `pause()` is valid only while playing and keeps the frame and the time spent in it; `resume()` only while paused. Any other call throws `IllegalStateException` naming the state, and changes nothing.
-- `update(stepSeconds)` advances only a playing animator; the step is zero or positive and finite (`IllegalArgumentException` otherwise). The time spent in the frame grows by the step; each time it reaches the duration of the frame, that duration is taken from it and the next frame starts, so the time left over carries into the next frame and a long step crosses several frames.
-- Loop modes: `loop` restarts at the first frame after the last; `ping-pong` turns back at both ends, each end frame shown once per turn (`0 1 2 1 0 1 …`; two frames alternate; one frame stays); `once` becomes finished when its last frame has been shown for its full duration, stays on it and drops the time left over.
-- Reading: `getState()`, `getAnimation()` (`null` before the first play), `getFrameIndex()`, `getFrame()` (the cell to draw; `IllegalStateException` without animation), `getFrameTime()`. Reading changes nothing; updating and reading allocate nothing.
-- Tests: `AnimatorTest` (every call in every state, each loop mode, per-frame durations, carried time, long steps, the end of `once`, 1,000 short steps against 250 long ones, reading, invalid steps, no allocation in 100,000 updates); `AnimatorExampleTest`; device test `GraphicsTest.testAnimator` on API 21.
+## API
 
-Batch 3 (2026-11-26), the animated sprite, with the example `AnimatedSpriteExample` and its API-index row. Names and details chosen by the batch, within this page, ADR-0026 and ADR-0058:
-- `AnimatedSprite` (`graphics`): joins a `Sprite` (`getSprite()`, for the transform, colors and layer, unchanged) and an `Animator` (the playback state). `new AnimatedSprite(sprite)` is stopped, without animation, and keeps the frame of the sprite until the first play. `play(animation)` first checks that every frame is a frame of the sprite (`IllegalArgumentException` otherwise, nothing changed), so an animation built in code cannot point outside its sheet; then it plays and shows the first frame. `pause()`, `resume()` and `stop()` follow the animator; `stop()` shows the first frame.
-- Time: `update(stepSeconds)` advances the animator and gives its frame to the sprite, a finishing `once` animation included. `render(commands)` and `render(commands, x, y)` only read: an interpolated or extrapolated position never changes the frame or the time (REQ-LOOP-006). Nothing allocates after construction; the sprite keeps owning no image.
-- `getState()`, `getAnimation()`, `getFrameIndex()` and `getFrameTime()` read the animator.
-- Tests: `AnimatedSpriteTest` (frames drawn after each step, rendering at interpolated positions changes nothing, states, frames outside the sheet, invalid step, released image, no allocation in 100,000 updates and renders); `AnimatedSpriteExampleTest` (the game loop with a simulated clock: 144 Hz rendering for 60 steps per second, the animation ends where an animator advanced by the same steps alone ends, the last frame draws that cell); device test `GraphicsTest.testAnimatedSprite` on API 21. The animated-sprite feature is complete.
-- 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `new AnimatedSprite(sheet)`; the normal map and the raster are set on `getSprite()` alone; `Animation.getDuration()`, `getFrameAt(seconds)` and `getFrameAtProgress(progress)` give the cell to show without an animator, as the `Animator` does in the three loop modes.
+Module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt).
 
-## Lifecycle and concurrency
+| Type | Example |
+|---|---|
+| `Animation`, `AnimationLoop`, `SpriteSheet.getAnimation(name)` | `AnimationDefinitionExample` |
+| `Animator`, `AnimatorState` | `AnimatorExample` |
+| `AnimatedSprite` | `AnimatedSpriteExample` |
 
-An animated sprite holds playback state only; images stay owned by the `graphics` cache. Runtime thread only.
+## Files and formats
 
-## Units and Android/DEX compatibility
+The object `animations` of a sheet definition ([`sprite-sheet.md`](sprite-sheet.md)), one member per named animation:
 
-Seconds for durations; cell indices for frames. Pure Java, no platform type.
+| Member | Value |
+|---|---|
+| `frames` | required; at least one cell number of the sheet, zero or positive |
+| `frameDuration` | required; the duration of every frame, positive |
+| `frameDurations` | optional; one positive duration per frame, in place of `frameDuration` |
+| `loop` | required; `once`, `loop` or `ping-pong` |
 
-## Dependencies
+A wrong value is a `DefinitionException` with the file, the line, the column and the path. `getAnimationNames()` keeps the order of the file; `getAnimation(name)` of a name the sheet lacks is an `IllegalStateException`. A sheet made in code has no animation.
 
-`core`, `resources`, `render-api`. Forbidden: AWT, OpenGL or Android types in `graphics` APIs.
+## Lifecycle and threads
+
+Runtime thread only. An animated sprite holds the state of its playback; the images stay with their cache. Nothing allocates after the construction.
+
+## Editor impact
+
+The members above are parameters of the schema of the sheet, read by the sheet tab of the editor, which lists, edits and plays the animations ([`object-editors.md`](object-editors.md)).
 
 ## Tests
 
-- Unit tests: state machine including invalid transitions, frame selection for each loop mode, per-frame durations, frame skipping with a long step.
-- Contract tests (`test-support`): deterministic progress with a controllable clock.
-- Integration tests: headless animation loaded from a sheet definition, advanced by update steps and rendered.
+- `AnimationTest`, `AnimationTimeTest`: values, refusals, the cell at a time against the animator in the three modes.
+- `AnimatorTest`: every call in every state, the loop modes, the carried time, long steps, no allocation.
+- `AnimatedSpriteTest`: the frames drawn, a render that changes nothing, frames outside the sheet, no allocation.
+- `SheetLoaderTest`, `SpriteSheetTest`: the animations of a definition file.
+- `AnimatedSpriteExampleTest`: 144 Hz of rendering over 60 steps per second ends where an animator advanced by the same steps ends.
+- On an Android device or emulator: `GraphicsTest` of `android/verification`.
 
-## Acceptance criteria
-
-- [x] Requirements covered.
-- [x] API reviewed in the pull request.
-- [x] Automated tests added and passing.
-- [x] Complete Javadoc.
-- [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002).
-- [x] No forbidden coupling (REQ-CORE-005).
-- [x] Android/DEX compatibility verified.
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 100
-phase: 2
-modules: `graphics`
-requirements: REQ-ANIM-*
-batches: 3
-done: 1 (2026-11-26, #932), 2 (2026-11-26, #933), 3 (2026-11-26, #934)
-remaining: none
 -->
