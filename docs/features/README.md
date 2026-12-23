@@ -13,7 +13,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`build-skeleton.md`](build-skeleton.md) | Available | all (empty), `android/` | REQ-TECH-*, REQ-CORE-003, REQ-CORE-005, REQ-DOC-* |
 | [`contract-skeleton.md`](contract-skeleton.md) | Available | `core`, `runtime`, `resources`, `render-api`, `platform-api` (cross-module contracts of [`../architecture/interfaces.md`](../architecture/interfaces.md)) | REQ-CORE-003, REQ-CORE-004, REQ-CORE-005, REQ-TECH-006, REQ-TECH-008 |
 | [`core-foundation.md`](core-foundation.md) | Available | `core` | REQ-CORE-006, REQ-DEF-*, REQ-RT-007, REQ-DET-003 |
-| [`game-loop.md`](game-loop.md) | Available | `runtime` | REQ-LOOP-*, REQ-RT-001 to REQ-RT-004, REQ-RT-009, REQ-RT-010 |
+| [`game-loop.md`](game-loop.md) | Available | `runtime`, `core` | `REQ-LOOP-001` to `REQ-LOOP-012`, `REQ-RT-001` to `REQ-RT-004`, `REQ-RT-009`, `REQ-RT-010`, `REQ-TEST-001` |
 | [`scenes.md`](scenes.md) | Available | `runtime` | REQ-SCENE-* |
 | [`resources.md`](resources.md) | Available | `resources`, `resources-android` | REQ-RES-* |
 | [`platform-and-rendering.md`](platform-and-rendering.md) | Available | `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`; `platform-lwjgl` (batch 9); `platform-android` (batch 10); `render-opengl` (batch 11) | REQ-FE-*, REQ-PLATFORM-*, REQ-RT-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015, REQ-SPRITE-018 |
@@ -23,7 +23,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`display-modes.md`](display-modes.md) | Available | `platform-api`, `platform-awt`, `render-api`, `render-awt`, `render-opengl` | REQ-DISPLAY-* |
 | [`output-filtering.md`](output-filtering.md) | Available | `render-api`, `render-awt`, `render-opengl`, `render-libretro` | REQ-FILTER-* |
 | [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) | Available | `audio-api`, `audio-*` | REQ-AUDIO-* |
-| [`ecs.md`](ecs.md) | Available | `ecs` | REQ-ECS-*, REQ-WORLD-001 |
+| [`ecs.md`](ecs.md) | Available | `ecs` | `REQ-ECS-001` to `REQ-ECS-013`, `REQ-WORLD-001`, `REQ-OBJ-001`, `REQ-OBJ-002`, `REQ-DET-001`, `REQ-DET-003`, `REQ-RT-007`, `REQ-DEF-001`, `REQ-DEF-002`, `REQ-EDIT-004`, `REQ-EDIT-008`, `REQ-EDIT-012` |
 | [`standard-traits.md`](standard-traits.md) | Available | `traits`, `physics` | REQ-STD-*, REQ-PHYS-001 |
 | [`tile-map.md`](tile-map.md) | Available | `tilemap` | REQ-MAP-* |
 | [`camera.md`](camera.md) | Available | `camera` | `REQ-CAM-001` to `REQ-CAM-010` |
@@ -40,7 +40,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`timing-and-tweens.md`](timing-and-tweens.md) | Available | `core`, `camera` | REQ-TWEEN-001 to REQ-TWEEN-003 |
 | [`text.md`](text.md) | Available | `graphics`, `examples` | REQ-TEXT-001 to REQ-TEXT-003 |
 | [`ui-widgets.md`](ui-widgets.md) | Available | `ui`, `examples`, `showcase` | REQ-UI-001 to REQ-UI-008 |
-| [`frame-capture.md`](frame-capture.md) | Available | `render-api`, `render-awt`, `render-opengl`, `platform-lwjgl`, `platform-android`, `test-support`, `graphics`, `examples` | REQ-FE-004 |
+| [`frame-capture.md`](frame-capture.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics` | `REQ-FE-004`, `REQ-FE-003`, `REQ-DISPLAY-006`, `REQ-DISPLAY-010`, `REQ-SAVE-002`, `REQ-PERF-001` |
 | [`localization.md`](localization.md) | Available | `core`, `resources`, `examples` | REQ-L10N-001 to REQ-L10N-003 |
 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | Available | `render-api`, `render-awt`, `render-opengl`, `test-support`, `graphics`, `tilemap`, `examples` | REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017 |
 | [`collision.md`](collision.md) | Available | `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-002, REQ-STD-014 to REQ-STD-017, REQ-STD-022 |
@@ -54,24 +54,24 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`debug-overlay.md`](debug-overlay.md) | Available | `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`, `showcase` | REQ-DEBUG-001 to REQ-DEBUG-004 |
 | [`tile-map-extensions.md`](tile-map-extensions.md) | Available | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-019, REQ-STD-018; REQ-MAP-004 and REQ-MAP-011 (batch 10) |
 | [`review-follow-ups.md`](review-follow-ups.md) | Available | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/`, `docs/`, the tests of the decoders | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
-| [`game-ai.md`](game-ai.md) | Available | `pathfinding`, `core`, `graphics`, `traits` | REQ-PATH-002, REQ-FSM-001, REQ-ANIM-004, REQ-STD-019, REQ-STD-020, REQ-PATH-003, REQ-PATH-004, REQ-PATH-005, REQ-STD-021 |
+| [`game-ai.md`](game-ai.md) | Available | `pathfinding`, `core`, `graphics`, `traits` | `REQ-PATH-002` to `REQ-PATH-005`, `REQ-FSM-001`, `REQ-ANIM-004`, `REQ-STD-019` to `REQ-STD-021` |
 | [`raster-effects.md`](raster-effects.md) | Available | `graphics`, `scenery`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples` | REQ-RASTER-001 to REQ-RASTER-005, REQ-RASTER-008 |
 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | Available | `camera`, `scenery`, `traits`, `composition`, `render-awt`, `examples` | REQ-DEPTH-001 to REQ-DEPTH-005 |
 | [`perspective-floor.md`](perspective-floor.md) | Available | `scenery`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-FLOOR-001 to REQ-FLOOR-003 |
 | [`real-time-strategy.md`](real-time-strategy.md) | Available | `showcase`, `android/showcase`; from batch 6 `network`, `multiplayer` | REQ-PATH-003 to REQ-PATH-005, REQ-STD-021, REQ-MAP-016, REQ-MAP-017, REQ-UI-007, REQ-UI-008, REQ-PLATFORM-004; for batch 8 REQ-PLATFORM-005, REQ-MAP-004 and REQ-MAP-011 (by the engine batches of their pages) |
-| [`editor.md`](editor.md) | Available | `level`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing` (overview; the batches are on the page of each phase) | REQ-EDIT-001 to REQ-EDIT-012 |
+| [`editor.md`](editor.md) | Available | `level`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing`, `showcase-editor` | `REQ-EDIT-001` to `REQ-EDIT-016` |
 | [`parameter-schemas.md`](parameter-schemas.md) | Available | `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inventory-ui`, `input-api`, `dynamics`, `examples` | REQ-EDIT-002 |
-| [`editor-command-line.md`](editor-command-line.md) | Available | `editor`; batch 2 `ecs`, `graphics`, `tilemap`, `inventory`, `inventory-ui`, `input-api`; batch 3 `core`, `examples`, `showcase`, `showcase-editor`; batch 4 the `linux` job of `build.yml` | REQ-EDIT-010, REQ-EDIT-001, REQ-EDIT-012 |
-| [`edit-documents.md`](edit-documents.md) | Available | `edit`; batch 4 `editor`, `showcase-editor`; batch 5 `editor` | REQ-EDIT-007, REQ-EDIT-003, REQ-EDIT-001, REQ-EDIT-010 |
-| [`in-game-editor.md`](in-game-editor.md) | Available | `edit-live`; batch 1 `ui`; batch 2 `graphics`; batch 3 `ecs`; batches 4 and 5 `examples`; batch 6 `showcase`, `showcase-editor`; batch 7 `android/showcase`; batch 8 `graphics`, `examples` | REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007 |
+| [`editor-command-line.md`](editor-command-line.md) | Available | `editor`, `showcase-editor`, `examples`; the format readers of the engine modules publish their schema | `REQ-EDIT-010`, `REQ-EDIT-001`, `REQ-EDIT-012` |
+| [`edit-documents.md`](edit-documents.md) | Available | `edit`; the round trip and the command `apply` in `editor`, `showcase-editor` | `REQ-EDIT-007`, `REQ-EDIT-003`, `REQ-EDIT-001`, `REQ-EDIT-010` |
+| [`in-game-editor.md`](in-game-editor.md) | Available | `edit-live`; its engine parts in `ui`, `graphics`, `ecs`, `scenery`, `level`; Fox Hop in `showcase`, `showcase-editor`, `android/showcase` | `REQ-EDIT-004`, `REQ-EDIT-005`, `REQ-EDIT-007` |
 | [`background-file.md`](background-file.md) | Available | batch 1 `scenery`, `core`, `editor`, `examples`; batch 2 `edit-live`; batch 3 `edit-live`, `examples`; batch 4 `showcase`; batch 5 `scenery`, `editor`, `examples`; batch 6 `edit-live`, `showcase` | REQ-EDIT-002, REQ-EDIT-003, REQ-EDIT-004, REQ-DEF-002, REQ-DEF-004, REQ-DEF-005 |
 | [`desktop-editor.md`](desktop-editor.md) | Available | `editor`, `editor-swing` (new, batch 4); batch 2 `edit`, `edit-live`; batches 7 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-006, REQ-EDIT-012 |
 | [`object-editors.md`](object-editors.md) | Available | `editor`, `editor-swing`; batch 1 `ecs`; batch 2 `debug`; batches 4, 5 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-012, REQ-EDIT-006, REQ-DEBUG-004 |
 | [`level-format.md`](level-format.md) | Available | new `level`; `editor`, `editor-swing`, `edit`, `edit-live`; batch 1 `tilemap`; batch 2 `ecs`; batch 5 `composition`; `examples`; batches 13 and 14 `showcase`, `showcase-editor` | REQ-EDIT-008, REQ-EDIT-003, REQ-EDIT-010, REQ-EDIT-006, REQ-EDIT-004 |
-| [`editor-attachment.md`](editor-attachment.md) | Available | new `edit-session`; `editor`, `editor-swing`; batch 1 `network`; batch 2 `edit-live`; `examples`; batches 6 and 7 `showcase`, `showcase-editor`, `android/showcase`; batch 8 `scripts`, `android/showcase` | REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-NET-002 |
+| [`editor-attachment.md`](editor-attachment.md) | Available | `edit-session`, `editor`, `editor-swing`; its transport in `network`, the groups told in `edit-live`; used by `showcase`, `showcase-editor` and `android/showcase` | `REQ-EDIT-005`, `REQ-EDIT-004`, `REQ-EDIT-007`, `REQ-NET-002`, `REQ-NET-018` |
 | [`player-editor.md`](player-editor.md) | Available | `edit-live`; `examples`; batch 4 `showcase`; batch 5 `android/showcase` | REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-EDIT-002 |
 | [`editor-agents.md`](editor-agents.md) | Available | `editor`; batch 3 `showcase-editor` | REQ-EDIT-010, REQ-EDIT-006 |
-| [`editor-distribution.md`](editor-distribution.md) | Available | none of the engine; `scripts`, `.github/workflows` | REQ-EDIT-011 |
+| [`editor-distribution.md`](editor-distribution.md) | Available | none of the engine; `scripts/package-editor.sh`, `.github/workflows/editor-desktop.yml` | `REQ-EDIT-011` |
 | [`playtest-bots.md`](playtest-bots.md) | Available | `editor`, `examples`; batch 3 `showcase`, `showcase-editor` | REQ-EDIT-013, REQ-EDIT-010 |
 | [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md) | Available | `physics`, `tilemap`, `traits`, `level`, `examples` | REQ-MAP-021 to REQ-MAP-023, REQ-STD-023 |
 | [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md) | Available | `traits`, `examples` | REQ-STD-024 |
