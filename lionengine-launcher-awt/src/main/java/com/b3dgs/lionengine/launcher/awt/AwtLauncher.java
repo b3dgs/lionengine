@@ -50,7 +50,9 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * The options here: the title and the icon are those of the window (the icon is ignored where the system has none per
  * window, macOS and Wayland); the logical size, the loop and the log apply as they are; the display request is best
  * effort, an output filter that has no implementation for the CPU being skipped and reported in the effective result;
- * the name of the saves is the folder of {@link SaveStore#openOrOff(String, Log)}, off when it cannot be used.
+ * the name of the saves is the folder of {@link SaveStore#openOrOff(String, Log)}, off when it cannot be used. The
+ * files of the shaders ({@link LaunchOptions#shaders()}) are not used: this renderer runs none, and draws a custom
+ * output filter with its version for the CPU ({@code CustomFilter.getCpuFilter()}), when it has one (ADR-0490).
  * </p>
  *
  * <p>

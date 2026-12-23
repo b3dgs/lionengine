@@ -91,7 +91,7 @@ Batch 6 (2026-12-01), one-way platform tiles, with the example `OneWayPlatformEx
 
 - `TileCollision.ONE_WAY`; the Tiled tile property `collision` accepts `"one-way"` (any other value refused with `Collision neither empty, solid nor one-way: <value>`).
 - `TileMap.queryPlatforms(area, results)`: the `ONE_WAY` cells with the rules of `query`, which keeps the `SOLID` cells only; `map::queryPlatforms` is the `ShapeQuery` of the platforms.
-- `CollisionSystem.setPlatformQuery(ShapeQuery)` and `getPlatformQuery()` (`traits`): in the Y pass of an object moving down, a platform overlapping its box whose top is at or under the bottom of the box at the previous position counts as a solid shape; never on X, moving up or from under the top. The push-out runs with platforms alone; with neither query nothing is pushed.
+- `CollisionSystem.setPlatformQuery(ShapeQuery)` and `getPlatformQuery()` (`traits`): in the Y pass of an object moving down, a platform overlapping its box whose top is at or under the bottom of the box at the previous position, or at most `1e-6` m above it (ADR-0489), counts as a solid shape; never on X, moving up or from under the top. The push-out runs with platforms alone; with neither query nothing is pushed.
 - Tests: `TileMapCollisionTest.testPlatforms`, `TileMapPlatformQueryContractTest`, `TiledMapLoaderTest` (the value `"one-way"`), `PlatformCollisionTest` (in `traits`), `OneWayPlatformExampleTest`; device tests `TileMapTest.testLoadCollision` and `PhysicsTest.testPlatforms`, checked on the JVM with a temporary JUnit 5 copy.
 
 Batch 7 (2026-12-01), Tiled object layers, with the example `TiledObjectsExample` and its API-index row. The details follow [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (owner answers of 2026-12-01):
@@ -123,6 +123,8 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 1, [ADR-038
 2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): a map has at most `TileMap.MAX_CELLS` cells (2^26, confirmed by the owner) and a file is refused at its place before the memory its sizes ask for; `addTileChangedListener` and `removeTileChangedListener` replace `setTileChangedListener`, several per map; `TileMapLoader` and its contract suite are removed, a game declares `TiledMapLoader`; `TiledObject` gains `getInt`, `getDouble` and `getBoolean`; `TileMap` is a `TileShapes`, given whole to a collision with `CollisionSystem.setTiles(map)`, in place of one setter per kind of tile.
 
 2026-12-23, follow-up of the review ([ADR-0475](../decisions/0475-one-type-for-the-maps-of-a-loaded-level.md), owner answer to `OQ-290`): `MapLayers` holds the maps of a level and the names of their layers, given by `TiledLayers.layers()`, `LdtkLevel.layers()` and `LevelMaps.getLayers()`: `getNames`, `getMaps`, `hasMap`, `getMap`, `update`, `close`; `TiledLevel` and `TiledMapLoader.loadLevel` are removed. Tests: `MapLayersTest`, `TiledObjectsTest`. Editor impact: the importers and the views read the maps through `MapLayers`; nothing changes for a person.
+
+2026-12-23, answer to the open questions of the review ([ADR-0489](../decisions/0489-the-last-two-tests-of-the-push-out-given-their-tolerance.md)): an object placed on a one-way tile by a sum that rounds, at most 1e-6 m under its top, lands on it instead of falling through. Editor impact: none.
 
 ## Lifecycle and concurrency
 

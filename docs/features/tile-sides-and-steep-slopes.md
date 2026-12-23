@@ -49,7 +49,7 @@ The test of the page: a box walks up and down slopes of 2 for 1, 1 for 1 and 1 f
 - **A sided cell blocks a mover crossing one of its solid sides from outside**, and nothing else. For the box of the mover at its previous position and at its end position:
   - `LEFT`: moving right, the right edge of the box was at or left of the left edge of the cell (within `1e-6` m) and the box overlaps the cell at the end: the mover is put at the left of the cell, its velocity to the right set to `0`, a contact `RIGHT` of the mover reported (its `MoverSide`, named `TileSide` by [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md));
   - `RIGHT`: the same to the left;
-  - `TOP`: the one-way rule (the bottom of the box at or above the top of the cell at the previous position, moving down): landed, grounded, a contact `FLOOR`;
+  - `TOP`: the one-way rule (the bottom of the box at or above the top of the cell at the previous position, or at most `1e-6` m under it, ADR-0489, moving down): landed, grounded, a contact `FLOOR`;
   - `BOTTOM`: moving up, the top of the box was at or under the bottom of the cell: put under it, its upward velocity set to `0`, a contact `CEILING`.
   A mover already inside a sided cell is not pushed by a side it was not beyond. The X pass and the Y pass of [ADR-0083](../decisions/0083-standard-traits-tile-push-out-grounded-and-shape-query-suite.md) apply, the X pass at the previous Y, so a mover walking along a row of sided floors does not catch on their seams.
 - **A slope tile with sides** keeps the slope as its floor: `TOP` is refused on a slope tile (`IllegalArgumentException`), `LEFT`, `RIGHT` and `BOTTOM` block as above, whatever its surface.
@@ -115,6 +115,8 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-042
 2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `CollisionSystem.setTiles(map)` gives the sides and the slopes with the other tiles, in place of `setSideQuery` and `setSlopeQuery`; the marks stay apart (`setMarkQuery`); `GroundProbe` reads any collision system; `LevelMaps.getMarks(name)` is never `null`.
 
 2026-12-23, follow-up of the review ([ADR-0476](../decisions/0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md) decisions 6 and 7): a sided cell that enters the rows of a mover by at most 1e-6 m at its top or its bottom is no wall; between two sided cells, or a sided cell and a solid tile, that share the bound, the nearest to the center of the mover is reported.
+
+2026-12-23, answer to the open questions of the review ([ADR-0489](../decisions/0489-the-last-two-tests-of-the-push-out-given-their-tolerance.md)): a sided top is met from at most 1e-6 m under it, and a sided cell stops a mover on Y only in its columns, its box less 1e-6 m at each side. Editor impact: none.
 
 ## Acceptance criteria
 

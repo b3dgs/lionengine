@@ -12,3 +12,5 @@
 + REQ-FILTER-003 | Tests | `FilterRegistryTest` (the rules every backend shares), `RenderBackendContract.testRegisterWithoutImplementation` (a filter without any implementation refused, ADR-0460)
 + REQ-FILTER-003 | ADR | ADR-0479
 + REQ-FILTER-003 | Tests | `RenderBackendContract.testPrepareFilter`, `GlRenderBackendTest.testPrepareRefused` and `testPrepareStandard`, `LibretroExampleTest.testChoose`, platform test `LibretroLwjglTest.testPrepare` (a filter prepared before its request, ADR-0479)
++ REQ-FILTER-003 | ADR | ADR-0490
++ REQ-FILTER-003 | Tests | `GlRenderBackendTest.testPrepareLog` and `GlPassFilterTest.testPrepare` (the error of the driver in the log, once, with its stage and its pass, ADR-0490)

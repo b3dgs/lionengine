@@ -58,6 +58,7 @@ interface GlContext
   Gl getGl()
   int getGeneration()
   int getShadingLanguageVersion()
+  LogSink getLogSink()
 final class GlRenderBackend implements RenderBackend
   GlRenderBackend(Platform platform)
   GlRenderBackend(Platform platform, Resources resources)

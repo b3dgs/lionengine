@@ -62,7 +62,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * goes through the one {@link Journal} of the session ({@link #getJournal()}, decision 9), kept in memory and written
  * to a file only by {@link #writeJournal(File)}; a group the document refuses changes nothing, adds nothing to the
  * journal, and its {@link com.b3dgs.lionengine.DefinitionException} names the field and the rule. Undo and redo are
- * those of each document, with its history limit.
+ * those of each document, with its history limit. A group is checked with the other documents as edited, saved or not
+ * (ADR-0491), as a view and a playtest read them; an opening reads the files.
  * </p>
  *
  * <p>
@@ -70,7 +71,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * document ({@link EditDocument#toBytes()}) are opened again by the engine reader of the format, then written to a
  * temporary file of the folder of the file moved over it; a failure leaves the file unchanged. A document is changed
  * ({@link #isChanged(File)}) while the hash of its content differs from the one it had when opened or last saved, so
- * a group undone back to that content is no longer a change. A saved file is checked again. A save never drops a change
+ * a group undone back to that content is no longer a change. The save checks a document with the other documents as
+ * edited, and writes no other file (ADR-0491); the saved file is then checked again as {@code validate} does, from the
+ * disk: saved before a file it needs, it has a problem until that file is saved too. A save never drops a change
  * made on the disk since the file was read: it is refused once ({@link SaveConflictException}). {@link #checkDisk()}
  * compares each opened file with the bytes last read or written: a file changed on the disk is checked again, and its
  * document opened again when it is not changed, or closed when the file can no longer be opened; when it is changed,
@@ -365,13 +368,14 @@ public final class Workspace
      * Tells whether a data file can be opened as a document.
      *
      * @param file The file (never {@code null}).
-     * @return {@code true} if it is a data file of the project, of a format the registry knows, without problem.
+     * @return {@code true} if it is opened, or a data file of the project, of a format the registry knows, without
+     *         problem.
      * @throws IllegalArgumentException If the file is {@code null}.
      */
     public boolean canOpen(File file)
     {
         final ProjectFile data = getFile(file);
-        return data != null && isOpenable(data);
+        return data != null && (opened.containsKey(data.file()) || isOpenable(data));
     }
 
     /**
@@ -397,7 +401,12 @@ public final class Workspace
                 throw new IllegalArgumentException(NOT_DATA + file);
             }
             final byte[] bytes = Files.readAllBytes(path.toPath());
-            document = OpenedFile.open(path, fileFolders.get(index.intValue()), registry, bytes);
+            final File resources = getFolder(path);
+            document = OpenedFile.open(path,
+                                       fileFolders.get(index.intValue()),
+                                       registry,
+                                       bytes,
+                                       key -> getEdited(resources, key));
             opened.put(path, document);
             fire(WorkspaceChange.OPENED, path);
         }
@@ -554,10 +563,13 @@ public final class Workspace
     }
 
     /**
-     * Saves the document of a file: its canonical bytes opened again by the engine reader of its format, then
-     * written over the file; the file is then checked again. A file changed on the disk since it was last read or
-     * written is not written over: the change is notified ({@link WorkspaceChange#CONFLICT}) and the save refused, its
-     * content taken as seen so that it is asked once, and the next save writes over it.
+     * Saves the document of a file: its canonical bytes opened again by the engine reader of its format, then written
+     * over the file; the file is then checked again, with the files that have a problem, which may have missed its new
+     * content. The reader has the other documents as edited, but no other file is written (ADR-0491): saved before a
+     * file it needs, the file has a problem ({@link #getProblems()}) until that one is saved. A file changed on the
+     * disk since it was last read or written is not written over: the change is notified
+     * ({@link WorkspaceChange#CONFLICT}) and the save refused, its content taken as seen so that it is asked once, and
+     * the next save writes over it.
      *
      * @param file An opened data file (never {@code null}).
      * @throws IllegalArgumentException If the file is {@code null}.
@@ -576,6 +588,7 @@ public final class Workspace
         final byte[] bytes = document.save();
         fire(WorkspaceChange.SAVED, document.getFile());
         update(check(document.getFile(), document.getFolder(), bytes));
+        checkProblems();
     }
 
     /**
@@ -620,7 +633,7 @@ public final class Workspace
      * Looks for the data files created and deleted in the folders of the project since it was opened or last refreshed
      * (ADR-0469): a new file is checked and added, a file that no longer exists is dropped unless its document is
      * opened (its next save writes it again). The change is notified once ({@link WorkspaceChange#FILES}). When a file
-     * was added, the files with a problem that are not opened are checked again, since the file they miss may be there.
+     * was added, the files with a problem are checked again, since the file they miss may be there.
      * The content of the other files is not read again.
      *
      * @return The files added, in the order of the list; empty if none.
@@ -815,7 +828,8 @@ public final class Workspace
     }
 
     /**
-     * Checks again the files with a problem that are not opened: a file they name may be there now.
+     * Checks again the files with a problem, from the disk: a file they name may be there now, or saved with what they
+     * miss. The file of an opened document that no longer exists is left as is.
      */
     private void checkProblems()
     {
@@ -823,7 +837,7 @@ public final class Workspace
         for (int i = 0; i < count; i++)
         {
             final ProjectFile file = fileList.get(i);
-            if (file.hasProblem() && !opened.containsKey(file.file()))
+            if (file.hasProblem() && (file.file().isFile() || !opened.containsKey(file.file())))
             {
                 update(read(file.file(), fileFolders.get(i)));
             }

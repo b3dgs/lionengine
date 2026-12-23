@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.composition;
+package com.b3dgs.lionengine.composition.view;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.audio.Audio;
@@ -43,8 +43,9 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * </p>
  *
  * <p>
- * Step ({@link #update(double)}, after the input states advanced, {@link GameWiring}): each camera captures its
- * position ({@link Camera#capture()}), the world updates (its systems in their slots, then the flush), the step hook
+ * Step ({@link #update(double)}, after the input states advanced,
+ * {@link com.b3dgs.lionengine.composition.GameWiring}): each camera captures its position ({@link Camera#capture()}),
+ * the world updates (its systems in their slots, then the flush), the step hook
  * runs, each camera updates with the step (its follow target sampled there), then each background layer advances
  * ({@link ParallaxLayer#update(double)}) and the animated tiles of each tile map ({@link TileMap#update(double)},
  * REQ-MAP-013), which the game does not advance itself. The step hook therefore sees the world after the flush and may
@@ -93,8 +94,8 @@ public final class WorldScene implements Scene
     /**
      * Starts the configuration of a scene.
      *
-     * @param commands The command buffer of the frame, the one of {@link GameWiring#getCommands()} (never
-     *            {@code null}).
+     * @param commands The command buffer of the frame, the one of
+     *            {@link com.b3dgs.lionengine.composition.GameWiring#getCommands()} (never {@code null}).
      * @param world The world of the scene (never {@code null}).
      * @param views The views of the scene (never {@code null}).
      * @return The builder.

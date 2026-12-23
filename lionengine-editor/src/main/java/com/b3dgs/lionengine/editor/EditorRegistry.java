@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Parameter;
@@ -434,6 +435,20 @@ public final class EditorRegistry
      */
     public EditFormat getEditFormat(String format, File folder)
     {
+        return getEditFormat(format, folder, key -> null);
+    }
+
+    /**
+     * Returns the edit format of a registered format for the files of a folder, some of them edited (ADR-0491): the
+     * tilesets that name an auto-tiling rules file, which its reader looks for in the folder, are read as edited too.
+     *
+     * @param format The format name.
+     * @param folder The folder the resources of the documents read, {@code null} when not known.
+     * @param edited Gives the bytes of a file of the folder as edited, {@code null} for a file not edited.
+     * @return The edit format, {@code null} if the format is not registered.
+     */
+    EditFormat getEditFormat(String format, File folder, Function<ResourceKey, byte[]> edited)
+    {
         final FormatReader reader = readers.get(format);
         final EditFormat edit;
         if (reader == null)
@@ -442,13 +457,15 @@ public final class EditorRegistry
         }
         else
         {
+            final FormatReader check = reader instanceof final RulesReader rules ? file -> rules.read(file, edited)
+                                                                                 : reader;
             edit = new EditFormat(format,
                                   schemas.get(format),
-                                  (root, resources, key) -> reader.read(new DataFile(key.path(),
-                                                                                     root,
-                                                                                     resources,
-                                                                                     key,
-                                                                                     folder)));
+                                  (root, resources, key) -> check.read(new DataFile(key.path(),
+                                                                                    root,
+                                                                                    resources,
+                                                                                    key,
+                                                                                    folder)));
         }
         return edit;
     }

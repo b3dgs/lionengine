@@ -463,6 +463,7 @@ final class LwjglPlatformTest
         assertEquals(0, context.getGeneration());
         assertSame(glfw.getFakeGl(), context.getGl());
         assertEquals(120, context.getShadingLanguageVersion());
+        assertSame(LwjglFixtures.SINK, context.getLogSink());
 
         platform.start(new ManualLoopDriver(), new InboxSpy());
         assertEquals(1, context.getGeneration());

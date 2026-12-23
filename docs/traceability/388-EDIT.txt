@@ -274,3 +274,11 @@
 + REQ-EDIT-015 | Tests | `LevelToolsTest` and `PlaceToolsTest` of `editor` (every gesture of a level without a toolkit), `CellStrokeTest`, `PlaceHitsTest` and `RefusalsTest`, moved there from `editor-swing` (ADR-0480)
 + REQ-EDIT-002 | ADR | ADR-0481
 + REQ-EDIT-002 | Tests | `ParameterWriteTest` (a member written and read back by the same parameter; ADR-0481)
++ REQ-EDIT-007 | ADR | ADR-0491
++ REQ-EDIT-010 | ADR | ADR-0491
++ REQ-EDIT-012 | ADR | ADR-0491
++ REQ-EDIT-015 | ADR | ADR-0491
++ REQ-EDIT-007 | Tests | `WorkspaceEditedTest` (a group and a save checked with the other files as edited, a level saved before its tileset, an opening that reads the files), `RulesTilesetsTest.testEditedTileset` (ADR-0491)
++ REQ-EDIT-010 | Tests | `AgentChangesTest.testLevelObjectsEditedTileset` (ADR-0491)
++ REQ-EDIT-012 | Tests | `WorkspaceEditedTest.testSaveBeforeTileset`, `testSaveThenClosed` and `testSaveAll` (the problem of a level saved first, gone with the save of its tileset, ADR-0491)
++ REQ-EDIT-015 | Tests | `LevelToolsTest.testBrushEditedTileset` of `editor` and `LevelAssistantTest.testTilesetEdited` of `editor-swing` (the brush follows a tileset edited and not saved, ADR-0491)

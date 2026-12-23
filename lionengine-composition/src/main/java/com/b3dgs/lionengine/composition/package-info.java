@@ -16,11 +16,18 @@
  */
 
 /**
- * Optional ready-made scene composition: world, views, tile map, background, music, camera follow adapter, the audio
- * paused in the background ({@link com.b3dgs.lionengine.composition.BackgroundAudioPause}), the loop wiring, and what
- * the launcher of each front-end shares ({@link com.b3dgs.lionengine.composition.GameLaunch}, ADR-0487). The launchers
- * ({@code launcher-awt}, {@code launcher-lwjgl}, {@code launcher-android}) depend on it, and the desktop editor, which
- * checks the objects of a level with it. The objects, the change and the progress of a level are the package
- * {@code com.b3dgs.lionengine.composition.level}.
+ * What wires a game: the loop wiring ({@link com.b3dgs.lionengine.composition.GameWiring}), what the launcher of each
+ * front-end shares ({@link com.b3dgs.lionengine.composition.GameLaunch}, ADR-0487), the audio paused in the background
+ * ({@link com.b3dgs.lionengine.composition.BackgroundAudioPause}), the saved document
+ * ({@link com.b3dgs.lionengine.composition.SavedDocument}), and the adapters that join a world to a camera and to depth
+ * ({@link com.b3dgs.lionengine.composition.WorldFollowLookup},
+ * {@link com.b3dgs.lionengine.composition.DepthObjects}).
+ *
+ * <p>
+ * The launchers ({@code launcher-awt}, {@code launcher-lwjgl}, {@code launcher-android}) depend on it, and the desktop
+ * editor, which checks the objects of a level with it. The views and the ready-made scene are the package
+ * {@code com.b3dgs.lionengine.composition.view}; the objects, the change and the progress of a level are the package
+ * {@code com.b3dgs.lionengine.composition.level} (ADR-0485, ADR-0492). This package uses neither.
+ * </p>
  */
 package com.b3dgs.lionengine.composition;

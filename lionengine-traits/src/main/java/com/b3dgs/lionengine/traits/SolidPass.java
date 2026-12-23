@@ -400,17 +400,21 @@ final class SolidPass
     }
 
     /**
-     * Finds the solid and pushable objects whose box at the end position overlaps an area and that block a mover, the
-     * mover itself excepted.
+     * Finds the solid and pushable objects whose box at the end position overlaps the part of the box of a mover that
+     * stops it, and that block it, the mover itself excepted. A body with an outline is seen from the whole box, not
+     * from this part.
      *
-     * @param area The area.
+     * @param area The box of the mover.
+     * @param inner The part of this box in which an object stops the mover: its rows on X ({@link
+     *            TilePushOut#toRows(Box, Box)}), its columns on Y ({@link TilePushOut#toColumns(Box, Box)}), so that an
+     *            object it was placed on or against by a sum that rounds does not (ADR-0476, ADR-0489), or the box.
      * @param mover The collidable of the mover.
      * @param position The query position of the mover.
      * @param excludeCarrier {@code true} to skip the object that carried the mover (a rider may overlap its carrier by
      *            rounding, which must not stop it on X nor crush it).
      * @return The number of objects found.
      */
-    int findSolids(Box area, Collidable mover, int position, boolean excludeCarrier)
+    int findSolids(Box area, Box inner, Collidable mover, int position, boolean excludeCarrier)
     {
         seen.clear();
         if (active)
@@ -422,7 +426,7 @@ final class SolidPass
             {
                 final int entry = candidates[i];
                 final boolean other = entry != excluded && entry != self && !isInside(entry, position);
-                if (other && !solids.isPlatform(entry) && solids.accepts(entry, mover) && isSeen(entry, area))
+                if (other && !solids.isPlatform(entry) && solids.accepts(entry, mover) && isSeen(entry, area, inner))
                 {
                     found[seen.getCount()] = entry;
                     seen.add();
@@ -433,42 +437,12 @@ final class SolidPass
     }
 
     /**
-     * Finds the solid and pushable objects that block a mover on X, its carrier excepted: those of {@link
-     * #findSolids(Box, Collidable, int, boolean)} in its rows, more than {@value #TOLERANCE} m above its bottom and
-     * under its top, so that an object it was placed on, or under, by a sum that rounds is not a wall (ADR-0476).
-     *
-     * @param area The box of the mover, not less its margins: an object is seen from the whole of it.
-     * @param mover The collidable of the mover.
-     * @param position The query position of the mover.
-     * @return The number of objects found.
-     */
-    int findWalls(Box area, Collidable mover, int position)
-    {
-        final int count = findSolids(area, mover, position, true);
-        final double margin = Math.min(TOLERANCE, area.getHeight() * HALF);
-        final double low = area.getMinY() + margin;
-        final double high = area.getMaxY() - margin;
-        int kept = 0;
-        for (int i = 0; i < count; i++)
-        {
-            final Box solid = seen.get(i);
-            if (Box.overlaps(solid.getMinY(), solid.getMaxY(), low, high))
-            {
-                keep(i, kept);
-                kept++;
-            }
-        }
-        seen.truncate(kept);
-        return kept;
-    }
-
-    /**
-     * Keeps, among the objects of the last {@link #findSolids(Box, Collidable, int, boolean)}, the objects that block a
-     * mover moving on an axis (ADR-0307): every object that is not a body, and the bodies on the side the mover moves
-     * toward at the start of the step: the body beyond the side of the mover box at its previous position (its box
-     * within {@value #BODY_SLOP} m, or its outline by the separating axes of {@link BodyOutlines}). A body on another
-     * side, or that held the mover, does not block it on that axis: the solids step pushed the mover if the body moved
-     * into it, so its own resolution never moves it through a body.
+     * Keeps, among the objects of the last {@link #findSolids(Box, Box, Collidable, int, boolean)}, the objects that
+     * block a mover moving on an axis (ADR-0307): every object that is not a body, and the bodies on the side the
+     * mover moves toward at the start of the step: the body beyond the side of the mover box at its previous position
+     * (its box within {@value #BODY_SLOP} m, or its outline by the separating axes of {@link BodyOutlines}). A body on
+     * another side, or that held the mover, does not block it on that axis: the solids step pushed the mover if the
+     * body moved into it, so its own resolution never moves it through a body.
      *
      * @param position The query position of the mover.
      * @param vertical {@code true} for a move on Y, {@code false} on X.
@@ -509,7 +483,7 @@ final class SolidPass
      * moving down lands on: its carrier, or those whose top at the previous position is at or under its previous
      * bottom (within {@value #TOLERANCE} m).
      *
-     * @param area The area.
+     * @param area The area, the columns of the mover ({@link TilePushOut#toColumns(Box, Box)}).
      * @param mover The collidable of the mover.
      * @param position The query position of the mover.
      * @param bottom The bottom of the mover at its vertical reference, in meters.
@@ -533,9 +507,9 @@ final class SolidPass
     }
 
     /**
-     * Keeps, among the objects of the last {@link #findWalls(Box, Collidable, int)}, the pushables a mover walks into
-     * on X: those whose box is beyond the side of the mover box at its previous position that the mover
-     * moves toward (within {@value #TOLERANCE} m).
+     * Keeps, among the objects of the last {@link #findSolids(Box, Box, Collidable, int, boolean)}, the pushables a
+     * mover walks into on X: those whose box is beyond the side of the mover box at its previous position that the
+     * mover moves toward (within {@value #TOLERANCE} m).
      *
      * @param minX The left of the mover box at its previous position, in meters.
      * @param maxX The right of the mover box at its previous position, in meters.
@@ -604,9 +578,9 @@ final class SolidPass
     /**
      * Returns the boxes of the found objects.
      *
-     * @return The boxes of the objects of the last {@link #findSolids(Box, Collidable, int, boolean)}, less those not
-     *         kept by {@link #keepAhead(int, boolean, boolean)}, plus those of {@link #addPlatforms(Box, Collidable,
-     *         int, double)}, as seen from its area.
+     * @return The boxes of the objects of the last {@link #findSolids(Box, Box, Collidable, int, boolean)}, less those
+     *         not kept by {@link #keepAhead(int, boolean, boolean)}, plus those of {@link #addPlatforms(Box,
+     *         Collidable, int, double)}, as seen from its area.
      */
     FoundBoxes getSeen()
     {
@@ -1008,17 +982,19 @@ final class SolidPass
     }
 
     /**
-     * Tells whether an object found by a query overlaps its area, and writes the box it is seen as from the area.
+     * Tells whether an object found by a query overlaps a part of its area, and writes the box it is seen as from the
+     * area.
      *
      * @param entry The object.
      * @param area The area.
-     * @return {@code true} if its box, or its outline, overlaps the area.
+     * @param inner The part of the area.
+     * @return {@code true} if its box, or the box of its outline within the area, overlaps the part.
      */
-    private boolean isSeen(int entry, Box area)
+    private boolean isSeen(int entry, Box area, Box inner)
     {
         final Box seenBox = seen.getFree();
         solids.toSeen(entry, true, area, seenBox);
-        return !solids.hasOutline(entry) || seenBox.overlaps(area);
+        return seenBox.overlaps(inner);
     }
 
     /**

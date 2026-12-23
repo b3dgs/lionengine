@@ -193,7 +193,8 @@ final class GlPassFilterTest
 
     /**
      * The preparation of a filter of several passes makes the program of each: its first frame compiles nothing more,
-     * and a shader the driver refuses is told, in the libretro format too (ADR-0479, REQ-FILTER-007).
+     * and a shader the driver refuses is told, in the libretro format too, its pass named in the log (ADR-0479,
+     * ADR-0490, REQ-FILTER-007).
      */
     @Test
     void testPrepare()
@@ -204,6 +205,9 @@ final class GlPassFilterTest
         backend.present(commands);
         gl.setLinkError("bad link");
         assertFalse(backend.prepare(LIBRETRO));
+        assertEquals(List.of("WARNING: Output filter " + LIBRETRO.id()
+                             + " refused by the graphics driver, pass 1: Program not linked: bad link"),
+                     context.getMessages());
 
         gl.setLinkError(null);
         assertTrue(backend.prepare(LIBRETRO));

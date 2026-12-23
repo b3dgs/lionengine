@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
- * Launches a game in a GLFW window drawn with OpenGL (ADR-0487): the whole {@code main} of a desktop game.
+ * Launches a game in a GLFW window drawn with OpenGL (ADR-0487, ADR-0490): the whole {@code main} of a desktop game.
  *
  * <pre>
  * public static void main(String[] args)
@@ -50,13 +50,12 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * The options here: the title and the icon are those of the window (the icon is ignored where the system has none per
  * window, macOS and Wayland); the logical size, the loop and the log apply as they are; the display request is best
  * effort, a standard output filter always being drawn; the name of the saves is the folder of
- * {@link SaveStore#openOrOff(String, Log)}, off when it cannot be used.
+ * {@link SaveStore#openOrOff(String, Log)}, off when it cannot be used; the renderer reads the shaders of the custom
+ * output filters from {@link LaunchOptions#shaders()} (ADR-0490), when the game registers them in its factory.
  * </p>
  *
  * <p>
- * The renderer has no shader file: a game that registers a custom filter with shaders of its own writes its launch with
- * {@link GameLaunch}, as this class does, and creates its {@link GlRenderBackend} with its resources. On macOS, start
- * the JVM with {@code -XstartOnFirstThread}.
+ * On macOS, start the JVM with {@code -XstartOnFirstThread}.
  * </p>
  *
  * @since 11.0.0
@@ -85,7 +84,8 @@ public final class LwjglLauncher
                                                          options.size().height(),
                                                          options.display(),
                                                          log.getSink());
-        final GameLaunch launch = new GameLaunch(options, platform, new GlRenderBackend(platform), System::nanoTime);
+        final GlRenderBackend renderer = new GlRenderBackend(platform, options.shaders());
+        final GameLaunch launch = new GameLaunch(options, platform, renderer, System::nanoTime);
         final Inbox inbox = launch.getInbox();
         launch.setDevice(new GlfwInput(platform, inbox));
         launch.openStorage(SaveStore::openOrOff);

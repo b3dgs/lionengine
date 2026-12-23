@@ -204,7 +204,7 @@ public final class LwjglPlatform extends AbstractPlatform
         super(createDisplay(glfw, area, logicalWidth, logicalHeight, request, logSink), logSink);
         this.glfw = glfw;
         this.manual = manual;
-        window = new LwjglWindow(glfw, area, display.getDisplayMode());
+        window = new LwjglWindow(glfw, area, display.getDisplayMode(), logSink);
     }
 
     /**

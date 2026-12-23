@@ -95,6 +95,8 @@ Not in these batches: iterating the member names of a `Configuration` (needed by
 
 2026-12-23, follow-up of the review ([ADR-0485](../decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md)): the render, editor and edit modules, `composition`, `resources`, the examples and the showcase use `Checks` too; what is left is listed in the record. `Clock`, the monotonic time source of the loop and of the network, is in `core` (`OQ-319`). Editor impact: the texts of the messages of refused arguments.
 
+2026-12-23, answer to the open questions of the review ([ADR-0488](../decisions/0488-an-angle-already-in-one-turn-returned-at-once.md)): `Angles` returns an angle already in `[0, 360)` without the remainder; every result keeps its bits (`AnglesTest.testBitsOfTurn`, `testBitsOfEdges`). Editor impact: none.
+
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example (read a definition, create an object from a registry); API-index entry.

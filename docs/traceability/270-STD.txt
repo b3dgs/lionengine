@@ -56,3 +56,7 @@
 + REQ-STD-010 | Tests | `PushOutRoundingTest` (a floor, a ceiling or an object entered by a rounding error is no wall, does not crush and lets a crate be pushed, ADR-0476)
 + REQ-STD-012 | Tests | `SideCollisionTest.testNearestCellReported` (ADR-0476)
 + REQ-STD-016 | Tests | `SolidObjectsTest` (the solid objects in ascending ID whatever the order they are read in, ADR-0476)
++ REQ-STD-010 | ADR | ADR-0489
++ REQ-STD-010 | Tests | the cases `testAlong*`, `testLoweredAlongWall`, `testDeeperThanColumns` and `testOneWay*` of `PushOutRoundingTest` (a wall entered by a rounding error neither lifts, lowers nor crushes, both sides of the tolerance, ADR-0489)
++ REQ-STD-015 | ADR | ADR-0489
++ REQ-STD-015 | Tests | `PushOutRoundingTest.testSweptFastOnPlatform` (a fast swept object placed one rounding error under a platform lands on it, ADR-0489)

@@ -16,59 +16,28 @@
  */
 package com.b3dgs.lionengine.examples.render;
 
-import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
+import com.b3dgs.lionengine.launcher.lwjgl.LwjglLauncher;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Shows {@link MovingRectangle} through the glow preset of {@link LibretroExample} in a desktop window drawn with
  * OpenGL: a filter of two passes loaded from libretro files, on the LWJGL platform and the OpenGL renderer
- * (REQ-FILTER-007, REQ-FILTER-008, REQ-DOC-001, ADR-0124, ADR-0135).
+ * (REQ-FILTER-007, REQ-FILTER-008, REQ-DOC-001, ADR-0124, ADR-0135, ADR-0490).
  *
  * <p>
- * The game of {@link MovingRectangleDesktop}, with the glow loaded and registered before the platform starts, and the
- * chain {@link LibretroExample#CHAIN} in the first display request. The preset and its shader files are read from the
- * classes through {@link LibretroExample#createResources()}, by the loader and by the renderer. Launch it as
- * {@link MovingRectangleLwjgl}: on the main thread, and on macOS with the JVM option {@code -XstartOnFirstThread}.
+ * The game of {@link MovingRectangleDesktop}, launched by {@link LwjglLauncher}: its options ask for the chain
+ * {@link LibretroExample#CHAIN} in the first display request and give the resources of the preset and its shader files,
+ * {@link LibretroExample#createResources()}; its factory loads the preset from them and registers it on the renderer,
+ * which reads the shader files from them too. Launch it as {@link MovingRectangleLwjgl}: on the main thread, and on
+ * macOS with the JVM option {@code -XstartOnFirstThread}.
  * </p>
  *
  * @since 11.0.0
  */
 public final class LibretroLwjgl
 {
-    /**
-     * Private constructor.
-     */
-    private LibretroLwjgl()
-    {
-        throw new UnsupportedOperationException();
-    }
-
-    /**
-     * Creates the game on the calling thread, which must be the main thread: a platform requesting the chain of the
-     * example, the renderer with the glow registered and attached, the scene and the loop, ready to run on that thread.
-     *
-     * @param log The log of the game.
-     * @return The game.
-     * @throws IllegalStateException If GLFW cannot start (no display, natives missing, on macOS a JVM without
-     *             {@code -XstartOnFirstThread}).
-     */
-    public static CrtLwjgl.Game create(Log log)
-    {
-        final LwjglPlatform platform = new LwjglPlatform(MovingRectangleDesktop.WIDTH,
-                                                         MovingRectangleDesktop.HEIGHT,
-                                                         DisplayRequest.of(ScreenMode.WINDOWED)
-                                                                       .withFilters(LibretroExample.CHAIN),
-                                                         log.getSink());
-        final Resources resources = LibretroExample.createResources();
-        final GlRenderBackend renderer = new GlRenderBackend(platform, resources);
-        LibretroExample.register(renderer, resources);
-        return CrtLwjgl.Game.wire(platform, renderer, log);
-    }
-
     /**
      * Opens the window and runs the game until the window is closed.
      *
@@ -77,6 +46,40 @@ public final class LibretroLwjgl
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        create(new Log()).run();
+        LwjglLauncher.launch(createOptions(), LibretroLwjgl::createScene);
+    }
+
+    /**
+     * Creates the options of the game: those of {@link MovingRectangleDesktop}, with the chain of the example and the
+     * files of its preset.
+     *
+     * @return The options.
+     */
+    public static LaunchOptions createOptions()
+    {
+        final LaunchOptions options = MovingRectangleDesktop.createOptions();
+        return options.withDisplay(options.display().withFilters(LibretroExample.CHAIN))
+                      .withShaders(LibretroExample.createResources());
+    }
+
+    /**
+     * Loads the preset from the resources of the options and registers it on the renderer, then creates the first
+     * scene.
+     *
+     * @param context What the launcher gives the game.
+     * @return The scene.
+     */
+    public static Scene createScene(GameContext context)
+    {
+        LibretroExample.register(context.getRenderer(), context.getOptions().shaders());
+        return MovingRectangleDesktop.createScene(context);
+    }
+
+    /**
+     * Private constructor.
+     */
+    private LibretroLwjgl()
+    {
+        throw new UnsupportedOperationException();
     }
 }

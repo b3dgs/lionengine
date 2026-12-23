@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Tag;
 
+import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.opengl.Gl;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -154,6 +155,12 @@ final class LwjglRasterDirectContractTest extends LwjglRasterContractTest
             public int getShadingLanguageVersion()
             {
                 return real.getShadingLanguageVersion();
+            }
+
+            @Override
+            public LogSink getLogSink()
+            {
+                return real.getLogSink();
             }
         };
         final InvocationHandler handler = (proxy, method, arguments) ->

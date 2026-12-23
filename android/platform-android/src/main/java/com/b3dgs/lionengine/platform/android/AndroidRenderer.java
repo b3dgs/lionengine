@@ -21,6 +21,7 @@ import javax.microedition.khronos.opengles.GL10;
 
 import android.opengl.GLSurfaceView;
 
+import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.render.opengl.Gl;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -42,6 +43,8 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
 
     /** Binding of the GL functions. */
     private final AndroidGl gl = new AndroidGl();
+    /** Log sink of the platform. */
+    private final LogSink logSink;
     /** GL thread, {@code null} until the first context. */
     private volatile Thread thread;
     /** Generation of the current context, {@code 0} before the first one; written on the GL thread. */
@@ -51,10 +54,13 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
 
     /**
      * Creates the renderer; the platform is given at its start.
+     *
+     * @param logSink The log sink of the platform.
      */
-    AndroidRenderer()
+    AndroidRenderer(LogSink logSink)
     {
         super();
+        this.logSink = logSink;
     }
 
     /**
@@ -124,5 +130,11 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
     public int getShadingLanguageVersion()
     {
         return SHADING_LANGUAGE;
+    }
+
+    @Override
+    public LogSink getLogSink()
+    {
+        return logSink;
     }
 }

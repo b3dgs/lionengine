@@ -117,7 +117,7 @@ Once, with the scene: `TileMapOverview.create(List.of(ground, water, forest), te
 - Example: `OneWayPlatformExample`
 - Since: 11.0.0
 
-`map.getTileset().setCollision(tile, TileCollision.ONE_WAY)`, or the Tiled tile property `collision` with the value `"one-way"`; `map.queryPlatforms(area, results)` finds the platform cells with the rules of `map.query` (which keeps the `SOLID` cells only); `collision.setTiles(map)` gives them to the collision with the solid shapes. An object moving down lands on a platform, grounded, only when the bottom of its box was at or above the platform top at the previous step; on the sides, moving up and from under the top it passes through. No drop-through key: the game decides. No allocation, update phase, runtime thread only (REQ-MAP-009, ADR-0132)
+`map.getTileset().setCollision(tile, TileCollision.ONE_WAY)`, or the Tiled tile property `collision` with the value `"one-way"`; `map.queryPlatforms(area, results)` finds the platform cells with the rules of `map.query` (which keeps the `SOLID` cells only); `collision.setTiles(map)` gives them to the collision with the solid shapes. An object moving down lands on a platform, grounded, only when the bottom of its box was at or above the platform top at the previous step, or at most `1e-6` m under it; on the sides, moving up and from under the top it passes through. No drop-through key: the game decides. No allocation, update phase, runtime thread only (REQ-MAP-009, ADR-0132, ADR-0489)
 
 ## Give a tile map a normal map, drawn by the tiles and by the cached chunks
 

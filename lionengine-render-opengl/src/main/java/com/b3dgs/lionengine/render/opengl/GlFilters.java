@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.FilterRegistry;
@@ -221,18 +222,20 @@ final class GlFilters
 
     /**
      * Makes the programs of a filter in the current context (ADR-0479): those of {@code HQ2X} too for {@code HQ3X},
-     * which it is drawn as below a scale of 3; none for {@code NONE} and {@code BILINEAR}, drawn by the presenter.
+     * which it is drawn as below a scale of 3; none for {@code NONE} and {@code BILINEAR}, drawn by the presenter. The
+     * error of the driver is written to the log, under the identifier of the filter it refuses (ADR-0490).
      *
      * @param gl The binding.
+     * @param sink The log sink of the platform.
      * @param filter The filter, supported.
      * @param current The generation of the current context (positive).
      * @return {@code true} if the driver accepts every program.
      */
-    boolean prepare(Gl gl, OutputFilter filter, int current)
+    boolean prepare(Gl gl, LogSink sink, OutputFilter filter, int current)
     {
         final GlPassFilter passes = getFilter(filter);
-        final boolean smaller = !OutputFilter.HQ3X.equals(filter) || getFilter(OutputFilter.HQ2X).prepare(gl, current);
-        return smaller && (passes == null || passes.prepare(gl, current));
+        final boolean smaller = !OutputFilter.HQ3X.equals(filter) || prepare(gl, sink, OutputFilter.HQ2X, current);
+        return smaller && (passes == null || passes.prepare(gl, sink, filter.id(), current));
     }
 
     /**

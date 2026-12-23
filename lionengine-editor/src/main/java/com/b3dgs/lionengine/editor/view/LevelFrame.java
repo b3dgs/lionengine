@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.render.Viewport;
  * game, its center moved in meters, and what a frame derives from it, computed at each change and kept between frames.
  *
  * <p>
- * A frame is drawn as a game draws a view of its camera ({@code com.b3dgs.lionengine.composition.View}): the tile maps
- * and the backgrounds draw the whole-pixel rectangle of the camera ({@link CameraView#getPixelX()},
+ * A frame is drawn as a game draws a view of its camera ({@code com.b3dgs.lionengine.composition.view.View}): the tile
+ * maps and the backgrounds draw the whole-pixel rectangle of the camera ({@link CameraView#getPixelX()},
  * {@link CameraView#getPixelY()}, {@link #getWidth()} by {@link #getHeight()} pixels), the sprites, the emitters and
  * the debug drawing go through the conversions of its {@link CameraView}. The zoom is a {@link Viewport} of the whole
  * logical frame zoomed by a whole factor (ADR-0351): the camera keeps the scale of the game over a frame of the logical

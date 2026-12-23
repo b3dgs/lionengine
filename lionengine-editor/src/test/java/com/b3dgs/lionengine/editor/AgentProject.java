@@ -100,6 +100,24 @@ final class AgentProject
     }
 
     /**
+     * Writes the tileset of the level with other rows, its first tile solid, over the one copied.
+     *
+     * @param folder The folder.
+     * @param rows The rows, of 8 tiles, at most 4 for its image.
+     * @return The tileset file.
+     * @throws IOException If the file cannot be written.
+     */
+    static File writeTileset(Path folder, long rows) throws IOException
+    {
+        return Projects.write(folder,
+                              TILESET,
+                              "{\"format\": \"lionengine.tileset\", \"version\": 1, "
+                                       + "\"image\": \"tutorial/platformer/images/tiles.png\", \"cellWidth\": 32, "
+                                       + "\"cellHeight\": 32, \"columns\": 8, \"rows\": " + rows
+                                       + ", \"tiles\": [{\"tile\": 0, \"collision\": \"solid\"}]}");
+    }
+
+    /**
      * Private constructor.
      */
     private AgentProject()

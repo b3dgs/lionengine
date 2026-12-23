@@ -1,1 +1,0 @@
-open: | `OQ-328` | Two tests of the push-out still without tolerance | Open, recommendation in its row | The first level that places an object against a wall or on a one-way platform by a sum that rounds |

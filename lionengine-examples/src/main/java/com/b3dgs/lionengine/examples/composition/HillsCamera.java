@@ -20,9 +20,9 @@ import java.util.List;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
-import com.b3dgs.lionengine.composition.View;
-import com.b3dgs.lionengine.composition.Views;
 import com.b3dgs.lionengine.composition.WorldFollowLookup;
+import com.b3dgs.lionengine.composition.view.View;
+import com.b3dgs.lionengine.composition.view.Views;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.tilemap.TileMap;
 

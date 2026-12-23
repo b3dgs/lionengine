@@ -17,82 +17,59 @@
 package com.b3dgs.lionengine.examples.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
+import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.OutputFilter;
-import com.b3dgs.lionengine.runtime.LoopState;
+import com.b3dgs.lionengine.runtime.ControllableClock;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Runs {@link CrtLwjgl} in a real GLFW window on the test thread until the square has moved, then stops the loop from
- * another thread: the shaders of the interlace, its vertex stage included, and the tuned CRT compile and run on the
- * OpenGL 2.1 context (platform test, REQ-DOC-001, REQ-FILTER-005, REQ-FILTER-006, ADR-0131).
+ * Tests {@link CrtLwjgl}: its options and its factory without a window, and the game launched in a real GLFW window on
+ * the test thread until the square has moved, where the shaders of the interlace, its vertex stage included, and the
+ * tuned CRT compile and run on the OpenGL 2.1 context (REQ-DOC-001, REQ-FILTER-005, REQ-FILTER-006, ADR-0131,
+ * ADR-0490).
  */
-@Tag("platform")
-@Tag("lwjgl")
 final class CrtLwjglTest
 {
-    /** Distance the square moves before the loop is stopped, in pixels. */
-    private static final double DISTANCE = 30.0;
-    /** Longest run of the game, in nanoseconds. */
-    private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(10L);
-    /** Wait between two reads of the square, in nanoseconds. */
-    private static final long RETRY_NANOS = TimeUnit.MILLISECONDS.toNanos(20L);
-
     /**
-     * Creates the game, or skips the test where GLFW cannot start.
-     *
-     * @return The game.
+     * The options ask for the chain and hold the files of its shaders; the factory registers the interlace and tunes
+     * the CRT.
      */
-    private static CrtLwjgl.Game create()
+    @Test
+    void testCreate()
     {
-        try
-        {
-            return CrtLwjgl.create(new Log());
-        }
-        catch (final IllegalStateException exception)
-        {
-            return Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
-        }
+        final LaunchOptions options = CrtLwjgl.createOptions();
+        assertEquals(CrtExample.CHAIN, options.display().filters());
+        assertTrue(options.shaders().exists(CrtExample.VERTEX_SHADER));
+        assertTrue(options.shaders().exists(CrtExample.FRAGMENT_SHADER));
+
+        final RecordingBackend renderer = new RecordingBackend();
+        final HeadlessPlatform platform = new HeadlessPlatform(options.size().width(), options.size().height());
+        final GameContext context = new GameContext(options, platform, renderer, new ControllableClock());
+        assertInstanceOf(MovingRectangle.class, CrtLwjgl.createScene(context));
+        assertTrue(renderer.isSupported(CrtExample.INTERLACE));
+        assertEquals(CrtExample.MASK, renderer.getParameter(OutputFilter.CRT, FilterParameter.CRT_MASK.name()));
     }
 
     /**
      * The game runs with the interlace and the CRT in the effective chain, not degraded, until it is stopped.
-     *
-     * @throws InterruptedException If interrupted.
      */
     @Test
-    void testRun() throws InterruptedException
+    @Tag("platform")
+    @Tag("lwjgl")
+    void testRun()
     {
-        final CrtLwjgl.Game game = create();
-        final Thread watcher = new Thread(() ->
-        {
-            final long end = System.nanoTime() + TIMEOUT;
-            while (game.square().getX() < DISTANCE && System.nanoTime() < end)
-            {
-                LockSupport.parkNanos(RETRY_NANOS);
-            }
-            game.wiring().getLoop().stop();
-        });
-        watcher.start();
-
-        game.run();
-        watcher.join();
-
-        final EffectiveResult result = game.platform().getEffectiveResult();
-        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
-        assertTrue(game.square().getX() >= DISTANCE);
-        assertEquals(List.of(CrtExample.INTERLACE, OutputFilter.CRT), result.effective().filters());
-        assertFalse(result.degraded(), result::reason);
+        new SquareLaunch(CrtLwjgl::createScene).check(CrtLwjgl.createOptions(),
+                                                      List.of(CrtExample.INTERLACE, OutputFilter.CRT));
     }
 }

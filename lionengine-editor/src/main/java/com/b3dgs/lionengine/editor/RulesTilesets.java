@@ -23,12 +23,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
@@ -39,9 +41,9 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * for, so that a game does not repeat it.
  *
  * <p>
- * The folder is walked at each search, as a project is; a file is read again only when its date or its size changed. A
- * file that cannot be read names no rules, and is told with its reason by {@link #describeUnread(File)}. A tileset
- * embedded in a Tiled map is not looked for.
+ * The folder is walked at each search, as a project is; a file is read again only when its date or its size changed, a
+ * file edited at each search, as edited (ADR-0491). A file that cannot be read names no rules, and is told with its
+ * reason by {@link #describeUnread(File, Function)}. A tileset embedded in a Tiled map is not looked for.
  * </p>
  */
 final class RulesTilesets
@@ -58,14 +60,16 @@ final class RulesTilesets
      *
      * @param folder The folder of the resources of the file.
      * @param file The file.
+     * @param edited Its bytes as edited, {@code null} to read the file.
      * @return The rules named, {@link #NONE} if none or if the file is not a tileset, the reason if it cannot be read.
      */
-    private static Named read(File folder, File file)
+    private static Named read(File folder, File file, byte[] edited)
     {
         Named named;
         try
         {
-            final JsonValue root = new JsonReader().read(Files.readAllBytes(file.toPath()), file.getPath());
+            final byte[] bytes = edited == null ? Files.readAllBytes(file.toPath()) : edited;
+            final JsonValue root = new JsonReader().read(bytes, file.getPath());
             if (file.getName().endsWith(TILED))
             {
                 named = readTiled(file, root.asObject());
@@ -207,18 +211,19 @@ final class RulesTilesets
      *
      * @param folder The folder of the resources, which holds the rules and the tilesets.
      * @param rules The path of the rules file in the folder.
+     * @param edited Gives the bytes of a file of the folder as edited, {@code null} for a file not edited.
      * @return The tile count, {@code 0} if no tileset names the rules.
      */
-    int findTileCount(File folder, String rules)
+    int findTileCount(File folder, String rules, Function<ResourceKey, byte[]> edited)
     {
         final List<File> tilesets = new ArrayList<>();
         DataFiles.collect(folder, tilesets);
-        int count = findTileCount(folder, tilesets, normalize(new File(folder, rules)));
+        int count = findTileCount(folder, tilesets, normalize(new File(folder, rules)), edited);
         if (count == 0)
         {
             final List<File> tiled = new ArrayList<>();
             DataFiles.collect(folder, tiled, TILED);
-            count = findTileCount(folder, tiled, normalize(new File(folder, rules)));
+            count = findTileCount(folder, tiled, normalize(new File(folder, rules)), edited);
         }
         return count;
     }
@@ -228,10 +233,11 @@ final class RulesTilesets
      * with a member of a wrong type.
      *
      * @param folder The folder of the resources, which holds the tilesets.
+     * @param edited Gives the bytes of a file of the folder as edited, {@code null} for a file not edited.
      * @return The report line of each file, its path in the folder then the reason, the {@code *.json} files first;
      *         empty if every file is read.
      */
-    String describeUnread(File folder)
+    String describeUnread(File folder, Function<ResourceKey, byte[]> edited)
     {
         final List<File> files = new ArrayList<>();
         DataFiles.collect(folder, files);
@@ -239,7 +245,7 @@ final class RulesTilesets
         final StringBuilder text = new StringBuilder();
         for (final File file : files)
         {
-            final String reason = get(folder, file).unread();
+            final String reason = get(folder, file, edited).unread();
             if (reason != null)
             {
                 if (!text.isEmpty())
@@ -258,20 +264,35 @@ final class RulesTilesets
      * @param folder The folder of the resources.
      * @param files The files to read.
      * @param rules The rules file, absolute and normalized.
+     * @param edited Gives the bytes of a file of the folder as edited, {@code null} for a file not edited.
      * @return The tile count, {@code 0} if none names the rules.
      */
-    private int findTileCount(File folder, List<File> files, File rules)
+    private int findTileCount(File folder, List<File> files, File rules, Function<ResourceKey, byte[]> edited)
     {
         int count = 0;
         for (final File file : files)
         {
-            final Named named = get(folder, file);
+            final Named named = get(folder, file, edited);
             if (rules.equals(named.rules()) && (count == 0 || named.tileCount() < count))
             {
                 count = named.tileCount();
             }
         }
         return count;
+    }
+
+    /**
+     * Gives the rules a file names: as edited, else of the file, read again when it changed.
+     *
+     * @param folder The folder of the resources.
+     * @param file The file.
+     * @param edited Gives the bytes of a file of the folder as edited, {@code null} for a file not edited.
+     * @return The rules named, {@link #NONE} if none.
+     */
+    private Named get(File folder, File file, Function<ResourceKey, byte[]> edited)
+    {
+        final byte[] bytes = edited.apply(new ResourceKey(relativize(folder, file)));
+        return bytes == null ? get(folder, file) : read(folder, file, bytes);
     }
 
     /**
@@ -288,7 +309,7 @@ final class RulesTilesets
         Read read = reads.get(file);
         if (read == null || read.date() != date || read.length() != length)
         {
-            read = new Read(date, length, read(folder, file));
+            read = new Read(date, length, read(folder, file, null));
             reads.put(file, read);
         }
         return read.named();
