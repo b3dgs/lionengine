@@ -1,6 +1,6 @@
 # Architecture overview
 
-**Status: VALIDATED — principles and boundaries (ADR-0001 to ADR-0049). Sections 6 and 7 restate ADR-0001 as refined by later ADRs. A plain-language version with diagrams: [`../how-the-engine-works.md`](../how-the-engine-works.md).**
+**Status: VALIDATED — principles and boundaries (ADR-0001 to ADR-0049). A plain-language version with diagrams: [`../how-the-engine-works.md`](../how-the-engine-works.md).**
 
 ## 1. General direction
 
@@ -59,7 +59,7 @@ Configures the engine, selects and registers the implementations explicitly (ADR
 - An adapter depends on the core contracts, never the reverse.
 - Business modules do not depend directly on each other without contractual need (`ecs` and `tilemap` meet only through `physics` and the scene, ADR-0021).
 - Optional modules (`composition`, `scenery`, `level`, `pathfinding`, `network`, `multiplayer`, `inventory`, `inventory-ui`, `ui`, `debug`, `dynamics`, `render-libretro` and the launchers `launcher-*`) are never required to use the foundation.
-- The editor modules ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7) are optional too: `editor` exists (desktop only, headless, [ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md)), `edit` (shared, headless, [ADR-0343](../decisions/0343-edit-module-json-pointers-operations-and-the-edit-document.md)) and `edit-live` (shared, [ADR-0349](../decisions/0349-edit-live-module-and-changes-between-steps.md)), and `edit-session` (shared, development builds only, the session of the desktop editor attached to a game, [ADR-0402](../decisions/0402-edit-session-module-protocol-and-pairing.md)); `level` and `editor-swing` exist too. The editor is a client of the engine, never a second engine; no engine module depends on `edit-live`, `edit-session`, `editor` or `editor-swing`, and the editor modules use only public engine APIs ([`modules.md`](modules.md), "Modules of the editor").
+- The editor modules ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7) are optional too: `editor` (desktop only, headless, [ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md)), `edit` (shared, headless, [ADR-0343](../decisions/0343-edit-module-json-pointers-operations-and-the-edit-document.md)), `edit-live` (shared, [ADR-0349](../decisions/0349-edit-live-module-and-changes-between-steps.md)), `edit-session` (shared, development builds only, the session of the desktop editor attached to a game, [ADR-0402](../decisions/0402-edit-session-module-protocol-and-pairing.md)), `level` and `editor-swing`. The editor is a client of the engine, never a second engine; no engine module depends on `edit-live`, `edit-session`, `editor` or `editor-swing`, and the editor modules use only public engine APIs ([`modules.md`](modules.md), "Modules of the editor").
 - Transitive dependencies of a frontend never leak into the public APIs of the core.
 - Dependency cycles between modules are forbidden; a package never depends on a descendant package (ADR-0015).
 - These rules are verified automatically by the build (REQ-CORE-005, ADR-0012).
@@ -100,11 +100,9 @@ The default loop is **independent of machine performance** for the simulation (A
 - **frameskipping**: rendering may be skipped when the machine cannot keep up, never a simulation step below the lag cap;
 - **presentation between states**: interpolation by default, extrapolation opt-in.
 
-Simulation and presentation are separated. A presented state is never fed back into the simulation, so an "extrapolation greater than 1" cannot degrade accuracy or cause drift.
+Simulation and presentation are separated. A presented state is never fed back into the simulation, so extrapolation cannot degrade accuracy or cause drift.
 
 Made precise by [ADR-0017](../decisions/0017-fixed-step-game-loop.md) and [ADR-0031](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md): fixed step (default 60 Hz) with a `long` nanosecond accumulator and catch-up; `alpha = accumulator / step` in `[0, 1)`; lag capped at 0.25 s by default, excess dropped and reported; vsync snapping; pause without catch-up; time scale in `[0.1, 4.0]`; fail-fast exceptions; stop at a frame boundary.
-
-**Historical note (ADR-0001):** "extrapolation greater than 1" meant an extrapolation factor greater than the normalized interval between two reference states. With ADR-0017 that case no longer reaches the renderer.
 
 ## 8. Threads
 

@@ -55,7 +55,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 ## Graphics ([`areas/050-graphics.md`](areas/050-graphics.md))
 
 - Decode a PNG or GIF image into pixels and make a texture of it | `graphics`, `resources`, `render-api` | `PixelBuffer`, `PngDecoder`, `GifDecoder`, `ImageDecoder`, `ImageDecodingException`, `TextureStore` | `ImageDecodingExample`, `ImageFormatsExample`
-- Write a frame or an image as a PNG file | `graphics` | `PngEncoder`, `PixelBuffer` | *(the screenshot example of frame-capture batch 4)*
+- Write a frame or an image as a PNG file | `graphics` | `PngEncoder`, `PixelBuffer` | *(the screenshot example)*
 - Check that a captured frame looks like a reference picture, ignoring a score, allowing a small difference per color channel, and see where it differs | `graphics` | `FrameComparison`, `FrameDifference`, `PixelBuffer`, `PngDecoder`, `PngEncoder` | `FrameComparisonExample`
 - Decode JPEG or BMP images on desktop | `graphics-imageio` (contract in `graphics`) | `ImageIoDecoder`, `ImageDecoder`, `ImageCache.setDecoder` | `ImageFormatsExample`, `DesertRunDesktop`
 - Decode JPEG, BMP or WebP images on Android | `graphics-android` (contract in `graphics`) | `BitmapFactoryDecoder`, `ImageDecoder`, `ImageCache.setDecoder` | `DesertRunAndroid`
@@ -265,7 +265,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Load a libretro GLSL shader or `.glslp` preset as an output filter | `render-libretro`, `render-api` (GPU: `render-opengl`) | `LibretroShaders`, `LibretroException`, `CustomFilter`, `RenderBackend`, `FilterParameter` | `LibretroExample`
 - Offer an imported shader preset in a settings menu, and know first whether the graphics driver of the player accepts it | `render-api` (GPU: `render-opengl`; tests: `test-support`) | `RenderBackend`, `OutputFilter`, `Platform`, `RecordingBackend` | `LibretroExample`
 - Show the game through a libretro preset in a desktop window drawn with OpenGL | `launcher-lwjgl`, `composition`, `render-libretro` | `LwjglLauncher`, `LaunchOptions`, `GameContext`, `LibretroShaders` | `LibretroLwjgl`
-- Draw an entry with a palette per line: its few colors replaced, line by line of the screen, by those of a table | `render-api` (desktop: `render-awt`; `render-opengl` from raster-effects batch 3; tests: `test-support`) | `CommandBuffer`, `TextureStore` | *(the example of raster-effects batch 4)*
+- Draw an entry with a palette per line: its few colors replaced, line by line of the screen, by those of a table | `render-api` (desktop: `render-awt`; `render-opengl`; tests: `test-support`) | `CommandBuffer`, `TextureStore` | *(the example of the raster effects)*
 
 ## Audio ([`areas/170-audio.md`](areas/170-audio.md))
 
@@ -303,8 +303,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames | `platform-api` | `AbstractPlatform`, `DisplayState`, `DisplayModePolicy`, `PlatformEvents`, `FramePacer`, `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent` | `PlatformSupportExample`
 - Write a render backend: read the entries of a frame in drawing order | `render-api` | `CommandBuffer`, `RenderCommand`, `RenderStage`, `StageKind` | `RenderCommandExample`
 - Write a render backend: register the custom filters and find the entries a lighting reads | `render-api` | `FilterRegistry`, `LitEntries`, `CustomFilter`, `FilterValues`, `RenderBackend` | *(no example: the backends of the engine)*
-- Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them | `render-api` (tests: `test-support`) | `TextureStore`, `RasterResources`, `RenderCommand`, `RecordedIndexMap`, `RecordedLinePalette` | *(the example of raster-effects batch 4)*
-- Write a render backend: draw the entries and the stages given a line table | `render-api` (tests: `test-support`) | `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable` | *(the example of perspective-floor batch 4)*
+- Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them | `render-api` (tests: `test-support`) | `TextureStore`, `RasterResources`, `RenderCommand`, `RecordedIndexMap`, `RecordedLinePalette` | *(the example of the raster effects)*
+- Write a render backend: draw the entries and the stages given a line table | `render-api` (tests: `test-support`) | `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable` | *(the example of the perspective floor)*
 
 ## Multiplayer ([`areas/200-multiplayer.md`](areas/200-multiplayer.md))
 
@@ -354,7 +354,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Check the data files of a project and export their JSON Schemas from the command line | `editor` (desktop only) | `EditorLauncher`, `EditorExtension`, `EditorRegistry`, `EngineExtension`, `FormatReader`, `DataFile` | `BombEditor`
 - Open the data folders of a game as a project of the desktop editor: its files by format with their problems, documents changed through one journal, undo, redo, save with the round trip, files changed on disk | `editor` (desktop only) | `Workspace`, `WorkspaceListener`, `WorkspaceChange`, `SaveConflictException`, `Validator`, `Problem`, `ProjectFile` | `ParticlePreviewExample`
 - Tell the author, in a front end of the editor, which changed files a save broke on the disk | `editor` (desktop only) | `SaveCheck`, `BrokenFile`, `Workspace` | *(no example: for the author of an editor front end; `SaveCheckTest` of `editor` calls it)*
-- Open the desktop editor of a game in a window, or run its commands, from one launcher | `editor-swing` (desktop only) | `SwingLauncher` | `BombEditor` (`BombEditorTest`), the seven launchers of `showcase-editor` (desktop-editor batch 8)
+- Open the desktop editor of a game in a window, or run its commands, from one launcher | `editor-swing` (desktop only) | `SwingLauncher` | `BombEditor` (`BombEditorTest`), the seven launchers of `showcase-editor`
 - Inspect and change a field of a data file in the desktop editor: rows by kind with their value at a revision, changes, structural edits and gestures as edit groups, the basic filter, an inspector registered for a schema or a parameter type | `editor` (desktop only) | `InspectorModel`, `InspectorRow`, `RowKind`, `ValuePrompt`, `EditorRegistry` | `ParticlePreviewExample`
 - Run a scene of the engine in a view of the desktop editor: updated in fixed steps and rendered into render commands by the engine's renderer, with play, pause, one step and the time scales 1, 1/2 and 1/4, in the logical frame of the game | `editor` (desktop only) | `EngineView`, `ViewScene`, `ViewSceneFactory`, `FrameListener`, `EditorRegistry` | `ParticlePreviewExample`
 - Edit every value of a data file in the desktop editor through components generated from its schema, or bind the Swing component of an extension to an inspector it registers | `editor-swing` (desktop only) | `CustomInspector`, `InspectorModel`, `InspectorRow`, `EditorRegistry` | `BombEditor` (its inspector given to the launcher; the components themselves are shown by the tests of editor-swing)

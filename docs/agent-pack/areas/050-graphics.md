@@ -15,7 +15,7 @@ Open the key through `Resources` and close the stream; `decode` returns a new bu
 
 - Module: `graphics`
 - Types: `PngEncoder`, `PixelBuffer`
-- Example: *(the screenshot example of frame-capture batch 4)*
+- Example: *(the screenshot example)*
 - Since: 11.0.0
 
 `new PngEncoder().encode(pixels, output)` writes a `PixelBuffer` (for example a capture copied into one with `setPixels`) to a stream the caller opened, flushes nothing and closes nothing; RGB (color type 2) when every pixel is opaque, RGBA (6) with straight alpha otherwise, 8 bits per channel, no interlace, the filter None; an image wider or higher than `PngDecoder.MAX_DIMENSION`, or above the pixel limit (`PngDecoder.DEFAULT_MAX_PIXELS`, or `new PngEncoder(maxPixels)`), is an `IllegalArgumentException` before any byte is written; `PngDecoder` reads the file back to equal pixels; one instance may encode on several threads; the game chooses the key and opens it with `Resources.openWrite` (REQ-FE-004, ADR-0199)
@@ -261,7 +261,7 @@ Once: `RasterPalette palette = new RasterPaletteLoader(resources).load(key)`; `I
 - Example: `SheetLoaderExample`, `ParticleLoaderExample`
 - Since: 11.0.0
 
-The two formats declare their parameters in schemas (parameter-schemas batch 3, ADR-0331, ADR-0338), published by `SheetLoader.getSchema()` and `ParticleLoader.getSchema()` since editor-command-line batch 2: a sheet declares the grid in pixels, the pivot in pixels, its `animations` as a map of animation names to the object of an animation (`frames`, `frameDuration` and `frameDurations` in seconds, `loop` one of `once`, `loop`, `ping-pong`) and its `templates` as a map of names to maps of key colors to target colors; a particle file declares `rate`, `area`, `direction` in degrees, `speed` in m/s, `life` in seconds, `gravity` in m/s squared, `size` in meters, `color`, `opacity`, `rotation` in degrees, `frames` and the choices `easing` and `blend`, with the ranges its builder checks. A value valid before is valid now, with the same refusals, at the same place; nothing changes in a definition file. A `comment` stays allowed in the `animations` and the `templates` of a sheet (REQ-EDIT-002, REQ-SHEET-003, REQ-PART-004)
+The two formats declare their parameters in schemas (ADR-0331, ADR-0338), published by `SheetLoader.getSchema()` and `ParticleLoader.getSchema()`: a sheet declares the grid in pixels, the pivot in pixels, its `animations` as a map of animation names to the object of an animation (`frames`, `frameDuration` and `frameDurations` in seconds, `loop` one of `once`, `loop`, `ping-pong`) and its `templates` as a map of names to maps of key colors to target colors; a particle file declares `rate`, `area`, `direction` in degrees, `speed` in m/s, `life` in seconds, `gravity` in m/s squared, `size` in meters, `color`, `opacity`, `rotation` in degrees, `frames` and the choices `easing` and `blend`, with the ranges its builder checks. A `comment` stays allowed in the `animations` and the `templates` of a sheet (REQ-EDIT-002, REQ-SHEET-003, REQ-PART-004)
 
 ## Find the members of a sprite sheet or a particle definition file from the format
 
@@ -270,7 +270,7 @@ The two formats declare their parameters in schemas (parameter-schemas batch 3, 
 - Example: `SheetLoaderExample`, `ParticleLoaderExample`
 - Since: 11.0.0
 
-Added by editor-command-line batch 2 (REQ-EDIT-010, REQ-EDIT-002, ADR-0341 decision 7): `getSchema()` returns the schema of the root the reader reads through, the same instance at every call, shared with the reader (declare no parameter on it); the files read and their errors do not change. The `editor` registers it for `schema`, which writes `<format>.schema.json`: `SheetLoader.getSchema()` and `ParticleLoader.getSchema()` (the sheet is registered by the game registries of batch 3, its frames and grid being checked against the image).
+`getSchema()` returns the schema of the root the reader reads through, the same instance at every call, shared with the reader (declare no parameter on it). The `editor` registers it for `schema`, which writes `<format>.schema.json`: `SheetLoader.getSchema()` and `ParticleLoader.getSchema()` (the frames and the grid of the sheet are checked against its image) (REQ-EDIT-010, REQ-EDIT-002, ADR-0341 decision 7)
 
 ## Follow a sprite sheet file changed while the game runs (the in-game editor)
 
@@ -279,7 +279,7 @@ Added by editor-command-line batch 2 (REQ-EDIT-010, REQ-EDIT-002, ADR-0341 decis
 - Example: `SheetReloadExample`
 - Since: 11.0.0
 
-Added by in-game-editor batch 8 (REQ-EDIT-004, `features/sprite-sheet.md`): `loader.loadAnimations(sheet, key)` reads the file again and returns its animations by name, checked against the sheet, changing nothing (`IllegalArgumentException` for a frame sheet or other cells than the sheet: cell size, columns, rows, margin, spacing, pivot; `DefinitionException` for a frame outside the cells; the image of the file is not read again); `sheet.setAnimations(map)` replaces the animations of the sheet (copied; every frame a cell, else `IllegalArgumentException` and nothing changed); `animator.replace(animation)` and `animated.replace(animation)` replace the animation being played in place, keeping the state, the frame index, the time spent in the frame and the direction of a ping-pong (fewer frames: the last frame, no time spent; `IllegalStateException` before the first play; `animated` also checks the frames against the sprite and shows the new frame), no allocation; `SheetReloader` of `edit-live` does these for the sprites of a changed file
+`loader.loadAnimations(sheet, key)` reads the file again and returns its animations by name, checked against the sheet, changing nothing (`IllegalArgumentException` for a frame sheet or other cells than the sheet: cell size, columns, rows, margin, spacing, pivot; `DefinitionException` for a frame outside the cells; the image of the file is not read again); `sheet.setAnimations(map)` replaces the animations of the sheet (copied; every frame a cell, else `IllegalArgumentException` and nothing changed); `animator.replace(animation)` and `animated.replace(animation)` replace the animation being played in place, keeping the state, the frame index, the time spent in the frame and the direction of a ping-pong (fewer frames: the last frame, no time spent; `IllegalStateException` before the first play; `animated` also checks the frames against the sprite and shows the new frame), no allocation; `SheetReloader` of `edit-live` does these for the sprites of a changed file (REQ-EDIT-004, `features/sprite-sheet.md`)
 
 ## Write a color as the definition files do and read it back, in a tool that shows or asks a color
 
