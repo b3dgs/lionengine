@@ -493,7 +493,8 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0492`](0492-the-views-and-the-ready-made-scene-in-a-package-of-composition.md) — The views and the ready-made scene in a package of `composition` (`OQ-332`): `View`, `Views`, `ViewFrame`, `ViewRenderer`, `SplitLayout`, `WorldScene` and `WorldSceneBuilder` in `composition.view`; the root keeps the wiring, the launch types, the saved document and the adapters; a game changes its imports only (ACCEPTED, 2026-12-23).
 - [`ADR-0493`](0493-the-swing-editor-keeps-one-package-with-a-map-of-its-classes.md) — The Swing editor keeps one package, with a map of its classes by feature in its `package-info.java` (`OQ-307`): no launcher module, no exception to the package rule; no code changes (ACCEPTED, 2026-12-23).
 - [`ADR-0494`](0494-three-narrow-cases-of-the-push-out-left-as-they-are.md) — Three narrow cases of the push-out left as they are (`OQ-333`): a mover at most 1e-6 m inside a shape, in three cases no level is known to meet, listed in `features/collision.md`; no code changes (ACCEPTED, 2026-12-23).
-- [`ADR-0495`](0495-a-save-that-tells-what-the-file-still-needs.md) — A save that tells what the file still needs (`OQ-334`): a save writes only the file asked; when other changed files are missing, the window offers to save them and the agent tool `save` names the problem and the files (`Workspace.findUnsavedCauses`); the tool `validate` reads every file as edited, the command `validate` the disk (ACCEPTED, 2026-12-23).
+- [`ADR-0495`](0495-a-save-that-tells-what-the-file-still-needs.md) — A save that tells what the file still needs (`OQ-334`): a save writes only the file asked; when other changed files are missing, the window offers to save them and the agent tool `save` names the problem and the files (`Workspace.findUnsavedCauses`); the tool `validate` reads every file as edited, the command `validate` the disk (ACCEPTED, 2026-12-23). Superseded in part by ADR-0496.
+- [`ADR-0496`](0496-a-save-that-tells-what-it-breaks.md) — A save that tells what it breaks (`OQ-335`): after a save, the window names the changed files whose versions on the disk the engine now refuses because of it, and offers to save them; the agent tool `save` names them in `problems` (`SaveCheck`, `BrokenFile`); a file without unsaved changes is not told (ACCEPTED, 2026-12-23).
 
 <!-- generated:end accepted-decisions -->
 
@@ -912,6 +913,7 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0492`](0492-the-views-and-the-ready-made-scene-in-a-package-of-composition.md) | [`ADR-0151`](0151-world-scene-game-wiring-and-the-platformer-demonstrator.md) decision 1 (in part) | `WorldScene` and `WorldSceneBuilder` in the package `composition.view` |
 | [`ADR-0495`](0495-a-save-that-tells-what-the-file-still-needs.md) | [`ADR-0415`](0415-the-agent-server-of-the-editor.md) decision 5 (in part) | the tool `validate` reads the other files as edited too |
 | [`ADR-0495`](0495-a-save-that-tells-what-the-file-still-needs.md) | [`ADR-0416`](0416-the-changes-of-the-agent-server.md) decision 4 (in part) | the result of `save` names the problem a file written is left with |
+| [`ADR-0496`](0496-a-save-that-tells-what-it-breaks.md) | [`ADR-0495`](0495-a-save-that-tells-what-the-file-still-needs.md) decision 3 (in part) | `problems` of the tool `save` also names the changed files the save broke on the disk |
 
 <!-- generated:end supersession-map -->
 

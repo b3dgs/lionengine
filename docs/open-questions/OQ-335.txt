@@ -1,1 +1,0 @@
-open: | `OQ-335` | A save that breaks, on the disk, a file whose changes are not saved | Open, recommendation in its row | An agent or a person who takes a tile out of a tileset and saves it before the levels that used it |
