@@ -68,7 +68,7 @@ public final class FoxHopAndroid extends ShowcaseActivity
         {
             game = DevelopmentBuild.createEditing(context,
                                                   resources,
-                                                  EditorSessions.create(context.getClock()::nanoTime, log));
+                                                  EditorSessions.create(context.getClock(), log));
         }
         else
         {

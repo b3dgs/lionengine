@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.examples.network;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.ChatFilter;
@@ -29,7 +30,6 @@ import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkConditions;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerList;
 import com.b3dgs.lionengine.network.ServerConfig;
@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * an emote, which the server stamps with her id and relays to the others; Bob sends seven messages at once (the rate
  * limit of the server relays five and tells Bob of the two others); Bob moves his cursor every step, an unreliable
  * message the server relays to the others. Each client shows its chat in a {@link ChatView}. Each step of
- * {@value JoinExample#STEPS_PER_SECOND} per second updates every session once, and the time is a {@link NetworkTime}
+ * {@value JoinExample#STEPS_PER_SECOND} per second updates every session once, and the time is a {@link Clock}
  * the run advances itself, so that a run gives the same result for the same conditions.
  * </p>
  *
@@ -86,7 +86,7 @@ public final class ChatExample
     public static ChatResult run(NetworkConditions lan)
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork local = new LoopbackNetwork();
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverLocal = local.open(UdpTransport.DEFAULT_PORT);

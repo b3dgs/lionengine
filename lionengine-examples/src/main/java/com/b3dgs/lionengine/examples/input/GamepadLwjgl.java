@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.examples.input;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputDevice;
@@ -30,7 +31,6 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**

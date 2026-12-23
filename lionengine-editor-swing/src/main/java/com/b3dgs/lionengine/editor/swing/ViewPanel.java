@@ -27,6 +27,7 @@ import java.awt.image.DataBufferInt;
 import javax.swing.JComponent;
 import javax.swing.UIManager;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.ViewPlatform;
@@ -34,7 +35,6 @@ import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ViewSceneFactory;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * A view of the engine in the desktop editor (desktop-editor.md "Views of the engine", decisions 1, 2 and 13,

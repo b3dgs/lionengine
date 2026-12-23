@@ -23,13 +23,13 @@ import java.io.File;
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.SheetPreview;
 import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The tab of a sprite sheet file (object-editors.md "The sprite sheet editor", decisions 7, 11 and 14, ADR-0374): its

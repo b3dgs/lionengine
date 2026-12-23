@@ -22,6 +22,7 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JSplitPane;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
@@ -32,7 +33,6 @@ import com.b3dgs.lionengine.editor.view.level.LevelLinks;
 import com.b3dgs.lionengine.editor.view.level.ObjectTools;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**

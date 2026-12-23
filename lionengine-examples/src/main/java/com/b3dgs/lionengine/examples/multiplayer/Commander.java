@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.multiplayer.ClientWorld;
@@ -24,7 +25,6 @@ import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -51,7 +51,7 @@ final class Commander
      * @param transport The transport.
      * @param time The time.
      */
-    Commander(NetAddress server, String name, Transport transport, NetworkTime time)
+    Commander(NetAddress server, String name, Transport transport, Clock time)
     {
         final ClientConfig config = new ClientConfig(server, name, OrdersExample.GAME, OrdersExample.VERSION);
         client = new NetworkClient(Barracks.schema().configure(config, MoveOrder.TYPE), transport, time);

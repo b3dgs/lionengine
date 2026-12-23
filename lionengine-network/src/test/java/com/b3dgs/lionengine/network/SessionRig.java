@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.network;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.RandomSource;
 
 /**
@@ -59,7 +60,7 @@ final class SessionRig implements AutoCloseable
      * @param tokens The source of the session tokens.
      * @return The server.
      */
-    static NetworkServer server(ServerConfig config, Transport transport, NetworkTime time, TokenSource tokens)
+    static NetworkServer server(ServerConfig config, Transport transport, Clock time, TokenSource tokens)
     {
         final NetworkServer server = new NetworkServer(config, transport, time);
         server.getJoins().setTokens(tokens);

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.network;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.ConditionedTransport;
@@ -24,7 +25,6 @@ import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * that both directions get the latency, jitter and loss of the {@link NetworkConditions}. At each step of
  * {@value #STEPS_PER_SECOND} per second, the client sends a ping holding its number and its sending time, the host
  * polls every datagram and sends each one back to the address it came from, and the client polls the answers and
- * adds up their round trips. The time is a {@link NetworkTime} the run advances itself, so that a run gives the same
+ * adds up their round trips. The time is a {@link Clock} the run advances itself, so that a run gives the same
  * result for the same conditions, seed included. Over a real network, the same loop runs on
  * {@code UdpTransport.open(UdpTransport.DEFAULT_PORT)} for the host and
  * {@code UdpTransport.open(UdpTransport.EPHEMERAL_PORT)} for the client, with {@code System::nanoTime}, the client
@@ -81,7 +81,7 @@ public final class PingExample
     public static PingResult run(int steps, NetworkConditions conditions)
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final NetWriter writer = new NetWriter(PING_BYTES);
         final NetReader reader = new NetReader(UdpTransport.DEFAULT_MAX_PAYLOAD);

@@ -16,11 +16,11 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.multiplayer.ClientWorld;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -55,7 +55,7 @@ public final class StepRateExample
     public static boolean run(int guestRate, Log log)
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport transport = network.open(UdpTransport.DEFAULT_PORT);
         final Arena arena = new Arena(transport, time);

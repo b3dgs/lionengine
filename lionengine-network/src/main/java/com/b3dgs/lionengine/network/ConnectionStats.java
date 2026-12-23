@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.network;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 
 /**
  * Measurements of one connection, read at any time without allocation (REQ-NET-012, ADR-0039 section 10, ADR-0103,
@@ -25,7 +26,7 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * One instance per connection, updated in place by its session: {@link NetworkClient#getStats()} for a client (the
  * current or last connection, reset by {@link NetworkClient#connect()}), {@link NetworkServer#getStats(int)} for each
- * player of a server. Times are measured with the {@link NetworkTime} of the session.
+ * player of a server. Times are measured with the {@link Clock} of the session.
  * </p>
  *
  * <ul>

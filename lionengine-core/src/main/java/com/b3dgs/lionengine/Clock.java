@@ -14,14 +14,18 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.runtime;
+package com.b3dgs.lionengine;
 
 /**
- * Monotonic time source of the game loop (ADR-0017, ADR-0031, REQ-LOOP-007, REQ-TEST-001).
+ * Monotonic time source of the game loop and of the network code (ADR-0017, ADR-0031, ADR-0039, ADR-0101, ADR-0485,
+ * REQ-LOOP-007, REQ-NET-017, REQ-TEST-001).
  *
  * <p>
- * Production uses {@code System.nanoTime}; tests use the controllable clock of the {@code runtime} test JAR
- * (ADR-0045), so that loop behavior is verified without real waiting.
+ * The loop measures its iterations with it, and the network code the delays of a conditioned transport and the resends,
+ * timeouts and round trips of its sessions; never step counts or wall-clock dates. Production uses
+ * {@code System::nanoTime}, or one clock given to both so that they share one time line. Tests use the controllable
+ * clocks of the {@code runtime} and {@code network} test JARs (ADR-0045), so that timing is verified without real
+ * waiting. Durations are seconds ({@code double}) in the other contracts, computed from differences of these values.
  * </p>
  *
  * <p>

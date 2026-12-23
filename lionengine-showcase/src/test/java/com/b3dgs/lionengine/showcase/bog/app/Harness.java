@@ -20,10 +20,10 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.FakeSystemCursor;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
@@ -254,7 +254,7 @@ final class Harness implements AutoCloseable
      *
      * @return The time.
      */
-    NetworkTime getTime()
+    Clock getTime()
     {
         return () -> now[0];
     }

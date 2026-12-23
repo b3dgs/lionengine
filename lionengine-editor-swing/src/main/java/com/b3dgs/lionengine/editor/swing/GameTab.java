@@ -20,10 +20,10 @@ import java.io.File;
 
 import javax.swing.JComponent;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.GamePreview;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The tab of a document of a format of the game that has a view registered

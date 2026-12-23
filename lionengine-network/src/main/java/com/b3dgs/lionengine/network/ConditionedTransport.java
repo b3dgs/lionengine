@@ -22,6 +22,7 @@ import java.util.Deque;
 import java.util.List;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.RandomSource;
 
 /**
@@ -100,7 +101,7 @@ public final class ConditionedTransport implements Transport
     /** Conditions applied. */
     private final NetworkConditions conditions;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
     /** Random source of the conditions. */
     private final RandomSource random;
     /** Reader receiving the datagrams of the wrapped transport. */
@@ -122,7 +123,7 @@ public final class ConditionedTransport implements Transport
      * @param time The time source (never {@code null}), read once at creation and once per poll.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public ConditionedTransport(Transport transport, NetworkConditions conditions, NetworkTime time)
+    public ConditionedTransport(Transport transport, NetworkConditions conditions, Clock time)
     {
         Checks.notNull(transport, "Transport");
         Checks.notNull(conditions, "Conditions");

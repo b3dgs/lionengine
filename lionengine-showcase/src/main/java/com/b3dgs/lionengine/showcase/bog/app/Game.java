@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.bog.app;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
@@ -26,7 +27,6 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.network.NetAddress;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -161,7 +161,7 @@ public final class Game extends ShowcaseGame
     /** The platform, whose multicast lock a host holds. */
     private final Platform platform;
     /** The time of the sessions: the clock of the loop. */
-    private final NetworkTime time;
+    private final Clock time;
     /** The transports of network play. */
     private Lan lan;
     /** The network session, {@code null} out of network play. */
@@ -185,7 +185,7 @@ public final class Game extends ShowcaseGame
         log = context.getOptions().log();
         platform = context.getPlatform();
         lan = Lan.udp(log);
-        time = context.getClock()::nanoTime;
+        time = context.getClock();
         assets = new Assets(resources, getTextures());
         sounds = new Soundboard(resources);
         pointer = new Pointer(platform);
@@ -385,7 +385,7 @@ public final class Game extends ShowcaseGame
      *
      * @return The clock of the loop.
      */
-    NetworkTime getTime()
+    Clock getTime()
     {
         return time;
     }

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.input.InputState;
@@ -25,7 +26,6 @@ import com.b3dgs.lionengine.multiplayer.ServerWorld;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -81,7 +81,7 @@ public final class NetworkInputExample
     public static NetworkInputResult run(NetworkConditions lan)
     {
         final DrivingRun run = new DrivingRun();
-        final NetworkTime time = run::getTime;
+        final Clock time = run::getTime;
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverTransport = new ConditionedTransport(network.open(UdpTransport.DEFAULT_PORT), lan, time);
         final Circuit circuit = new Circuit(serverTransport, time);

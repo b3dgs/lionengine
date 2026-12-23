@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
@@ -34,7 +35,6 @@ import com.b3dgs.lionengine.editor.WorkspaceChange;
 import com.b3dgs.lionengine.editor.WorkspaceListener;
 import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.NetAddress;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.RejectReason;
 import com.b3dgs.lionengine.network.Transport;
 
@@ -100,7 +100,7 @@ public final class GameAttachment implements AutoCloseable
      * @param time The time of the network (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public GameAttachment(Workspace workspace, AttachmentListener listener, NetworkTime time)
+    public GameAttachment(Workspace workspace, AttachmentListener listener, Clock time)
     {
         if (workspace == null || listener == null)
         {

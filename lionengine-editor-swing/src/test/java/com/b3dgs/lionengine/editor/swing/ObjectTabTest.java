@@ -46,6 +46,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.edit.Operation;
@@ -57,7 +58,6 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ObjectPreview;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**

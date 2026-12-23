@@ -16,12 +16,12 @@
  */
 package com.b3dgs.lionengine.examples.network;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.ContentHash;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
 
@@ -89,7 +89,7 @@ final class JoinConfigs
      * @param time The time source.
      * @return The conditioned transport.
      */
-    static Transport conditioned(Transport transport, NetworkConditions lan, NetworkTime time)
+    static Transport conditioned(Transport transport, NetworkConditions lan, Clock time)
     {
         return new ConditionedTransport(transport, lan, time);
     }

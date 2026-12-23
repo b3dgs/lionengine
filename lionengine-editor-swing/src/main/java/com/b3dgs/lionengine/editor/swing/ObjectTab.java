@@ -20,11 +20,11 @@ import java.io.File;
 
 import javax.swing.JComponent;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.editor.view.ObjectPreview;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The tab of an object definition file (object-editors.md "The object definition editor", decisions 8, 13 and 14,

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.bog.app;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.multiplayer.ClientWorld;
 import com.b3dgs.lionengine.network.ChatMessage;
@@ -25,7 +26,6 @@ import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.MessageListener;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerList;
 import com.b3dgs.lionengine.network.PlayerListener;
@@ -79,7 +79,7 @@ final class Session implements ConnectionListener, PlayerListener
     /** The transports. */
     private final Lan lan;
     /** The time. */
-    private final NetworkTime time;
+    private final Clock time;
     /** The maps. */
     private final Maps maps;
     /** The host, {@code null} for a player that joined. */
@@ -132,7 +132,7 @@ final class Session implements ConnectionListener, PlayerListener
      * @param hosting The host, {@code null} for a player that joins.
      * @param faction The faction asked at the join.
      */
-    private Session(Lan lan, NetworkTime time, Maps maps, Hosting hosting, Faction faction)
+    private Session(Lan lan, Clock time, Maps maps, Hosting hosting, Faction faction)
     {
         this.lan = lan;
         this.time = time;
@@ -153,7 +153,7 @@ final class Session implements ConnectionListener, PlayerListener
      * @return The session, in the lobby.
      * @throws com.b3dgs.lionengine.network.NetworkException If the port cannot be opened.
      */
-    static Session host(Lan lan, NetworkTime time, Platform platform, Maps maps, Settings settings, long seed)
+    static Session host(Lan lan, Clock time, Platform platform, Maps maps, Settings settings, long seed)
     {
         final Hosting hosting = Hosting.open(lan,
                                              time,
@@ -178,7 +178,7 @@ final class Session implements ConnectionListener, PlayerListener
      * @return The session, connecting.
      * @throws com.b3dgs.lionengine.network.NetworkException If no transport can be opened.
      */
-    static Session join(Lan lan, NetworkTime time, Maps maps, Settings settings, NetAddress address)
+    static Session join(Lan lan, Clock time, Maps maps, Settings settings, NetAddress address)
     {
         final Session session = new Session(lan, time, maps, null, settings.getFaction());
         session.connect(address, settings.getName());

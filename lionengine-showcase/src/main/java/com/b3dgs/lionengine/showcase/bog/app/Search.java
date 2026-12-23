@@ -19,12 +19,12 @@ package com.b3dgs.lionengine.showcase.bog.app;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.Discovery;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkException;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerInfo;
 import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.showcase.bog.Wire;
@@ -58,7 +58,7 @@ final class Search implements AutoCloseable
      * @param time The time.
      * @param log The log of the game, told when no transport can be opened.
      */
-    Search(Lan lan, NetworkTime time, Log log)
+    Search(Lan lan, Clock time, Log log)
     {
         Discovery opened;
         try

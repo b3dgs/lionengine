@@ -16,11 +16,11 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.multiplayer.Host;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.platform.MulticastLock;
@@ -110,7 +110,7 @@ public final class PlatformerExample
         {
             0L
         };
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport hostTransport = new ConditionedTransport(network.open(UdpTransport.DEFAULT_PORT), lan, time);
         final MulticastLock lock = platform.getCapability(MulticastLock.class);

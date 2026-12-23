@@ -23,6 +23,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
@@ -36,7 +37,6 @@ import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerListener;
 import com.b3dgs.lionengine.network.Transport;
@@ -97,7 +97,7 @@ public final class GameSession implements AutoCloseable
     /** The configuration. */
     private final SessionConfig config;
     /** The time of the network. */
-    private final NetworkTime time;
+    private final Clock time;
     /** The log. */
     private final Log log;
     /** The texts sent. */
@@ -139,7 +139,7 @@ public final class GameSession implements AutoCloseable
      * @param log The log of the code and of the attachments (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}, or the editor is of the player profile.
      */
-    public GameSession(LiveEditor editor, SessionConfig config, NetworkTime time, Log log)
+    public GameSession(LiveEditor editor, SessionConfig config, Clock time, Log log)
     {
         if (editor == null || config == null || time == null || log == null)
         {

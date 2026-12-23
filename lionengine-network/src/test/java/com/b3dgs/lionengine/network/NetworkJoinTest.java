@@ -34,6 +34,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Test the join of {@link NetworkServer} and {@link NetworkClient} over a loopback network on a controllable time:
  * acceptance, each refusal and the order of the checks, repeated answers, one connection per address, padding,
@@ -468,7 +470,7 @@ final class NetworkJoinTest
         final LoopbackNetwork network = new LoopbackNetwork();
         try (Transport transport = network.open(UdpTransport.EPHEMERAL_PORT, UdpTransport.LOWEST_MAX_PAYLOAD))
         {
-            final NetworkTime time = rig.getTime();
+            final Clock time = rig.getTime();
 
             assertThrows(IllegalArgumentException.class, () -> new NetworkClient(config, transport, time));
         }

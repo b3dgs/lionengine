@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.network;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 
 /**
  * Client session: joins a server, keeps the connection alive, holds the player list of the server, chats, exchanges
@@ -26,7 +27,7 @@ import com.b3dgs.lionengine.Checks;
  *
  * <p>
  * The client owns its transport (usually a {@link UdpTransport} on an ephemeral port, or a loopback transport for a
- * host's own client) and reads time from the {@link NetworkTime} given at construction.
+ * host's own client) and reads time from the {@link Clock} given at construction.
  * </p>
  *
  * <ul>
@@ -99,7 +100,7 @@ public final class NetworkClient implements AutoCloseable
     /** Transport. */
     private final Transport transport;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
     /** Source of the nonces. */
     private final TokenSource tokens;
     /** Timeout, in nanoseconds. */
@@ -127,7 +128,7 @@ public final class NetworkClient implements AutoCloseable
      *             payload of the transport (authentication data too large) or holds an unpaired surrogate; the
      *             transport is then not taken.
      */
-    public NetworkClient(ClientConfig config, Transport transport, NetworkTime time)
+    public NetworkClient(ClientConfig config, Transport transport, Clock time)
     {
         this(config, transport, time, TokenSource.secure());
     }
@@ -142,7 +143,7 @@ public final class NetworkClient implements AutoCloseable
      * @throws IllegalArgumentException If an argument is {@code null}, or the connect request does not fit the maximum
      *             payload of the transport or holds an unpaired surrogate.
      */
-    NetworkClient(ClientConfig config, Transport transport, NetworkTime time, TokenSource tokens)
+    NetworkClient(ClientConfig config, Transport transport, Clock time, TokenSource tokens)
     {
         Checks.notNull(config, "Configuration");
         Checks.notNull(transport, "Transport");

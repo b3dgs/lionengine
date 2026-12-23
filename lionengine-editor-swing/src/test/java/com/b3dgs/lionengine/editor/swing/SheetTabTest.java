@@ -51,6 +51,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.Operation;
@@ -61,7 +62,6 @@ import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.SheetPreview;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * Test the tab of a sprite sheet file without display (object-editors.md "The sprite sheet editor", decisions 7, 11

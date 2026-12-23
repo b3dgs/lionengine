@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.ui;
 
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.composition.LoopHook;
@@ -32,7 +33,6 @@ import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**

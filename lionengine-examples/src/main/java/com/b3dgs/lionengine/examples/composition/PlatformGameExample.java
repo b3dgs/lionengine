@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
@@ -31,7 +32,6 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.traits.Transformable;

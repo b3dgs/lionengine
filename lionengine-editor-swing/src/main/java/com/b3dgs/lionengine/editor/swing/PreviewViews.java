@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.io.File;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -27,7 +28,6 @@ import com.b3dgs.lionengine.editor.view.PreviewScenes;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The views of the tabs with a preview (ADR-0366, ADR-0374, ADR-0375, ADR-0389, ADR-0441): a {@link ViewPanel} of the

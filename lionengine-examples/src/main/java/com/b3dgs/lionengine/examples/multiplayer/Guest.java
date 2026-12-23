@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -27,7 +28,6 @@ import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.traits.MovementSystem;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -56,7 +56,7 @@ final class Guest
      * @param transport The transport of the session.
      * @param time The time of the session.
      */
-    Guest(NetAddress server, Transport transport, NetworkTime time)
+    Guest(NetAddress server, Transport transport, Clock time)
     {
         this("Guest", server, transport, time);
     }
@@ -69,7 +69,7 @@ final class Guest
      * @param transport The transport of the session.
      * @param time The time of the session.
      */
-    Guest(String name, NetAddress server, Transport transport, NetworkTime time)
+    Guest(String name, NetAddress server, Transport transport, Clock time)
     {
         this(name, server, transport, time, new Log());
     }
@@ -83,7 +83,7 @@ final class Guest
      * @param time The time of the session.
      * @param log The log of the game, for the warnings of the client world.
      */
-    Guest(String name, NetAddress server, Transport transport, NetworkTime time, Log log)
+    Guest(String name, NetAddress server, Transport transport, Clock time, Log log)
     {
         final int[] counter = new int[1];
         final ReplicationSchema schema = BallTraits.schema((objectId, ownerId) -> counter[0]++);

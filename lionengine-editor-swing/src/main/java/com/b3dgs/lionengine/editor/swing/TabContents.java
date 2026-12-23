@@ -27,6 +27,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.text.BadLocationException;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -37,7 +38,6 @@ import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**

@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 
 /**
  * Server session: accepts or refuses the clients that join it, keeps their connections alive, keeps the player list
@@ -37,7 +38,7 @@ import com.b3dgs.lionengine.Checks;
  * {@link UdpTransport#DEFAULT_PORT}), those added with {@link #addTransport(Transport)} (another socket) and those
  * added with {@link #addHostTransport(Transport)} (a host adds the loopback transport its own client joins through,
  * whose players have the host flag); it answers each client through the transport its request came from. Time comes
- * from the {@link NetworkTime} given at construction.
+ * from the {@link Clock} given at construction.
  * </p>
  *
  * <ul>
@@ -125,7 +126,7 @@ public final class NetworkServer implements AutoCloseable
     /** Configuration. */
     private final ServerConfig config;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
     /** Players. */
     private final ServerPlayers players;
     /** Joins. */
@@ -143,7 +144,7 @@ public final class NetworkServer implements AutoCloseable
      * @param time The time source (never {@code null}), for example {@code System::nanoTime}.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public NetworkServer(ServerConfig config, Transport transport, NetworkTime time)
+    public NetworkServer(ServerConfig config, Transport transport, Clock time)
     {
         Checks.notNull(config, "Configuration");
         Checks.notNull(transport, "Transport");

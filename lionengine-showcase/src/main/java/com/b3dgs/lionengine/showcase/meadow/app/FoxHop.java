@@ -94,7 +94,7 @@ public final class FoxHop
      */
     private static EditorAttach createAttach(GameContext context)
     {
-        return new DesktopAttach(context.getClock()::nanoTime, context.getOptions().log());
+        return new DesktopAttach(context.getClock(), context.getOptions().log());
     }
 
     /**

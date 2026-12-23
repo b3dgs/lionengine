@@ -29,6 +29,7 @@ import java.util.function.Function;
 import javax.swing.JComponent;
 import javax.swing.JSplitPane;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
@@ -36,7 +37,6 @@ import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.WorkspaceChange;
 import com.b3dgs.lionengine.editor.WorkspaceListener;
 import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The content of the window over a {@link Workspace} (desktop-editor.md, "The shell", ADR-0363): the file tree on the

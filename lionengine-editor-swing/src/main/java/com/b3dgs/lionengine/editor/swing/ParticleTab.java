@@ -22,10 +22,10 @@ import java.io.File;
 
 import javax.swing.JComponent;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.ParticlePreview;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The tab of a particle file (desktop-editor.md "The particle editor", decisions 14 and 17, ADR-0366): its inspector,

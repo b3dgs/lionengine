@@ -36,6 +36,8 @@ import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Test {@link StreamTransport} beyond the transport contract: a session of {@code network} over TCP beside UDP, a
  * datagram read in parts, an oversized datagram skipped over several reads, a wrong opening, a connection closed by
@@ -207,7 +209,7 @@ final class StreamTransportTest
     @Test
     void testSessionBesideUdp()
     {
-        final NetworkTime time = System::nanoTime;
+        final Clock time = System::nanoTime;
         final ServerConfig config = new ServerConfig(SessionRig.SERVER_NAME, SessionRig.GAME, SessionRig.VERSION)
                                                                                                                 .withMessageTypes(TestMessages.all());
         final NetworkServer server = new NetworkServer(config,

@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 
 /**
  * Finds servers and reads their information before joining one: on the local network by broadcast, or at known
@@ -55,7 +56,7 @@ import com.b3dgs.lionengine.Checks;
  * search once its duration elapsed, otherwise sends the requests due. Nothing blocks and no thread is started. Received
  * packets that are not an answer to the running search are dropped and counted ({@link #getDrops(DropCause)}). Each
  * answer kept creates its {@link ServerInfo}; an idle discovery allocates nothing. Time comes from the
- * {@link NetworkTime} given at construction. Not thread-safe.
+ * {@link Clock} given at construction. Not thread-safe.
  * </p>
  *
  * @since 11.0.0
@@ -99,7 +100,7 @@ public final class Discovery implements AutoCloseable
     /** Transport. */
     private final Transport transport;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
     /** Source of the nonces. */
     private final TokenSource tokens;
     /** Nonce of the search. */
@@ -125,7 +126,7 @@ public final class Discovery implements AutoCloseable
      * @param time The time source (never {@code null}), for example {@code System::nanoTime}.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public Discovery(Transport transport, NetworkTime time)
+    public Discovery(Transport transport, Clock time)
     {
         this(transport, time, TokenSource.secure());
     }
@@ -138,7 +139,7 @@ public final class Discovery implements AutoCloseable
      * @param tokens The source of the nonces (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    Discovery(Transport transport, NetworkTime time, TokenSource tokens)
+    Discovery(Transport transport, Clock time, TokenSource tokens)
     {
         Checks.notNull(transport, "Transport");
         Checks.notNull(time, "Time");

@@ -19,10 +19,10 @@ package com.b3dgs.lionengine.multiplayer;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 
 /**
@@ -50,7 +50,7 @@ final class DelayedTransport implements Transport
     /** The wrapped transport. */
     private final Transport transport;
     /** The time. */
-    private final NetworkTime time;
+    private final Clock time;
     /** The datagrams waiting, oldest first. */
     private final Deque<Waiting> waiting = new ArrayDeque<>();
     /** The reader of the wrapped transport. */
@@ -65,7 +65,7 @@ final class DelayedTransport implements Transport
      * @param time The time.
      * @param seconds The delay, in seconds.
      */
-    DelayedTransport(Transport transport, NetworkTime time, double seconds)
+    DelayedTransport(Transport transport, Clock time, double seconds)
     {
         this.transport = transport;
         this.time = time;

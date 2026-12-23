@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.android;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
@@ -27,7 +28,6 @@ import com.b3dgs.lionengine.edit.session.SessionConfig;
 import com.b3dgs.lionengine.edit.session.SessionProtocol;
 import com.b3dgs.lionengine.edit.session.SessionWay;
 import com.b3dgs.lionengine.network.NetworkException;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
@@ -52,13 +52,13 @@ final class EditorSessions implements EditorAttach
      * @param log The log of the game.
      * @return The session, started with the in-game editor.
      */
-    static EditorAttach create(NetworkTime time, Log log)
+    static EditorAttach create(Clock time, Log log)
     {
         return new EditorSessions(time, log);
     }
 
     /** The time of the network. */
-    private final NetworkTime time;
+    private final Clock time;
     /** The log. */
     private final Log log;
     /** The session, {@code null} until started or when it could not start. */
@@ -70,7 +70,7 @@ final class EditorSessions implements EditorAttach
      * @param time The time of the network.
      * @param log The log of the game.
      */
-    private EditorSessions(NetworkTime time, Log log)
+    private EditorSessions(Clock time, Log log)
     {
         this.time = time;
         this.log = log;

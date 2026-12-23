@@ -28,6 +28,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Test the liveness of the sessions on a controllable time: keepalives, timeouts on both sides, graceful leaves,
  * the shutdown of the server, the order of the changes reported to listeners, the state checks, and a host's server on
@@ -384,7 +386,7 @@ final class NetworkLivenessTest
     @Test
     void testHostOnUdpAndLoopback()
     {
-        final NetworkTime time = System::nanoTime;
+        final Clock time = System::nanoTime;
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport loopback = network.open(UdpTransport.DEFAULT_PORT);
         final Transport udp = UdpTransport.open(NetAddress.parse(LOCAL_HOST, 0), UdpTransport.DEFAULT_MAX_PAYLOAD);
@@ -469,7 +471,7 @@ final class NetworkLivenessTest
     @Test
     void testArguments()
     {
-        final NetworkTime time = rig.getTime();
+        final Clock time = rig.getTime();
         final ServerConfig config = SessionRig.serverConfig();
         final ClientConfig client = rig.clientConfig("Ann");
         try (Transport transport = rig.open(UdpTransport.EPHEMERAL_PORT))

@@ -17,13 +17,13 @@
 package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
@@ -112,7 +112,7 @@ public final class Host implements AutoCloseable
      * @throws IllegalArgumentException If the name is too long for the connect request, or holds an unpaired surrogate.
      * @throws IllegalStateException If the client is not accepted.
      */
-    private static NetworkClient connect(NetworkServer server, String playerName, NetworkTime time)
+    private static NetworkClient connect(NetworkServer server, String playerName, Clock time)
     {
         final LoopbackNetwork loopback = new LoopbackNetwork();
         final Transport serverEnd = loopback.open(UdpTransport.DEFAULT_PORT);
@@ -165,7 +165,7 @@ public final class Host implements AutoCloseable
      *             closed.
      * @throws IllegalStateException If the server refuses the name of the host player; the sessions are closed.
      */
-    public Host(ServerConfig config, String playerName, Transport transport, NetworkTime time, Platform platform)
+    public Host(ServerConfig config, String playerName, Transport transport, Clock time, Platform platform)
     {
         Checks.notNull(config, "Configuration");
         Checks.notNull(playerName, "Player name");

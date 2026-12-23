@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.runtime;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Clock moved by the test, so that loop behavior is verified without real waiting (ADR-0045, REQ-TEST-001).
  *

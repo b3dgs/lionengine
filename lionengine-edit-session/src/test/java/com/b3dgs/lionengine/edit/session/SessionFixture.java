@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.Log;
@@ -31,7 +32,6 @@ import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.RejectReason;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
@@ -100,7 +100,7 @@ final class SessionFixture implements AutoCloseable
     /** The time of the network. */
     final long[] now = new long[1];
     /** The time. */
-    final NetworkTime time = () -> now[0];
+    final Clock time = () -> now[0];
     /** The log. */
     final Log log = new Log();
     /** The rates the reloader saw. */

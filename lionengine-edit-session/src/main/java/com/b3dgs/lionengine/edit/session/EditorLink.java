@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.session;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
@@ -26,7 +27,6 @@ import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.RejectReason;
 import com.b3dgs.lionengine.network.Transport;
 
@@ -57,7 +57,7 @@ public final class EditorLink implements AutoCloseable
     /** The listener. */
     private final LinkListener listener;
     /** The time of the network. */
-    private final NetworkTime time;
+    private final Clock time;
     /** The texts sent. */
     private final TextSender sender = new TextSender();
     /** The texts received. */
@@ -76,7 +76,7 @@ public final class EditorLink implements AutoCloseable
      * @param time The time of the network (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public EditorLink(LinkListener listener, NetworkTime time)
+    public EditorLink(LinkListener listener, Clock time)
     {
         if (listener == null || time == null)
         {

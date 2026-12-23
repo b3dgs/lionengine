@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.editing;
 
-import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.Clock;
 
 /**
  * Clock moved by the examples of the package, in nanoseconds.

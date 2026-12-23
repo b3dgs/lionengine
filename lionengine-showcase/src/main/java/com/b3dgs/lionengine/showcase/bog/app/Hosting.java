@@ -19,12 +19,12 @@ package com.b3dgs.lionengine.showcase.bog.app;
 import java.util.List;
 import java.util.Locale;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.multiplayer.Host;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerList;
 import com.b3dgs.lionengine.network.PlayerListener;
@@ -126,7 +126,7 @@ final class Hosting
      * @param initial The setup at first.
      * @throws com.b3dgs.lionengine.network.NetworkException If the port cannot be opened.
      */
-    private Hosting(Lan lan, NetworkTime time, Platform platform, Maps maps, String name, Setup initial)
+    private Hosting(Lan lan, Clock time, Platform platform, Maps maps, String name, Setup initial)
     {
         this.maps = maps;
         host = new Host(Wire.server(name), name, lan.open(UdpTransport.DEFAULT_PORT), time, platform);
@@ -147,7 +147,7 @@ final class Hosting
      * @return The host.
      * @throws com.b3dgs.lionengine.network.NetworkException If the port cannot be opened.
      */
-    static Hosting open(Lan lan, NetworkTime time, Platform platform, Maps maps, String name, Setup initial)
+    static Hosting open(Lan lan, Clock time, Platform platform, Maps maps, String name, Setup initial)
     {
         final Hosting hosting = new Hosting(lan, time, platform, maps, name, initial);
         final NetworkServer server = hosting.host.getServer();

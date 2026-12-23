@@ -16,12 +16,12 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * Creates what a launcher gives a game, for a play without a window (a test, the play of the desktop editor): the

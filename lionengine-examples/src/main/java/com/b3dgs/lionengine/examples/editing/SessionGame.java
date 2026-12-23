@@ -75,7 +75,7 @@ public final class SessionGame implements AutoCloseable
         editor.register(ParticleLoader.FORMAT,
                         document -> reloads.add("reloaded " + document.getRoot().get("rate").asLong()));
         editor.getDocument(LiveEditExample.DUST);
-        session = new GameSession(editor, EditSessionExample.CONFIG, clock::nanoTime, log);
+        session = new GameSession(editor, EditSessionExample.CONFIG, clock, log);
         updated[0] = session;
         transport = network.open(SessionProtocol.DEFAULT_PORT);
         session.start(List.of(transport));

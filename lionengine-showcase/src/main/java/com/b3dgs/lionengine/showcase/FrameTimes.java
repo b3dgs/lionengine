@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.composition.LoopHook;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The time of the last frames of a game, for the frame-time measurement of REQ-PERF-002 (ADR-0117, ADR-0145).
