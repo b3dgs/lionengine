@@ -101,16 +101,29 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 
 ### 🛠️ Your own game
 
-A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
+A game in a desktop window is its options and the factory of its first scene, given to the launcher of a front-end, which opens the window, runs the loop and releases everything (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
 ```java
-final AwtPlatform platform = new AwtPlatform(WIDTH,
-                                             HEIGHT,
-                                             DisplayRequest.of(ScreenMode.WINDOWED),
-                                             log.getSink());
-final AwtRenderBackend backend = new AwtRenderBackend(platform);
-platform.attach(backend);
+public static void main(String[] args)
+{
+    AwtLauncher.launch(createOptions(), MovingRectangleDesktop::createScene);
+}
+
+public static LaunchOptions createOptions()
+{
+    return LaunchOptions.of(ExampleWindow.TITLE, WIDTH, HEIGHT).withIcon(ExampleWindow.createIcon());
+}
+
+public static Scene createScene(GameContext context)
+{
+    return new MovingRectangle(context.getRenderer().getTextureStore(),
+                               context.getWiring().getCommands(),
+                               WIDTH,
+                               HEIGHT);
+}
 ```
+
+`LwjglLauncher.launch` runs the same options and scene with OpenGL, and `GameActivity` on Android; [`LaunchExample`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/launcher/LaunchExample.java) adds input, sounds, saves and a scene flow. `ExampleWindow` is a helper of the examples.
 
 Where to go next:
 
@@ -132,8 +145,8 @@ Maven modules (`lionengine-<name>`), plus the Android library modules built by G
 | World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (optional), `level`, `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
-| Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
-| Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
+| Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`, `launcher-awt`, `launcher-lwjgl` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound; the launch of a game in one call on each of the two |
+| Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack`; the activity that launches a game |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
 | Editor | `edit`, `edit-live`, `edit-session`, `editor` (desktop), `editor-swing` (desktop), `showcase-editor` (desktop) | Edit documents changed by groups of JSON Patch operations; the editor command line (`schema`, `validate`); the desktop editor window (`SwingLauncher`: file tree, inspectors built from the schemas, particle preview); the editor launchers of the showcase games, which open it |
 | Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; seven small games |
