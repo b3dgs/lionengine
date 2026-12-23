@@ -57,9 +57,10 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * {@link #getLevel()} and {@link #getMaps()}, or {@link AsyncState#FAILED} with the exception of the reading
  * ({@link LevelLoader#load(ResourceKey)}: a {@code ResourceException} or a {@code DefinitionException}), of a
  * decoding ({@link com.b3dgs.lionengine.graphics.ImageDecodingException}) or of the creation of a map, at the same
- * place and with the same message as when they are done at once. A failed or cancelled preload keeps nothing: the maps
- * it made are closed. A tileset sheet it added to the group stays there, as a failed {@link LevelMaps#create} leaves
- * it, to be used by the next try and released with the group.
+ * place and with the same message as when they are done at once. A failed or cancelled preload keeps no map: those it
+ * made are closed. The tileset sheets it added to the group before stay there, unlike those of a failed
+ * {@link LevelMaps#create}, because it makes one sheet per step: the next try uses them, and they are released with the
+ * group (level-streaming.md, "Preload").
  * </p>
  *
  * <p>
@@ -192,7 +193,7 @@ public final class LevelPreload
 
     /**
      * Cancels the preload: what a worker still reads or decodes is discarded when it arrives, and the maps made are
-     * closed.
+     * closed. The tileset sheets already added to the group stay in it and are released with it.
      *
      * @return {@code true} if the preload was pending and is now {@link AsyncState#CANCELLED}, {@code false} if it
      *         had reached a final state.
