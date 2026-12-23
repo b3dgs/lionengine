@@ -41,10 +41,10 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * <p>
  * The game loads the level {@value #LEVEL_PATH}: a yard of 8 by 4 tiles over the tileset of the hills, and two crates
  * of an object file. It creates the tile map of the level ({@link com.b3dgs.lionengine.level.LevelMaps}), builds the
- * objects with the builder of {@code composition} ({@link com.b3dgs.lionengine.composition.LevelObjects}), and creates
- * a player that is not part of the level. In a development build it creates a {@link LiveEditor} with the inbox of
- * its loop and the edit format of the level files, and registers a {@link LevelReloader} over the level, the IDs of its
- * objects, its world and the game as {@link com.b3dgs.lionengine.edit.live.LevelGame}: the game sets a cell in its
+ * objects with the builder of {@code composition} ({@link com.b3dgs.lionengine.composition.level.LevelObjects}), and
+ * creates a player that is not part of the level. In a development build it creates a {@link LiveEditor} with the inbox
+ * of its loop and the edit format of the level files, and registers a {@link LevelReloader} over the level, the IDs of
+ * its objects, its world and the game as {@link com.b3dgs.lionengine.edit.live.LevelGame}: the game sets a cell in its
  * map, builds the objects of a level with its builder, and lists the objects of the level for the interface of the
  * editor ({@link com.b3dgs.lionengine.edit.live.LiveObjects#setLevel(ResourceKey, List)}).
  * </p>

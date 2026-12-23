@@ -35,7 +35,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.composition.LevelProgress;
+import com.b3dgs.lionengine.composition.level.LevelProgress;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;

@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.composition;
+package com.b3dgs.lionengine.composition.level;
 
 /**
  * An object kind of a game, placed in its levels by a registry id (REQ-EDIT-008, ADR-0333, ADR-0383, decision 12 of

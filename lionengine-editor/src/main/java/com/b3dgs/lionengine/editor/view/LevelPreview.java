@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.composition.LevelObjects;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
 import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;

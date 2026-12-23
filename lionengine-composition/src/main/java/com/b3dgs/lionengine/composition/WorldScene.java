@@ -60,7 +60,8 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * maps above the ground, such as a foreground that hides the objects. Entries are presented by ascending render layer
  * ({@link TileMap#setLayer(int)}), then in this order. The render reads state only (REQ-LOOP-006). A tile map is drawn
  * from the camera's pixels, where it is placed ({@link TileMap#setPlacement(double, double, double)}, as
- * {@link LevelChange} does): the camera has as many pixels per meter as a tile has pixels per tile size.
+ * {@link com.b3dgs.lionengine.composition.level.LevelChange} does): the camera has as many pixels per meter as a tile
+ * has pixels per tile size.
  * </p>
  *
  * <p>
@@ -69,7 +70,8 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * plays the music ({@link Audio#play(LongSound)}); {@link #exit()} stops it ({@link LongSound#stop()}) and removes the
  * map from the collision system, if it still has it. Of a level, the map is the one of the ground, handed with its
  * marks ({@link CollisionSystem#setMarkQuery(com.b3dgs.lionengine.physics.MarkQuery)}).
- * {@link #setLevel(LevelMaps, String)} replaces the maps between two steps, after a {@link LevelChange} for example.
+ * {@link #setLevel(LevelMaps, String)} replaces the maps between two steps, after a
+ * {@link com.b3dgs.lionengine.composition.level.LevelChange} for example.
  * </p>
  *
  * <p>
@@ -201,7 +203,7 @@ public final class WorldScene implements Scene
      *
      * <p>
      * Called between two steps or from the step hook, not while the scene renders. The maps replaced are not closed:
-     * the game does it, or its {@link LevelChange} over the next steps.
+     * the game does it, or its {@link com.b3dgs.lionengine.composition.level.LevelChange} over the next steps.
      * </p>
      *
      * @param level The maps of the level (never {@code null}); the game keeps their ownership and closes them once the

@@ -36,8 +36,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * The preload ({@link com.b3dgs.lionengine.level.LevelPreload}) reads the level and its tileset files on a loading
  * worker, decodes their images on a worker, and makes the textures and the tile maps on the runtime thread, one image
- * or one map per step. The change ({@link com.b3dgs.lionengine.composition.LevelChange}) removes the objects of the
- * old level, builds those of the new one at the offset, places the new maps, gives the collision the new ground and
+ * or one map per step. The change ({@link com.b3dgs.lionengine.composition.level.LevelChange}) removes the objects of
+ * the old level, builds those of the new one at the offset, places the new maps, gives the collision the new ground and
  * queues the old maps, which it closes one per step. The example runs the scenario on a controllable clock, one update
  * step per iteration of the loop, and measures the longest iteration (the delivery of the inbox, which creates a
  * texture, and the step) of each phase, in nanoseconds with {@link System#nanoTime()}: the budget is one update step,

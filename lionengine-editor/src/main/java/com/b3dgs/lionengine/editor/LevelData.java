@@ -24,7 +24,7 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
-import com.b3dgs.lionengine.composition.LevelObjects;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.resources.ResourceKey;

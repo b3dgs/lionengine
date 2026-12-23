@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import com.b3dgs.lionengine.composition.LevelObjects;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
 import com.b3dgs.lionengine.dynamics.DynamicsSystem;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.Query;

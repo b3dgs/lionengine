@@ -21,7 +21,7 @@ import java.util.List;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
-import com.b3dgs.lionengine.composition.LevelObjectKind;
+import com.b3dgs.lionengine.composition.level.LevelObjectKind;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;

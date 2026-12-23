@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.composition;
+package com.b3dgs.lionengine.composition.level;
 
 /**
  * Where a level is placed in the world: the offset of its origin, in meters (REQ-SCENE-009, ADR-0443).

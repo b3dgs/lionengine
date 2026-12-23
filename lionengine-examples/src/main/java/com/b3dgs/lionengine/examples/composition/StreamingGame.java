@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
-import com.b3dgs.lionengine.composition.LevelChange;
+import com.b3dgs.lionengine.composition.level.LevelChange;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
