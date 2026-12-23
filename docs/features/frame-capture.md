@@ -26,13 +26,13 @@ One call that reads the frame just presented, for a screenshot of the player or 
 - A capture changes nothing: not the frame, the filters, their parameters nor the next present.
 - A `null` source or target, or a target too short, is an `IllegalArgumentException`. Before the first present, and when the context of a GPU was lost since the last one or that present drew nothing, it is an `IllegalStateException`. Nothing is written then.
 - A backend that draws no pixel keeps the default method, an `UnsupportedOperationException`: `RecordingBackend` of `test-support`, so a headless test of a game checks the commands, not pixels.
-- `render-awt` copies its logical image for `LOGICAL`. For `SURFACE` it draws the last logical frame again, with the geometry, the bars and the filters of the last present, into an image like those of the window, or in memory without a window.
+- `render-awt` copies its logical image for `LOGICAL`. For `SURFACE` it draws the last logical frame again, with the geometry, the bars and the filters of the last present, into an image like those of the window, or in memory without a window; the pixels are those shown, within 2 units per channel.
 - `render-opengl` reads with `glReadPixels` from the framebuffer of the logical frame or from the back buffer, turns the rows and makes the alpha opaque.
 - The engine captures nothing by itself. A capture of a GPU waits for the end of the frame: a game captures on a request, not at every frame. The time measured is in [`testing.md`](../testing.md).
 
 ### PNG encoder
 
-- `PngEncoder.encode(pixels, output)` of `graphics`, the counterpart of `PngDecoder`: 8 bits per channel, no interlace, RGB when every pixel is opaque, else RGBA with straight alpha. `PngDecoder` reads the same pixels back.
+- `PngEncoder.encode(pixels, output)` of `graphics`, the counterpart of `PngDecoder`: 8 bits per channel, no interlace, RGB when every pixel is opaque, else RGBA with straight alpha; every row with the filter `None`, at the default level of `Deflater`. `PngDecoder` reads the same pixels back.
 - The output is neither flushed nor closed: the caller opened it and closes it.
 - An image with a side above `PngDecoder.MAX_DIMENSION` or above the pixel limit is an `IllegalArgumentException` before anything is written. The limit is `PngDecoder.DEFAULT_MAX_PIXELS`, or that of `new PngEncoder(maxPixels)`.
 - The game writes to `Resources.openWrite` ([`save-data.md`](save-data.md)); the engine chooses no name, folder nor key.

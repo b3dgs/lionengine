@@ -25,7 +25,7 @@ The game owns its grid, map and world points; it adapts its data to `CostGrid` a
 - Entering a cell costs `getCost` by a straight move and `getCost * sqrt(2)` by a diagonal (`GridPathFinder.DIAGONAL`). The start costs nothing.
 - The heuristic is the Manhattan distance for `FOUR`, the octile distance `max(dx, dy) + (sqrt(2) - 1) * min(dx, dy)` for `EIGHT`, each axis the short way round when it wraps. It never overestimates: the path is a cheapest one.
 - The open cells are ordered by `f = g + h`, then `h`, then the cell index `y * width + x`. The neighbours are read in the order left, right, down, up, down-left, down-right, up-left, up-right. The same grid and call give the same path on every platform.
-- `find(grid, startX, startY, goalX, goalY, path)` writes the cells from the start to the goal, both included, and the total cost into a `GridPath`; a start equal to the goal gives one cell of cost `0`. Without a path, and for an impassable goal, it returns `false` with the path emptied.
+- `find(grid, startX, startY, goalX, goalY, path)` writes the cells from the start to the goal, both included, and the total cost into a `GridPath`; a start equal to the goal gives one cell of cost `0`. `find` has no budget and ignores `setClosest`. Without a path, and for an impassable goal, it returns `false` with the path emptied.
 - An `IllegalArgumentException`, the path unchanged: a `null` grid or path, a grid of another size, a path that holds less than width × height cells, a start out of the grid or impassable, a goal out of the grid, a cost read that is not finite or is under `1`.
 - A finder and a field are built for one grid size, positive and at most the cells an `int` counts, else an `IllegalArgumentException`.
 - An index out of a `GridPath` is an `IndexOutOfBoundsException`.
@@ -34,7 +34,7 @@ The game owns its grid, map and world points; it adapts its data to `CostGrid` a
 
 - `GoalArea(x, y, width, height, reach)` is a rectangle of cells inside the grid, at least 1 by 1, and its `GoalReach`: `INSIDE`, its passable cells; `BESIDE`, the passable cells of the ring around it, the corners included, without the cells off the grid, or across the edge when it wraps. The cells of the rectangle need not be passable for `BESIDE` (a building, a tree).
 - `search(grid, startX, startY, area, budget, path)` is the A* above toward the nearest goal cell, with the distance to the rectangle, or to the rectangle grown by one cell, as heuristic. A start that is a goal is found at once.
-- `budget` is the most cells closed in one call, at least `1`, or `GridPathFinder.UNLIMITED`. A call that reaches it answers `IN_PROGRESS`; `resume()` goes on with the same budget and settings. The path is the same as in one call, cell for cell. `getClosedCount()` gives the cells closed by the last call, to share a budget among searches.
+- `budget` is the most cells closed in one call, at least `1`, or `GridPathFinder.UNLIMITED`. A call that reaches it answers `IN_PROGRESS`; `resume()` goes on with the same budget and settings. The path given is written at the end only, and is the same as in one call, cell for cell. `getClosedCount()` gives the cells closed by the last call, to share a budget among searches.
 - `setClosest(true)`, off by default: when no goal can be reached, the answer is `PARTIAL`, with the path to the closed cell nearest the area by the heuristic, ties by the lower cost, then the lower index; it may be the start alone. Without it, the answer is `NONE` with the path emptied.
 - A finder has one search in progress: another one, or `find`, abandons it. A refused cost abandons it too. `resume()` without one is an `IllegalStateException`.
 - The grid may change between two calls: a cell already read keeps its cost, and the game checks the next cell as it walks.
@@ -45,7 +45,7 @@ The game owns its grid, map and world points; it adapts its data to `CostGrid` a
 - `CostField(width, height, moves, maxSources)`, with the same `setWrap`, takes goal areas with `addSource` (one more than the maximum is an `IllegalStateException`) and keeps them until `clearSources`.
 - `compute(grid)` gives each cell the cost of a cheapest path from it to a goal cell of any source, counted as A* counts it, and the next cell along it: `getCost`, `getNext` (a cell index), `isReached`. A goal cell costs `0` and has no next cell. A cell not reached has an infinite cost and `CostField.NONE` as next cell. Without a source, nothing is reached.
 - The open cells are ordered by cost, then cell index, so the field is the same everywhere. `compute` does the whole field in one call.
-- `computeNearest(grid, area, limit, cells)` writes the indices of the passable cells nearest the area, by the cost of their path, then by index, and returns their count, at most `limit`. It reads its own area and keeps the sources. The game gives them to its units as destinations.
+- `computeNearest(grid, area, limit, cells)` writes the indices of the passable cells nearest the area, by the cost of their path, then by index, and returns their count, at most `limit`; `limit` is at least `1` and the array holds as many, else an `IllegalArgumentException`. It reads its own area and keeps the sources, but its search replaces the costs of the last `compute`. The game gives them to its units as destinations.
 - A cost that is not valid is refused as by A*, and no cell is reached then.
 
 ### State machine
@@ -87,7 +87,7 @@ The game owns its grid, map and world points; it adapts its data to `CostGrid` a
 
 - The neighbours are the objects of a `NeighbourGrid` nearer than the radius, without the object itself. One at the same position counts for `align` and `cohere`, and gives no direction to `separate`. A separation fades to nothing at its radius.
 - `avoid` casts one ray along the heading, `max(minimum, |v| * lookAhead)` long, from the edge of the box of the object, against the shapes of a `ShapeQuery` and the objects of a `CollisionSystem` with a mask; the shape wins a tie. The ray never meets the object itself. It keeps the heading, not the whole body, off a shape, and gives nothing once it starts inside one: a game grows its obstacles by the size of the object (ADR-0271).
-- A path index past the end of the path is an `IllegalStateException`; a behavior before `start` too.
+- A path is an array of `x, y` pairs and a count of points. A path index past its end is an `IllegalStateException`; a behavior before `start` too.
 
 ### Neighbour grid
 

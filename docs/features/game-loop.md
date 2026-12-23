@@ -45,6 +45,8 @@ In this order:
 
 - A pause cancelled before the next iteration still discards the elapsed time, so a short trip to the background causes no catch-up.
 - `dropLag()` discards once the time elapsed since the last measure, without a pause, after a load longer than a frame.
+- The `LagListener` is told before the updates of its iteration; `getDroppedLagCount()` and `getDroppedLagSeconds()` give the totals.
+- `setTimeScale` refuses a value out of the range at the call.
 - `stop()` never interrupts a step.
 
 ### States

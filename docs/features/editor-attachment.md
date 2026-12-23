@@ -32,10 +32,10 @@ A session between the desktop editor and a game in a development build, on the s
 
 ### Pairing and end
 
-- `GameSession.start(transports)` draws a code of six decimal digits from `SecureRandom`, shows it in the notice line of the in-game editor, `Attach: <code> (port <port>)`, and logs it at `INFO`. Once an editor is attached, the notice is `Attached: <editor name>`.
+- `GameSession.start(transports)` draws a code of six decimal digits from `SecureRandom`, shows it in the notice line of the in-game editor, `Attach: <code> (port <port>)`, and logs it at `INFO`. The port is that of the first transport. Once an editor is attached, the notice is `Attached: <editor name>`; when it leaves, the code again.
 - The code is compared in constant time. A wrong one is refused with `Wrong pairing code`; after five wrong ones in a row, the game draws a new code. Each start draws a new code.
 - The joins use the game id `lionengine:edit-session` and the protocol version `2` for every game; the id and the version of the game travel in the hello. An editor of another protocol version, of other message types, or a second editor is refused by `network` (`GAME_MISMATCH`, `CONTENT_MISMATCH`, `SERVER_FULL`).
-- The session ends when the editor detaches, the game stops it, or nothing arrives for the timeout of `network`. The game goes on, and the window keeps its documents and their unsaved changes.
+- The session ends when the editor detaches, the game stops it, or nothing arrives for the timeout of `network`, 10 s. The game goes on, and the window keeps its documents and their unsaved changes.
 - `GameSession` refuses a `LiveEditor` of the player profile with an `IllegalArgumentException`. `SessionConfig` refuses an empty game id, a negative version and a name that `network` refuses. When a start or a connection fails, the transports given are closed.
 
 ### Messages
@@ -43,13 +43,13 @@ A session between the desktop editor and a game in a development build, on the s
 - Every message is reliable: the texts travel in parts (`edit-session:part`, each answered by `received`), and `applied`, `refused`, `control` and `state` are messages of their own, not ordered with the texts.
 - The texts are JSON: the hello (`lionengine.session-hello`: the game id and version, the formats the game reloads, its opened documents with key, format, base hash, hash and revision, paused, slowdown), then the journal of the run, then one journal of one group per change. Data only, never a class name.
 - A text travels in parts of 32 KiB, at most eight in flight, and is at most 16 MiB: a journal of the run that is larger is not sent and is logged; a larger group is refused by `EditorLink.send`. A part out of order ends the session on the side of the game.
-- `applied` carries the number of the group of the editor it answers, the key, and the new revision and hash of the document of the game; `refused` its number, the key and the message.
+- `applied` carries the number of the group of the editor it answers, the key, and the new revision and hash of the document of the game; `refused` its number, the key and the message, cut to 1,024 characters.
 
 ### Documents on attach
 
 - Each document of the hello is linked to the file of the project whose path ends with its key; a key without a file is left out and listed.
 - The groups of the run are replayed on the documents of the window by the rules of the journal ([`edit-documents.md`](edit-documents.md)). The changes are unsaved, and undone like any other.
-- A document is different when its hash is then not that of the game. The developer sends the version of the project, or leaves it: `sendProjectVersion(file)` sends one group that adds each member of the root but `format`, and removes nothing that only the game has.
+- A document is different when its hash is then not that of the game. The developer sends the version of the project, or leaves it: `sendProjectVersion(file)` sends one group that adds each member of the root but `format`, and removes nothing that only the game has. The game refuses it for a document it never told the hash of, since its base is unknown.
 - A game opens a document at its first change, so a game just started lists none: a file of a format the game reloads is linked by its first change in the window.
 
 ### Changes during the session
@@ -68,15 +68,16 @@ A session between the desktop editor and a game in a development build, on the s
 ### In the window
 
 - The menu `Game`: attach, search, detach, send the version of the project of the document shown, pause, resume, one step, the three slowdowns.
+- Once attached, a dialog lists the different documents, all selected, to send or to leave, and the keys left out; it does not open when there are none.
 - The attach dialog asks the address (`127.0.0.1` by default), the port (`1` to `65535`), the way and the code; it lists the games found and gives the USB line.
 - The search broadcasts to the port and asks `127.0.0.1` for one second, and keeps the answers of the game id of the session.
-- The status bar shows `Game: <id> <version> - running` or `- paused`, with the slowdown. The groups refused or left out are rows of the problems panel.
-- A Swing timer of 15 ms calls the attachment, on the event thread.
+- The status bar shows `Game: <id> <version> - running` or `- paused`, with the slowdown. The groups refused or left out are rows of the problems panel, emptied at the next attachment: `Refused by the game: <message>`, with ` (undone in the window)` when it was, and `Change of the game not applied: <reason>`.
+- A Swing timer of 15 ms calls the attachment, on the event thread, while a game is attached or searched.
 
 ### In the game
 
 - A game creates a `GameSession` over its `LiveEditor` in a development build only, starts it, calls `update()` once per step, and closes it before its editor.
-- Fox Hop starts it with its in-game editor, behind the interface `EditorAttach`, which names no type of `edit-session`: over UDP on `127.0.0.1` on the desktop; over UDP on every interface and TCP on `127.0.0.1` on Android, with `-Pshowcase.develop=true`. A transport that does not open is logged at `WARNING` and the game goes on.
+- Fox Hop starts it with its in-game editor, behind the interface `EditorAttach`, which names no type of `edit-session`: over UDP on `127.0.0.1` on the desktop; over UDP on every interface and TCP on `127.0.0.1` on Android, with `-Pshowcase.develop=true`. When a transport does not open (a port in use), none is kept: there is no session, a `WARNING` tells why and the game goes on.
 - The log of Android does not show `INFO`: the code is read in the notice line.
 
 ### Release builds

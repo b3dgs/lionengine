@@ -36,7 +36,7 @@ The editor reads no device: the game fills the `UiInput`, and samples the `Camer
 - `post(key, group)`, `postUndo(key)` and `postRedo(key)`, from any thread, go to the inbox of the loop and apply at the start of a turn, paused or not, never during a step. They answer `false` when the inbox is full or the editor closed. Each document has its own undo history.
 - A document is opened from the resources of the game when it is first needed, with the edit format of its format, and kept until the editor closes. A file of a format that the game gave no edit format for is a `DefinitionException`.
 - A group applied goes to the reloaders of its format, in the order of their registration, then to the `LiveListener`s.
-- A refused group changes nothing. A reloader that fails leaves the change applied. Both are kept in `getLastRefusal()`, counted and logged at `WARNING`, and the loop goes on. An exception of a listener goes to the loop once every listener was told.
+- A refused group changes nothing. A reloader that fails leaves the change applied, and the next reloaders are called. Both are kept in `getLastRefusal()`, counted and logged at `WARNING`, and the loop goes on, for a `DefinitionException`, a `ResourceException` or an `IllegalArgumentException`: another exception of a reloader goes to the loop. An undo without a change to undo is a refusal too, `Nothing to undo: <key>`, as a redo. An exception of a listener goes to the loop once every listener was told.
 - `postRemote(group)` applies one group of a session by the replay rule of the journal ([`editor-attachment.md`](editor-attachment.md)); a player editor refuses it.
 
 ### Reloaders
@@ -44,8 +44,8 @@ The editor reads no device: the game fills the `UiInput`, and samples the `Camer
 A reloader reads the new content with the engine reader, over `document.over(resources)`, on the runtime thread. The game tells each one what it built from which file.
 
 - `ParticleReloader`: the emitters take the new `ParticleDefinition` at once; the living particles keep what was drawn for them (speed, life, sizes, frame), and follow the rest, such as the gravity, the drag and the colors ([`particles.md`](particles.md)). A file whose frames differ from those of an emitter is refused for all.
-- `ObjectReloader`: on each alive object of the file, the traits whose parameter object changed are replaced at the next flush of the world, in the state of a new object; the others stay the same instances. No trait is removed. An object added after a change gets the changes made before it.
-- `SheetReloader`: the sheet takes the new animations, and each sprite that plays an animation of the sheet goes on in the one of the same name, its frame, time and state kept. The cells and the image never change in a live reload: another grid is refused, as is a file without an animation that a sprite plays.
+- `ObjectReloader`: on each alive object of the file, the traits whose parameter object changed are replaced at the next flush of the world, in the state of a new object; the others stay the same instances. A trait added to the file is added to them; no trait is removed. An object added after a change gets the changes made before it; one still pending gets them with the next object added or the next change of the file.
+- `SheetReloader`: the sheet takes the new animations, and each sprite that plays an animation of the sheet goes on in the one of the same name, its frame, time and state kept. The cells and the image never change in a live reload: another grid is refused, as is a file without an animation that a sprite plays. A file has one sheet.
 - `BackgroundReloader` and `WaterReloader`: [`background-file.md`](background-file.md). `LevelReloader`: [`level-format.md`](level-format.md).
 
 ### Pause, step and slow time
@@ -57,11 +57,14 @@ A reloader reads the new content with the engine reader, over `document.over(res
 
 - The game lists at each step, in `LiveObjects`, its objects (file, id, center and size in meters) and its effects (file, id, position), selected within a square of 16 pixels.
 - A press selects the last entry of the list that holds the point, read through the view, zoom and shake included; a press elsewhere clears the selection. The selected entry is outlined.
-- `update` answers `true` when the pointer belongs to the editor, the release of a finger pressed on it included: the game then ignores it.
+- `update` answers `true` when the pointer belongs to the editor: every press, hold and release in the frame while the interface is open, on the scene too, and the release of a finger that left it. The game then ignores it.
 
 ### Inspector
 
-- One page per file. An object definition has a button per trait, which opens the page of its parameters; a list of groups has a button per element, named by its `name` or by its index. Another file has its parameters, without its header. With a mouse, every parameter; by touch, those flagged `basic`.
+- One page per file. An object definition has a button per trait, which opens the page of its parameters; another file has its parameters, without its header. With a mouse, every parameter; by touch, those flagged `basic`, a `basic` group with all its rows.
+- The parameters of a trait come from the `TraitFactoryRegistry` given to `LiveObjects`; without it, or for a factory without schema, the page of the trait has no row.
+- A list of groups, of any count and at any depth, gives one button per element written in the document, in its order, labeled by the text of its member `name`, else `<list>.<index>`. The button opens the page of the element: `BACK`, then its members, named from the member (`factor.x`) and written at their own pointer (`/layers/1/factor/x`). By touch, the `basic` lists, and in an element its `basic` members. A list that the document does not hold gives no button.
+- The buttons are those of the traits and the elements found when the page of the file is first shown. The inspector neither adds, removes nor moves an element; one added or removed otherwise shows once the interface is opened again.
 - The widget of a parameter:
 
 | Parameter | Widget |
@@ -70,7 +73,7 @@ A reloader reads the new content with the engine reader, over `document.over(res
 | real with both bounds | `Slider` over whole steps, 1/100 of the range without one |
 | number without both bounds, beyond `int`, or with a range below one step | `Stepper` of its step, `1` for an integer and `0.1` for a real without one, clamped to the bound it has |
 | boolean, choice | `Toggle`, `Choice` |
-| another type | a `Label`: shown, not changed |
+| another type, or a number whose minimum is not below its maximum | a `Label`: shown, not changed |
 
 - A group gives one row per member, `size.start.min`; a range two rows, `.min` and `.max`; a list of fixed count of numbers, booleans or choices one row per item, `gravity.0`. Each row changes the document at its own place, by the rule of `FieldPath` ([`edit-documents.md`](edit-documents.md)).
 - A change is posted at once. The changes of one widget while the pointer or a direction is held make one undo step.
@@ -82,12 +85,12 @@ A reloader reads the new content with the engine reader, over `document.over(res
 
 - The bar holds pause or resume, step, `1X`, `HALF`, `QUARTER`, undo and redo of the file shown, save and close. The line below shows the last refusal, or the notice of `setNotice`. The bar reads the pointer only; the keys go to the inspector.
 - A row is 16 pixels high with a mouse and 32 by touch (`MOUSE_ROW`, `TOUCH_ROW`), a button 64 wide, the panel 256, with 2 between them.
-- The interface fits its frame: the buttons in one row when it is 592 pixels wide or more, else in two rows of five and four with narrower buttons if needed; a panel no wider than the frame; lower rows when the bar, its line and three rows would not fit. In 640 by 360, a page has 18 rows with a mouse and 8 by touch. It is made for a frame from 320 by 180, and the size is read at the opening.
+- The interface fits its frame: the buttons in one row when it is 592 pixels wide or more, else in two rows of five and four with narrower buttons if needed; a panel no wider than the frame; lower rows when the bar, its line and three rows would not fit. In 640 by 360, a page has 18 rows with a mouse and 8 by touch, its first one, the key of the file or `BACK`, included; at least three in any frame. It is made for a frame from 320 by 180, and the size is read at the opening.
 - The bar has an opaque background over the whole width, the panel one in the tooltip color of the theme (none for `UiTheme.NO_FILL`).
 
 ### Saving
 
-- The development profile writes nothing in the project. Every group applied, undo and redo included, goes to one journal for the run. `save()`, the closing of the interface and `close()` write it to the `SaveStore` of the game under `edit/journal.json`, over the one before. A run starts with an empty journal.
+- The development profile writes nothing in the project. Every group applied, undo and redo included, goes to one journal for the run. `save()`, the closing of the interface and `close()` write it to the `SaveStore` of the game under `edit/journal.json`, over the one before, even when it is empty. A write that fails is a refusal for the button `SAVE` and the closing of the interface, and an exception of `save()` and `close()`. A run starts with an empty journal.
 - On the desktop, `apply` of the launcher of the game brings it into the project: `FoxHopEditor apply <storage>/edit/journal.json lionengine-showcase/src/main/resources`.
 
 ### Development and release builds
@@ -97,7 +100,7 @@ A reloader reads the new content with the engine reader, over `document.over(res
 
 ### Fox Hop
 
-- `F4` opens and closes the editor over the play scene, with the mouse. On Android, two fingers held for one second outside the virtual buttons open it by touch, and the back key closes it.
+- `F4` opens and closes the editor over the play scene, with the mouse. On Android, exactly two fingers held for one second outside the virtual buttons open it by touch, once until they are lifted, and the back key closes it.
 - It lists the background, the water, the bodies and the objects of the level, and the emitters of the run, of the landing and of the sparkles, the run last, so that it wins at the feet of the fox.
 - The editor lives with the play scene; without a writable storage it is not created and a warning is logged. The reloaders are bound again to the world of the next life, whose crates take the edited values.
 - While the interface is open, the world is flushed at each step, so that an object changed in pause is seen at once. The keys of the game still play it.

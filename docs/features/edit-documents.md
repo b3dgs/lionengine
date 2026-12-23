@@ -24,7 +24,7 @@ The change model of every front-end of the editor: a definition file opened as a
 - The revision is `0` at the opening and grows by one at each group applied, undo and redo included; it is never reused.
 - The canonical bytes are those the `JsonWriter` of `core` writes for the content. The hash is `sha-256:` followed by the 64 lower-case hexadecimal digits of their SHA-256: a file written by hand and the same file saved have the same hash.
 - `getRoot()` is an immutable `JsonObject` read again from the canonical bytes, so its lines, columns and paths are those of the file as it will be saved. No mutable tree is public: a document is changed by operations only.
-- `over(resources)` gives resources that serve this document as edited, and every other file as the resources given do.
+- `over(resources)` gives resources that serve this document as edited, and every other file as the resources given do. They keep the content of the call: a later change needs another call.
 
 ### Operations
 
@@ -67,7 +67,7 @@ The change model of every front-end of the editor: a definition file opened as a
 ### Field of an inspector
 
 - `FieldPath` is the rule of one field for both inspectors, so the same gesture gives the same operations (ADR-0360): the place of a value from the object of the file or of a trait, down through members, items of a range or a list, elements, map entries and the forms of a union.
-- `read` gives the value written, a range written as one number giving it for both items. `write` gives a `replace` when the value is written, else an `add` at the first level not written, the other items at their defaults; a range written as one number becomes the array of its two items. `change` gives the group of that one operation, labeled by the name of the field.
+- `read` gives the value written, a range written as one number giving it for both items. `write` gives a `replace` when the value is written, else an `add` at the first level not written, the other items at their defaults; a range written as one number becomes the array of its two items, and a list of fixed count written too short is replaced whole; an item without a default takes the new value. `change` gives the group of that one operation, labeled by the name of the field.
 - `round(value, step)` rounds a real half up to the decimals of its step.
 - `JsonValues.same` compares two values with the kind of their numbers, whatever the order of the members.
 - `edit.level.LevelEdits` gives the groups of the gestures on a level document: [`level-format.md`](level-format.md).
@@ -79,8 +79,9 @@ editor apply <journal> <folder>...
 ```
 
 - The key of a file is its path below the nearest folder that ends with a resource root of the registry, else below the folder given.
-- Each document is opened with the edit format of its format, over the resources of its root; the groups are replayed; a file is written only when one of its groups applied, whole, to a temporary file of its folder that then takes its place.
-- A key found in no file or in two different files, a format without an edit format and a file that is not valid refuse the groups of that document. One file reached twice counts once.
+- Each document is opened with the edit format of its format, over the resources of its root; the groups are replayed; a file is written only when one of its groups applied, whole, to a temporary file of its folder, with the permissions of the old one, that then takes its place.
+- The files searched are the `*.json` and the `*.autotile` below the folders, but the folders `target`, `node_modules` and those whose name starts with `.`.
+- A key found in no file or in two different files (the reason names them), a format without an edit format and a file that is not valid refuse the groups of that document. One file reached twice counts once.
 - Output: one line per group not applied, `<journal>:group <index>: <skipped|refused> (document <key>, <reason>)`, then `Applied <a> of <n> groups to <f> files.`
 - Exit codes: `0` when every group applied; `1` when one was skipped or refused, the other files still written; `2` for the usage, a journal that cannot be read or is not valid, a missing folder, a file that cannot be read or written; `2` prevails over `1`.
 

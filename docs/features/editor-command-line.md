@@ -37,9 +37,10 @@ The headless module `editor`: the registry a game fills with its data, the launc
 - `EngineExtension` registers the standard traits of `StandardTraits` (`transformable`, `movable`, `gravity`, `jumpable`, `collidable`, `lifetime`, `steerer`, `depth`, `track-rider`, `hanger`, `projectile`) and `rigid-body`, all in the namespace `lionengine`.
 - It registers `lionengine.object`, `particles`, `items`, `panel`, `strings`, `sheet`, `background`, `water`, `theme`, `bindings`, `autotile`, `tileset`, `blocks`, `level`, `journal` and `playtest`, each with the schema its reader publishes, but `lionengine.strings`, whose keys are data.
 - Each reader publishes its closed schema with `getSchema()`, the same instance at every call: a declaration on it is an `IllegalStateException`.
-- `lionengine.sheet`: its image is decoded; a missing or broken one is an error at the member `image`.
+- `lionengine.sheet` and `lionengine.tileset`: the image is decoded, by the engine for `png` and `gif` and by `ImageIoDecoder` for `jpg`, `jpeg` and `bmp`, and no texture is kept; a missing or broken one is an error at the member `image`.
+- A file that a reader does not find through the resources is an error at the member that holds its key.
 - `lionengine.bindings`: read against the actions of the registry.
-- `lionengine.autotile`: read with the tile count of the registry, else that of the engine tileset or of the Tiled tileset (`*.tsj`) of the folder that names it. Without one: `No tileset of the project names the rules file, and the game gives no tile count for it: <key>`, followed by the files that could not be read, `; files not read: <path>:<line>:<column>: <reason>`.
+- `lionengine.autotile`: read with the tile count of the registry, else that of the engine tileset or of the Tiled tileset (`*.tsj`) of the folder that names it, the smallest when several do. Without one: `No tileset of the project names the rules file, and the game gives no tile count for it: <key>`, followed by the files that could not be read, `; files not read: <path>:<line>:<column>: <reason>`.
 - `lionengine.level`: its exits too; an exit to a missing level or entry is an error at its member `level` or `entry`.
 
 ### `validate`
