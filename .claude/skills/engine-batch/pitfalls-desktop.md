@@ -28,6 +28,12 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   `FULL_WINDOW` request.
 - A golden-image test proves something only if it fails on a wrong image: invert one expectation once (the orientation
   of a pass, for example), see it fail under `xvfb-run -a`, then restore it (output-filtering batch 6).
+- An open AWT window asked for another size can step back to its earlier size for about a millisecond under X11
+  (2026-12-23): `AwtPlatformWindowTest.testWindowSize` read the surface after one `AwtFixtures.flush()` and failed in
+  one whole run of two on `expected: <480> but was: <320>`. Such a test waits for the surface (`awaitSurface` of that
+  class, the rule in `docs/testing.md`). Ten idle runs of the module do not show a failure of that kind: to measure
+  it, repeat the test in one JVM (`@RepeatedTest(300)`, for the measure only) while as many `while :; do :; done`
+  loops as processors run, before and after the fix (8 failures of 300, then none of 1,000).
 - A shader must compile as `#version 100` too, which Mesa on the desktop does not check: install `glslang-tools`
   (`apt-get install -y glslang-tools`) and run `glslangValidator` on the shader with each header (`GlShaders.fragmentHeader(100)`
   or `(120)` plus the body, dumped by a scratch class in the package); it prints nothing and exits `0` when the
