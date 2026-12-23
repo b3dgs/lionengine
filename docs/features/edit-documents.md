@@ -28,7 +28,7 @@ One change model for every front-end of the editor ([ADR-0332](../decisions/0332
 
 ### Module (VALIDATED, ADR-0330 decision 7, ADR-0332 decision 7)
 
-`edit` is a shared, optional, headless module (`lionengine-edit`, root package `com.b3dgs.lionengine.edit`), on `core`, `resources` and, since [ADR-0478](../decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md), `level`, at the Java 21 level with the Android constraints, built by the Android verification job; no object model, no rendering. Only `edit-live`, `edit-session` and the editor modules, besides `examples`, depend on it ([`../architecture/modules.md`](../architecture/modules.md), "Planned modules of the editor"). Batch 1 declares it through flow B of [`../change-process.md`](../change-process.md).
+`edit` is a shared, optional, headless module (`lionengine-edit`, root package `com.b3dgs.lionengine.edit`), on `core`, `resources` and, since [ADR-0478](../decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md), `level`, at the Java 21 level with the Android constraints, built by the Android verification job; no object model, no rendering. Only `edit-live`, `edit-session` and the editor modules, besides `examples`, depend on it ([`../architecture/modules.md`](../architecture/modules.md), "Modules of the editor"). Batch 1 declares it through flow B of [`../change-process.md`](../change-process.md).
 
 ### Edit document (VALIDATED, ADR-0332 decision 1)
 

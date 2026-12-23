@@ -4,7 +4,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 3, see [`../roadmap.md`](../roadmap.md)
 - Affected modules: `composition`; `platform-api`, `platform-awt`, `platform-lwjgl`, `platform-android` and `test-support` for the lifecycle listener (batch 1); `launcher-awt`, `launcher-lwjgl` and `launcher-android` over it (ADR-0487); `lionengine-examples`, `android/examples`; `lionengine-showcase` and `android/showcase` (batch 5)
-- Requirements: `REQ-PLATFORM-002`, `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011` (master pause), `REQ-MAP-005`, `REQ-MAP-008`, `REQ-DOC-001`, `REQ-DOC-002`
+- Requirements: `REQ-PLATFORM-002`, `REQ-PLATFORM-006` (the launch types, ADR-0487), `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011` (master pause), `REQ-MAP-005`, `REQ-MAP-008`, `REQ-DOC-001`, `REQ-DOC-002`
 - Applicable ADRs: `ADR-0018`, `ADR-0021`, `ADR-0029`, `ADR-0031` (sections 3 and 4), `ADR-0040`, `ADR-0048`, `ADR-0069`, `ADR-0083`, `ADR-0090`, `ADR-0092`, `ADR-0117` (decision 3), `ADR-0121`, `ADR-0136`, `ADR-0145` (decision 4), `ADR-0146`
 - Open questions involved: `OQ-191`, resolved by ADR-0146 decision 1 and delivered by batch 1 (ADR-0147)
 
@@ -138,7 +138,7 @@ Batch 5 (2026-12-02, [ADR-0153](../decisions/0153-showcase-on-the-game-wiring-an
 order: 180
 phase: 3
 modules: `composition`; `platform-api` and the platforms for the lifecycle listener; `launcher-awt`, `launcher-lwjgl`, `launcher-android` (ADR-0487)
-requirements: REQ-PLATFORM-002, REQ-SCENE-001, REQ-CAM-004, REQ-MP-001, REQ-MAP-005, REQ-MAP-008
+requirements: REQ-PLATFORM-002, REQ-PLATFORM-006, REQ-SCENE-001, REQ-CAM-004, REQ-MP-001, REQ-MAP-005, REQ-MAP-008
 batches: 5
 done: 1 (2026-12-02, ADR-0147), 2 (2026-12-02, ADR-0149), 3 (2026-12-02, ADR-0150), 4 (2026-12-02, ADR-0151), 5 (2026-12-02, ADR-0153)
 remaining: none

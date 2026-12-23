@@ -556,7 +556,7 @@ Source: [ADR-0221](decisions/0221-rigid-body-dynamics-module.md), ACCEPTED on 20
 
 ## Editor
 
-Source: [ADR-0330](decisions/0330-engine-editor-scope-and-organization.md) to [ADR-0337](decisions/0337-agent-surface-of-the-editor.md), ACCEPTED on 2026-12-10: the rows below were validated by the owner's answers to the decision packet of the engine editor (pull request #1317). Feature pages: [`features/editor.md`](features/editor.md) (the overview and the phases E0 to E7) and [`features/parameter-schemas.md`](features/parameter-schemas.md) (phase E1). The planned modules are in [`architecture/modules.md`](architecture/modules.md), "Planned modules of the editor".
+Source: [ADR-0330](decisions/0330-engine-editor-scope-and-organization.md) to [ADR-0337](decisions/0337-agent-surface-of-the-editor.md), ACCEPTED on 2026-12-10: the rows below were validated by the owner's answers to the decision packet of the engine editor (pull request #1317). Feature pages: [`features/editor.md`](features/editor.md) (the overview and the phases E0 to E7) and [`features/parameter-schemas.md`](features/parameter-schemas.md) (phase E1). The planned modules are in [`architecture/modules.md`](architecture/modules.md), "Modules of the editor".
 
 | ID | Requirement | Priority | Status | Expected verification |
 |---|---|---|---|---|

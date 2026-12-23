@@ -27,7 +27,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 3 | [`standard-traits.md`](standard-traits.md) | `traits`, `physics` | REQ-STD-*, REQ-PHYS-001 |
 | 3 | [`tile-map.md`](tile-map.md) | `tilemap` | REQ-MAP-* |
 | 3 | [`camera.md`](camera.md) | `camera` | REQ-CAM-* |
-| 3 | [`composition.md`](composition.md) | `composition`; `platform-api` and the platforms for the lifecycle listener; `launcher-awt`, `launcher-lwjgl`, `launcher-android` (ADR-0487) | REQ-PLATFORM-002, REQ-SCENE-001, REQ-CAM-004, REQ-MP-001, REQ-MAP-005, REQ-MAP-008 |
+| 3 | [`composition.md`](composition.md) | `composition`; `platform-api` and the platforms for the lifecycle listener; `launcher-awt`, `launcher-lwjgl`, `launcher-android` (ADR-0487) | REQ-PLATFORM-002, REQ-PLATFORM-006, REQ-SCENE-001, REQ-CAM-004, REQ-MP-001, REQ-MAP-005, REQ-MAP-008 |
 | 3–4 | [`input.md`](input.md) | `input-api`, `input-awt`, `input-sdl`, `input-android`; `input-glfw` (batch 11) | REQ-IN-* |
 | 4 | [`platform-lwjgl.md`](platform-lwjgl.md) | `platform-lwjgl`, `render-opengl`, `input-glfw` | REQ-FE-001, REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008, REQ-DISPLAY-*, REQ-FILTER-002, REQ-FILTER-003, REQ-IN-002 to REQ-IN-005 on the LWJGL platform |
 | 4 | [`pathfinding.md`](pathfinding.md) | `pathfinding` | REQ-PATH-001 |
