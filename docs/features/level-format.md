@@ -5,7 +5,7 @@ The level file of the engine, `lionengine.level`, and its tileset file, `lioneng
 - State: Available
 - Modules: `level` (the format), `tilemap` (the tileset file), `ecs` (the values over an object file), `composition` (the objects of a level), `edit` (the operations), `edit-live` (the running game), `editor` and `editor-swing` (the level tab, the importers)
 - Requirements: `REQ-EDIT-003`, `REQ-EDIT-004`, `REQ-EDIT-006`, `REQ-EDIT-008`, `REQ-EDIT-010`, `REQ-EDIT-012`, `REQ-MAP-020`
-- Decision records (the reasons, opened by number): ADR-0013, ADR-0028, ADR-0229, ADR-0330, ADR-0332, ADR-0333, ADR-0335, ADR-0338, ADR-0346, ADR-0379 to ADR-0392, ADR-0428, ADR-0436, ADR-0462, ADR-0469, ADR-0475, ADR-0478, ADR-0480, ADR-0481, ADR-0485, ADR-0491
+- Decision records (the reasons, opened by number): ADR-0013, ADR-0028, ADR-0229, ADR-0330, ADR-0332, ADR-0333, ADR-0335, ADR-0338, ADR-0346, ADR-0379 to ADR-0392, ADR-0428, ADR-0436, ADR-0462, ADR-0469, ADR-0475, ADR-0478, ADR-0480, ADR-0481, ADR-0485, ADR-0491, ADR-0499
 
 ## What it does
 
@@ -56,7 +56,8 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 
 ### Tile maps of a level
 
-- `LevelMaps.create(level, group, resources)` checks the whole model, then loads each tileset once into the `SheetGroup`, under the key of its file, and creates a `TileMap` per tile layer, placed at the origin with the tile size of the level. The model is checked before any sheet enters the group; an image that fails to decode after another tileset entered leaves that one in the group, released with it.
+- `LevelMaps.create(level, group, resources)` checks the whole model, then loads each tileset once into the `SheetGroup`, under the key of its file, and creates a `TileMap` per tile layer, placed at the origin with the tile size of the level. The model is checked, then every new image read, decoded and cut into its grid, before a sheet enters the group.
+- A failed creation leaves the group as it was before the call, creates no map and keeps none of its images in the cache. So it does for an image, whichever its tileset, that cannot be read (`ResourceException`), cannot be decoded (`ImageDecodingException`), does not hold its grid (`DefinitionException` at the image of its tileset file) or would exceed the limit of the cache (`IllegalStateException`) (ADR-0499).
 - `getLayers()` gives the maps as `MapLayers`, by the name of their layer. `getMarks(name)` gives the marks of a layer, created empty when the file has none. `TileLayer.of(name, tileset, map)` makes a layer from a map.
 - What the check of the model refuses is an `IllegalArgumentException` with the layer, the row and the column. No render layer is set: the game sets that of each map.
 
@@ -194,7 +195,7 @@ This page describes the level editor. `lionengine.level` and `lionengine.tileset
 
 ## Tests
 
-- `level`: `LevelReaderTest` (each refusal at its place), `LevelReaderPropertiesTest`, `LevelWriterTest`, `LevelModelTest`, `TileLayerTest`, `TileRowsTest`, `MarkRowsTest`, `LevelTilesetsTest`, `LevelMapsTest`, `LevelPlacesTest`, `LevelSchemaContractTest`.
+- `level`: `LevelReaderTest` (each refusal at its place), `LevelReaderPropertiesTest`, `LevelWriterTest`, `LevelModelTest`, `TileLayerTest`, `TileRowsTest`, `MarkRowsTest`, `LevelTilesetsTest`, `LevelMapsTest`, `LevelMapsFailureTest` (the group unchanged by a failed creation), `LevelPlacesTest`, `LevelSchemaContractTest`.
 - `tilemap`: `TilesetLoaderTest`, `TilesetWriterTest`, `TilesetDefinitionTest`, `TilesetSchemaContractTest`. `composition`: `LevelObjectsTest`, `LevelObjectsCheckTest`; `LevelSceneExampleTest` runs the same at 30, 60 and 120 steps per second.
 - `edit`: `LevelEditsTest`, `LevelObjectEditsTest`, `LevelPlaceEditsTest` (each gesture applied, undone, redone, replayed on a changed level). `edit-live`: `LevelReloaderTest`, `LevelMarkReloaderTest`, `LevelModeTest`.
 - `editor`: `LevelFormatsTest`, `LevelImporterTest`, `ImportCommandTest`, `ImportedLevelsTest` (the maps of the examples and the showcase imported, equal to those of the loaders cell by cell), `LevelPreviewTest`, `LevelToolsTest`; `LevelPreviewExampleTest` compares the commands of the view with those of a game over 60 frames.

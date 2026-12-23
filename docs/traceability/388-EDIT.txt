@@ -297,3 +297,5 @@
 + REQ-EDIT-008 | ADR | ADR-0498
 + REQ-EDIT-009 | ADR | ADR-0498
 + REQ-EDIT-012 | ADR | ADR-0498
++ REQ-EDIT-008 | ADR | ADR-0499
++ REQ-EDIT-008 | Tests | `LevelMapsFailureTest` (`testUndecodable`, `testSmallImage`, `testUnreadable`, `testLimit`: the image of a later tileset that fails leaves the group and the cache as they were, ADR-0499)

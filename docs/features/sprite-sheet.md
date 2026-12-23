@@ -72,7 +72,7 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 | `ImageCache`, `Image` | shared images | `ImageCacheExample` |
 | `PixelBuffer`, `ImageDecoder`, `PngDecoder`, `GifDecoder` | pixels and decoders | `ImageDecodingExample`, `ImageFormatsExample` |
 | `SheetGrid`, `SpriteSheet`, `SheetGroup` | cells and groups | `SpriteSheetExample` |
-| `SheetGroup.createEmpty` | several sheets added all or none, for the author of a loader | none: the Tiled and LDtk loaders use it |
+| `SheetGroup.createEmpty` | several sheets added all or none, for the author of a loader | none: the Tiled and LDtk loaders and `LevelMaps.create` use it |
 | `SheetLoader`, `SheetDefinition` | the definition file, with its image or without (`read`) | `SheetLoaderExample` |
 
 ## Files and formats

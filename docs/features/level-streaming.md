@@ -5,7 +5,7 @@ A game loads the next level while the current one is played, then changes to it 
 - State: Available
 - Modules: `level` (the preload), `composition` (the change)
 - Requirements: `REQ-SCENE-009`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0019, ADR-0040, ADR-0380, ADR-0381, ADR-0383, ADR-0443, ADR-0462, ADR-0463, ADR-0467, ADR-0475, ADR-0481, ADR-0485
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0019, ADR-0040, ADR-0380, ADR-0381, ADR-0383, ADR-0443, ADR-0462, ADR-0463, ADR-0467, ADR-0475, ADR-0481, ADR-0485, ADR-0499
 
 ## What it does
 
@@ -23,7 +23,7 @@ A game loads the next level while the current one is played, then changes to it 
 - A tile map is made in one step: about 10 ms of CPU time for a million cells, under 1 ms for the largest level of the showcase (ADR-0475).
 - The state is `PENDING`, then `READY`, `FAILED` or `CANCELLED` (`AsyncState`). `getProgress()` is the share of the sheets and maps made, `0` until the level is read.
 - `getFailure()` is the exception of the reading or of a decoding, the same as that of `LevelLoader.load`. `getLevel()` and `getMaps()` are an `IllegalStateException` before `READY`.
-- `cancel()` works while the preload is pending. A cancel or a failure closes the maps made; the sheets that entered the group stay in it.
+- `cancel()` works while the preload is pending. A cancel or a failure closes the maps made. The sheets that entered the group, one per step, stay in it: the next try uses them, and they are released with the group. `LevelMaps.create`, which makes them all in one call, leaves none ([`level-format.md`](level-format.md), "Tile maps of a level"; ADR-0499).
 - The preload makes no `TileMapChunks`: a game that uses them attaches them to the maps it takes.
 
 ### Change of level
