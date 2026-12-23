@@ -22,6 +22,9 @@ import java.util.List;
 
 import com.b3dgs.lionengine.editor.view.LevelMarker;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.editor.view.level.LevelHits;
+import com.b3dgs.lionengine.editor.view.level.LevelItem;
+import com.b3dgs.lionengine.editor.view.level.ObjectTools;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelShape;

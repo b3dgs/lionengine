@@ -150,6 +150,18 @@ public final class JsonWriterExample
     }
 
     /**
+     * Puts settings on one line, without any space or line end, as a message of a protocol that carries one message per
+     * line.
+     *
+     * @param settings The settings document.
+     * @return The message, without its line end.
+     */
+    public static byte[] toMessage(JsonObject settings)
+    {
+        return JsonWriter.compact().value(settings).toBytes();
+    }
+
+    /**
      * Runs the example: changes the default settings, saves them and reads them back.
      *
      * @param args Unused.

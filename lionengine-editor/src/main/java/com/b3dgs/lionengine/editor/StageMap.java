@@ -139,7 +139,7 @@ public final class StageMap
         }
         catch (final IOException | DefinitionException | ResourceException | IllegalArgumentException exception)
         {
-            refusal = refusal == null ? Diagnostics.describe(exception) : refusal;
+            refusal = refusal == null ? Problem.describe(exception) : refusal;
         }
         return new Read(file, refusal, exits);
     }

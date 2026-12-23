@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.render.RenderBackend;
 
 /**

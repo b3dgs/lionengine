@@ -19,7 +19,9 @@ package com.b3dgs.lionengine.editor.swing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -28,6 +30,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JTextField;
 
 import org.junit.jupiter.api.AfterEach;
@@ -35,8 +38,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.Parameter;
-import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.editor.inspector.InspectorRow;
+import com.b3dgs.lionengine.editor.inspector.RowKind;
+import com.b3dgs.lionengine.editor.view.level.LevelItem;
 
 /**
  * Test the inspector of the selected object of the level tab without display (level-format.md "The level tab",
@@ -47,11 +51,11 @@ import com.b3dgs.lionengine.Schema;
 final class LevelValuesTest
 {
     /** The path of the points of a coin. */
-    private static final String POINTS = "/points";
+    private static final String POINTS = "/values/examples:coin/points";
     /** The path of the trigger of the collidable of the crate. */
-    private static final String TRIGGER = "/lionengine:collidable/trigger";
+    private static final String TRIGGER = "/values/lionengine:collidable/trigger";
     /** The path of the width of the collidable of the crate. */
-    private static final String WIDTH = "/lionengine:collidable/width";
+    private static final String WIDTH = "/values/lionengine:collidable/width";
     /** Precision of the positions, in meters. */
     private static final double EPSILON = 1.0E-9;
 
@@ -114,9 +118,19 @@ final class LevelValuesTest
     }
 
     /**
-     * Test the values of a coin, an object of a registry id: the row of its schema with the value written; a change
-     * written only when it changes the text, one group; a value its schema refuses not applied; the reset, one group,
-     * the default of the schema shown again.
+     * Selects an item.
+     *
+     * @param tab The tab.
+     * @param item The item.
+     */
+    private static void select(LevelTab tab, LevelItem item)
+    {
+        tab.getSides().getTools().getObjects().select(item);
+    }
+
+    /**
+     * Test the values of a coin, an object of a registry id: the component of its number with the value written, no
+     * other row; a value its schema refuses told at its row, the document unchanged; the reset, then an undo.
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied.
@@ -125,36 +139,32 @@ final class LevelValuesTest
     void testRegistryValues(@TempDir Path temp) throws IOException
     {
         final LevelTab tab = open(temp);
-        tab.getSides().getTools().select(new LevelItem(LevelObjectsTest.THINGS, false, LevelObjectsTest.COIN));
-        final ObjectInspector inspector = tab.getSides().getObject();
-        final ObjectValues.Row row = inspector.getValues().get(0);
-        assertEquals(POINTS, row.path());
-        assertTrue(row.isWritten());
-        assertEquals("10", row.getText());
+        select(tab, new LevelItem(LevelObjectsTest.THINGS, false, LevelObjectsTest.COIN));
+        final InspectorPanel panel = tab.getSides().getObject().getPanel();
+        final InspectorRow row = find(panel, POINTS);
+        assertEquals(RowKind.INTEGER, row.getKind());
+        assertFalse(row.isDefault());
 
-        assertFalse(inspector.setValue(POINTS, "10"));
-        assertTrue(inspector.setValue(POINTS, "12"));
+        panel.postValue(row, Integer.valueOf(12));
         assertEquals(12, values(root(), LevelObjectsTest.COIN).get("points").asInt());
-        assertEquals("12", inspector.getValues().get(0).getText());
+        assertSame(panel, tab.getSides().getObject().getPanel(), "the rows refreshed, not created again");
 
-        assertFalse(inspector.setValue(POINTS, "0"));
-        assertTrue(tab.getRefusal().getText().startsWith(LevelTab.NOT_APPLIED), tab.getRefusal().getText());
+        panel.postValue(find(panel, POINTS), Integer.valueOf(0));
+        assertNotNull(KindsFile.find(panel.getComponent(), POINTS + RowLayout.ERROR));
         assertEquals(12, values(root(), LevelObjectsTest.COIN).get("points").asInt());
 
-        assertTrue(inspector.reset(POINTS));
+        ((JButton) KindsFile.find(panel.getComponent(), POINTS + StructureEditors.RESET)).doClick();
         assertNull(values(root(), LevelObjectsTest.COIN));
-        assertEquals("1", inspector.getValues().get(0).getText());
-        assertFalse(inspector.getValues().get(0).isWritten());
-        assertFalse(inspector.reset(POINTS));
+        assertTrue(find(panel, POINTS).isDefault());
+        assertNull(KindsFile.find(panel.getComponent(), POINTS + StructureEditors.RESET));
         shell.undo();
         assertEquals(12, values(root(), LevelObjectsTest.COIN).get("points").asInt());
-        assertFalse(inspector.setValue("/unknown", "1"));
+        assertFalse(find(panel, POINTS).isDefault());
     }
 
     /**
-     * Test the values of the crate, an object file: the rows of the traits its file names, the value of the file
-     * shown when not written; a value of the file written over it, the reset of a value written, each one group; the
-     * fields and the buttons of the rows.
+     * Test the values of the crate, an object file: a check box for a boolean, the value of the file shown as a default
+     * when not written, written by a change and given back by a reset; another object has rows of its own.
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied.
@@ -163,27 +173,28 @@ final class LevelValuesTest
     void testFileValues(@TempDir Path temp) throws IOException
     {
         final LevelTab tab = open(temp);
-        tab.getSides().getTools().select(new LevelItem(LevelObjectsTest.THINGS, false, LevelObjectsTest.CRATE));
-        final ObjectInspector inspector = tab.getSides().getObject();
-        final ObjectValues.Row width = find(inspector, WIDTH);
-        assertFalse(width.isWritten());
-        assertEquals("1.0", width.getText());
-        assertTrue(find(inspector, TRIGGER).isWritten());
-        assertEquals("false", find(inspector, TRIGGER).getText());
+        select(tab, new LevelItem(LevelObjectsTest.THINGS, false, LevelObjectsTest.CRATE));
+        final InspectorPanel panel = tab.getSides().getObject().getPanel();
+        final InspectorRow width = find(panel, WIDTH);
+        assertTrue(width.isDefault());
+        assertEquals(1.0, width.getValue().asDouble(), EPSILON);
+        assertFalse(find(panel, TRIGGER).isDefault());
 
-        final JTextField field = (JTextField) KindsFile.find(inspector.getComponent(), WIDTH);
-        field.setText("2.0");
-        field.postActionEvent();
+        panel.postValue(width, Double.valueOf(2.0));
         assertEquals(2.0, values(root(), LevelObjectsTest.CRATE).get("lionengine:collidable").asObject().get("width")
                                                                .asDouble(),
                      EPSILON);
-        ((JButton) KindsFile.find(inspector.getComponent(), TRIGGER + ObjectInspector.NAME_RESET)).doClick();
+        final JCheckBox trigger = (JCheckBox) KindsFile.find(panel.getComponent(), TRIGGER);
+        assertFalse(trigger.isSelected());
+        ((JButton) KindsFile.find(panel.getComponent(), TRIGGER + StructureEditors.RESET)).doClick();
         assertFalse(values(root(), LevelObjectsTest.CRATE).get("lionengine:collidable").asObject().has("trigger"));
-        assertFalse(KindsFile.find(inspector.getComponent(), TRIGGER + ObjectInspector.NAME_RESET).isEnabled());
         shell.undo();
         shell.undo();
-        assertEquals("false", find(inspector, TRIGGER).getText());
-        assertEquals("1.0", find(inspector, WIDTH).getText());
+        assertFalse(find(panel, TRIGGER).isDefault());
+        assertTrue(find(panel, WIDTH).isDefault());
+
+        select(tab, new LevelItem(LevelObjectsTest.THINGS, false, LevelObjectsTest.COIN));
+        assertNotSame(panel, tab.getSides().getObject().getPanel());
     }
 
     /**
@@ -197,7 +208,7 @@ final class LevelValuesTest
     void testPosition(@TempDir Path temp) throws IOException
     {
         final LevelTab tab = open(temp);
-        tab.getSides().getTools().select(new LevelItem(LevelObjectsTest.THINGS, false, LevelObjectsTest.COIN));
+        select(tab, new LevelItem(LevelObjectsTest.THINGS, false, LevelObjectsTest.COIN));
         final ObjectInspector inspector = tab.getSides().getObject();
         final JTextField x = (JTextField) KindsFile.find(inspector.getComponent(), ObjectInspector.NAME_X);
         assertEquals("3.5", x.getText());
@@ -208,54 +219,41 @@ final class LevelValuesTest
         assertFalse(inspector.move("four", "2.0"));
         assertTrue(tab.getRefusal().getText().contains(ObjectInspector.ERROR_POSITION), tab.getRefusal().getText());
 
-        tab.getSides().getTools().select(new LevelItem(LevelObjectsTest.THINGS, true, 0));
+        select(tab, new LevelItem(LevelObjectsTest.THINGS, true, 0));
         assertFalse(tab.getSides().isObjectShown());
-        assertTrue(inspector.getValues().isEmpty());
+        assertNull(inspector.getPanel());
         assertFalse(inspector.move("1.0", "1.0"));
     }
 
     /**
-     * Test the conversion of a text typed to a value: a text, a choice, a key, an id and a color as a JSON string, any
-     * other value read as JSON; the default of a color as its text.
+     * Returns a row of an inspector.
+     *
+     * @param panel The inspector.
+     * @param pointer The pointer of the value.
+     * @return The row.
      */
-    @Test
-    void testText()
+    private static InspectorRow find(InspectorPanel panel, String pointer)
     {
-        final Schema schema = new Schema();
-        final Parameter<String> label = schema.text("label").description("A label.").optional();
-        final Parameter<String> kind = schema.choice("kind", "a", "b").description("A kind.").optional();
-        final Parameter<Integer> tint = schema.color("tint")
-                                              .description("A tint.")
-                                              .defaultValue(Integer.valueOf(0x80FF0000));
-        final Parameter<Integer> count = schema.integer("count").description("A count.").optional();
-        assertTrue(ObjectValues.isText(label));
-        assertTrue(ObjectValues.isText(kind));
-        assertTrue(ObjectValues.isText(tint));
-        assertFalse(ObjectValues.isText(count));
-        assertEquals("a b", ObjectValues.toValue(label, "a b").asString());
-        assertEquals(2, ObjectValues.toValue(count, " 2 ").asInt());
-        assertEquals("#80FF0000", new ObjectValues.Row("/tint", tint, null, null).getText());
-        assertEquals("", new ObjectValues.Row("/count", count, null, null).getText());
+        final InspectorRow found = find(panel.getModel().getRows(), pointer);
+        assertNotNull(found, pointer);
+        return found;
     }
 
     /**
-     * Returns a row of the inspector.
+     * Finds a row.
      *
-     * @param inspector The inspector.
-     * @param path The path of the value.
-     * @return The row.
+     * @param rows The rows, searched with those below them.
+     * @param pointer The pointer of the value.
+     * @return The row, {@code null} if none.
      */
-    private static ObjectValues.Row find(ObjectInspector inspector, String path)
+    private static InspectorRow find(List<InspectorRow> rows, String pointer)
     {
-        ObjectValues.Row found = null;
-        for (final ObjectValues.Row row : inspector.getValues())
+        InspectorRow found = null;
+        for (int i = 0; i < rows.size() && found == null; i++)
         {
-            if (row.path().equals(path))
-            {
-                found = row;
-            }
+            final InspectorRow row = rows.get(i);
+            found = row.getPointer().equals(pointer) ? row : find(row.getRows(), pointer);
         }
-        assertNotNull(found, path);
         return found;
     }
 }

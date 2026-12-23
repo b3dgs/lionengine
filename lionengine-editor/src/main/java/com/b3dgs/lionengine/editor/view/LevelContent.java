@@ -50,6 +50,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  */
 final class LevelContent
 {
+    /** The registry of the editor. */
+    private final EditorRegistry registry;
     /** The image cache of the view. */
     private final ImageCache cache;
     /** The resources of the level file. */
@@ -84,6 +86,7 @@ final class LevelContent
     {
         super();
 
+        this.registry = registry;
         this.cache = cache;
         this.resources = resources;
         this.textures = textures;
@@ -113,21 +116,44 @@ final class LevelContent
      */
     void show(Level next)
     {
+        show(next, true);
+    }
+
+    /**
+     * Shows a level in place of the one shown, or leaves the one shown as it is.
+     * The files the level names are read again: its tilesets, its backdrop, its sheets.
+     *
+     * @param next The level.
+     * @throws IllegalArgumentException If the maps refuse the level, or a sheet lacks the animation of a sprite.
+     * @throws com.b3dgs.lionengine.DefinitionException If a tileset, background, particle, sheet or object file, or a
+     *             value of an object, is refused.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a file or an image is missing or cannot be read.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded.
+     */
+    void refresh(Level next)
+    {
+        show(next, false);
+    }
+
+    /**
+     * Shows a level in place of the one shown, or leaves the one shown as it is.
+     *
+     * @param next The level.
+     * @param keep {@code true} to keep what is loaded and still fits, {@code false} to read every file again.
+     */
+    private void show(Level next, boolean keep)
+    {
         LevelTiles nextTiles = tiles;
         LevelBackdrop nextBackdrop = backdrop;
         LevelSprites nextSprites = null;
         long[] ids = null;
         try
         {
-            if (tiles == null || !tiles.fits(next))
-            {
-                nextTiles = LevelTiles.load(next, cache, resources);
-            }
-            if (backdrop == null || !backdrop.fits(next.references()))
-            {
-                nextBackdrop = LevelBackdrop.load(next.references(), cache, resources, textures);
-            }
-            nextSprites = sprites.next(next);
+            nextTiles = keep && fitsTiles(next) ? tiles : LevelTiles.load(next, cache, resources);
+            nextBackdrop = keep && fitsBackdrop(next)
+                ? backdrop
+                : LevelBackdrop.load(next.references(), cache, resources, textures);
+            nextSprites = (keep ? sprites : new LevelSprites(registry, cache, resources)).next(next);
             ids = world.build(next);
         }
         finally
@@ -137,6 +163,44 @@ final class LevelContent
                 discard(nextTiles, nextBackdrop, nextSprites);
             }
         }
+        replace(next, nextTiles, nextBackdrop);
+        sprites.release(nextSprites);
+        sprites = nextSprites;
+        world.replace(ids);
+        index(next);
+    }
+
+    /**
+     * Tells whether the tile maps shown can follow a level.
+     *
+     * @param next The level.
+     * @return {@code true} if they fit it.
+     */
+    private boolean fitsTiles(Level next)
+    {
+        return tiles != null && tiles.fits(next);
+    }
+
+    /**
+     * Tells whether the backdrop shown is the one of a level.
+     *
+     * @param next The level.
+     * @return {@code true} if it is.
+     */
+    private boolean fitsBackdrop(Level next)
+    {
+        return backdrop != null && backdrop.fits(next.references());
+    }
+
+    /**
+     * Shows the tile maps and the backdrop of a level, those shown closed when they are others.
+     *
+     * @param next The level.
+     * @param nextTiles Its tile maps.
+     * @param nextBackdrop Its backdrop.
+     */
+    private void replace(Level next, LevelTiles nextTiles, LevelBackdrop nextBackdrop)
+    {
         if (nextTiles == tiles)
         {
             tiles.follow(next);
@@ -151,10 +215,6 @@ final class LevelContent
             closeBackdrop(backdrop);
             backdrop = nextBackdrop;
         }
-        sprites.release(nextSprites);
-        sprites = nextSprites;
-        world.replace(ids);
-        index(next);
     }
 
     /**

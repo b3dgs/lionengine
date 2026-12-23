@@ -86,7 +86,7 @@ final class AgentQueries
     ToolResult listFiles()
     {
         workspace.refresh();
-        final JsonWriter writer = new JsonWriter();
+        final JsonWriter writer = JsonWriter.compact();
         writer.beginArray();
         for (final ProjectFile data : workspace.getFiles())
         {
@@ -100,7 +100,7 @@ final class AgentQueries
             writer.endObject();
         }
         writer.endArray();
-        return ToolResult.text(AgentMessage.compact(writer.toBytes()));
+        return ToolResult.text(AgentMessage.text(writer));
     }
 
     /**
@@ -170,7 +170,7 @@ final class AgentQueries
         {
             files.add(file);
         }
-        final JsonWriter writer = new JsonWriter();
+        final JsonWriter writer = JsonWriter.compact();
         writer.beginObject().name("checked").value(files.size()).name(PROBLEMS).beginArray();
         for (final File checked : files)
         {
@@ -183,7 +183,7 @@ final class AgentQueries
             }
         }
         writer.endArray().endObject();
-        return ToolResult.text(AgentMessage.compact(writer.toBytes()));
+        return ToolResult.text(AgentMessage.text(writer));
     }
 
     /**
@@ -204,7 +204,7 @@ final class AgentQueries
                                                  registry.getLevels().getProperties(),
                                                  null,
                                                  new TilesetLoader(workspace.getResources(file)));
-            final JsonWriter writer = new JsonWriter();
+            final JsonWriter writer = JsonWriter.compact();
             writer.beginArray();
             final List<LevelLayer> layers = level.layers();
             for (int layer = 0; layer < layers.size(); layer++)
@@ -215,7 +215,7 @@ final class AgentQueries
                 }
             }
             writer.endArray();
-            result = ToolResult.text(AgentMessage.compact(writer.toBytes()));
+            result = ToolResult.text(AgentMessage.text(writer));
         }
         else
         {

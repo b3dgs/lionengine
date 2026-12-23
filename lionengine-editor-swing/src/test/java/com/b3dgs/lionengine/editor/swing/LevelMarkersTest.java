@@ -40,6 +40,9 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
+import com.b3dgs.lionengine.editor.view.level.PlaceItem;
+import com.b3dgs.lionengine.editor.view.level.PlaceTools;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
@@ -199,7 +202,7 @@ final class LevelMarkersTest
         final LevelTab tab = open(temp, false);
         tab.getLayers().select(GROUND);
         tab.getControls().setTool(LevelTool.MARKS);
-        final MarkPalette palette = tab.getSides().getCells().getPalette();
+        final MarkPalette palette = tab.getSides().getChoices().getMarks();
         assertEquals("0 water", palette.getLabels().get(0));
         assertEquals(MarkPalette.label(NAMES.size(), NAMES), palette.getLabels().get(NAMES.size()));
         assertEquals(MarkPalette.MARK + NAMES.size(), MarkPalette.label(NAMES.size(), NAMES));
@@ -225,7 +228,7 @@ final class LevelMarkersTest
         assertTrue(ground(root()).hasMarks());
 
         assertFalse(LevelObjectsTest.click(tab, -2.0, 0.5, 1));
-        assertFalse(tab.getSides().getCells().isActive());
+        assertFalse(tab.getSides().getTools().getCells().isActive());
         tab.getLayers().select(THINGS);
         assertFalse(LevelObjectsTest.click(tab, 0.5, 0.5, 1));
     }
@@ -248,7 +251,7 @@ final class LevelMarkersTest
 
         assertTrue(LevelObjectsTest.click(tab, 1.0, 1.0, 1));
         assertEquals(List.of(new LevelEntry("west", 1.0, 1.0)), things(root()).entries());
-        assertEquals(new PlaceItem(LevelTool.ENTRY, THINGS, 0), tab.getSides().getPlaces().getSelection());
+        assertEquals(new PlaceItem(LevelTool.ENTRY, THINGS, 0), tab.getSides().getTools().getPlaces().getSelection());
         assertTrue(tab.getSides().isPlaceShown());
         assertEquals("west", tab.getSides().getPlace().getNameField().getText());
 
@@ -277,7 +280,7 @@ final class LevelMarkersTest
         tab.getView().getActionMap().get(LevelKeys.REMOVE).actionPerformed(null);
         assertTrue(things(root()).entries().isEmpty());
         assertFalse(root().get("layers").asArray().get(THINGS).asObject().has("entries"));
-        assertNull(tab.getSides().getPlaces().getSelection());
+        assertNull(tab.getSides().getTools().getPlaces().getSelection());
         assertFalse(tab.getSides().isPlaceShown());
         shell.undo();
         assertEquals(1, things(root()).entries().size());
@@ -298,7 +301,7 @@ final class LevelMarkersTest
         tab.getCanvas().cancel();
         LevelObjectsTest.drag(tab, new double[] {4.0, 0.0}, new double[] {5.0, 2.0}, false);
         tab.getView().getActionMap().get(LevelKeys.CANCEL).actionPerformed(null);
-        assertNull(tab.getSides().getPlaces().getPendingArea());
+        assertNull(tab.getSides().getTools().getPlaces().getPendingArea());
     }
 
     /**
@@ -317,20 +320,21 @@ final class LevelMarkersTest
         questions.setText("first");
 
         assertFalse(LevelObjectsTest.drag(tab, new double[] {1.0, 0.0}, new double[] {2.0, 2.0}, false));
-        assertNotNull(tab.getSides().getPlaces().getPendingArea());
+        assertNotNull(tab.getSides().getTools().getPlaces().getPendingArea());
         assertTrue(LevelObjectsTest.click(tab, 1.5, 1.0, 1));
         final LevelCheckpoint first = things(root()).checkpoints().get(0);
         assertEquals("first", first.name());
         assertEquals(0, first.order());
         assertEquals(1.0, first.area().width(), 1.0 / LevelFiles.MEADOW_PIXELS_PER_METER);
         assertEquals(1.5, first.restartX(), 1.0 / LevelFiles.MEADOW_PIXELS_PER_METER);
-        assertNull(tab.getSides().getPlaces().getPendingArea());
+        assertNull(tab.getSides().getTools().getPlaces().getPendingArea());
 
         questions.setText("second");
         LevelObjectsTest.drag(tab, new double[] {4.0, 0.0}, new double[] {5.0, 2.0}, false);
         assertTrue(LevelObjectsTest.click(tab, 4.5, 1.0, 1));
         assertEquals(1, things(root()).checkpoints().get(1).order());
-        assertEquals(new PlaceItem(LevelTool.CHECKPOINT, THINGS, 1), tab.getSides().getPlaces().getSelection());
+        assertEquals(new PlaceItem(LevelTool.CHECKPOINT, THINGS, 1),
+                     tab.getSides().getTools().getPlaces().getSelection());
         return tab;
     }
 
@@ -518,12 +522,12 @@ final class LevelMarkersTest
         assertEquals(FamiliesOverlay.MARKERS, controls.getFamilies());
         controls.setTool(LevelTool.SELECT);
         assertTrue(LevelObjectsTest.click(tab, 0.5, 1.0, 1));
-        assertEquals(new PlaceItem(LevelTool.ENTRY, THINGS, 0), tab.getSides().getPlaces().getSelection());
+        assertEquals(new PlaceItem(LevelTool.ENTRY, THINGS, 0), tab.getSides().getTools().getPlaces().getSelection());
         assertEquals(FamiliesOverlay.MARKERS, tab.getCanvas().getOverlay().getFamilies());
         assertNotNull(LevelFiles.paint(tab));
 
         assertTrue(LevelObjectsTest.click(tab, 6.5, 1.0, 1));
-        assertNull(tab.getSides().getPlaces().getSelection());
+        assertNull(tab.getSides().getTools().getPlaces().getSelection());
         assertEquals(0, tab.getCanvas().getOverlay().getFamilies());
     }
 

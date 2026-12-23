@@ -100,4 +100,16 @@ public record Problem(File file, int line, int column, String path, String id, S
     {
         return new Problem(file, DefinitionException.UNKNOWN, DefinitionException.UNKNOWN, null, null, null, message);
     }
+
+    /**
+     * Describes an exception to the user.
+     *
+     * @param exception The exception (never {@code null}).
+     * @return Its message, the name of its class if it has none.
+     */
+    public static String describe(Exception exception)
+    {
+        final String message = exception.getMessage();
+        return message == null ? exception.getClass().getName() : message;
+    }
 }

@@ -88,6 +88,8 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class EditorRegistry
 {
+    /** The start of the names of the formats of the engine. */
+    static final String ENGINE = "lionengine.";
     /** Logical frame width of a view when the game gives none, in pixels (ADR-0364). */
     public static final int DEFAULT_LOGICAL_WIDTH = 640;
     /** Logical frame height of a view when the game gives none, in pixels (ADR-0364). */
@@ -191,6 +193,8 @@ public final class EditorRegistry
     private final List<Action> actions = Collections.unmodifiableList(actionList);
     /** The tile count of the tileset of each auto-tiling rules file, by the key of the file. */
     private final Map<ResourceKey, Integer> tileCounts = new HashMap<>();
+    /** The views of the formats of the game. */
+    private final Map<String, PreviewFactory> previews = new HashMap<>();
     /** The inspector registered for each schema, by identity: a schema keeps the equality of its instance. */
     private final Map<Schema, String> schemaInspectors = new HashMap<>();
     /** The inspector registered for each parameter type (ADR-0362). */
@@ -472,6 +476,42 @@ public final class EditorRegistry
     public Schema getSchema(String format)
     {
         return schemas.get(format);
+    }
+
+    /**
+     * Registers the view of a format of the game (ADR-0480): the tab of its documents shows it beside their inspector,
+     * the command {@code render} and the agent server draw it.
+     *
+     * @param format The format name, registered here before or after ({@link #addFormat}); not one of the engine, whose
+     *            views are given by the editor.
+     * @param factory Creates the view of a document of the format (never {@code null}).
+     * @throws IllegalArgumentException If the format name is invalid, of the engine ({@value #ENGINE}) or has a view
+     *             already, or the factory is {@code null}.
+     * @since 11.0.0
+     */
+    public void addPreview(String format, PreviewFactory factory)
+    {
+        if (!isValidFormat(format) || format.startsWith(ENGINE))
+        {
+            throw new IllegalArgumentException("Not a format of a game: " + format);
+        }
+        if (factory == null || previews.containsKey(format))
+        {
+            throw new IllegalArgumentException("Preview null or already registered: " + format);
+        }
+        previews.put(format, factory);
+    }
+
+    /**
+     * Returns the view of a format of the game.
+     *
+     * @param format The format name, {@code null} for none.
+     * @return The factory registered, {@code null} if none.
+     * @since 11.0.0
+     */
+    public PreviewFactory getPreview(String format)
+    {
+        return format == null ? null : previews.get(format);
     }
 
     /**

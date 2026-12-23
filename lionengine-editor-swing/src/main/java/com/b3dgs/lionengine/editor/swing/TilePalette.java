@@ -25,6 +25,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.b3dgs.lionengine.editor.view.level.TileChoices;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
@@ -35,7 +36,7 @@ import com.b3dgs.lionengine.tilemap.TileOrientation;
  * the auto-tiling, off by default. The selection and the toggle are the editor's own state for the life of the tab.
  * Thread: the Swing event thread.
  */
-final class TilePalette
+final class TilePalette implements TileChoices
 {
     /** The name of the orientation combo box. */
     static final String NAME_ORIENTATION = "orientation";
@@ -133,7 +134,8 @@ final class TilePalette
      * @param value The orientation, a value of {@link TileOrientation}.
      * @throws IllegalArgumentException If the tile is not shown or the orientation is not valid.
      */
-    void select(int tile, int value)
+    @Override
+    public void select(int tile, int value)
     {
         if (tile < 0 || tile >= cells.getTileCount() || !TileOrientation.isValid(value))
         {
@@ -149,7 +151,8 @@ final class TilePalette
      *
      * @return The tile, {@link TileMap#EMPTY} without tileset.
      */
-    int getTile()
+    @Override
+    public int getTile()
     {
         return cells.getSelected();
     }
@@ -159,7 +162,8 @@ final class TilePalette
      *
      * @return The orientation, a value of {@link TileOrientation}.
      */
-    int getOrientation()
+    @Override
+    public int getOrientation()
     {
         return orientation.getSelectedIndex();
     }
@@ -169,7 +173,8 @@ final class TilePalette
      *
      * @return {@code true} if the toggle of the auto-tiling is on.
      */
-    boolean isAutoTiling()
+    @Override
+    public boolean isAutoTiling()
     {
         return autoTiling.isSelected();
     }

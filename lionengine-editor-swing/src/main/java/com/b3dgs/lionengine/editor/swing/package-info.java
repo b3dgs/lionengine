@@ -18,8 +18,8 @@
  * The desktop editor on Swing and FlatLaf (ADR-0334, ADR-0363): the window over the {@code Workspace} of the module
  * {@code editor}, and its launcher, {@link com.b3dgs.lionengine.editor.swing.SwingLauncher}, which runs a command of
  * the command line when given one. Desktop only; no engine module depends on it. The documents, the inspector model,
- * the views of the engine and their platform are headless, in {@code editor}; the gestures of the tabs are here, with
- * the components.
+ * the views of the engine and their platform are headless, in {@code editor}, and so are the gestures of the level tab,
+ * in {@code editor.view.level} (ADR-0480); the components are here.
  *
  * <p>
  * Where to look, by feature:
@@ -28,14 +28,15 @@
  * <li>the window: {@code EditorWindow}, {@code EditorShell} (what the menus and the keys do), {@code EditorMenus},
  * {@code DocumentTabs}, {@code ProjectTree}, {@code ProblemsPanel}, {@code EditorState}, {@code Themes};</li>
  * <li>a tab: {@code TabContents} chooses it by the format, {@code PreviewViews} opens its view ({@code ViewPanel},
- * {@code ViewTimer}, {@code ViewControls}), {@code RefusalLine} tells what was refused; {@code ParticleTab},
- * {@code SheetTab}, {@code ObjectTab}, {@code LevelTab} and {@code LevelThemeTab};</li>
- * <li>the level tab: {@code LevelTool} names the tools, {@code LevelTools} gives the pointer to the
- * {@code LevelGesture} of the selected one ({@code TilePainter}, {@code BrushTools}, {@code BlockTools},
- * {@code CellTools}, {@code ObjectTools}, {@code PlaceTools}); {@code LevelCanvas} is the view, {@code LevelOverlay}
- * what is drawn over it, {@code LevelSides} the palettes and the inspectors, {@code LayerList} the layers;</li>
+ * {@code ViewTimer}, {@code ViewControls}), {@code PreviewPane} lays out what the tabs share, {@code RefusalLine} tells
+ * what was refused; {@code ParticleTab}, {@code SheetTab}, {@code ObjectTab}, {@code LevelTab} and
+ * {@code LevelThemeTab}; {@code GameTab} for a view the game registered;</li>
+ * <li>the level tab: {@code LevelCanvas} gives the pointer to the {@code LevelTools} of {@code editor.view.level},
+ * {@code LevelPalettes} holds the palettes they read, {@code BrushAssistant} helps the brush, {@code LevelOverlay} is
+ * what is drawn over the view, {@code LevelSides} the palettes and the inspectors, {@code LayerList} the layers;</li>
  * <li>the inspector: {@code InspectorPanel}, one component per kind of row in {@code RowEditors},
- * {@code NumberEditor}, {@code TextEditors}, {@code ChoiceEditors} and {@code StructureEditors};</li>
+ * {@code NumberEditor}, {@code TextEditors}, {@code ChoiceEditors} and {@code StructureEditors};
+ * {@code ObjectInspector} puts the position of a placed object over the same panel;</li>
  * <li>a running game: {@code GameControls}, {@code GameDialogs}; the stage map: {@code StageMapPanel},
  * {@code StageMapView}; the imports: {@code LevelImports}, {@code PictureImports}.</li>
  * </ul>

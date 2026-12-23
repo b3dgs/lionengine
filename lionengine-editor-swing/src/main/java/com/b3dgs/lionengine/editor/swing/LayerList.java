@@ -32,6 +32,7 @@ import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 
 import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.editor.view.level.LevelEdit;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.TileLayer;

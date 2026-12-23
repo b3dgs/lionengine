@@ -221,7 +221,7 @@ final class SheetTabTest
         assertEquals(SheetTab.NAME_SHEET, content.getName());
         assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
         assertNotNull(TabContents.getInspector(content));
-        assertInstanceOf(JLayer.class, KindsFile.find(content, SheetTab.NAME_VIEW).getParent());
+        assertInstanceOf(JLayer.class, KindsFile.find(content, PreviewPane.NAME_VIEW).getParent());
         assertNotNull(KindsFile.find(content, SheetTab.NAME_CONTROLS));
         assertEquals(1, shell.getViews().size());
         assertTrue(shell.getViews().isRunning());

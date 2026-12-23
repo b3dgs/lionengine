@@ -102,7 +102,7 @@ final class SchemaCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot write the schemas to " + folder.getPath() + ": " + Diagnostics.describe(exception));
+            err.println("Cannot write the schemas to " + folder.getPath() + ": " + Problem.describe(exception));
             code = CommandLine.USAGE;
         }
         return code;

@@ -31,6 +31,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 
+import com.b3dgs.lionengine.editor.view.level.BlockChoices;
 import com.b3dgs.lionengine.tilemap.TileBlock;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
@@ -40,7 +41,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * rectangle selected with the select tool into a blocks file, and the refusal of the last cut. Thread: the Swing event
  * thread.
  */
-final class BlockPalette
+final class BlockPalette implements BlockChoices
 {
     /** The name of the list of the blocks. */
     static final String NAME_BLOCKS = "blocks";
@@ -102,7 +103,8 @@ final class BlockPalette
      * @param shown The blocks.
      * @param tileset The tileset of the blocks, whose image gives their pictures; {@code null} for no picture.
      */
-    void show(List<String> keys, List<TileBlock> shown, Tileset tileset)
+    @Override
+    public void show(List<String> keys, List<TileBlock> shown, Tileset tileset)
     {
         final String selected = list.getSelectedValue();
         final BufferedImage image = tileset == null ? null : TileIcons.image(tileset);
@@ -125,7 +127,8 @@ final class BlockPalette
      *
      * @return The block, {@code null} for none.
      */
-    TileBlock getSelected()
+    @Override
+    public TileBlock getSelected()
     {
         final int index = list.getSelectedIndex();
         return index >= 0 && index < blocks.size() ? blocks.get(index) : null;
@@ -152,7 +155,8 @@ final class BlockPalette
      *
      * @param enabled {@code true} while a rectangle is selected.
      */
-    void setCutEnabled(boolean enabled)
+    @Override
+    public void setCutEnabled(boolean enabled)
     {
         cut.setEnabled(enabled);
     }
@@ -162,7 +166,8 @@ final class BlockPalette
      *
      * @param text The refusal, empty for none.
      */
-    void setRefusal(String text)
+    @Override
+    public void setRefusal(String text)
     {
         refusal.setText(text);
     }

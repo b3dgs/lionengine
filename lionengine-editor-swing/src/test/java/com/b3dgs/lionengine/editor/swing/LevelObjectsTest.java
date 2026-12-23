@@ -36,6 +36,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
+import com.b3dgs.lionengine.editor.view.level.LevelItem;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
@@ -216,7 +218,7 @@ final class LevelObjectsTest
         tab.getControls().setTool(LevelTool.SELECT);
 
         assertTrue(click(tab, 3.6, 2.1, 1));
-        assertEquals(new LevelItem(THINGS, false, COIN), tab.getSides().getTools().getSelection());
+        assertEquals(new LevelItem(THINGS, false, COIN), tab.getSides().getTools().getObjects().getSelection());
         assertEquals(THINGS, tab.getLayers().getLayer());
         assertTrue(tab.getSides().isObjectShown());
         assertTrue(tab.getSides().isDefinitionsShown());
@@ -224,7 +226,7 @@ final class LevelObjectsTest
         assertTrue(drag(tab, new double[] {3.5, 2.0}, new double[] {5.3, 1.1}, false));
         assertEquals(5.5, object(root(), COIN).get("x").asDouble(), EPSILON);
         assertEquals(1.0, object(root(), COIN).get("y").asDouble(), EPSILON);
-        assertEquals(new LevelItem(THINGS, false, COIN), tab.getSides().getTools().getSelection());
+        assertEquals(new LevelItem(THINGS, false, COIN), tab.getSides().getTools().getObjects().getSelection());
         shell.undo();
         assertEquals(3.5, object(root(), COIN).get("x").asDouble(), EPSILON);
         assertFalse(shell.canUndo());
@@ -234,7 +236,7 @@ final class LevelObjectsTest
         assertFalse(drag(tab, new double[] {4.25, 2.0}, new double[] {4.25, 2.0}, true));
 
         assertFalse(click(tab, 1.5, 2.5, 1));
-        assertNull(tab.getSides().getTools().getSelection());
+        assertNull(tab.getSides().getTools().getObjects().getSelection());
         assertFalse(tab.getSides().isObjectShown());
     }
 
@@ -252,12 +254,12 @@ final class LevelObjectsTest
         tab.getControls().setTool(LevelTool.SELECT);
 
         assertTrue(drag(tab, new double[] {7.2, 1.2}, new double[] {6.1, 1.2}, false));
-        assertEquals(new LevelItem(THINGS, true, EXIT), tab.getSides().getTools().getSelection());
+        assertEquals(new LevelItem(THINGS, true, EXIT), tab.getSides().getTools().getObjects().getSelection());
         assertFalse(tab.getSides().isObjectShown());
         assertEquals(List.of(6.0, 1.0, 1.0, 2.0), shape(root(), EXIT).coordinates());
 
         assertTrue(click(tab, 5.0, 0.0, 1));
-        assertEquals(new LevelItem(THINGS, true, POND), tab.getSides().getTools().getSelection());
+        assertEquals(new LevelItem(THINGS, true, POND), tab.getSides().getTools().getObjects().getSelection());
         assertTrue(drag(tab, new double[] {5.0, 0.0}, new double[] {4.4, 0.6}, false));
         assertEquals(List.of(4.5, 0.5, 7.0, 0.0, 6.0, 0.5), shape(root(), POND).coordinates());
         shell.undo();
@@ -275,7 +277,7 @@ final class LevelObjectsTest
     void testPlaceAndRemove(@TempDir Path temp) throws IOException
     {
         final LevelTab tab = open(temp);
-        final DefinitionPalette definitions = tab.getSides().getDefinitions();
+        final DefinitionPalette definitions = tab.getSides().getChoices().getDefinitions();
         assertEquals(List.of("editor/objects/crate.json", "examples:coin"), LevelFiles.rows(definitions.getList()));
         assertEquals("editor/objects/crate.json", definitions.getDefinition().file().path());
         assertTrue(definitions.select("examples:coin"));
@@ -286,12 +288,12 @@ final class LevelObjectsTest
         assertEquals(OBJECTS + 1, layer(root()).get("objects").asArray().size());
         assertEquals("examples:coin", object(root(), OBJECTS).get("id").asString());
         assertEquals(1.0, object(root(), OBJECTS).get("x").asDouble(), EPSILON);
-        assertEquals(new LevelItem(THINGS, false, OBJECTS), tab.getSides().getTools().getSelection());
+        assertEquals(new LevelItem(THINGS, false, OBJECTS), tab.getSides().getTools().getObjects().getSelection());
         assertTrue(tab.getSides().isObjectShown());
 
         tab.getView().getActionMap().get(LevelKeys.REMOVE).actionPerformed(null);
         assertEquals(OBJECTS, layer(root()).get("objects").asArray().size());
-        assertNull(tab.getSides().getTools().getSelection());
+        assertNull(tab.getSides().getTools().getObjects().getSelection());
         assertFalse(tab.getCanvas().remove());
         shell.undo();
         assertEquals(OBJECTS + 1, layer(root()).get("objects").asArray().size());
@@ -318,18 +320,18 @@ final class LevelObjectsTest
         assertTrue(click(tab, 1.0, 0.1, 1));
         assertTrue(click(tab, 2.1, 0.0, 1));
         assertTrue(click(tab, 2.0, 1.1, 1));
-        assertNotNull(tab.getSides().getTools().getPendingShape());
+        assertNotNull(tab.getSides().getTools().getObjects().getPendingShape());
         assertTrue(click(tab, 2.0, 1.1, 2));
         final LevelShape lake = ((ObjectLayer) tab.getPreview().getLevel().layers().get(THINGS)).shapes().get(SHAPES);
         assertEquals(new LevelShape("lake", LevelShape.Kind.POLYGON, List.of(1.0, 0.0, 2.0, 0.0, 2.0, 1.0)), lake);
         assertEquals(lake, shape(root(), SHAPES));
-        assertEquals(new LevelItem(THINGS, true, SHAPES), tab.getSides().getTools().getSelection());
+        assertEquals(new LevelItem(THINGS, true, SHAPES), tab.getSides().getTools().getObjects().getSelection());
 
         assertTrue(click(tab, 1.0, 0.0, 1));
         assertFalse(click(tab, 2.0, 0.0, 2));
         assertTrue(click(tab, 1.0, 0.0, 1));
         tab.getView().getActionMap().get(LevelKeys.CANCEL).actionPerformed(null);
-        assertNull(tab.getSides().getTools().getPendingShape());
+        assertNull(tab.getSides().getTools().getObjects().getPendingShape());
 
         tab.getControls().setTool(LevelTool.RECTANGLE);
         questions.setText("zone");
@@ -365,7 +367,7 @@ final class LevelObjectsTest
     void testOverlay(@TempDir Path temp) throws IOException
     {
         final LevelTab tab = open(temp);
-        tab.getSides().getTools().select(new LevelItem(THINGS, false, CRATE));
+        tab.getSides().getTools().getObjects().select(new LevelItem(THINGS, false, CRATE));
         final BufferedImage image = LevelFiles.paint(tab);
 
         assertTrue(isNear(image, ObjectOverlay.SHAPE, at(tab, 0.5, 1.0)));

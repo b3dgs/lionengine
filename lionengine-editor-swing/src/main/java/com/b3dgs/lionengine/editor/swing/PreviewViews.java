@@ -50,7 +50,7 @@ final class PreviewViews
     {
         final EditDocument document = workspace.getDocument(file);
         final EditorRegistry registry = workspace.getRegistry();
-        final Resources resources = workspace.getResources(file);
+        final Resources resources = workspace.getLiveResources(file);
         final int width = registry.getLogicalWidth();
         final int height = registry.getLogicalHeight();
         return new ViewPanel(registry, backend ->

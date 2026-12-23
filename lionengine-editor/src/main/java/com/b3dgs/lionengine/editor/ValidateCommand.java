@@ -141,7 +141,7 @@ final class ValidateCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + source + ": " + Diagnostics.describe(exception));
+            err.println("Cannot read " + source + ": " + Problem.describe(exception));
             failed = true;
         }
     }

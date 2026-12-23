@@ -225,7 +225,8 @@ public final class Workspace
     /**
      * Returns the resources a data file is read with, in the state of the editor (playtest-bots.md batch 2,
      * ADR-0421; public for the blocks of the level tab, ADR-0437): those of {@link #getResources(File)}, the documents
-     * opened from the same folder giving their edited bytes.
+     * opened from the same folder giving their edited bytes, as they are now: a change made later is not seen, so a
+     * play on another thread reads one state.
      *
      * @param file A data file of the project (never {@code null}).
      * @return New read-only resources; they hold no stream.
@@ -244,7 +245,44 @@ public final class Workspace
                 edited.put(document.getKey(), document.toBytes());
             }
         }
-        return new Resources(new EditedProvider(new FileProvider(folder), edited));
+        return new Resources(new EditedProvider(new FileProvider(folder), edited::get));
+    }
+
+    /**
+     * Returns the resources a view of a data file reads through (ADR-0480): as {@link #getEditedResources(File)}, but
+     * each reading gives a document opened from the same folder as it is then, so that a view that reads its files
+     * again follows their changes. Thread: the one that changes the documents.
+     *
+     * @param file A data file of the project (never {@code null}).
+     * @return New read-only resources; they hold no stream.
+     * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     * @since 11.0.0
+     */
+    public Resources getLiveResources(File file)
+    {
+        final File folder = getFolder(file);
+        return new Resources(new EditedProvider(new FileProvider(folder), key -> getEdited(folder, key)));
+    }
+
+    /**
+     * Returns the content of a document as edited.
+     *
+     * @param folder The folder of its resources.
+     * @param key Its key in them.
+     * @return The bytes, {@code null} if no such document is opened.
+     */
+    private byte[] getEdited(File folder, ResourceKey key)
+    {
+        byte[] bytes = null;
+        for (final Map.Entry<File, OpenedFile> entry : opened.entrySet())
+        {
+            final EditDocument document = entry.getValue().getDocument();
+            if (key.equals(document.getKey()) && folder.equals(getFolder(entry.getKey())))
+            {
+                bytes = document.toBytes();
+            }
+        }
+        return bytes;
     }
 
     /**
@@ -813,7 +851,7 @@ public final class Workspace
         }
         catch (final IOException exception)
         {
-            final String message = CANNOT_READ + Diagnostics.describe(exception);
+            final String message = CANNOT_READ + Problem.describe(exception);
             checked = new ProjectFile(file, null, Problem.unlocated(file, message));
         }
         return checked;
@@ -836,7 +874,7 @@ public final class Workspace
         }
         catch (final ResourceException exception)
         {
-            checked = new ProjectFile(file, null, Problem.unlocated(file, Diagnostics.describe(exception)));
+            checked = new ProjectFile(file, null, Problem.unlocated(file, Problem.describe(exception)));
         }
         return checked;
     }

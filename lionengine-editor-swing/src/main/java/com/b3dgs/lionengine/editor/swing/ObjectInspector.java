@@ -16,35 +16,34 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.Component;
+import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.util.List;
+import java.io.File;
 import java.util.function.Predicate;
 
-import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.Problem;
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.inspector.InspectorModel;
+import com.b3dgs.lionengine.editor.view.level.LevelEdit;
+import com.b3dgs.lionengine.editor.view.level.LevelItem;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The inspector of the selected object of the level tab (level-format.md "The level tab", decision 22, ADR-0391), in
- * place of the inspector of the level while an object is selected: its definition (its file or its registry id) and
- * its name, its position in meters, and its values in rows built from the schema of its definition
- * ({@link ObjectValues}). A value typed and confirmed by Enter is written over the definition only when it changes
- * the text shown, one group ({@code LevelEdits.setValue}); the reset of a value written removes it, one group
- * ({@code LevelEdits.resetValue}), the object then taking the value of its definition again; a position typed moves
- * the object, one group. A group the document refuses is shown by the tab as {@value LevelTab#NOT_APPLIED}. Thread:
- * the Swing event thread.
+ * The inspector of the selected object of the level tab (level-format.md "The level tab", decision 22, ADR-0391,
+ * ADR-0480), in place of the inspector of the level while an object is selected: its position in meters, over the rows
+ * of its values ({@link InspectorModel#ofObject}) in the same {@link InspectorPanel} as a document, titled by its
+ * definition (its file or its registry id) and its name. A change of a value is one group, its refusal shown at its
+ * row; a position typed moves the object, one group, its refusal shown by the tab as {@value LevelTab#NOT_APPLIED}.
+ * Thread: the Swing event thread.
  */
 final class ObjectInspector
 {
@@ -54,19 +53,15 @@ final class ObjectInspector
     static final String NAME_X = "objectX";
     /** The name of the field of the vertical position. */
     static final String NAME_Y = "objectY";
-    /** The suffix of the name of the button resetting the value of a path. */
-    static final String NAME_RESET = "#reset";
-    /** The text after the label of a value written over the definition. */
-    static final String WRITTEN = " (written)";
-    /** The error start of a position that is not a number. */
+    /** The start of the refusal of a position that is not a number. */
     static final String ERROR_POSITION = "Invalid position, number of meters expected: ";
-    /** The text before the name of an object. */
+    /** Between the definition and the name of the object. */
     private static final String NAMED = ", name ";
-    /** The row of the first value, below the definition and the position. */
-    private static final int FIRST_VALUE = 3;
+    /** The columns of the position fields. */
+    private static final int COLUMNS = 8;
 
     /**
-     * Returns a position typed.
+     * Reads a position typed.
      *
      * @param text The text.
      * @return The position, in meters.
@@ -84,256 +79,188 @@ final class ObjectInspector
         }
     }
 
-    /** The registry of the editor. */
-    private final EditorRegistry registry;
-    /** The resources of the level file. */
-    private final Resources resources;
-    /** Applies the group of a gesture, {@code true} if the document took it. */
+    /**
+     * Returns the title of an object.
+     *
+     * @param object The object.
+     * @return Its definition, then its name if it has one.
+     */
+    private static String getTitle(LevelObject object)
+    {
+        final String definition = object.file() == null ? object.id() : object.file().path();
+        return object.name() == null ? definition : definition + NAMED + object.name();
+    }
+
+    /** The inspector of the level, whose components and questions the one of the object uses. */
+    private final InspectorPanel level;
+    /** The workspace. */
+    private final Workspace workspace;
+    /** The level file. */
+    private final File file;
+    /** Applies the group of a move, {@code true} if the document took it. */
     private final Predicate<LevelEdit> post;
-    /** The rows. */
-    private final JPanel rows = new JPanel(new GridBagLayout());
-    /** The rows in a scroll pane. */
-    private final JScrollPane scroll = new JScrollPane(rows);
+    /** The field of the horizontal position. */
+    private final JTextField x = new JTextField(COLUMNS);
+    /** The field of the vertical position. */
+    private final JTextField y = new JTextField(COLUMNS);
+    /** The values, or why they are not shown. */
+    private final JPanel values = new JPanel(new BorderLayout());
+    /** The component. */
+    private final JPanel component = new JPanel(new BorderLayout());
     /** The object shown, {@code null} if none. */
     private LevelItem item;
-    /** The values shown. */
-    private List<ObjectValues.Row> values = List.of();
+    /** The title of the object shown. */
+    private String title;
+    /** The inspector of its values, {@code null} if none or if its definition cannot be read. */
+    private InspectorPanel panel;
 
     /**
-     * Creates the inspector, without object.
+     * Creates the inspector, showing no object.
      *
-     * @param registry The registry of the editor (never {@code null}).
-     * @param resources The resources of the level file (never {@code null}).
-     * @param post Applies the group of a gesture through the workspace, {@code true} if the document took it (never
+     * @param level The inspector of the level document (never {@code null}).
+     * @param workspace The workspace (never {@code null}).
+     * @param file The level file, opened (never {@code null}).
+     * @param post Applies the group of a move through the workspace, {@code true} if the document took it (never
      *            {@code null}).
      */
-    ObjectInspector(EditorRegistry registry, Resources resources, Predicate<LevelEdit> post)
+    ObjectInspector(InspectorPanel level, Workspace workspace, File file, Predicate<LevelEdit> post)
     {
         super();
 
-        this.registry = registry;
-        this.resources = resources;
+        this.level = level;
+        this.workspace = workspace;
+        this.file = file;
         this.post = post;
-        scroll.setName(NAME_OBJECT);
+        component.setName(NAME_OBJECT);
+        final JPanel position = new JPanel(new GridBagLayout());
+        addField(position, x, NAME_X, "x (m)", 0);
+        addField(position, y, NAME_Y, "y (m)", 1);
+        component.add(position, BorderLayout.NORTH);
+        component.add(values, BorderLayout.CENTER);
     }
 
     /**
-     * Shows an object of the level shown.
+     * Shows an object of a level: the rows of the object already shown are refreshed, so that a group folded stays
+     * folded and a slider dragged goes on.
      *
-     * @param shown The selected item, {@code null} or a shape for none.
-     * @param level The level shown, {@code null} if none.
-     * @return {@code true} if an object is shown.
+     * @param shown The selected item, {@code null} for none.
+     * @param shownLevel The level shown, {@code null} for none.
+     * @return {@code true} if the item is an object of the level, {@code false} for a shape or no selection.
      */
-    boolean show(LevelItem shown, Level level)
+    boolean show(LevelItem shown, Level shownLevel)
     {
-        rows.removeAll();
-        final LevelObject object = shown == null ? null : shown.getObject(level);
-        item = object == null ? null : shown;
-        values = List.of();
-        if (object != null)
+        final LevelObject object = shown == null ? null : shown.getObject(shownLevel);
+        if (object == null)
         {
-            final String name = object.name() == null ? "" : NAMED + object.name();
-            final String definition = object.file() == null ? object.id() : object.file().path();
-            add(new JLabel(definition + name), 0, 0);
-            addField(NAME_X, "x (m)", Double.toString(object.x()), 1).addActionListener(event -> move());
-            addField(NAME_Y, "y (m)", Double.toString(object.y()), 2).addActionListener(event -> move());
-            showValues(object);
+            item = null;
+            panel = null;
+            values.removeAll();
         }
-        rows.revalidate();
-        rows.repaint();
+        else
+        {
+            x.setText(Double.toString(object.x()));
+            y.setText(Double.toString(object.y()));
+            showValues(shown, getTitle(object));
+        }
         return item != null;
-    }
-
-    /**
-     * Writes a value of the object shown over its definition, when it changes the text shown.
-     *
-     * @param path The path of the value in the values of the object.
-     * @param text The text typed.
-     * @return {@code true} if the document took the group.
-     */
-    boolean setValue(String path, String text)
-    {
-        final LevelItem shown = item;
-        final ObjectValues.Row row = find(path);
-        return shown != null
-               && row != null
-               && !row.getText().equals(text)
-               && post.test(edits -> edits.setValue(shown.layer(),
-                                                    shown.index(),
-                                                    path,
-                                                    ObjectValues.toValue(row.parameter(), text)));
-    }
-
-    /**
-     * Removes a value written over the definition of the object shown.
-     *
-     * @param path The path of the value in the values of the object.
-     * @return {@code true} if the document took the group.
-     */
-    boolean reset(String path)
-    {
-        final LevelItem shown = item;
-        final ObjectValues.Row row = find(path);
-        return shown != null
-               && row != null
-               && row.isWritten()
-               && post.test(edits -> edits.resetValue(shown.layer(), shown.index(), path));
     }
 
     /**
      * Moves the object shown to a position typed.
      *
-     * @param x The horizontal position, in meters.
-     * @param y The vertical position, in meters.
-     * @return {@code true} if the document took the group.
+     * @param typedX The horizontal position, in meters.
+     * @param typedY The vertical position, in meters.
+     * @return {@code true} if the document took the move.
      */
-    boolean move(String x, String y)
+    boolean move(String typedX, String typedY)
     {
-        final LevelItem shown = item;
-        return shown != null && post.test(edits -> edits.moveObject(shown.layer(), shown.index(), parse(x), parse(y)));
+        final LevelItem moved = item;
+        return moved != null
+               && post.test(edits -> edits.moveObject(moved.layer(), moved.index(), parse(typedX), parse(typedY)));
     }
 
     /**
-     * Returns the values shown.
+     * Returns the inspector of the values of the object shown.
      *
-     * @return The rows of the values of the object shown, empty without object.
+     * @return The inspector, {@code null} if no object is shown or if its definition cannot be read.
      */
-    List<ObjectValues.Row> getValues()
+    InspectorPanel getPanel()
     {
-        return values;
+        return panel;
     }
 
     /**
-     * Returns the inspector.
+     * Returns the component.
      *
-     * @return The component, named {@link #NAME_OBJECT}.
+     * @return The component.
      */
     JComponent getComponent()
     {
-        return scroll;
+        return component;
     }
 
     /**
-     * Shows the rows of the values of an object, or the refusal of its definition file.
+     * Shows the values of an object.
      *
-     * @param object The object.
+     * @param shown The object.
+     * @param shownTitle Its title.
      */
-    private void showValues(LevelObject object)
+    private void showValues(LevelItem shown, String shownTitle)
     {
+        final boolean same = panel != null && shown.equals(item) && shownTitle.equals(title);
+        item = shown;
+        title = shownTitle;
         try
         {
-            values = ObjectValues.of(registry, resources, object);
+            if (same)
+            {
+                panel.refresh();
+            }
+            else
+            {
+                panel = level.open(InspectorModel.ofObject(workspace, file, shown.layer(), shown.index()), shownTitle);
+                setValues(panel.getComponent());
+            }
         }
         catch (final DefinitionException | ResourceException exception)
         {
-            showRefusal(exception);
-        }
-        for (int i = 0; i < values.size(); i++)
-        {
-            final ObjectValues.Row row = values.get(i);
-            final String path = row.path();
-            final String label = path.substring(1) + (row.isWritten() ? WRITTEN : "");
-            final JTextField field = addField(path, label, row.getText(), FIRST_VALUE + i);
-            field.setToolTipText(row.parameter().getDescription());
-            field.addActionListener(event -> setValue(path, field.getText()));
-            final JButton reset = ViewControls.button(path + NAME_RESET, "Reset");
-            reset.setToolTipText("Remove the value written: the object takes the value of its definition");
-            reset.setEnabled(row.isWritten());
-            reset.addActionListener(event -> reset(path));
-            add(reset, 2, FIRST_VALUE + i);
+            panel = null;
+            setValues(new JLabel(shownTitle + ": " + Problem.describe(exception)));
         }
     }
 
     /**
-     * Moves the object to the position of its fields.
+     * Replaces what is shown below the position.
+     *
+     * @param shown The component.
      */
-    private void move()
+    private void setValues(JComponent shown)
     {
-        move(((JTextField) findComponent(NAME_X)).getText(), ((JTextField) findComponent(NAME_Y)).getText());
+        values.removeAll();
+        values.add(shown, BorderLayout.CENTER);
+        values.revalidate();
+        values.repaint();
     }
 
     /**
-     * Shows the refusal of the definition of the object in place of its values.
+     * Adds a field of the position, which moves the object when confirmed.
      *
-     * @param refusal The refusal of its definition file.
+     * @param position The panel receiving it.
+     * @param field The field.
+     * @param name Its name.
+     * @param label Its label.
+     * @param row Its row.
      */
-    private void showRefusal(RuntimeException refusal)
+    private void addField(JPanel position, JTextField field, String name, String label, int row)
     {
-        add(new JLabel(refusal.getMessage()), 0, FIRST_VALUE);
-    }
-
-    /**
-     * Adds a row of a label and a field.
-     *
-     * @param name The name of the field.
-     * @param label The label.
-     * @param text The text of the field.
-     * @param row The row of the grid.
-     * @return The field.
-     */
-    private JTextField addField(String name, String label, String text, int row)
-    {
-        add(new JLabel(label), 0, row);
-        final JTextField field = new JTextField(text);
         field.setName(name);
-        add(field, 1, row);
-        return field;
-    }
-
-    /**
-     * Adds a component in a cell of the grid.
-     *
-     * @param component The component.
-     * @param column The column.
-     * @param row The row.
-     */
-    private void add(Component component, int column, int row)
-    {
+        field.addActionListener(event -> move(x.getText(), y.getText()));
         final GridBagConstraints constraints = new GridBagConstraints();
-        constraints.gridx = column;
         constraints.gridy = row;
         constraints.anchor = GridBagConstraints.WEST;
-        constraints.fill = column == 1 ? GridBagConstraints.HORIZONTAL : GridBagConstraints.NONE;
-        constraints.weightx = column == 1 ? 1.0 : 0.0;
-        constraints.weighty = 0.0;
-        rows.add(component, constraints);
-    }
-
-    /**
-     * Returns a component of the rows by its name.
-     *
-     * @param name The name.
-     * @return The component, {@code null} if none.
-     */
-    private Component findComponent(String name)
-    {
-        Component found = null;
-        for (int i = 0; i < rows.getComponentCount() && found == null; i++)
-        {
-            if (name.equals(rows.getComponent(i).getName()))
-            {
-                found = rows.getComponent(i);
-            }
-        }
-        return found;
-    }
-
-    /**
-     * Returns the row of a path.
-     *
-     * @param path The path of the value.
-     * @return The row, {@code null} if the object shown has no value of that path.
-     */
-    private ObjectValues.Row find(String path)
-    {
-        ObjectValues.Row found = null;
-        for (int i = 0; i < values.size() && found == null; i++)
-        {
-            if (values.get(i).path().equals(path))
-            {
-                found = values.get(i);
-            }
-        }
-        return found;
+        position.add(new JLabel(label), constraints);
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.weightx = 1.0;
+        position.add(field, constraints);
     }
 }

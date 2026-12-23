@@ -47,16 +47,20 @@ final class PlaytestReport
     /**
      * Writes a report.
      *
+     * @param writer The writer, empty.
      * @param source The name of the script, as given, {@code null} for a script given inline to the agent server.
      * @param script The script.
      * @param result The result of its run.
      * @param files The names of the pictures written, one per picture of the result, in its order; a name
      *            {@code null} for a picture given as an image content of the agent server.
-     * @return The bytes of the report, UTF-8, with a final line break.
+     * @return The writer, the report finished.
      */
-    static byte[] write(String source, PlaytestScript script, PlaytestResult result, List<String> files)
+    static JsonWriter write(JsonWriter writer,
+                            String source,
+                            PlaytestScript script,
+                            PlaytestResult result,
+                            List<String> files)
     {
-        final JsonWriter writer = new JsonWriter();
         writer.beginObject();
         writer.name("format").value(FORMAT);
         writer.name("version").value(VERSION);
@@ -97,8 +101,7 @@ final class PlaytestReport
             writer.endObject();
         }
         writer.endArray();
-        writer.endObject();
-        return writer.toBytes();
+        return writer.endObject();
     }
 
     /**

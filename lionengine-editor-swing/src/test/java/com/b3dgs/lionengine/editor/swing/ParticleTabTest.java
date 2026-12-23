@@ -153,7 +153,7 @@ final class ParticleTabTest
         assertEquals(ParticleTab.NAME_PARTICLES, content.getName());
         assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
         assertNotNull(TabContents.getInspector(content));
-        assertNotNull(KindsFile.find(content, ParticleTab.NAME_VIEW));
+        assertNotNull(KindsFile.find(content, PreviewPane.NAME_VIEW));
         assertEquals(1, shell.getViews().size());
         assertTrue(shell.getViews().isRunning());
         assertFalse(tab.getRefusal().isVisible());

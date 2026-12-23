@@ -479,6 +479,50 @@ final class JsonWriterTest
     }
 
     /**
+     * A compact document is on one line without space or line end, the spaces and the line ends of the strings kept; it
+     * reads back to the value written, and {@link JsonWriter#reset()} keeps the layout.
+     */
+    @Test
+    void testCompact()
+    {
+        final String text = "{\"a b\":[1,-2.5,\"c d\\n\",[],{},{\"e\":null,\"f\":true}],\"g\":{}}";
+        final JsonValue value = new JsonReader().read(text, SOURCE);
+        final JsonWriter writer = JsonWriter.compact();
+
+        final byte[] first = writer.value(value).toBytes();
+        writer.reset();
+        final byte[] second = writer.value(1L).toBytes();
+
+        assertEquals(text, new String(first, StandardCharsets.UTF_8));
+        assertEquals("1", new String(second, StandardCharsets.UTF_8));
+        final JsonValue read = new JsonReader().read(first, SOURCE);
+        assertEquals(write(w -> w.value(value)), write(w -> w.value(read)));
+    }
+
+    /**
+     * A compact document of exactly the size limit is written; a byte more is refused by the call that would write it.
+     */
+    @Test
+    void testCompactSize()
+    {
+        final String full = "x".repeat(JsonReader.DEFAULT_MAX_STRING_LENGTH);
+        final int element = full.length() + 3;
+        final int count = JsonReader.DEFAULT_MAX_DOCUMENT_SIZE / element;
+        final JsonWriter writer = JsonWriter.compact().beginArray();
+        for (int i = 0; i < count; i++)
+        {
+            writer.value(full);
+        }
+        final int last = JsonReader.DEFAULT_MAX_DOCUMENT_SIZE - count * element - 4;
+        final String tooLong = "x".repeat(last + 2);
+
+        assertThrows(IllegalStateException.class, () -> writer.value(tooLong));
+        final byte[] bytes = writer.value("x".repeat(last)).endArray().toBytes();
+
+        assertEquals(JsonReader.DEFAULT_MAX_DOCUMENT_SIZE, bytes.length);
+    }
+
+    /**
      * Strings: the escapes of every control character, quote and backslash; slash and other characters as is, in
      * UTF-8 without a byte-order mark.
      */

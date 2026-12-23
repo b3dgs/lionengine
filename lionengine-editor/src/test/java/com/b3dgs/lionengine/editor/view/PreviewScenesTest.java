@@ -80,9 +80,9 @@ final class PreviewScenesTest
         final Resources resources = workspace.getResources(strings.toFile());
         final TextureStore textures = new PlainTextures();
 
-        assertFalse(PreviewScenes.has(null));
-        assertFalse(PreviewScenes.has(StringTable.FORMAT));
-        assertTrue(PreviewScenes.has(ThemeLoader.FORMAT));
+        assertFalse(PreviewScenes.has(registry, null));
+        assertFalse(PreviewScenes.has(registry, StringTable.FORMAT));
+        assertTrue(PreviewScenes.has(registry, ThemeLoader.FORMAT));
         assertThrows(IllegalArgumentException.class,
                      () -> PreviewScenes.create(null, registry, resources, textures, 1, 1));
         assertEquals("No view of the format " + StringTable.FORMAT,

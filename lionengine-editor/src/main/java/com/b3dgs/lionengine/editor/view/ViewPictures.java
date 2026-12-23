@@ -98,9 +98,9 @@ public final class ViewPictures implements EditorPictures, EditorExtension
     }
 
     @Override
-    public boolean isDrawn(String format)
+    public boolean isDrawn(EditorRegistry registry, String format)
     {
-        return PreviewScenes.has(format);
+        return PreviewScenes.has(registry, format);
     }
 
     @Override

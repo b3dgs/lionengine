@@ -337,8 +337,9 @@ final class AgentServerTest
     @Test
     void testCompact()
     {
-        assertEquals("{\"a\":[1,\"b c\\\"\\n\"]}",
-                     AgentMessage.compact("{\n  \"a\": [\n    1,\n    \"b c\\\"\\n\"\n  ]\n}\n".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"a\":[1,\"b c\\\"\\n\"]}}",
+                     AgentMessage.result(READER.read("7", "id"),
+                                         writer -> writer.value(READER.read("{ \"a\": [1, \"b c\\\"\\n\"] }", "a"))));
         assertTrue(READER.read(AgentMessage.error(null, AgentMessage.INTERNAL_ERROR, "x"), "error")
                          .asObject()
                          .get("id")

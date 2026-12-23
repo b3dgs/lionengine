@@ -22,6 +22,8 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.Problem;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.LinePalette;
@@ -249,7 +251,7 @@ public final class LevelThemePreview implements ViewScene
             {
                 next.close();
             }
-            refusal = describe(cause);
+            refusal = Problem.describe(cause);
             done = false;
         }
         return done;
@@ -528,7 +530,7 @@ public final class LevelThemePreview implements ViewScene
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException
                      | UnsupportedOperationException | IllegalStateException cause)
         {
-            refusal = describe(cause);
+            refusal = Problem.describe(cause);
             replaced = false;
         }
         return replaced;
@@ -555,18 +557,6 @@ public final class LevelThemePreview implements ViewScene
                 throw cause;
             }
         }
-    }
-
-    /**
-     * Describes a refusal.
-     *
-     * @param cause The refusal.
-     * @return Its message, the name of its class if it has none.
-     */
-    private static String describe(Exception cause)
-    {
-        final String message = cause.getMessage();
-        return message == null ? cause.getClass().getName() : message;
     }
 
     /**

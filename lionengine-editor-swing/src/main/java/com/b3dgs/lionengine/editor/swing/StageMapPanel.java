@@ -149,7 +149,7 @@ final class StageMapPanel implements WorkspaceListener
             final LevelTab tab = tabs.contains(file) ? LevelTab.of(tabs.getContent(file)) : null;
             if (tab != null)
             {
-                tab.getSides().getPlaces().selectExit(edge.layer(), edge.index());
+                tab.getSides().getTools().getPlaces().selectExit(edge.layer(), edge.index());
             }
         }
     }

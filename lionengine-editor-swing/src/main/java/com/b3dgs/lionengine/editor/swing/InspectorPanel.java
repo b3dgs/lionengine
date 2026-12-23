@@ -106,6 +106,8 @@ final class InspectorPanel
     private final InspectorModel model;
     /** The components of the extensions, by inspector name. */
     private final Map<String, CustomInspector> inspectors;
+    /** Creates the questions over the component of an inspector. */
+    private final Function<JComponent, InspectorDialogs> creator;
     /** The questions. */
     private final InspectorDialogs dialogs;
     /** The title above the rows. */
@@ -149,6 +151,7 @@ final class InspectorPanel
         top.add(rows, BorderLayout.NORTH);
         scroll = new JScrollPane(top);
         scroll.setName(INSPECTOR);
+        creator = dialogs;
         this.dialogs = dialogs.apply(scroll);
         filter.setName(BASIC);
     }
@@ -172,6 +175,18 @@ final class InspectorPanel
         panel.filter.addActionListener(event -> panel.setBasicOnly(panel.filter.isSelected()));
         panel.show();
         return panel;
+    }
+
+    /**
+     * Creates the inspector of another model with the components of the extensions and the questions of this one.
+     *
+     * @param other The model (never {@code null}).
+     * @param name The title above its rows.
+     * @return The inspector.
+     */
+    InspectorPanel open(InspectorModel other, String name)
+    {
+        return create(other, inspectors, creator, name);
     }
 
     /**

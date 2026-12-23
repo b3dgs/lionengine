@@ -76,7 +76,7 @@ final class AgentPlaytest
         }
         else
         {
-            final JsonWriter writer = new JsonWriter();
+            final JsonWriter writer = JsonWriter.compact();
             writer.beginObject().name("actions").beginArray();
             for (final Action action : workspace.getRegistry().getActions())
             {
@@ -95,7 +95,7 @@ final class AgentPlaytest
                        "Whether the play ended: the game over or the level left; the run stops after it.",
                        false);
             writer.endArray().endObject();
-            result = ToolResult.text(AgentMessage.compact(writer.toBytes()));
+            result = ToolResult.text(AgentMessage.text(writer));
         }
         return result;
     }
@@ -214,8 +214,8 @@ final class AgentPlaytest
             pictures.add(png.toByteArray());
             files.add(null);
         }
-        final byte[] report = PlaytestReport.write(path, script, result, files);
-        return ToolResult.text(AgentMessage.compact(report), pictures);
+        final JsonWriter report = PlaytestReport.write(JsonWriter.compact(), path, script, result, files);
+        return ToolResult.text(AgentMessage.text(report), pictures);
     }
 
     /**

@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
@@ -57,7 +58,7 @@ final class DocumentPicture
         {
             refusal = NO_PICTURES;
         }
-        else if (!pictures.isDrawn(format))
+        else if (!pictures.isDrawn(registry, format))
         {
             refusal = "No picture of the format " + format;
         }
@@ -96,7 +97,7 @@ final class DocumentPicture
             final Level level = LevelReader.read(document.getRoot(),
                                                  registry.getLevels().getProperties(),
                                                  null,
-                                                 new TilesetLoader(workspace.getResources(file)));
+                                                 new TilesetLoader(workspace.getEditedResources(file)));
             final double pixels = level.tileSize() * registry.getPixelsPerMeter();
             size[0] = width > 0 ? width : clamp(level.width() * pixels);
             size[1] = height > 0 ? height : clamp(level.height() * pixels);
@@ -129,7 +130,8 @@ final class DocumentPicture
         {
             throw new IllegalArgumentException(refusal);
         }
-        return registry.getPictures().draw(document, registry, workspace.getResources(file), width, height, steps);
+        final Resources resources = workspace.getEditedResources(file);
+        return registry.getPictures().draw(document, registry, resources, width, height, steps);
     }
 
     /**

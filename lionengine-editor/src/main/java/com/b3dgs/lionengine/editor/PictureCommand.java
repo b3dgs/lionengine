@@ -147,20 +147,20 @@ final class PictureCommand
         }
         catch (final FileAlreadyExistsException exception)
         {
-            refused("File already exists with other bytes, not written over: " + Diagnostics.describe(exception));
+            refused("File already exists with other bytes, not written over: " + Problem.describe(exception));
         }
         catch (final NoSuchFileException exception)
         {
-            refused("No such file or folder: " + Diagnostics.describe(exception));
+            refused("No such file or folder: " + Problem.describe(exception));
         }
         catch (final IOException exception)
         {
-            refused("Cannot read or write: " + Diagnostics.describe(exception));
+            refused("Cannot read or write: " + Problem.describe(exception));
         }
         catch (final IllegalArgumentException | IllegalStateException | ResourceException
                      | ImageDecodingException exception)
         {
-            refused(Diagnostics.describe(exception));
+            refused(Problem.describe(exception));
         }
         return code;
     }

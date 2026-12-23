@@ -44,6 +44,10 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelBrush;
+import com.b3dgs.lionengine.editor.view.level.BlockTools;
+import com.b3dgs.lionengine.editor.view.level.BrushTools;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
+import com.b3dgs.lionengine.editor.view.level.TileArea;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.tilemap.TileClasses;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -163,8 +167,8 @@ final class LevelBrushBlocksTest
         tab.getControls().setSeed(2);
         assertEquals(2L, tab.getControls().getSeed());
         assertEquals(2, state.getBrushSeed(), "the seed kept in the state of the editor");
-        final BrushTools brush = tab.getSides().getMarkers().getBrush();
-        final BrushPalette palette = brush.getPalette();
+        final BrushTools brush = tab.getSides().getTools().getBrush();
+        final BrushPalette palette = tab.getSides().getChoices().getBrush();
         final TileClasses classes = palette.getClasses();
         assertNotNull(classes);
         assertEquals(BrushPalette.ANY, palette.getLabels().get(0));
@@ -193,7 +197,7 @@ final class LevelBrushBlocksTest
         assertFalse(LevelObjectsTest.click(tab, -2.0, 0.5, 1));
         tab.getLayers().select(THINGS);
         assertFalse(LevelObjectsTest.click(tab, 0.5, 0.5, 1));
-        assertTrue(brush.getReported().isEmpty() || palette.getReport().getText().startsWith(BrushPalette.REPORTED));
+        assertTrue(brush.getReported().isEmpty() || palette.getReport().getText().startsWith(BrushTools.REPORTED));
     }
 
     /**
@@ -216,8 +220,8 @@ final class LevelBrushBlocksTest
         assertTrue(view > LevelCanvas.PALETTE_WIDTH, () -> String.valueOf(view));
 
         tab.getControls().setTool(LevelTool.BRUSH);
-        final BrushPalette palette = tab.getSides().getMarkers().getBrush().getPalette();
-        final String report = BrushPalette.REPORTED + "(1, 2) ".repeat(400);
+        final BrushPalette palette = tab.getSides().getChoices().getBrush();
+        final String report = BrushTools.REPORTED + "(1, 2) ".repeat(400);
         palette.setReport(report);
         layout(tab.getComponent());
         assertEquals(LevelCanvas.PALETTE_WIDTH, palettes.getWidth(), "the brush palette as wide as the tiles");
@@ -299,15 +303,15 @@ final class LevelBrushBlocksTest
         final LevelTab tab = open(temp);
         tab.getLayers().select(GROUND);
         tab.getControls().setTool(LevelTool.SELECT);
-        final BlockTools blocks = tab.getSides().getMarkers().getBlocks();
-        final BlockPalette palette = blocks.getPalette();
+        final BlockTools blocks = tab.getSides().getTools().getBlocks();
+        final BlockPalette palette = tab.getSides().getChoices().getBlocks();
         assertEquals(List.of(PROJECT + BlockPalette.SEPARATOR + "step"), List.of(palette.getLabels().toArray()),
                      String.valueOf(shell.getWorkspace().getFile(temp.resolve(PROJECT).toFile())));
         assertFalse(palette.getCut().isEnabled());
 
         assertFalse(LevelObjectsTest.drag(tab, new double[] {0.5, 0.5}, new double[] {1.5, 0.5}, false),
                     "a selection applies no group");
-        assertEquals(new Rectangle(0, 0, 2, 1), blocks.getSelection());
+        assertEquals(new TileArea(0, 0, 2, 1), blocks.getSelection());
         assertTrue(palette.getCut().isEnabled());
         questions.setAnswers(BlockTools.NEW_FILE);
         questions.setTexts(CREATED, FLOOR);
@@ -354,8 +358,8 @@ final class LevelBrushBlocksTest
     void testBlocksOfProject(@TempDir Path temp) throws IOException
     {
         final LevelTab tab = openSelected(temp);
-        final BlockTools blocks = tab.getSides().getMarkers().getBlocks();
-        final BlockPalette palette = blocks.getPalette();
+        final BlockTools blocks = tab.getSides().getTools().getBlocks();
+        final BlockPalette palette = tab.getSides().getChoices().getBlocks();
 
         final File project = temp.resolve(PROJECT).toFile();
         questions.setAnswers(PROJECT);

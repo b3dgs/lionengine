@@ -19,17 +19,19 @@ package com.b3dgs.lionengine.editor.swing;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.editor.Problem;
+import com.b3dgs.lionengine.editor.ProjectPaths;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelThemePreview;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -37,6 +39,7 @@ import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
 
 /**
@@ -61,8 +64,6 @@ final class LevelThemeTab implements PreviewTab
 {
     /** The name of the content of the tab. */
     static final String NAME_THEME = "level-theme";
-    /** The name of the view. */
-    static final String NAME_VIEW = "view";
     /** The name of the bar of the controls. */
     static final String NAME_CONTROLS = "controls";
     /** The question of the level. */
@@ -112,8 +113,6 @@ final class LevelThemeTab implements PreviewTab
         return TabContents.getTab(content) instanceof final LevelThemeTab theme ? theme : null;
     }
 
-    /** The inspector. */
-    private final JComponent inspector;
     /** The view. */
     private final ViewPanel view;
     /** The scene of the view. */
@@ -129,9 +128,9 @@ final class LevelThemeTab implements PreviewTab
     /** The grid of the colors. */
     private final LevelThemeGrid grid = new LevelThemeGrid();
     /** The line of the refusal. */
-    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
-    /** The content: the inspector and the preview. */
-    private final JSplitPane split;
+    private final RefusalLine refusal;
+    /** The content of the tab. */
+    private final PreviewPane pane;
 
     /**
      * Creates the tab.
@@ -148,16 +147,15 @@ final class LevelThemeTab implements PreviewTab
                           File file,
                           InspectorDialogs dialogs)
     {
-        this.inspector = inspector;
         this.view = view;
         this.workspace = workspace;
         this.file = file;
         this.dialogs = dialogs;
         preview = (LevelThemePreview) view.getView().getScene();
         controls = new LevelThemeControls(view.getView(), dialogs).bind();
-        view.setName(NAME_VIEW);
-        split = TabContents.createSplit(inspector, controls.getComponent(), null, view, grid.wrap(refusal.getLabel()));
-        split.setName(NAME_THEME);
+        pane = new PreviewPane(NAME_THEME, inspector, view).withControls(controls.getComponent());
+        refusal = pane.getRefusal();
+        pane.withFoot(grid.wrap(refusal.getLabel()));
     }
 
     /**
@@ -173,7 +171,7 @@ final class LevelThemeTab implements PreviewTab
         if (key != null)
         {
             final boolean none = NONE.equals(key);
-            chosen = preview.setLevel(none ? null : new ResourceKey(key), workspace.getEditedResources(file));
+            chosen = preview.setLevel(none ? null : new ResourceKey(key), workspace.getLiveResources(file));
             refusal.showPreview(chosen ? null : preview.getRefusal());
         }
         return chosen;
@@ -216,7 +214,7 @@ final class LevelThemeTab implements PreviewTab
         }
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException cause)
         {
-            refusal.show(LevelThemeGeneration.NOT_GENERATED + Refusals.describe(cause));
+            refusal.show(LevelThemeGeneration.NOT_GENERATED + Problem.describe(cause));
         }
         return group != null && apply(group);
     }
@@ -268,26 +266,33 @@ final class LevelThemeTab implements PreviewTab
     }
 
     /**
-     * Follows a change of the level or of the second theme: the preview reads it again.
+     * Follows a change of another file: the preview reads the theme, the level or the second theme again when it is the
+     * file or names it, such as the background of a theme or the tileset of the level, as edited (ADR-0480).
      *
      * @param changed The file changed, saved, opened again or closed.
      * @param document Its document, {@code null} once closed.
-     * @return {@code true} if the file is the level or the second theme.
+     * @return {@code true} if the preview reads that file.
      */
     @Override
     public boolean follow(File changed, EditDocument document)
     {
         final Path path = changed.toPath().toAbsolutePath().normalize();
+        final EditDocument own = getDocument();
         final ResourceKey level = preview.getLevel();
         final ResourceKey second = preview.getSecond();
         boolean follows = false;
-        if (level != null && isFile(path, level))
+        if (reads(own.getKey(), path))
         {
             follows = true;
-            final boolean shown = preview.setLevel(level, workspace.getEditedResources(file));
+            reload(own);
+        }
+        if (level != null && reads(level, path))
+        {
+            follows = true;
+            final boolean shown = preview.setLevel(level, workspace.getLiveResources(file));
             refusal.showPreview(shown ? null : preview.getRefusal());
         }
-        if (second != null && isFile(path, second))
+        if (second != null && reads(second, path))
         {
             follows = true;
             refusal.showPreview(preview.setSecond(second) ? null : preview.getRefusal());
@@ -295,46 +300,10 @@ final class LevelThemeTab implements PreviewTab
         return follows;
     }
 
-    /**
-     * Closes the view: its loop, its scene and its platform.
-     */
     @Override
-    public void close()
+    public PreviewPane getPane()
     {
-        view.close();
-    }
-
-    /**
-     * Returns the content of the tab.
-     *
-     * @return The split of the inspector and the preview, named {@link #NAME_THEME}.
-     */
-    @Override
-    public JComponent getComponent()
-    {
-        return split;
-    }
-
-    /**
-     * Returns the inspector.
-     *
-     * @return The inspector of the document.
-     */
-    @Override
-    public JComponent getInspector()
-    {
-        return inspector;
-    }
-
-    /**
-     * Returns the view.
-     *
-     * @return The view of the preview.
-     */
-    @Override
-    public ViewPanel getView()
-    {
-        return view;
+        return pane;
     }
 
     /**
@@ -365,16 +334,6 @@ final class LevelThemeTab implements PreviewTab
     LevelThemeGrid getGrid()
     {
         return grid;
-    }
-
-    /**
-     * Returns the label of the refusal.
-     *
-     * @return The label, shown while the last reload, choice or generation is refused.
-     */
-    JLabel getRefusal()
-    {
-        return refusal.getLabel();
     }
 
     /**
@@ -445,16 +404,28 @@ final class LevelThemeTab implements PreviewTab
     }
 
     /**
-     * Tells whether a path is the file of a key of the resources of the document.
+     * Tells whether a file is a data file of the preview, or one it names.
      *
-     * @param path The path, absolute and normalized.
-     * @param key The key.
-     * @return {@code true} if it is.
+     * @param key The key of the data file.
+     * @param path The path of the file, absolute and normalized.
+     * @return {@code true} if it is; {@code false} if the data file cannot be read.
      */
-    private boolean isFile(Path path, ResourceKey key)
+    private boolean reads(ResourceKey key, Path path)
     {
-        final File folder = ProjectPaths.getResourceFolder(file, getDocument().getKey());
-        return path.equals(new File(folder, key.path()).toPath().toAbsolutePath().normalize());
+        final Path folder = ProjectPaths.getResourceFolder(file, getDocument().getKey())
+                                        .toPath()
+                                        .toAbsolutePath()
+                                        .normalize();
+        boolean reads = path.equals(folder.resolve(key.path()));
+        if (!reads && path.startsWith(folder))
+        {
+            final String name = folder.relativize(path).toString().replace(File.separatorChar, '/');
+            final Resources live = workspace.getLiveResources(file);
+            final int limit = JsonReader.DEFAULT_MAX_DOCUMENT_SIZE;
+            final byte[] text = live.exists(key) ? live.readBytes(key, limit) : new byte[0];
+            reads = new String(text, StandardCharsets.UTF_8).contains('"' + name + '"');
+        }
+        return reads;
     }
 
     /**
@@ -473,7 +444,7 @@ final class LevelThemeTab implements PreviewTab
         }
         catch (final DefinitionException | ResourceException cause)
         {
-            refusal.show(LevelThemeGeneration.NOT_GENERATED + Refusals.describe(cause));
+            refusal.show(LevelThemeGeneration.NOT_GENERATED + Problem.describe(cause));
         }
         return applied;
     }

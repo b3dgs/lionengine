@@ -240,7 +240,7 @@ final class LevelThemeTabTest
         assertEquals(LevelThemeTab.NAME_THEME, content.getName());
         assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
         assertNotNull(TabContents.getInspector(content));
-        assertNotNull(KindsFile.find(content, LevelThemeTab.NAME_VIEW));
+        assertNotNull(KindsFile.find(content, PreviewPane.NAME_VIEW));
         assertNotNull(KindsFile.find(content, LevelThemeTab.NAME_CONTROLS));
         assertNotNull(KindsFile.find(content, LevelThemeGrid.NAME_GRID));
         assertNotNull(KindsFile.find(content, LevelThemeControls.NAME_FADE));
@@ -249,7 +249,7 @@ final class LevelThemeTabTest
         assertTrue(shell.getViews().isRunning());
         assertFalse(tab.getRefusal().isVisible());
         assertFalse(tab.getControls().getFade().isEnabled());
-        assertTrue(TabContents.hasPreview(document(day)));
+        assertTrue(TabContents.hasPreview(shell.getWorkspace().getRegistry(), document(day)));
         assertEquals(ThemeLoader.FORMAT, document(day).getFormat());
 
         run(tab, 3);
@@ -567,7 +567,8 @@ final class LevelThemeTabTest
     }
 
     /**
-     * Test the tab follows the file of the level and of the second theme, and no other.
+     * Test the tab follows the file of the level and of the second theme, the files they and the theme name, and no
+     * other.
      *
      * @param temp The folder of the project.
      * @throws IOException If a file cannot be copied.
@@ -588,7 +589,10 @@ final class LevelThemeTabTest
 
         assertTrue(tab.follow(level, null));
         assertTrue(tab.follow(dusk, null));
-        assertFalse(tab.follow(Projects.getFile(temp, "raster/theme/dusk-clouds.json"), null));
+        assertTrue(tab.follow(Projects.getFile(temp, "raster/theme/dusk-clouds.json"), null), "named by the dusk");
+        assertTrue(tab.follow(Projects.getFile(temp, "test/tileset.json"), null), "named by the level");
+        assertTrue(tab.follow(Projects.getFile(temp, "raster/theme/day-hills.json"), null), "named by the day");
+        assertFalse(tab.follow(Projects.getFile(temp, OTHER), null));
         assertFalse(tab.getRefusal().isVisible());
         assertNotNull(tab.getPreview().getFade());
         assertEquals(0, tab.getPreview().getCameraX());

@@ -40,6 +40,8 @@ import org.junit.jupiter.api.io.TempDir;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
+import com.b3dgs.lionengine.editor.view.level.LevelEdit;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;

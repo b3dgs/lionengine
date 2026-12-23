@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.util.Arrays;
 
-import com.b3dgs.lionengine.editor.view.ViewScene;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 

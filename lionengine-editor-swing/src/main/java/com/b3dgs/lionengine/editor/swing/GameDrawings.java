@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.LevelPen;
 import com.b3dgs.lionengine.editor.LevelShown;
 import com.b3dgs.lionengine.editor.ObjectSprite;
+import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
@@ -194,7 +195,7 @@ final class GameDrawings implements LevelPen
                      | DefinitionException
                      | ResourceException exception)
         {
-            failure = Refusals.describe(exception);
+            failure = Problem.describe(exception);
         }
     }
 

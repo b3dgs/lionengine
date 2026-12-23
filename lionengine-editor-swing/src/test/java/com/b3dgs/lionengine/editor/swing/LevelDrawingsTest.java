@@ -43,6 +43,7 @@ import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelPen;
 import com.b3dgs.lionengine.editor.LevelShown;
+import com.b3dgs.lionengine.editor.view.level.LevelItem;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
@@ -155,7 +156,7 @@ final class LevelDrawingsTest
         assertEquals(RED, image.getRGB(cell.x + cell.width / 2, cell.y + cell.height / 2));
         assertNull(tab.getCanvas().getOverlay().getGame().getFailure());
 
-        tab.getSides().getTools().select(new LevelItem(THINGS, false, 0));
+        tab.getSides().getTools().getObjects().select(new LevelItem(THINGS, false, 0));
         LevelFiles.paint(tab);
         final Level level = tab.getPreview().getLevel();
         final LevelObject object = ((ObjectLayer) level.layers().get(THINGS)).objects().get(0);

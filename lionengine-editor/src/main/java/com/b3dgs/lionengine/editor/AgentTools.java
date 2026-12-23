@@ -264,7 +264,7 @@ final class AgentTools
                      | IllegalArgumentException
                      | IllegalStateException exception)
         {
-            result = ToolResult.refused(Diagnostics.describe(exception));
+            result = ToolResult.refused(Problem.describe(exception));
         }
         return result.withNotes(notes());
     }

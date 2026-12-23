@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.PlayStart;
+import com.b3dgs.lionengine.editor.view.level.TileCell;
 import com.b3dgs.lionengine.level.TileLayer;
 
 /**
@@ -138,10 +139,10 @@ final class LevelPlayFromTest
         final double size = tab.getPreview().getLevel().tileSize();
         final Point point = LevelObjectsTest.at(tab, 3.5 * size, 1.5 * size);
         tab.getCanvas().hover(point.x, point.y);
-        assertEquals(new Point(3, 1), tab.getCanvas().getCursor());
+        assertEquals(new TileCell(3, 1), tab.getCanvas().getCursor());
         final Point outside = LevelObjectsTest.at(tab, -3.0 * size, 1.5 * size);
         tab.getCanvas().hover(outside.x, outside.y);
-        assertEquals(new Point(3, 1), tab.getCanvas().getCursor(), "kept outside the level");
+        assertEquals(new TileCell(3, 1), tab.getCanvas().getCursor(), "kept outside the level");
 
         menus.getItem(EditorMenus.PLAY_FROM).doClick(0);
         assertEquals(1, starts.size());

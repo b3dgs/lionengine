@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
  * folder of its resources that name the file ({@link RulesTilesets}, ADR-0469).
  *
  * <p>
- * A file without tile count cannot be checked: it is an error, located at the root of the file.
+ * A file without tile count cannot be checked: it is an error, located at the root of the file. The error names the
+ * files of the folder that cannot be read, with their reason: one of them may be the tileset (ADR-0480).
  * </p>
  */
 final class RulesReader implements FormatReader
@@ -34,6 +35,8 @@ final class RulesReader implements FormatReader
     /** The error of a file without tile count. */
     static final String ERROR_NO_TILE_COUNT = "No tileset of the project names the rules file, and the game "
                                              + "gives no tile count for it: ";
+    /** The part of the error before the files that cannot be read. */
+    static final String ERROR_UNREAD = "; files not read: ";
 
     /** The registry, which gives the tile counts. */
     private final EditorRegistry registry;
@@ -62,8 +65,20 @@ final class RulesReader implements FormatReader
         }
         if (tileCount < 1)
         {
-            throw new DefinitionException(ERROR_NO_TILE_COUNT + file.key().path(), file.root(), null, null);
+            throw new DefinitionException(describeMissing(file), file.root(), null, null);
         }
         new AutoTileRulesLoader(file.resources()).load(file.key(), tileCount);
+    }
+
+    /**
+     * Describes the error of a rules file without tile count.
+     *
+     * @param file The rules file.
+     * @return The message, with the files that cannot be read.
+     */
+    private String describeMissing(DataFile file)
+    {
+        final String unread = file.folder() == null ? "" : tilesets.describeUnread(file.folder());
+        return ERROR_NO_TILE_COUNT + file.key().path() + (unread.isEmpty() ? "" : ERROR_UNREAD + unread);
     }
 }

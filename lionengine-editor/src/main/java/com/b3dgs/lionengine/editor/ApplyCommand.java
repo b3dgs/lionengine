@@ -129,7 +129,7 @@ final class ApplyCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + path + SEPARATOR + Diagnostics.describe(exception));
+            err.println("Cannot read " + path + SEPARATOR + Problem.describe(exception));
         }
         catch (final DefinitionException exception)
         {
@@ -264,7 +264,7 @@ final class ApplyCommand
                 catch (final IOException exception)
                 {
                     final String file = opened.file().getPath();
-                    err.println("Cannot write " + file + SEPARATOR + Diagnostics.describe(exception));
+                    err.println("Cannot write " + file + SEPARATOR + Problem.describe(exception));
                     failed = true;
                 }
             }

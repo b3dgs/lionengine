@@ -92,7 +92,7 @@ final class ServeCommand
         }
         catch (final IllegalArgumentException exception)
         {
-            err.println(Diagnostics.describe(exception));
+            err.println(Problem.describe(exception));
             err.println(CommandLine.HELP);
         }
         return workspace;
@@ -118,7 +118,7 @@ final class ServeCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read the input: " + Diagnostics.describe(exception));
+            err.println("Cannot read the input: " + Problem.describe(exception));
         }
         for (final File file : workspace.getOpened())
         {

@@ -143,12 +143,12 @@ final class ImportCommand
         }
         catch (final IOException exception)
         {
-            refused("Cannot read or write: " + Diagnostics.describe(exception));
+            refused("Cannot read or write: " + Problem.describe(exception));
         }
         catch (final IllegalArgumentException | IllegalStateException | ResourceException
                      | ImageDecodingException exception)
         {
-            refused(Diagnostics.describe(exception));
+            refused(Problem.describe(exception));
         }
         return code;
     }

@@ -686,7 +686,7 @@ final class EditorShell implements WorkspaceListener
     private JComponent createContent(File file, JComponent inspector)
     {
         JComponent shown = inspector;
-        if (TabContents.hasPreview(workspace.getDocument(file)))
+        if (TabContents.hasPreview(registry, workspace.getDocument(file)))
         {
             try
             {

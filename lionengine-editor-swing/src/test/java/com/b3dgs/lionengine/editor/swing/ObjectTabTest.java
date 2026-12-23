@@ -245,12 +245,12 @@ final class ObjectTabTest
 
         assertNotNull(tab);
         assertSame(tab, TabContents.getTab(content));
-        assertTrue(TabContents.hasPreview(shell.getWorkspace().getDocument(hero)));
+        assertTrue(TabContents.hasPreview(shell.getWorkspace().getRegistry(), shell.getWorkspace().getDocument(hero)));
         assertNull(SheetTab.of(content));
         assertEquals(ObjectTab.NAME_OBJECT, content.getName());
         assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
         assertNotNull(TabContents.getInspector(content));
-        assertNotNull(KindsFile.find(content, ParticleTab.NAME_VIEW));
+        assertNotNull(KindsFile.find(content, PreviewPane.NAME_VIEW));
         assertNotNull(KindsFile.find(content, ParticleTab.NAME_CONTROLS));
         assertEquals(1, shell.getViews().size());
         assertTrue(shell.getViews().isRunning());

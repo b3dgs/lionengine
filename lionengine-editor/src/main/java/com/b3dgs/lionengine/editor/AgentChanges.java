@@ -145,7 +145,7 @@ final class AgentChanges
         final boolean opened = workspace.reload(file) != null;
         final ProjectFile data = workspace.getFile(file);
         final String path = AgentFiles.path(workspace, file);
-        final JsonWriter writer = new JsonWriter();
+        final JsonWriter writer = JsonWriter.compact();
         writer.beginObject().name(PATH).value(path).name("opened").value(opened).name("problem");
         if (data.hasProblem())
         {
@@ -156,7 +156,7 @@ final class AgentChanges
             writer.nullValue();
         }
         writer.endObject();
-        return ToolResult.text(AgentMessage.compact(writer.toBytes()));
+        return ToolResult.text(AgentMessage.text(writer));
     }
 
     /**
@@ -193,7 +193,7 @@ final class AgentChanges
         {
             workspace.writeJournal(journal);
         }
-        final JsonWriter writer = new JsonWriter();
+        final JsonWriter writer = JsonWriter.compact();
         writer.beginObject().name("saved").beginArray();
         for (final File written : saved)
         {
@@ -209,7 +209,7 @@ final class AgentChanges
             writer.value(journal.getPath());
         }
         writer.endObject();
-        return ToolResult.text(AgentMessage.compact(writer.toBytes()));
+        return ToolResult.text(AgentMessage.text(writer));
     }
 
     /**
@@ -223,7 +223,7 @@ final class AgentChanges
      */
     private ToolResult changed(File file, String label, int operations)
     {
-        final JsonWriter writer = new JsonWriter();
+        final JsonWriter writer = JsonWriter.compact();
         writer.beginObject().name(PATH).value(AgentFiles.path(workspace, file)).name("label");
         if (label == null)
         {
@@ -234,6 +234,6 @@ final class AgentChanges
             writer.value(label);
         }
         writer.name("operations").value(operations).name(CHANGED).value(workspace.isChanged(file)).endObject();
-        return ToolResult.text(AgentMessage.compact(writer.toBytes()));
+        return ToolResult.text(AgentMessage.text(writer));
     }
 }

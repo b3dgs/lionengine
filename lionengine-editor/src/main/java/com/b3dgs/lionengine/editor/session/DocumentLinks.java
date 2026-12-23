@@ -28,6 +28,7 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -127,7 +128,7 @@ final class DocumentLinks
             }
             catch (final IOException | DefinitionException | ResourceException exception)
             {
-                problem = describe(exception);
+                problem = Problem.describe(exception);
             }
         }
         return same;
@@ -150,7 +151,7 @@ final class DocumentLinks
             }
             catch (final IOException | DefinitionException | ResourceException exception)
             {
-                problem = describe(exception);
+                problem = Problem.describe(exception);
             }
         }
         return document;
@@ -216,18 +217,6 @@ final class DocumentLinks
     List<File> getFiles()
     {
         return new ArrayList<>(files.values());
-    }
-
-    /**
-     * Describes an error of a file or of a group for a report.
-     *
-     * @param exception The error.
-     * @return Its message, its class name if it has none.
-     */
-    static String describe(Exception exception)
-    {
-        final String message = exception.getMessage();
-        return message == null ? exception.getClass().getName() : message;
     }
 
     /**

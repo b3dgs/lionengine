@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -51,9 +52,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.edit.Operation;
+import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
+import com.b3dgs.lionengine.editor.view.level.TileArea;
+import com.b3dgs.lionengine.editor.view.level.TileCell;
+import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
@@ -233,7 +240,7 @@ final class LevelTabTest
         assertEquals(LevelTab.NAME_LEVEL, content.getName());
         assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
         assertNotNull(TabContents.getInspector(content));
-        assertInstanceOf(JLayer.class, KindsFile.find(content, ParticleTab.NAME_VIEW).getParent());
+        assertInstanceOf(JLayer.class, KindsFile.find(content, PreviewPane.NAME_VIEW).getParent());
         assertNotNull(KindsFile.find(content, LevelNavigation.NAME_HORIZONTAL));
         assertNotNull(KindsFile.find(content, LevelControls.NAME_TOOL));
         assertNull(KindsFile.find(content, ViewControls.NAME_BACKGROUND));
@@ -341,7 +348,7 @@ final class LevelTabTest
         assertEquals(1, preview.getRow(tab.getView().toFrameY(point.y)));
 
         tab.getCanvas().hover(point.x, point.y);
-        assertEquals(new Point(3, 1), tab.getCanvas().getOverlay().getHover());
+        assertEquals(new TileCell(3, 1), tab.getCanvas().getOverlay().getHover());
         tab.getCanvas().hover(-1, -1);
         assertNull(tab.getCanvas().getOverlay().getHover());
 
@@ -350,7 +357,7 @@ final class LevelTabTest
         final Point first = center(tab, 1, 1);
         tab.getCanvas().press(first.x, first.y);
         tab.getCanvas().drag(point.x, point.y + 1000);
-        assertEquals(new Rectangle(1, 0, 3, 2), tab.getCanvas().getPainter().getFill());
+        assertEquals(new TileArea(1, 0, 3, 2), tab.getCanvas().getPainter().getFill());
         tab.getCanvas().hover(point.x, point.y);
 
         final BufferedImage image = LevelFiles.paint(tab);
@@ -376,7 +383,7 @@ final class LevelTabTest
         final Point last = center(tab, 1, 1);
 
         view.dispatchEvent(mouse(view, MouseEvent.MOUSE_MOVED, first, MouseEvent.NOBUTTON));
-        assertEquals(new Point(0, 1), tab.getCanvas().getOverlay().getHover());
+        assertEquals(new TileCell(0, 1), tab.getCanvas().getOverlay().getHover());
         view.dispatchEvent(mouse(view, MouseEvent.MOUSE_PRESSED, first, MouseEvent.BUTTON1));
         view.dispatchEvent(mouse(view, MouseEvent.MOUSE_DRAGGED, last, MouseEvent.BUTTON1));
         view.dispatchEvent(mouse(view, MouseEvent.MOUSE_RELEASED, last, MouseEvent.BUTTON1));
@@ -500,5 +507,31 @@ final class LevelTabTest
         assertEquals(List.of(), shell.getTabs().getFiles());
         assertEquals(List.of(), shell.getWorkspace().getOpened());
         assertEquals(0, shell.getViews().size());
+    }
+
+    /**
+     * Test the tab follows an edit of the tileset of the level, not saved, then its undo (OQ-315, ADR-0480).
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testTilesetEdited(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp);
+        final File tileset = Projects.getFile(temp, LevelFiles.MEADOW_TILESET);
+        shell.getWorkspace().open(tileset);
+        final TileMap shown = tab.getPreview().getMap(0);
+
+        shell.getWorkspace().apply(tileset,
+                                   new OperationGroup(List.of(Operation.replace("/tiles/0/collision", "one-way"))));
+
+        final TileMap followed = tab.getPreview().getMap(0);
+        assertNotSame(shown, followed);
+        assertEquals(TileCollision.ONE_WAY, followed.getTileset().getCollision(0));
+        assertFalse(tab.getRefusal().isVisible());
+
+        shell.getWorkspace().undo(tileset);
+        assertEquals(TileCollision.SOLID, tab.getPreview().getMap(0).getTileset().getCollision(0));
     }
 }

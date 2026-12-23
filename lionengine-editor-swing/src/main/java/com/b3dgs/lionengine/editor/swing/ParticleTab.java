@@ -21,8 +21,6 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 
 import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.Workspace;
@@ -46,8 +44,6 @@ final class ParticleTab implements PreviewTab
 {
     /** The name of the content of the tab. */
     static final String NAME_PARTICLES = "particles";
-    /** The name of the view. */
-    static final String NAME_VIEW = "view";
     /** The name of the bar of the controls. */
     static final String NAME_CONTROLS = "controls";
 
@@ -110,8 +106,6 @@ final class ParticleTab implements PreviewTab
         return TabContents.getTab(content) instanceof final ParticleTab particles ? particles : null;
     }
 
-    /** The inspector. */
-    private final JComponent inspector;
     /** The view. */
     private final ViewPanel view;
     /** The scene of the view. */
@@ -119,9 +113,9 @@ final class ParticleTab implements PreviewTab
     /** The controls. */
     private final ParticleControls controls;
     /** The line of the refusal. */
-    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
-    /** The content: the inspector and the preview. */
-    private final JSplitPane split;
+    private final RefusalLine refusal;
+    /** The content of the tab. */
+    private final PreviewPane pane;
 
     /**
      * Creates the tab.
@@ -132,13 +126,11 @@ final class ParticleTab implements PreviewTab
      */
     private ParticleTab(JComponent inspector, ViewPanel view, InspectorDialogs dialogs)
     {
-        this.inspector = inspector;
         this.view = view;
         preview = (ParticlePreview) view.getView().getScene();
         controls = new ParticleControls(view.getView(), preview, dialogs).bind();
-        view.setName(NAME_VIEW);
-        split = TabContents.createSplit(inspector, controls.getComponent(), null, view, refusal.getLabel());
-        split.setName(NAME_PARTICLES);
+        pane = new PreviewPane(NAME_PARTICLES, inspector, view).withControls(controls.getComponent());
+        refusal = pane.getRefusal();
     }
 
     /**
@@ -166,46 +158,10 @@ final class ParticleTab implements PreviewTab
         preview.setPosition(preview.toMetersX(view.toFrameX(x)), preview.toMetersY(view.toFrameY(y)));
     }
 
-    /**
-     * Closes the view: its loop, its scene and its platform.
-     */
     @Override
-    public void close()
+    public PreviewPane getPane()
     {
-        view.close();
-    }
-
-    /**
-     * Returns the content of the tab.
-     *
-     * @return The split of the inspector and the preview, named {@link #NAME_PARTICLES}.
-     */
-    @Override
-    public JComponent getComponent()
-    {
-        return split;
-    }
-
-    /**
-     * Returns the inspector.
-     *
-     * @return The inspector of the document.
-     */
-    @Override
-    public JComponent getInspector()
-    {
-        return inspector;
-    }
-
-    /**
-     * Returns the view.
-     *
-     * @return The view of the preview.
-     */
-    @Override
-    public ViewPanel getView()
-    {
-        return view;
+        return pane;
     }
 
     /**
@@ -226,15 +182,5 @@ final class ParticleTab implements PreviewTab
     ParticleControls getControls()
     {
         return controls;
-    }
-
-    /**
-     * Returns the label of the refusal.
-     *
-     * @return The label, shown while the last reload is refused.
-     */
-    JLabel getRefusal()
-    {
-        return refusal.getLabel();
     }
 }

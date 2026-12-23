@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor.swing;
 import java.io.File;
 
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 
@@ -56,26 +57,55 @@ interface PreviewTab
     /**
      * Closes the view: its loop, its scene and its platform.
      */
-    void close();
+    default void close()
+    {
+        getView().close();
+    }
+
+    /**
+     * Returns the content of the tab, with its inspector, its view and its line of the refusals.
+     *
+     * @return The content.
+     */
+    PreviewPane getPane();
 
     /**
      * Returns the view.
      *
      * @return The view of the preview.
      */
-    ViewPanel getView();
+    default ViewPanel getView()
+    {
+        return getPane().getView();
+    }
 
     /**
      * Returns the inspector.
      *
      * @return The inspector of the document.
      */
-    JComponent getInspector();
+    default JComponent getInspector()
+    {
+        return getPane().getInspector();
+    }
 
     /**
-     * Returns the content of the tab.
+     * Returns the line of the refusals.
+     *
+     * @return The label of the line, hidden while nothing is refused.
+     */
+    default JLabel getRefusal()
+    {
+        return getPane().getRefusal().getLabel();
+    }
+
+    /**
+     * Returns the component of the tab.
      *
      * @return The split of the inspector and the preview.
      */
-    JComponent getComponent();
+    default JComponent getComponent()
+    {
+        return getPane().getComponent();
+    }
 }

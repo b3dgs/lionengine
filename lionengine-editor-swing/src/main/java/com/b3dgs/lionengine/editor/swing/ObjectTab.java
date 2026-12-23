@@ -19,8 +19,6 @@ package com.b3dgs.lionengine.editor.swing;
 import java.io.File;
 
 import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.Workspace;
@@ -93,8 +91,6 @@ final class ObjectTab implements PreviewTab
         return TabContents.getTab(content) instanceof final ObjectTab object ? object : null;
     }
 
-    /** The inspector. */
-    private final JComponent inspector;
     /** The view. */
     private final ViewPanel view;
     /** The scene of the view. */
@@ -106,9 +102,9 @@ final class ObjectTab implements PreviewTab
     /** The controls. */
     private final ObjectControls controls;
     /** The line of the refusal. */
-    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
-    /** The content: the inspector and the preview. */
-    private final JSplitPane split;
+    private final RefusalLine refusal;
+    /** The content of the tab. */
+    private final PreviewPane pane;
 
     /**
      * Creates the tab.
@@ -125,19 +121,14 @@ final class ObjectTab implements PreviewTab
                       SpriteChoice sprite,
                       InspectorDialogs dialogs)
     {
-        this.inspector = inspector;
         this.view = view;
         this.traits = traits.bind();
         this.sprite = sprite;
         preview = (ObjectPreview) view.getView().getScene();
         controls = new ObjectControls(view.getView(), preview, dialogs, this::chooseSprite, sprite.isGiven()).bind();
-        view.setName(ParticleTab.NAME_VIEW);
-        split = TabContents.createSplit(inspector,
-                                        controls.getComponent(),
-                                        controls.createSide(traits.getComponent()),
-                                        view,
-                                        refusal.getLabel());
-        split.setName(NAME_OBJECT);
+        pane = new PreviewPane(NAME_OBJECT, inspector, view).withControls(controls.getComponent())
+                                                            .withList(controls.createSide(traits.getComponent()));
+        refusal = pane.getRefusal();
     }
 
     /**
@@ -183,46 +174,10 @@ final class ObjectTab implements PreviewTab
         return followed;
     }
 
-    /**
-     * Closes the view: its loop, its scene and its platform.
-     */
     @Override
-    public void close()
+    public PreviewPane getPane()
     {
-        view.close();
-    }
-
-    /**
-     * Returns the content of the tab.
-     *
-     * @return The split of the inspector and the preview, named {@link #NAME_OBJECT}.
-     */
-    @Override
-    public JComponent getComponent()
-    {
-        return split;
-    }
-
-    /**
-     * Returns the inspector.
-     *
-     * @return The inspector of the document.
-     */
-    @Override
-    public JComponent getInspector()
-    {
-        return inspector;
-    }
-
-    /**
-     * Returns the view.
-     *
-     * @return The view of the preview.
-     */
-    @Override
-    public ViewPanel getView()
-    {
-        return view;
+        return pane;
     }
 
     /**
@@ -253,16 +208,6 @@ final class ObjectTab implements PreviewTab
     SpriteChoice getSprite()
     {
         return sprite;
-    }
-
-    /**
-     * Returns the label of the refusal.
-     *
-     * @return The label, shown while the last reload is refused or the sprite is not drawn.
-     */
-    JLabel getRefusal()
-    {
-        return refusal.getLabel();
     }
 
     /**

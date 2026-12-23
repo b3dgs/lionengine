@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelData;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelMaps;
@@ -198,7 +199,7 @@ public final class LevelPreview implements ViewScene
         content = new LevelContent(registry, EditorImages.createCache(resources, textures), resources, textures);
         shapes = new Shapes(textures);
         content.setShapes(shapes);
-        show(level);
+        show(level, true);
     }
 
     /**
@@ -214,6 +215,34 @@ public final class LevelPreview implements ViewScene
      * @throws IllegalStateException If the preview is closed.
      */
     public boolean reload(EditDocument document)
+    {
+        return reload(document, true);
+    }
+
+    /**
+     * Follows a change of a file the level names, as {@link #reload(EditDocument)} follows one of the level (ADR-0480):
+     * its tilesets, its backdrop, the sheets of its sprites and its object files are read again through the resources
+     * given at the creation, which must give the new content ({@code Workspace.getLiveResources}).
+     *
+     * @param document The document of the level file (never {@code null}).
+     * @return {@code true} if the view follows the files, {@code false} if the level or a file it names was refused:
+     *         the view unchanged, the refusal kept.
+     * @throws IllegalArgumentException If the document is {@code null} or of another file.
+     * @throws IllegalStateException If the preview is closed.
+     */
+    public boolean refresh(EditDocument document)
+    {
+        return reload(document, false);
+    }
+
+    /**
+     * Shows the document as it is now.
+     *
+     * @param document The document of the level file.
+     * @param keep {@code true} to keep what is loaded and still fits, {@code false} to read every file again.
+     * @return {@code true} if the view follows the document.
+     */
+    private boolean reload(EditDocument document, boolean keep)
     {
         checkOpen();
         if (document == null || !key.equals(document.getKey()))
@@ -231,7 +260,7 @@ public final class LevelPreview implements ViewScene
         }
         if (level != null)
         {
-            show(level);
+            show(level, keep);
         }
         return refusal == null;
     }
@@ -582,12 +611,20 @@ public final class LevelPreview implements ViewScene
      * Shows a level, or keeps the level shown and the refusal.
      *
      * @param level The level.
+     * @param keep {@code true} to keep what is loaded and still fits, {@code false} to read every file again.
      */
-    private void show(Level level)
+    private void show(Level level, boolean keep)
     {
         try
         {
-            content.show(level);
+            if (keep)
+            {
+                content.show(level);
+            }
+            else
+            {
+                content.refresh(level);
+            }
             refusal = null;
         }
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException cause)
