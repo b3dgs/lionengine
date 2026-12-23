@@ -90,7 +90,7 @@ sequenceDiagram
 
 ### Standard codecs (`REQ-MP-013`)
 
-`StandardCodecs` registers codecs for `Transformable` (position and size; position interpolated linearly), `Movable`, `Gravity`, `Jumpable`, `Collidable` (its shape kind first, then the radius of a circle or the size of a box, since [`collision.md`](collision.md) batch 2, and the swept flag after the trigger flag, since its batch 3, then the byte of the role, since its batch 4) and `Lifetime`, writing every `double` exactly.
+`StandardCodecs` registers codecs for `Transformable` (position and size; position interpolated linearly), `Movable`, `Gravity`, `Jumpable`, `Collidable` (its shape kind first, then the radius of a circle or the size of a box, since [`collision.md`](collision.md) batch 2, and the swept flag after the trigger flag, since its batch 3, then the byte of the role, since its batch 4) and `Lifetime`, writing every `double` exactly. The codec of `RigidBody` is apart, `DynamicsCodecs.RIGID_BODY`: a game that names it depends on `dynamics` itself ([ADR-0466](../decisions/0466-what-a-peer-can-make-a-server-do.md)).
 
 ### Host and dedicated server (`REQ-MP-014`)
 
@@ -122,7 +122,7 @@ sequenceDiagram
 
 ## Envisaged APIs / contracts
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Network and multiplayer); canonical names in [ADR-0038](../decisions/0038-network-model-server-authority-snapshots-prediction.md) section 16: `ReplicationSchema`, `TraitCodec<T>`, `ReplicatedTypeFactory`, `RelevanceFilter`, `StandardCodecs`, `ServerWorld`, `ClientWorld`, `Host`, `Replicated`, `NetProxy`, `InputFrame`. Signatures are written by the batches under `conventions.md`.
+Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Network and multiplayer); canonical names in [ADR-0038](../decisions/0038-network-model-server-authority-snapshots-prediction.md) section 16: `ReplicationSchema`, `TraitCodec<T>`, `ReplicatedTypeFactory`, `RelevanceFilter`, `StandardCodecs`, `ServerWorld`, `ClientWorld`, `Host`, `Replicated`, `NetProxy`, `InputFrame`; since the review `DynamicsCodecs` (ADR-0466) and `ClientWorldStats`, the counters given by `ClientWorld.getStats()` (ADR-0474). Signatures are written by the batches under `conventions.md`.
 
 ## Batches (order)
 
@@ -223,7 +223,7 @@ World units of ADR-0013 (meters, seconds, m/s); ticks are `int`; interpolation r
 
 ## Dependencies
 
-`multiplayer` on `network`, `ecs`, `traits`, `input-api`, `platform-api` (batch 7, ADR-0117: the `MulticastLock` capability, no frontend type), `core`. Forbidden: `runtime`, any platform implementation, render or `camera` module; any dependency of another module on `multiplayer`.
+`multiplayer` on `network`, `ecs`, `traits`, `input-api`, `platform-api` (batch 7, ADR-0117: the `MulticastLock` capability, no frontend type), `core`, and `dynamics` as an optional dependency for `DynamicsCodecs` alone (ADR-0466). Forbidden: `runtime`, any platform implementation, render or `camera` module; any dependency of another module on `multiplayer`.
 
 ## Tests
 

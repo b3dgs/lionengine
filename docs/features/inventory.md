@@ -5,7 +5,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 5 (optional module)
 - Affected modules: `inventory` (new), `examples`
-- Requirements: `REQ-INV-001` to `REQ-INV-010`
+- Requirements: `REQ-INV-001` to `REQ-INV-010`, `REQ-INV-016` (the saved inventory, ADR-0477)
 - Applicable ADRs: [`ADR-0170`](../decisions/0170-inventory-model-in-a-headless-module.md) (ACCEPTED), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (definition files), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md) (no allocation in hot paths), [`ADR-0155`](../decisions/0155-conventions-closing-listeners-since-module-names-and-threads.md) (listeners), [`ADR-0044`](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md)
 - Open questions involved: none open; `OQ-203` (points 1 and 3 to 8) resolved on 2026-12-04, option A of each point
 
@@ -15,7 +15,7 @@ Give a game the backpack of an action role-playing game: a grid of cells, items 
 
 ## Out of scope
 
-Drawing and pointer handling ([`inventory-ui.md`](inventory-ui.md)); saving and loading the content; replication over the network; item rotation; weight, currency, trading, crafting, loot tables; translation; attaching an inventory to an object of a world (a game keeps it in a trait of its own). Each waits for a game need and a new question (ADR-0170 decision 15).
+Drawing and pointer handling ([`inventory-ui.md`](inventory-ui.md)); replication over the network; item rotation; weight, currency, trading, crafting, loot tables; translation; attaching an inventory to an object of a world (a game keeps it in a trait of its own). Each waits for a game need and a new question (ADR-0170 decision 15).
 
 ## Expected behavior
 
@@ -33,6 +33,7 @@ Every rule below is a decision of ADR-0170 (number in brackets), accepted with t
 - **Equipment [11].** Named slots with accepted categories (an empty list accepts none; the game lists them); one item per slot whatever its size; `equip` returns the replaced item or refuses; `unequip`; the item of a slot.
 - **Listeners [12].** Item added, removed, moved, count changed, for an inventory and an equipment, synchronous, after the change; a sort reports its moves at its end.
 - **Description [13].** `ItemDescriber` gives the lines (text, ARGB color) of an item; the default: name in the quality color, `label: value` per attribute in declaration order (the item's value over the definition's; whole numbers without decimals, others with at most two decimals and a period), then the description lines in the description color. An `ItemTexts` of the game gives the texts of these lines in its place, in the same order and colors: the name, the label, the value, the line made of both, the description ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)).
+- **Saved content** (`REQ-INV-016`, [ADR-0477](../decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md)). `InventoryWriter` and `InventoryReader` write and read an `Inventory` or an `Equipment` over the catalog of the game, in the format `lionengine.inventory`, version 1, a whole document or a member of the save of the game. The game creates the empty inventory with its size, its filter or its slots; a read is all or nothing, and what the catalog no longer declares is a `DefinitionException` that names it, with the line.
 - **Errors.** A null argument, an index out of the grid given to a read, an item of another inventory given to `move` or `remove`: `IllegalArgumentException`, nothing changed.
 
 ### Reference content of the examples and tests
@@ -64,6 +65,8 @@ Package `com.b3dgs.lionengine.inventory`. Names proposed; signatures and Javadoc
 | `ItemCatalog`, `ItemCatalogLoader` | definitions, qualities and attributes; `FORMAT`, `VERSION`; read from a parsed file, loaded by key | 2 |
 | `ItemQuality`, `ItemAttribute` | a quality and an attribute declaration | 2 |
 | `ItemDescriber`, `ItemTexts`, `DescriptionLine` | description lines; the default describer and the texts of a game | 2 (`ItemTexts`: ADR-0467) |
+| `ItemIcon` | the image of an item and its optional rectangle | ADR-0477 |
+| `InventoryWriter`, `InventoryReader` | the content of an inventory or of an equipment in a save | ADR-0477 |
 | `InventoryListener` | changes of an inventory | 3 |
 | `Equipment`, `EquipmentListener` | named slots | 4 |
 
@@ -121,7 +124,7 @@ Each batch records here what it delivered, with its date, ADR and the gaps it fo
 order: 250
 phase: 5
 modules: `inventory` (new)
-requirements: REQ-INV-001 to REQ-INV-010
+requirements: REQ-INV-001 to REQ-INV-010, REQ-INV-016
 batches: 4
 done: all: 1 (2026-12-04, ADR-0172), 2 (2026-12-04, ADR-0174), 3 (2026-12-04, ADR-0175), 4 (2026-12-04, ADR-0176)
 remaining: none

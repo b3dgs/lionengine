@@ -30,7 +30,7 @@ All rules come from [ADR-0331](../decisions/0331-parameter-schemas-of-definition
 - **One declaration per parameter** (decision 1). A factory of a definition file owns a schema, the list of its parameters, declared once, usually as constants: `static final Parameter<Double> SPEED = SCHEMA.real("speed").unit(Unit.METERS_PER_SECOND).min(0.0).defaultValue(2.0);` (the example of the ADR; exact names are proposed by batch 1). The factory reads each value through its parameter, `SPEED.read(configuration)`. After its migration batch, no engine factory reads a value by name without its parameter.
 - **What a parameter declares** (decision 2):
   - its **name**, the member of the JSON object, unique in its schema;
-  - its **type**: integer (`int`), long, real (`double`), boolean, text, one of a list of values (a text among the listed ones), resource key, registry id (`namespace:name`, `REQ-DEF-003`), color, a nested object of another schema, a list of one type, a map ([ADR-0338](../decisions/0338-map-parameters-and-alternatives-in-schemas.md) decision 1, below), or a union of several forms ([ADR-0340](../decisions/0340-union-parameters-and-text-lengths-in-schemas.md) decision 1, below);
+  - its **type**: integer (`int`), long, real (`double`), boolean, text, one of a list of values (a text among the listed ones), resource key, registry id (`namespace:name`, `REQ-DEF-003`), color, a nested object of another schema, a list of one type, a map ([ADR-0338](../decisions/0338-map-parameters-and-alternatives-in-schemas.md) decision 1, below), a union of several forms ([ADR-0340](../decisions/0340-union-parameters-and-text-lengths-in-schemas.md) decision 1, below), or a free JSON value, read as written ([ADR-0346](../decisions/0346-free-json-value-parameters-in-schemas.md));
   - **required**, or its **default** (a required parameter has none);
   - its **range** and **step**, when it has them (inclusive bounds; the step is the increment an inspector, a slider or a stepper offers, it does not refuse a value between two steps);
   - its **unit**: one of the units of [`../how-the-engine-works.md`](../how-the-engine-works.md) section 10 (meters, seconds, meters per second, meters per second squared, degrees, pixels, tiles), or none;
@@ -50,15 +50,16 @@ All rules come from [ADR-0331](../decisions/0331-parameter-schemas-of-definition
 - **Unions and text lengths** ([ADR-0340](../decisions/0340-union-parameters-and-text-lengths-in-schemas.md)):
   - **a union** (decision 1): a value of one of several declared forms, each a parameter of another type with its own constraints, told apart by the JSON kind of the value (a number, a string, a boolean, an object, an array), such as a number or a text, or a resource key or an object of a schema; reading gives the value of the form present, read and checked by its form, and the value tells its form (the forms read as distinct Java types); a value of no form is refused at the value, naming the parameter, the message listing the kinds of the forms; two forms of the same JSON kind, or read as the same Java type (a color and an integer), a form that is a union and a registered object are refused at the declaration; a union is required, optional without default, or optional with a default of a form other than an object, and may be the element of a list or the value of a map;
   - **a text length** (decision 2): a text, a resource key or a registry id may declare a minimum and a maximum length in characters (Unicode code points), `1` meaning "not empty"; a shorter or longer value is refused at the value, naming the parameter; given before a list or a map, the bounds apply to each element or entry value; the keys of a map have no length.
+- **Writing and lenient reads** ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)). `write(writer, value)` writes the member that `read` reads back equal; `readOr(configuration, fallback, log)` gives the fallback and one warning where `read` throws, for a file of the player only.
 - **Unread members stay errors.** `Configuration.checkAllRead()` keeps rejecting a member no parameter read, except `comment` (`REQ-DEF-002`); a typo is never ignored.
 - **Schemas are data, registered with the factories** (decision 3). The registry that holds a factory under its id also gives its schema (`Registry` of `core`, `TraitFactoryRegistry` of `ecs`, and the registries and readers of the other modules). No reflection, no annotation processing, no class scanning: the schemas work under R8 and DEX like the factories.
 - **Where** (decision 4). `Schema`, `Parameter` and `Unit` live in the root package of `core`, next to `Registry` and `Configuration` (`REQ-DEF-003`). The factory interfaces of `ecs` and the other modules give their schema ([ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md), "Impact on modules and APIs").
 - **Cost.** A parameter object per declared field, allocated at startup, never per frame. Reading happens when a definition is read, not in a step.
-- **During the migration.** A module not migrated yet keeps registering its factories without a schema, so that each batch migrates one module. Once every engine module is migrated, a game factory may still register without a schema (owner decision, 2026-12-10, recorded under "Open points" below); the engine factories all declare one (`REQ-EDIT-002`).
+- **After the migration.** Every engine module is migrated (batches 1 to 9). A game factory may still register without a schema (owner decision, 2026-12-10, recorded under "Open points" below); the engine factories all declare one (`REQ-EDIT-002`).
 
 ## Envisaged APIs / contracts
 
-- `core`, root package: `Schema` (the list of parameters of a format or of a factory, built once, immutable once built), `Parameter<T>` (its declaration and `read(Configuration)`), `Unit` (`NONE`, `METERS`, `SECONDS`, `METERS_PER_SECOND`, `METERS_PER_SECOND_SQUARED`, `DEGREES`, `PIXELS`, `TILES`, `PIXELS_PER_SECOND`, the last added by [`background-file.md`](background-file.md) batch 1); `Alternatives` (a group of alternatives, [ADR-0338](../decisions/0338-map-parameters-and-alternatives-in-schemas.md) decision 3, with the map declaration `ParameterBuilder.map`). These three names are fixed by [ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md); the builder methods, the type enumeration, the way a registry gives a schema by id, and primitive reads that avoid boxing are proposed by batch 1 and reviewed in its pull request ([`../../AGENTS.md`](../../AGENTS.md) section 3).
+- `core`, root package: `Schema` (the list of parameters of a format or of a factory, built once, immutable once built), `Parameter<T>` (its declaration and `read(Configuration)`), `Unit` (`NONE`, `METERS`, `SECONDS`, `METERS_PER_SECOND`, `METERS_PER_SECOND_SQUARED`, `DEGREES`, `PIXELS`, `TILES`, `PIXELS_PER_SECOND`, the last added by [`background-file.md`](background-file.md) batch 1); `Alternatives` (a group of alternatives, [ADR-0338](../decisions/0338-map-parameters-and-alternatives-in-schemas.md) decision 3, with the map declaration `ParameterBuilder.map`). These three names are fixed by [ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md); the builder is `ParameterBuilder<T>`, the types are `Parameter.Type`, and a format declares its header by `Schema.header(format, maxVersion)`, read through a `FormatHeader` ([ADR-0471](../decisions/0471-shared-helpers-adopted-and-the-file-header-declared-once.md)).
 - `core` test JAR: the contract suite of the completeness test (below), with a binding per module that registers factories (placement of contract suites, [ADR-0045](../decisions/0045-test-fixtures-with-their-contracts-and-test-support-kit.md)).
 - The factory interfaces of the migrated modules (`TraitFactory` of `ecs` first) give their schema; the change of each public interface is proposed by its batch with its tests and its API-index rows.
 - No frontend type, no new dependency.
@@ -210,13 +211,13 @@ Free JSON value added on 2026-12-11 ([ADR-0346](../decisions/0346-free-json-valu
 
 ## Acceptance criteria
 
-- [ ] Requirements covered.
+- [x] Requirements covered (`REQ-EDIT-002`: every engine format and factory runs the completeness suite, batches 1 to 9).
 - [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+- [x] Automated tests added and passing (full build of pull request #1412, 2026-12-22).
+- [x] Complete Javadoc.
+- [x] Headless example `SchemaExample`, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
+- [x] Android/DEX compatibility verified (job `android` of the full build of pull request #1412, 2026-12-22).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 410

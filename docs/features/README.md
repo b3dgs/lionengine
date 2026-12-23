@@ -21,7 +21,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 2 | [`sprite.md`](sprite.md) | `graphics` | REQ-SPRITE-* |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | `graphics` | REQ-ANIM-* |
 | 2 | [`display-modes.md`](display-modes.md) | `platform-api`, `platform-awt`, `render-api`, `render-awt`, `render-opengl` | REQ-DISPLAY-* |
-| 2 | [`output-filtering.md`](output-filtering.md) | `render-api`, `render-awt`, `render-opengl` | REQ-FILTER-* |
+| 2 | [`output-filtering.md`](output-filtering.md) | `render-api`, `render-awt`, `render-opengl`, `render-libretro` | REQ-FILTER-* |
 | 2 | [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) | `audio-api`, `audio-*` | REQ-AUDIO-* |
 | 3 | [`ecs.md`](ecs.md) | `ecs` | REQ-ECS-*, REQ-WORLD-001 |
 | 3 | [`standard-traits.md`](standard-traits.md) | `traits`, `physics` | REQ-STD-*, REQ-PHYS-001 |
@@ -34,7 +34,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 4 | [`android-frontend.md`](android-frontend.md) | `render-opengl`, `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `audio-mixer`), `android/examples`, `android/showcase` | REQ-FE-001 to REQ-FE-003, REQ-PLATFORM-002, REQ-RES-002, REQ-SPRITE-009, REQ-IN-002, REQ-AUDIO-001 to REQ-AUDIO-003, REQ-PERF-002 and REQ-ECS-009 on Android |
 | 5 | [`network.md`](network.md) | `network` | REQ-NET-* |
 | 5 | [`multiplayer.md`](multiplayer.md) | `multiplayer`, `traits` | REQ-MP-004 to REQ-MP-015, REQ-STD-011 |
-| 5 | [`inventory.md`](inventory.md) | `inventory` (new) | REQ-INV-001 to REQ-INV-010 |
+| 5 | [`inventory.md`](inventory.md) | `inventory` (new) | REQ-INV-001 to REQ-INV-010, REQ-INV-016 |
 | 5 | [`inventory-ui.md`](inventory-ui.md) | `inventory-ui` (new) | REQ-INV-011 to REQ-INV-015 |
 | 5–6 | [`save-data.md`](save-data.md) | `core`, `resources`, `resources-android`, `composition`, `showcase` | REQ-SAVE-* |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | `core` (proposed), `camera` | REQ-TWEEN-001 to REQ-TWEEN-003 |
@@ -67,7 +67,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | E2 | [`background-file.md`](background-file.md) | batch 1 `scenery`, `core`, `editor`, `examples`; batch 2 `edit-live`; batch 3 `edit-live`, `examples`; batch 4 `showcase`; batch 5 `scenery`, `editor`, `examples`; batch 6 `edit-live`, `showcase` | REQ-EDIT-002, REQ-EDIT-003, REQ-EDIT-004, REQ-DEF-002 |
 | E3 | [`desktop-editor.md`](desktop-editor.md) | `editor`, `editor-swing` (new, batch 4); batch 2 `edit`, `edit-live`; batches 7 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-006, REQ-EDIT-012 |
 | E4 | [`object-editors.md`](object-editors.md) | `editor`, `editor-swing`; batch 1 `ecs`; batch 2 `debug`; batches 4, 5 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-012, REQ-EDIT-006, REQ-DEBUG-004 |
-| E5 | [`level-format.md`](level-format.md) | new `level`; `editor`, `editor-swing`, `edit-live`; batch 1 `tilemap`; batch 2 `ecs`; batch 5 `composition`; `examples`; batches 13 and 14 `showcase`, `showcase-editor` | REQ-EDIT-008, REQ-EDIT-003, REQ-EDIT-010, REQ-EDIT-006, REQ-EDIT-004 |
+| E5 | [`level-format.md`](level-format.md) | new `level`; `editor`, `editor-swing`, `edit`, `edit-live`; batch 1 `tilemap`; batch 2 `ecs`; batch 5 `composition`; `examples`; batches 13 and 14 `showcase`, `showcase-editor` | REQ-EDIT-008, REQ-EDIT-003, REQ-EDIT-010, REQ-EDIT-006, REQ-EDIT-004 |
 | E6 | [`editor-attachment.md`](editor-attachment.md) | new `edit-session`; `editor`, `editor-swing`; batch 1 `network`; batch 2 `edit-live`; `examples`; batches 6 and 7 `showcase`, `showcase-editor`, `android/showcase`; batch 8 `scripts`, `android/showcase` | REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-NET-002 |
 | E7 | [`player-editor.md`](player-editor.md) | `edit-live`; `examples`; batch 4 `showcase`; batch 5 `android/showcase` | REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-EDIT-002 |
 | E7 | [`editor-agents.md`](editor-agents.md) | `editor`; batch 3 `showcase-editor` | REQ-EDIT-010, REQ-EDIT-006 |
@@ -78,8 +78,8 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 6 | [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md) | `traits`, `level`, `composition`, `examples` | REQ-STD-025, REQ-EDIT-014 |
 | 6 | [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) | `debug`, `examples` | REQ-DEBUG-005 |
 | 6 | [`reference-checks.md`](reference-checks.md) | `graphics`, `editor`, `examples` | REQ-FE-005, REQ-EDIT-013 (amended) |
-| 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | `tilemap`, `examples` | REQ-MAP-024, REQ-MAP-025 |
-| 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | `editor`, `editor-swing`, `edit-live`, `examples` | REQ-EDIT-015, REQ-EDIT-016 |
+| 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | `tilemap`, `level`, `examples` | REQ-MAP-024, REQ-MAP-025 |
+| 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | `editor`, `editor-swing`, `edit`, `edit-live`, `examples` | REQ-EDIT-015, REQ-EDIT-016 |
 | 6, E3 | [`themes.md`](themes.md) | batch 1 `scenery`, `editor`, `examples`; batch 2 `editor`, `editor-swing` | REQ-RASTER-006, REQ-RASTER-007 |
 | 6 | [`level-streaming.md`](level-streaming.md) | `level`, `composition`, `examples` | REQ-SCENE-009 |
 
@@ -123,7 +123,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 3 | [`composition.md`](composition.md) | 5 | 1 (2026-12-02, ADR-0147), 2 (2026-12-02, ADR-0149), 3 (2026-12-02, ADR-0150), 4 (2026-12-02, ADR-0151), 5 (2026-12-02, ADR-0153) | none |
 | 3–4 | [`input.md`](input.md) | 12 | 1 (2026-11-30, ADR-0096), 2 (2026-11-30, ADR-0097), 3 (2026-11-30, ADR-0098), 4 (2026-11-30, ADR-0099), 5 (2026-12-01, ADR-0122), 6 (2026-11-30, ADR-0111), 7 (2026-12-01, ADR-0121), 9 (2026-12-06, ADR-0202), 10 (2026-12-06, ADR-0205), 11 (2026-12-10, ADR-0351, the mouse wheel and the zoom keys), 12 (2026-12-10, ADR-0353, the pinch gesture) | none (batch 8, the shared pointer conversion, dropped by ADR-0159) |
 | 4 | [`platform-lwjgl.md`](platform-lwjgl.md) | 3 | 1 (2026-12-01, ADR-0124), 2 (2026-12-01, ADR-0127), 3 (2026-12-01, ADR-0129); the showcase on it (2026-12-01, ADR-0138, ADR-0143) | none; macOS unverified (`OQ-190`, postponed by the owner on 2026-12-03) |
-| 4 | [`pathfinding.md`](pathfinding.md) | 1 | 1 (2026-12-01, ADR-0141) | none; multi-source and conditional searches stay in the game |
+| 4 | [`pathfinding.md`](pathfinding.md) | 1 | 1 (2026-12-01, ADR-0141) | none; several goal areas by [`game-ai.md`](game-ai.md) batch 8; conditional searches stay in the game |
 | 4 | [`android-frontend.md`](android-frontend.md) | 6 | 1 (2026-12-01, ADR-0114), 2 (2026-12-01, ADR-0116), 3 (2026-12-01, ADR-0122), 4 (2026-12-01, ADR-0126), 5 (2026-12-01, ADR-0144), 6 (2026-12-01, ADR-0145); Grim Hollow added to `android/showcase` (2026-12-05, ADR-0184); the showcase frame scaled with `FIT` on Android (2026-12-10, ADR-0317) | none |
 | 5 | [`network.md`](network.md) | 7 | 1 (2026-11-30, ADR-0100), 2 (2026-11-30, ADR-0101), 3 (2026-11-30, ADR-0103), 4 (2026-11-30, ADR-0106), 5 (2026-11-30, ADR-0108), 6 (2026-11-30, ADR-0109), 7 (2026-12-01, ADR-0110) | none |
 | 5 | [`multiplayer.md`](multiplayer.md) | 7 | 1 (2026-12-01, ADR-0113), 2 (2026-12-01, ADR-0115), 3 (2026-12-01, ADR-0118), 4 (2026-12-01, ADR-0123), 5 (2026-12-01, ADR-0125), 6 (2026-12-01, ADR-0128), 7 (2026-12-01, ADR-0130) | none |
@@ -159,7 +159,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E2 | [`in-game-editor.md`](in-game-editor.md) | 8 | 1 (2026-12-11, ADR-0347), 2 (2026-12-11, a particle emitter given a new definition), 3 (2026-12-11, ADR-0335), 4 (2026-12-11, ADR-0349), 5 (2026-12-11, ADR-0354), 6 (2026-12-11, Fox Hop on the desktop), 7 (2026-12-11, Fox Hop on Android), 8 (2026-12-11, the live reloader of sprite sheets) | none; the device test of batch 7 runs in the CI Android job |
 | E2 | [`background-file.md`](background-file.md) | 6 | 1 (2026-12-11, ADR-0355), 2 (2026-12-11, ADR-0356), 3 (2026-12-11), 4 (2026-12-11), 5 (2026-12-11, ADR-0357), 6 (2026-12-11) | none |
 | E3 | [`desktop-editor.md`](desktop-editor.md) | 8 | 1 to 8 (2026-12-11 to 2026-12-12, ADR-0361, ADR-0360, ADR-0362, ADR-0363, ADR-0364, ADR-0365, ADR-0366, ADR-0367) | none; next: the page of phase E4 |
-| E4 | [`object-editors.md`](object-editors.md) | 8 | 1 to 8 (2026-12-12, ADR-0372, ADR-0370, ADR-0371, ADR-0373, ADR-0374, ADR-0375, ADR-0376, ADR-0377 (batch 2, renumbered from 0369, which the base took)) | none; next: the page of phase E5 |
+| E4 | [`object-editors.md`](object-editors.md) | 8 | 1 to 8 (2026-12-12, ADR-0372, ADR-0370, ADR-0371, ADR-0373, ADR-0374, ADR-0375, ADR-0376, ADR-0377 (batch 2, renumbered from 0369, which the base took)) | none |
 | E5 | [`level-format.md`](level-format.md) | 14 | 1 (2026-12-12, ADR-0388), 2 (2026-12-12, ADR-0379), 3 (2026-12-12, ADR-0380), 4 (2026-12-12, ADR-0381), 5 (2026-12-12, ADR-0383), 6 (2026-12-12, ADR-0384), 7 (2026-12-12, ADR-0386), 8 (2026-12-12, ADR-0382), 9 (2026-12-12, ADR-0387), 10 (2026-12-12, ADR-0389), 11 (2026-12-13, ADR-0391), 12 (2026-12-12, ADR-0385), 13 (2026-12-13, ADR-0390), 14 (2026-12-13, ADR-0392) | none |
 | E6 | [`editor-attachment.md`](editor-attachment.md) | 8 | 1 (2026-12-15, ADR-0400), 2 (2026-12-15, ADR-0401), 3 (2026-12-15, ADR-0402), 4 (2026-12-15, ADR-0403), 5 (2026-12-15, ADR-0404), 6 (2026-12-15, ADR-0406), 7 (2026-12-15, ADR-0407), 8 (2026-12-15, ADR-0408) | none |
 | E7 | [`player-editor.md`](player-editor.md) | 5 | 1 to 5 | none |

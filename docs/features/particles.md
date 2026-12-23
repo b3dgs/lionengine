@@ -11,11 +11,11 @@
 
 ## Objective
 
-Let a game draw many short-lived images that move by themselves: the sparks of a hit, the smoke of a fire, dust under a foot, rain, embers, magic. Today each showcase game writes its own fixed pool of effects (`hollow.Effects`, `meadow.Effects`, the drops of `hollow.app.Weather`).
+Let a game draw many short-lived images that move by themselves: the sparks of a hit, the smoke of a fire, dust under a foot, rain, embers, magic. Before this page, each showcase game wrote its own fixed pool of effects (`hollow.Effects`, `meadow.Effects`, the drops of `hollow.app.Weather`).
 
 ## Out of scope
 
-Particles that collide with the world or with each other; particles as ECS objects or replicated over the network (client-only effects, ADR-0038); sub-emitters (a particle that emits); trails and ribbons; particles drawn on the GPU by a shader; an editor; attractors and forces beyond one constant acceleration and a drag; a particle reading a curve of more than two keys (one `Easing` between a start and an end value).
+Particles that collide with the world or with each other; particles as ECS objects or replicated over the network (client-only effects, ADR-0038); sub-emitters (a particle that emits); trails and ribbons; particles drawn on the GPU by a shader; an editor (the particle tab of the desktop editor came later, [`desktop-editor.md`](desktop-editor.md)); attractors and forces beyond one constant acceleration and a drag; a particle reading a curve of more than two keys (one `Easing` between a start and an end value).
 
 ## Expected behavior
 
@@ -30,7 +30,7 @@ Particles that collide with the world or with each other; particles as ECS objec
 
 ## Envisaged APIs / contracts
 
-Batch 1 (delivered): `new ParticleDefinitionBuilder()` with `rate`, `area`, `direction`, `speed`, `life`, `gravity`, `drag`, `size`, `color`, `opacity`, `easing`, `rotation`, `frames`, `blend`, then `build()`; `ParticleRange(min, max)` and `ParticleRange.of(value)`; `new ParticleEmitter(definition, capacity, random, textures | sheet)` with `setPosition`, `setLayer`, `start`, `stop`, `burst`, `update`, `clear`, `render`, `getCount`, `getCapacity`, `getDropped`, `close`. Batch 2 (delivered): `new ParticleLoader(resources).load(key)`, or `new ParticleLoader(resources, reader)`, in `graphics`, returning a `ParticleDefinition` ([ADR-0214](../decisions/0214-particle-definition-files.md)).
+Batch 1 (delivered): `new ParticleDefinitionBuilder()` with `rate`, `area`, `direction`, `speed`, `life`, `gravity`, `drag`, `size`, `color`, `opacity`, `easing`, `rotation`, `frames`, `blend`, then `build()`; `ParticleRange(min, max)` and `ParticleRange.of(value)`; `new ParticleEmitter(definition, capacity, random, textures | sheet)` with `setPosition`, `setLayer`, `setDefinition` (since the in-game editor), `start`, `stop`, `burst`, `update`, `clear`, `render`, `getCount`, `getCapacity`, `getDropped`, `close`. Batch 2 (delivered): `new ParticleLoader(resources).load(key)`, or `new ParticleLoader(resources, reader)`, in `graphics`, returning a `ParticleDefinition` ([ADR-0214](../decisions/0214-particle-definition-files.md)).
 
 ## Batches (order)
 
@@ -44,7 +44,7 @@ The game owns each emitter: it creates it, moves it, updates it in its update st
 
 ## Units and Android/DEX compatibility
 
-Meters, seconds, degrees counter-clockwise, Y up; pixels only in the view transform values. `double` for the state, `float` at the render boundary (ADR-0014). Only arrays, `java.lang.Math` (`sqrt`, `floor`, `round`, `clamp`, `min`, `max`) and `EighthTurn` of `core` (`sin`, `cos` on `[0, pi / 4]`, the bits of `StrictMath` without its array, [ADR-0292](../decisions/0292-a-sine-and-a-cosine-of-an-eighth-of-a-turn-that-never-allocate.md)): nothing new to verify on Android.
+Meters, seconds, degrees counter-clockwise, Y up; pixels only in the view transform values. `double` for the state, `float` at the render boundary (ADR-0014). Only arrays, `java.lang.Math` (`sqrt`, `floor`, `round`, `clamp`, `min`, `max`) and `Angles` of `core` (the sine and the cosine of an angle in degrees over `EighthTurn`, without the array of `StrictMath`, [ADR-0292](../decisions/0292-a-sine-and-a-cosine-of-an-eighth-of-a-turn-that-never-allocate.md)): nothing new to verify on Android.
 
 ## Dependencies
 

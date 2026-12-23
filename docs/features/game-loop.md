@@ -34,7 +34,7 @@ Scenes (see [`scenes.md`](scenes.md)); the platform threads themselves (see [`pl
 6. Render once with `alpha = accumulator / stepNanos` (frozen while paused) and the unscaled delta in seconds (real elapsed, capped, independent of pause and scale).
 7. If a stop was requested: stop here (state `STOPPED`).
 
-On resume the clock reference is reset and the accumulator cleared. The first iteration after start uses an elapsed time of 0.
+On resume the clock reference is reset and the accumulator cleared. The first iteration after start uses an elapsed time of 0. `LoopControl.dropLag()` drops once the time elapsed since the last measure, without a pause ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)).
 
 ### States and errors
 
@@ -48,13 +48,13 @@ On resume the clock reference is reset and the accumulator cleared. The first it
 
 ### Asynchronous handles (Phase 2)
 
-- `AsyncHandle<T>` states `PENDING`, `READY`, `FAILED`, `CANCELLED`; progress `double` in `[0, 1]`; state changes only at inbox delivery. `get()` when not `READY` throws `IllegalStateException`; `cancel()` is best effort and a late result is released. `LoadGroup` aggregates handles (mean progress, `READY` when all are).
+- `AsyncHandle<T>` states `PENDING`, `READY`, `FAILED`, `CANCELLED`; progress `double` in `[0, 1]`; state changes only at inbox delivery. `get()` when not `READY` throws `IllegalStateException`; `cancel()` is best effort and a late result is released: a work that opens something is submitted with an `AsyncDiscard`, which receives the result its completion will never get ([ADR-0473](../decisions/0473-streamed-sounds-decoded-on-a-thread-of-their-loader.md)). `LoadGroup` aggregates handles (mean progress, `READY` when all are).
 - `AsyncHandle<T>`, `AsyncState`, `LoadGroup` and `WorkerPool` are `core` contracts so that `graphics`, `audio-api`, `tilemap` and `network` can use them without `runtime` (ADR-0040).
 - Workers (platform pool: 2 on desktop, 1 on Android, 0 = synchronous only) only read and decode.
 
 ## Envisaged APIs / contracts
 
-Canonical names (ADR-0037, ADR-0040): in `runtime` `GameLoop`, `LoopConfig`; in `core` `Clock` (since ADR-0485), `Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncState`, `LoadGroup`, `WorkerPool`, `LoopControl`, `LoopDriver` (`GameLoop` implements `LoopDriver`); listeners `LagListener` and the update and render callbacks as role-named interfaces. The pause, resume, stop and time-scale requests are the `LoopControl` methods. Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)): `Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncState`, `WorkerPool`, `LoopControl`, `LoopDriver`, `Clock` and the update and render callbacks; the batches below implement them.
+Canonical names (ADR-0037, ADR-0040): in `runtime` `GameLoop`, `LoopConfig`; in `core` `Clock` (since ADR-0485), `Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncLoading`, `AsyncDiscard`, `AsyncState`, `LoadGroup`, `WorkerPool`, `LoopControl`, `LoopDriver` (`GameLoop` implements `LoopDriver`); listeners `LagListener` and the update and render callbacks as role-named interfaces. The pause, resume, stop and time-scale requests are the `LoopControl` methods. Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)): `Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncState`, `WorkerPool`, `LoopControl`, `LoopDriver`, `Clock` and the update and render callbacks; the batches below implement them.
 
 Wiring (ADR-0040): the application or `composition` sets the update callback to advance every `InputState` then update the scene manager, and the render callback to render the scene manager then present the command buffer; `runtime` knows neither input nor rendering.
 
@@ -83,8 +83,8 @@ Controllable-clock tests: exact update counts for given elapsed times; `alpha` b
 
 ## State (2026-11-26)
 
-Batches 1 to 4 are implemented, with the examples `GameLoopExample` and `LoadingScreenExample` and their API-index rows: the feature is complete. Names and details chosen by the batches, within this page, ADR-0017, ADR-0031 and ADR-0040: Engine change request #1391 (2026-12-19, [ADR-0448](../decisions/0448-frame-rate-cap-of-the-loop.md)): `LoopConfig` gains its sixth value, the frame rate cap, which `GameLoop` gives its platform through `LoopDriver.getMaxFrameRate()`; `platform-awt` and `platform-lwjgl` honor it, `platform-android` not yet.
-- `LoopConfig` is a record of the five values with their default and range constants and `DEFAULT`; `stepNanos()` and `stepSeconds()` derive the step. The snapping tolerance must be below half a step (the default 0.25 ms is valid at every rate): from half a step every elapsed time would be snapped and the simulation would drift from real time. The elapsed time is compared with the nearest multiple of the step.
+Batches 1 to 4 are implemented, with the examples `GameLoopExample` and `LoadingScreenExample` and their API-index rows: the feature is complete. Engine change request #1391 (2026-12-19, [ADR-0448](../decisions/0448-frame-rate-cap-of-the-loop.md)): `LoopConfig` gains its sixth value, the frame rate cap, which `GameLoop` gives its platform through `LoopDriver.getMaxFrameRate()`; `platform-awt` and `platform-lwjgl` honor it, `platform-android` not yet. Names and details chosen by the batches, within this page, ADR-0017, ADR-0031 and ADR-0040:
+- `LoopConfig` is a record of its values (five in this batch, six since ADR-0448) with their default and range constants and `DEFAULT`; `stepNanos()` and `stepSeconds()` derive the step. The snapping tolerance must be below half a step (the default 0.25 ms is valid at every rate): from half a step every elapsed time would be snapped and the simulation would drift from real time. The elapsed time is compared with the nearest multiple of the step.
 - `GameLoop` implements `LoopDriver`. Its constructors take the configuration, the clock (`System.nanoTime` by default), the `Log` of the inbox reports and the two callbacks. `LoopState` gives the state; `getDroppedLagCount()`, `getDroppedLagSeconds()` and `setLagListener()` report the lag; `getTimeScale()` returns the scale applied by the last iteration. The control requests are volatile fields. A pause is never lost: a pause requested and cancelled before the same frame boundary is applied there as a pause immediately resumed, so the elapsed time is discarded and a short trip to the background causes no catch-up.
 - At the iteration where the loop resumes, the elapsed time is discarded and the accumulator cleared, so the factor is `0`. The lag listener is called before the updates of its iteration.
 - The inbox implementation, package-private in `runtime`, is a ring buffer behind a short private lock; a delivery takes the events accepted so far and runs them outside the lock, so an event posted during it waits for the next one; an event that throws fails the loop and the rest of that delivery is discarded; a nested delivery is refused. Rejected events are reported as one warning per delivery: `Inbox full, events dropped: <count>`.

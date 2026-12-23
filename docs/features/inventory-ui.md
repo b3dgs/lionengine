@@ -57,6 +57,7 @@ Package `com.b3dgs.lionengine.inventory.ui`. Names proposed; signatures and Java
 | `InventoryPanel` | a layout on the frame with its inventories and equipment; drawing | 1 |
 | `InventoryStyle` | the theme of `ui` and the two highlight colors (`UiStyle` until ADR-0477) | 1 |
 | `InventoryUi` | panels, held item, update, drawing order | 2 (tooltip: 3) |
+| `GridArea`, `PanelArea` | the areas of a layout | 1 |
 | `InventoryUiListener` | buttons, used items, items offered outside | 2 |
 
 ## Batches (order)
@@ -105,7 +106,7 @@ Each batch records here what it delivered, with its date, ADR and the gaps it fo
 - [x] Complete Javadoc.
 - [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+- [x] Android/DEX compatibility verified: built, linted and dexed with the other shared modules by the Android verification job (job `android` of the full build of pull request #1412, 2026-12-22); no device test of its own.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 260

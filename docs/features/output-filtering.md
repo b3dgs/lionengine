@@ -15,7 +15,7 @@ Let a game choose how the logical frame is filtered when presented on the output
 
 ## Out of scope
 
-Per-layer filtering (ADR-0002, decision 3A); screen and display modes (see [`display-modes.md`](display-modes.md)); texture sampling of sprites (nearest-neighbor, ADR-0033).
+Filtering of the output per layer (ADR-0002, decision 3A; a custom filter applied to the frame after a chosen layer is an effect stage, [`lights-and-layer-effects.md`](lights-and-layer-effects.md)); screen and display modes (see [`display-modes.md`](display-modes.md)); texture sampling of sprites (nearest-neighbor, ADR-0033).
 
 ## Expected behavior
 
@@ -29,6 +29,7 @@ Per-layer filtering (ADR-0002, decision 3A); screen and display modes (see [`dis
 - Passes (since batch 6, ADR-0135): a custom filter may be an ordered list of passes (`FilterPass`), each with its shaders, a scale per axis relative to the source, to the output or absolute (`PassScale`), nearest or linear sampling, a frame-count modulo and an alias; each pass reads the previous one and the original frame (the input of the filter: `u_original` and `u_originalSize` in the engine format); the shaders of a filter are in the engine format or, for every pass, in the libretro GLSL format. GPU backends run them; CPU backends skip such a filter unless it also has a CPU implementation, and report the skip.
 - Libretro shaders (since batch 6, ADR-0135): `render-libretro` loads a libretro GLSL file or a `.glslp` preset as a custom filter of libretro passes, their `#pragma parameter` lines as its parameters and the preset values as their defaults; a subset of the preset keys, the others refused with the file and the line; the inputs are the source, the previous pass and the original frame; the engine ships none of these files, and the game records their license as assets (ADR-0023).
 - Parameters (since batch 5, ADR-0131): a filter declares named `float` parameters (`FilterParameter`: a default, a minimum, a maximum); the game reads and changes their values on the render backend at any time (`RenderBackend.setParameter`), a value outside the range is refused, a change is used from the next frame; a CPU implementation receives them through `CpuFilter.setParameter`. The standard CRT declares `scanline`, `mask` (an aperture grille), `curvature` and `vignette`, whose defaults keep the look of batch 4.
+- Before the request: `RenderBackend.prepare(filter)` tells whether the filter can run on the current context, a GPU backend compiling its shaders then; a settings menu keeps the filters of the player when the answer is `false` ([ADR-0479](../decisions/0479-tint-and-alpha-required-and-a-filter-prepared-before-its-request.md)).
 - Changes apply at a frame boundary and are reported through the effective result; simulation state is untouched.
 
 ## Envisaged APIs / contracts
@@ -143,7 +144,7 @@ Pixels; time uniform in seconds. Own implementations only, no third-party filter
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 120
 phase: 2
-modules: `render-api`, `render-awt`, `render-opengl`
+modules: `render-api`, `render-awt`, `render-opengl`, `render-libretro`
 requirements: REQ-FILTER-*
 batches: 6
 done: 1 (2026-11-26, #942), 2 (2026-11-26, #943), 3 (2026-11-26, #944), 4 (2026-12-01: the CRT, ADR-0127; `Scale2x` on the GPU, ADR-0144; 2026-12-03: the real `HQ2X` and `HQ3X`, ADR-0169), 5 (2026-12-01, ADR-0131), 6 (2026-12-01, ADR-0135)

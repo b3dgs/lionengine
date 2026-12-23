@@ -31,7 +31,7 @@ Text entry beyond the character stream of batch 10 (a text field widget, an edit
 
 ## Envisaged APIs / contracts
 
-Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapters in `input-awt` (through `AwtSurface`), `input-glfw` (`GlfwInput`, through the input listener hook of `LwjglPlatform`, ADR-0129), `input-sdl` (`SdlGamepads`, ADR-0121) and `input-android` (`AndroidInput`, through the input listener hook of `AndroidPlatform`, ADR-0122).
+Canonical names (ADR-0037): `Action`, `ActionSet`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Player`, `TouchAreas`, `PinchGesture`, `InputDevice`, `Gamepads`, and `DeviceEvents` and `AdapterDevice` for the author of an adapter; adapters in `input-awt` (through `AwtSurface`), `input-glfw` (`GlfwInput`, through the input listener hook of `LwjglPlatform`, ADR-0129), `input-sdl` (`SdlGamepads`, ADR-0121) and `input-android` (`AndroidInput`, through the input listener hook of `AndroidPlatform`, ADR-0122).
 
 ## Batches (order)
 
@@ -50,7 +50,7 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 
 ## State (2026-12-10)
 
-Batches 1 to 7 and 9 to 12 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT (`OQ-189`) and the LWJGL platform and its input on macOS (`OQ-190`) are unverified, postponed by the owner on 2026-12-03; the split-screen views come with `composition`.
+Batches 1 to 7 and 9 to 12 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT (`OQ-189`) and the LWJGL platform and its input on macOS (`OQ-190`) are unverified, postponed by the owner on 2026-12-03; the split-screen views came with `composition` ([`composition.md`](composition.md), `SplitScreenExample`).
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 
@@ -150,7 +150,7 @@ Adapters post from platform threads to the inbox; everything else runs on the ru
 
 ## Units and Android/DEX compatibility
 
-Pixels for pointers, dimensionless axes. `input-awt`, `input-glfw` and `input-sdl` desktop only (`input-sdl` ships the LWJGL and SDL3 natives of Linux, macOS and Windows, x64 and arm64); `input-android` uses platform APIs.
+Pixels for pointers, dimensionless axes. `input-awt`, `input-glfw` and `input-sdl` desktop only (`input-sdl` ships the LWJGL and SDL3 natives of Linux (x64, arm64, arm32), macOS (x64, arm64) and Windows (x64, arm64, x86), ADR-0393); `input-android` uses platform APIs.
 
 ## Dependencies
 
@@ -189,7 +189,7 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-002` on desktop: keyboard and mouse buttons through `input-awt` (batch 2).
 - [x] `REQ-IN-004`: analog values with the dead zone, pointer positions with the inverse scaling (batch 3).
 - [x] `REQ-IN-005`: focus loss releases with edges at the next step, hot-plug events keep device indices (batch 4).
-- [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split-screen demonstrator with two views is a Phase 5 roadmap item and needs `composition` (Phase 3).
+- [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split screen with two views is `SplitScreenExample` ([`composition.md`](composition.md)).
 - [x] `REQ-IN-002` on desktop: gamepads through `input-sdl`, `GamepadDesktop` (batch 7); physical gamepads on macOS beside AWT unverified (`OQ-189`, postponed by the owner on 2026-12-03).
 - [x] `REQ-IN-002` on Android: keys, touch pointers and gamepads through `input-android` (batch 5).
 - [x] `REQ-IN-002`, `REQ-IN-004` and `REQ-IN-005` on the LWJGL platform: keyboard and mouse through `input-glfw` ([`platform-lwjgl.md`](platform-lwjgl.md) batch 3, `InputLwjgl`).
@@ -198,6 +198,8 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-008`: typed text on AWT, GLFW and the Android hardware keyboard, `NameEntryExample` (batch 10); an input method and the on-screen keyboard are not read.
 - [x] `REQ-IN-009` and `REQ-IN-010`: the mouse wheel on AWT and GLFW, the zoom keys on AWT, GLFW and Android, `ZoomedViewExample` (batch 11); Android reads no wheel.
 - [x] `REQ-IN-011`: the pinch of two fingers, `PinchZoomExample` and the pinch zoom of Grim Hollow (batch 12); the device test runs in the `android` job.
+- [x] `REQ-IN-012` to `REQ-IN-014`: several devices on one state, the 41 keys added, the controls of the game ([ADR-0465](../decisions/0465-several-devices-on-one-input-state.md)), and the touch areas ([ADR-0472](../decisions/0472-axes-on-digital-actions-touch-areas-and-player-rumble.md), `ScreenPadExample`).
+- [x] `REQ-IN-015`: the character a key prints, by GLFW, and by AWT for the letters (ADR-0472).
 - [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
