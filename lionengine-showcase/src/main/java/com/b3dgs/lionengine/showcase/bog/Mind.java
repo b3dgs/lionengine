@@ -20,10 +20,8 @@ package com.b3dgs.lionengine.showcase.bog;
  * What a unit is doing, the states of the machine of the minds ({@link Minds}): the rest, the move, the work
  * of the workers ({@link Labor}) and the fight ({@link Fights}). A unit that dies leaves the world at once, a body
  * taking its place, so death is not a state (ADR-0286).
- *
- * @since 11.0.0
  */
-public enum Mind
+enum Mind
 {
     /** At rest: the unit stands where it is, kept apart from the others. */
     IDLE,

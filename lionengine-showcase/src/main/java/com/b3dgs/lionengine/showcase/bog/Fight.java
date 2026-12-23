@@ -85,7 +85,7 @@ public final class Fight
     /**
      * Forgets everything: no target, no attack, no attacker.
      */
-    public void reset()
+    void reset()
     {
         drop();
         advancing = false;
@@ -296,7 +296,7 @@ public final class Fight
      *
      * @return The target, {@link Board#NONE} if none.
      */
-    public long getTarget()
+    long getTarget()
     {
         return target;
     }
@@ -316,7 +316,7 @@ public final class Fight
      *
      * @return {@code true} during an attack-move.
      */
-    public boolean isAdvancing()
+    boolean isAdvancing()
     {
         return advancing;
     }

@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.Resources;
@@ -29,6 +32,30 @@ public final class Fixtures implements AutoCloseable
 {
     /** A step of the rules, in seconds. */
     public static final double STEP = 1.0 / 60.0;
+    /** Workers of a side at the start of a match. */
+    public static final int WORKERS = Match.WORKERS;
+    /** Gold of a side at the start of a match. */
+    public static final int START_GOLD = Side.START_GOLD;
+    /** Wood of a side at the start of a match. */
+    public static final int START_WOOD = Side.START_WOOD;
+    /** Number of the statistics of a side. */
+    public static final int STATISTICS = Side.STATISTICS;
+    /** Statistic of a side: the units trained. */
+    public static final int TRAINED = Side.TRAINED;
+    /** Statistic of a side: the units lost. */
+    public static final int LOST = Side.LOST;
+    /** Statistic of a side: the units of another side slain. */
+    public static final int SLAIN = Side.SLAIN;
+    /** Steps between two updates of the sight. */
+    public static final int SIGHT_PERIOD = Sight.PERIOD;
+    /** Least units of an army of the demo. */
+    public static final int DEMO_LEAST = DemoBattle.LEAST;
+    /** Distance of the front of each army of the demo from the middle of the map, in meters. */
+    public static final double DEMO_FRONT = DemoBattle.FRONT;
+    /** Time from the fall of the last soldier of a side to the end of a battle of the demo, in seconds. */
+    public static final double DEMO_AFTER = DemoBattle.AFTER;
+    /** Event: the message of a building complete. */
+    public static final int CONSTRUCTION_COMPLETE = Events.CONSTRUCTION_COMPLETE;
 
     /** The resources of the game. */
     private final Resources resources = PackagedResources.create(Maps.class);
@@ -147,6 +174,72 @@ public final class Fixtures implements AutoCloseable
                             },
                             level.getMines(),
                             Kind.GREAT_HUT.getSize());
+    }
+
+    /**
+     * Returns Mire Crossing as loaded, the map a match plays on a copy of.
+     *
+     * @param maps The maps.
+     * @return The level.
+     */
+    public static Level crossing(Maps maps)
+    {
+        return maps.getCrossing();
+    }
+
+    /**
+     * Returns Twin Barrows as loaded, the map a match plays on a copy of.
+     *
+     * @param maps The maps.
+     * @return The level.
+     */
+    public static Level barrows(Maps maps)
+    {
+        return maps.getBarrows();
+    }
+
+    /**
+     * Returns the mines of a level.
+     *
+     * @param level The level.
+     * @return The column, the row and the gold of each mine in turn.
+     */
+    public static List<Integer> mines(Level level)
+    {
+        final List<Integer> mines = new ArrayList<>();
+        for (final MineSpot mine : level.getMines())
+        {
+            mines.add(Integer.valueOf(mine.x()));
+            mines.add(Integer.valueOf(mine.y()));
+            mines.add(Integer.valueOf(mine.gold()));
+        }
+        return mines;
+    }
+
+    /**
+     * Returns the place of the first mine of a level.
+     *
+     * @param level The level.
+     * @return The column, then the row, of the bottom-left cell of its footprint.
+     */
+    public static int[] firstMine(Level level)
+    {
+        final MineSpot mine = level.getMines().get(0);
+        return new int[]
+        {
+            mine.x(), mine.y()
+        };
+    }
+
+    /**
+     * Opens a match without fog on Mire Crossing, the goblins on side 1 and the skeletons on side 2.
+     *
+     * @param seed The seed of the match.
+     * @return The match, to close.
+     */
+    public Match open(long seed)
+    {
+        return new Match(maps.getCrossing(), Faction.GOBLINS, Faction.SKELETONS, seed);
     }
 
     @Override

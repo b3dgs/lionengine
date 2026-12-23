@@ -42,7 +42,7 @@ public final class Sight implements GameSystem
     /** Slot of the system: after the economy, before the end of the match. */
     static final int SLOT = 4700;
     /** Steps between two updates. */
-    public static final int PERIOD = 6;
+    static final int PERIOD = 6;
     /** Sight of a site, in cells. */
     static final int SITE_SIGHT = 2;
     /** The middle of a cell. */
@@ -267,7 +267,7 @@ public final class Sight implements GameSystem
      * @param y The row.
      * @return {@code true} if seen; {@code false} outside the map.
      */
-    public boolean sees(int side, int x, int y)
+    boolean sees(int side, int x, int y)
     {
         final boolean seen;
         if (!isInside(x, y))

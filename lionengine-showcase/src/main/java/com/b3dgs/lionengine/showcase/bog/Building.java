@@ -106,7 +106,7 @@ public final class Building
     /**
      * Creates a building trait in its reset state.
      */
-    public Building()
+    Building()
     {
         super();
     }
@@ -146,7 +146,7 @@ public final class Building
      * @param x The column of the bottom-left cell of its footprint.
      * @param y The row of the bottom-left cell of its footprint.
      */
-    public void plan(Kind kind, int side, int x, int y)
+    void plan(Kind kind, int side, int x, int y)
     {
         raise(kind, side, x, y);
         stage = PLANNED;
@@ -157,7 +157,7 @@ public final class Building
     /**
      * Starts the site on its footprint, with its health of a site.
      */
-    public void start()
+    void start()
     {
         stage = SITE;
         health = Math.max(1, (int) Math.round(kind.getHealth() * SITE_HEALTH));
@@ -169,7 +169,7 @@ public final class Building
      * @param seconds The work, in seconds of one worker.
      * @return {@code true} if the building is complete.
      */
-    public boolean build(double seconds)
+    boolean build(double seconds)
     {
         work = Math.min(kind.getTime(), work + seconds);
         final double progress = getProgress();
@@ -352,7 +352,7 @@ public final class Building
      * @param amount The health taken, positive.
      * @return The health left, {@code 0} or less when it falls.
      */
-    public int hurt(int amount)
+    int hurt(int amount)
     {
         health -= amount;
         return health;

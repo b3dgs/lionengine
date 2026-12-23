@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Match;
 import com.b3dgs.lionengine.showcase.bog.Mirror;
+import com.b3dgs.lionengine.showcase.bog.NetworkProbe;
 import com.b3dgs.lionengine.showcase.bog.Referee;
 import com.b3dgs.lionengine.showcase.bog.Unit;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -125,8 +126,9 @@ final class Duel implements AutoCloseable
         guest.setReady(true);
         until(host::canStart);
         host.start();
-        until(() -> guest.getMirror() != null && guest.getMirror().isShown() && host.getMirror().isShown()
-                    && !host.getHosting().getReferee().isHeld());
+        until(() -> guest.getMirror() != null && NetworkProbe.isShown(guest.getMirror())
+                    && NetworkProbe.isShown(host.getMirror())
+                    && !NetworkProbe.isHeld(host.getHosting().getReferee()));
     }
 
     /**
@@ -212,13 +214,13 @@ final class Duel implements AutoCloseable
         final Referee referee = host.getHosting().getReferee();
         if (referee != null)
         {
-            final Board rules = referee.getMatch().getBoard();
+            final Board rules = NetworkProbe.rulesOf(referee).getBoard();
             final Map<Integer, Shown> units = new HashMap<>();
             final Query query = rules.getUnits();
             for (int i = 0; i < query.getCount(); i++)
             {
                 final long id = query.getId(i);
-                units.put(Integer.valueOf(referee.networkIdOf(id)), Shown.of(rules, id));
+                units.put(Integer.valueOf(NetworkProbe.networkIdOf(referee, id)), Shown.of(rules, id));
             }
             final int tick = host.getHosting().getServerTick() - 1;
             history.put(Integer.valueOf(tick), units);
@@ -237,7 +239,7 @@ final class Duel implements AutoCloseable
     private void check(Session view, Convergence stats)
     {
         final Mirror mirror = view.getMirror();
-        if (mirror != null && mirror.isShown())
+        if (mirror != null && NetworkProbe.isShown(mirror))
         {
             final double tick = mirror.getClientWorld().getPresentationTick();
             final Map<Integer, Shown> server = history.get(Integer.valueOf((int) Math.floor(tick)));
@@ -252,7 +254,7 @@ final class Duel implements AutoCloseable
                 for (int i = 0; i < units.getCount(); i++)
                 {
                     final long proxy = units.getId(i);
-                    final Shown expected = server.get(Integer.valueOf(mirror.networkIdOf(proxy)));
+                    final Shown expected = server.get(Integer.valueOf(NetworkProbe.networkIdOf(mirror, proxy)));
                     if (expected != null)
                     {
                         final Shown actual = Shown.of(shown, proxy);

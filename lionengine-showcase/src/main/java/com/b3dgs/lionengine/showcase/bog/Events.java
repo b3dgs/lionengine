@@ -116,7 +116,7 @@ public final class Events
     /** Message: a unit trained. */
     static final int TRAINING_COMPLETE = EXHAUSTED + 1;
     /** Message: a building complete. */
-    public static final int CONSTRUCTION_COMPLETE = TRAINING_COMPLETE + 1;
+    static final int CONSTRUCTION_COMPLETE = TRAINING_COMPLETE + 1;
     /** Message: a unit or a building of the side was hurt, at most once every {@value Combat#ALARM} s. */
     public static final int UNDER_ATTACK = CONSTRUCTION_COMPLETE + 1;
     /** The keys of the texts of the messages, by kind from {@value #FIRST_MESSAGE}. */
@@ -142,7 +142,7 @@ public final class Events
     /**
      * Creates the events, none.
      */
-    public Events()
+    Events()
     {
         super();
     }
@@ -150,7 +150,7 @@ public final class Events
     /**
      * Forgets the events of the previous step.
      */
-    public void clear()
+    void clear()
     {
         count = 0;
     }
@@ -163,7 +163,7 @@ public final class Events
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
      */
-    public void add(int kind, int side, double x, double y)
+    void add(int kind, int side, double x, double y)
     {
         if (count == kinds.length)
         {

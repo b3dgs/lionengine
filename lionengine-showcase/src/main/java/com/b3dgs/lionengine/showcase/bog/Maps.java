@@ -141,7 +141,7 @@ public final class Maps
      *
      * @return The level.
      */
-    public Level getCrossing()
+    Level getCrossing()
     {
         return crossing;
     }
@@ -151,7 +151,7 @@ public final class Maps
      *
      * @return The level.
      */
-    public Level getBarrows()
+    Level getBarrows()
     {
         return barrows;
     }

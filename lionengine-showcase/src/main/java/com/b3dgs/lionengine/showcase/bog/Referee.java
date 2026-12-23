@@ -302,7 +302,7 @@ public final class Referee implements TraitListener
      * @param objectId The object, replicated.
      * @return Its network id.
      */
-    public int networkIdOf(long objectId)
+    int networkIdOf(long objectId)
     {
         return serverWorld.getReplicated().get(objectId).getNetworkId();
     }
@@ -312,7 +312,7 @@ public final class Referee implements TraitListener
      *
      * @return The match of the server.
      */
-    public Match getMatch()
+    Match getMatch()
     {
         return match;
     }
@@ -322,7 +322,7 @@ public final class Referee implements TraitListener
      *
      * @return {@code true} while held.
      */
-    public boolean isHeld()
+    boolean isHeld()
     {
         return held;
     }
@@ -332,7 +332,7 @@ public final class Referee implements TraitListener
      *
      * @return The count.
      */
-    public int getReceived()
+    int getReceived()
     {
         return received;
     }
@@ -342,7 +342,7 @@ public final class Referee implements TraitListener
      *
      * @return The count.
      */
-    public int getTold()
+    int getTold()
     {
         return told;
     }

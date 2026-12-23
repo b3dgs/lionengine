@@ -33,7 +33,7 @@ public final class Chore
     /** Phase: on the way to the target. */
     static final int APPROACH = 0;
     /** Phase: working beside the target. */
-    public static final int WORK = 1;
+    static final int WORK = 1;
     /** Phase: inside a mine. */
     static final int INSIDE = 2;
     /** Action shown: none (idle or walking). */
@@ -151,7 +151,7 @@ public final class Chore
      * @param working The phase, {@link #WORK} or {@link #INSIDE}.
      * @param shown The action shown.
      */
-    public void startWork(int working, int shown)
+    void startWork(int working, int shown)
     {
         phase = working;
         time = 0.0;
@@ -187,7 +187,7 @@ public final class Chore
      * @param carried What is carried.
      * @param added How much is added.
      */
-    public void carry(Load carried, int added)
+    void carry(Load carried, int added)
     {
         load = added > 0 || amount > 0 ? carried : Load.NONE;
         amount += added;
@@ -196,7 +196,7 @@ public final class Chore
     /**
      * Empties the load.
      */
-    public void drop()
+    void drop()
     {
         load = Load.NONE;
         amount = 0;
@@ -286,7 +286,7 @@ public final class Chore
      *
      * @return The cell, {@link #NO_CELL} if none.
      */
-    public int getCell()
+    int getCell()
     {
         return cell;
     }

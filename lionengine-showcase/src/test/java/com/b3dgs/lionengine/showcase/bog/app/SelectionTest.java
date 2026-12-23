@@ -30,12 +30,11 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.bog.Board;
-import com.b3dgs.lionengine.showcase.bog.Faction;
 import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.Match;
-import com.b3dgs.lionengine.showcase.bog.MineSpot;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -64,7 +63,7 @@ final class SelectionTest
     @BeforeEach
     void start()
     {
-        match = new Match(fixtures.getMaps().getCrossing(), Faction.GOBLINS, Faction.SKELETONS, 1L);
+        match = fixtures.open(1L);
         final Camera camera = new Scroll().getCamera();
         camera.setPosition(MIDDLE, MIDDLE);
         camera.snap();
@@ -91,8 +90,8 @@ final class SelectionTest
      */
     private long add(Kind kind, int side, double x, double y)
     {
-        final long id = match.addUnit(kind, side, x, y);
-        match.getBoard().flush();
+        final long id = MatchProbe.addUnit(match, kind, side, x, y);
+        MatchProbe.flush(match);
         return id;
     }
 
@@ -278,8 +277,8 @@ final class SelectionTest
         final double hallX = level.getStartX(1) + 1.5;
         final double hallY = level.getStartY(1) + 1.5;
         assertTrue(match.getBoard().isBuilding(Picking.pick(match, hallX, hallY)));
-        final MineSpot mine = level.getMines().get(0);
-        final long picked = Picking.pick(match, mine.x() + 1.5, mine.y() + 1.0);
+        final int[] mine = Fixtures.firstMine(level);
+        final long picked = Picking.pick(match, mine[0] + 1.5, mine[1] + 1.0);
         assertTrue(match.getBoard().getMine(picked).getGold() > 0);
         assertEquals(Board.NONE, Picking.pick(match, MIDDLE + 1.5, MIDDLE + 1.5));
         final Camera camera = new Scroll().getCamera();
@@ -313,7 +312,7 @@ final class SelectionTest
         assertEquals(17.5, selection.getCenterX(), 1E-9);
         assertEquals(16.5, selection.getCenterY(), 1E-9);
         match.getBoard().getWorld().remove(first);
-        match.getBoard().flush();
+        MatchProbe.flush(match);
         step();
         assertEquals(1, selection.size());
         assertEquals(second, selection.get(0));

@@ -56,19 +56,19 @@ public final class Side
     };
 
     /** Gold of a side at the start. */
-    public static final int START_GOLD = 500;
+    static final int START_GOLD = 500;
     /** Wood of a side at the start. */
-    public static final int START_WOOD = 300;
+    static final int START_WOOD = 300;
     /** Number of sides of a match. */
     public static final int COUNT = 2;
     /** The most food a side is provided. */
     static final int FOOD_CAP = 80;
     /** Statistic: the units trained. */
-    public static final int TRAINED = 0;
+    static final int TRAINED = 0;
     /** Statistic: the units lost. */
-    public static final int LOST = 1;
+    static final int LOST = 1;
     /** Statistic: the units of another side slain. */
-    public static final int SLAIN = 2;
+    static final int SLAIN = 2;
     /** Statistic: the buildings built. */
     static final int BUILT = 3;
     /** Statistic: the buildings lost. */
@@ -78,7 +78,7 @@ public final class Side
     /** Statistic: the wood gathered. */
     static final int WOOD_GATHERED = 6;
     /** Number of statistics. */
-    public static final int STATISTICS = 7;
+    static final int STATISTICS = 7;
 
     /**
      * Returns the side opposed to a side.
@@ -246,7 +246,7 @@ public final class Side
      *
      * @param amount The gold, positive.
      */
-    public void addGold(int amount)
+    void addGold(int amount)
     {
         gold += amount;
         counts[GOLD_GATHERED] += amount;

@@ -191,7 +191,7 @@ public final class Realm
      *
      * @return The graves.
      */
-    public Graves getGraves()
+    Graves getGraves()
     {
         return graves;
     }

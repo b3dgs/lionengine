@@ -297,7 +297,7 @@ public final class Level
      *
      * @return The mines, unmodifiable.
      */
-    public List<MineSpot> getMines()
+    List<MineSpot> getMines()
     {
         return mines;
     }

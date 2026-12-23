@@ -22,9 +22,8 @@ package com.b3dgs.lionengine.showcase.bog;
  * @param x The column of the bottom-left cell.
  * @param y The row of the bottom-left cell.
  * @param gold The gold in the mine.
- * @since 11.0.0
  */
-public record MineSpot(int x, int y, int gold)
+record MineSpot(int x, int y, int gold)
 {
     // Value type of the maps.
 }

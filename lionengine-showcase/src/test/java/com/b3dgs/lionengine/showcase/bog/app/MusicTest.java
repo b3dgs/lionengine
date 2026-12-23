@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Match;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
 import com.b3dgs.lionengine.showcase.bog.Order;
 import com.b3dgs.lionengine.showcase.bog.OrderType;
 
@@ -185,8 +186,8 @@ final class MusicTest
         final Match match = scene.getMatch();
         final double x = match.getLevel().getStartX(Match.PLAYER) + 6.5;
         final double y = match.getLevel().getStartY(Match.PLAYER) + 1.5;
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, x, y);
-        final long thrall = match.addUnit(Kind.BONE_THRALL, Match.COMPUTER, x + 0.7, y);
+        final long raider = MatchProbe.addUnit(match, Kind.GOBLIN_RAIDER, Match.PLAYER, x, y);
+        final long thrall = MatchProbe.addUnit(match, Kind.BONE_THRALL, Match.COMPUTER, x + 0.7, y);
         harness.frames(1);
         assertTrue(scene.getView().getLens().isInView(x, y));
         match.give(Order.toward(OrderType.ATTACK, Match.PLAYER, new long[]
@@ -201,8 +202,8 @@ final class MusicTest
         }
         assertEquals(1.0, sounds.getMusic().getBattleGain());
         assertTrue(harness.getAudio().isFading(harness.getAudio().getStreamVoices().get(1)));
-        match.getRealm().getGraves().kill(thrall, Match.PLAYER);
-        match.getBoard().getUnit(raider).getFight().reset();
+        MatchProbe.kill(match, thrall, Match.PLAYER);
+        MatchProbe.calm(match, raider);
         harness.frames(CALM + Harness.SECOND);
         assertEquals(0.0, sounds.getMusic().getBattleGain());
     }

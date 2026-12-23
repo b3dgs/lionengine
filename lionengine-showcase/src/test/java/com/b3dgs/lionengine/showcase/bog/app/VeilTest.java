@@ -28,11 +28,12 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.showcase.bog.Arena;
+import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Fog;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.Match;
-import com.b3dgs.lionengine.showcase.bog.Sight;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -46,7 +47,7 @@ final class VeilTest
     /** The middle of the field. */
     private static final double MIDDLE = 32.5;
     /** Steps between two updates of the sight. */
-    private static final int LOOK = Sight.PERIOD;
+    private static final int LOOK = Fixtures.SIGHT_PERIOD;
 
     /** The match on the open field. */
     private Arena arena;
@@ -98,7 +99,7 @@ final class VeilTest
         final TileMap veil = fog.getVeil();
         final int x = (int) MIDDLE;
         final int y = (int) MIDDLE;
-        final int reach = Kind.GOBLIN_RAIDER.getSight();
+        final int reach = MatchProbe.sightOf(Kind.GOBLIN_RAIDER);
         assertTrue(shroud.isEmpty(x, y));
         assertTrue(shroud.isEmpty(x + reach - 1, y));
         assertFalse(shroud.isEmpty(x + reach + 1, y));
@@ -134,7 +135,7 @@ final class VeilTest
         match.getBoard().getPosition(raider).setPosition(MIDDLE + 20.0, MIDDLE);
         arena.run(LOOK);
         fog.update(match);
-        assertTrue(match.getSight().sees(1, (int) MIDDLE, (int) MIDDLE));
+        assertTrue(MatchProbe.sees(match, 1, (int) MIDDLE, (int) MIDDLE));
         assertTrue(fog.getVeil().isEmpty((int) MIDDLE, (int) MIDDLE));
         assertTrue(fog.isDrawn());
         fog.close();
@@ -143,7 +144,7 @@ final class VeilTest
         arena = new Arena(Fog.OFF);
         final Veil none = veil(arena);
         none.open(arena.getMatch(), 1);
-        assertTrue(arena.getMatch().getSight().sees(1, 0, Level.SIZE - 1));
+        assertTrue(MatchProbe.sees(arena.getMatch(), 1, 0, Level.SIZE - 1));
         assertTrue(none.getShroud().isEmpty(0, Level.SIZE - 1));
         assertFalse(none.isDrawn());
         none.close();
