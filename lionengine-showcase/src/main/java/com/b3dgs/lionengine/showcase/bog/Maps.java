@@ -162,7 +162,7 @@ public final class Maps
      * @param level The map, Mire Crossing or Twin Barrows.
      * @return Its copy for a match.
      */
-    public Level play(Level level)
+    Level play(Level level)
     {
         return level.copyTo(played);
     }

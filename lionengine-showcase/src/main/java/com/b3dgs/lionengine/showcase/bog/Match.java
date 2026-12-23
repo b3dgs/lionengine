@@ -104,7 +104,7 @@ public final class Match
      * @param world The world of the match, drawing from the seed of the match.
      * @param replica How its replicated traits are registered, {@code null} for a local match.
      */
-    public Match(Level level, Faction first, Faction second, Fog fog, World world, Replica replica)
+    Match(Level level, Faction first, Faction second, Fog fog, World world, Replica replica)
     {
         final Ground ground = Realm.read(level);
         final Board board = Board.simulate(world, replica == null ? Replica.of(world) : replica, ground);
@@ -140,7 +140,7 @@ public final class Match
      * @param player The side of the player.
      * @param courier Where the orders given go.
      */
-    public Match(Level level, Faction first, Faction second, Fog fog, Board board, int player, Consumer<Order> courier)
+    Match(Level level, Faction first, Faction second, Fog fog, Board board, int player, Consumer<Order> courier)
     {
         realm = new Realm(level, first, second, fog, Realm.read(level), board);
         this.viewerSide = player;
