@@ -449,7 +449,7 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         for (int rank = 0; rank < commands.size(); rank++)
         {
             commands.read(rank, read);
-            frame.add(new RecordedCommand(commands, commands.getEntry(rank), read));
+            frame.add(new RecordedCommand(read, commands.getGuard()));
         }
         frames.add(Collections.unmodifiableList(frame));
         final List<RecordedStage> frameStages = new ArrayList<>(commands.getStageCount());

@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -445,11 +446,14 @@ final class LevelMapsTest
 
         layers.update(0.25);
         map.render(commands, 0, 0, CELL, CELL);
-        assertEquals(CELL, commands.getSourceX(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(CELL, command.getSourceX());
         layers.update(0.25);
         commands.clear();
         map.render(commands, 0, 0, CELL, CELL);
-        assertEquals(2 * CELL, commands.getSourceX(0));
+        commands.readEntry(0, command);
+        assertEquals(2 * CELL, command.getSourceX());
 
         assertThrows(IllegalArgumentException.class, () -> layers.update(-1.0));
         layers.close();

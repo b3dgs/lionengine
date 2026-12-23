@@ -17,14 +17,15 @@
 package com.b3dgs.lionengine.render;
 
 /**
- * One entry read from a {@link CommandBuffer}, for a render backend: every value of the entry, copied by
- * {@link CommandBuffer#read(int, RenderCommand)} after a single check of the rank (ADR-0156, ADR-0026, ADR-0196,
- * ADR-0209, ADR-0245, ADR-0351).
+ * One entry read from a {@link CommandBuffer}: every value of the entry, copied after a single check by
+ * {@link CommandBuffer#read(int, RenderCommand)} in drawing order, or by
+ * {@link CommandBuffer#readEntry(int, RenderCommand)} in submission order (ADR-0156, ADR-0026, ADR-0196, ADR-0209,
+ * ADR-0245, ADR-0351, ADR-0485).
  *
  * <p>
- * A backend keeps one instance and reads each entry of the frame into it, in drawing order, instead of calling one
- * checked getter of the buffer per value. The values are those of the getters of the buffer for the same entry; they
- * are meaningless before the first read. Not thread-safe: owned by the backend that reads the frame.
+ * A backend keeps one instance and reads each entry of the frame into it, in drawing order. The values are those the
+ * setters of the buffer gave to the entry, or their defaults; they are meaningless before the first read, and the next
+ * read replaces them. Not thread-safe: owned by the code that reads the frame.
  * </p>
  *
  * @since 11.0.0
@@ -77,7 +78,8 @@ public final class RenderCommand
     final ReadViewport viewport = new ReadViewport();
 
     /**
-     * Creates a command holder, to be filled by {@link CommandBuffer#read(int, RenderCommand)}.
+     * Creates a command holder, to be filled by {@link CommandBuffer#read(int, RenderCommand)} or
+     * {@link CommandBuffer#readEntry(int, RenderCommand)}.
      */
     public RenderCommand()
     {
@@ -307,8 +309,8 @@ public final class RenderCommand
 
     /**
      * Returns the left edge of the viewport in pixels of the drawing target, {@code 0} for the whole frame without
-     * guard: the column of the logical frame moved right by the guard of the buffer ({@link GuardBand#getColumns()},
-     * ADR-0452), the column {@code 0} of the logical frame being the column {@code getColumns()} of the target.
+     * guard: the column of the logical frame moved right by the guard of the buffer ({@link CommandBuffer#getGuard()},
+     * ADR-0452), the column {@code 0} of the logical frame being the column {@code getGuard()} of the target.
      *
      * @return The left edge of the viewport in pixels of the drawing target, {@code 0} for the whole frame without
      *         guard.
@@ -354,7 +356,7 @@ public final class RenderCommand
      * its left and right bounds, or its top and bottom ones, are then equal.
      *
      * @param targetWidth The width of the drawing target in pixels, the guard band included on both sides: the logical
-     *            frame width plus twice {@link GuardBand#getColumns()} (positive).
+     *            frame width plus twice {@link CommandBuffer#getGuard()} (positive).
      * @return The first column, in {@code [0, targetWidth]}.
      * @since 11.0.0
      */

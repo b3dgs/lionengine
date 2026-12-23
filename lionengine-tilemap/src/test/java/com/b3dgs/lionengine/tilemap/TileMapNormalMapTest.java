@@ -203,9 +203,11 @@ final class TileMapNormalMapTest
         final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
 
         map.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        final RenderCommand drawn = new RenderCommand();
         for (int entry = 0; entry < commands.size(); entry++)
         {
-            assertEquals(CommandBuffer.NO_NORMAL_MAP, commands.getNormalMap(entry));
+            commands.readEntry(entry, drawn);
+            assertEquals(CommandBuffer.NO_NORMAL_MAP, drawn.getNormalMap());
         }
         commands.clear();
         chunks.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
@@ -228,15 +230,18 @@ final class TileMapNormalMapTest
 
         assertSame(normal, map.getNormalMap());
         assertTrue(commands.size() > 0);
+        final RenderCommand drawn = new RenderCommand();
         for (int entry = 0; entry < commands.size(); entry++)
         {
-            assertEquals(normal.getTexture(), commands.getNormalMap(entry));
+            commands.readEntry(entry, drawn);
+            assertEquals(normal.getTexture(), drawn.getNormalMap());
         }
         map.setNormalMap(null);
         commands.clear();
         map.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         assertNull(map.getNormalMap());
-        assertEquals(CommandBuffer.NO_NORMAL_MAP, commands.getNormalMap(0));
+        commands.readEntry(0, drawn);
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, drawn.getNormalMap());
     }
 
     /**

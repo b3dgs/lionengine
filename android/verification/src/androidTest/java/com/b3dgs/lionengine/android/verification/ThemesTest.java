@@ -43,6 +43,7 @@ import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -251,13 +252,13 @@ public final class ThemesTest
     }
 
     /**
-     * Draws a frame of the theme or of the fade and returns the entries in presentation order.
+     * Draws a frame of the theme or of the fade, whose entries are then read in presentation order.
      *
      * @param theme The theme, {@code null} for the fade.
      * @param fade The fade.
-     * @return The entries, in presentation order.
+     * @return The number of entries.
      */
-    private List<Integer> present(Theme theme, ThemeFade fade)
+    private int present(Theme theme, ThemeFade fade)
     {
         commands.clear();
         if (theme == null)
@@ -268,30 +269,27 @@ public final class ThemesTest
         {
             theme.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
         }
-        final List<Integer> frame = new ArrayList<>();
-        for (int rank = 0; rank < commands.size(); rank++)
-        {
-            frame.add(Integer.valueOf(commands.getEntry(rank)));
-        }
-        return frame;
+        return commands.size();
     }
 
     /**
      * Checks a band of the sky.
      *
-     * @param entry The entry of the band.
+     * @param rank The rank of the band in presentation order.
      * @param top The top line.
      * @param height The height.
      * @param argb The color.
      */
-    private void assertBand(int entry, int top, int height, int argb)
+    private void assertBand(int rank, int top, int height, int argb)
     {
-        assertEquals(Theme.SKY_LAYER, commands.getLayer(entry));
-        assertEquals(0.0F, commands.getX(entry), 0.0F);
-        assertEquals(top, commands.getY(entry), 0.0F);
-        assertEquals(WIDTH, commands.getScaleX(entry), 0.0F);
-        assertEquals(height, commands.getScaleY(entry), 0.0F);
-        assertEquals(Integer.toHexString(commands.getTint(entry)), argb, commands.getTint(entry));
+        final RenderCommand command = new RenderCommand();
+        commands.read(rank, command);
+        assertEquals(Theme.SKY_LAYER, command.getLayer());
+        assertEquals(0.0F, command.getX(), 0.0F);
+        assertEquals(top, command.getY(), 0.0F);
+        assertEquals(WIDTH, command.getScaleX(), 0.0F);
+        assertEquals(height, command.getScaleY(), 0.0F);
+        assertEquals(Integer.toHexString(command.getTint()), argb, command.getTint());
     }
 
     /**
@@ -359,13 +357,15 @@ public final class ThemesTest
         final Theme sky = create(FIRST,
                                  "\"sky\": {\"band\": 20, \"stops\": [{\"line\": 0, \"color\": \"#000000\"},"
                                       + " {\"line\": 40, \"color\": \"#204080\"}]}, \"background\": \"theme/hills.json\"");
-        final List<Integer> frame = present(sky, null);
-        assertEquals(5, frame.size());
-        assertBand(frame.get(0).intValue(), 0, 20, OPAQUE);
-        assertBand(frame.get(1).intValue(), 20, 20, OPAQUE | 0x102040);
-        assertBand(frame.get(2).intValue(), 40, 8, OPAQUE | 0x204080);
-        assertEquals(1, commands.getLayer(frame.get(3).intValue()));
-        assertEquals(1.0F, commands.getAlpha(frame.get(3).intValue()), 0.0F);
+        final int size = present(sky, null);
+        assertEquals(5, size);
+        assertBand(0, 0, 20, OPAQUE);
+        assertBand(1, 20, 20, OPAQUE | 0x102040);
+        assertBand(2, 40, 8, OPAQUE | 0x204080);
+        final RenderCommand command = new RenderCommand();
+        commands.read(3, command);
+        assertEquals(1, command.getLayer());
+        assertEquals(1.0F, command.getAlpha(), 0.0F);
 
         final Theme gradation = create(FIRST,
                                        "\"gradation\": {\"palette\": \"theme/palette.png\", \"band\": 8, \"colors\":"
@@ -424,43 +424,47 @@ public final class ThemesTest
         opened.add(fade);
 
         fade.follow(0.0, 100.0, 0.0);
-        List<Integer> frame = present(null, fade);
+        int size = present(null, fade);
         assertEquals(0.0, fade.getWeight(), 0.0);
-        assertEquals(5, frame.size());
-        assertBand(frame.get(0).intValue(), 0, 16, OPAQUE);
-        assertBand(frame.get(2).intValue(), 32, 16, OPAQUE);
-        assertEquals(1, commands.getLayer(frame.get(3).intValue()));
-        assertEquals(1.0F, commands.getAlpha(frame.get(3).intValue()), 0.0F);
+        assertEquals(5, size);
+        assertBand(0, 0, 16, OPAQUE);
+        assertBand(2, 32, 16, OPAQUE);
+        final RenderCommand command = new RenderCommand();
+        commands.read(3, command);
+        assertEquals(1, command.getLayer());
+        assertEquals(1.0F, command.getAlpha(), 0.0F);
         LinePalette palette = resolve(fade);
         assertEquals(0x000000, palette.getColor(0, 1));
         assertEquals(DARK, palette.getColor(0, 0));
         assertEquals(LIGHT, palette.getColor(HEIGHT - 1, 2));
 
         fade.follow(0.0, 100.0, 50.0);
-        frame = present(null, fade);
+        size = present(null, fade);
         assertEquals(2, fade.getStep());
         assertEquals(0.5, fade.getWeight(), 0.0);
-        assertEquals(6, frame.size());
-        assertBand(frame.get(0).intValue(), 0, 16, OPAQUE | 0x808080);
-        assertBand(frame.get(2).intValue(), 32, 16, OPAQUE | 0x808080);
-        final int clouds = frame.get(3).intValue();
-        assertEquals(0, commands.getLayer(clouds));
-        assertEquals(8, commands.getSourceHeight(clouds));
-        assertEquals(0.5F, commands.getAlpha(clouds), 0.0F);
-        assertEquals(1, commands.getLayer(frame.get(4).intValue()));
-        assertEquals(16, commands.getSourceHeight(frame.get(4).intValue()));
-        assertEquals(0.5F, commands.getAlpha(frame.get(4).intValue()), 0.0F);
+        assertEquals(6, size);
+        assertBand(0, 0, 16, OPAQUE | 0x808080);
+        assertBand(2, 32, 16, OPAQUE | 0x808080);
+        commands.read(3, command);
+        assertEquals(0, command.getLayer());
+        assertEquals(8, command.getSourceHeight());
+        assertEquals(0.5F, command.getAlpha(), 0.0F);
+        commands.read(4, command);
+        assertEquals(1, command.getLayer());
+        assertEquals(16, command.getSourceHeight());
+        assertEquals(0.5F, command.getAlpha(), 0.0F);
         palette = resolve(fade);
         assertEquals(0x808080, palette.getColor(0, 1));
         assertEquals(0x889098, palette.getColor(0, 0));
         assertEquals(LIGHT, palette.getColor(0, 2));
 
         fade.follow(0.0, 100.0, 100.0);
-        frame = present(null, fade);
+        size = present(null, fade);
         assertEquals(1.0, fade.getWeight(), 0.0);
-        assertEquals(4, frame.size());
-        assertBand(frame.get(0).intValue(), 0, 16, OPAQUE | 0xFFFFFF);
-        assertEquals(0, commands.getLayer(frame.get(3).intValue()));
+        assertEquals(4, size);
+        assertBand(0, 0, 16, OPAQUE | 0xFFFFFF);
+        commands.read(3, command);
+        assertEquals(0, command.getLayer());
         palette = resolve(fade);
         assertEquals(0xFFFFFF, palette.getColor(0, 1));
         assertEquals(0xFFFFFF, palette.getColor(0, 0));
@@ -555,9 +559,11 @@ public final class ThemesTest
         commands.clear();
         theme.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
         assertTrue(commands.size() > 0);
-        assertEquals(Integer.toHexString(commands.getTint(commands.getEntry(0))),
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(Integer.toHexString(command.getTint()),
                      OPAQUE | 0x1C3C8C,
-                     commands.getTint(commands.getEntry(0)));
+                     command.getTint());
         assertEquals(3, theme.getLinePalette().getPalette().getColorCount());
         assertSame(ColorTransform.NONE, theme.getTint("enemies"));
     }

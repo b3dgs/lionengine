@@ -18,12 +18,14 @@ package com.b3dgs.lionengine.examples.graphics;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.examples.DrawnEntries;
 import com.b3dgs.lionengine.graphics.ImageAtlas;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -107,10 +109,10 @@ public final class AtlasExample
         int texture = 0;
         for (int rank = 0; rank < commands.size(); rank++)
         {
-            final int entry = commands.getEntry(rank);
-            if (rank == 0 || commands.getTexture(entry) != texture)
+            final RenderCommand command = DrawnEntries.drawn(commands, rank);
+            if (rank == 0 || command.getTexture() != texture)
             {
-                texture = commands.getTexture(entry);
+                texture = command.getTexture();
                 changes++;
             }
         }

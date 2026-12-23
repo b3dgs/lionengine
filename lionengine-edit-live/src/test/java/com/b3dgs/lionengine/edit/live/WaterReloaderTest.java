@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -194,7 +195,9 @@ final class WaterReloaderTest
         water.resolve(HEIGHT - 10, 0.0);
         commands.clear();
         water.render(commands, WIDTH);
-        assertEquals(0.5F, commands.getAlpha(0), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.5F, command.getAlpha(), 0.0F);
         assertEquals(0, editor.getRefusalCount());
     }
 

@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -131,9 +132,11 @@ final class DepthLayerTest
     private String xs()
     {
         final StringBuilder text = new StringBuilder();
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            text.append(Math.round(commands.getX(i))).append(' ');
+            commands.readEntry(i, command);
+            text.append(Math.round(command.getX())).append(' ');
         }
         return text.toString().trim();
     }
@@ -151,22 +154,25 @@ final class DepthLayerTest
 
         assertEquals(2, render());
 
-        assertEquals(112.0F, commands.getX(0));
-        assertEquals(114.0F - 16.0F, commands.getY(0));
-        assertEquals(1.0F, commands.getScaleX(0));
-        assertEquals(1.0F, commands.getScaleY(0));
-        assertEquals(256.0F, commands.getX(1));
-        assertEquals(138.0F - 32.0F, commands.getY(1));
-        assertEquals(2.0F, commands.getScaleX(1));
-        assertEquals(2.0F, commands.getScaleY(1));
-        assertEquals(8.0F, commands.getPivotX(1));
-        assertEquals(16.0F, commands.getPivotY(1));
-        assertEquals(16, commands.getSourceWidth(1));
-        assertEquals(32, commands.getSourceHeight(1));
-        assertEquals(image.getTexture(), commands.getTexture(1));
-        assertEquals(CommandBuffer.NO_TINT, commands.getTint(1));
-        assertEquals(1.0F, commands.getAlpha(1));
-        assertEquals(0, commands.getLayer(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(112.0F, command.getX());
+        assertEquals(114.0F - 16.0F, command.getY());
+        assertEquals(1.0F, command.getScaleX());
+        assertEquals(1.0F, command.getScaleY());
+        commands.readEntry(1, command);
+        assertEquals(256.0F, command.getX());
+        assertEquals(138.0F - 32.0F, command.getY());
+        assertEquals(2.0F, command.getScaleX());
+        assertEquals(2.0F, command.getScaleY());
+        assertEquals(8.0F, command.getPivotX());
+        assertEquals(16.0F, command.getPivotY());
+        assertEquals(16, command.getSourceWidth());
+        assertEquals(32, command.getSourceHeight());
+        assertEquals(image.getTexture(), command.getTexture());
+        assertEquals(CommandBuffer.NO_TINT, command.getTint());
+        assertEquals(1.0F, command.getAlpha());
+        assertEquals(0, command.getLayer());
         assertEquals(2, layer.size());
         assertSame(projection, layer.getProjection());
     }
@@ -192,8 +198,10 @@ final class DepthLayerTest
         layer.setAnchor(handle, anchorX, anchorY);
 
         assertEquals(1, render());
-        assertEquals(x, commands.getX(0));
-        assertEquals(y, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(x, command.getX());
+        assertEquals(y, command.getY());
         assertEquals(anchorX, layer.getAnchorX(handle));
         assertEquals(anchorY, layer.getAnchorY(handle));
     }
@@ -212,19 +220,22 @@ final class DepthLayerTest
         layer.setAnchor(handle, 0.0, 1.0);
 
         assertEquals(1, render());
-        assertEquals(0.5F * 4.0F * 2.0F, commands.getScaleX(0));
-        assertEquals(3.0F * 0.5F * 2.0F, commands.getScaleY(0));
-        assertEquals(160.0F + 4.0F * 8.0F, commands.getX(0));
-        assertEquals(90.0F - 3.0F * 16.0F, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.5F * 4.0F * 2.0F, command.getScaleX());
+        assertEquals(3.0F * 0.5F * 2.0F, command.getScaleY());
+        assertEquals(160.0F + 4.0F * 8.0F, command.getX());
+        assertEquals(90.0F - 3.0F * 16.0F, command.getY());
         assertEquals(4.0, layer.getScaleX(handle));
         assertEquals(0.5, layer.getScaleY(handle));
 
         layer.setScale(handle, -4.0, 0.5);
 
         assertEquals(1, render());
-        assertEquals(-4.0F, commands.getScaleX(0));
-        assertEquals(160.0F - 4.0F * 8.0F, commands.getX(0));
-        assertEquals(90.0F - 3.0F * 16.0F, commands.getY(0));
+        commands.readEntry(0, command);
+        assertEquals(-4.0F, command.getScaleX());
+        assertEquals(160.0F - 4.0F * 8.0F, command.getX());
+        assertEquals(90.0F - 3.0F * 16.0F, command.getY());
     }
 
     /**
@@ -239,11 +250,13 @@ final class DepthLayerTest
         layer.add(sprite, 0.0, 0.0, 10.0);
 
         assertEquals(1, render());
-        assertEquals(90.0F, commands.getRotation(0));
-        assertEquals(4.0F, commands.getPivotX(0));
-        assertEquals(30.0F, commands.getPivotY(0));
-        assertEquals(160.0F - 2.0F * (8.0F - 4.0F), commands.getX(0));
-        assertEquals(90.0F - 2.0F * (32.0F - 30.0F), commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(90.0F, command.getRotation());
+        assertEquals(4.0F, command.getPivotX());
+        assertEquals(30.0F, command.getPivotY());
+        assertEquals(160.0F - 2.0F * (8.0F - 4.0F), command.getX());
+        assertEquals(90.0F - 2.0F * (32.0F - 30.0F), command.getY());
     }
 
     /**
@@ -261,10 +274,13 @@ final class DepthLayerTest
 
         assertEquals(2, render());
         assertEquals("128 192", xs());
-        assertEquals(4.0F, commands.getScaleX(0));
-        assertEquals(4.0F, commands.getScaleX(1));
-        assertEquals(0.5F, commands.getAlpha(1));
-        assertEquals(0, commands.getLayer(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(4.0F, command.getScaleX());
+        commands.readEntry(1, command);
+        assertEquals(4.0F, command.getScaleX());
+        assertEquals(0.5F, command.getAlpha());
+        assertEquals(0, command.getLayer());
         assertEquals(2.0, sprite.getScaleX());
         assertEquals(9, sprite.getLayer());
 
@@ -272,8 +288,10 @@ final class DepthLayerTest
         layer.setSprite(second, other);
 
         assertEquals(2, render());
-        assertEquals(4.0F, commands.getScaleX(0));
-        assertEquals(2.0F, commands.getScaleX(1));
+        commands.readEntry(0, command);
+        assertEquals(4.0F, command.getScaleX());
+        commands.readEntry(1, command);
+        assertEquals(2.0F, command.getScaleX());
         assertSame(sprite, layer.getSprite(first));
         assertSame(other, layer.getSprite(second));
     }
@@ -293,9 +311,11 @@ final class DepthLayerTest
         layer.setLayer(7);
 
         assertEquals(1, render());
-        assertEquals(0x80804020, commands.getTint(0));
-        assertEquals(0.125F, commands.getAlpha(0));
-        assertEquals(7, commands.getLayer(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0x80804020, command.getTint());
+        assertEquals(0.125F, command.getAlpha());
+        assertEquals(7, command.getLayer());
         assertEquals(0x80FF8040, layer.getTint(handle));
         assertEquals(0.25, layer.getAlpha(handle));
         assertEquals(7, layer.getLayer());
@@ -303,7 +323,8 @@ final class DepthLayerTest
         layer.setTint(handle, CommandBuffer.NO_TINT);
 
         assertEquals(1, render());
-        assertEquals(0xFF808080, commands.getTint(0));
+        commands.readEntry(0, command);
+        assertEquals(0xFF808080, command.getTint());
     }
 
     /**
@@ -356,12 +377,15 @@ final class DepthLayerTest
         layer.setPosition(handle, 0.0, 0.0, Math.nextUp(1.25));
 
         assertEquals(1, render());
-        assertEquals(16.0F, commands.getScaleX(0), TOLERANCE);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(16.0F, command.getScaleX(), TOLERANCE);
 
         layer.setPosition(handle, 0.0, 0.0, 1280.0);
 
         assertEquals(1, render());
-        assertEquals(0.015625F, commands.getScaleX(0));
+        commands.readEntry(0, command);
+        assertEquals(0.015625F, command.getScaleX());
 
         layer.setPosition(handle, 0.0, 0.0, Math.nextUp(1280.0));
 
@@ -486,7 +510,9 @@ final class DepthLayerTest
         layer.setScale(handle, -1.0, 1.0);
 
         assertEquals(1, render());
-        assertEquals(335.0F - 8.0F, commands.getX(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(335.0F - 8.0F, command.getX());
 
         layer.setPosition(handle, 11.0, 0.0, 20.0);
 
@@ -517,7 +543,9 @@ final class DepthLayerTest
         sprite.setRotation(45.0);
 
         assertEquals(1, render());
-        assertEquals(-12.0F, commands.getX(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(-12.0F, command.getX());
 
         layer.setPosition(handle, -11.125, 0.0, 20.0);
 
@@ -628,7 +656,9 @@ final class DepthLayerTest
         assertEquals(1, layer.add(sprite, 3.0, 0.0, 30.0));
         assertEquals(2, render());
         assertEquals("192 192", xs());
-        assertEquals(20.0F / 30.0F, commands.getScaleX(0), TOLERANCE);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(20.0F / 30.0F, command.getScaleX(), TOLERANCE);
     }
 
     /**
@@ -710,32 +740,38 @@ final class DepthLayerTest
 
         assertEquals(0.25, layer.getScaleStep());
         assertEquals(1, render());
-        assertEquals(1.5F, commands.getScaleX(0));
-        assertEquals(1.5F, commands.getScaleY(0));
-        assertEquals((float) (160.0 + 20.0 / 14.0 * 16.0), commands.getX(0), TOLERANCE);
-        assertEquals(90.0F - 1.5F * 16.0F, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(1.5F, command.getScaleX());
+        assertEquals(1.5F, command.getScaleY());
+        assertEquals((float) (160.0 + 20.0 / 14.0 * 16.0), command.getX(), TOLERANCE);
+        assertEquals(90.0F - 1.5F * 16.0F, command.getY());
 
         layer.setPosition(handle, 1.0, 0.0, 18.0);
 
         assertEquals(1, render());
-        assertEquals(1.0F, commands.getScaleX(0));
+        commands.readEntry(0, command);
+        assertEquals(1.0F, command.getScaleX());
 
         layer.setPosition(handle, 1.0, 0.0, 16.0);
 
         assertEquals(1, render());
-        assertEquals(1.25F, commands.getScaleX(0));
+        commands.readEntry(0, command);
+        assertEquals(1.25F, command.getScaleX());
 
         layer.setPosition(handle, 0.0, 0.0, 400.0);
         layer.setScale(handle, 2.0, 2.0);
 
         assertEquals(1, render());
-        assertEquals(0.5F, commands.getScaleX(0));
-        assertEquals(90.0F - 0.5F * 16.0F, commands.getY(0));
+        commands.readEntry(0, command);
+        assertEquals(0.5F, command.getScaleX());
+        assertEquals(90.0F - 0.5F * 16.0F, command.getY());
 
         layer.setScaleStep(0.0);
 
         assertEquals(1, render());
-        assertEquals(0.1F, commands.getScaleX(0));
+        commands.readEntry(0, command);
+        assertEquals(0.1F, command.getScaleX());
     }
 
     /**
@@ -749,26 +785,31 @@ final class DepthLayerTest
         layer.setDepthCue(10.0, 30.0, 0xFF804020, 0.5);
 
         assertEquals(1, render());
-        assertEquals(CommandBuffer.NO_TINT, commands.getTint(0));
-        assertEquals(1.0F, commands.getAlpha(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(CommandBuffer.NO_TINT, command.getTint());
+        assertEquals(1.0F, command.getAlpha());
 
         layer.setPosition(handle, 0.0, 0.0, 20.0);
 
         assertEquals(1, render());
-        assertEquals(0xFFC0A090, commands.getTint(0));
-        assertEquals(0.75F, commands.getAlpha(0));
+        commands.readEntry(0, command);
+        assertEquals(0xFFC0A090, command.getTint());
+        assertEquals(0.75F, command.getAlpha());
 
         layer.setPosition(handle, 0.0, 0.0, 30.0);
 
         assertEquals(1, render());
-        assertEquals(0xFF804020, commands.getTint(0));
-        assertEquals(0.5F, commands.getAlpha(0));
+        commands.readEntry(0, command);
+        assertEquals(0xFF804020, command.getTint());
+        assertEquals(0.5F, command.getAlpha());
 
         layer.setPosition(handle, 0.0, 0.0, 300.0);
 
         assertEquals(1, render());
-        assertEquals(0xFF804020, commands.getTint(0));
-        assertEquals(0.5F, commands.getAlpha(0));
+        commands.readEntry(0, command);
+        assertEquals(0xFF804020, command.getTint());
+        assertEquals(0.5F, command.getAlpha());
     }
 
     /**
@@ -783,7 +824,9 @@ final class DepthLayerTest
         projection.setCamera(0.0, 0.0, 280.0);
 
         assertEquals(1, render());
-        assertEquals(0xFFC0A090, commands.getTint(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0xFFC0A090, command.getTint());
 
         projection.setCamera(0.0, 0.0, 270.0);
         layer.setTint(handle, 0xFF808080);
@@ -791,14 +834,16 @@ final class DepthLayerTest
         sprite.setAlpha(0.5);
 
         assertEquals(1, render());
-        assertEquals(0xFF402010, commands.getTint(0));
-        assertEquals(0.125F, commands.getAlpha(0));
+        commands.readEntry(0, command);
+        assertEquals(0xFF402010, command.getTint());
+        assertEquals(0.125F, command.getAlpha());
 
         layer.clearDepthCue();
 
         assertEquals(1, render());
-        assertEquals(0xFF808080, commands.getTint(0));
-        assertEquals(0.25F, commands.getAlpha(0));
+        commands.readEntry(0, command);
+        assertEquals(0xFF808080, command.getTint());
+        assertEquals(0.25F, command.getAlpha());
     }
 
     /**
@@ -908,8 +953,10 @@ final class DepthLayerTest
         assertEquals(DepthLayer.DEFAULT_MINIMUM_SIZE, layer.getMinimumSize());
         assertEquals(0.0, layer.getScaleStep());
         assertEquals(1, render());
-        assertEquals(0xFF000000, commands.getTint(0));
-        assertEquals(0.0F, commands.getAlpha(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0xFF000000, command.getTint());
+        assertEquals(0.0F, command.getAlpha());
         assertEquals(30.0, layer.getZ(handle));
     }
 }

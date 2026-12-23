@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -97,28 +98,39 @@ final class ValueWidgetsExampleTest
                           + "RETURN".length();
         assertEquals(3 + texts, commands.size());
         final int fill = "FULLSCREEN".length() + "ON".length() + "DIFFICULTY".length() + "EASY".length();
-        assertEquals(fill, commands.getEntry(0));
-        assertEquals(0x40FFFFFF, commands.getTint(fill));
-        assertEquals(76.0F, commands.getY(fill));
-        assertEquals(ValueWidgetsExample.LAYER, commands.getLayer(fill));
-        assertEquals(160.0F, commands.getX(fill + 1));
-        assertEquals(82.0F, commands.getY(fill + 1));
-        assertEquals(80.0F, commands.getScaleX(fill + 1));
-        assertEquals(0xFF808080, commands.getTint(fill + 1));
-        assertEquals(160.0F + 52.0F - 1.0F, commands.getX(fill + 2));
-        assertEquals(79.0F, commands.getY(fill + 2));
-        assertEquals(ValueWidgetsExample.LAYER, commands.getLayer(fill + 2));
+        final RenderCommand command = new RenderCommand();
+        // The fill, added after the first texts, is drawn first.
+        commands.read(0, command);
+        assertEquals(76.0F, command.getY());
+        assertEquals(0x40FFFFFF, command.getTint());
+        commands.readEntry(fill, command);
+        assertEquals(0x40FFFFFF, command.getTint());
+        assertEquals(76.0F, command.getY());
+        assertEquals(ValueWidgetsExample.LAYER, command.getLayer());
+        commands.readEntry(fill + 1, command);
+        assertEquals(160.0F, command.getX());
+        assertEquals(82.0F, command.getY());
+        assertEquals(80.0F, command.getScaleX());
+        assertEquals(0xFF808080, command.getTint());
+        commands.readEntry(fill + 2, command);
+        assertEquals(160.0F + 52.0F - 1.0F, command.getX());
+        assertEquals(79.0F, command.getY());
+        assertEquals(ValueWidgetsExample.LAYER, command.getLayer());
 
         final int before = fill + 3 + "MUSIC".length() + "65".length();
-        assertEquals(before, commands.getEntry(before));
-        assertEquals(258.0F - 12.0F - 5.0F - 6.0F, commands.getX(before));
-        assertEquals(ValueWidgetsExample.MARKER, commands.getTint(before));
-        assertEquals(ValueWidgetsExample.LAYER + 1, commands.getLayer(before));
+        commands.read(before, command);
+        assertEquals(258.0F - 12.0F - 5.0F - 6.0F, command.getX());
+        commands.readEntry(before, command);
+        assertEquals(258.0F - 12.0F - 5.0F - 6.0F, command.getX());
+        assertEquals(ValueWidgetsExample.MARKER, command.getTint());
+        assertEquals(ValueWidgetsExample.LAYER + 1, command.getLayer());
         final int after = before + 1;
-        assertEquals(258.0F + 5.0F, commands.getX(after));
+        commands.readEntry(after, command);
+        assertEquals(258.0F + 5.0F, command.getX());
         for (int i = 0; i < commands.size(); i++)
         {
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            commands.readEntry(i, command);
+            assertFalse(backend.isAlive(command.getTexture()));
         }
     }
 }

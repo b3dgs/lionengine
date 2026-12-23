@@ -31,6 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -593,6 +594,7 @@ final class SpriteTest
     private long frames(Sprite[] sprites)
     {
         long checksum = 0L;
+        final RenderCommand drawn = new RenderCommand();
         for (int frame = 0; frame < FRAMES; frame++)
         {
             commands.clear();
@@ -611,7 +613,8 @@ final class SpriteTest
             }
             for (int rank = 0; rank < commands.size(); rank++)
             {
-                checksum += commands.getSourceX(commands.getEntry(rank)) + 1L;
+                commands.read(rank, drawn);
+                checksum += drawn.getSourceX() + 1L;
             }
         }
         return checksum;

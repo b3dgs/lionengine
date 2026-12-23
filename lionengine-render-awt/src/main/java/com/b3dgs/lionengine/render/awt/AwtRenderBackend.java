@@ -56,7 +56,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * was switched since the last present ({@link Platform#setLogicalSize(com.b3dgs.lionengine.platform.LogicalSize)}),
  * the next present makes the image of the logical frame, its blending and stage buffers and the buffers of its filters
  * for the new size first, keeping the registered filters and the values of their parameters (ADR-0451). With a guard
- * band in the buffer ({@link CommandBuffer#getGuardBand()}, ADR-0452), the entries are drawn on an image wider by the
+ * band in the buffer ({@link CommandBuffer#getGuard()}, ADR-0452), the entries are drawn on an image wider by the
  * guard on each side, and only the logical frame is presented and captured; the image is made again when the guard
  * changes.
  * </p>
@@ -238,7 +238,7 @@ public final class AwtRenderBackend implements RenderBackend
         }
         final int width = platform.getLogicalWidth();
         final int height = platform.getLogicalHeight();
-        final int guard = commands.getGuardBand().getColumns();
+        final int guard = commands.getGuard();
         final boolean resized = !frame.hasSize(width, height);
         if (resized || !frame.hasGuard(guard))
         {

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -73,9 +74,11 @@ final class ParallaxLayerAtlasTest
      */
     private static int lastPixel(RecordingBackend backend, CommandBuffer commands, int entry)
     {
-        final int texture = commands.getTexture(entry);
-        final int x = commands.getSourceX(entry) + commands.getSourceWidth(entry) - 1;
-        final int y = commands.getSourceY(entry) + commands.getSourceHeight(entry) - 1;
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(entry, command);
+        final int texture = command.getTexture();
+        final int x = command.getSourceX() + command.getSourceWidth() - 1;
+        final int y = command.getSourceY() + command.getSourceHeight() - 1;
         return backend.getPixels(texture)[y * backend.getTextureWidth(texture) + x];
     }
 
@@ -122,12 +125,16 @@ final class ParallaxLayerAtlasTest
 
         assertTrue(expected.size() > 0);
         assertEquals(expected.size(), actual.size());
+        final RenderCommand command = new RenderCommand();
+        final RenderCommand other = new RenderCommand();
         for (int i = 0; i < expected.size(); i++)
         {
-            assertEquals(expected.getX(i), actual.getX(i));
-            assertEquals(expected.getY(i), actual.getY(i));
-            assertEquals(5, actual.getSourceWidth(i));
-            assertEquals(3, actual.getSourceHeight(i));
+            expected.readEntry(i, command);
+            actual.readEntry(i, other);
+            assertEquals(command.getX(), other.getX());
+            assertEquals(command.getY(), other.getY());
+            assertEquals(5, other.getSourceWidth());
+            assertEquals(3, other.getSourceHeight());
             assertEquals(0xFF000000 | 0x4000 + 5 * 3 - 1, lastPixel(plain, expected, i));
             assertEquals(0xFF000000 | 0x4000 + 5 * 3 - 1, lastPixel(page, actual, i));
         }

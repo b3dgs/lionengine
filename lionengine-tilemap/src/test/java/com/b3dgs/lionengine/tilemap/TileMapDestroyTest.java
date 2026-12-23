@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -597,17 +598,22 @@ final class TileMapDestroyTest
 
         assertEquals(8, commands.size());
         // Top row: (0, 2) tile 0, (1, 2) tile 1, (2, 2) tile 0
-        assertEquals(TILE, commands.getSourceX(1));
-        assertEquals(0, commands.getSourceY(1));
-        assertEquals(TILE, commands.getX(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(TILE, command.getSourceX());
+        assertEquals(0, command.getSourceY());
+        assertEquals(TILE, command.getX());
         // Middle row: (0, 1) tile 3, (2, 1) tile 4, the center empty
-        assertEquals(0, commands.getSourceX(3));
-        assertEquals(TILE, commands.getSourceY(3));
-        assertEquals(TILE, commands.getSourceX(4));
-        assertEquals(TILE, commands.getSourceY(4));
-        assertEquals(2 * TILE, commands.getX(4));
+        commands.readEntry(3, command);
+        assertEquals(0, command.getSourceX());
+        assertEquals(TILE, command.getSourceY());
+        commands.readEntry(4, command);
+        assertEquals(TILE, command.getSourceX());
+        assertEquals(TILE, command.getSourceY());
+        assertEquals(2 * TILE, command.getX());
         // Bottom row: (1, 0) tile 2
-        assertEquals(2 * TILE, commands.getSourceX(6));
-        assertEquals(2 * TILE, commands.getY(6));
+        commands.readEntry(6, command);
+        assertEquals(2 * TILE, command.getSourceX());
+        assertEquals(2 * TILE, command.getY());
     }
 }

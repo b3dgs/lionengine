@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.render.Viewport;
 
 /**
  * Example for the author of a render backend: read the entries of a frame in drawing order, each with one call
- * (REQ-DOC-001, REQ-SPRITE-010, ADR-0156).
+ * (REQ-DOC-001, REQ-SPRITE-010, ADR-0156, ADR-0485).
  *
  * <p>
  * A game never reads the command buffer: it fills it, and the backend attached to the platform draws it. A backend
@@ -35,6 +35,12 @@ import com.b3dgs.lionengine.render.Viewport;
  * {@code 0} to {@link CommandBuffer#size()}: the entries come by ascending layer, then in the order they were added,
  * each with its viewport already resolved (the whole logical frame when none was set). Nothing is allocated per
  * entry.
+ * </p>
+ *
+ * <p>
+ * A test or a tool reads an entry by its index in the order it was added, whatever its layer, with
+ * {@link CommandBuffer#readEntry(int, RenderCommand)} (ADR-0485). A drawing wider than the frame, for a line scroll
+ * that shifts real pixels into it, asks the backend for a guard band with {@link CommandBuffer#setGuard(int)}.
  * </p>
  *
  * @since 11.0.0
@@ -64,6 +70,12 @@ public final class RenderCommandExample
     private static final float MARKER = 4.0F;
     /** Initial capacity of the command buffer. */
     private static final int CAPACITY = 4;
+    /** Columns of the guard band on each side of the frame, in pixels. */
+    private static final int GUARD = 16;
+    /** Name of the texture of an entry, in a line. */
+    private static final String TEXTURE = " texture ";
+    /** Separator of a width and a height. */
+    private static final String TIMES = "x";
     /** Separator of two coordinates. */
     private static final String COMMA = ",";
     /** Viewport of the mini map, in the top-left corner of the frame. */
@@ -100,7 +112,7 @@ public final class RenderCommandExample
         {
             commands.read(rank, command);
             drawn.add("layer " + command.getLayer()
-                      + " texture "
+                      + TEXTURE
                       + command.getTexture()
                       + " at "
                       + command.getX()
@@ -112,10 +124,36 @@ public final class RenderCommandExample
                       + command.getViewportY()
                       + " "
                       + command.getViewportWidth()
-                      + "x"
+                      + TIMES
                       + command.getViewportHeight());
         }
         return drawn;
+    }
+
+    /**
+     * Fills a frame with a guard band, then reads the entry added first, as a test does.
+     *
+     * @return The size of the logical frame, the texture of the entry and the left edge of its viewport on the drawing
+     *         target, moved right by the guard.
+     */
+    public static String readFirst()
+    {
+        final CommandBuffer commands = new CommandBuffer(FRAME_WIDTH, FRAME_HEIGHT, CAPACITY);
+        commands.setGuard(GUARD);
+        commands.add(HERO, 0, 0, SIZE, SIZE).position(HERO_X, HERO_Y).layer(HERO_LAYER);
+        commands.add(BACKGROUND, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        return commands.getLogicalWidth()
+               + TIMES
+               + commands.getLogicalHeight()
+               + TEXTURE
+               + command.getTexture()
+               + " from "
+               + command.getViewportX()
+               + " guard "
+               + commands.getGuard();
     }
 
     /**

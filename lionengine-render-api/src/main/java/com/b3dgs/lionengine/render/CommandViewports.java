@@ -147,17 +147,6 @@ final class CommandViewports
     }
 
     /**
-     * Returns the left edge of a viewport.
-     *
-     * @param viewport The index of the viewport.
-     * @return The left edge in logical pixels.
-     */
-    int getX(int viewport)
-    {
-        return values[viewport * FIELDS];
-    }
-
-    /**
      * Returns the left edge of a viewport moved right by a guard (ADR-0452), kept inside the range of an {@code int}.
      *
      * @param viewport The index of the viewport.

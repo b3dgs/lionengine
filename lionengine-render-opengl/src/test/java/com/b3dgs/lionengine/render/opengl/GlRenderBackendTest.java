@@ -385,7 +385,7 @@ final class GlRenderBackendTest
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
         platform.attach(backend);
         final int texture = backend.getTextureStore().create(1, 1, new int[1]);
-        commands.getGuardBand().setColumns(8);
+        commands.setGuard(8);
         commands.setViewport(new Viewport(10, 20, Integer.MAX_VALUE - 10, Integer.MAX_VALUE - 20));
         commands.add(texture, 0, 0, 1, 1).normalMap(texture);
         commands.lighting(0, 0x804020);

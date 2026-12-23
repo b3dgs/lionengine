@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.Language;
@@ -199,9 +200,11 @@ final class TouchGameTest
         commands.clear();
         game.getControls().renderTouch(game);
         long count = 0L;
+        final RenderCommand drawn = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            if (commands.getLayer(i) == Controls.TOUCH_LAYER)
+            commands.readEntry(i, drawn);
+            if (drawn.getLayer() == Controls.TOUCH_LAYER)
             {
                 count++;
             }

@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Viewport;
 
@@ -80,17 +81,20 @@ public final class RenderTest
               .layer(3);
 
         assertEquals(2, buffer.size());
-        assertEquals(TEXTURE, buffer.getTexture(0));
-        assertEquals(SIZE + 1, buffer.getSourceHeight(0));
-        assertEquals(1.0F, buffer.getScaleX(0), 0.0F);
-        assertEquals(CommandBuffer.NO_TINT, buffer.getTint(0));
-        assertEquals(1.0F, buffer.getAlpha(0), 0.0F);
-        assertEquals(WIDTH, buffer.getViewportWidth(0));
-        assertEquals(-1.5F, buffer.getY(1), 0.0F);
-        assertEquals(2.0F, buffer.getScaleY(1), 0.0F);
-        assertEquals(90.0F, buffer.getRotation(1), 0.0F);
-        assertEquals(0x80FF0000, buffer.getTint(1));
-        assertEquals(3, buffer.getLayer(1));
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(TEXTURE, command.getTexture());
+        assertEquals(SIZE + 1, command.getSourceHeight());
+        assertEquals(1.0F, command.getScaleX(), 0.0F);
+        assertEquals(CommandBuffer.NO_TINT, command.getTint());
+        assertEquals(1.0F, command.getAlpha(), 0.0F);
+        assertEquals(WIDTH, command.getViewportWidth());
+        buffer.readEntry(1, command);
+        assertEquals(-1.5F, command.getY(), 0.0F);
+        assertEquals(2.0F, command.getScaleY(), 0.0F);
+        assertEquals(90.0F, command.getRotation(), 0.0F);
+        assertEquals(0x80FF0000, command.getTint());
+        assertEquals(3, command.getLayer());
     }
 
     /**
@@ -101,14 +105,17 @@ public final class RenderTest
     {
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 2);
         final int[] layers = {2, 0, 1, 0, 2, -1, 1};
-        for (final int layer : layers)
+        // The texture of an entry is its index in the order of submission.
+        for (int entry = 0; entry < layers.length; entry++)
         {
-            buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(layer);
+            buffer.add(entry, 0, 0, SIZE, SIZE).layer(layers[entry]);
         }
         final int[] order = new int[buffer.size()];
+        final RenderCommand command = new RenderCommand();
         for (int rank = 0; rank < order.length; rank++)
         {
-            order[rank] = buffer.getEntry(rank);
+            buffer.read(rank, command);
+            order[rank] = command.getTexture();
         }
 
         assertArrayEquals(new int[] {5, 1, 3, 2, 6, 0, 4}, order);
@@ -126,10 +133,13 @@ public final class RenderTest
         buffer.resetViewport();
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
 
-        assertEquals(10, buffer.getViewportX(0));
-        assertEquals(50, buffer.getViewportHeight(0));
-        assertEquals(0, buffer.getViewportX(1));
-        assertEquals(HEIGHT, buffer.getViewportHeight(1));
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(10, command.getViewportX());
+        assertEquals(50, command.getViewportHeight());
+        buffer.readEntry(1, command);
+        assertEquals(0, command.getViewportX());
+        assertEquals(HEIGHT, command.getViewportHeight());
         assertThrows(IllegalArgumentException.class, () -> new Viewport(0, 0, 0, 1));
     }
 

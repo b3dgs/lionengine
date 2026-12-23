@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.ui.InventoryStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -102,26 +103,32 @@ final class InventoryUiExampleTest
 
         final int panel = 1 + 40 + 9 + 9;
         assertEquals(panel + 2, commands.size());
-        assertEquals(80.0F + 3 * CELL, commands.getX(1 + 40 + 1));
-        assertEquals(78.0F, commands.getY(1 + 40 + 1));
-        assertEquals(3 * CELL, commands.getSourceHeight(1 + 40 + 1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1 + 40 + 1, command);
+        assertEquals(80.0F + 3 * CELL, command.getX());
+        assertEquals(78.0F, command.getY());
+        assertEquals(3 * CELL, command.getSourceHeight());
         for (int i = 0; i < panel; i++)
         {
-            assertEquals(InventoryUiExample.LAYER, commands.getLayer(i));
+            commands.readEntry(i, command);
+            assertEquals(InventoryUiExample.LAYER, command.getLayer());
         }
-        assertEquals(80.0F + 6 * CELL, commands.getX(panel));
-        assertEquals(78.0F + CELL, commands.getY(panel));
-        assertEquals(2.0F * CELL, commands.getScaleX(panel));
-        assertEquals(2.0F * CELL, commands.getScaleY(panel));
-        assertEquals(InventoryStyle.DEFAULT_ACCEPT_COLOR, commands.getTint(panel));
-        assertEquals(InventoryUiExample.LAYER + 1, commands.getLayer(panel));
-        assertEquals(80.0F + 6 * CELL, commands.getX(panel + 1));
-        assertEquals(78.0F + CELL, commands.getY(panel + 1));
-        assertEquals(2 * CELL, commands.getSourceWidth(panel + 1));
-        assertEquals(InventoryUiExample.LAYER + 1, commands.getLayer(panel + 1));
+        commands.readEntry(panel, command);
+        assertEquals(80.0F + 6 * CELL, command.getX());
+        assertEquals(78.0F + CELL, command.getY());
+        assertEquals(2.0F * CELL, command.getScaleX());
+        assertEquals(2.0F * CELL, command.getScaleY());
+        assertEquals(InventoryStyle.DEFAULT_ACCEPT_COLOR, command.getTint());
+        assertEquals(InventoryUiExample.LAYER + 1, command.getLayer());
+        commands.readEntry(panel + 1, command);
+        assertEquals(80.0F + 6 * CELL, command.getX());
+        assertEquals(78.0F + CELL, command.getY());
+        assertEquals(2 * CELL, command.getSourceWidth());
+        assertEquals(InventoryUiExample.LAYER + 1, command.getLayer());
         for (int i = 0; i < commands.size(); i++)
         {
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            commands.readEntry(i, command);
+            assertFalse(backend.isAlive(command.getTexture()));
         }
     }
 }

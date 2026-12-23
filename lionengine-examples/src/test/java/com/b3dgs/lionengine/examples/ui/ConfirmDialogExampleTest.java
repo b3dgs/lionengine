@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -76,20 +77,22 @@ final class ConfirmDialogExampleTest
         assertEquals(0, cache.size());
         int under = 0;
         int over = 0;
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            if (commands.getLayer(i) <= ConfirmDialogExample.LAYER + 1)
+            commands.readEntry(i, command);
+            if (command.getLayer() <= ConfirmDialogExample.LAYER + 1)
             {
                 under++;
-                assertTrue(commands.getY(i) < ConfirmDialogExample.DIALOG_Y);
-                assertNotEquals(MenuExample.GOLD, commands.getTint(i));
+                assertTrue(command.getY() < ConfirmDialogExample.DIALOG_Y);
+                assertNotEquals(MenuExample.GOLD, command.getTint());
             }
             else
             {
                 over++;
-                assertTrue(commands.getY(i) >= ConfirmDialogExample.DIALOG_Y);
+                assertTrue(command.getY() >= ConfirmDialogExample.DIALOG_Y);
             }
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            assertFalse(backend.isAlive(command.getTexture()));
         }
         assertEquals("QUIT".length(), under);
         assertTrue(over > "QUITTHEGAME".length() + "NO".length() + "YES".length());

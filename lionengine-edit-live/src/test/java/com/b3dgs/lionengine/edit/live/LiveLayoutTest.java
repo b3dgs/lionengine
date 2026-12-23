@@ -26,6 +26,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
 
@@ -165,8 +166,10 @@ final class LiveLayoutTest
 
         fixture.commands.clear();
         fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
-        assertEquals(SMALL_WIDTH, fixture.commands.getScaleX(0));
-        assertEquals(54.0F, fixture.commands.getScaleY(0));
+        final RenderCommand command = new RenderCommand();
+        fixture.commands.readEntry(0, command);
+        assertEquals(SMALL_WIDTH, command.getScaleX());
+        assertEquals(54.0F, command.getScaleY());
         click(bar().get(CLOSE));
         assertFalse(fixture.editor.isInterfaceOpen());
     }
@@ -203,7 +206,9 @@ final class LiveLayoutTest
         assertTrue(fixture.widgets().size() > 18);
         assertInside(fixture.panel(), 1280, 720);
         fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
-        assertEquals(1280.0F, fixture.commands.getScaleX(0));
+        final RenderCommand command = new RenderCommand();
+        fixture.commands.readEntry(0, command);
+        assertEquals(1280.0F, command.getScaleX());
     }
 
     /**

@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
@@ -67,14 +68,17 @@ final class LogicalSizeExampleTest
         assertEquals(LogicalSizeExample.MENU, LogicalSizeExample.enterMenu(platform, commands));
         assertEquals(new PresentationGeometry(0, 0, 640, 480, 1.0, 1.0), platform.getPresentationGeometry());
         commands.add(0, 0, 0, 1, 1);
-        assertEquals(640, commands.getViewportWidth(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(640, command.getViewportWidth());
         assertEquals(1.0, LogicalSizeExample.getMenuScale(LogicalSizeExample.MENU), 0.0);
 
         assertEquals(LogicalSizeExample.PLAY, LogicalSizeExample.enterPlay(platform, commands));
         assertEquals(new PresentationGeometry(0, 0, 640, 480, 2.0, 2.0), platform.getPresentationGeometry());
         assertEquals(0, commands.size());
         commands.add(0, 0, 0, 1, 1);
-        assertEquals(240, commands.getViewportHeight(0));
+        commands.readEntry(0, command);
+        assertEquals(240, command.getViewportHeight());
         assertEquals(640, platform.getSurfaceWidth());
     }
 
@@ -97,6 +101,8 @@ final class LogicalSizeExampleTest
         assertEquals(LogicalSizeExample.PLAY, applied);
         assertEquals(0.5, LogicalSizeExample.getMenuScale(applied), 0.0);
         commands.add(0, 0, 0, 1, 1);
-        assertEquals(320, commands.getViewportWidth(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(320, command.getViewportWidth());
     }
 }

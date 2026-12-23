@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -198,15 +199,18 @@ public final class DepthTest
         assertEquals(2, commands.size());
         // The farthest first, at half its size: its foot at (160 + 3 * 0.5 * 16, 90 + 1.5 * 0.5 * 16) = (184, 102),
         // the pivot of the sprite, its center, 24 * 0.5 pixels above.
-        assertEquals(0.5F, commands.getScaleX(0), 0.0F);
-        assertEquals(0.5F, commands.getScaleY(0), 0.0F);
-        assertEquals(184.0F, commands.getX(0), PIXEL);
-        assertEquals(90.0F, commands.getY(0), PIXEL);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.5F, command.getScaleX(), 0.0F);
+        assertEquals(0.5F, command.getScaleY(), 0.0F);
+        assertEquals(184.0F, command.getX(), PIXEL);
+        assertEquals(90.0F, command.getY(), PIXEL);
         // The nearest last, at its authored size: its foot at (112, 114), its center 24 pixels above.
-        assertEquals(1.0F, commands.getScaleX(1), 0.0F);
-        assertEquals(112.0F, commands.getX(1), PIXEL);
-        assertEquals(90.0F, commands.getY(1), PIXEL);
-        assertEquals(1, commands.getLayer(1));
+        commands.readEntry(1, command);
+        assertEquals(1.0F, command.getScaleX(), 0.0F);
+        assertEquals(112.0F, command.getX(), PIXEL);
+        assertEquals(90.0F, command.getY(), PIXEL);
+        assertEquals(1, command.getLayer());
         assertEquals(40.0, scene.getZ(far), EXACT);
 
         // The camera walks past the first pillar: it is behind the near limit and no longer drawn.
@@ -215,7 +219,8 @@ public final class DepthTest
         scene.render(commands);
 
         assertEquals(1, scene.getDrawn());
-        assertEquals((float) (20.0 / 21.0), commands.getScaleX(0), 1.0E-6F);
+        commands.readEntry(0, command);
+        assertEquals((float) (20.0 / 21.0), command.getScaleX(), 1.0E-6F);
 
         scene.remove(near);
 
@@ -250,10 +255,14 @@ public final class DepthTest
 
         // Two copies cover the frame; the top at floor(30 + 1.5 * 0.05 * 16) = 31. The rock at 160.
         assertEquals(3, commands.size());
-        assertEquals(0.0F, commands.getX(0), 0.0F);
-        assertEquals(31.0F, commands.getY(0), 0.0F);
-        assertEquals(160.0F, commands.getX(1), 0.0F);
-        assertEquals(160.0F, commands.getX(2), PIXEL);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getX(), 0.0F);
+        assertEquals(31.0F, command.getY(), 0.0F);
+        commands.readEntry(1, command);
+        assertEquals(160.0F, command.getX(), 0.0F);
+        commands.readEntry(2, command);
+        assertEquals(160.0F, command.getX(), PIXEL);
 
         commands.clear();
         projection.setCamera(5.5, CAMERA_HEIGHT, 0.0);
@@ -263,16 +272,21 @@ public final class DepthTest
         // 5.5 * 0.05 * 16 = 4.4 pixels to the left: the layer at floor(-4.4) = -5 with a third copy, the rock at
         // 155.6. The depth of the camera changes nothing for the layer: its distance is from the camera.
         assertEquals(4, commands.size());
-        assertEquals(-5.0F, commands.getX(0), 0.0F);
-        assertEquals(155.0F, commands.getX(1), 0.0F);
-        assertEquals(315.0F, commands.getX(2), 0.0F);
-        assertEquals(155.6F, commands.getX(3), PIXEL);
+        commands.readEntry(0, command);
+        assertEquals(-5.0F, command.getX(), 0.0F);
+        commands.readEntry(1, command);
+        assertEquals(155.0F, command.getX(), 0.0F);
+        commands.readEntry(2, command);
+        assertEquals(315.0F, command.getX(), 0.0F);
+        commands.readEntry(3, command);
+        assertEquals(155.6F, command.getX(), PIXEL);
 
         commands.clear();
         projection.setCamera(5.5, CAMERA_HEIGHT, 100.0);
         mountains.render(commands, projection, 400.0);
 
-        assertEquals(-5.0F, commands.getX(0), 0.0F);
+        commands.readEntry(0, command);
+        assertEquals(-5.0F, command.getX(), 0.0F);
         ridge.release();
         rock.release();
     }
@@ -378,9 +392,11 @@ public final class DepthTest
         assertEquals(37.5, scene.getZ(handle), EXACT);
         assertEquals(Depth.DEFAULT_ANCHOR, scene.getAnchorY(handle), EXACT);
         assertEquals(1, commands.size());
-        assertEquals((float) (20.0 / 37.5), commands.getScaleX(0), 1.0E-6F);
-        assertEquals(177.0667F, commands.getX(0), PIXEL);
-        assertEquals(81.4667F, commands.getY(0), PIXEL);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals((float) (20.0 / 37.5), command.getScaleX(), 1.0E-6F);
+        assertEquals(177.0667F, command.getX(), PIXEL);
+        assertEquals(81.4667F, command.getY(), PIXEL);
 
         world.remove(rock);
         world.flush();
@@ -431,6 +447,7 @@ public final class DepthTest
         final double[] cameras = {0.0, 13.7, 48.0, 77.25, 95.99};
         final int[] drawn = new int[cameras.length];
 
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < cameras.length; i++)
         {
             commands.clear();
@@ -442,9 +459,10 @@ public final class DepthTest
             float last = 0.0F;
             for (int entry = 0; entry < commands.size(); entry++)
             {
-                final float scale = commands.getScaleY(entry);
-                final float footX = commands.getX(entry);
-                final float footY = commands.getY(entry) + PILLAR_HEIGHT / 2.0F * scale;
+                commands.readEntry(entry, command);
+                final float scale = command.getScaleY();
+                final float footX = command.getX();
+                final float footY = command.getY() + PILLAR_HEIGHT / 2.0F * scale;
                 final float side = footX < 160.0F ? -2.0F : 2.0F;
 
                 assertTrue(scale > last);
@@ -534,10 +552,13 @@ public final class DepthTest
         // The farthest first: the asteroid 231 m away, at the scale 20 / 231 and, through the depth cue, at the alpha
         // 1 - (231 - 120) / (241 - 120) = 10 / 121; then the star 11 m away, plain.
         assertEquals(2, commands.size());
-        assertEquals((float) (20.0 / 231.0), commands.getScaleX(0), 1.0E-6F);
-        assertEquals((float) (10.0 / 121.0), commands.getAlpha(0), 1.0E-6F);
-        assertEquals((float) (20.0 / 11.0), commands.getScaleX(1), 1.0E-6F);
-        assertEquals(1.0F, commands.getAlpha(1), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals((float) (20.0 / 231.0), command.getScaleX(), 1.0E-6F);
+        assertEquals((float) (10.0 / 121.0), command.getAlpha(), 1.0E-6F);
+        commands.readEntry(1, command);
+        assertEquals((float) (20.0 / 11.0), command.getScaleX(), 1.0E-6F);
+        assertEquals(1.0F, command.getAlpha(), 0.0F);
 
         world.update(0.25);
         world.update(0.25);
@@ -559,9 +580,11 @@ public final class DepthTest
         // After 13 steps the star is 131 m away, faded by the depth cue; the asteroid 111 m away, nearer than the
         // start of the cue, is plain and drawn over it.
         assertEquals(2, commands.size());
-        assertTrue(commands.getAlpha(0) < 1.0F);
-        assertEquals((float) (20.0 / 111.0), commands.getScaleX(1), 1.0E-6F);
-        assertEquals(1.0F, commands.getAlpha(1), 0.0F);
+        commands.readEntry(0, command);
+        assertTrue(command.getAlpha() < 1.0F);
+        commands.readEntry(1, command);
+        assertEquals((float) (20.0 / 111.0), command.getScaleX(), 1.0E-6F);
+        assertEquals(1.0F, command.getAlpha(), 0.0F);
 
         for (int i = 13; i < 23; i++)
         {

@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ItemCatalogLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.PackagedResources;
@@ -83,10 +84,12 @@ public final class Fixtures implements AutoCloseable
         final int size = map.getTileWidth();
         map.render(commands, x * size, y * size, size, size);
         final float half = size / 2.0F;
+        final RenderCommand command = new RenderCommand();
         for (int entry = 0; entry < commands.size(); entry++)
         {
-            final float left = commands.getX(entry);
-            final float top = commands.getY(entry);
+            commands.readEntry(entry, command);
+            final float left = command.getX();
+            final float top = command.getY();
             final boolean corner = Float.compare(left, 0.0F) == 0 && Float.compare(top, 0.0F) == 0;
             final boolean center = Float.compare(left, half) == 0 && Float.compare(top, half) == 0;
             if (corner || center)
@@ -110,10 +113,12 @@ public final class Fixtures implements AutoCloseable
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, WIDTH);
         final int entry = render(commands, map, x, y);
         final SpriteSheet sheet = map.getTileset().getSheet();
+        final RenderCommand command = new RenderCommand();
         for (int tile = 0; entry >= 0 && tile < sheet.getCellCount(); tile++)
         {
-            final boolean column = sheet.getCellX(tile) == commands.getSourceX(entry);
-            if (column && sheet.getCellY(tile) == commands.getSourceY(entry))
+            commands.readEntry(entry, command);
+            final boolean column = sheet.getCellX(tile) == command.getSourceX();
+            if (column && sheet.getCellY(tile) == command.getSourceY())
             {
                 return tile;
             }

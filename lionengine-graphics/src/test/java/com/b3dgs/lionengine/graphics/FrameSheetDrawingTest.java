@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -227,24 +228,25 @@ final class FrameSheetDrawingTest
     static int[] picture(RecordingBackend backend, CommandBuffer commands)
     {
         final int[] picture = new int[WIDTH * HEIGHT];
+        final RenderCommand command = new RenderCommand();
         for (int rank = 0; rank < commands.size(); rank++)
         {
-            final int entry = commands.getEntry(rank);
-            final int texture = commands.getTexture(entry);
+            commands.read(rank, command);
+            final int texture = command.getTexture();
             final int[] texels = backend.getPixels(texture);
             final int stride = backend.getTextureWidth(texture);
-            final double radians = Math.toRadians(commands.getRotation(entry));
+            final double radians = Math.toRadians(command.getRotation());
             final double cos = Math.cos(radians);
             final double sin = Math.sin(radians);
             for (int y = 0; y < HEIGHT; y++)
             {
                 for (int x = 0; x < WIDTH; x++)
                 {
-                    final double dx = x + 0.5 - commands.getX(entry);
-                    final double dy = y + 0.5 - commands.getY(entry);
-                    final double u = commands.getPivotX(entry) + (cos * dx - sin * dy) / commands.getScaleX(entry);
-                    final double v = commands.getPivotY(entry) + (sin * dx + cos * dy) / commands.getScaleY(entry);
-                    final int texel = texel(commands, entry, texels, stride, u, v);
+                    final double dx = x + 0.5 - command.getX();
+                    final double dy = y + 0.5 - command.getY();
+                    final double u = command.getPivotX() + (cos * dx - sin * dy) / command.getScaleX();
+                    final double v = command.getPivotY() + (sin * dx + cos * dy) / command.getScaleY();
+                    final int texel = texel(command, texels, stride, u, v);
                     if (texel >>> 24 != 0)
                     {
                         picture[y * WIDTH + x] = texel;
@@ -258,25 +260,24 @@ final class FrameSheetDrawingTest
     /**
      * Returns the texel of a point of the source rectangle of an entry.
      *
-     * @param commands The commands.
-     * @param entry The entry.
+     * @param command The entry.
      * @param texels The pixels of its texture.
      * @param stride The width of its texture.
      * @param u The horizontal position in the source rectangle.
      * @param v The vertical position in the source rectangle.
      * @return The texel, {@code 0} outside the rectangle.
      */
-    private static int texel(CommandBuffer commands, int entry, int[] texels, int stride, double u, double v)
+    private static int texel(RenderCommand command, int[] texels, int stride, double u, double v)
     {
         final int texel;
         final boolean inside = u >= 0.0
                                && v >= 0.0
-                               && u < commands.getSourceWidth(entry)
-                               && v < commands.getSourceHeight(entry);
+                               && u < command.getSourceWidth()
+                               && v < command.getSourceHeight();
         if (inside)
         {
-            final int column = commands.getSourceX(entry) + (int) Math.floor(u);
-            final int row = commands.getSourceY(entry) + (int) Math.floor(v);
+            final int column = command.getSourceX() + (int) Math.floor(u);
+            final int row = command.getSourceY() + (int) Math.floor(v);
             texel = texels[row * stride + column];
         }
         else
@@ -393,12 +394,14 @@ final class FrameSheetDrawingTest
         sprite.render(drawing.commands, X, Y);
 
         assertEquals(1, drawing.commands.size());
-        assertEquals(7, drawing.commands.getSourceX(0));
-        assertEquals(7, drawing.commands.getSourceY(0));
-        assertEquals(2, drawing.commands.getSourceWidth(0));
-        assertEquals(4, drawing.commands.getSourceHeight(0));
-        assertEquals(1.0f, drawing.commands.getPivotX(0));
-        assertEquals(2.0f, drawing.commands.getPivotY(0));
+        final RenderCommand command = new RenderCommand();
+        drawing.commands.readEntry(0, command);
+        assertEquals(7, command.getSourceX());
+        assertEquals(7, command.getSourceY());
+        assertEquals(2, command.getSourceWidth());
+        assertEquals(4, command.getSourceHeight());
+        assertEquals(1.0f, command.getPivotX());
+        assertEquals(2.0f, command.getPivotY());
         assertEquals(FRAME_WIDTH, sprite.getWidth());
         assertEquals(FRAME_HEIGHT, sprite.getHeight());
         assertEquals(VISIBLE.length, sprite.getFrameCount());
@@ -485,6 +488,7 @@ final class FrameSheetDrawingTest
         final Drawing plain = new Drawing(false, FRAME_WIDTH / 2.0, FRAME_HEIGHT / 2.0);
         final Drawing packed = new Drawing(true, FRAME_WIDTH / 2.0, FRAME_HEIGHT / 2.0);
         assertNotEquals(0, packed.frames.getImage().getTextureX() + packed.frames.getImage().getTextureY());
+        final RenderCommand command = new RenderCommand();
         for (int frame = 0; frame < EMPTY; frame++)
         {
             for (final double[] transform : TRANSFORMS)
@@ -492,7 +496,8 @@ final class FrameSheetDrawingTest
                 final int[] expected = sprite(plain, plain.grid, frame, transform);
                 final int[] actual = sprite(packed, packed.frames, frame, transform);
 
-                assertEquals(packed.frames.getImage().getTexture(), packed.commands.getTexture(0));
+                packed.commands.readEntry(0, command);
+                assertEquals(packed.frames.getImage().getTexture(), command.getTexture());
                 assertArrayEquals(expected, actual);
             }
         }
@@ -572,6 +577,7 @@ final class FrameSheetDrawingTest
     private static long rounds(Sprite sprite, CommandBuffer commands)
     {
         long checksum = 0L;
+        final RenderCommand command = new RenderCommand();
         for (int round = 0; round < ROUNDS; round++)
         {
             commands.clear();
@@ -579,7 +585,8 @@ final class FrameSheetDrawingTest
             sprite.render(commands, X, Y);
             for (int entry = 0; entry < commands.size(); entry++)
             {
-                checksum += commands.getSourceWidth(entry) + (long) commands.getPivotX(entry);
+                commands.readEntry(entry, command);
+                checksum += command.getSourceWidth() + (long) command.getPivotX();
             }
         }
         return checksum;

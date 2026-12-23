@@ -56,7 +56,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * When the logical frame size of the platform was switched since the last present (ADR-0451), the next present sizes
  * its passes for the new size first: the render targets of the frame, the normals and the lights are made again at
  * their next use, the CRT follows the rows of the new frame, and the registered filters and the values of their
- * parameters are kept. With a guard band in the buffer ({@link CommandBuffer#getGuardBand()}, ADR-0452), the
+ * parameters are kept. With a guard band in the buffer ({@link CommandBuffer#getGuard()}, ADR-0452), the
  * entries and the stages are drawn on a render target wider by the guard on each side, whose logical frame is then
  * copied into a render target of the logical size, the one presented and captured; the targets are sized again when
  * the guard changes.
@@ -277,7 +277,7 @@ public final class GlRenderBackend implements RenderBackend
         {
             throw new IllegalArgumentException("Commands must not be null");
         }
-        followLogicalSize(commands.getGuardBand().getColumns());
+        followLogicalSize(commands.getGuard());
         final int current = context.getGeneration();
         final int surfaceWidth = platform.getSurfaceWidth();
         final int surfaceHeight = platform.getSurfaceHeight();

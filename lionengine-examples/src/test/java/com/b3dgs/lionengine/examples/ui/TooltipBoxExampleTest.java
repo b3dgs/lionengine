@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -66,17 +67,21 @@ final class TooltipBoxExampleTest
 
         assertEquals(3 * 8 + 2 * 2, height);
         final int width = "THE GATE IS CLOSED".length() * 6 + 2 * 2;
-        assertEquals((float) width, commands.getScaleX(0));
-        assertEquals((float) (TooltipBoxExample.TOWN_X - width / 2), commands.getX(0));
-        assertEquals((float) (TooltipBoxExample.TOWN_Y - height), commands.getY(0));
-        assertEquals(TooltipBoxExample.LAYER, commands.getLayer(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals((float) width, command.getScaleX());
+        assertEquals((float) (TooltipBoxExample.TOWN_X - width / 2), command.getX());
+        assertEquals((float) (TooltipBoxExample.TOWN_Y - height), command.getY());
+        assertEquals(TooltipBoxExample.LAYER, command.getLayer());
         final int name = "NORTHTOWN".length();
         for (int i = 1; i < commands.size(); i++)
         {
-            assertEquals(i <= name ? MenuExample.GOLD : TooltipBoxExample.GRAY, commands.getTint(i));
-            assertEquals(TooltipBoxExample.LAYER + 1, commands.getLayer(i));
+            commands.readEntry(i, command);
+            assertEquals(i <= name ? MenuExample.GOLD : TooltipBoxExample.GRAY, command.getTint());
+            assertEquals(TooltipBoxExample.LAYER + 1, command.getLayer());
         }
         assertEquals(0, cache.size());
-        assertFalse(backend.isAlive(commands.getTexture(0)));
+        commands.readEntry(0, command);
+        assertFalse(backend.isAlive(command.getTexture()));
     }
 }

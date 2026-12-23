@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -92,22 +93,28 @@ final class InventoryPanelExampleTest
         assertEquals(1 + 40 + 9 + 9 + 1, count);
         assertEquals(count, commands.size());
         assertEquals(0, cache.size());
-        assertEquals(72.0F, commands.getX(0));
-        assertEquals(14.0F, commands.getY(0));
-        assertEquals(1.0F, commands.getScaleX(0));
-        assertEquals(80.0F + 9 * CELL, commands.getX(40));
-        assertEquals(78.0F + 3 * CELL, commands.getY(40));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(72.0F, command.getX());
+        assertEquals(14.0F, command.getY());
+        assertEquals(1.0F, command.getScaleX());
+        commands.readEntry(40, command);
+        assertEquals(80.0F + 9 * CELL, command.getX());
+        assertEquals(78.0F + 3 * CELL, command.getY());
         final int digit = 1 + 40 + 9;
-        assertEquals(2 * 8, commands.getSourceX(digit));
-        assertEquals(176.0F - 2 * 6, commands.getX(digit));
-        assertEquals(86.0F, commands.getY(digit));
-        assertEquals(88.0F, commands.getX(count - 1));
-        assertEquals(22.0F, commands.getY(count - 1));
-        assertEquals(3 * CELL, commands.getSourceHeight(count - 1));
+        commands.readEntry(digit, command);
+        assertEquals(2 * 8, command.getSourceX());
+        assertEquals(176.0F - 2 * 6, command.getX());
+        assertEquals(86.0F, command.getY());
+        commands.readEntry(count - 1, command);
+        assertEquals(88.0F, command.getX());
+        assertEquals(22.0F, command.getY());
+        assertEquals(3 * CELL, command.getSourceHeight());
         for (int i = 0; i < count; i++)
         {
-            assertEquals(InventoryPanelExample.LAYER, commands.getLayer(i));
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            commands.readEntry(i, command);
+            assertEquals(InventoryPanelExample.LAYER, command.getLayer());
+            assertFalse(backend.isAlive(command.getTexture()));
         }
     }
 }

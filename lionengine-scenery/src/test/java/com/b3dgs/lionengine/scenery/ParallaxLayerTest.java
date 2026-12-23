@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -95,9 +96,11 @@ final class ParallaxLayerTest
     private String xs()
     {
         final StringBuilder text = new StringBuilder();
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            text.append((int) commands.getX(i)).append(' ');
+            commands.readEntry(i, command);
+            text.append((int) command.getX()).append(' ');
         }
         return text.toString().trim();
     }
@@ -172,9 +175,11 @@ final class ParallaxLayerTest
     {
         layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
         assertEquals("0 100 200 300", xs());
-        assertEquals(0.0F, commands.getY(0));
-        assertEquals(100, commands.getSourceWidth(0));
-        assertEquals(image.getTexture(), commands.getTexture(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getY());
+        assertEquals(100, command.getSourceWidth());
+        assertEquals(image.getTexture(), command.getTexture());
 
         commands.clear();
         layer.render(commands, 30.0, 0.0, WIDTH, HEIGHT);
@@ -198,8 +203,10 @@ final class ParallaxLayerTest
         layer.render(commands, 60.0, 40.0, WIDTH, HEIGHT);
 
         assertEquals("-20 80 180 280", xs());
-        assertEquals(130.0F, commands.getY(0));
-        assertEquals(3, commands.getLayer(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(130.0F, command.getY());
+        assertEquals(3, command.getLayer());
         assertEquals(3, layer.getLayer());
 
         commands.clear();
@@ -240,8 +247,11 @@ final class ParallaxLayerTest
         layer.setRepeat(false, true);
         layer.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
         assertEquals(6, commands.size());
-        assertEquals(-35.0F, commands.getY(0));
-        assertEquals(165.0F, commands.getY(5));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(-35.0F, command.getY());
+        commands.readEntry(5, command);
+        assertEquals(165.0F, command.getY());
     }
 
     /**
@@ -300,17 +310,22 @@ final class ParallaxLayerTest
         layer.render(commands, 40.0, 0.0, WIDTH, HEIGHT);
 
         assertEquals("0 -40 -20", xs());
-        assertEquals(10, commands.getSourceHeight(0));
-        assertEquals(10, commands.getSourceY(1));
-        assertEquals(5, commands.getSourceHeight(1));
-        assertEquals(15.0F, commands.getY(2));
-        assertEquals(25, commands.getSourceHeight(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(10, command.getSourceHeight());
+        commands.readEntry(1, command);
+        assertEquals(10, command.getSourceY());
+        assertEquals(5, command.getSourceHeight());
+        commands.readEntry(2, command);
+        assertEquals(15.0F, command.getY());
+        assertEquals(25, command.getSourceHeight());
 
         commands.clear();
         layer.setBands(new int[0], new double[0]);
         layer.render(commands, 40.0, 0.0, WIDTH, HEIGHT);
         assertEquals("-20", xs());
-        assertEquals(40, commands.getSourceHeight(0));
+        commands.readEntry(0, command);
+        assertEquals(40, command.getSourceHeight());
     }
 
     /**

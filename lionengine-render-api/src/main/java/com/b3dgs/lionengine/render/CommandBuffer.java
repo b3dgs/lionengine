@@ -42,13 +42,17 @@ package com.b3dgs.lionengine.render;
  * viewport or {@link #resetViewport()}; the default viewport is the whole logical frame. A viewport with a zoom
  * ({@link Viewport#zoom()}, ADR-0351) draws those entries with their position and their size multiplied by its zoom
  * from its top-left corner, and the lights of the lighting stages added under it too, while the entries added after
- * {@link #resetViewport()} (a heads-up display, a menu, a cursor) are drawn at their own size: the getters of the
- * buffer give the values as set, and a backend reads the zoom of an entry with {@link RenderCommand#getViewportZoom()}
- * after {@link #read(int, RenderCommand)}, and the zoom of a stage with {@link RenderStage#getViewportZoom()}; the
- * buffer has no checked getter for it. When full, the buffer doubles its capacity at the next
- * {@link #add(int, int, int, int, int)}; once it fits the busiest frame, it allocates nothing
- * (ADR-0019). Thread: the runtime thread writes it in the render phase and the backend reads it in
- * {@code present}; not thread-safe.
+ * {@link #resetViewport()} (a heads-up display, a menu, a cursor) are drawn at their own size: a read gives the
+ * values as set and the zoom apart ({@link RenderCommand#getViewportZoom()}, {@link RenderStage#getViewportZoom()}).
+ * When full, the buffer doubles its capacity at the next {@link #add(int, int, int, int, int)}; once it fits the
+ * busiest frame, it allocates nothing (ADR-0019). Thread: the runtime thread writes it in the render phase and the
+ * backend reads it in {@code present}; not thread-safe.
+ * </p>
+ *
+ * <p>
+ * Reads (ADR-0156, ADR-0485): every value of an entry is copied at once into a {@link RenderCommand} that the caller
+ * keeps, in drawing order with {@link #read(int, RenderCommand)} for a backend, or in submission order with
+ * {@link #readEntry(int, RenderCommand)} for a test or a tool. Neither allocates.
  * </p>
  *
  * <p>
@@ -70,13 +74,14 @@ package com.b3dgs.lionengine.render;
  * </p>
  *
  * <p>
- * Guard band (ADR-0452): the {@link GuardBand} of {@link #getGuardBand()} widens the drawing target of the backend
- * by a number of columns left and right of the logical frame, never presented. A viewport that reaches beyond the
- * logical frame then has its entries and stages drawn into the band instead of being cut at the edge of the frame,
- * and a line scroll whose
- * viewport covers the band shifts the real pixels of the band into the frame instead of repeating the edge pixel. The
- * logical frame, its presentation, its capture and the mapping of the pointer are unchanged. The buffer has no guard
- * by default.
+ * Guard band (ADR-0452, REQ-RASTER-008): {@link #setGuard(int)} widens the drawing target of the backend by a number
+ * of columns left and right of the logical frame, never presented: the column {@code x} of the logical frame is the
+ * column {@code x + getGuard()} of the target. An entry or a stage is clipped to its viewport kept inside the target
+ * instead of inside the logical frame: a viewport from {@code -guard} to {@code width + guard} draws the band, a line
+ * scroll in it shifts the real pixels of the band into the frame instead of repeating the edge pixel, and the
+ * whole-frame viewport of {@link #resetViewport()} stays the logical frame. The presentation, the output filters, the
+ * capture and the mapping of the pointer see the logical frame only; an effect stage runs its filter on the whole
+ * target. The buffer has no guard by default.
  * </p>
  *
  * <p>
@@ -110,8 +115,8 @@ public final class CommandBuffer
     private static final int RGB = 0xFFFFFF;
     /** Name of a line table, for the message of a refusal. */
     private static final String NAME_TABLE = "Line table";
-    /** Error message of a {@code null} holder. */
-    private static final String ERROR_TARGET = "Target must not be null";
+    /** Name of the holder of a read, for the message of a refusal. */
+    private static final String NAME_TARGET = "Target";
 
     /** Values of the entries, one array per field. */
     private final CommandEntries entries = new CommandEntries();
@@ -125,8 +130,8 @@ public final class CommandBuffer
     private final EntryOrder order = new EntryOrder();
     /** Stages run between the entries of two layers. */
     private final CommandStages stages = new CommandStages();
-    /** Guard band left and right of the logical frame (ADR-0452). */
-    private final GuardBand guard;
+    /** Columns of the guard band on each side of the logical frame, {@code 0} for none (ADR-0452). */
+    private int guard;
 
     /**
      * Creates an empty buffer.
@@ -139,7 +144,6 @@ public final class CommandBuffer
     public CommandBuffer(int logicalWidth, int logicalHeight, int capacity)
     {
         viewports = new CommandViewports(logicalWidth, logicalHeight);
-        guard = new GuardBand(viewports);
         CommandChecks.positive(capacity, "Capacity");
         entries.allocate(capacity);
         lines.allocate(capacity);
@@ -163,8 +167,8 @@ public final class CommandBuffer
      * Sets the logical frame size of the buffer, the size of its default viewport and the height its line tables must
      * cover, after a switch of the logical frame of the platform between two scenes (ADR-0451, REQ-DISPLAY-012); then
      * removes every entry, stage and viewport, as {@link #clear()}. The size given at creation, or to the last resize,
-     * is the width and height of the viewport of an entry added without one ({@link #getViewportWidth(int)}). The
-     * capacity is kept, and nothing is allocated.
+     * is the width and height of the viewport of an entry added without one ({@link #getLogicalWidth()},
+     * {@link #getLogicalHeight()}). The capacity is kept, and nothing is allocated.
      *
      * @param logicalWidth The logical frame width in pixels (positive).
      * @param logicalHeight The logical frame height in pixels (positive).
@@ -174,20 +178,61 @@ public final class CommandBuffer
     public void resize(int logicalWidth, int logicalHeight)
     {
         viewports.resize(logicalWidth, logicalHeight);
-        guard.lower(logicalWidth);
+        guard = Math.min(guard, logicalWidth);
         clear();
     }
 
     /**
-     * Returns the guard band of the frame (ADR-0452): the number of columns the backend draws left and right of the
-     * logical frame, none by default, which {@link #read(int, RenderCommand)} and
-     * {@link #readStage(int, RenderStage)} add to the left edge of each viewport. The same instance for the life of
-     * the buffer.
+     * Returns the width of the logical frame: the one given at creation, or to the last {@link #resize(int, int)}.
      *
-     * @return The guard band of the buffer.
+     * @return The logical frame width in pixels.
      * @since 11.0.0
      */
-    public GuardBand getGuardBand()
+    public int getLogicalWidth()
+    {
+        return viewports.getFrameWidth();
+    }
+
+    /**
+     * Returns the height of the logical frame: the one given at creation, or to the last {@link #resize(int, int)}.
+     *
+     * @return The logical frame height in pixels.
+     * @since 11.0.0
+     */
+    public int getLogicalHeight()
+    {
+        return viewports.getFrameHeight();
+    }
+
+    /**
+     * Sets the guard band of the frame (ADR-0452, REQ-RASTER-008): the number of columns the backend draws left and
+     * right of the logical frame, never presented. Kept by {@link #clear()}, lowered to the new width by
+     * {@link #resize(int, int)}, and read by the backend at each present; {@code 0}, the default, draws on the logical
+     * frame alone.
+     *
+     * @param columns The number of columns on each side, in logical pixels, in {@code [0, getLogicalWidth()]}.
+     * @throws IllegalArgumentException If {@code columns} is negative or larger than the logical frame width; the
+     *             guard is unchanged.
+     * @since 11.0.0
+     */
+    public void setGuard(int columns)
+    {
+        if (columns < 0 || columns > viewports.getFrameWidth())
+        {
+            throw new IllegalArgumentException("Guard outside [0, " + viewports.getFrameWidth() + "]: " + columns);
+        }
+        guard = columns;
+    }
+
+    /**
+     * Returns the guard band of the frame (ADR-0452): {@link #read(int, RenderCommand)},
+     * {@link #readEntry(int, RenderCommand)} and {@link #readStage(int, RenderStage)} add it to the left edge of each
+     * viewport.
+     *
+     * @return The number of columns on each side of the logical frame, {@code 0} for none.
+     * @since 11.0.0
+     */
+    public int getGuard()
     {
         return guard;
     }
@@ -568,7 +613,7 @@ public final class CommandBuffer
      * table is the line {@code r} of the logical frame, whatever the viewport, and the pixel {@code x} of its walk is
      * the column {@code x} of the logical frame; its source row is a line of the frame and its positions are columns of
      * the frame, both kept inside the viewport clipped to the drawing target: the edge pixel is repeated. With a guard
-     * ({@link #getGuardBand()}, ADR-0452), a viewport that reaches into the band reads the columns of the band drawn
+     * ({@link #getGuard()}, ADR-0452), a viewport that reaches into the band reads the columns of the band drawn
      * by the layers below, so that a line shifted to the right shows them at the left edge of the logical frame. The
      * table has at least as many lines as the logical frame. A shift of a line by {@code o} whole pixels to the right
      * is the start {@code -o * LineTable.ONE} with the step {@link LineTable#ONE}.
@@ -609,7 +654,7 @@ public final class CommandBuffer
     /**
      * Reads the stage running at a rank into a holder: stages by ascending layer, then in the order added; the order
      * is computed once after each change, without allocation (ADR-0209). The left edge of its viewport is moved right
-     * by the guard ({@link #getGuardBand()}, ADR-0452): a column of the drawing target.
+     * by the guard ({@link #getGuard()}, ADR-0452): a column of the drawing target.
      *
      * @param rank The rank in running order, in {@code [0, getStageCount())}.
      * @param target The holder to fill (never {@code null}).
@@ -618,14 +663,11 @@ public final class CommandBuffer
      */
     public void readStage(int rank, RenderStage target)
     {
-        if (target == null)
-        {
-            throw new IllegalArgumentException(ERROR_TARGET);
-        }
+        CommandChecks.given(target, NAME_TARGET);
         final int stage = stages.get(rank);
         stages.read(stage, target);
         final int viewport = stages.getViewport(stage);
-        target.viewport.read(viewports, viewport, guard.getColumns());
+        target.viewport.read(viewports, viewport, guard);
     }
 
     /**
@@ -649,297 +691,30 @@ public final class CommandBuffer
     }
 
     /**
-     * Returns the entry presented at a rank: entries by ascending layer, then submission order. The order is computed
-     * once after each change, without allocation.
+     * Reads every value of an entry into a holder, by its index in the order of submission: the first entry added since
+     * the last clear is the entry {@code 0} (ADR-0485). For a test, a tool or a caller that reads what it has just
+     * added; a render backend reads the entries in drawing order with {@link #read(int, RenderCommand)}. The values
+     * are the same with either read, the left edge of the viewport moved right by the guard included
+     * ({@link #getGuard()}, ADR-0452).
      *
-     * @param rank The rank in presentation order, in {@code [0, size())}.
-     * @return The entry index, for the getters.
-     * @throws IndexOutOfBoundsException If {@code rank} is outside {@code [0, size())}.
-     */
-    public int getEntry(int rank)
-    {
-        CommandChecks.entry(rank, size);
-        return order.get(entries.layers, size, rank);
-    }
-
-    /**
-     * Returns the texture handle of an entry.
-     *
-     * @param entry The entry index, in submission order.
-     * @return The texture handle.
+     * @param entry The entry index, in submission order, in {@code [0, size())}.
+     * @param target The holder to fill (never {@code null}).
+     * @throws IllegalArgumentException If {@code target} is {@code null}.
      * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
+     * @since 11.0.0
      */
-    public int getTexture(int entry)
+    public void readEntry(int entry, RenderCommand target)
     {
+        CommandChecks.given(target, NAME_TARGET);
         CommandChecks.entry(entry, size);
-        return entries.textures[entry];
-    }
-
-    /**
-     * Returns the left edge of the source rectangle of an entry.
-     *
-     * @param entry The entry index.
-     * @return The left edge in texture pixels.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getSourceX(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.sourceX[entry];
-    }
-
-    /**
-     * Returns the top edge of the source rectangle of an entry.
-     *
-     * @param entry The entry index.
-     * @return The top edge in texture pixels.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getSourceY(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.sourceY[entry];
-    }
-
-    /**
-     * Returns the width of the source rectangle of an entry.
-     *
-     * @param entry The entry index.
-     * @return The width in pixels.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getSourceWidth(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.sourceWidth[entry];
-    }
-
-    /**
-     * Returns the height of the source rectangle of an entry.
-     *
-     * @param entry The entry index.
-     * @return The height in pixels.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getSourceHeight(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.sourceHeight[entry];
-    }
-
-    /**
-     * Returns the horizontal position of an entry.
-     *
-     * @param entry The entry index.
-     * @return The position of the pivot in logical-frame pixels, relative to the viewport.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public float getX(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.positionX[entry];
-    }
-
-    /**
-     * Returns the vertical position of an entry.
-     *
-     * @param entry The entry index.
-     * @return The position of the pivot in logical-frame pixels, relative to the viewport.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public float getY(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.positionY[entry];
-    }
-
-    /**
-     * Returns the horizontal scale of an entry.
-     *
-     * @param entry The entry index.
-     * @return The horizontal scale.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public float getScaleX(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.scaleX[entry];
-    }
-
-    /**
-     * Returns the vertical scale of an entry.
-     *
-     * @param entry The entry index.
-     * @return The vertical scale.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public float getScaleY(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.scaleY[entry];
-    }
-
-    /**
-     * Returns the rotation of an entry.
-     *
-     * @param entry The entry index.
-     * @return The rotation in degrees, counter-clockwise on screen.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public float getRotation(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.rotations[entry];
-    }
-
-    /**
-     * Returns the horizontal pivot of an entry.
-     *
-     * @param entry The entry index.
-     * @return The pivot in pixels from the left edge of the source rectangle.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public float getPivotX(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.pivotX[entry];
-    }
-
-    /**
-     * Returns the vertical pivot of an entry.
-     *
-     * @param entry The entry index.
-     * @return The pivot in pixels from the top edge of the source rectangle.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public float getPivotY(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.pivotY[entry];
-    }
-
-    /**
-     * Returns the tint of an entry.
-     *
-     * @param entry The entry index.
-     * @return The tint, packed {@code 0xAARRGGBB}, {@link #NO_TINT} for none.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getTint(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.tints[entry];
-    }
-
-    /**
-     * Returns the opacity of an entry.
-     *
-     * @param entry The entry index.
-     * @return The opacity in {@code [0, 1]}.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public float getAlpha(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.alphas[entry];
-    }
-
-    /**
-     * Returns the layer of an entry.
-     *
-     * @param entry The entry index.
-     * @return The layer.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getLayer(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.layers[entry];
-    }
-
-    /**
-     * Returns the blend mode of an entry.
-     *
-     * @param entry The entry index.
-     * @return The blend mode, {@link BlendMode#NORMAL} unless set.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public BlendMode getBlend(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return BlendMode.of(entries.blends[entry]);
-    }
-
-    /**
-     * Returns the normal-map texture handle of an entry (ADR-0209, REQ-SPRITE-017).
-     *
-     * @param entry The entry index, in submission order.
-     * @return The normal-map texture handle, {@link #NO_NORMAL_MAP} for none.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getNormalMap(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return entries.normalMaps[entry];
-    }
-
-    /**
-     * Returns the left edge of the viewport of an entry.
-     *
-     * @param entry The entry index.
-     * @return The left edge in logical-frame pixels, {@code 0} for the whole frame.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getViewportX(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return viewports.getX(entries.entryViewports[entry]);
-    }
-
-    /**
-     * Returns the top edge of the viewport of an entry.
-     *
-     * @param entry The entry index.
-     * @return The top edge in logical-frame pixels, {@code 0} for the whole frame.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getViewportY(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return viewports.getY(entries.entryViewports[entry]);
-    }
-
-    /**
-     * Returns the width of the viewport of an entry.
-     *
-     * @param entry The entry index.
-     * @return The width in pixels, the logical frame width for the whole frame.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getViewportWidth(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return viewports.getWidth(entries.entryViewports[entry]);
-    }
-
-    /**
-     * Returns the height of the viewport of an entry.
-     *
-     * @param entry The entry index.
-     * @return The height in pixels, the logical frame height for the whole frame.
-     * @throws IndexOutOfBoundsException If {@code entry} is outside {@code [0, size())}.
-     */
-    public int getViewportHeight(int entry)
-    {
-        CommandChecks.entry(entry, size);
-        return viewports.getHeight(entries.entryViewports[entry]);
+        copy(entry, target);
     }
 
     /**
      * Reads every value of the entry at a rank of the drawing order into a holder, with one check of the rank: the
-     * read path of a render backend, which calls it once per entry instead of one checked getter per value (ADR-0156).
-     * The values are those the getters return for {@link #getEntry(int)} of the same rank, but the left edge of the
-     * viewport, which is moved right by the guard ({@link #getGuardBand()}, ADR-0452): a column of the drawing target.
+     * read path of a render backend, which calls it once per entry (ADR-0156, ADR-0485). Entries are drawn by ascending
+     * layer, then in submission order; the order is computed once after each change, without allocation. The left edge
+     * of the viewport is moved right by the guard ({@link #getGuard()}, ADR-0452): a column of the drawing target.
      *
      * @param rank The rank in drawing order, in {@code [0, size())}.
      * @param target The holder to fill (never {@code null}).
@@ -948,11 +723,19 @@ public final class CommandBuffer
      */
     public void read(int rank, RenderCommand target)
     {
-        if (target == null)
-        {
-            throw new IllegalArgumentException(ERROR_TARGET);
-        }
-        final int entry = getEntry(rank);
+        CommandChecks.given(target, NAME_TARGET);
+        CommandChecks.entry(rank, size);
+        copy(order.get(entries.layers, size, rank), target);
+    }
+
+    /**
+     * Copies every value of an entry into a holder.
+     *
+     * @param entry The entry index, in submission order, checked by the caller.
+     * @param target The holder to fill.
+     */
+    private void copy(int entry, RenderCommand target)
+    {
         target.texture = entries.textures[entry];
         target.sourceX = entries.sourceX[entry];
         target.sourceY = entries.sourceY[entry];
@@ -972,7 +755,7 @@ public final class CommandBuffer
         target.normalMap = entries.normalMaps[entry];
         target.raster = entries.rasters[entry];
         final int viewport = entries.entryViewports[entry];
-        target.viewport.read(viewports, viewport, guard.getColumns());
+        target.viewport.read(viewports, viewport, guard);
         lines.read(entry, target);
     }
 }

@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -50,13 +51,20 @@ final class ScreenFlashExampleTest
 
         assertEquals(2, frames.length);
         assertEquals(1, frames[0].size());
-        assertEquals(0xFFFF0000, frames[0].getTint(0));
-        assertEquals(0.4F, frames[0].getAlpha(0), 1e-6F);
-        assertEquals((float) ScreenFlashExample.WIDTH, frames[0].getScaleX(0));
-        assertEquals(ScreenFlashExample.LAYER, frames[0].getLayer(0));
+        final RenderCommand command = new RenderCommand();
+        frames[0].readEntry(0, command);
+        assertEquals(0xFFFF0000, command.getTint());
+        frames[0].readEntry(0, command);
+        assertEquals(0.4F, command.getAlpha(), 1e-6F);
+        frames[0].readEntry(0, command);
+        assertEquals((float) ScreenFlashExample.WIDTH, command.getScaleX());
+        frames[0].readEntry(0, command);
+        assertEquals(ScreenFlashExample.LAYER, command.getLayer());
         assertEquals(1, frames[1].size());
-        assertEquals(0xFF000000, frames[1].getTint(0));
-        assertEquals(1.0F, frames[1].getAlpha(0));
+        frames[1].readEntry(0, command);
+        assertEquals(0xFF000000, command.getTint());
+        frames[1].readEntry(0, command);
+        assertEquals(1.0F, command.getAlpha());
         assertFalse(backend.isAlive(1));
     }
 }

@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -91,9 +92,11 @@ final class StepperExampleTest
         assertPart(commands, 0, StepperExample.TOP, MINUS_X);
         assertPart(commands, 2, StepperExample.TOP, PLUS_X);
         assertPart(commands, RECTANGLES, StepperExample.TOP + StepperExample.HEIGHT + StepperExample.SPACING, MINUS_X);
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            commands.readEntry(i, command);
+            assertFalse(backend.isAlive(command.getTexture()));
         }
     }
 
@@ -108,18 +111,19 @@ final class StepperExampleTest
      */
     private static void assertPart(CommandBuffer commands, int rank, int top, float left)
     {
-        final int first = commands.getEntry(rank);
-        final int sign = commands.getEntry(rank + 1);
         final float height = StepperExample.HEIGHT;
-        assertEquals(left, commands.getX(first));
-        assertEquals((float) top, commands.getY(first));
-        assertEquals(height, commands.getScaleX(first));
-        assertEquals(height, commands.getScaleY(first));
-        assertEquals(TRACK, commands.getTint(first));
-        assertEquals(StepperExample.LAYER, commands.getLayer(first));
-        assertEquals(left + 3.0F, commands.getX(sign));
-        assertEquals(top + 6.0F, commands.getY(sign));
-        assertEquals(KNOB, commands.getTint(sign));
-        assertEquals(StepperExample.LAYER, commands.getLayer(sign));
+        final RenderCommand command = new RenderCommand();
+        commands.read(rank, command);
+        assertEquals(left, command.getX());
+        assertEquals((float) top, command.getY());
+        assertEquals(height, command.getScaleX());
+        assertEquals(height, command.getScaleY());
+        assertEquals(TRACK, command.getTint());
+        assertEquals(StepperExample.LAYER, command.getLayer());
+        commands.read(rank + 1, command);
+        assertEquals(left + 3.0F, command.getX());
+        assertEquals(top + 6.0F, command.getY());
+        assertEquals(KNOB, command.getTint());
+        assertEquals(StepperExample.LAYER, command.getLayer());
     }
 }

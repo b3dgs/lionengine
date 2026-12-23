@@ -16,13 +16,13 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.File;
 import java.io.IOException;
@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
@@ -122,8 +123,10 @@ final class ParticlePreviewTest
         buffer.clear();
         preview.render(buffer, 0.0);
         assertEquals(ParticlePreview.BURST_PARTICLES, buffer.size());
-        assertEquals(WIDTH / 2.0, buffer.getX(0), 1.0);
-        assertEquals(HEIGHT / 2.0, buffer.getY(0), 1.0);
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(WIDTH / 2.0, command.getX(), 1.0);
+        assertEquals(HEIGHT / 2.0, command.getY(), 1.0);
 
         run(preview, SECOND);
         buffer.clear();
@@ -216,14 +219,17 @@ final class ParticlePreviewTest
         preview.burst();
         preview.render(buffer, 0.0);
         assertEquals(ParticlePreview.BURST_PARTICLES + 1, buffer.size());
-        assertEquals(0xFF000000 | BLUE, buffer.getTint(0));
-        assertEquals(WIDTH, buffer.getScaleX(0));
-        assertEquals(HEIGHT, buffer.getScaleY(0));
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(0xFF000000 | BLUE, command.getTint());
+        assertEquals(WIDTH, command.getScaleX());
+        assertEquals(HEIGHT, command.getScaleY());
         assertThrows(IllegalArgumentException.class, () -> preview.setBackground(0x1000000));
         assertThrows(IllegalArgumentException.class, () -> preview.setBackground(-2));
         preview.setBackground(ParticlePreview.NO_BACKGROUND);
 
-        final int texture = buffer.getTexture(0);
+        buffer.readEntry(0, command);
+        final int texture = command.getTexture();
         assertTrue(backend.isAlive(texture));
         preview.close();
         assertFalse(backend.isAlive(texture));

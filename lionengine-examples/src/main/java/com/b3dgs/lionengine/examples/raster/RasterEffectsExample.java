@@ -195,7 +195,7 @@ public final class RasterEffectsExample
         final int waterLine = getWaterLine();
 
         // The map is drawn over the frame and its guard band, which the line scroll reads and the screen never shows.
-        commands.getGuardBand().setColumns(GUARD);
+        commands.setGuard(GUARD);
         commands.setViewport(GUARDED);
         tiles.resolve(cameraLine, cameraLine + waterLine);
         tiles.render(commands, getCameraX() - GUARD, cameraLine, WIDTH + 2 * GUARD);

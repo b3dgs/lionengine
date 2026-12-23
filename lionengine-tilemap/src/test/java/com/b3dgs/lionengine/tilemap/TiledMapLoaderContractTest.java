@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -419,9 +420,11 @@ final class TiledMapLoaderContractTest
             }
         }
         assertEquals(expected, commands.size());
-        assertEquals(2.0F * TILE_SIZE, commands.getX(0));
-        assertEquals(0.0F, commands.getY(0));
-        assertEquals(map.getTileset().getSheet().getCellX(CELLS[(HEIGHT - 1) * WIDTH + 2]), commands.getSourceX(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(2.0F * TILE_SIZE, command.getX());
+        assertEquals(0.0F, command.getY());
+        assertEquals(map.getTileset().getSheet().getCellX(CELLS[(HEIGHT - 1) * WIDTH + 2]), command.getSourceX());
         map.close();
     }
 }

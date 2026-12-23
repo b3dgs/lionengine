@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -116,7 +117,9 @@ final class BitmapFontTest
         digits.draw(commands, "1A2", 0.0, 0.0, new TextStyle().tint(TINT));
 
         assertEquals(2, commands.size());
-        assertEquals(12.0F, commands.getX(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(12.0F, command.getX());
     }
 
     /**
@@ -140,20 +143,24 @@ final class BitmapFontTest
         font.draw(commands, "AB C", 10.0, 20.0, new TextStyle().scale(2).tint(TINT).layer(7));
 
         assertEquals(3, commands.size());
-        assertEquals(8, commands.getSourceX(0));
-        assertEquals(0, commands.getSourceY(0));
-        assertEquals(8, commands.getSourceWidth(0));
-        assertEquals(8, commands.getSourceHeight(0));
-        assertEquals(10.0F, commands.getX(0));
-        assertEquals(20.0F, commands.getY(0));
-        assertEquals(2.0F, commands.getScaleX(0));
-        assertEquals(2.0F, commands.getScaleY(0));
-        assertEquals(TINT, commands.getTint(0));
-        assertEquals(7, commands.getLayer(0));
-        assertEquals(22.0F, commands.getX(1));
-        assertEquals(24, commands.getSourceX(2));
-        assertEquals(46.0F, commands.getX(2));
-        assertEquals(font.getSheet().getImage().getTexture(), commands.getTexture(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(8, command.getSourceX());
+        assertEquals(0, command.getSourceY());
+        assertEquals(8, command.getSourceWidth());
+        assertEquals(8, command.getSourceHeight());
+        assertEquals(10.0F, command.getX());
+        assertEquals(20.0F, command.getY());
+        assertEquals(2.0F, command.getScaleX());
+        assertEquals(2.0F, command.getScaleY());
+        assertEquals(TINT, command.getTint());
+        assertEquals(7, command.getLayer());
+        commands.readEntry(1, command);
+        assertEquals(22.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(24, command.getSourceX());
+        assertEquals(46.0F, command.getX());
+        assertEquals(font.getSheet().getImage().getTexture(), command.getTexture());
     }
 
     /**
@@ -166,9 +173,13 @@ final class BitmapFontTest
         font.draw(commands, "ABC", 100.0, 0.0, new TextStyle().align(TextAlign.RIGHT).tint(TINT));
         font.draw(commands, "ABC", 100.0, 0.0, new TextStyle().tint(TINT));
 
-        assertEquals(91.0F, commands.getX(0));
-        assertEquals(82.0F, commands.getX(3));
-        assertEquals(100.0F, commands.getX(6));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(91.0F, command.getX());
+        commands.readEntry(3, command);
+        assertEquals(82.0F, command.getX());
+        commands.readEntry(6, command);
+        assertEquals(100.0F, command.getX());
     }
 
     /**

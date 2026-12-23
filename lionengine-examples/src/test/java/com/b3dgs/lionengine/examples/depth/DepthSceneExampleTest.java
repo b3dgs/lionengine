@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -132,23 +133,31 @@ final class DepthSceneExampleTest
     void testFromTheOrigin()
     {
         assertEquals(2 + DepthSceneExample.PILLARS, render(0.0, 0.0));
-        assertEquals(0.0F, commands.getX(0));
-        assertEquals(31.0F, commands.getY(0));
-        assertEquals(160.0F, commands.getX(1));
-        assertEquals(DepthSceneExample.BACKGROUND_LAYER, commands.getLayer(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getX());
+        assertEquals(31.0F, command.getY());
+        commands.readEntry(1, command);
+        assertEquals(160.0F, command.getX());
+        assertEquals(DepthSceneExample.BACKGROUND_LAYER, command.getLayer());
 
-        assertEquals(175.484F, commands.getX(2), TOLERANCE);
-        assertEquals(20.0F / 62.0F, commands.getScaleX(2), TOLERANCE);
+        commands.readEntry(2, command);
+        assertEquals(175.484F, command.getX(), TOLERANCE);
+        assertEquals(20.0F / 62.0F, command.getScaleX(), TOLERANCE);
+        final RenderCommand other = new RenderCommand();
         for (int i = 2; i < commands.size(); i++)
         {
-            assertEquals(DepthSceneExample.SCENE_LAYER, commands.getLayer(i));
-            assertEquals(HORIZON, commands.getY(i), TOLERANCE);
-            assertTrue(commands.getScaleX(i) > commands.getScaleX(i - 1) || i == 2);
+            commands.readEntry(i, command);
+            assertEquals(DepthSceneExample.SCENE_LAYER, command.getLayer());
+            assertEquals(HORIZON, command.getY(), TOLERANCE);
+            commands.readEntry(i - 1, other);
+            assertTrue(command.getScaleX() > other.getScaleX() || i == 2);
         }
-        assertEquals(112.0F, commands.getX(9), TOLERANCE);
-        assertEquals(1.0F, commands.getScaleX(9), TOLERANCE);
-        assertEquals(1.0F, commands.getScaleY(9), TOLERANCE);
-        assertEquals(114.0F, commands.getY(9) + 24.0F * commands.getScaleY(9), TOLERANCE);
+        commands.readEntry(9, command);
+        assertEquals(112.0F, command.getX(), TOLERANCE);
+        assertEquals(1.0F, command.getScaleX(), TOLERANCE);
+        assertEquals(1.0F, command.getScaleY(), TOLERANCE);
+        assertEquals(114.0F, command.getY() + 24.0F * command.getScaleY(), TOLERANCE);
     }
 
     /**
@@ -160,11 +169,14 @@ final class DepthSceneExampleTest
     void testForward()
     {
         assertEquals(2 + DepthSceneExample.PILLARS, render(0.0, 10.0));
-        assertEquals(0.0F, commands.getX(0));
-        assertEquals(31.0F, commands.getY(0));
-        assertEquals(64.0F, commands.getX(9), TOLERANCE);
-        assertEquals(2.0F, commands.getScaleX(9), TOLERANCE);
-        assertEquals(138.0F, commands.getY(9) + 24.0F * commands.getScaleY(9), TOLERANCE);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getX());
+        assertEquals(31.0F, command.getY());
+        commands.readEntry(9, command);
+        assertEquals(64.0F, command.getX(), TOLERANCE);
+        assertEquals(2.0F, command.getScaleX(), TOLERANCE);
+        assertEquals(138.0F, command.getY() + 24.0F * command.getScaleY(), TOLERANCE);
     }
 
     /**
@@ -175,11 +187,16 @@ final class DepthSceneExampleTest
     void testSideways()
     {
         assertEquals(3 + DepthSceneExample.PILLARS, render(5.0, 0.0));
-        assertEquals(-4.0F, commands.getX(0));
-        assertEquals(156.0F, commands.getX(1));
-        assertEquals(316.0F, commands.getX(2));
-        assertEquals(32.0F, commands.getX(10), TOLERANCE);
-        assertEquals(1.0F, commands.getScaleX(10), TOLERANCE);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(-4.0F, command.getX());
+        commands.readEntry(1, command);
+        assertEquals(156.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(316.0F, command.getX());
+        commands.readEntry(10, command);
+        assertEquals(32.0F, command.getX(), TOLERANCE);
+        assertEquals(1.0F, command.getScaleX(), TOLERANCE);
     }
 
     /**
@@ -192,8 +209,10 @@ final class DepthSceneExampleTest
         assertEquals(2 + DepthSceneExample.PILLARS - 1, render(0.0, 19.5));
         assertEquals(DepthSceneExample.PILLARS - 1, example.getScene().getDrawn());
         assertEquals(DepthSceneExample.PILLARS, example.getScene().size());
-        assertEquals(20.0F / 6.5F, commands.getScaleX(8), TOLERANCE);
-        assertEquals(160.0F + 3.0F * 16.0F * 20.0F / 6.5F, commands.getX(8), TOLERANCE);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(8, command);
+        assertEquals(20.0F / 6.5F, command.getScaleX(), TOLERANCE);
+        assertEquals(160.0F + 3.0F * 16.0F * 20.0F / 6.5F, command.getX(), TOLERANCE);
         assertEquals(19.5, example.getProjection().getCameraZ());
     }
 }

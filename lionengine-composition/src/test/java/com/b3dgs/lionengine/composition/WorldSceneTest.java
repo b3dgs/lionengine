@@ -53,6 +53,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -489,12 +490,15 @@ final class WorldSceneTest
         scene.enter();
         commands.clear();
         scene.render(0.0, 0.0);
-        assertEquals(0, commands.getSourceX(0));
+        final RenderCommand readCommand = new RenderCommand();
+        commands.readEntry(0, readCommand);
+        assertEquals(0, readCommand.getSourceX());
 
         scene.update(STEP);
         commands.clear();
         scene.render(0.0, 0.0);
-        assertEquals(TILE, commands.getSourceX(0));
+        commands.readEntry(0, readCommand);
+        assertEquals(TILE, readCommand.getSourceX());
         scene.exit();
     }
 

@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.physics.MarkQuery;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -327,12 +328,15 @@ final class WorldSceneLevelTest
         front.getTileset().setAnimation(0, new Animation(new int[] {0, 1}, STEP, AnimationLoop.LOOP));
         final WorldScene scene = builder().level(maps, GROUND, collision).build();
         frame(scene);
-        assertEquals(0, commands.getSourceX(3));
+        final RenderCommand readCommand = new RenderCommand();
+        commands.readEntry(3, readCommand);
+        assertEquals(0, readCommand.getSourceX());
 
         scene.update(STEP);
 
         frame(scene);
-        assertEquals(TILE, commands.getSourceX(3));
+        commands.readEntry(3, readCommand);
+        assertEquals(TILE, readCommand.getSourceX());
     }
 
     /**

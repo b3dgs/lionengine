@@ -52,6 +52,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.Transition;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
@@ -157,19 +158,21 @@ public final class DebugTest
     private static List<String> entries(CommandBuffer commands, int tint)
     {
         final List<String> found = new ArrayList<>();
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            if (commands.getTint(i) == tint)
+            commands.readEntry(i, command);
+            if (command.getTint() == tint)
             {
-                found.add(commands.getX(i)
+                found.add(command.getX()
                           + " "
-                          + commands.getY(i)
+                          + command.getY()
                           + " "
-                          + commands.getScaleX(i)
+                          + command.getScaleX()
                           + " "
-                          + commands.getScaleY(i)
+                          + command.getScaleY()
                           + " "
-                          + commands.getRotation(i));
+                          + command.getRotation());
             }
         }
         return found;

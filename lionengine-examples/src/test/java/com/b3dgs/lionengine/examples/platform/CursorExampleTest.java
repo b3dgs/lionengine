@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.platform.FakeSystemCursor;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -89,16 +90,17 @@ final class CursorExampleTest
             example.draw(shapes, commands, 40.7, 30.2, true);
 
             assertEquals(CursorExample.getRows(), commands.size());
-            final int tip = commands.getEntry(0);
-            assertEquals(40.0F, commands.getX(tip));
-            assertEquals(30.0F, commands.getY(tip));
-            assertEquals(1.0F, commands.getScaleX(tip));
+            final RenderCommand command = new RenderCommand();
+            commands.read(0, command);
+            assertEquals(40.0F, command.getX());
+            assertEquals(30.0F, command.getY());
+            assertEquals(1.0F, command.getScaleX());
             for (int rank = 0; rank < commands.size(); rank++)
             {
-                final int entry = commands.getEntry(rank);
-                assertEquals(CursorExample.LAYER, commands.getLayer(entry));
-                assertEquals(CursorExample.COLOR, commands.getTint(entry));
-                assertEquals(30.0F + rank, commands.getY(entry));
+                commands.read(rank, command);
+                assertEquals(CursorExample.LAYER, command.getLayer());
+                assertEquals(CursorExample.COLOR, command.getTint());
+                assertEquals(30.0F + rank, command.getY());
             }
 
             commands.clear();

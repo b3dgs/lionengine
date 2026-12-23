@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -23,8 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.File;
 import java.io.IOException;
@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -178,11 +179,13 @@ final class SheetPreviewTest
         assertEquals((HEIGHT - IMAGE_HEIGHT) / 2, preview.getImageY());
         preview.render(buffer, 0.0);
         assertEquals(1, buffer.size());
-        assertEquals(IMAGE_WIDTH, buffer.getSourceWidth(0));
-        assertEquals(IMAGE_HEIGHT, buffer.getSourceHeight(0));
-        assertEquals((float) preview.getImageX(), buffer.getX(0));
-        assertEquals((float) preview.getImageY(), buffer.getY(0));
-        assertEquals(0.0F, buffer.getPivotX(0));
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(IMAGE_WIDTH, command.getSourceWidth());
+        assertEquals(IMAGE_HEIGHT, command.getSourceHeight());
+        assertEquals((float) preview.getImageX(), command.getX());
+        assertEquals((float) preview.getImageY(), command.getY());
+        assertEquals(0.0F, command.getPivotX());
 
         final int x = preview.getImageX();
         final int y = preview.getImageY();
@@ -197,7 +200,8 @@ final class SheetPreviewTest
         assertEquals(1, preview.getCellAt(preview.getImageX() + CELL * 2 + 1.0, preview.getImageY() + 1.0));
         buffer.clear();
         preview.render(buffer, 0.0);
-        assertEquals(2.0F, buffer.getScaleX(0));
+        buffer.readEntry(0, command);
+        assertEquals(2.0F, command.getScaleX());
         preview.close();
     }
 
@@ -216,25 +220,29 @@ final class SheetPreviewTest
         preview.setMode(SheetPreview.Mode.ANIMATION);
         preview.render(buffer, 0.0);
         assertEquals(1, buffer.size());
-        assertEquals(CELL, buffer.getSourceWidth(0));
-        assertEquals(0, buffer.getSourceX(0));
-        assertEquals(WIDTH / 2.0F, buffer.getX(0));
-        assertEquals(HEIGHT / 2.0F, buffer.getY(0));
-        assertEquals(CELL / 2.0F, buffer.getPivotX(0));
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(CELL, command.getSourceWidth());
+        assertEquals(0, command.getSourceX());
+        assertEquals(WIDTH / 2.0F, command.getX());
+        assertEquals(HEIGHT / 2.0F, command.getY());
+        assertEquals(CELL / 2.0F, command.getPivotX());
 
         run(preview, FRAME_STEPS);
         assertEquals(1, preview.getSprite().getFrameIndex());
         buffer.clear();
         preview.render(buffer, 0.0);
-        assertEquals(CELL, buffer.getSourceX(0));
+        buffer.readEntry(0, command);
+        assertEquals(CELL, command.getSourceX());
 
         preview.selectAnimation(ATTACK);
         assertEquals(ATTACK, preview.getSelectedAnimation());
         assertEquals(0, preview.getSprite().getFrameIndex());
         buffer.clear();
         preview.render(buffer, 0.0);
-        assertEquals(0, buffer.getSourceX(0));
-        assertEquals(CELL, buffer.getSourceY(0));
+        buffer.readEntry(0, command);
+        assertEquals(0, command.getSourceX());
+        assertEquals(CELL, command.getSourceY());
         assertThrows(IllegalArgumentException.class, () -> preview.selectAnimation("jump"));
         assertThrows(IllegalArgumentException.class, () -> preview.selectAnimation(null));
         preview.close();
@@ -343,13 +351,17 @@ final class SheetPreviewTest
         assertEquals(BLUE, preview.getBackground());
         preview.render(buffer, 0.0);
         assertEquals(2, buffer.size());
-        assertEquals(0xFF000000 | BLUE, buffer.getTint(0));
-        assertEquals((float) WIDTH, buffer.getScaleX(0));
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(0xFF000000 | BLUE, command.getTint());
+        assertEquals((float) WIDTH, command.getScaleX());
         assertThrows(IllegalArgumentException.class, () -> preview.setBackground(0x1000000));
         assertThrows(IllegalArgumentException.class, () -> preview.setBackground(-2));
 
-        final int background = buffer.getTexture(0);
-        final int image = buffer.getTexture(1);
+        buffer.readEntry(0, command);
+        final int background = command.getTexture();
+        buffer.readEntry(1, command);
+        final int image = command.getTexture();
         assertTrue(backend.isAlive(background));
         assertTrue(backend.isAlive(image));
         preview.close();

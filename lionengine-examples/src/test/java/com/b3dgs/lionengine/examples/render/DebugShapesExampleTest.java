@@ -25,6 +25,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -94,8 +95,10 @@ final class DebugShapesExampleTest
         }
 
         assertEquals(1, commands.size());
-        assertEquals(30.0F, commands.getScaleX(0));
-        assertEquals(DebugShapesExample.BOX, commands.getTint(0));
-        assertEquals(0.5F, commands.getAlpha(0));
+        final RenderCommand drawn = new RenderCommand();
+        commands.readEntry(0, drawn);
+        assertEquals(30.0F, drawn.getScaleX());
+        assertEquals(DebugShapesExample.BOX, drawn.getTint());
+        assertEquals(0.5F, drawn.getAlpha());
     }
 }

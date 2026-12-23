@@ -46,6 +46,7 @@ import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.inventory.ItemDefinitionBuilder;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -512,9 +513,11 @@ final class InventoryPanelTest
             slot.render(commands, LAYER);
 
             assertEquals(1, commands.size());
-            assertEquals(10 + 3 + 2, commands.getX(0));
-            assertEquals(20 + 4 + 3, commands.getY(0));
-            assertEquals(1.0F, commands.getScaleX(0));
+            final RenderCommand drawn = new RenderCommand();
+            commands.readEntry(0, drawn);
+            assertEquals(10 + 3 + 2, drawn.getX());
+            assertEquals(20 + 4 + 3, drawn.getY());
+            assertEquals(1.0F, drawn.getScaleX());
         }
     }
 

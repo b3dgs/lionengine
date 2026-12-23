@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.tilemap;
 
+import com.b3dgs.lionengine.examples.DrawnEntries;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
@@ -132,9 +133,9 @@ public final class TileOrientationExample
         final int tiles = commands.size();
         // The entries come from the top row down, each row from the left: the top-right corner is the sixth, the left
         // edge of the next row the seventh and its right edge the eighth.
-        final float topRightScaleX = commands.getScaleX(commands.getEntry(WIDTH - 1));
-        final float leftEdgeRotation = commands.getRotation(commands.getEntry(WIDTH));
-        final float rightEdgeRotation = commands.getRotation(commands.getEntry(WIDTH + 1));
+        final float topRightScaleX = DrawnEntries.drawn(commands, WIDTH - 1).getScaleX();
+        final float leftEdgeRotation = DrawnEntries.drawn(commands, WIDTH).getRotation();
+        final float rightEdgeRotation = DrawnEntries.drawn(commands, WIDTH + 1).getRotation();
 
         final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK_TILES, 1);
         commands.clear();

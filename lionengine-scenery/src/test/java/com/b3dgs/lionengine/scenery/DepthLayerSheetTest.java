@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -159,10 +160,12 @@ final class DepthLayerSheetTest
      */
     private void assertCell(int entry, int cell)
     {
-        assertEquals(16 * (cell % 4), commands.getSourceX(entry));
-        assertEquals(16 * (cell / 4), commands.getSourceY(entry));
-        assertEquals(16, commands.getSourceWidth(entry));
-        assertEquals(16, commands.getSourceHeight(entry));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(entry, command);
+        assertEquals(16 * (cell % 4), command.getSourceX());
+        assertEquals(16 * (cell / 4), command.getSourceY());
+        assertEquals(16, command.getSourceWidth());
+        assertEquals(16, command.getSourceHeight());
     }
 
     /**
@@ -180,21 +183,24 @@ final class DepthLayerSheetTest
 
         assertEquals(1, render());
         assertCell(0, 1);
-        assertEquals(16, commands.getSourceX(0));
-        assertEquals(0, commands.getSourceY(0));
-        assertEquals(160.0F, commands.getX(0));
-        assertEquals(90.0F - 8.0F, commands.getY(0));
-        assertEquals(8.0F, commands.getPivotX(0));
-        assertEquals(8.0F, commands.getPivotY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(16, command.getSourceX());
+        assertEquals(0, command.getSourceY());
+        assertEquals(160.0F, command.getX());
+        assertEquals(90.0F - 8.0F, command.getY());
+        assertEquals(8.0F, command.getPivotX());
+        assertEquals(8.0F, command.getPivotY());
 
         sprite.setFrame(6);
 
         assertEquals(1, render());
         assertCell(0, 6);
-        assertEquals(32, commands.getSourceX(0));
-        assertEquals(16, commands.getSourceY(0));
-        assertEquals(160.0F, commands.getX(0));
-        assertEquals(90.0F - 8.0F, commands.getY(0));
+        commands.readEntry(0, command);
+        assertEquals(32, command.getSourceX());
+        assertEquals(16, command.getSourceY());
+        assertEquals(160.0F, command.getX());
+        assertEquals(90.0F - 8.0F, command.getY());
     }
 
     /**
@@ -236,16 +242,18 @@ final class DepthLayerSheetTest
         layer.setScale(handle, mirror, 1.0);
 
         assertEquals(1, render());
-        assertEquals(20, commands.getSourceX(0));
-        assertEquals(4, commands.getSourceY(0));
-        assertEquals(6, commands.getSourceWidth(0));
-        assertEquals(10, commands.getSourceHeight(0));
-        assertEquals(3.0F, commands.getPivotX(0));
-        assertEquals(15.0F, commands.getPivotY(0));
-        assertEquals(expectedX, commands.getX(0));
-        assertEquals(expectedY, commands.getY(0));
-        assertEquals(expectedScale, commands.getScaleX(0));
-        assertEquals(Math.abs(expectedScale), commands.getScaleY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(20, command.getSourceX());
+        assertEquals(4, command.getSourceY());
+        assertEquals(6, command.getSourceWidth());
+        assertEquals(10, command.getSourceHeight());
+        assertEquals(3.0F, command.getPivotX());
+        assertEquals(15.0F, command.getPivotY());
+        assertEquals(expectedX, command.getX());
+        assertEquals(expectedY, command.getY());
+        assertEquals(expectedScale, command.getScaleX());
+        assertEquals(Math.abs(expectedScale), command.getScaleY());
     }
 
     /**
@@ -258,14 +266,16 @@ final class DepthLayerSheetTest
         layer.add(new Sprite(frames), 0.0, 0.0, 20.0);
 
         assertEquals(1, render());
-        assertEquals(0, commands.getSourceX(0));
-        assertEquals(0, commands.getSourceY(0));
-        assertEquals(16, commands.getSourceWidth(0));
-        assertEquals(24, commands.getSourceHeight(0));
-        assertEquals(6.0F, commands.getPivotX(0));
-        assertEquals(20.0F, commands.getPivotY(0));
-        assertEquals(158.0F, commands.getX(0));
-        assertEquals(86.0F, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0, command.getSourceX());
+        assertEquals(0, command.getSourceY());
+        assertEquals(16, command.getSourceWidth());
+        assertEquals(24, command.getSourceHeight());
+        assertEquals(6.0F, command.getPivotX());
+        assertEquals(20.0F, command.getPivotY());
+        assertEquals(158.0F, command.getX());
+        assertEquals(86.0F, command.getY());
     }
 
     /**
@@ -287,8 +297,11 @@ final class DepthLayerSheetTest
 
         assertEquals(2, render());
         assertEquals(3, layer.size());
-        assertEquals(16, commands.getSourceWidth(0));
-        assertEquals(6, commands.getSourceWidth(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(16, command.getSourceWidth());
+        commands.readEntry(1, command);
+        assertEquals(6, command.getSourceWidth());
 
         empty.setFrame(0);
 
@@ -309,9 +322,12 @@ final class DepthLayerSheetTest
         layer.add(plain, 1.0, 0.0, 20.0);
 
         assertEquals(2, render());
-        assertEquals(normal.getTexture(), commands.getNormalMap(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(normal.getTexture(), command.getNormalMap());
         assertCell(0, 3);
-        assertEquals(CommandBuffer.NO_NORMAL_MAP, commands.getNormalMap(1));
+        commands.readEntry(1, command);
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, command.getNormalMap());
         assertCell(1, 0);
     }
 
@@ -337,13 +353,20 @@ final class DepthLayerSheetTest
         assertCell(0, 5);
         assertCell(1, 5);
         assertCell(2, 2);
-        assertEquals(144.0F, commands.getX(0));
-        assertEquals(176.0F, commands.getX(1));
-        assertEquals(208.0F, commands.getX(2));
-        assertEquals(16, commands.getSourceX(0));
-        assertEquals(16, commands.getSourceY(1));
-        assertEquals(32, commands.getSourceX(2));
-        assertEquals(0, commands.getSourceY(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(144.0F, command.getX());
+        commands.readEntry(1, command);
+        assertEquals(176.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(208.0F, command.getX());
+        commands.readEntry(0, command);
+        assertEquals(16, command.getSourceX());
+        commands.readEntry(1, command);
+        assertEquals(16, command.getSourceY());
+        commands.readEntry(2, command);
+        assertEquals(32, command.getSourceX());
+        assertEquals(0, command.getSourceY());
 
         shared.setFrame(0);
 
@@ -366,19 +389,23 @@ final class DepthLayerSheetTest
 
         assertEquals(1, render());
         assertCell(0, 4);
-        assertEquals(0, commands.getSourceX(0));
-        assertEquals(16, commands.getSourceY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0, command.getSourceX());
+        assertEquals(16, command.getSourceY());
 
         hero.update(STEP);
 
         assertEquals(1, render());
         assertCell(0, 5);
-        assertEquals(16, commands.getSourceX(0));
+        commands.readEntry(0, command);
+        assertEquals(16, command.getSourceX());
 
         hero.update(2 * STEP);
 
         assertEquals(1, render());
         assertCell(0, 7);
-        assertEquals(48, commands.getSourceX(0));
+        commands.readEntry(0, command);
+        assertEquals(48, command.getSourceX());
     }
 }

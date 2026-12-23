@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -468,20 +469,22 @@ final class TileMapOverviewTest
         commands.layer(7);
 
         assertEquals(1, commands.size());
-        assertEquals(overview.getTexture(), commands.getTexture(0));
-        assertEquals(0, commands.getSourceX(0));
-        assertEquals(0, commands.getSourceY(0));
-        assertEquals(WIDTH, commands.getSourceWidth(0));
-        assertEquals(HEIGHT, commands.getSourceHeight(0));
-        assertEquals(-3.0F, commands.getX(0));
-        assertEquals(12.0F, commands.getY(0));
-        assertEquals((float) scale, commands.getScaleX(0));
-        assertEquals((float) scale, commands.getScaleY(0));
-        assertEquals(0.0F, commands.getPivotX(0));
-        assertEquals(0.0F, commands.getPivotY(0));
-        assertEquals(0.0F, commands.getRotation(0));
-        assertEquals(7, commands.getLayer(0));
-        assertEquals(CommandBuffer.NO_NORMAL_MAP, commands.getNormalMap(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(overview.getTexture(), command.getTexture());
+        assertEquals(0, command.getSourceX());
+        assertEquals(0, command.getSourceY());
+        assertEquals(WIDTH, command.getSourceWidth());
+        assertEquals(HEIGHT, command.getSourceHeight());
+        assertEquals(-3.0F, command.getX());
+        assertEquals(12.0F, command.getY());
+        assertEquals((float) scale, command.getScaleX());
+        assertEquals((float) scale, command.getScaleY());
+        assertEquals(0.0F, command.getPivotX());
+        assertEquals(0.0F, command.getPivotY());
+        assertEquals(0.0F, command.getRotation());
+        assertEquals(7, command.getLayer());
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, command.getNormalMap());
         overview.close();
     }
 

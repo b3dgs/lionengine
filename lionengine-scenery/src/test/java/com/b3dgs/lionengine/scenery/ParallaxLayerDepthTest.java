@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -127,9 +128,11 @@ final class ParallaxLayerDepthTest
     private String xs()
     {
         final StringBuilder text = new StringBuilder();
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            text.append((int) commands.getX(i)).append(' ');
+            commands.readEntry(i, command);
+            text.append((int) command.getX()).append(' ');
         }
         return text.toString().trim();
     }
@@ -143,8 +146,10 @@ final class ParallaxLayerDepthTest
     private void assertPlace(float x, float y)
     {
         assertEquals(1, commands.size());
-        assertEquals(x, commands.getX(0));
-        assertEquals(y, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(x, command.getX());
+        assertEquals(y, command.getY());
     }
 
     /**
@@ -352,8 +357,11 @@ final class ParallaxLayerDepthTest
         layer.render(commands, narrow, distance);
 
         assertEquals("0 100 200", xs());
-        assertEquals(0.0F, commands.getY(0));
-        assertEquals(0.0F, commands.getY(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getY());
+        commands.readEntry(2, command);
+        assertEquals(0.0F, command.getY());
 
         narrow.setCamera(4.0, 0.0, 0.0);
         commands.clear();
@@ -376,9 +384,13 @@ final class ParallaxLayerDepthTest
         layer.render(commands, narrow, distance);
 
         assertEquals(3, commands.size());
-        assertEquals(0.0F, commands.getY(0));
-        assertEquals(40.0F, commands.getY(1));
-        assertEquals(80.0F, commands.getY(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getY());
+        commands.readEntry(1, command);
+        assertEquals(40.0F, command.getY());
+        commands.readEntry(2, command);
+        assertEquals(80.0F, command.getY());
         assertEquals("0 0 0", xs());
 
         layer.setRepeat(true, true);
@@ -399,9 +411,11 @@ final class ParallaxLayerDepthTest
         render();
 
         assertPlace(15.0F, 5.0F);
-        assertEquals(100, commands.getSourceWidth(0));
-        assertEquals(40, commands.getSourceHeight(0));
-        assertEquals(image.getTexture(), commands.getTexture(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(100, command.getSourceWidth());
+        assertEquals(40, command.getSourceHeight());
+        assertEquals(image.getTexture(), command.getTexture());
     }
 
     /**
@@ -416,9 +430,11 @@ final class ParallaxLayerDepthTest
         render();
 
         assertEquals(4, commands.size());
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            assertEquals(5, commands.getLayer(i));
+            commands.readEntry(i, command);
+            assertEquals(5, command.getLayer());
         }
         assertEquals(5, layer.getLayer());
     }
@@ -456,25 +472,30 @@ final class ParallaxLayerDepthTest
 
         projection.setCamera(0.0, 0.0, 0.0);
         render();
-        final float originX = commands.getX(0);
-        final float originY = commands.getY(0);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        final float originX = command.getX();
+        final float originY = command.getY();
         commands.clear();
         scene.render(commands);
 
         assertEquals(1, commands.size());
-        assertEquals(baseX, commands.getX(0) - originX, 1.0E-4);
-        assertEquals(baseY, commands.getY(0) - originY, 1.0E-4);
+        commands.readEntry(0, command);
+        assertEquals(baseX, command.getX() - originX, 1.0E-4);
+        assertEquals(baseY, command.getY() - originY, 1.0E-4);
 
         projection.setCamera(cameraX, cameraY, 0.0);
         render();
-        final float layerX = commands.getX(0);
-        final float layerY = commands.getY(0);
+        commands.readEntry(0, command);
+        final float layerX = command.getX();
+        final float layerY = command.getY();
         commands.clear();
         scene.render(commands);
 
         assertEquals(1, commands.size());
-        final double aheadX = commands.getX(0) - layerX - baseX;
-        final double aheadY = commands.getY(0) - layerY - baseY;
+        commands.readEntry(0, command);
+        final double aheadX = command.getX() - layerX - baseX;
+        final double aheadY = command.getY() - layerY - baseY;
         assertTrue(aheadX > -FLOAT && aheadX < 1.0 + FLOAT, () -> "Part of a pixel rounded down on X: " + aheadX);
         assertTrue(aheadY > -FLOAT && aheadY < 1.0 + FLOAT, () -> "Part of a pixel rounded down on Y: " + aheadY);
     }
@@ -492,14 +513,17 @@ final class ParallaxLayerDepthTest
         layer.render(commands, 30.0, 10.0, WIDTH, HEIGHT);
 
         assertEquals(expected, xs());
-        assertEquals(10.0F, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(10.0F, command.getY());
 
         render();
         commands.clear();
         layer.render(commands, 30.0, 10.0, WIDTH, HEIGHT);
 
         assertEquals(expected, xs());
-        assertEquals(10.0F, commands.getY(0));
+        commands.readEntry(0, command);
+        assertEquals(10.0F, command.getY());
         assertEquals(4, commands.size());
     }
 

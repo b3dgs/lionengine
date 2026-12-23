@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.RenderStage;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.StageKind;
@@ -113,20 +114,22 @@ final class WaterTest
     {
         final List<Integer> values = new ArrayList<>();
         values.add(Integer.valueOf(commands.size()));
+        final RenderCommand command = new RenderCommand();
         for (int entry = 0; entry < commands.size(); entry++)
         {
-            values.addAll(List.of(Integer.valueOf(commands.getTexture(entry)),
-                                  Integer.valueOf(commands.getSourceX(entry)),
-                                  Integer.valueOf(commands.getSourceY(entry)),
-                                  Integer.valueOf(commands.getSourceWidth(entry)),
-                                  Integer.valueOf(commands.getSourceHeight(entry)),
-                                  Integer.valueOf(Float.floatToIntBits(commands.getX(entry))),
-                                  Integer.valueOf(Float.floatToIntBits(commands.getY(entry))),
-                                  Integer.valueOf(Float.floatToIntBits(commands.getScaleX(entry))),
-                                  Integer.valueOf(Float.floatToIntBits(commands.getScaleY(entry))),
-                                  Integer.valueOf(commands.getTint(entry)),
-                                  Integer.valueOf(Float.floatToIntBits(commands.getAlpha(entry))),
-                                  Integer.valueOf(commands.getLayer(entry))));
+            commands.readEntry(entry, command);
+            values.addAll(List.of(Integer.valueOf(command.getTexture()),
+                                  Integer.valueOf(command.getSourceX()),
+                                  Integer.valueOf(command.getSourceY()),
+                                  Integer.valueOf(command.getSourceWidth()),
+                                  Integer.valueOf(command.getSourceHeight()),
+                                  Integer.valueOf(Float.floatToIntBits(command.getX())),
+                                  Integer.valueOf(Float.floatToIntBits(command.getY())),
+                                  Integer.valueOf(Float.floatToIntBits(command.getScaleX())),
+                                  Integer.valueOf(Float.floatToIntBits(command.getScaleY())),
+                                  Integer.valueOf(command.getTint()),
+                                  Integer.valueOf(Float.floatToIntBits(command.getAlpha())),
+                                  Integer.valueOf(command.getLayer())));
         }
         final RenderStage stage = new RenderStage();
         values.add(Integer.valueOf(commands.getStageCount()));
@@ -314,6 +317,7 @@ final class WaterTest
     {
         water = new Water(define(RESTING), HEIGHT, shapes);
 
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < 40; i++)
         {
             frame(BOTTOM, i * 0.35);
@@ -322,8 +326,10 @@ final class WaterTest
             {
                 assertEquals(0, water.getShift(line));
             }
-            assertEquals(0.0F, commands.getAlpha(0));
-            assertEquals(0.0F, commands.getAlpha(1));
+            commands.readEntry(0, command);
+            assertEquals(0.0F, command.getAlpha());
+            commands.readEntry(1, command);
+            assertEquals(0.0F, command.getAlpha());
         }
         assertEquals(WaterReference.WATER_ROW, program.getRow(440 - BOTTOM));
         assertEquals(WaterReference.WATER_ROW + 1, program.getRow(441 - BOTTOM));
@@ -350,16 +356,19 @@ final class WaterTest
         assertEquals(442, water.getSurface());
         assertEquals(442 - BOTTOM, water.getWaterLine());
         assertEquals(2, commands.size());
-        assertEquals(shapes.getTexture(), commands.getTexture(0));
-        assertEquals((float) (442 - BOTTOM), commands.getY(0));
-        assertEquals((float) WIDTH, commands.getScaleX(0) * commands.getSourceWidth(0));
-        assertEquals((float) (HEIGHT - 442 + BOTTOM), commands.getScaleY(0) * commands.getSourceHeight(0));
-        assertEquals(0xFF3896E6, commands.getTint(0));
-        assertEquals(0.15F, commands.getAlpha(0));
-        assertEquals(1.0F, commands.getScaleY(1) * commands.getSourceHeight(1));
-        assertEquals(0xFFECFAFF, commands.getTint(1));
-        assertEquals(0.75F, commands.getAlpha(1));
-        assertEquals(EFFECT_LAYER, commands.getLayer(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(shapes.getTexture(), command.getTexture());
+        assertEquals((float) (442 - BOTTOM), command.getY());
+        assertEquals((float) WIDTH, command.getScaleX() * command.getSourceWidth());
+        assertEquals((float) (HEIGHT - 442 + BOTTOM), command.getScaleY() * command.getSourceHeight());
+        assertEquals(0xFF3896E6, command.getTint());
+        assertEquals(0.15F, command.getAlpha());
+        commands.readEntry(1, command);
+        assertEquals(1.0F, command.getScaleY() * command.getSourceHeight());
+        assertEquals(0xFFECFAFF, command.getTint());
+        assertEquals(0.75F, command.getAlpha());
+        assertEquals(EFFECT_LAYER, command.getLayer());
         final RenderStage stage = new RenderStage();
         commands.readStage(0, stage);
         assertEquals(StageKind.LINE_SCROLL, stage.getKind());
@@ -394,11 +403,15 @@ final class WaterTest
         assertEquals(WaterReference.WATER_ROW + 1, program.getRow(285));
         assertEquals(WaterReference.WATER_ROW + 5, program.getRow(309));
         assertEquals(WaterReference.WATER_ROW + 5, program.getRow(HEIGHT - 1));
-        assertEquals(0xFF102030, commands.getTint(0));
-        assertEquals(0.5F, commands.getAlpha(0));
-        assertEquals(0xFFFFFFFF, commands.getTint(1));
-        assertEquals(1.0F, commands.getAlpha(1));
-        assertEquals(3, commands.getLayer(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0xFF102030, command.getTint());
+        assertEquals(0.5F, command.getAlpha());
+        commands.readEntry(1, command);
+        assertEquals(0xFFFFFFFF, command.getTint());
+        assertEquals(1.0F, command.getAlpha());
+        commands.readEntry(0, command);
+        assertEquals(3, command.getLayer());
         final RenderStage stage = new RenderStage();
         commands.readStage(0, stage);
         assertEquals(3, stage.getLayer());
@@ -456,8 +469,10 @@ final class WaterTest
         }
         frame(500, 0.0);
         assertEquals(0, water.getWaterLine());
-        assertEquals(0.0F, commands.getY(0));
-        assertEquals((float) HEIGHT, commands.getScaleY(0) * commands.getSourceHeight(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getY());
+        assertEquals((float) HEIGHT, command.getScaleY() * command.getSourceHeight());
         assertEquals(WaterReference.WATER_BANDS, sheet.getRow(0));
     }
 
@@ -472,10 +487,13 @@ final class WaterTest
 
         frame(BOTTOM, 1.5);
 
-        assertEquals(0xFF3896E6, commands.getTint(0));
-        assertEquals(EFFECT_LAYER, commands.getLayer(0));
-        assertSame(BlendMode.NORMAL, commands.getBlend(0));
-        assertSame(BlendMode.NORMAL, commands.getBlend(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0xFF3896E6, command.getTint());
+        assertEquals(EFFECT_LAYER, command.getLayer());
+        assertSame(BlendMode.NORMAL, command.getBlend());
+        commands.readEntry(1, command);
+        assertSame(BlendMode.NORMAL, command.getBlend());
     }
 
     /**

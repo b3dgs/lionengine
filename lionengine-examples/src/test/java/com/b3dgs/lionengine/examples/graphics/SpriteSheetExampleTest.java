@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -77,16 +78,21 @@ final class SpriteSheetExampleTest
         assertEquals(2, result.cachedAfterScene());
         assertEquals(0, result.cachedAtEnd());
         assertEquals(2, commands.size());
-        assertEquals(21, commands.getSourceX(0));
-        assertEquals(11, commands.getSourceY(0));
-        assertEquals(8, commands.getSourceWidth(0));
-        assertEquals(16, commands.getSourceX(1));
-        assertEquals(16, commands.getSourceY(1));
-        assertEquals(16, commands.getSourceHeight(1));
-        assertEquals(40.0F, commands.getX(1));
-        assertEquals(1, commands.getLayer(1));
-        assertNotEquals(commands.getTexture(0), commands.getTexture(1));
-        assertFalse(backend.isAlive(commands.getTexture(0)));
-        assertFalse(backend.isAlive(commands.getTexture(1)));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(21, command.getSourceX());
+        assertEquals(11, command.getSourceY());
+        assertEquals(8, command.getSourceWidth());
+        commands.readEntry(1, command);
+        assertEquals(16, command.getSourceX());
+        assertEquals(16, command.getSourceY());
+        assertEquals(16, command.getSourceHeight());
+        assertEquals(40.0F, command.getX());
+        assertEquals(1, command.getLayer());
+        final RenderCommand other = new RenderCommand();
+        commands.readEntry(0, other);
+        assertNotEquals(other.getTexture(), command.getTexture());
+        assertFalse(backend.isAlive(other.getTexture()));
+        assertFalse(backend.isAlive(command.getTexture()));
     }
 }

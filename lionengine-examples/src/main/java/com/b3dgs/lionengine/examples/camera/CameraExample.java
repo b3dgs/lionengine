@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.examples.camera;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -127,8 +128,10 @@ public final class CameraExample
         final CameraView zoomed = new CameraView();
         zoomed.sample(camera, 0.0);
 
+        final RenderCommand first = new RenderCommand();
+        commands.readEntry(0, first);
         final Result result = new Result(commands.size(),
-                                         commands.getX(0),
+                                         first.getX(),
                                          heroScreenX,
                                          heroScreenY,
                                          pickedX,

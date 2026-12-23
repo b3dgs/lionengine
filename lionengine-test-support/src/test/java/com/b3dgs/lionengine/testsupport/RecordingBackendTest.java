@@ -311,7 +311,7 @@ final class RecordingBackendTest extends RenderBackendContract
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
         final Viewport largest = new Viewport(4, 0, Integer.MAX_VALUE - 4, HEIGHT);
-        commands.getGuardBand().setColumns(2);
+        commands.setGuard(2);
         commands.setViewport(largest);
         commands.add(1, 0, 0, 8, 8);
         commands.lighting(0, 0xFFFFFF);

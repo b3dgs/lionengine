@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -73,9 +74,11 @@ final class CustomWidgetExampleTest
         assertSquare(commands, 0, SQUARES_LEFT + inset, SQUARES_TOP + inset, size - 2 * inset, 0xFF104060);
         assertSquare(commands, 1, SQUARES_LEFT + size + inset, SQUARES_TOP + inset, size - 2 * inset, 0xFF2080A0);
         assertSquare(commands, 2, SQUARES_LEFT + 2 * size, SQUARES_TOP, size, 0xFF80D0C0);
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            commands.readEntry(i, command);
+            assertFalse(backend.isAlive(command.getTexture()));
         }
     }
 
@@ -91,12 +94,13 @@ final class CustomWidgetExampleTest
      */
     private static void assertSquare(CommandBuffer commands, int rank, float left, float top, float side, int color)
     {
-        final int entry = commands.getEntry(rank);
-        assertEquals(left, commands.getX(entry));
-        assertEquals(top, commands.getY(entry));
-        assertEquals(side, commands.getScaleX(entry));
-        assertEquals(side, commands.getScaleY(entry));
-        assertEquals(color, commands.getTint(entry));
-        assertEquals(CustomWidgetExample.LAYER, commands.getLayer(entry));
+        final RenderCommand command = new RenderCommand();
+        commands.read(rank, command);
+        assertEquals(left, command.getX());
+        assertEquals(top, command.getY());
+        assertEquals(side, command.getScaleX());
+        assertEquals(side, command.getScaleY());
+        assertEquals(color, command.getTint());
+        assertEquals(CustomWidgetExample.LAYER, command.getLayer());
     }
 }

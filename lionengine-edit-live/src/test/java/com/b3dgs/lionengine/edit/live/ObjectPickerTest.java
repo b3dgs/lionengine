@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -150,13 +151,16 @@ final class ObjectPickerTest
             final int box = commands.size();
             assertTrue(box > 0);
             assertEquals(ObjectPicker.OUTLINE, shapes.getColor());
-            assertEquals(0.0, commands.getX(0), DELTA);
-            assertEquals(85.0, commands.getY(0), DELTA);
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(0.0, command.getX(), DELTA);
+            assertEquals(85.0, command.getY(), DELTA);
 
             picker.select(view, 40.0 + LiveObjects.EFFECT_SIZE / 2.0, 100.0);
             assertTrue(picker.draw(commands, shapes, view));
-            assertEquals(40.0 - LiveObjects.EFFECT_SIZE / 2.0, commands.getX(box), DELTA);
-            assertEquals(100.0 - LiveObjects.EFFECT_SIZE / 2.0, commands.getY(box), DELTA);
+            commands.readEntry(box, command);
+            assertEquals(40.0 - LiveObjects.EFFECT_SIZE / 2.0, command.getX(), DELTA);
+            assertEquals(100.0 - LiveObjects.EFFECT_SIZE / 2.0, command.getY(), DELTA);
         }
     }
 

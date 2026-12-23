@@ -65,14 +65,14 @@ public final class LitEntries
         lit = false;
         if (readLast(commands))
         {
-            for (int rank = 0; !lit && rank < commands.size(); rank++)
+            boolean reached = true;
+            for (int rank = 0; !lit && reached && rank < commands.size(); rank++)
             {
-                final int entry = commands.getEntry(rank);
-                if (commands.getNormalMap(entry) != CommandBuffer.NO_NORMAL_MAP && commands.getLayer(entry) <= last)
-                {
-                    commands.read(rank, command);
-                    lit = command.getLineTable() == null;
-                }
+                commands.read(rank, command);
+                reached = command.getLayer() <= last;
+                lit = reached
+                      && command.getNormalMap() != CommandBuffer.NO_NORMAL_MAP
+                      && command.getLineTable() == null;
             }
         }
     }

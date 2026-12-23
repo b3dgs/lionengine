@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -132,10 +133,13 @@ final class DepthCameraExampleTest
                      TOLERANCE);
 
         final int hero = commands.size() - 1;
-        assertEquals(DepthCameraExample.HERO_COLOR, commands.getTint(hero));
-        assertEquals((float) view.toScreenY(0.0), commands.getY(hero), FLOAT_TOLERANCE);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(hero, command);
+        assertEquals(DepthCameraExample.HERO_COLOR, command.getTint());
+        assertEquals((float) view.toScreenY(0.0), command.getY(), FLOAT_TOLERANCE);
+        commands.readEntry(hero, command);
         assertEquals((float) projection.getScale(DepthCameraExample.PLAY_Z),
-                     commands.getScaleY(hero),
+                     command.getScaleY(),
                      FLOAT_TOLERANCE);
     }
 

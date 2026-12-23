@@ -85,35 +85,34 @@ public final class RecordedCommand
     /**
      * Copies an entry of a buffer.
      *
-     * @param commands The buffer.
-     * @param entry The entry index.
-     * @param read The entry as a backend reads it, for the values the buffer has no getter for: its raster.
+     * @param read The entry, as a backend reads it.
+     * @param guard The guard of the buffer in pixels, which the read adds to the left edge of the viewport.
      */
-    RecordedCommand(CommandBuffer commands, int entry, RenderCommand read)
+    RecordedCommand(RenderCommand read, int guard)
     {
-        texture = commands.getTexture(entry);
-        sourceX = commands.getSourceX(entry);
-        sourceY = commands.getSourceY(entry);
-        sourceWidth = commands.getSourceWidth(entry);
-        sourceHeight = commands.getSourceHeight(entry);
-        x = commands.getX(entry);
-        y = commands.getY(entry);
-        scaleX = commands.getScaleX(entry);
-        scaleY = commands.getScaleY(entry);
-        rotation = commands.getRotation(entry);
-        pivotX = commands.getPivotX(entry);
-        pivotY = commands.getPivotY(entry);
-        tint = commands.getTint(entry);
-        alpha = commands.getAlpha(entry);
-        layer = commands.getLayer(entry);
-        blend = commands.getBlend(entry);
-        normalMap = commands.getNormalMap(entry);
+        texture = read.getTexture();
+        sourceX = read.getSourceX();
+        sourceY = read.getSourceY();
+        sourceWidth = read.getSourceWidth();
+        sourceHeight = read.getSourceHeight();
+        x = read.getX();
+        y = read.getY();
+        scaleX = read.getScaleX();
+        scaleY = read.getScaleY();
+        rotation = read.getRotation();
+        pivotX = read.getPivotX();
+        pivotY = read.getPivotY();
+        tint = read.getTint();
+        alpha = read.getAlpha();
+        layer = read.getLayer();
+        blend = read.getBlend();
+        normalMap = read.getNormalMap();
         indexMap = read.getIndexMap();
         linePalette = read.getLinePalette();
-        viewport = new Viewport(commands.getViewportX(entry),
-                                commands.getViewportY(entry),
-                                commands.getViewportWidth(entry),
-                                commands.getViewportHeight(entry),
+        viewport = new Viewport(read.getViewportX() - guard,
+                                read.getViewportY(),
+                                read.getViewportWidth(),
+                                read.getViewportHeight(),
                                 read.getViewportZoom());
         lineTable = read.getLineTable() == null ? null : RecordedLineTable.of(read.getLineTable());
         lineWidth = read.getLineWidth();

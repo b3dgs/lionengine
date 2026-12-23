@@ -836,8 +836,11 @@ public abstract class RenderBackendContract
         backend.present(commands);
 
         assertEquals(2, commands.size());
-        assertEquals(1, commands.getEntry(0));
-        assertEquals(10.0F, commands.getX(0));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(WIDTH, command.getX());
+        commands.readEntry(0, command);
+        assertEquals(10.0F, command.getX());
         assertThrows(IllegalArgumentException.class, () -> backend.present(null));
     }
 
@@ -1173,7 +1176,7 @@ public abstract class RenderBackendContract
         final int grey = texture(store, GREY);
         final Viewport largest = new Viewport(CELL, 0, Integer.MAX_VALUE - CELL, Integer.MAX_VALUE);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
-        commands.getGuardBand().setColumns(CELL);
+        commands.setGuard(CELL);
         background(store, commands);
         commands.setViewport(largest);
         commands.effect(0, invert);

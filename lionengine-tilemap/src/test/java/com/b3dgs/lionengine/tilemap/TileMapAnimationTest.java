@@ -149,8 +149,10 @@ final class TileMapAnimationTest
         commands.clear();
         drawn.render(commands, 0, 0, TILE, TILE);
         final SpriteSheet sheet = drawn.getTileset().getSheet();
-        final int x = commands.getSourceX(0);
-        final int y = commands.getSourceY(0);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        final int x = command.getSourceX();
+        final int y = command.getSourceY();
         for (int tile = 0; tile < TILE_COUNT; tile++)
         {
             if (sheet.getCellX(tile) == x && sheet.getCellY(tile) == y)
@@ -481,6 +483,7 @@ final class TileMapAnimationTest
         }, FRAME, AnimationLoop.LOOP));
         final long[] total = new long[1];
         final MapLayers layers = new MapLayers(List.of("a"), List.of(map));
+        final RenderCommand command = new RenderCommand();
         final Runnable round = () ->
         {
             for (int frame = 0; frame < 1000; frame++)
@@ -488,7 +491,8 @@ final class TileMapAnimationTest
                 layers.update(1.0 / 60.0);
                 commands.clear();
                 map.render(commands, 0, 0, VIEW, VIEW);
-                total[0] += commands.getSourceX(0);
+                commands.readEntry(0, command);
+                total[0] += command.getSourceX();
             }
         };
         round.run();

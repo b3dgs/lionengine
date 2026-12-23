@@ -46,6 +46,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -1188,12 +1189,15 @@ final class TiledMapLoaderTest
         final CommandBuffer commands = new CommandBuffer(TILE, TILE, 1);
         map.setRenderMargin(0);
         map.render(commands, TILE, 0, TILE, TILE);
-        assertEquals(sheet.getCellX(3), commands.getSourceX(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(sheet.getCellX(3), command.getSourceX());
         map.update(0.1);
         commands.clear();
         map.render(commands, TILE, 0, TILE, TILE);
-        assertEquals(sheet.getCellX(5), commands.getSourceX(0));
-        assertEquals(sheet.getCellY(5), commands.getSourceY(0));
+        commands.readEntry(0, command);
+        assertEquals(sheet.getCellX(5), command.getSourceX());
+        assertEquals(sheet.getCellY(5), command.getSourceY());
         assertEquals(2, map.get(1, 0));
         map.close();
     }

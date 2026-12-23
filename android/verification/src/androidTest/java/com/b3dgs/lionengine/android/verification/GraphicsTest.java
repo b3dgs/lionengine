@@ -65,6 +65,7 @@ import com.b3dgs.lionengine.graphics.TextBox;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.graphics.VerticalAlign;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -683,13 +684,15 @@ public final class GraphicsTest
         sprite.render(commands, 4.5, 6.0);
 
         assertEquals(1, commands.size());
-        assertEquals(3, commands.getSourceX(0));
-        assertEquals(2, commands.getSourceWidth(0));
-        assertEquals(4.5F, commands.getX(0), 0.0F);
-        assertEquals(-2.0F, commands.getScaleX(0), 0.0F);
-        assertEquals(-450.0F, commands.getRotation(0), 0.0F);
-        assertEquals(1.0F, commands.getPivotX(0), 0.0F);
-        assertEquals(2, commands.getLayer(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(3, command.getSourceX());
+        assertEquals(2, command.getSourceWidth());
+        assertEquals(4.5F, command.getX(), 0.0F);
+        assertEquals(-2.0F, command.getScaleX(), 0.0F);
+        assertEquals(-450.0F, command.getRotation(), 0.0F);
+        assertEquals(1.0F, command.getPivotX(), 0.0F);
+        assertEquals(2, command.getLayer());
         assertThrows(IndexOutOfBoundsException.class, () -> sprite.setFrame(2));
         group.release();
         assertThrows(IllegalStateException.class, () -> sprite.render(commands));
@@ -721,11 +724,16 @@ public final class GraphicsTest
 
         assertEquals(18, font.getWidth("b a", 2));
         assertEquals(2, commands.size());
-        assertEquals(3, commands.getSourceX(0));
-        assertEquals(-6.0F, commands.getX(0), 0.0F);
-        assertEquals(6.0F, commands.getX(1), 0.0F);
-        assertEquals(2.0F, commands.getScaleX(0), 0.0F);
-        assertEquals(4, commands.getLayer(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(3, command.getSourceX());
+        assertEquals(-6.0F, command.getX(), 0.0F);
+        commands.readEntry(1, command);
+        assertEquals(6.0F, command.getX(), 0.0F);
+        commands.readEntry(0, command);
+        assertEquals(2.0F, command.getScaleX(), 0.0F);
+        commands.readEntry(1, command);
+        assertEquals(4, command.getLayer());
         group.release();
     }
 
@@ -773,11 +781,15 @@ public final class GraphicsTest
         assertEquals(26, font.getWidth("AV A", 2));
         assertEquals(5, font.getLineHeight());
         assertEquals(3, commands.size());
-        assertEquals(1.0F, commands.getX(0), 0.0F);
-        assertEquals(4.0F, commands.getY(0), 0.0F);
-        assertEquals(3, commands.getSourceX(1));
-        assertEquals(5.0F, commands.getX(1), 0.0F);
-        assertEquals(19.0F, commands.getX(2), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(1.0F, command.getX(), 0.0F);
+        assertEquals(4.0F, command.getY(), 0.0F);
+        commands.readEntry(1, command);
+        assertEquals(3, command.getSourceX());
+        assertEquals(5.0F, command.getX(), 0.0F);
+        commands.readEntry(2, command);
+        assertEquals(19.0F, command.getX(), 0.0F);
         assertEquals("char.width", error.getPath());
         assertEquals(5, error.getLine());
         assertEquals(26, error.getColumn());
@@ -829,11 +841,15 @@ public final class GraphicsTest
         assertEquals(11, box.getTextHeight());
         assertEquals(5, box.getEnd());
         assertEquals(3, commands.size());
-        assertEquals(3.0F, commands.getX(0), 0.0F);
-        assertEquals(3.0F, commands.getY(0), 0.0F);
-        assertEquals(5.0F, commands.getX(1), 0.0F);
-        assertEquals(6.0F, commands.getX(2), 0.0F);
-        assertEquals(9.0F, commands.getY(2), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(3.0F, command.getX(), 0.0F);
+        assertEquals(3.0F, command.getY(), 0.0F);
+        commands.readEntry(1, command);
+        assertEquals(5.0F, command.getX(), 0.0F);
+        commands.readEntry(2, command);
+        assertEquals(6.0F, command.getX(), 0.0F);
+        assertEquals(9.0F, command.getY(), 0.0F);
 
         box.measure(text, box.getEnd());
 
@@ -868,15 +884,20 @@ public final class GraphicsTest
         layer.render(commands, 7.0, 0.0, 16, 16);
 
         assertEquals(4, commands.size());
-        assertEquals(-4.0F, commands.getX(0), 0.0F);
-        assertEquals(11.0F, commands.getX(3), 0.0F);
-        assertEquals(2, commands.getLayer(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(-4.0F, command.getX(), 0.0F);
+        commands.readEntry(3, command);
+        assertEquals(11.0F, command.getX(), 0.0F);
+        commands.readEntry(0, command);
+        assertEquals(2, command.getLayer());
 
         commands.clear();
         layer.setDrift(2.0, 0.0);
         layer.update(1.5);
         layer.render(commands, 7.0, 0.0, 16, 16);
-        assertEquals(-1.0F, commands.getX(0), 0.0F);
+        commands.readEntry(0, command);
+        assertEquals(-1.0F, command.getX(), 0.0F);
         image.release();
     }
 
@@ -911,9 +932,15 @@ public final class GraphicsTest
         final Sprite icon = new Sprite(display);
         icon.render(commands);
 
-        assertEquals(commands.getTexture(0), commands.getTexture(1));
-        assertEquals(commands.getTexture(0), commands.getTexture(3));
-        assertTrue(commands.getTexture(0) != commands.getTexture(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        final RenderCommand other = new RenderCommand();
+        commands.readEntry(1, other);
+        assertEquals(command.getTexture(), other.getTexture());
+        commands.readEntry(3, other);
+        assertEquals(command.getTexture(), other.getTexture());
+        commands.readEntry(2, other);
+        assertTrue(command.getTexture() != other.getTexture());
         assertEquals(0xFF000000, display.getPixel(0, 0));
         assertEquals(2, cache.size());
         display.release();
