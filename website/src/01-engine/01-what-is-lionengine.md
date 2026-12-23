@@ -25,7 +25,7 @@ The engine is a set of small modules, one library each. A game links the ones it
 |---|---|---|
 | Core | units, data files, logging, resources | `lionengine-core`, `lionengine-resources` |
 | Runtime | the game loop, scenes, events | `lionengine-runtime` |
-| Media | images, sprites, sounds | `lionengine-graphics`, `lionengine-audio-api` |
+| Media | images, sprites, backgrounds, sounds | `lionengine-graphics`, `lionengine-scenery`, `lionengine-audio-api` |
 | World | objects, traits, camera, tile maps | `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-tilemap` |
 | Platform and frontends | window, drawing, input, audio output | you pick them, see below |
 

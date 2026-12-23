@@ -22,3 +22,5 @@
 + REQ-DEPTH-001 | Tests | `ProjectionTest` (a frame that changes, a camera of another frame refused, ADR-0461)
 + REQ-DEPTH-001 | ADR | ADR-0481
 + REQ-DEPTH-001 | Tests | `DepthCameraExampleTest` (a scene in depth that follows a 2D camera with its shake and its zoom, the plane at the reference depth drawn at the place of the 2D one; ADR-0481)
++ REQ-DEPTH-002 | ADR | ADR-0483
++ REQ-DEPTH-003 | ADR | ADR-0483

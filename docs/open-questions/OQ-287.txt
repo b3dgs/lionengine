@@ -1,1 +1,0 @@
-open: | `OQ-287` | The scenery in a module of its own | Open, recommendation in its row | Before the release: the imports of every game change |

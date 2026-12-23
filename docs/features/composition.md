@@ -47,7 +47,7 @@
 ### Ready-made scene content (batch 4, ADR-0031 section 3, ADR-0040)
 
 - A `Scene` of `runtime` (`REQ-SCENE-001`: the scene contract knows nothing of the world; `composition` provides the content) that holds a `World`, one or more views, an optional tile map with its collision hand-over, an optional background and an optional music, and that a game extends or configures with its own objects and systems.
-- Step order (ADR-0040, ADR-0092): the input states advance (the update callback of the wiring), each camera captures its position (`capture()`), the world updates (its systems in their slots, then the flush), each camera updates with the step in seconds (the follow target sampled there), the background advances (`ParallaxLayer.advance`).
+- Step order (ADR-0040, ADR-0092): the input states advance (the update callback of the wiring), each camera captures its position (`capture()`), the world updates (its systems in their slots, then the flush), each camera updates with the step in seconds (the follow target sampled there), the background advances (`ParallaxLayer.update`).
 - Frame order: for each view, its viewport, the background layers (`ParallaxLayer.render` with the view's scroll), the tile map (`TileMap.render` with the camera's whole-pixel rectangle, `REQ-MAP-005`), then the game's own layers; the render reads state only (`REQ-LOOP-006`).
 - A level of the engine format (follow-up of the review, [ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `level(maps, ground, collision)` in place of `tileMap`, or `setLevel(maps, ground)` later: the maps are drawn in the order of the level up to the ground, then the game's own layers, then the maps above; each map is drawn where it is placed.
 - Tile collision: the tile map, or the ground of a level with its marks, is the `ShapeQuery` of the `CollisionSystem` (ADR-0083, ADR-0090, `REQ-MAP-008`); a level read with `TiledMapLoader.loadLayers` (ADR-0136, ADR-0475) gives the maps and their objects.
@@ -89,7 +89,7 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-038
 
 ## Dependencies
 
-`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048), `resources` (ADR-0481). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153), the desktop `editor` (ADR-0384) and the launchers `launcher-awt`, `launcher-lwjgl` and `launcher-android` (ADR-0487), which nothing depends on but games, `examples` and `showcase`. Forbidden: any frontend module, `network`, `multiplayer`.
+`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `scenery` (the background layers and the depth layer, ADR-0483), `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048), `resources` (ADR-0481). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153), the desktop `editor` (ADR-0384) and the launchers `launcher-awt`, `launcher-lwjgl` and `launcher-android` (ADR-0487), which nothing depends on but games, `examples` and `showcase`. Forbidden: any frontend module, `network`, `multiplayer`.
 
 ## Tests
 

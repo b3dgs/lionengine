@@ -13,7 +13,7 @@ One class per role (ADR-0350 decision 12): `Board` holds the rules and no engine
 
 ## Make a small platform game step by step: a level made in Tiled, a hero with gravity, run, jump and collisions, a following camera, a parallax background, coins, a patrolling enemy and a goal (the platform game of the tutorial website)
 
-- Module: `examples` over `composition`, `ecs`, `traits`, `tilemap`, `camera`, `graphics`, `input-api`, `audio-api`, `resources`, `platform-awt`, `render-awt`, `input-awt`, `audio-javasound`
+- Module: `examples` over `composition`, `ecs`, `traits`, `tilemap`, `camera`, `graphics`, `scenery`, `input-api`, `audio-api`, `resources`, `platform-awt`, `render-awt`, `input-awt`, `audio-javasound`
 - Types: `Platformer`, `PlatformerAssets`, `PlatformerSounds`, `LevelWorld`, `Fox`, `FoxControl`, `Hedgehogs`, `Patrol`, `Coins`, `Area`, `Level`, `PlatformerCamera`, `LevelView`, `PlatformerDesktop`
 - Example: `PlatformerDesktop`
 - Since: 11.0.0

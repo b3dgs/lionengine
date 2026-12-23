@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: before Phase 6, driven by the first game's needs ([`../roadmap.md`](../roadmap.md))
-- Affected modules: `camera` (the projection), `graphics` (the depth layer, the parallax layer by depth; a new dependency of `graphics` on `camera`), `traits` (the depth trait), `composition` (the feed of a depth layer from the objects of a world), `examples`; `render-awt` (a pixel loop for the entries that are not rotated); the tests of `render-awt`, `examples` and `android/verification`
+- Affected modules: `camera` (the projection), `scenery` (the depth layer, the parallax layer by depth; in `graphics` until [ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)), `traits` (the depth trait), `composition` (the feed of a depth layer from the objects of a world), `examples`; `render-awt` (a pixel loop for the entries that are not rotated); the tests of `render-awt`, `examples` and `android/verification`
 - Requirements: `REQ-DEPTH-001` to `REQ-DEPTH-005`; keeps `REQ-CAM-007`, `REQ-CAM-009`, `REQ-SPRITE-003`, `REQ-SPRITE-010`, `REQ-SPRITE-012`, `REQ-STD-001`, `REQ-RT-006` and `REQ-PERF-001`
 - Applicable ADRs: [`ADR-0250`](../decisions/0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md) (the decision of this page), [`ADR-0010`](../decisions/0010-camera-system-in-camera.md) (decision 6A: no `Camera` type is passed to rendering), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md) and [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md) (world in meters, Y up; the conversion to pixels and the Y flip in the camera only; `double` for the world, `float` at the render boundary), [`ADR-0015`](../decisions/0015-single-version-and-package-dependency-rule.md) and [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (package rule, one root package per module), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md) (render commands: scale, then rotation, then translation about the pivot), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md) (decisions 2, 5, 6 and 7: the view transform, the shake, the zoom, parallax as a background-layer feature, rotation deferred), [`ADR-0079`](../decisions/0079-ecs-benchmark-harness-stand-in-scene-and-trend-job.md) (benchmarks and their trend job), [`ADR-0136`](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (parallax layers), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Android minimum), [`ADR-0194`](../decisions/0194-tweens-timers-and-easing-in-core.md) (tweens and easing), [`ADR-0218`](../decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md) (declared files, reserved identifiers)
 - Open questions involved: `OQ-239` (picking in depth while the 2D camera shakes, raised by batch 1) resolved by [ADR-0271](../decisions/0271-owner-answers-on-the-assumptions-of-oq-239-oq-241-and-oq-242.md) on 2026-12-08: no new API, the behavior stated in the Javadoc; `OQ-238` (points 1 to 15) resolved on 2026-12-07, option A of each point
@@ -96,7 +96,7 @@ What follows, and what the tests check:
 - **Reads**: `getDistance(z)`; `isVisible(z)`; `getScale(z)`, the scale of a point at that world depth, `0` when it is not visible (so that a hidden point never gives a huge, negative or undefined value, and a sprite given that scale is hidden, as a sprite of scale zero is); `getScaleAtDistance(distance)`, the scale at a distance from the camera whatever the limits, for the layers kept at a constant distance; `toScreenX(x, z)` and `toScreenY(y, z)` (the vanishing point for a point that is not visible); `toWorldX(screenX, z)` and `toWorldY(screenY, z)`, refused when `z` is not visible; the getters of every setting.
 - Every refusal is an `IllegalArgumentException` and changes nothing. Pure `double` arithmetic, the same results on the JVM and on Android; no allocation; no dependency beyond `core`.
 
-### Depth layer (`graphics`, batch 2, `REQ-DEPTH-002`)
+### Depth layer (`scenery`, batch 2, `REQ-DEPTH-002`)
 
 - **Creation**: `new DepthLayer(projection, capacity)`. The layer keeps the projection (several layers may share one) and preallocates room for `capacity` objects; when full, it doubles at the next `add` (the only allocation, never in a frame that adds nothing).
 - **An object** is a `Sprite` at a world position. `add(sprite, x, y, z)` returns its handle, a plain `int`; `remove(handle)` frees it; a removed handle is refused until a later `add` gives it again; `clear()` removes every object. Per object, by its handle: the position; the sprite; a scale (`1` by default on each axis, multiplied with the scale of the sprite; negative mirrors); the anchor, as fractions of the frame from its top-left corner (`(0.5, 1.0)` by default, the bottom center, point 5; any finite value, outside the frame too); a tint and an alpha (none and `1` by default, multiplied with those of the sprite); a visibility flag.
@@ -112,7 +112,7 @@ What follows, and what the tests check:
 - **Depth cue** (point 7): `setDepthCue(start, end, tint, alpha)` fades the objects with the distance: unchanged up to `start`, the given tint and alpha from `end` on, linearly in between (`0 <= start < end`, finite; the tint multiplies the colors, so it darkens toward a color; the alpha fades toward the background). `clearDepthCue()` removes it. None by default.
 - `getDrawn()` gives the number of entries written by the last `render`. Rendering and every setter allocate nothing.
 
-### Parallax layer by depth (`graphics`, batch 2, `REQ-DEPTH-003`, point 9)
+### Parallax layer by depth (`scenery`, batch 2, `REQ-DEPTH-003`, point 9)
 
 Added to `ParallaxLayer`; everything it does today is unchanged (ADR-0136).
 
@@ -123,7 +123,7 @@ Added to `ParallaxLayer`; everything it does today is unchanged (ADR-0136).
 ### Objects of a world (`traits` and `composition`, batch 4, `REQ-DEPTH-004`, point 8)
 
 - **`Depth` trait** (`traits`): the depth `z` of an object in meters (`0` by default), its previous depth (captured at the start of each step by `DepthCaptureSystem`, at the slot of `TransformCaptureSystem`, so that drawing interpolates it as the position, `REQ-STD-001`), and the anchor of its sprite (`(0.5, 0.5)` by default: the position of a `Transformable` is the center of the object). Its type, its reset and its factory for object definition files (`lionengine:depth`, parameters `z`, `anchorX`, `anchorY`) follow the standard traits.
-- **`DepthObjects`** (`composition`, the module that already joins `ecs`, `traits`, `camera` and `graphics`; `traits` does not depend on `graphics`): the feed of one depth layer from one world. `attach(objectId, sprite)` gives an object its sprite in the layer; `detach(objectId)` takes it out. Each frame `update(alpha)` writes, for every attached object, its position interpolated between the previous and the current step (`x`, `y` of its `Transformable`, `z` and the anchor of its `Depth`) into the layer; an object that is no longer alive, or has lost one of the two traits, leaves the layer. An object may be attached as soon as it is created, before the flush that makes it alive with its traits: it is hidden until the first update that finds it alive with both, and the rule above then applies to it whenever the world removes it ([ADR-0254](../decisions/0254-two-and-a-half-d-batch-4-objects-of-a-world-and-examples-signatures-and-details.md) decision 4): at each update the feed asks the world whether each object not alive is still pending (`World.isPending`), and one that is neither leaves, an ID that named no object when attached included ([ADR-0299](../decisions/0299-world-is-pending-and-a-depth-feed-without-a-world-listener.md)). The handle `attach` returns gives the game the scale, the tint and the alpha of the object in the layer; it is good as long as the object is attached (the layer gives it to another object afterwards) and belongs to the feed: the game takes an object out with `detach`, never through the layer, and clears the feed before the layer. Preallocated like the layer; no allocation per frame. Called on the runtime thread in the render phase, before `DepthLayer.render`.
+- **`DepthObjects`** (`composition`, the module that already joins `ecs`, `traits`, `camera`, `graphics` and `scenery`; `traits` does not depend on `graphics`): the feed of one depth layer from one world. `attach(objectId, sprite)` gives an object its sprite in the layer; `detach(objectId)` takes it out. Each frame `update(alpha)` writes, for every attached object, its position interpolated between the previous and the current step (`x`, `y` of its `Transformable`, `z` and the anchor of its `Depth`) into the layer; an object that is no longer alive, or has lost one of the two traits, leaves the layer. An object may be attached as soon as it is created, before the flush that makes it alive with its traits: it is hidden until the first update that finds it alive with both, and the rule above then applies to it whenever the world removes it ([ADR-0254](../decisions/0254-two-and-a-half-d-batch-4-objects-of-a-world-and-examples-signatures-and-details.md) decision 4): at each update the feed asks the world whether each object not alive is still pending (`World.isPending`), and one that is neither leaves, an ID that named no object when attached included ([ADR-0299](../decisions/0299-world-is-pending-and-a-depth-feed-without-a-world-listener.md)). The handle `attach` returns gives the game the scale, the tint and the alpha of the object in the layer; it is good as long as the object is attached (the layer gives it to another object afterwards) and belongs to the feed: the game takes an object out with `detach`, never through the layer, and clears the feed before the layer. Preallocated like the layer; no allocation per frame. Called on the runtime thread in the render phase, before `DepthLayer.render`.
 - Moving `z` is the game's: a tween (ADR-0194), or a system of its own between the capture and the collision slots.
 
 ### Renderers (batch 3, `REQ-DEPTH-005`)
@@ -160,12 +160,12 @@ A larger scene built the same way is in the showcase: Moonlit Colonnade (`lionen
 The Java signatures are fixed by each batch in its decision record and reviewed in its pull request.
 
 - `camera`: `Projection` (batch 1, available: [ADR-0251](../decisions/0251-two-and-a-half-d-batch-1-projection-signatures-and-details.md)).
-- `graphics`: `DepthLayer`; `ParallaxLayer.render(CommandBuffer, Projection, double)` (batch 2, available: [ADR-0252](../decisions/0252-two-and-a-half-d-batch-2-depth-layer-and-parallax-by-depth-signatures-and-details.md)). `graphics` gains a dependency on `camera` (point 1): the projection is the plain value object of the third dimension, as `ViewTransform` is for two; no `Camera` reaches `graphics` (ADR-0010 decision 6A, ADR-0029 decision 2), and the conversion from the world to pixels stays in `camera` (ADR-0013, ADR-0014).
+- `scenery`: `DepthLayer`; `ParallaxLayer.render(CommandBuffer, Projection, double)` (batch 2, available: [ADR-0252](../decisions/0252-two-and-a-half-d-batch-2-depth-layer-and-parallax-by-depth-signatures-and-details.md)). `scenery` depends on `camera` (point 1, in `graphics` until ADR-0483): the projection is the plain value object of the third dimension, as `ViewTransform` is for two; no `Camera` reaches `scenery` (ADR-0010 decision 6A, ADR-0029 decision 2), and the conversion from the world to pixels stays in `camera` (ADR-0013, ADR-0014).
 - `traits`: `Depth`, `DepthCaptureSystem` (batch 4, available: [ADR-0254](../decisions/0254-two-and-a-half-d-batch-4-objects-of-a-world-and-examples-signatures-and-details.md)).
 - `composition`: `DepthObjects` (batch 4, available: the same decision).
 - `examples`: `ProjectionExample` (batch 1, available), `DepthSceneExample` (batch 2, available), `DepthSceneWalk`, `DepthCorridorExample`, `DepthFlightExample` and the launchers of the three scenes (batch 4, available).
 
-Placements considered (point 1):
+Placements considered (point 1; since [ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md) the types that option A puts in `graphics` are in `scenery`, a module for the whole scenery of a level and not for the depth alone as option C, and `graphics` no longer depends on `camera`):
 
 | Option | Where | Cost | Simplicity for a game | Consistency |
 |---|---|---|---|---|
@@ -206,7 +206,7 @@ Meters, pixels of the logical frame, `double` in the world and `float` at the re
 
 ## Dependencies
 
-`camera` on `core` (unchanged). `graphics` on `core`, `resources`, `render-api` and, new, `camera` (point 1). `traits` and `composition` unchanged. Forbidden: a `Camera` in an API of `graphics`; a dependency of `camera` on `graphics`, `ecs` or a frontend; a dependency of `traits` on `graphics`; a platform or renderer type in any of these APIs; a new third-party dependency.
+`camera` on `core` (unchanged). `scenery` on `core`, `resources`, `render-api`, `graphics` and `camera` (point 1, ADR-0483). `traits` unchanged; `composition` on `scenery`. Forbidden: a dependency of `graphics` on `camera`; a `Camera` in an API of `scenery`; a dependency of `camera` on `graphics`, `scenery`, `ecs` or a frontend; a dependency of `traits` on `graphics`; a platform or renderer type in any of these APIs; a new third-party dependency.
 
 ## Tests
 
@@ -222,6 +222,8 @@ Proposal written and decided on 2026-12-07 (`OQ-238`, [ADR-0250](../decisions/02
 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `mountains.render(commands, projection, distance)` replaces `setDepth(distance)`; `Projection.setFrame(width, height, viewWidth)` follows a camera whose frame changes, and `setCamera(camera, alpha, z)` refuses a camera of another frame; `Depth.place(z)` and `getZ(alpha)`; `new DepthCaptureSystem(world)`.
 
 2026-12-23, follow-up of the review ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `Projection.setCamera(camera, alpha, z)` stays and has its compiled example, `DepthCameraExample`: a hero in 2D followed by the camera of its game, with a shake and a zoom, before the pillars and the mountains of `DepthSceneExample`. Tests: `DepthCameraExampleTest`.
+
+2026-12-23, follow-up of the review ([ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)), owner answer to `OQ-287`): `DepthLayer` and `ParallaxLayer` are in the module `scenery`, and `graphics` no longer depends on `camera`; no behavior changed. The benchmark `DepthLayerBenchmarkTest` runs from `lionengine-scenery`.
 
 ## Acceptance criteria
 
@@ -239,7 +241,7 @@ Proposal written and decided on 2026-12-07 (`OQ-238`, [ADR-0250](../decisions/02
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 385
 phase: 5–6
-modules: `camera`, `graphics`, `traits`, `composition`, `render-awt`, `examples`
+modules: `camera`, `scenery`, `traits`, `composition`, `render-awt`, `examples`
 requirements: REQ-DEPTH-001 to REQ-DEPTH-005
 batches: 4
 done: 1 (2026-12-07, ADR-0251), 2 (2026-12-07, ADR-0252), 3 (2026-12-09, ADR-0253), 4 (2026-12-07, ADR-0254)

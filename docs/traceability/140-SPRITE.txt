@@ -28,3 +28,7 @@
 + REQ-SPRITE-017 | Tests | `LitEntriesTest` (the entries a lighting reads, shared by the backends, ADR-0460)
 + REQ-SPRITE-007 | Tests | `ImageDrawTest` (an image, a rectangle of it and a cell drawn from a packed image, the refusals, no allocation, ADR-0461)
 + REQ-SPRITE-012 | Tests | `ParallaxLayerTest` (the bands of lines given by code and their refusals, ADR-0461)
++ REQ-SPRITE-012 | ADR | ADR-0483
++ REQ-SPRITE-012 | Tests | `ParallaxLayerTest.testGetters` (each value set read back, ADR-0483)
++ REQ-SPRITE-015 | ADR | ADR-0483
++ REQ-SPRITE-015 | Tests | `ShapesTest.testFillRectangleChained` and `DebugShapesExampleTest.testGauge` (an opacity set on the entry of a filled rectangle, ADR-0483)

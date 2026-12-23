@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: before Phase 6, driven by the first game's needs ([`../roadmap.md`](../roadmap.md))
-- Affected modules: `graphics`, `render-api`, `render-awt`, `render-opengl` (desktop and Android), `test-support` (the recording backend), `examples`; the tests of `render-awt`, `render-opengl`, `platform-lwjgl`, `examples` and `android/verification`
+- Affected modules: `scenery` (`graphics` until [ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)), `render-api`, `render-awt`, `render-opengl` (desktop and Android), `test-support` (the recording backend), `examples`; the tests of `render-awt`, `render-opengl`, `platform-lwjgl`, `examples` and `android/verification`
 - Requirements: `REQ-FLOOR-001` to `REQ-FLOOR-003`; delivers `REQ-RASTER-002` (the line scroll of [`raster-effects.md`](raster-effects.md)) on the same mechanism; keeps `REQ-SPRITE-010`, `REQ-SPRITE-012`, `REQ-SPRITE-014` and `REQ-PERF-001`
 - Applicable ADRs: [`ADR-0256`](../decisions/0256-perspective-floor-a-line-table-with-two-sources-an-exact-walk-and-a-perspective-layer.md) (the decision of this page), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md) (render commands and their order), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md) (pixel layout, nearest sampling, the shader dialect), [`ADR-0079`](../decisions/0079-ecs-benchmark-harness-stand-in-scene-and-trend-job.md) (benchmarks), [`ADR-0136`](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (parallax layers and their conventions), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Android minimum), [`ADR-0196`](../decisions/0196-blend-modes-of-render-command-entries.md) (blend formulas, the parity tolerance), [`ADR-0209`](../decisions/0209-lights-normal-maps-and-effects-after-a-layer.md) (stages), [`ADR-0245`](../decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md) (the line scroll this feature shares its mechanism with), [`ADR-0258`](../decisions/0258-perspective-floor-batch-1-the-line-table-its-entry-and-stage-the-model-and-the-layer.md), [`ADR-0259`](../decisions/0259-perspective-floor-batch-2-the-line-entry-and-the-line-scroll-in-render-awt-their-contract-and-their-benchmark.md) and [`ADR-0260`](../decisions/0260-perspective-floor-batch-3-the-line-entry-and-the-line-scroll-in-render-opengl-desktop-and-android.md) (the details of batches 1 to 3)
 - Open questions involved: none open; `OQ-240` (points 1 to 15) resolved on 2026-12-07, option A of each point
@@ -52,7 +52,7 @@ The walk along a row is done in whole numbers, the same in every renderer: for e
 The plane and the line scroll of [`raster-effects.md`](raster-effects.md) are one mechanism: a **line table** says, for each line drawn, which row of a source it shows, from which position and with which step.
 
 - **`LineTable`** (`render-api`): for each of its lines, a source row, a start and a step, the last two in 1/4096 of a texel (`LineTable.ONE`); preallocated for a number of lines, rewritten by its owner every frame without allocation, read by the backend at the present. A whole-pixel shift by `o` pixels is the start `-o * ONE` with the step `ONE`.
-- **Source 1, the frame drawn so far**: the line-scroll stage of ADR-0245, `lineScroll(layer, table)`: the table is indexed by frame line, positions are frame columns, and both are clamped to the viewport of the stage (the edge pixel is repeated). The line scroll of raster effects is the case of a step of `ONE` and whole starts, shifted in place on the CPU as specified there; `LineScroll` (`graphics`) writes such a table.
+- **Source 1, the frame drawn so far**: the line-scroll stage of ADR-0245, `lineScroll(layer, table)`: the table is indexed by frame line, positions are frame columns, and both are clamped to the viewport of the stage (the edge pixel is repeated). The line scroll of raster effects is the case of a step of `ONE` and whole starts, shifted in place on the CPU as specified there; `LineScroll` (`scenery`) writes such a table.
 - **Source 2, an image**: a render command entry given a line table, `add(texture, x, y, width, height).position(left, top).lines(table, width, wrap)`: the destination is `width` pixels wide from `left` and one row per line of the table from `top` (both rounded down); the line `r` shows the row `table.getSourceRow(r)` of the source rectangle of the entry, walked from its start with its step, wrapped modulo the width of the source rectangle (`WrapMode.REPEAT`) or clamped to its ends (`WrapMode.CLAMP`); a line whose source row is outside the source rectangle draws nothing. The entry is ordered, clipped to its viewport, tinted, faded and blended as every entry (ADR-0026, ADR-0196); its scale, rotation, pivot, normal map and raster are not used.
 - **Backends.** Every backend draws both sources; there is no capability query.
   - `render-awt`: a loop over the pixels of the logical frame, one read per pixel, an opaque untinted entry written directly and the others blended by the formulas of ADR-0196; the frame source keeps the in-place shift of ADR-0245 for the lines whose step is `ONE`.
@@ -70,9 +70,9 @@ The plane and the line scroll of [`raster-effects.md`](raster-effects.md) are on
 - the scroll is the camera X in pixels and `nearFactor = scaleBottom / k`, so that the row of a distance moves as a sprite standing at that distance;
 - the vanishing point is the one of the projection: `cx = vx - left`.
 
-The layer keeps its own independent parameters, which a game without a projection tunes by eye. A method that sets them from a `Projection` and a floor height comes after the batch of 2.5D depth that gives `graphics` its dependency on `camera` (its batch 2), in the batch of this page then running, so that neither feature waits for the other.
+The layer keeps its own independent parameters, which a game without a projection tunes by eye. A method that sets them from a `Projection` and a floor height does not exist: no batch added it. `scenery`, which holds the layer, depends on `camera` (ADR-0483), so the module allows it.
 
-### Layer (`graphics`, `REQ-FLOOR-001`)
+### Layer (`scenery`, `REQ-FLOOR-001`)
 
 `PerspectiveLayer` (point 9), beside `ParallaxLayer` and with its conventions: created over an image the caller keeps loaded; `setScale(scaleTop, scaleBottom)` (point 3; finite and positive, `1` and `1` by default), `setFactor(nearFactor, factorY)` (point 4; `1` and `1` by default), `setScale(scaleTop, scaleBottom, scrollX)` and `setFactor(nearFactor, factorY, scrollX)` (the same values, changed while the view has scrolled: the plane keeps its place at that scroll, [ADR-0297](../decisions/0297-perspective-floor-a-depth-and-a-speed-changed-at-a-scroll-keep-the-plane-in-place.md)), `setOffset(x, y)`, `setDrift(pixelsPerSecond)` with `update(seconds)`, `setVanishingX(x)` (the center of the width by default), `setOrientation(FLOOR or CEILING)`, `setWidth(pixels)` (the frame width by default), `setLayer(layer)`; `render(commands, scrollX, scrollY, width, height)` computes the table of its rows and adds one entry. It allocates nothing after its creation. `getRowScale(row)`, `getRowStart(row)` and `getRowStep(row)` give the values of the last render, for the tests and for a game that places objects on the plane.
 
@@ -86,7 +86,7 @@ Proposals, reviewed in the pull request of each batch:
 
 - `render-api`: `LineTable`, `WrapMode`; `CommandBuffer.lines(table, width, wrap)` and `lineScroll(layer, table)`; `RenderCommand.getLineTable()`, `getLineWidth()` and `getLineWrap()`; `StageKind.LINE_SCROLL` and `RenderStage.getLineTable()`. No AWT, OpenGL or Android type (`REQ-DISPLAY-006`).
 - `test-support`: the line table of `RecordedCommand` and of `RecordedStage`, copied at the present.
-- `graphics`: `PerspectiveLayer`; `LineScroll.render(commands, layer)` writing a `LineTable`.
+- `scenery`: `PerspectiveLayer`; `LineScroll.render(commands, layer)` writing a `LineTable`.
 
 ## Batches (order)
 
@@ -115,7 +115,7 @@ Runtime thread only (ADR-0018): the game advances the drift in its update, the l
 
 ## Units and Android/DEX compatibility
 
-Pixels of the logical frame, texels of the image, scales in pixels per texel, the drift speed in pixels per second, seconds. `graphics` and `render-api` use `int`, `long` and `double` arithmetic, arrays, `Math.floor`, `Math.round` (API 1) and `Math.floorMod` on `long` (API 24): no new JDK API. `render-opengl` draws with the program, the buffers and the texture units it already has: OpenGL ES 2.0 only, no new shader.
+Pixels of the logical frame, texels of the image, scales in pixels per texel, the drift speed in pixels per second, seconds. `scenery` and `render-api` use `int`, `long` and `double` arithmetic, arrays, `Math.floor`, `Math.round` (API 1) and `Math.floorMod` on `long` (API 24): no new JDK API. `render-opengl` draws with the program, the buffers and the texture units it already has: OpenGL ES 2.0 only, no new shader.
 
 ## Dependencies
 
@@ -141,6 +141,7 @@ Proposal written and decided on 2026-12-07 (`OQ-240`, [ADR-0256](../decisions/02
 - 2026-12-09, after the batches ([ADR-0297](../decisions/0297-perspective-floor-a-depth-and-a-speed-changed-at-a-scroll-keep-the-plane-in-place.md), owner's answer of the same day): `PerspectiveLayer.setScale(scaleTop, scaleBottom, scrollX)` and `setFactor(nearFactor, factorY, scrollX)` change the depth and the speed of a plane at a scroll without moving it: the position of the image under the vanishing point stays what it was at that scroll on every row, the layer keeping the difference beside its drift, with no new state and no allocation; the methods without scroll are unchanged, and continue from the kept place when called after. The scroll to give is the one the last frame showed: the scroll at the start of the step that changes the values, for a scene that draws between two steps. `PerspectiveFloorExample` gives it with each change and no longer shifts the scroll of its planes itself (`getPlaneShift()` is gone); its clouds no longer slide when the near scale changes. Checked by `PerspectiveLayerPhaseTest` (the rows kept exactly with numbers a `double` holds, their speed from there, a plane that drifts, a depth and a speed tuned at each step of a scroll after a minute without a jump, the ceiling, both methods ten million pixels away within two positions of 1/4096 of a texel, the vertical part, the refusals, no allocation) and by `PerspectiveFloorExampleTest` (no jump of either plane with a key held, and the first frame after each step equal to the last one before it).
 - 2026-12-11, read from a file ([ADR-0355](../decisions/0355-background-file-format-loader-and-background.md), batch 1 of [`background-file.md`](background-file.md), no change of `PerspectiveLayer`): a `Background` of `graphics` builds its planes and its parallax layers from a background file (`lionengine.background`), and given a new definition of the same layers it sets the scales and the factors of each plane at the horizontal scroll of its last render, so a deeper plane keeps its place; a parallax layer can follow the far edge of a plane. Checked by `BackgroundTest` and shown by `BackgroundExample` over the images of `PerspectiveFloorExample`.
 - 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `PerspectiveLayer.update(seconds)` replaces `advance`.
+- 2026-12-23, follow-up of the review ([ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)), owner answer to `OQ-287`): `PerspectiveLayer` is in the module `scenery` and has a getter for each value of its setters; `isCentered()` tells that the vanishing point is the center of the width, which each render decides, `getVanishingX()` then being `0`. Test: `PerspectiveLayerTest.testGetters`.
 
 ## Acceptance criteria
 
@@ -157,7 +158,7 @@ Proposal written and decided on 2026-12-07 (`OQ-240`, [ADR-0256](../decisions/02
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 386
 phase: 5–6
-modules: `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`
+modules: `scenery`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`
 requirements: REQ-FLOOR-001 to REQ-FLOOR-003
 batches: 4
 done: 1 (2026-12-08, ADR-0258), 2 (2026-12-08, ADR-0259), 3 (2026-12-08, ADR-0260), 4 (2026-12-08, ADR-0289)

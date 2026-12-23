@@ -137,6 +137,8 @@ Details: [`features/audio-short-and-long-sounds.md`](../features/audio-short-and
 - Animated sprite: a sprite and an animator; `play` checks the frames against the cells of the sprite; `update(step)` advances the animation and gives its frame to the sprite; rendering only reads (REQ-LOOP-006).
 - Sprite sheet: grid (cell size, columns, rows, margin, spacing; counts derived from the image as in Tiled) and cells by index; sheets grouped by an id in the resource-key form, unique in the group; a group is reference-counted through its handles, each released by its acquirer (normally the scene, and the tile map for its tileset), the last release freeing every image together. Definition file format `lionengine.sheet`, read by `SheetLoader` into a group under the key of the file, or by `SheetLoader.read` without its image (ADR-0461); the whole file is checked, frames and grid against the image included, before the sheet enters the group.
 
+- Scenery of a level (ADR-0483): the backgrounds, the parallax, perspective and depth layers, the line scroll, the waters and the themes are in the optional module `scenery`, over `graphics`, which does not know the camera; a layer in depth takes the `Projection` of `camera`, never a `Camera`. A water file states its rest line `line`; each of its effects is off until the file gives its size.
+
 Details: [`features/sprite-sheet.md`](../features/sprite-sheet.md), [`features/sprite.md`](../features/sprite.md), [`features/animated-sprite.md`](../features/animated-sprite.md).
 
 ## Tile map (ADR-0009, ADR-0028, ADR-0032, ADR-0086, ADR-0087, ADR-0088, ADR-0089, ADR-0090, ADR-0462)

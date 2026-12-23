@@ -1,7 +1,7 @@
 ---
 title: Qu'est-ce que LionEngine
 description: Le but de LionEngine, sa conception modulaire, les plateformes où il tourne, et ce qu'il ne fait pas.
-source: 4fa58fb61ae9
+source: 5b469fac0b93
 ---
 
 # Qu'est-ce que LionEngine
@@ -26,7 +26,7 @@ Le moteur est un ensemble de petits modules, une bibliothèque chacun. Un jeu re
 |---|---|---|
 | Cœur | unités, fichiers de données, journal, ressources | `lionengine-core`, `lionengine-resources` |
 | Exécution | la boucle de jeu, les scènes, les événements | `lionengine-runtime` |
-| Médias | images, sprites, sons | `lionengine-graphics`, `lionengine-audio-api` |
+| Médias | images, sprites, arrière-plans, sons | `lionengine-graphics`, `lionengine-scenery`, `lionengine-audio-api` |
 | Monde | objets, traits, caméra, cartes de tuiles | `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-tilemap` |
 | Plateforme et frontaux | fenêtre, dessin, entrées, sortie audio | vous les choisissez, voir ci-dessous |
 

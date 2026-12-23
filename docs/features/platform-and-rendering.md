@@ -167,6 +167,8 @@ Batches 1 to 3 are implemented. Names and details chosen by the batches, within 
 
 2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md)): a launcher per front-end creates the platform, its renderer, its devices, its sound output and its saves, gives the window its title and its icon, and closes everything in one order (`launcher-awt`, `launcher-lwjgl`, `launcher-android`, `REQ-PLATFORM-006`); no type of the platform or render modules changed. `MovingRectangleDesktop` is now launched by `AwtLauncher`, `DesertRunDesktop` shows a platform wired with `GameWiring`. Details on the page of [`composition`](composition.md). Editor impact: none.
 
+2026-12-23, follow-up of the review ([ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)): `Shapes.fillRectangle` returns the command buffer, so that a field of its one entry is chained, `shapes.fillRectangle(commands, x, y, width, height).alpha(0.5F)`. A rectangle that covers no pixel adds no entry: a field chained on it changes the entry before it. Tests: `ShapesTest.testFillRectangleChained`, `DebugShapesExampleTest.testGauge`.
+
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example and a desktop example (a colored rectangle moving at a fixed speed); API-index entries.

@@ -13,7 +13,7 @@
 
 ## Draw 2D sprites placed in a world with depth: scaled by their distance, the far ones first, those out of sight left out (2.5D, sprite scaling)
 
-- Module: `graphics`, `camera`
+- Module: `scenery`, `graphics`, `camera`
 - Types: `DepthLayer`, `Projection`
 - Example: `DepthSceneExample`, `DepthSceneWalk`, `DepthSceneDesktop`, `DepthSceneLwjgl`
 - Since: 11.0.0
@@ -22,7 +22,7 @@ Once: `Projection projection = new Projection(320, 180, 20.0)` (the logical fram
 
 ## Give a background layer a distance, so that its parallax comes from it and agrees with the sprites in depth (2.5D)
 
-- Module: `graphics`, `camera`
+- Module: `scenery`, `camera`
 - Types: `ParallaxLayer`, `Projection`
 - Example: `DepthSceneExample`
 - Since: 11.0.0
@@ -31,7 +31,7 @@ each frame, after `projection.setCamera(...)`, `mountains.render(commands, proje
 
 ## Draw the objects of a world in depth: each one placed, scaled and ordered by its distance, from its position and its depth trait (2.5D)
 
-- Module: `traits`, `composition` (`graphics`, `camera`, `ecs`)
+- Module: `traits`, `composition` (`scenery`, `graphics`, `camera`, `ecs`)
 - Types: `Depth`, `DepthCaptureSystem`, `DepthObjects`, `DepthLayer`, `Projection`
 - Example: `DepthCorridorExample`, `DepthFlightExample`, `DepthCorridorDesktop`, `DepthCorridorLwjgl`, `DepthFlightDesktop`, `DepthFlightLwjgl`
 - Since: 11.0.0

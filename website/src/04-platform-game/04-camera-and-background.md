@@ -30,7 +30,7 @@ Notice the last two lines of the constructor. `snap` centers the camera on the f
 
 ## Background layers
 
-A far object seems to move slower than a near one when you walk. Parallax draws the background this way: each layer moves by a **factor** of the scroll of the camera. A `ParallaxLayer` takes an image and a factor.
+A far object seems to move slower than a near one when you walk. Parallax draws the background this way: each layer moves by a **factor** of the scroll of the camera. A `ParallaxLayer`, from the module `lionengine-scenery`, takes an image and a factor.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/tutorial/platformer/PlatformerAssets.java#background{java}
 

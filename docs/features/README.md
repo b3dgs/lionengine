@@ -55,16 +55,16 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-019, REQ-STD-018; REQ-MAP-004 and REQ-MAP-011 (batch 10) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/`, `docs/`, the tests of the decoders | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
 | 5–6 | [`game-ai.md`](game-ai.md) | `pathfinding`, `core`, `graphics`, `traits` | REQ-PATH-002, REQ-FSM-001, REQ-ANIM-004, REQ-STD-019, REQ-STD-020, REQ-PATH-003, REQ-PATH-004, REQ-PATH-005, REQ-STD-021 |
-| 5–6 | [`raster-effects.md`](raster-effects.md) | `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples` | REQ-RASTER-001 to REQ-RASTER-005, REQ-RASTER-008 |
-| 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | `camera`, `graphics`, `traits`, `composition`, `render-awt`, `examples` | REQ-DEPTH-001 to REQ-DEPTH-005 |
-| 5–6 | [`perspective-floor.md`](perspective-floor.md) | `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-FLOOR-001 to REQ-FLOOR-003 |
+| 5–6 | [`raster-effects.md`](raster-effects.md) | `graphics`, `scenery`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples` | REQ-RASTER-001 to REQ-RASTER-005, REQ-RASTER-008 |
+| 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | `camera`, `scenery`, `traits`, `composition`, `render-awt`, `examples` | REQ-DEPTH-001 to REQ-DEPTH-005 |
+| 5–6 | [`perspective-floor.md`](perspective-floor.md) | `scenery`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-FLOOR-001 to REQ-FLOOR-003 |
 | 6 | [`real-time-strategy.md`](real-time-strategy.md) | `showcase`, `android/showcase`; from batch 6 `network`, `multiplayer` | REQ-PATH-003 to REQ-PATH-005, REQ-STD-021, REQ-MAP-016, REQ-MAP-017, REQ-UI-007, REQ-UI-008, REQ-PLATFORM-004; for batch 8 REQ-PLATFORM-005, REQ-MAP-004 and REQ-MAP-011 (by the engine batches of their pages) |
 | E0–E7 | [`editor.md`](editor.md) | `level`, `edit`, `edit-live`, `editor`, `editor-swing` (overview; the batches are on the page of each phase) | REQ-EDIT-001 to REQ-EDIT-012 |
 | E1 | [`parameter-schemas.md`](parameter-schemas.md) | `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inventory-ui`, `input-api`, `dynamics`, `examples` | REQ-EDIT-002 |
 | E1 | [`editor-command-line.md`](editor-command-line.md) | `editor`; batch 2 `ecs`, `graphics`, `tilemap`, `inventory`, `inventory-ui`, `input-api`; batch 3 `core`, `examples`, `showcase`, `showcase-editor`; batch 4 the `linux` job of `build.yml` | REQ-EDIT-010, REQ-EDIT-001, REQ-EDIT-012 |
 | E2 | [`edit-documents.md`](edit-documents.md) | `edit`; batch 4 `editor`, `showcase-editor`; batch 5 `editor` | REQ-EDIT-007, REQ-EDIT-003, REQ-EDIT-001, REQ-EDIT-010 |
 | E2 | [`in-game-editor.md`](in-game-editor.md) | `edit-live`; batch 1 `ui`; batch 2 `graphics`; batch 3 `ecs`; batches 4 and 5 `examples`; batch 6 `showcase`, `showcase-editor`; batch 7 `android/showcase`; batch 8 `graphics`, `examples` | REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007 |
-| E2 | [`background-file.md`](background-file.md) | batch 1 `graphics`, `core`, `editor`, `examples`; batch 2 `edit-live`; batch 3 `edit-live`, `examples`; batch 4 `showcase`; batch 5 `graphics`, `editor`, `examples`; batch 6 `edit-live`, `showcase` | REQ-EDIT-002, REQ-EDIT-003, REQ-EDIT-004, REQ-DEF-002 |
+| E2 | [`background-file.md`](background-file.md) | batch 1 `scenery`, `core`, `editor`, `examples`; batch 2 `edit-live`; batch 3 `edit-live`, `examples`; batch 4 `showcase`; batch 5 `scenery`, `editor`, `examples`; batch 6 `edit-live`, `showcase` | REQ-EDIT-002, REQ-EDIT-003, REQ-EDIT-004, REQ-DEF-002 |
 | E3 | [`desktop-editor.md`](desktop-editor.md) | `editor`, `editor-swing` (new, batch 4); batch 2 `edit`, `edit-live`; batches 7 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-006, REQ-EDIT-012 |
 | E4 | [`object-editors.md`](object-editors.md) | `editor`, `editor-swing`; batch 1 `ecs`; batch 2 `debug`; batches 4, 5 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-012, REQ-EDIT-006, REQ-DEBUG-004 |
 | E5 | [`level-format.md`](level-format.md) | new `level`; `editor`, `editor-swing`, `edit-live`; batch 1 `tilemap`; batch 2 `ecs`; batch 5 `composition`; `examples`; batches 13 and 14 `showcase`, `showcase-editor` | REQ-EDIT-008, REQ-EDIT-003, REQ-EDIT-010, REQ-EDIT-006, REQ-EDIT-004 |
@@ -80,7 +80,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 6 | [`reference-checks.md`](reference-checks.md) | `graphics`, `editor`, `examples` | REQ-FE-005, REQ-EDIT-013 (amended) |
 | 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | `tilemap`, `examples` | REQ-MAP-024, REQ-MAP-025 |
 | 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | `editor`, `editor-swing`, `edit-live`, `examples` | REQ-EDIT-015, REQ-EDIT-016 |
-| 6, E3 | [`themes.md`](themes.md) | batch 1 `graphics`, `editor`, `examples`; batch 2 `graphics`, `editor`, `editor-swing` | REQ-RASTER-006, REQ-RASTER-007 |
+| 6, E3 | [`themes.md`](themes.md) | batch 1 `scenery`, `editor`, `examples`; batch 2 `editor`, `editor-swing` | REQ-RASTER-006, REQ-RASTER-007 |
 | 6 | [`level-streaming.md`](level-streaming.md) | `level`, `composition`, `examples` | REQ-SCENE-009 |
 
 <!-- generated:end feature-pages -->
