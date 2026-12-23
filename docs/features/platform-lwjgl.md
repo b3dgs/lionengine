@@ -98,7 +98,7 @@ Batch 3, names and details chosen within ADR-0129:
 
 - `platform-lwjgl`: public `LwjglInputListener` and `LwjglPlatform.addInputListener`; `Glfw.Receiver` gains `onKey`, `onMouseButton`, `onCursorPosition` and `onCursorEnter` with the values of GLFW, registered by `LwjglGlfw` (`glfwSetKeyCallback`, `glfwSetMouseButtonCallback`, `glfwSetCursorPosCallback`, `glfwSetCursorEnterCallback`); package-private `LwjglInput`, held by `LwjglWindow` and given its scale when it opens, filters the repeats and the keys without a token and converts the cursor to device pixels.
 - `input-glfw` (`com.b3dgs.lionengine.input.glfw`): `GlfwInput` (public); package-private `GlfwCodes`, `GlfwListener`, `GlfwPointer`; test fixtures `GlfwInputFixtures` (a headless platform and a fake of the hook). `lwjgl-glfw` gives the GLFW tokens as compile-time constants, and the names of the keys by one call since ADR-0472 (package-private `KeyNames`); the module's Surefire configuration passes the LWJGL options and `-XstartOnFirstThread` on macOS, for its window test.
-- `examples`: `InputLwjgl`, the game of `InputDesktop` on this platform; `InputDesktop.Reporter` shared, package-private.
+- `examples`: `InputLwjgl`, the game of `InputDesktop` on this platform; its scene `HeroReporter` shared, package-private.
 - Checked in the cloud container: under Xvfb an AWT robot (XTest) reaches the GLFW window: keys, buttons 1 to 3, the cursor in device pixels at the scale 1, its exit, and the focus taken by a second GLFW window, with the release of a held key.
 - Gaps found: the AWT robot presses the left modifiers only, the right ones are checked by the tables; text input and a captured cursor are left out (owner answers); `input-glfw` on macOS is not run (`OQ-190`).
 

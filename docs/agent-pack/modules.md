@@ -50,7 +50,8 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-render-opengl` | OpenGL ES 2.0 renderer over a binding given by the platform | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-resources` | compile |
 | `lionengine-resources` | Resources | `lionengine-core` | compile |
 | `lionengine-runtime` | Runtime | `lionengine-core` | compile |
-| `lionengine-scenery` | Scenery of a level: backgrounds, parallax, perspective floors, depth layers, waters and themes | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-camera` | compile |
+| `lionengine-scenery` | Scenery of a level: backgrounds, parallax, perspective floors, depth layers, waters and
+        themes | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-camera` | compile |
 | `lionengine-test-support` | Headless application kit for tests | `lionengine-core`, `lionengine-runtime`, `lionengine-platform-api`, `lionengine-render-api` | test |
 | `lionengine-tilemap` | Tile maps | `lionengine-core`, `lionengine-resources`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-physics` | compile |
 | `lionengine-traits` | Standard traits and systems | `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
