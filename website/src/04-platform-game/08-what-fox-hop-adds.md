@@ -38,7 +38,7 @@ Read its code in the [showcase sources](https://github.com/b3dgs/lionengine/tree
 Look at how the large game is organized, not at its length. The ideas are the ones you used here:
 
 - the fox and the monsters are objects of a world with standard systems;
-- the level is data, loaded from a Tiled map;
+- the level is data, loaded from a file: the level format of the engine, where the tutorial game reads a Tiled map;
 - the rules, the drawing and the sounds are separate;
 - the platform, the renderer and the audio come from outside the game, so the same code runs on the desktop and on Android.
 

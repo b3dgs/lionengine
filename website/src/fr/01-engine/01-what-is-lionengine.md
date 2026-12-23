@@ -1,7 +1,7 @@
 ---
 title: Qu'est-ce que LionEngine
 description: Le but de LionEngine, sa conception modulaire, les plateformes où il tourne, et ce qu'il ne fait pas.
-source: 5b469fac0b93
+source: aefbd3a9c719
 ---
 
 # Qu'est-ce que LionEngine
@@ -10,7 +10,7 @@ LionEngine est une bibliothèque pour créer des jeux 2D en Java. À la fin de c
 
 ## L'idée
 
-LionEngine est une **bibliothèque, pas un éditeur**. Vous écrivez votre jeu en Java contre de petits contrats du moteur, et le moteur l'exécute dans une fenêtre de bureau, sur Android, ou sans aucune fenêtre, dans un test.
+LionEngine est une **bibliothèque**, pas un outil qui fait le jeu à votre place. Vous écrivez votre jeu en Java contre de petits contrats du moteur, et le moteur l'exécute dans une fenêtre de bureau, sur Android, ou sans aucune fenêtre, dans un test.
 
 Trois principes façonnent tout le reste :
 
@@ -44,7 +44,7 @@ Une plateforme ouvre la fenêtre (ou la surface Android) et fait tourner la bouc
 | Test, sans fenêtre | `HeadlessPlatform` | `RecordingBackend` |
 
 ::: tip Le même code, trois écrans
-Les exemples de `lionengine-examples` font tourner une même scène sans changement sur AWT, LWJGL et Android. Seules les quelques lignes qui créent la plateforme diffèrent.
+Les exemples de `lionengine-examples` font tourner une même scène sans changement sur AWT, LWJGL et Android. Seul le lanceur diffère : il crée pour vous la plateforme, le moteur de rendu, les entrées et le son.
 :::
 
 ## Bureau et Android
@@ -55,7 +55,7 @@ Vous n'écrivez pas de code de plateforme dans la logique de votre jeu. Si un ty
 
 ## Ce que LionEngine n'est pas
 
-- **Pas un éditeur.** Il n'y a pas d'outil pour placer des objets. Les cartes de tuiles se font avec un éditeur de cartes extérieur et se chargent depuis des fichiers.
+- **Pas un créateur de jeux visuel.** Vous écrivez le jeu en Java. Un éditeur de bureau accompagne le moteur, mais il est optionnel : il modifie les fichiers de données d'un jeu (niveaux, objets, planches de sprites, particules). Vous pouvez aussi dessiner vos cartes avec un éditeur extérieur comme Tiled.
 - **Pas un moteur 3D.** Il dessine en 2D, avec des effets de profondeur et de perspective qui restent en 2D.
 - **Pas un moteur de physique complet dans son cœur.** La collision est cinématique. Les corps rigides existent comme module optionnel.
 - **Pas un langage de script.** Votre jeu est du code Java.

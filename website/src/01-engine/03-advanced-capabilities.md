@@ -20,7 +20,7 @@ You add a capability only when your game needs it. Each one is a module you link
 | Interface and text | text, interface widgets, inventory, tweens and timers |
 | Sound and input | audio, input |
 | Players and network | multiplayer and network, save data |
-| Tools | scene composition, frame capture, debug overlay |
+| Tools | scene composition, frame capture, debug overlay, editor |
 
 ## World and gameplay
 
@@ -52,8 +52,8 @@ Multiplayer uses one machine as the server, the reference of the game, with pred
 
 ## Tools
 
-Scene composition gives a ready-made scene: a world, its views for split screen, a tile map, a scrolling background and music. Frame capture reads the frame that was just drawn, for a screenshot or a test. A debug overlay shows frame times, draw calls and collision boxes.
+Scene composition gives a ready-made scene: a world, its views for split screen, a tile map, a scrolling background and music. Frame capture reads the frame that was just drawn, for a screenshot or a test. A debug overlay shows frame times, draw calls and collision boxes. A desktop editor edits the data files of your game, its levels included, and shows them drawn by the engine.
 
 ::: tip Going further
-The six games of `lionengine-showcase` use many of these areas together. The next chapters build two small ones, step by step.
+The games of `lionengine-showcase` use many of these areas together. The next chapters build two small ones, step by step.
 :::

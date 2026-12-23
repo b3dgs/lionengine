@@ -1,7 +1,7 @@
 ---
 title: Capacités avancées
 description: Ce qu'un jeu peut ajouter aux mécanismes de base, regroupé par thème.
-source: 03d78f144293
+source: 0d270fbafb9a
 ---
 
 # Capacités avancées
@@ -21,7 +21,7 @@ Vous n'ajoutez une capacité que si votre jeu en a besoin. Chacune est un module
 | Interface et texte | texte, widgets d'interface, inventaire, interpolations et minuteurs |
 | Son et entrées | audio, entrées |
 | Joueurs et réseau | multijoueur et réseau, données de sauvegarde |
-| Outils | composition de scène, capture d'image, surcouche de débogage |
+| Outils | composition de scène, capture d'image, surcouche de débogage, éditeur |
 
 ## Monde et gameplay
 
@@ -53,8 +53,8 @@ Le multijoueur utilise une machine comme serveur, la référence du jeu, avec de
 
 ## Outils
 
-La composition de scène fournit une scène prête à l'emploi : un monde, ses vues pour l'écran partagé, une carte de tuiles, un fond défilant et de la musique. La capture d'image lit l'image qui vient d'être dessinée, pour une capture d'écran ou un test. Une surcouche de débogage affiche les durées d'image, les appels de dessin et les boîtes de collision.
+La composition de scène fournit une scène prête à l'emploi : un monde, ses vues pour l'écran partagé, une carte de tuiles, un fond défilant et de la musique. La capture d'image lit l'image qui vient d'être dessinée, pour une capture d'écran ou un test. Une surcouche de débogage affiche les durées d'image, les appels de dessin et les boîtes de collision. Un éditeur de bureau modifie les fichiers de données de votre jeu, ses niveaux compris, et les montre dessinés par le moteur.
 
 ::: tip Pour aller plus loin
-Les six jeux de `lionengine-showcase` utilisent beaucoup de ces domaines ensemble. Les chapitres suivants en construisent deux petits, pas à pas.
+Les jeux de `lionengine-showcase` utilisent beaucoup de ces domaines ensemble. Les chapitres suivants en construisent deux petits, pas à pas.
 :::

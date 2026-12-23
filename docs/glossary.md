@@ -24,7 +24,7 @@
 | Challenge (network) | The first answer of a server to a join request: a cookie computed from the address of the sender and a secret, which the client sends back to prove that it receives what is sent to its address; the server keeps nothing before (ADR-0474). |
 | Collision role | What an object does to the movers in the push-out of `CollisionSystem` (`CollisionRole`): `NONE`, detection only, the default; `SOLID`, it blocks them from every side, carries its riders and pushes the movers in its way; `PLATFORM`, a one-way solid that blocks only from above; `PUSHABLE`, a mover that the movers of role `NONE` push on X and stand on, like a crate (ADR-0210). A mover is a non-trigger object of role `NONE` or `PUSHABLE` with a `Movable`. |
 | Color matrix | 4 by 5 matrix over red, green, blue and alpha plus offsets (`ColorMatrix`), as Android `ColorMatrix`: the grading part of a color transform, baked on the CPU (ADR-0056). |
-| Color transform | Backend-independent description of a sprite's colors (`ColorTransform`): color mapping, grading, mask (silhouette fill), tint and alpha, in that order; tint and alpha per frame when the backend supports them, the rest baked once and cached (ADR-0003, ADR-0056, ADR-0057). |
+| Color transform | Backend-independent description of a sprite's colors (`ColorTransform`): color mapping, grading, mask (silhouette fill), tint and alpha, in that order; tint and alpha per frame on every backend, the rest baked once and cached (ADR-0003, ADR-0056, ADR-0057, ADR-0479). |
 | Command (network) | A game-defined reliable message from a client expressing an order (for example an RTS move order), validated and applied by the server (ADR-0038). |
 | Command buffer | List of deferred structural changes (object and trait add/remove) applied at the flush of a simulation step (ADR-0011). Also, in rendering, the preallocated buffer of render commands (ADR-0026). |
 | Component | In ECS, a plain data holder attached to an entity. In this engine a component is called a trait (ADR-0011). |
@@ -130,6 +130,7 @@
 | Scaling policy | How the logical frame is scaled to the output surface: `FIT` (aspect-preserving, default), `INTEGER` (integer factors only, opt-in) or `STRETCH` (ADR-0006). |
 | Scene | Self-contained unit of the running game with a lifecycle (enter, update, render, exit), composing a world, cameras, a background and music (ADR-0021). |
 | Scene flow | Validated state machine linking scene ids by named triggers, optional conditions and transitions that replace the stack, open or close an overlay, or end the game (ADR-0036, ADR-0458). |
+| Scenery | What stands behind and around a level: backgrounds, parallax, perspective and depth layers, waters and themes, in the optional module `scenery` (ADR-0483). |
 | Screen flash | A color laid over the whole frame with a changing opacity (`ScreenFlash`): a flash on a hit, a fade to or from a color between two scenes, advanced by the unscaled frame time so that neither a pause nor a slow motion holds it (ADR-0142). |
 | Screen mode | How the application occupies the screen: `WINDOWED`, `FULL_WINDOW` or `FULL_SCREEN`. |
 | Seam (cross-module contract) | A contract defined in one module and implemented or used by another; listed per module in `architecture/interfaces.md` (ADR-0049). |
@@ -181,7 +182,7 @@
 | Update and render callbacks | `UpdateCallback` (one fixed step, in seconds) and `RenderCallback` (one frame, with `alpha` and the unscaled delta) of `runtime`, wired to the game loop by the application or `composition` (ADR-0040). |
 | Variant set | Group of short-sound files; playing it selects one variant or plays several at once (composed sound) (ADR-0027). |
 | View | One camera paired with one viewport (ADR-0021); type provided by `composition`. |
-| View transform | Per-frame immutable value (`scale`, `offsetX`, `offsetY`) converting world meters to logical-frame pixels (ADR-0029, ADR-0034). |
+| View transform | The scale and the two offsets of a frame that convert world meters to logical-frame pixels, read from the `CameraView` sampled for that frame (ADR-0029, ADR-0034, ADR-0484). |
 | Viewport | Rectangle of the logical frame, in pixels, in which a view is presented; it clips and offsets render commands (ADR-0021, ADR-0031). |
 | Viewport culling | Drawing only the tiles that intersect the viewport rectangle (plus a margin). |
 | Warm starting | Starting the solver of a step from the impulses of the same contact points at the previous step, matched by feature key or by the nearest anchor, so that a stack comes to rest in few iterations (ADR-0221, ADR-0227). |
