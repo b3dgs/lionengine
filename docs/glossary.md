@@ -16,7 +16,7 @@
 | Auto-tiling | Rule-based update of a cell's tile from its neighborhood, applied to neighbors when a tile is destroyed; rules are ordered 8-neighbor bitmasks with a care mask (ADR-0028). |
 | Backend | Concrete implementation of an abstract service (rendering, audio, resource...). |
 | Baseline (snapshot) | The last snapshot a client acknowledged; the next snapshot to that client only carries what changed since it (ADR-0038). |
-| Batch | A small, verifiable unit of work (one contract, its tests, its example), specified with the feature template before implementation. |
+| Batch | A small, verifiable unit of work (one contract, its tests, its example), specified before implementation by the rules of its feature page and by its prompt. |
 | Blend mode | How a render command entry is combined with the frame under it (`BlendMode`): `NORMAL` draws it over the frame, `ADDITIVE` adds its light, `MULTIPLY` darkens the frame by its color; `NORMAL` by default, the drawing order unchanged (ADR-0196). |
 | Camera | Headless view onto the world: view rectangle in world units, zoom, translation, follow, smoothing and shake (ADR-0010). |
 | Camera view | The reader of a camera, `CameraView`: sampled once per frame, it gives the numbers and the conversions of that frame (ADR-0484). |

@@ -47,7 +47,8 @@ Every step below is a checklist item: do it, do not restate it in the report.
 ## 2. Before writing code
 
 - [ ] List the points the documents leave open (AGENTS.md section 3) and ask them in **one** question round, each
-  with the recommended option first. Record the answers and every detail left to the batch in the batch's new ADR.
+  with the recommended option first. State each answer and each detail left to the batch as a rule of the
+  feature page, its reason in a new ADR when it fixes a contract, a lifecycle, a boundary or a dependency.
 - [ ] Take ADR and `OQ-*` numbers only from the "Reserved IDs" of the prompt, and edit only the files of its "Files you
   may edit" (ADR-0218, `docs/agent-workflow.md` "Running batches in parallel"). A file outside the set may be held by a
   running batch: ask; unattended, name it in the pull request. A prompt without reserved numbers, with other batches

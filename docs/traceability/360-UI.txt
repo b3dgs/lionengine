@@ -16,7 +16,7 @@
 + REQ-UI-008 | Tests | `PanelTest` (Bog and Bone: the commands placed by `Page.grid` with their empty cells hidden, the health, construction and training gauges and the small gauges of the grid of units; ADR-0285)
 + REQ-UI-005 | ADR | ADR-0347
 + REQ-UI-005 | Tests | `StepperTest` (the keys stepping down and up and clamping at the bounds it has, a stepper without bound or with a minimum only, the repeat of a held direction, `confirm` doing nothing, the parts under a mouse and a finger, a tap and a held press repeating at the delay and the interval of the screen, one step per instant, nothing stepping off the part pressed, the repeat times changed while held, only the captured stepper stepping, the narrow control and the refusals), `StepperRenderTest` (the two parts and their signs, the pressed part inverted, the disabled look, the scale, no allocation per update and frame), `StepperExampleTest` (the stepper)
-+ REQ-UI-003 | Tests | the menus shared (ADR-0454): `MenuOptionTest` (the kinds of option and what the narrowing methods change); the menus of the six games through their `GameTest`, `SettingsSaveTest` and `StringsTest`
++ REQ-UI-003 | Tests | the menus shared (ADR-0454): `MenuOptionTest` (the kinds of option and what the narrowing methods change); the menus of the seven games through their `GameTest`, `SettingsSaveTest` and `StringsTest`
 + REQ-UI-003 | ADR | ADR-0454
 + REQ-UI-001 | ADR | ADR-0467
 + REQ-UI-003 | ADR | ADR-0467

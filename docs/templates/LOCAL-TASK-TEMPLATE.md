@@ -12,11 +12,11 @@ The script reads the fields `Slug`, `Model profile` and `Remove before start` an
 - Slug: <lowercase letters, digits and hyphens; the branch is local/<slug>>
 - Model profile: <PC1 | PC2 | PC3, see docs/local-agents.md>
 - Requirements: <REQ-* identifiers>
-- Decisions: <ADR-NNNN identifiers>
+- Decisions: <ADR-NNNN identifiers, for the commit; opened only when the reason of a rule is needed>
 - Remove before start: <benchmarks only: comma-separated paths removed in the worktree before the worker starts; delete this line otherwise>
 
 ## Batch file
-<link to the page in docs/features/ or to the contract the task implements>
+<link to the page in docs/features/, or to the contract, that holds the rules the task implements>
 
 ## Files in scope
 - <path that may be created or edited>

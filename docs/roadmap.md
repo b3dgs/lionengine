@@ -6,7 +6,7 @@
 
 Phases 0 to 5 and the editor phases E0 to E7 are done: [`engine-features.md`](engine-features.md) says what exists. Every feature page is *Available*, and the section "Not done" of each says what it leaves out.
 
-The column "Phase" of the state table of `engine-features.md` uses these numbers: 0, decisions and skeleton; 1, testable foundation; 2, 2D rendering and media; 3, game world; 4, platforms; 5, advanced extensibility; 6, first game.
+The column "Phase" of the state table of `engine-features.md` uses these numbers: 0, decisions and skeleton; 1, testable foundation; 2, 2D rendering and media; 3, game world; 4, platforms; 5, advanced extensibility; 6, first game. An area that names phase 6 exists: only the game of that phase is left.
 
 What is left:
 
@@ -29,6 +29,8 @@ The owner starts it.
 | Item | Waits for |
 |---|---|
 | The measures on the reference Android phone ([`testing.md`](testing.md), "Measured budgets") | the owner, who runs them on the device |
+| The images of the editor for Windows and macOS, never checked ([`features/editor-distribution.md`](features/editor-distribution.md), "Not done") | the owner, who runs the workflow `editor-desktop` and opens each image |
+| Two costs: the allocations of the JDK for each datagram on an Android device, the images of `AwtTextures` on a desktop with a graphics card ([`features/review-follow-ups.md`](features/review-follow-ups.md), "Not done") | the owner, on these machines |
 | The runs on a Mac (`OQ-174`, `OQ-189`, `OQ-190`) | a Mac: "Mac run checklist" below |
 | Linux ARM32 (its check and its claim) and the package of Linux x86 (`OQ-278`) | an answer of the owner, before a game is distributed there |
 | The choice of a monitor: the default one is used (ADR-0043, `REQ-DISPLAY-010`) | a game that needs it, and a new decision |

@@ -113,11 +113,11 @@ Rules that most often fire on engine code:
 ## 6. Android/DEX constraints (shared modules)
 
 Shared code is everything except the desktop-only modules of section 4 (their POM sets `desktop.only`). It must dex and run on API 26, the Android minimum (ADR-0162, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
-- **Forbidden** (failure observed on the emulator of the minimum API; alternatives in [`android-compatibility.md`](android-compatibility.md)):
-  - qualified enum constants in a pattern `switch` over a sealed interface, virtual threads, `VarHandle` (the build fails);
+- **Forbidden** (failure observed in the build or on the emulator of the minimum API; alternatives in [`android-compatibility.md`](android-compatibility.md)):
+  - qualified enum constants in a pattern `switch` over a sealed interface, virtual threads (the build fails);
   - `String.lines()`, `HexFormat`, sequenced-collection methods (`getFirst`, `addFirst`, `reversed`, ... on a `List` or a `LinkedHashSet`), `CharSequence.isEmpty()` (also on a `StringBuilder`), `String.formatted`, `InputStream.readAllBytes`, `Collectors.teeing`;
   - `Cleaner`.
-- **Not verified, so not used:** anything newer than API 26 that is not in the verified list. When a task needs one, use the basic alternative (a hand-written loop, `java.io`) and say so in the pull request; the Android job then shows whether it works (lint `NewApi`, emulator tests), and a new probe in `android/verification` records it.
+- **Not verified, so not used:** `VarHandle`, and anything newer than API 26 that is not in the verified list. When a task needs one, use the basic alternative (a hand-written loop, `java.io`) and say so in the pull request; the Android job then shows whether it works (lint `NewApi`, emulator tests), and a new probe in `android/verification` records it.
 - **Verified:** lambdas, `var`, switch expressions, text blocks, records, sealed classes, pattern matching for `switch` and `instanceof`, default, static and private interface methods, `List.of`, `Map.of`, `Set.of`, `List.copyOf`, `Set.copyOf`, `Map.copyOf`, `String.isBlank`, `strip`, `repeat`, `Math.clamp`, `java.util.zip`, `java.nio.file` and `SplittableRandom`.
 - **Never** in shared public APIs or hot paths: `java.util.function`, `Optional`, streams, `java.time` (ADR-0037). No reflection, `ServiceLoader` or class scanning (ADR-0020). No `java.desktop` type outside the desktop-only modules.
 

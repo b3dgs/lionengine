@@ -142,7 +142,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 ## Audio
 <!-- area-state: Available | phase: 2, 4 -->
 
-[`features/audio-short-and-long-sounds.md`](features/audio-short-and-long-sounds.md), [`features/audio-pan-pitch-and-filters.md`](features/audio-pan-pitch-and-filters.md), [`features/audio-codec-sc68.md`](features/audio-codec-sc68.md), [`features/audio-codec-adplug.md`](features/audio-codec-adplug.md), [`features/audio-codec-adlmidi.md`](features/audio-codec-adlmidi.md)
+[`features/audio-short-and-long-sounds.md`](features/audio-short-and-long-sounds.md), [`features/audio-pan-pitch-and-filters.md`](features/audio-pan-pitch-and-filters.md), [`features/audio-codec-sc68.md`](features/audio-codec-sc68.md), [`features/audio-codec-adplug.md`](features/audio-codec-adplug.md), [`features/audio-codec-adlmidi.md`](features/audio-codec-adlmidi.md), [`features/android-frontend.md`](features/android-frontend.md) (the Android backend)
 
 - Short sounds start quickly and play many at once, on 16 voices by default, the least important cut first (example `ShortSoundExample`); random variants without an immediate repeat, or several layers together (example `VariantSetExample`).
 - Music and ambient sounds are streamed with little memory, or decoded whole; playlists chain tracks, stop or loop, and skip a broken track (example `LongSoundExample`).
@@ -215,7 +215,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 ## Input
 <!-- area-state: Available | phase: 3–4 -->
 
-[`features/input.md`](features/input.md)
+[`features/input.md`](features/input.md), [`features/android-frontend.md`](features/android-frontend.md) (the Android adapter)
 
 - The game reads actions ("jump", "move"), not keys; the bindings are in code or in a file, and are changed while the game runs (example `InputExample`).
 - Keyboard, mouse and wheel on the desktop (examples `InputDesktop`, `InputLwjgl`); touch, keys and gamepads on Android (example `TouchTargetsAndroid`); gamepads through SDL3 on the desktop, 4 slots by default, plugged and unplugged at any time (examples `GamepadDesktop`, `GamepadLwjgl`).
@@ -464,7 +464,7 @@ Desktop window, on Windows, macOS and Linux:
 - Levels in the format of the engine: layers painted and auto-tiled, objects, shapes, marks, entries, checkpoints and exits placed; Tiled and LDtk levels imported once ([`features/level-format.md`](features/level-format.md), examples `LevelFileExample`, `LevelPreviewExample`, `LevelImportExample`).
 - A brush that chooses the tiles, blocks of tiles, an assistant, a stage map of every level and exit, the import of a picture, and the game started at the cell under the pointer ([`features/level-editor-blocks-stage-map-and-picture-import.md`](features/level-editor-blocks-stage-map-and-picture-import.md), example `LevelToolsExample`).
 - Themes, with a grid of their colors, a preview over a level, a fade and a generator ([`features/themes.md`](features/themes.md)).
-- An image per system with its own Java runtime ([`features/editor-distribution.md`](features/editor-distribution.md)).
+- An image per system with its own Java runtime, those of Windows and macOS not checked ([`features/editor-distribution.md`](features/editor-distribution.md)).
 - Not built: the tabs for the lights and layer effects, the interface pages, the scene flows and state machines, the input bindings and the strings files.
 
 In the running game:

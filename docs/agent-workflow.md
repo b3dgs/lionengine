@@ -38,7 +38,7 @@ To delegate a large approved task, the owner can add a sentence such as "Use sub
 | Work | Preferred agent | Why |
 |---|---|---|
 | Settling open questions, drafting and reviewing ADRs, challenging the architecture | Cloud | Needs broad reasoning and the whole documentation |
-| Defining batches (feature files), reviewing pull requests, cross-module consistency checks | Cloud | Needs a global view |
+| Defining batches (feature page and batch prompt), reviewing pull requests, cross-module consistency checks | Cloud | Needs a global view |
 | Implementing a small, well-specified batch (one module, clear contract and tests) | Local or cloud | Bounded scope fits a smaller context |
 | Writing examples, recipes, API-index entries after an API lands | Local or cloud | Mechanical once the code exists |
 | Asset generation (sprites) and anything needing local GPUs | Local | Hardware is local; provenance and licensing recorded per asset (ADR-0023) |

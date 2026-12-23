@@ -6,7 +6,7 @@ Rules:
 - Do not guess the answer to an open question in code or documentation. Ask, or record the assumption you made and keep it reversible.
 - A new question is added only when a gap is found: its file `open-questions/OQ-NNN.txt`, and its section `## OQ-NNN: <subject>` here, with the options, the recommended one and the assumption made meanwhile ([`open-questions/README.md`](open-questions/README.md)).
 - A new question takes a number of the range reserved for the batch in its prompt (ADR-0218), never the next number read from this file. `python3 -I scripts/dispatch-check.py` gives the first free one.
-- When a question is answered, write the decision record, change the rules it changes in the documents, and remove the question here and its file. Its number stays in the `resolution:` line of the index file of the record ([`decisions/index/`](decisions/index/README.md)) and is never used again.
+- When a question is answered, write the decision record, change the rules it changes in the documents, and remove the question here and its file. Its number stays in the `resolution:` line of the index file of the record ([`decisions/index/`](decisions/index/README.md)) and is never used again. A question that ends without a record goes to the last table of this document.
 - A closed question is found by its number: `grep -r OQ-NNN docs/decisions/index`, or the last table of this document when no record closed it. A document cites the record, never a closed question.
 - "Needed by" is the moment before which the question must be settled.
 

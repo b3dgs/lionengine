@@ -38,7 +38,7 @@ Points to ask me first, in one round (each with the recommended option first):
 
 Scope:
 • <what the batch delivers; what it explicitly leaves to later batches>
-• New ADR: ADR-<NNNN>, the first reserved number.
+• New ADR: <ADR-<NNNN>, the first reserved number | none: no contract, lifecycle, boundary nor dependency changes>.
 
 Tests:
 • <the tests specific to this batch>
