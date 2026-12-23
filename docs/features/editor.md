@@ -106,6 +106,8 @@ Phase E5 page written on 2026-12-12 and validated the same day (every recommende
 
 2026-12-23, follow-up of the review ([ADR-0478](../decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md)): the operations of a level document are in `edit`, which depends on `level`, so a tool edits a level without the in-game editor; the in-game editor fits the size of the frame of the game.
 
+2026-12-23, follow-up of the review ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)): the logic of the level tab is out of the Swing module, one inspector serves documents and placed objects, a game registers the view of a format of its own, and the pictures and the views read every file as edited. Open: `OQ-307` and `OQ-330`.
+
 ## Acceptance criteria
 
 - [x] Decisions accepted and propagated (phase E0).

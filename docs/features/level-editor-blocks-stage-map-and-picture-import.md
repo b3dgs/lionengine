@@ -106,6 +106,8 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-1
 
 2026-12-22, review ([ADR-0469](../decisions/0469-unsaved-work-protected-in-the-workspace-and-the-agent-server.md)): `setMarkNames`, `setStartLevels`, `addDrawing` and `setPlayFrom` are on `EditorRegistry.getLevels()`; `LevelHooks` is removed. A brush, a block, a mark and a place are one `LevelGesture` of the level tab.
 
+2026-12-23, follow-up of the review ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)): `BrushTools`, `BlockTools`, `CellTools` and `PlaceTools` are public in the package `editor.view.level` of `editor`, tested without Swing (`LevelToolsTest`, `PlaceToolsTest`); the palettes, the overlay and the assistant of the brush stay in `editor-swing`. The brush still learns with the tilesets of the disk (`OQ-330`). No gesture changes.
+
 ## Acceptance criteria
 
 - [x] Requirements covered (`REQ-EDIT-015`, `REQ-EDIT-016`).

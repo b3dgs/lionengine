@@ -210,7 +210,7 @@ Details: [`features/ecs.md`](../features/ecs.md), [`features/standard-traits.md`
 - The screen acquires the images of its theme at its creation and the icons of a page at its opening: a missing file fails there, never in a frame, but for an icon set later.
 - An `Inventory` changes and tells its listeners once per call, `exchange` included; the texts of a description may be those of the game (`ItemTexts`).
 
-## Edit documents and editors (ADR-0332, ADR-0335, ADR-0468, ADR-0469, ADR-0471)
+## Edit documents and editors (ADR-0332, ADR-0335, ADR-0468, ADR-0469, ADR-0471, ADR-0480)
 
 - A change is a group of operations on an `EditDocument`, checked by the engine reader before it is taken; a refused group changes nothing. Groups reach a running game through the inbox, between two steps.
 - What is built after an edit reads the edited file: the game places `LiveEditor.getProvider()` first in its resources; the live reloaders update what was built before.
@@ -218,6 +218,7 @@ Details: [`features/ecs.md`](../features/ecs.md), [`features/standard-traits.md`
 - A game and an editor of two versions of `SessionProtocol` do not attach. The window applies the groups of the game by the replay rule of the journal, and tells its reason for a skipped one (ADR-0471).
 - A playtest run writes every probe it declares in its first state, but for the events, `false` until written (ADR-0469, ADR-0471).
 - The desktop editor and the agent server write a file only when asked, never over a change of the disk they have not told once (`SaveConflictException`), and an agent writes a journal inside the project only.
+- A picture and a view of the editor read every file as edited: `Workspace.getEditedResources` is the state when asked, for another thread; `Workspace.getLiveResources` is the state at each reading, for the thread that changes the documents. A view created by a game (`PreviewFactory`) is closed by the editor (ADR-0480).
 
 ## Logging (ADR-0031)
 

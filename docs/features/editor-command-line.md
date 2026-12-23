@@ -158,6 +158,8 @@ Later change, 2026-12-11 ([`desktop-editor.md`](desktop-editor.md) batch 1, [ADR
 
 2026-12-22, review ([ADR-0469](../decisions/0469-unsaved-work-protected-in-the-workspace-and-the-agent-server.md)): the launcher registers the engine: `EditorLauncher.run(args, new GameEditor())`, an `EngineExtension` given being refused at the start; `EditorLauncher.createRegistry(extensions)` gives the same registry to a test. `addRoot(Class)` and `addActions(list)` shorten an extension; the tile count of a rules file is read from the tileset that names it; the data of the levels move to `EditorRegistry.getLevels()`, a `LevelData`. `apply` finds the `*.autotile` files. No command, option or exit code changes, but the limit of `--steps` of `render`.
 
+2026-12-23, follow-up of the review ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)): an extension gives the view of its format with `addPreview(format, factory)`, drawn by `render`. The error of an auto-tiling rules file that no tileset names lists the files that could not be read: `...; files not read: <path>:<line>:<column>: <reason>`. No command, option or exit code changes.
+
 ## Open points
 
 - Decided by batch 3 ([ADR-0342](../decisions/0342-game-data-of-the-editor-registry-and-the-showcase-editor-launchers.md) decision 6, ACCEPTED on 2026-12-11): the editor extensions of the showcase games live in the desktop module `showcase-editor`, the only module that depends on `showcase`; the Android build is unchanged (the module is left out by its `jdk.version`, and `android/showcase` copies only the sources of `showcase`).

@@ -1,1 +1,1 @@
-open: | `OQ-307` | The packages of `editor-swing` | Open, recommendation in its row | After `OQ-305`, before the release of `editor-swing` |
+open: | `OQ-307` | The packages of `editor-swing`: the map of its classes, a launcher module or an exception to the package rule | Open, recommendation in its row | Before the release of `editor-swing` |

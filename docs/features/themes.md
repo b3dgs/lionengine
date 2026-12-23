@@ -115,6 +115,8 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done (2026-12-17,
 
 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `new ThemeLoader(resources[, reader]).load(key)` replaces the static `load`; `update(seconds)` replaces `advance`; `ThemeView` is the common type of `Theme` and `ThemeFade`, so a game keeps one field, the fade during the change and the next theme after it; a theme that cannot be built keeps nothing loaded, whatever the failure; its water draws through the shapes of its sky.
 
+2026-12-23, follow-up of the review ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)): **a change of behavior** of the theme tab of the editor: it follows the files that its theme, its level and its second theme name, such as a background or a tileset, read as edited; it followed the level and the second theme alone before (`LevelThemeTabTest.testFollow`).
+
 ## Acceptance criteria
 
 - [x] Requirements covered (`REQ-RASTER-006`, `REQ-RASTER-007`).

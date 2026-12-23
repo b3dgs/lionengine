@@ -7,3 +7,5 @@
 | REQ-SAVE-007 | Should | VALIDATED | ADR-0189, ADR-0193 | — | `SettingsSaveTest` of rally, reef, meadow, nebula and hollow (options come back over the same `MemoryProvider`, a missing, corrupt, newer or other-format file and a value no longer offered give the defaults with warnings), `SettingsReaderTest`, `DisplaySaveTest` (screen mode, sizes, CRT before and after it is offered, the keys), the launch tests (a store given to `DesktopLauncher.launch`) | verified by tests (desktop and headless; Android build by the CI job) |
 + REQ-SAVE-005 | ADR | ADR-0457
 + REQ-SAVE-005 | Tests | `SaveStoreTest.testRefusedKeyKeepsBackup`, `testRefusalForgotten` and `testTooLongKeyWritableAfterRead` (ADR-0457)
++ REQ-SAVE-001 | ADR | ADR-0480
++ REQ-SAVE-001 | Tests | `JsonWriterTest.testCompact` and `testCompactSize` (a document on one line, read back to equal values, its size limit; ADR-0480)

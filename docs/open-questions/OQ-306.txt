@@ -1,1 +1,0 @@
-open: | `OQ-306` | One inspector for the object tab and the level tab | Open, recommendation in its row | The first game that places objects with many values |
