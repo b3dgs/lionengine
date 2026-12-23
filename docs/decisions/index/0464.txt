@@ -7,3 +7,7 @@ supersession: | [`ADR-0464`](0464-audio-api-and-mixer-hardening.md) | [`ADR-0071
 supersession: | [`ADR-0464`](0464-audio-api-and-mixer-hardening.md) | [`ADR-0072`](0072-unchecked-decoder-and-stream-failures.md) decision 2 (in part) | the failures of the short sounds wrapped too |
 supersession: | [`ADR-0464`](0464-audio-api-and-mixer-hardening.md) | [`ADR-0213`](0213-audio-pan-pitch-positional-sounds-and-low-pass.md) decision 3 (in part) | `playAll` |
 supersession: | [`ADR-0464`](0464-audio-api-and-mixer-hardening.md) | [`ADR-0358`](0358-audio-codec-sc68-atari-st-and-amiga-music.md) decisions 5 and 6 (in part) | the subsong asked is read alone, 720,000 rows at most |
+supersession: | [`ADR-0464`](0464-audio-api-and-mixer-hardening.md) | [`ADR-0073`](0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md) decision 7 (in part) | the constant `BLOCK_FRAMES` removed from the public decoder |
+supersession: | [`ADR-0464`](0464-audio-api-and-mixer-hardening.md) | [`ADR-0358`](0358-audio-codec-sc68-atari-st-and-amiga-music.md) decision 7 (in part) | the constant `BLOCK_FRAMES` removed from the public decoder |
+supersession: | [`ADR-0464`](0464-audio-api-and-mixer-hardening.md) | [`ADR-0368`](0368-audio-codec-adplug-adlib-music.md) decision 8 (in part) | the constant `BLOCK_FRAMES` removed from the public decoder |
+supersession: | [`ADR-0464`](0464-audio-api-and-mixer-hardening.md) | [`ADR-0369`](0369-audio-codec-adlmidi-midi-music-on-opl3.md) decision 8 (in part) | the constant `BLOCK_FRAMES` removed from the public decoder |

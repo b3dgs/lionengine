@@ -20,6 +20,7 @@ BUILD = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
 TIER = runpy.run_path(str(ROOT / "scripts/build-tier.py"))
 MAVEN = runpy.run_path(str(ROOT / "scripts/ci-maven.py"))
 TREND = runpy.run_path(str(ROOT / "scripts/ci-trend.py"))
+DOCS = runpy.run_path(str(ROOT / "scripts/generate-docs.py"))
 GAME = "lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/"
 EXAMPLE = "lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/"
 DEVICE = "android/verification/src/androidTest/java/Probe.java"
@@ -27,6 +28,31 @@ DEVICE = "android/verification/src/androidTest/java/Probe.java"
 
 def planned(*paths, stage="all"):
     return TIER["plan"](list(paths), stage)[0]
+
+
+class SupersededNoteTest(unittest.TestCase):
+    """The note the decision lists give to a decision that a later one replaces (docs/decisions/index/README.md)."""
+
+    @staticmethod
+    def entry(number, *rows):
+        lines = [f"| [`ADR-{number}`]({number}-later.md) | {replaces} | {scope} |" for replaces, scope in rows]
+        return (number, number + "-later.md", "ACCEPTED", {"index": ["- item"], "supersession": lines})
+
+    def test_part_whole_and_several_records(self):
+        entries = [self.entry("0044", ("[`ADR-0041`](0041-a.md)", "whole decision (the chain)")),
+                   self.entry("0050", ("[`ADR-0012`](0012-b.md)", "test framework version")),
+                   self.entry("0162", ("[`ADR-0012`](0012-b.md) (in part), [`ADR-0041`](0041-a.md) decision 2",
+                                       "the job")),
+                   self.entry("0045", ("ADR-0002 to ADR-0004 and ADR-0040", "the vocabulary"))]
+        notes = DOCS["superseded_notes"](entries)
+        self.assertEqual(" Superseded by ADR-0044. Superseded in part by ADR-0162.", notes["0041"])
+        self.assertEqual(" Superseded in part by ADR-0050, ADR-0162.", notes["0012"])
+        self.assertEqual({"0002", "0003", "0004", "0012", "0040", "0041"}, set(notes))
+        self.assertEqual(" Superseded in part by ADR-0045.", notes["0003"])
+
+    def test_a_decision_never_replaces_itself(self):
+        entries = [self.entry("0100", ("[`ADR-0100`](0100-later.md) decision 2 (in part)", "a later amendment"))]
+        self.assertEqual({}, DOCS["superseded_notes"](entries))
 
 
 class ScopeTest(unittest.TestCase):
