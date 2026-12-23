@@ -774,3 +774,105 @@ Their engine pin (`scripts/engine.env`, the two build files and the agent pack o
 ## 9. Cost
 
 39 sub-agent runs, 19.4 million tokens in total (the lead session itself is not counted): 14 reviewers 6.3 million, 15 code batches 8.8 million, 5 documentation batches 2.5 million, the two game migrations 0.7 million, the two Sonar batches 0.6 million, the compilation of the tables of this report 0.5 million. A reviewer took 4 to 8 minutes; a code batch 45 minutes to 1 hour 50 minutes, most of it building and testing. The code batches ran in three waves of up to six at once, each in its own git worktree with its own local Maven repository, and were merged one at a time by the lead; three merges needed a conflict resolved by hand.
+
+## 10. Follow-up of 2026-12-23
+
+The owner read the 43 questions of section 6 and the remainders listed under them, and answered on 2026-12-22: "Apply all recommended". Option A of each question is therefore his decision; where an option said "measure first", the measure was taken first. The work was done the next night by the same session, on the same branch name restarted from `main` after the merge of the first pull request ([#1412](https://github.com/b3dgs/lionengine/pull/1412), commit `d5b4755`), and is the second pull request of the review.
+
+Sections 1 to 9 keep the review as the first pull request merged it. Three places are brought to the state after the follow-up: the states of section 4 and its count (a state that says "in the follow-up" changed here), the note at the head of section 6, and this section.
+
+### Batches, records and what a game sees
+
+Fifteen code batches, one at a time or in groups whose files did not meet, each in its own worktree with the whole build before its commit; eight documentation batches wrote the records from the reports. Each record gives the list `old call -> new call` a game follows, and a section "Details chosen by the batch" for what the option left open.
+
+| Record | Questions closed | What changes |
+|---|---|---|
+| [ADR-0472](docs/decisions/0472-axes-on-digital-actions-touch-areas-and-player-rumble.md) | `OQ-280`, `OQ-281`, `OQ-312`, `OQ-321` | A stick or a trigger bound to a digital action with a threshold; the character printed on a key; the rumble and the gamepad of a `Player`; `TouchAreas` for controls drawn on a touch screen; `ActionSet` numbers and lists the actions; `SdlGamepads.openOrNone`. New requirement `REQ-IN-015` |
+| [ADR-0473](docs/decisions/0473-streamed-sounds-decoded-on-a-thread-of-their-loader.md) | `OQ-282`, `OQ-283` | A streamed sound is decoded on a thread of its loader, so a slow read no longer interrupts every voice; `LongSound.prepareAsync`; `DecoderSettings` for the three emulated decoders |
+| [ADR-0474](docs/decisions/0474-joins-challenged-with-a-cookie-and-one-address-per-stream-peer.md) | `OQ-284`, `OQ-285`, `OQ-318`, `OQ-320` | Protocol version 2: a join is challenged with a cookie before it holds a slot; a client tells that its loop runs at another step rate than its server (`hasStepRateMismatch`); the address a stream peer announces is checked; the counters of a client are `ClientWorldStats`; one public `ContentHash` |
+| [ADR-0475](docs/decisions/0475-one-type-for-the-maps-of-a-loaded-level.md) | `OQ-286`, `OQ-290` | One `MapLayers` for the levels of the three formats (`TiledLevel` removed); `GridPathFinder.find` answers `false` for an impassable goal; `LevelWriter` is an object |
+| [ADR-0476](docs/decisions/0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md) | `OQ-291`, `OQ-292`, `OQ-295`, `OQ-309` | A ray meets the rigid bodies and a body stands on a one-way platform; the bodies turn with `Angles`, the same bits on every platform; `setTrigger` and `setSwept` on a `RigidBody`; a floor entered by a rounding error is no longer a wall |
+| [ADR-0477](docs/decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md) | `OQ-296`, `OQ-298`, `OQ-299`, `OQ-301`, `OQ-302` | `inventory-ui` built on `ui`; an inventory written and read; `ResourceKey` for the icons; an action given to a button; one shape for the world drawings of `debug`. New requirement `REQ-INV-016` |
+| [ADR-0478](docs/decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md) | `OQ-303`, `OQ-304` | `LevelEdits` in `edit`, so the desktop editor no longer depends on the in-game one for them; the in-game editor fits the frame it is given |
+| [ADR-0479](docs/decisions/0479-tint-and-alpha-required-and-a-filter-prepared-before-its-request.md) | `OQ-293`, `OQ-317` | `ColorCapability` and `ColorEffect` removed: every backend applies a tint and an alpha; a custom filter is compiled by `RenderBackend.prepare(OutputFilter)` before it is requested |
+| [ADR-0480](docs/decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md) | `OQ-305`, `OQ-306`, `OQ-308`, `OQ-315` | The gestures of the level tab out of the Swing module (`editor.view.level`); one inspector for the object tab and the level tab; a game registers the view of its format; a picture reads every file as edited |
+| [ADR-0481](docs/decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md) | `OQ-297`, `OQ-310`, `OQ-322` | `SavedDocument` over the save store; `Parameter.write` and `readOr`; `WorldScene.setLevel` for a level of several maps; `SaveStore.openOrOff`; an example of `Projection.setCamera` |
+| [ADR-0482](docs/decisions/0482-one-public-class-of-argument-checks.md) | `OQ-289` | One public `Checks` in `core`, one form for the messages of the argument checks |
+| [ADR-0483](docs/decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md) | `OQ-287`, `OQ-313`, `OQ-314` | The scenery of a level in the new module `lionengine-scenery`; `graphics` no longer depends on `camera`; a water file states its rest line; the theme generator in the editor |
+| [ADR-0484](docs/decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md) | `OQ-288` | One `CameraView` sampled once per frame (`ViewTransform` and `ViewRectangle` removed); the zoom, the bounds and the shake of a `Camera` as three objects |
+| [ADR-0485](docs/decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md) | `OQ-294`, `OQ-319`, `OQ-300` for the levels | One `Clock` in `core`; `CommandBuffer.readEntry` replaces 22 getters; the level classes of `composition` in `composition.level`; the argument checks of the last modules on `Checks` |
+| [ADR-0486](docs/decisions/0486-an-agent-pull-request-is-reviewed-on-request.md) | `OQ-316` | The two documents that asked for a reviewer of every pull request say what the workflows do: a review on request |
+| [ADR-0487](docs/decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md) | `OQ-311` | A game launched in one call on each front-end from one `LaunchOptions`: `AwtLauncher`, `LwjglLauncher` and the Android `GameActivity`. New requirement `REQ-PLATFORM-006` |
+
+Modules: the 47 Maven modules of the first pull request become 50 (`lionengine-scenery`, `lionengine-launcher-awt`, `lionengine-launcher-lwjgl`) and the 5 Android library modules become 6 (`launcher-android`). Each has a reason of its own: the scenery is what made every user of an image depend on the camera, and a launcher is the one place that names a platform, a renderer and the devices together, which no shared module may do.
+
+### Where the chosen option could not be applied whole
+
+- **`OQ-307`, the packages of `editor-swing`.** A package may use itself and its ancestors only, so no class of the module could register the tabs of sibling packages. The question stays open, rewritten with three options.
+- **`OQ-300`, the views of `composition`.** The option keeps `WorldScene` in the root package, and `WorldScene` uses the views: the same rule refused 8 uses. The levels moved; the views are the new `OQ-332`.
+- **Measured and left as they are:** the three readers of a snapshot (NET-13: the parse does not show in a client step) and the step of a level preload (MAP-24).
+- **Not possible any more:** the overload of `ParticleEmitter.render` that takes the camera reader, since `graphics` no longer depends on `camera`.
+
+### Questions open after the follow-up
+
+Seven, each with its options in [`docs/open-questions.md`](docs/open-questions.md); none blocks a game.
+
+| Question | Subject | Recommended |
+|---|---|---|
+| `OQ-307` | The packages of `editor-swing` | Keep one package with its class map |
+| `OQ-327` | A fast path in `Angles` for an angle already in one turn | Add it, the bits checked and the pile measured again |
+| `OQ-328` | Two tests of the push-out still without tolerance (a wall entered sideways, the top of a one-way platform) | The same tolerance of 1e-6 m, each with a test that fails first |
+| `OQ-329` | The text of the driver when a filter is refused | Yes or no for the game, the text in the log |
+| `OQ-330` | Four readers of the editor that still read the other files from the disk | The provider of the edited state for the four |
+| `OQ-331` | The shader files of a game launched by a launcher | The launch options take the resources of the shaders |
+| `OQ-332` | The views of `composition` | `composition.view` also takes `WorldScene`, `WorldSceneBuilder` and `SceneMaps` |
+
+### Details to check first
+
+The details a batch chose are listed in each record. Those that change what a running game does:
+
+- A client and a server of different protocol versions refuse each other (version 2).
+- A water file without `line` is refused, and its effects are off unless the file turns them on.
+- A `CameraView` read before its first sample throws; a sample of a view that overflows `double` is refused and keeps the previous values, where the reads gave infinity or NaN (ADR-0156 decisions 5 to 7, superseded).
+- `RenderCommand.getViewportX()` includes the guard band, which the removed getter did not; nothing changes at the default guard of 0.
+- `LongSoundLoader.setStreamBuffer` refuses fewer than 2 chunks.
+- `GameWiring.start(Scene)` throws when another scene is pending.
+- `TileCollisionDrawing.FLOORS` no longer draws the tops of one-way cells, which have the family `PLATFORMS`.
+- A shape that enters the top or the bottom of a mover by at most 1e-6 m is no wall: positions recorded by a game may move by that much.
+- The threads of the engine are named `lionengine-audio-decoder`, `lionengine-audio-javasound` and `lionengine-audio-android`.
+
+### Verification of the follow-up
+
+Run by the lead in the same 4-processor container, on the final code of the branch (no code changed after them, only documents and the documentation generator):
+
+| Check | Command | Result |
+|---|---|---|
+| Build and every test on JDK 21, platform tests included | `xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" mvn -B -o install -Pplatform-tests` | BUILD SUCCESS in 9 min 48 s: 13,502 tests, 0 failures, 0 errors, 180 skipped by their tags or their own conditions |
+| The same on JDK 25 | the same with `verify` and JDK 25 | BUILD SUCCESS in 11 min 3 s: 13,502 tests, 0 failures, 0 errors, 180 skipped |
+| Benchmarks with their time budgets | `mvn -B -o -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer,lionengine-scenery -am verify -Pbenchmark` | BUILD SUCCESS in 4 min 37 s: the 8 benchmark classes within their budgets |
+| Android: lint against API 26, unit tests of the three Android modules, the launcher, DEX of debug and release, the three applications and their device tests compiled | the Gradle tasks of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job", with `:launcher-android:lintDebug` and `:launcher-android:assembleDebug` | passed |
+| Device tests on the local emulator (API 26, software emulation) | `:verification:connectedDebugAndroidTest :showcase:connectedDebugAndroidTest` on a wiped device | showcase: 12 tests, 0 failures, through `ShowcaseActivity`, which extends the activity of `launcher-android`: the Android launcher ran on a device; verification: 355 tests, 2 failures. `AndroidPlatformTest.testLifecycleOrder` fails on this emulator for `main` too. `AndroidInputTest.testTouches` failed once while two other builds ran, and its class then passed three times in a row on the quiet device: both depend on the speed of the emulator, and the emulator job of the pull request decides |
+| Sonar, before the push | `python3 -I scripts/check-sonar.py` | three runs: 39 issues that `main` does not have, then 2, then none (below) |
+| API index against the compiled classes | `python3 -I scripts/check-api-index.py`, and `--android` | OK: 1,688 names |
+| Documents, modules, provenance, website, script tests | `check-docs.py`, `check-modules.py`, `check-provenance.py`, `check-website.py`, `test-ci.py` | OK |
+
+Each code batch also ran the whole build with its tests in its own worktree before its commit. Not run: the tests that need a sound device or a physical gamepad, Windows, macOS and the three other architectures, which the full build of the pull request runs.
+
+What the checks of the lead found that no batch could see:
+
+- **The machine.** The container restarted once, most likely out of memory, with seven agents, an emulator, Gradle and Maven at work: files survived, processes did not, and the agents were resumed. From then on at most five builds ran at once and none beside an emulator.
+- **Device tests that compare messages.** Six expected messages of `CameraTest` under `android/verification` were stale after the argument checks took one form: only the emulator showed it, since no JVM build compiles these tests against JUnit 4 on a device. They are fixed, and the traps of the local emulator (a run that ends green with zero tests when the application is already installed, time-dependent tests under software emulation) are written in the Android pitfalls of the `engine-batch` skill.
+- **A launcher that needed the Android SDK for nothing.** `GameLaunch` opened its storage through a call that pulled `resources-android` into the Android launcher; it now takes the log too, and each launcher passes its own opener.
+- **Thread names.** The decoder thread and the two mixing threads did not follow the naming rule of ADR-0155; renamed.
+- **Sonar.** The pre-check of the branch listed 39 issues that `main` does not have. One was a defect of this branch: an inspector kept after its file was closed threw a `NullPointerException` where its contract says `IllegalStateException`; fixed with two tests that fail without the fix. The 38 others were form and are fixed without a suppression, two of them after a second run (an example that asked the input state for its touch areas at each read, and a release after a failure that the analysis read as a missing try-with-resources). The third run, on the final commit of the code, reports no issue beyond those of `main`, after its own build of the whole reactor (13,220 tests, 0 failures).
+
+### Games outside the repository
+
+Both games were brought to the final API by a sub-agent each, and build and pass their tests against it. Their engine pin moves to the merge commit of the second pull request once it is merged.
+
+- **Lionheart Remake**: 104 files; 1,579 tests pass, and the screen and shader tests under a virtual display. No expected value of a test moved: the routes, the recorded positions and the pixel tests keep their values. The scenery dependency is added, the camera is read through sampled views, the playtest writes only the events that happened. Its launch stays its own, since it has a menu and options the launchers do not give. Its documents were reviewed against its code and the final engine (about 115 corrections).
+- **Swell Window**: another session of the owner was writing the game on its own branch, 84 commits ahead of `main`, so that branch is the one migrated, in one step across both rounds: 25 files; 831 tests pass and the screen tests under a virtual display. Its documents were not reviewed, at the owner's request.
+
+### Cost of the follow-up
+
+32 sub-agent runs for the follow-up, 14.3 million tokens (the lead session is not counted): 15 code batches 7.0 million, 8 documentation batches 3.3 million, the 6 reviewers of the final documentation review 3.3 million (5 for the engine, 1 for Lionheart Remake), the two game migrations 0.5 million, the Sonar fix batch 0.2 million. With the 19.4 million of section 9, the review cost 33.7 million tokens of sub-agents in 71 runs.
