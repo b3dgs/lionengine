@@ -60,7 +60,7 @@ jobs:
         uses: ./.github/actions/setup-build
 
       - name: Benchmarks with their time budgets
-        run: mvn -B -ntp -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark
+        run: mvn -B -ntp -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer -am verify -Pbenchmark
 
       # The raster of the AWT renderer is compared with Java2D: without the probes of the coverage agent, which slow
       # the Java loop and not the loops of Java2D (ADR-0247). A step of its own, so that the other benchmarks keep
