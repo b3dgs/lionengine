@@ -239,11 +239,11 @@ The `templates` of a sheet definition map exact key colors to target colors (`#R
 ## Load in the background behind a loading screen
 
 - Module: `core`, `graphics`
-- Types: `AsyncHandle`, `AsyncState`, `LoadGroup`, `AsyncLoading`, `AsyncWork`, `AsyncCompletion`, `WorkerPool`, `Inbox`, `ImageCache`
+- Types: `AsyncHandle`, `AsyncState`, `LoadGroup`, `AsyncLoading`, `AsyncWork`, `AsyncCompletion`, `AsyncDiscard`, `WorkerPool`, `Inbox`, `ImageCache`
 - Example: `LoadingScreenExample`
 - Since: 11.0.0
 
-In the `enter` of a loading scene, `cache.loadAsync(key, workers, inbox)` with the platform's worker pool and the loop's inbox, then `group.add(handle)`; each update read `group.getState()`: `READY` hands the values over (`get()`) and switches scene, `FAILED` gives `getFailure()`; draw `getProgress()` in `[0, 1]`; states change only at inbox delivery; `cancel()` is best effort and a cancelled load caches nothing; the values of ready handles are owned and released by the requester; a module writes its own request with `AsyncLoading.submit(workers, inbox, work, completion)`, the work only reading and decoding; runtime thread only (REQ-RT-004, REQ-RT-010)
+In the `enter` of a loading scene, `cache.loadAsync(key, workers, inbox)` with the platform's worker pool and the loop's inbox, then `group.add(handle)`; each update read `group.getState()`: `READY` hands the values over (`get()`) and switches scene, `FAILED` gives `getFailure()`; draw `getProgress()` in `[0, 1]`; states change only at inbox delivery; `cancel()` is best effort and a cancelled load caches nothing; the values of ready handles are owned and released by the requester; a module writes its own request with `AsyncLoading.submit(workers, inbox, work, completion)`, the work only reading and decoding, and a fifth argument, `AsyncDiscard`, for a result that holds an open file or a native object, freed when the request is cancelled (ADR-0473; `LongSound.prepareAsync` uses it); runtime thread only (REQ-RT-004, REQ-RT-010)
 
 ## Define the animations of a sprite in code or in its sheet definition
 

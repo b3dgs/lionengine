@@ -50,18 +50,22 @@ record LdtkEntity(String identifier, String iid, double x, double y, double widt
   int getInt(String key, int defaultValue)
   double getDouble(String key, double defaultValue)
   boolean getBoolean(String key, boolean defaultValue)
-record LdtkLevel(List<String> names, List<TileMap> maps, List<LdtkEntity> objects)
-  boolean hasMap(String name)
-  TileMap getMap(String name)
+record LdtkLevel(MapLayers layers, List<LdtkEntity> objects)
   List<LdtkEntity> getObjects(String identifier)
   boolean hasObject(String iid)
   LdtkEntity getObject(String iid)
-  void update(double stepSeconds)
-  void close()
 final class LdtkMapLoader
   LdtkMapLoader(Resources resources)
   LdtkMapLoader(Resources resources, JsonReader reader)
   LdtkLevel load(SheetGroup group, ResourceKey key, String level)
+final class MapLayers
+  MapLayers(List<String> names, List<TileMap> maps)
+  List<String> getNames()
+  List<TileMap> getMaps()
+  boolean hasMap(String name)
+  TileMap getMap(String name)
+  void update(double stepSeconds)
+  void close()
 final class TileAdjacency
   static final int HORIZONTAL
   static final int VERTICAL
@@ -216,19 +220,12 @@ final class TileOrientation
   static final int COUNT
   static boolean isValid(int orientation)
   static boolean isDiagonal(int orientation)
-record TiledLayers(List<String> names, List<TileMap> maps, List<TiledObject> objects)
-  boolean hasMap(String name)
-  TileMap getMap(String name)
-  List<TiledObject> getObjects(String type)
-  void update(double stepSeconds)
-  void close()
-record TiledLevel(TileMap map, List<TiledObject> objects)
+record TiledLayers(MapLayers layers, List<TiledObject> objects)
   List<TiledObject> getObjects(String type)
 final class TiledMapLoader
   TiledMapLoader(Resources resources)
   TiledMapLoader(Resources resources, JsonReader reader)
   TileMap load(SheetGroup group, ResourceKey key)
-  TiledLevel loadLevel(SheetGroup group, ResourceKey key)
   TiledLayers loadLayers(SheetGroup group, ResourceKey key)
 record TiledObject(String name, String type, double x, double y, double width, double height, Map<String, String> properties)
   double getCenterX()

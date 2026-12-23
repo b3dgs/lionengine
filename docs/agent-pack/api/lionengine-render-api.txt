@@ -5,10 +5,6 @@ package com.b3dgs.lionengine.render
 
 enum BlendMode
   NORMAL, ADDITIVE, MULTIPLY
-interface ColorCapability
-  boolean isSupported(ColorEffect effect)
-enum ColorEffect
-  TINT, ALPHA
 final class CommandBuffer
   static final int NO_TINT
   static final int NO_NORMAL_MAP
@@ -155,10 +151,11 @@ final class RasterResources
   static final int MAX_COLORS
   static void checkIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
   static void checkLinePalette(int colors, int lines, int[] rgb)
-interface RenderBackend extends ColorCapability
+interface RenderBackend
   TextureStore getTextureStore()
   boolean isSupported(OutputFilter filter)
   void register(CustomFilter filter)
+  boolean prepare(OutputFilter filter)
   List<FilterParameter> getParameters(OutputFilter filter)
   void setParameter(OutputFilter filter, String name, float value)
   float getParameter(OutputFilter filter, String name)

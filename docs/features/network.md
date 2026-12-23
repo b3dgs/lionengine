@@ -35,13 +35,13 @@ Replication of ECS objects, prediction and interpolation (`multiplayer`); NAT tr
 | Default port | 19880, configurable in `[1024, 65535]`; clients bind an ephemeral port |
 | Datagram payload | at most 1,200 bytes by default, configurable in `[512, 1472]` |
 | Loopback | `LoopbackNetwork` links in-process transports, no socket; delivers at the next poll |
-| TCP (ADR-0400, `REQ-NET-018`) | `StreamTransport` carries the same datagrams over TCP connections, each framed by its length on two bytes, for links that forward TCP only (`adb forward`): the opening side announces the port it listens on, an answer goes through the connection the peer opened, at most 64 connections, an oversized datagram skipped and counted; a server takes it beside its UDP transport (`addTransport`) |
+| TCP (ADR-0400, `REQ-NET-018`) | `StreamTransport` carries the same datagrams over TCP connections, each framed by its length on two bytes, for links that forward TCP only (`adb forward`): the opening side announces the port it listens on, an answer goes through the connection the peer opened, at most 64 connections, one connection per address (ADR-0474), an oversized datagram skipped and counted; a server takes it beside its UDP transport (`addTransport`) |
 | Conditions | `ConditionedTransport` wraps any transport with `NetworkConditions`: latency (s), jitter (s), loss, duplication and reordering ratios in `[0, 1]`, seed; deterministic for a seed and a time sequence |
 
 ### Packets (`REQ-NET-003`, `REQ-NET-015`)
 
-- Header of 21 bytes, big-endian: CRC32 checksum (over protocol id `0x4C494F4E`, protocol version `1` and the rest of the packet; id and version not sent), type (1 byte), session token (8), sequence (`uint16`), ack (`uint16`), ack bits (32 bits).
-- Types: `INFO_REQUEST`, `INFO_RESPONSE`, `CONNECT_REQUEST`, `CONNECT_ACCEPT`, `CONNECT_REJECT`, `DATA`, `DISCONNECT`.
+- Header of 21 bytes, big-endian: CRC32 checksum (over protocol id `0x4C494F4E`, protocol version, `2` since ADR-0474, and the rest of the packet; id and version not sent), type (1 byte), session token (8), sequence (`uint16`), ack (`uint16`), ack bits (32 bits).
+- Types: `INFO_REQUEST`, `INFO_RESPONSE`, `CONNECT_REQUEST`, `CONNECT_ACCEPT`, `CONNECT_REJECT`, `DATA`, `DISCONNECT`, `CONNECT_CHALLENGE` (ADR-0474).
 - Sequence comparison with wrap-around: `a` is newer than `b` when `(a - b) & 0xFFFF` is in `[1, 32767]`.
 - A packet with a wrong checksum, an unknown type, a read past its end, a value out of range, or a token or address not matching a connection is dropped and counted; nothing is thrown into game code.
 - `NetWriter` and `NetReader` over preallocated arrays: byte, boolean, `int`, `long`, varint (LEB128; zigzag for signed), `float` and `double` as exact IEEE bits, UTF-8 string with a varint length and a maximum checked on read.
@@ -58,15 +58,18 @@ Replication of ECS objects, prediction and interpolation (`multiplayer`); NAT tr
 - `ClientConfig`: server address and port, player name, game id (`namespace:name`), game version (`int`), extra content hash (`int`, default 0; `multiplayer` passes its schema hash), authentication data (bytes, default empty, at most 512).
 - Content hash: 32-bit FNV-1a over the registered message types (ids, deliveries, order) and the extra content hash; computed the same way on the server from `ServerConfig`.
 - `CONNECT_REQUEST` padded to the maximum datagram size, resent every 0.5 s; the attempt fails with `TIMEOUT` after 10 s.
-- Server checks in this order, the first failure being the `RejectReason`: `PROTOCOL_MISMATCH`, `GAME_MISMATCH`, `CONTENT_MISMATCH`, `NOT_JOINABLE`, `SERVER_FULL`, `NAME_INVALID`, `NAME_TAKEN`, `AUTH_FAILED` (`Authenticator` callback, default accept, optional text).
+- `CONNECT_CHALLENGE` (ADR-0474): the answer to a request without a valid cookie, before any check; it carries a cookie of the address, the nonce and a secret of the server, valid 5 to 10 s, and the server keeps nothing of the request. The client sends its request again at once with the cookie.
+- Server checks of a request with its cookie, in this order, the first failure being the `RejectReason`: `PROTOCOL_MISMATCH`, `GAME_MISMATCH`, `CONTENT_MISMATCH`, `NOT_JOINABLE`, `SERVER_FULL`, `NAME_INVALID`, `NAME_TAKEN`, `AUTH_FAILED` (`Authenticator` callback, default accept, optional text).
 - `CONNECT_ACCEPT`: player id, session token (64 bits from `SecureRandom`), server tick, step rate (Hz), snapshot interval (ticks), server name; the player joins when its client answers with a packet carrying the token, within 2 s or the timeout if shorter; until then nothing else is sent to it (ADR-0466). The player list follows in reliable messages (ADR-0103). A repeated request gets the same answer.
-- One pending connection per source address. A `PacketProtection` stage is planned (ADR-0039), not declared yet: protocol version 1 applies none.
+- One pending connection per source address. A `PacketProtection` stage is planned (ADR-0039), not declared yet: the protocol applies none.
 
 ```mermaid
 sequenceDiagram
   participant C as Client
   participant S as Server
   C->>S: CONNECT_REQUEST (versions, game, content hash, name, auth data), padded
+  S-->>C: CONNECT_CHALLENGE (cookie), nothing kept
+  C->>S: CONNECT_REQUEST with the cookie
   Note over S: protocol, game, content, joinable, capacity, name, authenticator
   alt accepted
     S-->>C: CONNECT_ACCEPT (player id, token, tick, rates, server name)
@@ -230,8 +233,15 @@ Seconds for every duration, bytes for sizes, ticks as `int`. JDK APIs: `java.nio
 - A join: the player exists on the server once its client answered the acceptance, one server update after `onConnected`; a game sends to a player from `onPlayerJoined`.
 - Limits: 2 s to answer an acceptance; 32 name and property requests in a row then 16 per second per player (`ServerConfig.withRequestLimit`, `RejectReason.RATE_LIMITED`); 256 refusals remembered; 2,048 datagrams per transport and update; 100 dropped datagrams per UDP poll; 64 TCP connections, the oldest that never sent a datagram giving its place; port 0 refused.
 - API: `NetworkClient.disconnect()`, `addConnectionListener`; `ServerConfig.toClient`; `NetworkConditions.PERFECT` with its `with` methods; `NetWriter.writeBytes`, `copyTo`, `varIntBytes`, `NetReader.readBytes`, `skip`; `getMaxUnreliableSize` and `getMessageTypeCount` removed.
-- Left open: `OQ-284` (spoofed requests that hold the slots, 2 s at a time).
 - Tests: `HostilePeerTest`, `StreamTransportTest`, `UdpTransportTest.testPollBounded`, `TransportContract`.
+
+2026-12-23, follow-up of the review ([ADR-0474](../decisions/0474-joins-challenged-with-a-cookie-and-one-address-per-stream-peer.md), owner answers to `OQ-284` and `OQ-320`):
+- The protocol is version 2: a request is answered by a challenge first, and a spoofed address holds no slot. A join takes one more round trip; peers of versions 1 and 2 refuse each other (`PROTOCOL_MISMATCH`).
+- `StreamTransport`: a second connection announcing the address of a live one is closed; the datagrams of a connection refused when it is finished (Windows) count in `getSendFailures()`, as those of one refused at once.
+- `ContentHash` is public, to compute the extra content hash of a game.
+- JDK APIs: `javax.crypto.Mac` (`HmacSHA256`) and `SecretKeySpec`.
+- Tests: `JoinCookiesTest`, `JoinChallengeTest`, `HostilePeerTest.testSpoofedJoinsHoldNoSlot`, `StreamTransportTest.testAnnouncedAddressHeld`, `testAnnouncedAddressReleased`, `testOpenedByBoth` and `testSendToClosedPort`, `ContentHashTest`.
+- Editor impact: the desktop editor attaches to a game over these sessions, so both are built at the same engine revision.
 
 ## Acceptance criteria
 

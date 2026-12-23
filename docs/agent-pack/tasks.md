@@ -77,7 +77,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Share one image between many sprites and users, and draw a modified copy | `graphics` | `Sprite`, `Image`, `ImageCache`, `PixelBuffer` | `SpriteSharingExample`
 - Tint, fade, flash or gray a sprite with a color transform | `graphics`, `render-api` | `ColorTransform`, `ColorMatrix`, `ImageCache`, `Sprite`, `ColorCapability` | `ColorTransformExample`
 - Draw color variants of one sprite, such as team colors, from the templates of its sheet | `graphics` | `ColorMapping`, `SpriteSheet`, `ColorTransform`, `ImageCache`, `Sprite` | `TeamColorExample`
-- Load in the background behind a loading screen | `core`, `graphics` | `AsyncHandle`, `AsyncState`, `LoadGroup`, `AsyncLoading`, `AsyncWork`, `AsyncCompletion`, `WorkerPool`, `Inbox`, `ImageCache` | `LoadingScreenExample`
+- Load in the background behind a loading screen | `core`, `graphics` | `AsyncHandle`, `AsyncState`, `LoadGroup`, `AsyncLoading`, `AsyncWork`, `AsyncCompletion`, `AsyncDiscard`, `WorkerPool`, `Inbox`, `ImageCache` | `LoadingScreenExample`
 - Define the animations of a sprite in code or in its sheet definition | `graphics` | `Animation`, `AnimationLoop`, `SpriteSheet`, `SheetLoader` | `AnimationDefinitionExample`
 - Play an animation from the update step: play, pause, resume, stop | `graphics` | `Animator`, `AnimatorState`, `Animation` | `AnimatorExample`
 - Display and animate a sprite in the game loop | `graphics`, `runtime` | `AnimatedSprite`, `Sprite`, `Animation`, `Animator`, `SpriteSheet` | `AnimatedSpriteExample`
@@ -92,8 +92,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Input ([`areas/060-input.md`](areas/060-input.md))
 
-- Read player input | `input-api` | `Action`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`, `ScreenPadExample`
-- Bind the key a player presses next (key capture for a settings menu), and keep the bindings between runs | `input-api` | `InputState`, `InputCodes`, `Bindings`, `BindingsBuilder` | `KeyCaptureExample`
+- Read player input | `input-api` | `Action`, `ActionSet`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`, `StickMenuExample`
+- Play with buttons drawn on a touch screen | `input-api` | `TouchAreas`, `InputState`, `Player` | `ScreenPadExample`
+- Bind the key a player presses next (key capture for a settings menu), and keep the bindings between runs | `input-api` | `InputState`, `InputCodes`, `InputDevice`, `Bindings`, `BindingsBuilder` | `KeyCaptureExample`
 - Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `AdapterDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
 - Play with the keyboard and mouse in the desktop window drawn with OpenGL | `input-glfw`, `platform-lwjgl` (hook) | `GlfwInput`, `LwjglInputListener`, `LwjglPlatform`, `InputDevice` | `InputLwjgl`
 - Play by touch, keys and gamepads on Android | `input-android`, `platform-android` (hook), `input-api` | `AndroidInput`, `Gamepads`, `AndroidInputListener`, `AndroidPlatform`, `InputDevice`, `Key` | `TouchTargetsAndroid`, `TouchTargets`
@@ -188,17 +189,17 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Shape the borders of a Tiled tileset with its wang set (the terrain tool of Tiled), with no rules file | `tilemap` | `TiledMapLoader`, `AutoTileRules`, `TileMap` | `TiledWangSetExample`
 - Show a tile map and its layers as an overview, one pixel per cell (a minimap) | `tilemap`, `render-api` | `TileMapOverview`, `TileMap`, `TextureStore`, `CommandBuffer` | `MapOverviewExample`
 - Make tiles solid and query them | `tilemap` | `TileMap`, `Tileset`, `TileCollision`, `TiledMapLoader` | `TileCollisionExample`
-- Load a level drawn in Tiled with its objects: spawns, start, goal, triggers | `tilemap` | `TiledMapLoader`, `TiledLevel`, `TiledObject` | `TiledObjectsExample`
-- Load a map drawn in Tiled with several tile layers: a ground, the things on it, the tops drawn over the characters | `tilemap` | `TiledMapLoader`, `TiledLayers` | `TiledLayersExample`
+- Load a level drawn in Tiled with its objects: spawns, start, goal, triggers | `tilemap` | `TiledMapLoader`, `TiledLayers`, `MapLayers`, `TiledObject` | `TiledObjectsExample`
+- Load a map drawn in Tiled with several tile layers: a ground, the things on it, the tops drawn over the characters | `tilemap` | `TiledMapLoader`, `TiledLayers`, `MapLayers` | `TiledLayersExample`
 - Make one-way platforms: jump through from below, land on top | `tilemap`, `traits` | `TileCollision`, `TileMap`, `CollisionSystem` | `OneWayPlatformExample`
 - Give a tile map a normal map, drawn by the tiles and by the cached chunks | `tilemap`, `graphics`, `render-api` | `TileMap`, `TileMapChunks`, `Image` | `TileMapChunksExample`
 - Draw a tile map with a palette per line of the screen: a sky gradient by bands, the colors of the water under a line that moves | `tilemap`, `graphics`, `render-api` | `TileMap`, `TileMapChunks`, `IndexMap`, `LinePalette` | `RasterEffectsExample`
 - Flip and rotate tiles: one drawing placed in eight orientations | `tilemap`, `render-api` | `TileOrientation`, `TileMap`, `TileMapChunks` | `TileOrientationExample`
-- Animate tiles: water, lava, torches drawn by the frames of one tile | `tilemap`, `graphics` | `Tileset`, `TileMap`, `TiledLayers`, `TileMapChunks`, `Animation` | `AnimatedTilesExample`
+- Animate tiles: water, lava, torches drawn by the frames of one tile | `tilemap`, `graphics` | `Tileset`, `TileMap`, `MapLayers`, `TileMapChunks`, `Animation` | `AnimatedTilesExample`
 - Make slope tiles: hills and ramps whose floor height is read at any x, walked up and down | `tilemap`, `physics`, `traits` | `Tileset`, `TileCollision`, `TileMap`, `Slope`, `SlopeQuery`, `TiledMapLoader`, `CollisionSystem` | `SlopeTilesExample`, `SlopeExample`, `TileSidesExample`
 - Make tiles solid on some sides only: a wall that stops from one side, a ceiling that stops a jump from below, a floor landed on from above | `tilemap`, `physics`, `traits` | `Tileset`, `TileMap`, `TileSides`, `SidedBox`, `SideQuery`, `CollisionSystem` | `TileSidesExample`
 - Mark cells: hurting, killing or breaking cells painted over their tiles, and marks per tile, read under the feet | `tilemap`, `physics`, `level`, `traits` | `TileMarks`, `Tileset`, `MarkQuery`, `TileLayer`, `LevelMaps`, `CollisionSystem` | `TileSidesExample`
-- Load a level drawn in LDtk: its tile layers, flipped and stacked tiles, the collision and slopes of its tileset tags, its entities and their fields | `tilemap` | `LdtkMapLoader`, `LdtkLevel`, `LdtkEntity` | `LdtkLevelExample`
+- Load a level drawn in LDtk: its tile layers, flipped and stacked tiles, the collision and slopes of its tileset tags, its entities and their fields | `tilemap` | `LdtkMapLoader`, `LdtkLevel`, `MapLayers`, `LdtkEntity` | `LdtkLevelExample`
 - Find the members of an auto-tiling rules file | `tilemap`, `core` | `AutoTileRulesLoader`, `Schema` | `TerrainTransitionsExample`
 - Load a tileset file of the engine and share it between maps; write the tileset of a map as a file | `tilemap` | `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, `Tileset` | `TilesetFileExample`
 - Fill a drawn shape with tiles learnt from maps: every pair of neighbours seen, the same tiles for the same seed, the cells where nothing fits reported; keep blocks of tiles with named sides in a blocks file | `tilemap`, `level` (the blocks file) | `TileClasses`, `TileAdjacency`, `TileFill`, `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `LearntTilingExample`
@@ -266,9 +267,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Place sounds in the world, pan them, bend their pitch, muffle a group (a pause menu) | `audio-api` (tests: its test JAR) | `SoundEmitter`, `Audio`, `MixerGroup`, `AudioBackend` | `SpatialSoundExample`
 - Play sounds on the desktop speakers | `audio-javasound` (desktop only) | `JavaSoundBackend`, `SilentAudioBackend`, `AudioBackend`, `Audio` | `JavaSoundExample`, `SoundCheckDesktop`
 - Play OGG Vorbis music and effects on desktop and Android | `audio-codec-ogg` (shared; tests: the `audio-api` test JAR) | `OggVorbisDecoder`, `AudioDecoders`, `AudioStreamDecoder`, `ShortSoundCache`, `LongSoundLoader`, `AudioDecodingException` | `OggVorbisExample`, `SoundCheck`
-- Play Atari ST and Amiga music: SC68, SNDH and Sonic Arranger modules | `audio-codec-sc68` (shared; tests: its test JAR, `Sc68TestMusic`) | `Sc68Decoder`, `SonicArrangerDecoder`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `Sc68Example`
-- Play AdLib music: the OPL2 and OPL3 formats of AdPlug (LDS, D00, RAD, HSC, IMF, DRO, KSM, ROL, CMF, ...) | `audio-codec-adplug` (shared; tests: its test JAR, `AdPlugTestMusic`) | `AdPlugDecoder`, `AdPlugEmulator`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `AdPlugExample`
-- Play MIDI music on an emulated OPL3 chip: MIDI, RMI, XMI, MUS, HMI, HMP, GMF, CMF, IMF, KLM | `audio-codec-adlmidi` (shared; tests: its test JAR, `AdlMidiTestMusic`) | `AdlMidiDecoder`, `AdlMidiEmulator`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `AdlMidiExample`
+- Play Atari ST and Amiga music: SC68, SNDH and Sonic Arranger modules | `audio-codec-sc68` (shared; tests: its test JAR, `Sc68TestMusic`) | `Sc68Decoder`, `SonicArrangerDecoder`, `DecoderSettings`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `Sc68Example`
+- Play AdLib music: the OPL2 and OPL3 formats of AdPlug (LDS, D00, RAD, HSC, IMF, DRO, KSM, ROL, CMF, ...) | `audio-codec-adplug` (shared; tests: its test JAR, `AdPlugTestMusic`) | `AdPlugDecoder`, `AdPlugEmulator`, `DecoderSettings`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `AdPlugExample`
+- Play MIDI music on an emulated OPL3 chip: MIDI, RMI, XMI, MUS, HMI, HMP, GMF, CMF, IMF, KLM | `audio-codec-adlmidi` (shared; tests: its test JAR, `AdlMidiTestMusic`) | `AdlMidiDecoder`, `AdlMidiEmulator`, `DecoderSettings`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `AdlMidiExample`
 - Play sounds and music on Android | `audio-android`, `audio-api`, `composition` | `AndroidAudioBackend`, `AudioBackend`, `Audio`, `BackgroundAudioPause` | `SoundCheckAndroid`, `SoundCheck`
 - Mix voices in software for a new audio backend or an offline mixdown | `audio-mixer` (shared; tests: its test JAR) | `SoftwareMixer`, `MixedBackend`, `MixOutput`, `MixLoop`, `AudioBackend` | `MixdownExample`
 
@@ -277,7 +278,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write and read the values of a game message on the wire | `network` | `NetWriter`, `NetReader` | `MoveOrderExample`
 - Send and receive datagrams over UDP, in process or with simulated lag and loss | `network` (tests: its test JAR) | `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetAddress`, `NetworkTime` | `PingExample`
 - Carry the datagrams of a session over TCP, for a device reached through `adb forward` | `network` | `StreamTransport`, `NetworkServer`, `NetworkClient` | `StreamTransportExample`
-- Host a network session and join it by address and name; refusals, leaving and connection statistics | `network` | `NetworkServer`, `NetworkClient`, `ServerConfig`, `ClientConfig`, `ConnectionListener`, `ConnectionState`, `RejectReason`, `DisconnectReason`, `Authenticator`, `ConnectionStats`, `DropCause` | `JoinExample`
+- Host a network session and join it by address and name; refusals, leaving and connection statistics | `network` | `NetworkServer`, `NetworkClient`, `ServerConfig`, `ClientConfig`, `ConnectionListener`, `ConnectionState`, `RejectReason`, `DisconnectReason`, `Authenticator`, `ConnectionStats`, `ContentHash`, `DropCause` | `JoinExample`
 - List the players of a session, give them properties (team, ready), rename, kick | `network` | `PlayerList`, `PlayerInfo`, `PlayerListener`, `PropertyValidator`, `NetworkServer`, `NetworkClient` | `LobbyExample`
 - Chat, send game messages | `network` | `MessageType`, `MessageCodec`, `MessageListener`, `Delivery`, `ChatMessage`, `ChatListener`, `ChatFilter`, `ServerConfig`, `ClientConfig`, `NetworkServer`, `NetworkClient` | `ChatExample`
 - Find servers on the local network, read the information of a known server before joining | `network`, `platform-api` (capability) | `Discovery`, `ServerInfo`, `UdpTransport`, `NetworkServer`, `MulticastLock` | `DiscoveryExample`
@@ -300,7 +301,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Send each player only what changed and what matters to it, within a size limit; send a large game message where the newest wins | `multiplayer`, `network` | `ServerWorld`, `RelevanceFilter`, `OversizedSnapshotListener`, `ClientWorld`, `Delivery`, `MessageType`, `NetworkServer` | `RelevanceExample`
 - Drive each player's objects on the server from the input of its client, read with the same code as a local game; send orders as commands | `multiplayer`, `input-api`, `network` | `ClientWorld`, `ServerWorld`, `InputFrame`, `InputState`, `ActionFrame`, `MessageType`, `Delivery` | `NetworkInputExample`
 - Show replicated objects smoothly between snapshots, behind the server | `multiplayer` | `ClientWorld`, `TraitCodec` | `InterpolationExample`
-- Keep each client's inputs arriving just before the server needs them | `multiplayer` | `ClientWorld` | `TickAlignmentExample`
+- Keep each client's inputs arriving just before the server needs them | `multiplayer` | `ClientWorld`, `ClientWorldStats` | `TickAlignmentExample`
+- Tell a client whose loop runs at another step rate than its server | `multiplayer` | `ClientWorld`, `ServerWorld` | `StepRateExample`
 - Make the local player's own objects respond at once, corrected by the server | `multiplayer` | `ReplicationSchemaBuilder`, `ClientWorld`, `NetProxy`, `InputState` | `PredictionExample`
 - Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
 - Host a game: the server and the hosting player's own client in one program, levels numbered by world epoch | `multiplayer`, `network`, `platform-api` | `Host`, `ServerWorld`, `ClientWorld`, `MulticastLock`, `Platform` | `PlatformerExample`
@@ -331,7 +333,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Read a level file of the engine's format into an immutable model: its size, tile layers, object layers with their objects and shapes, properties and references, every mistake refused with its file, line and path | `level` | `LevelReader`, `Level`, `LevelLayer`, `TileLayer`, `ObjectLayer`, `LevelObject`, `LevelShape`, `LevelShape.Kind`, `LevelEmitter`, `LevelReferences`, `ValuesCheck` | `LevelFileExample`
 - Write a level model to a file in the engine's level format, only the members that differ from their default, a model written then read again equal | `level` | `LevelWriter`, `Level`, `TileLayer` | `LevelFileExample`
-- Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `LevelLoader`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
+- Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `MapLayers`, `LevelLoader`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
 - Mark the entries, checkpoints and exits of a level in its file, the exits checked against the entries of the levels they lead to | `level` | `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `LevelArea`, `Transition`, `ObjectLayer`, `LevelLoader`, `LevelReader`, `LevelWriter` | `CheckpointExample`
 - Load the next level while the current one is played: its file and tileset files read and its images decoded on workers, its textures and tile maps made one per step on the runtime thread | `level`, `graphics`, `core` | `LevelPreload`, `LevelLoader`, `LevelMaps`, `ImageCache`, `SheetGroup` | `LevelStreamingExample`
 

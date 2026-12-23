@@ -11,62 +11,6 @@ final class BackgroundReloader implements LiveReloader
   void reload(EditDocument document)
 enum EditProfile
   DEVELOPMENT, PLAYER
-final class LevelEdits
-  static final String SET_CELLS
-  static final String RESIZE_LEVEL
-  static final String ADD_OBJECT
-  static final String REMOVE_OBJECT
-  static final String MOVE_OBJECT
-  static final String SET_VALUE
-  static final String RESET_VALUE
-  static final String ADD_SHAPE
-  static final String REMOVE_SHAPE
-  static final String MOVE_SHAPE
-  static final String ADD_LAYER
-  static final String REMOVE_LAYER
-  static final String MOVE_LAYER
-  static final String RENAME_LAYER
-  static final String SET_MARKS
-  static final String SET_CELLS_AND_MARKS
-  static final String ADD_ENTRY
-  static final String SET_ENTRY
-  static final String REMOVE_ENTRY
-  static final String ADD_CHECKPOINT
-  static final String SET_CHECKPOINT
-  static final String REMOVE_CHECKPOINT
-  static final String ADD_EXIT
-  static final String SET_EXIT
-  static final String REMOVE_EXIT
-  LevelEdits(JsonObject root)
-  Level getLevel()
-  OperationGroup setCells(int layer, List<Cell> cells)
-  OperationGroup setCells(int layer, List<Cell> cells, List<Mark> marks)
-  OperationGroup resize(int width, int height)
-  OperationGroup addObject(int layer, LevelObject object)
-  OperationGroup removeObject(int layer, int object)
-  OperationGroup moveObject(int layer, int object, double x, double y)
-  OperationGroup setValue(int layer, int object, String path, JsonValue value)
-  OperationGroup resetValue(int layer, int object, String path)
-  OperationGroup addShape(int layer, LevelShape shape)
-  OperationGroup removeShape(int layer, int shape)
-  OperationGroup moveShape(int layer, int shape, double dx, double dy)
-  OperationGroup movePoint(int layer, int shape, int point, double x, double y)
-  OperationGroup addLayer(int index, LevelLayer layer)
-  OperationGroup removeLayer(int layer)
-  OperationGroup moveLayer(int from, int to)
-  OperationGroup renameLayer(int layer, String name)
-  OperationGroup setMarks(int layer, List<Mark> marks)
-  OperationGroup addEntry(int layer, LevelEntry entry)
-  OperationGroup setEntry(int layer, int index, LevelEntry entry)
-  OperationGroup removeEntry(int layer, int index)
-  OperationGroup addCheckpoint(int layer, LevelCheckpoint checkpoint)
-  OperationGroup setCheckpoint(int layer, int index, LevelCheckpoint checkpoint)
-  OperationGroup removeCheckpoint(int layer, int index)
-  OperationGroup addExit(int layer, LevelExit exit)
-  OperationGroup setExit(int layer, int index, LevelExit exit)
-  OperationGroup removeExit(int layer, int index)
-  record Cell(int tx, int ty, int tile, int orientation)
-  record Mark(int tx, int ty, int marks)
 interface LevelGame
   void setCell(String layer, int tx, int ty, int tile, int orientation)
   default void setMarks(String layer, int tx, int ty, int marks)
@@ -128,7 +72,7 @@ final class LiveEditor
   int getSlowdown()
   boolean beginStep()
   void save()
-  void openInterface(UiTheme theme, ImageCache cache, TextureStore textures, LiveObjects objects, LiveFrontEnd frontEnd)
+  void openInterface(UiTheme theme, ImageCache cache, TextureStore textures, LiveObjects objects, LiveFrontEnd frontEnd, int width, int height)
   boolean isInterfaceOpen()
   void closeInterface()
   boolean update(UiInput input, ViewTransform view, double seconds)

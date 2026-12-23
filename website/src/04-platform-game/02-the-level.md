@@ -21,7 +21,7 @@ The level file, its tileset and every image live in the resources of the example
 
 ## Loading the level
 
-`PlatformerAssets` loads everything once, when the game is created. The `TiledMapLoader` reads the map and its objects into a `TiledLevel`, and the map is placed at the origin, with one tile worth one meter.
+`PlatformerAssets` loads everything once, when the game is created. The `TiledMapLoader` reads the map and its objects into a `TiledLayers`, which gives each tile layer by its name, and the map is placed at the origin, with one tile worth one meter.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/tutorial/platformer/PlatformerAssets.java#assets-level{java}
 

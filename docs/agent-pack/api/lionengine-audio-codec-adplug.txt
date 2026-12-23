@@ -4,14 +4,12 @@
 package com.b3dgs.lionengine.audio.codec.adplug
 
 final class AdPlugDecoder implements AudioStreamDecoder
-  static final int DEFAULT_SAMPLE_RATE
-  static final int DEFAULT_MAX_FRAMES
   static final int MAX_FILE_BYTES
   static final int MAX_COMPANIONS
   static final int MAX_NAME
   static List<String> getExtensions()
   AdPlugDecoder(String extension)
-  AdPlugDecoder(String extension, Map<String, byte[]> companions, AdPlugEmulator emulator, int sampleRate, int maxFrames)
+  AdPlugDecoder(String extension, Map<String, byte[]> companions, AdPlugEmulator emulator, DecoderSettings settings)
   String getExtension()
   AdPlugEmulator getEmulator()
   int getSampleRate()

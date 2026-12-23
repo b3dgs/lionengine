@@ -89,6 +89,11 @@ interface AudioStreamDecoder extends AudioDecoder
   PcmSource open(InputStream input)throws IOException
   default PcmSource open(InputStream input, int track)throws IOException
   default PcmBuffer decode(InputStream input, int track)throws IOException
+record DecoderSettings(int sampleRate, int maxFrames)
+  static final int MIN_SAMPLE_RATE
+  static final int MAX_SAMPLE_RATE
+  static final int DEFAULT_SAMPLE_RATE
+  static final DecoderSettings DEFAULT
 interface FadeListener
   void onFadeEnded(int voice)
 final class LongSound
@@ -115,10 +120,12 @@ final class LongSound
   boolean isLooping()
   PcmFormat getFormat()
   void prepare()
+  AsyncHandle<LongSound> prepareAsync(WorkerPool workers, Inbox inbox)
   void release()
 interface LongSoundListener
   void onEnded(LongSound sound, RuntimeException failure)
 final class LongSoundLoader
+  static final int MIN_CHUNKS
   static final int DEFAULT_CHUNKS
   static final int DEFAULT_CHUNK_FRAMES
   LongSoundLoader(Resources resources)
@@ -147,6 +154,7 @@ final class PcmBuffer
 final class PcmDecoding
   static final int DEFAULT_MAX_FRAMES
   static void checkTrack(int track)
+  static DecoderSettings checkSettings(DecoderSettings settings)
   static byte[] readFile(InputStream input, int maxBytes, String kind)throws IOException
   static PcmBuffer readAll(PcmSource source, int maxFrames, String kind)throws IOException
 record PcmFormat(int sampleRate, int channels)

@@ -60,7 +60,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 
 ## Concurrency
 
-- One runtime thread owns the loop, the update phase, the world, the caches and by default the render phase; the platform runs the loop on the thread it requires (ADR-0018). Every public type documents its thread; the default is "not thread-safe, owned by the runtime thread". A shared module starts no thread on its own; a platform, an audio backend or an input adapter starts only the threads its Javadoc documents, named `lionengine-...` (ADR-0155). Platform events reach the runtime thread through the inbox at the start of an iteration. Caches check it: the thread of their first operation owns them, and another thread is refused with `IllegalStateException` (`ThreadConfinement`, ADR-0055).
+- One runtime thread owns the loop, the update phase, the world, the caches and by default the render phase; the platform runs the loop on the thread it requires (ADR-0018). Every public type documents its thread; the default is "not thread-safe, owned by the runtime thread". A shared module starts no thread on its own, but `audio-api`, whose `LongSoundLoader` decodes the streamed sounds on one while one plays (ADR-0473); a platform, an audio backend or an input adapter starts only the threads its Javadoc documents, named `lionengine-...` (ADR-0155). Platform events reach the runtime thread through the inbox at the start of an iteration. Caches check it: the thread of their first operation owns them, and another thread is refused with `IllegalStateException` (`ThreadConfinement`, ADR-0055).
 
 ## Data files
 

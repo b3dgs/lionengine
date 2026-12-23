@@ -1,1 +1,0 @@
-open: | `OQ-285` | A client whose loop runs at another step rate than its server | Open, recommendation in its row | Before the release of `multiplayer` |

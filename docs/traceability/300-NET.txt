@@ -35,3 +35,10 @@
 + REQ-NET-009 | Tests | `HostilePeerTest` (`testNameFlood`, `testUnpairedSurrogateName`) (ADR-0466)
 + REQ-NET-014 | Tests | `HostilePeerTest` (`testSilentJoinIsNotAmplified`, `testSilentJoinsHoldNoSlot`, `testRejectionsBounded`) (ADR-0466)
 + REQ-NET-018 | Tests | `StreamTransportTest` (`testIdleConnectionsReleased`, `testSendWhenFull`, `testSendRefusedAtOnce`) (ADR-0466)
++ REQ-NET-005 | ADR | ADR-0474
++ REQ-NET-005 | Tests | `JoinChallengeTest` (ADR-0474)
++ REQ-NET-014 | ADR | ADR-0474
++ REQ-NET-014 | Tests | `JoinCookiesTest`, `HostilePeerTest.testSpoofedJoinsHoldNoSlot` (ADR-0474)
++ REQ-NET-018 | ADR | ADR-0474
++ REQ-NET-018 | Tests | `StreamTransportTest` (`testAnnouncedAddressHeld`, `testAnnouncedAddressReleased`, `testOpenedByBoth`, `testSendToClosedPort`) (ADR-0474)
++ REQ-NET-005 | Tests | `ContentHashTest` (ADR-0474)

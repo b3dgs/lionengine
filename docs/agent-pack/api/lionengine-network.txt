@@ -59,6 +59,12 @@ final class ConnectionStats
   int getDrops(DropCause cause)
   int getConnectionAttempts()
   int getResentMessages()
+final class ContentHash
+  ContentHash()
+  void addByte(int value)
+  void addInt(int value)
+  void addText(String text)
+  int get()
 enum Delivery
   RELIABLE, UNRELIABLE, UNRELIABLE_FRAGMENTED
 enum DisconnectReason

@@ -19,7 +19,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-debug` | Debug overlay: frame times, draw calls, memory, collision boxes, log console | `lionengine-core`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-dynamics`, `lionengine-physics`, `lionengine-tilemap`, `lionengine-level` | compile |
 | `lionengine-dynamics` | Rigid-body dynamics: bodies, contacts and the impulse solver (optional) | `lionengine-traits`, `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
 | `lionengine-ecs` | The object model | `lionengine-core` | compile |
-| `lionengine-edit` | Headless edit documents: JSON Pointers, JSON Patch operations, canonical bytes | `lionengine-core`, `lionengine-resources` | compile |
+| `lionengine-edit` | Headless edit documents: JSON Pointers, JSON Patch operations, canonical bytes | `lionengine-core`, `lionengine-resources`, `lionengine-level` | compile |
 | `lionengine-edit-live` | In-game editor: edit documents changed between two steps of a running game,
         live reloaders | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-camera`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ui`, `lionengine-level` | compile |
 | `lionengine-edit-session` | Session of the desktop editor attached to a running game in a development build: the protocol, the
@@ -33,7 +33,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-input-glfw` | Keyboard and mouse adapter of the LWJGL platform, over the GLFW callbacks of its window | `lionengine-input-api`, `lionengine-platform-api`, `lionengine-platform-lwjgl` | compile |
 | `lionengine-input-sdl` | Desktop gamepad adapter on SDL3 through LWJGL | `lionengine-input-api`, `lionengine-platform-api` | compile |
 | `lionengine-inventory` | Headless grid inventory: item catalog, items, stacks, placement and descriptions | `lionengine-core`, `lionengine-resources` | compile |
-| `lionengine-inventory-ui` | Inventory interface: panel layouts, panels drawn as commands, pick and place, tooltip | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-inventory` | compile |
+| `lionengine-inventory-ui` | Inventory interface: panel layouts, panels drawn as commands, pick and place, tooltip | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-inventory`, `lionengine-ui` | compile |
 | `lionengine-level` | The engine-native level format: its model, reader and writer | `lionengine-core`, `lionengine-resources`, `lionengine-tilemap`, `lionengine-physics` | compile |
 | `lionengine-multiplayer` | Multiplayer: server-authoritative replication of an ECS world over the network sessions | `lionengine-network`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics` (optional), `lionengine-input-api`, `lionengine-core`, `lionengine-platform-api` | compile |
 | `lionengine-network` | Network: wire encoding, packets, transports and sessions | `lionengine-core` | compile |

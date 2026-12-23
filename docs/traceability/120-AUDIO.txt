@@ -46,3 +46,5 @@
 + REQ-AUDIO-007 | Tests | `LongSoundFadeOutTest.testStopAndPause`, `LongSoundListenerTest` (ADR-0464)
 + REQ-AUDIO-008 | Tests | `PlaylistTest.testEveryTrackFailsWhilePlaying`, `LongSoundListenerTest.testTrackOfPlaylist` (ADR-0464)
 + REQ-AUDIO-012 | Tests | `AudioBackendContract.testFadeReplacedBeforeDelivery`, `LongSoundFadeOutTest` (ADR-0464)
++ REQ-AUDIO-006 | ADR | ADR-0473
++ REQ-AUDIO-006 | Tests | `StreamFeederTest`, `LongSoundThreadTest`, `StreamBufferTest.testLateRing`, `StreamBufferLoopTest.testNextPassOpenedAhead`, `SoftwareMixerSlowDecoderTest`, `DecoderSettingsTest` (ADR-0473)

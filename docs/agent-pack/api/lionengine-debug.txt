@@ -5,22 +5,6 @@ package com.b3dgs.lionengine.debug
 
 interface AllocationCounter
   long getAllocatedBytes()
-final class BodyOutlines
-  static final int DEFAULT_SOLID
-  static final int DEFAULT_SENSOR
-  BodyOutlines(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies)
-  void setColors(int solidColor, int sensorColor)
-  int getSolidColor()
-  int getSensorColor()
-  int draw(CommandBuffer commands, Shapes shapes, ViewTransform view, double alpha)
-final class CollisionBoxes
-  static final int DEFAULT_SOLID
-  static final int DEFAULT_TRIGGER
-  CollisionBoxes(World world, TraitStorage<Transformable> transformables, TraitStorage<Collidable> collidables)
-  void setColors(int solidColor, int triggerColor)
-  int getSolidColor()
-  int getTriggerColor()
-  int draw(CommandBuffer commands, Shapes shapes, ViewTransform view, double alpha)
 interface DebugLine
   void write(StringBuilder target)
 final class DebugOverlay
@@ -68,7 +52,49 @@ final class FrameStats
   double getMaxSeconds()
   double getFramesPerSecond()
   double getStepsPerSecond()
-final class LevelMarkersDrawing
+final class LogConsole implements LogSink
+  static final int DEFAULT_LINES
+  static final int DEFAULT_COLUMNS
+  static final int MAX_LINES
+  static final int MAX_COLUMNS
+  LogConsole(LogSink next)
+  LogConsole(int lines, int columns, LogSink next)
+  void write(LogLevel level, CharSequence message, Throwable error)
+  synchronized void clear()
+  int getCapacity()
+  int getColumns()
+  LogSink getNext()
+  synchronized int getLineCount()
+  synchronized LogLevel getLevel(int index)
+  synchronized void appendLine(int index, StringBuilder target)
+
+package com.b3dgs.lionengine.debug.drawing
+
+final class BodyOutlines implements WorldDrawing
+  static final int SOLIDS
+  static final int TRIGGERS
+  static final int ALL
+  static final int DEFAULT_SOLID
+  static final int DEFAULT_TRIGGER
+  BodyOutlines(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies, Shapes shapes)
+  void setFamilies(int mask)
+  int getFamilies()
+  void setColor(int family, int argb)
+  int getColor(int family)
+  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+final class CollisionBoxes implements WorldDrawing
+  static final int SOLIDS
+  static final int TRIGGERS
+  static final int ALL
+  static final int DEFAULT_SOLID
+  static final int DEFAULT_TRIGGER
+  CollisionBoxes(World world, TraitStorage<Transformable> transformables, TraitStorage<Collidable> collidables, Shapes shapes)
+  void setFamilies(int mask)
+  int getFamilies()
+  void setColor(int family, int argb)
+  int getColor(int family)
+  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+final class LevelMarkersDrawing implements WorldDrawing
   static final int AREAS
   static final int PATHS
   static final int ENTRIES
@@ -87,34 +113,15 @@ final class LevelMarkersDrawing
   LevelMarkersDrawing(Level level, double offsetX, double offsetY, Shapes shapes, BitmapFont font)
   void setFamilies(int mask)
   int getFamilies()
-  void setColors(int areas, int paths, int entries, int checkpoints, int exits, int names)
-  int getAreasColor()
-  int getPathsColor()
-  int getEntriesColor()
-  int getCheckpointsColor()
-  int getExitsColor()
-  int getNamesColor()
-  int draw(CommandBuffer commands, ViewTransform view)
-final class LogConsole implements LogSink
-  static final int DEFAULT_LINES
-  static final int DEFAULT_COLUMNS
-  static final int MAX_LINES
-  static final int MAX_COLUMNS
-  LogConsole(LogSink next)
-  LogConsole(int lines, int columns, LogSink next)
-  void write(LogLevel level, CharSequence message, Throwable error)
-  synchronized void clear()
-  int getCapacity()
-  int getColumns()
-  LogSink getNext()
-  synchronized int getLineCount()
-  synchronized LogLevel getLevel(int index)
-  synchronized void appendLine(int index, StringBuilder target)
-final class TileCollisionDrawing
+  void setColor(int family, int argb)
+  int getColor(int family)
+  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+final class TileCollisionDrawing implements WorldDrawing
   static final int SIDES
   static final int FLOORS
   static final int MARKS
   static final int NAMES
+  static final int PLATFORMS
   static final int ALL
   static final int DEFAULT_SIDES
   static final int DEFAULT_FLOORS
@@ -125,12 +132,15 @@ final class TileCollisionDrawing
   TileCollisionDrawing(TileMap map, MarkQuery marks, Shapes shapes, BitmapFont font)
   void setFamilies(int mask)
   int getFamilies()
-  void setColors(int sides, int floors, int platforms, int names)
+  void setColor(int family, int argb)
+  int getColor(int family)
   void setMarkColor(int mark, int argb)
   int getMarkColor(int mark)
   void setMarkNames(String[] names)
-  int getSidesColor()
-  int getFloorsColor()
-  int getPlatformsColor()
-  int getNamesColor()
-  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight)
+  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+interface WorldDrawing
+  void setFamilies(int mask)
+  int getFamilies()
+  void setColor(int family, int argb)
+  int getColor(int family)
+  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)

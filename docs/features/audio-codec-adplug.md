@@ -28,7 +28,7 @@ Values from [ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md):
 - Registration: the game creates one `AdPlugDecoder` per extension it uses (one of `AdPlugDecoder.getExtensions()`, case ignored) and registers it for that extension in the `AudioDecoders` it gives to its `LongSoundLoader` and `ShortSoundCache` (ADR-0464). Creating a decoder loads the natives; missing natives throw `UnsatisfiedLinkError` (decisions 2 and 3).
 - Companion files: given at creation by file name, at most 15, names of 1 to 255 characters without folder, files of 1 byte to 4 MiB, copied (decision 4).
 - Emulator: `AdPlugEmulator.NUKED` by default, or `WOODY`, lighter, its sources decoding one at a time (decision 5).
-- Output: 16-bit stereo at 44,100 Hz (`DEFAULT_SAMPLE_RATE`) or the rate given, 8,000 to 96,000 Hz; the mixer resamples (decision 6).
+- Output: 16-bit stereo at 44,100 Hz (`DecoderSettings.DEFAULT`) or the rate of the `DecoderSettings` given, 8,000 to 96,000 Hz (ADR-0473); the mixer resamples (decision 6).
 - Subsong 1, or the subsong given to `open` and `decode` (from 1) by the loader (`stream(key, track)`, `decode(key, track)`, ADR-0359); played once until its player reports the end of the song, at most 10 minutes (decision 6).
 - Refused with `AudioDecodingException` (decision 7): a file AdPlug does not play, a missing companion file, a truncated file, a missing subsong, an empty file, a file above 4 MiB (`MAX_FILE_BYTES`), a replay failure while reading. Refused with `IllegalArgumentException`: an extension AdPlug does not play, a companion file outside the limits, a `null` emulator, a rate out of range, a frame limit not positive, a subsong below 1 (at the creation of the long sound), a `null` stream.
 - `decode`: in blocks of 16,384 frames within the frame limit, 1,920,000 frames by default; `open`: no limit (decision 8).
@@ -66,6 +66,8 @@ Rates in Hz, lengths in frames (one sample per channel), file sizes in bytes. Sh
 Batch 1 done on 2026-12-11 ([ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md)). Checked by the agent outside the repository on the LDS music of the owner's Tyrian remake (not committed: no provenance record): 111.69 s, the same length on both emulators. Batch 2 done on 2026-12-12 (Android verification): `AdPlugTest` decodes the test music on the API 26 emulator to the samples of Linux x64 on both emulators. Gaps: the formats other than DRO, D00, KSM and LDS follow AdPlug without a test of the engine; a physical device waits for a game.
 
 2026-12-22, review ([ADR-0464](../decisions/0464-audio-api-and-mixer-hardening.md)): the decoder is registered in `AudioDecoders`, once for the short and the long sounds; it decodes through the shared `PcmDecoding`; `BLOCK_FRAMES` is no longer public. The constructors are unchanged.
+
+2026-12-23, follow-up of the review ([ADR-0473](../decisions/0473-streamed-sounds-decoded-on-a-thread-of-their-loader.md)): `AdPlugDecoder(extension, companions, emulator, settings)` in place of a rate and a frame limit; the constants `DEFAULT_SAMPLE_RATE` and `DEFAULT_MAX_FRAMES` of `AdPlugDecoder` are removed. A streamed music is emulated on the decoder thread of its loader.
 
 ## Acceptance criteria
 

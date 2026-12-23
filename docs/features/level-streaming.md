@@ -75,6 +75,8 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-1
 
 2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LevelChange.change` places the new maps before it builds the objects, so an object that queries its map at its creation finds it in place; `new LevelProgress(level, entry, offset)` and `new LevelMarkersDrawing(level, offsetX, offsetY, shapes, font)` follow a level placed at an offset, whose checkpoints and exits were missed before.
 
+2026-12-23, follow-up of the review ([ADR-0475](../decisions/0475-one-type-for-the-maps-of-a-loaded-level.md)): the step of a preload that makes one tile map is measured and kept: about 10 ms of CPU time for a map of one million cells, under 1 ms for the largest level of the showcase once warm; a stall starts between one and four million cells. `LevelPreload.getMaps()` gives a `LevelMaps`, whose maps are read through `getLayers()`. Editor impact: none.
+
 ## Acceptance criteria
 
 - [x] Requirement covered (`REQ-SCENE-009`).

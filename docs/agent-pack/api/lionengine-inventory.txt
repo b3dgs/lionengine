@@ -46,6 +46,17 @@ interface InventoryListener
   default void onItemRemoved(Inventory inventory, Item item, int column, int row)
   default void onItemMoved(Inventory inventory, Item item, int previousColumn, int previousRow)
   default void onCountChanged(Inventory inventory, Item item, int previousCount)
+final class InventoryReader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  InventoryReader(ItemCatalog catalog)
+  void read(JsonValue root, Inventory inventory)
+  void read(JsonValue root, Equipment equipment)
+final class InventoryWriter
+  InventoryWriter(ItemCatalog catalog)
+  void write(JsonWriter writer, Inventory inventory)
+  void write(JsonWriter writer, Equipment equipment)
 final class Item
   Item(ItemDefinition definition)
   Item(ItemDefinition definition, int count)
@@ -110,12 +121,7 @@ final class ItemDefinition
   double getNumber(String attribute)
   String getText(String attribute)
   List<String> getDescription()
-  String getIcon()
-  boolean hasIconArea()
-  int getIconX()
-  int getIconY()
-  int getIconWidth()
-  int getIconHeight()
+  ItemIcon getIcon()
 final class ItemDefinitionBuilder
   ItemDefinitionBuilder(String id)
   ItemDefinitionBuilder name(String name)
@@ -128,8 +134,8 @@ final class ItemDefinitionBuilder
   ItemDefinitionBuilder attribute(String attribute, double value)
   ItemDefinitionBuilder attribute(String attribute, String text)
   ItemDefinitionBuilder description(String line)
-  ItemDefinitionBuilder icon(String key)
-  ItemDefinitionBuilder icon(String key, int x, int y, int width, int height)
+  ItemDefinitionBuilder icon(ResourceKey key)
+  ItemDefinitionBuilder icon(ItemIcon icon)
   ItemDefinition build()
 interface ItemDescriber
   static ItemDescriber createDefault(ItemCatalog catalog)
@@ -137,6 +143,9 @@ interface ItemDescriber
   List<DescriptionLine> describe(Item item)
 interface ItemFilter
   boolean accepts(ItemDefinition definition)
+record ItemIcon(ResourceKey key, int x, int y, int width, int height)
+  ItemIcon(ResourceKey key)
+  boolean hasArea()
 record ItemQuality(String id, String name, int color)
 interface ItemTexts
   default String getName(ItemDefinition definition)

@@ -1,1 +1,0 @@
-open: | `OQ-281` | The character printed on a key, for the key menus | Open, recommendation in its row | Before a game ships a key menu to players of another keyboard layout |

@@ -10,3 +10,7 @@
 | REQ-RT-010 | Should | VALIDATED | ADR-0031, ADR-0040 | — | `AsyncLoadingTest` (state changes at delivery only, `IllegalStateException` before ready, late result discarded after cancel); `LoadGroupTest` (mean progress, state, failure, cancel, no allocation); worker counts by the platforms (`HeadlessPlatformTest`, `AwtWorkerPoolTest`) | verified by tests |
 + REQ-RT-004 | ADR | ADR-0458
 + REQ-RT-004 | Tests | `AsyncLoadingTest.testWorkError` (an `Error` of a work ends its handle as failed, ADR-0458)
++ REQ-RT-001 | ADR | ADR-0473
++ REQ-RT-001 | Tests | `LongSoundThreadTest` and `StreamFeederTest.testThreadLife` (the decoder thread ends with the last streamed sound, ADR-0473)
++ REQ-RT-004 | ADR | ADR-0473
++ REQ-RT-004 | Tests | `AsyncLoadingTest.testDiscard` and `testDiscardNotDelivered` (ADR-0473)

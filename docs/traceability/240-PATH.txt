@@ -18,3 +18,5 @@
 + REQ-PATH-002 | ADR | ADR-0462
 + REQ-PATH-004 | ADR | ADR-0462
 + REQ-PATH-002 | Tests | `GridPathFinderTest.testEndedSearchKeepsNothing` (ADR-0462)
++ REQ-PATH-002 | ADR | ADR-0475
++ REQ-PATH-002 | Tests | `GridPathFinderTest.testImpassableGoal`, `GridAreaSearchTest.testImpassableGoalAbandons`, `GridPathExample.moveTo` (ADR-0475)

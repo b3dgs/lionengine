@@ -4,8 +4,6 @@
 package com.b3dgs.lionengine.audio.codec.adlmidi
 
 final class AdlMidiDecoder implements AudioStreamDecoder
-  static final int DEFAULT_SAMPLE_RATE
-  static final int DEFAULT_MAX_FRAMES
   static final int MAX_FILE_BYTES
   static final int DEFAULT_BANK
   static final int BANK_FILE
@@ -13,8 +11,8 @@ final class AdlMidiDecoder implements AudioStreamDecoder
   static int getBanks()
   static String getBankName(int bank)
   AdlMidiDecoder(String extension)
-  AdlMidiDecoder(String extension, int bank, AdlMidiEmulator emulator, int sampleRate, int maxFrames)
-  AdlMidiDecoder(String extension, byte[] bankFile, AdlMidiEmulator emulator, int sampleRate, int maxFrames)
+  AdlMidiDecoder(String extension, int bank, AdlMidiEmulator emulator, DecoderSettings settings)
+  AdlMidiDecoder(String extension, byte[] bankFile, AdlMidiEmulator emulator, DecoderSettings settings)
   String getExtension()
   int getBank()
   AdlMidiEmulator getEmulator()

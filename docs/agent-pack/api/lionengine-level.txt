@@ -31,13 +31,8 @@ final class LevelLoader
   Level load(ResourceKey key)
 final class LevelMaps
   static LevelMaps create(Level level, SheetGroup group, Resources resources)
-  List<String> getNames()
-  List<TileMap> getMaps()
-  boolean hasMap(String name)
-  TileMap getMap(String name)
+  MapLayers getLayers()
   TileMarks getMarks(String name)
-  void update(double stepSeconds)
-  void close()
 record LevelObject(ResourceKey file, String id, String name, double x, double y, JsonObject values)
   boolean equals(Object object)
   int hashCode()
@@ -66,7 +61,8 @@ record LevelShape(String name, LevelShape.Kind kind, List<Double> coordinates)
   enum Kind
     POINT, RECTANGLE, POLYGON, POLYLINE
 final class LevelWriter
-  static byte[] write(Level level)
+  LevelWriter()
+  byte[] write(Level level)
 record ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes, List<LevelEntry> entries, List<LevelCheckpoint> checkpoints, List<LevelExit> exits)implements LevelLayer
   ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes)
 final class TileBlocks

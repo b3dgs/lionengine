@@ -21,6 +21,8 @@ final class Angles
   static double normalize(double degrees)
 interface AsyncCompletion<R, T>
   T complete(R result)
+interface AsyncDiscard<R>
+  void discard(R result)
 interface AsyncHandle<T>
   AsyncState getState()
   double getProgress()
@@ -29,6 +31,7 @@ interface AsyncHandle<T>
   boolean cancel()
 final class AsyncLoading
   static <R, T> AsyncHandle<T> submit(WorkerPool workers, Inbox inbox, AsyncWork<R> work, AsyncCompletion<R, T> completion)
+  static <R, T> AsyncHandle<T> submit(WorkerPool workers, Inbox inbox, AsyncWork<R> work, AsyncCompletion<R, T> completion, AsyncDiscard<R> discard)
   static <T> AsyncHandle<T> ready(T value)
   static <T> AsyncHandle<T> failed(RuntimeException failure)
 enum AsyncState
