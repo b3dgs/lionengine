@@ -14,7 +14,7 @@ The rewrite of the documents to the present state ([ADR-0497](0497-the-documents
 ## Decision
 
 1. **The rows below follow the tested code.** The code does not change. Each row keeps its identifier, its priority and its status.
-2. **Two other rows go the other way.** For `REQ-MAP-015` and `REQ-MAP-019` the code changes, in a batch of its own whose record has the number 0499. This record does not touch them.
+2. **Two other rows go the other way.** For `REQ-MAP-015` and `REQ-MAP-019` the code changes, in a batch of its own whose record is [ADR-0499](0499-a-failed-load-of-a-map-leaves-the-sheet-group-unchanged.md). This record does not touch them.
 
 | Row | It said | It says | Code and check |
 |---|---|---|---|

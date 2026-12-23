@@ -1,0 +1,1 @@
+open: | `OQ-336` | A failed creation of the maps of a level (`LevelMaps.create`, `LevelPreload`): whether it leaves the sheet group unchanged | Open, option A recommended | No batch waits for it |

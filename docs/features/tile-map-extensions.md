@@ -5,7 +5,7 @@ What a tile map does beyond a still, upright, single drawing: turned cells, anim
 - State: Available
 - Modules: `tilemap`, `physics`, `traits`
 - Requirements: `REQ-MAP-012` to `REQ-MAP-019`, `REQ-STD-018`, `REQ-MAP-004`, `REQ-MAP-011`
-- Decision records (the reasons, opened by number): ADR-0229, ADR-0231, ADR-0236, ADR-0240, ADR-0263, ADR-0264, ADR-0267, ADR-0272, ADR-0275, ADR-0282, ADR-0291, ADR-0295, ADR-0318, ADR-0319, ADR-0424, ADR-0462, ADR-0463, ADR-0475
+- Decision records (the reasons, opened by number): ADR-0229, ADR-0231, ADR-0236, ADR-0240, ADR-0263, ADR-0264, ADR-0267, ADR-0272, ADR-0275, ADR-0282, ADR-0291, ADR-0295, ADR-0318, ADR-0319, ADR-0424, ADR-0462, ADR-0463, ADR-0475, ADR-0499
 
 ## What it does
 
@@ -104,7 +104,12 @@ Modules `tilemap`, `physics` and `traits`; signatures: [`lionengine-tilemap.txt`
 
 ## Files and formats
 
-A refusal is a `DefinitionException` with the file, the line, the column and the path, before a sheet enters the group; a missing file is the `ResourceException` of its key. Two exceptions, for Tiled and LDtk: an image that exists but cannot be decoded, or does not hold its grid, fails while the sheets enter the group, and those already added stay in it.
+A refusal is a `DefinitionException` with the file, the line, the column and the path; a file that is missing or cannot be read is the `ResourceException` of its key.
+
+A failed load of a Tiled map or of an LDtk level leaves the sheet group as it was before the call (ADR-0499): the group holds the same sheets, no map stays open, and no image read by the call stays in the cache. The files are read and checked, then every new image is read, decoded and cut into its grid, before a sheet enters the group. So the rule also holds for:
+
+- an image, whichever its tileset, that cannot be read (`ResourceException`), cannot be decoded (`ImageDecodingException`), does not hold its grid (`DefinitionException` at the image of its tileset) or would exceed the limit of the cache (`IllegalStateException`);
+- a Tiled layer whose `name` is not a text, refused by `loadLayers` at that name, before the images are decoded.
 
 ### Tiled: orientations, animations and slopes
 
@@ -163,6 +168,7 @@ The same on the desktop and on Android; LDtk and Tiled files are read with the J
 - `TileMapSlopeTest`, `TileMapSlopeQueryContractTest` (the suite `SlopeQueryContract` of `physics`), `SlopeCollisionTest` and `SteepSlopeCollisionTest`: walks in both directions at 30, 60 and 120 steps per second, the point on the surface within `1e-9` m, the same with the IDs reversed.
 - `TileMapAutoTileTest`, `TileMapTerrainTest`, `AutoTileTerrainRulesTest`: seeded random layers against an independent reference, for the map and any split in areas.
 - `TiledTilesetsTest`, `TiledWangSetTest`, `TiledWangRulesTest`, `LdtkMapLoaderTest`, `LdtkEntitiesTest`, `LdtkLevelTest`, `TileMapOverviewTest`: each rule and refusal.
+- `MapLoaderFailureTest`: Tiled and LDtk maps of three tilesets whose last one fails, or a layer name that is not a text; the group and the cache as before the call.
 - `TileMapAllocationTest`; the benchmarks `TileMapAutoTileBenchmarkTest` and `TileMapOverviewBenchmarkTest` (tag `benchmark`).
 - On an Android device or emulator: `TileMapTest` and `PhysicsTest` of `android/verification`.
 

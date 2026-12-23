@@ -5,7 +5,7 @@ Decoded images shared by a cache, and images cut into numbered cells grouped und
 - State: Available
 - Modules: `graphics`, `graphics-imageio` (desktop), `graphics-android`, `examples`
 - Requirements: `REQ-SHEET-001` to `REQ-SHEET-003`, `REQ-SPRITE-002`, `REQ-SPRITE-009`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-DEF-002`
-- Decision records (the reasons, opened by number): ADR-0003, ADR-0005, ADR-0007, ADR-0019, ADR-0026, ADR-0032, ADR-0033, ADR-0047, ADR-0054, ADR-0055, ADR-0105, ADR-0116, ADR-0119, ADR-0120, ADR-0228, ADR-0237, ADR-0461
+- Decision records (the reasons, opened by number): ADR-0003, ADR-0005, ADR-0007, ADR-0019, ADR-0026, ADR-0032, ADR-0033, ADR-0047, ADR-0054, ADR-0055, ADR-0105, ADR-0116, ADR-0119, ADR-0120, ADR-0228, ADR-0237, ADR-0461, ADR-0499
 
 ## What it does
 
@@ -57,6 +57,7 @@ The last two are registered by the game, by extension: `cache.setDecoder("jpg", 
 
 - A `SheetGroup` over a cache holds sheets under ids, `ResourceKey`s unique in the group. `add(id, image, grid)` loads the image; `get(id)` finds a sheet. An id already there, or absent, is an `IllegalStateException` that names it. The images belong to the group: the code that reads `getImage()` of a sheet does not release it. A failed `add` leaves nothing in the group nor in the cache.
 - `acquire()` gives another handle on the group, for example to a tile map. The last release releases every image of the group.
+- `createEmpty()` gives the first handle of another group, empty, over the same cache, released by its caller; neither group sees the ids of the other, nor releases its images. It is for a loader that adds several sheets in one call: it adds them to the empty group first, where a faulty image fails, then to the group it was given, which finds the images in the cache, and releases the empty one in both cases. A group has no removal of one sheet. A released handle, or another thread than the owner of the cache, is an `IllegalStateException` (ADR-0499).
 
 ### Sheets reloaded during the development
 
@@ -71,6 +72,7 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 | `ImageCache`, `Image` | shared images | `ImageCacheExample` |
 | `PixelBuffer`, `ImageDecoder`, `PngDecoder`, `GifDecoder` | pixels and decoders | `ImageDecodingExample`, `ImageFormatsExample` |
 | `SheetGrid`, `SpriteSheet`, `SheetGroup` | cells and groups | `SpriteSheetExample` |
+| `SheetGroup.createEmpty` | several sheets added all or none, for the author of a loader | none: the Tiled and LDtk loaders use it |
 | `SheetLoader`, `SheetDefinition` | the definition file, with its image or without (`read`) | `SheetLoaderExample` |
 
 ## Files and formats

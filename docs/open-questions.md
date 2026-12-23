@@ -21,6 +21,7 @@ Rules:
 | `OQ-189` | Physical gamepads on macOS beside AWT | Postponed by the owner: macOS unverified | Before a macOS release of a game played with gamepads |
 | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |
 | `OQ-278` | Linux ARM32: how it is verified and what is claimed for it; Linux x86 (32-bit): its package | Open, answered by the owner before the batch that adds the Linux ARM32 job or one of the two packages | Before a game is distributed for Linux ARM32, or packaged for Linux x86 |
+| `OQ-336` | A failed creation of the maps of a level (`LevelMaps.create`, `LevelPreload`): whether it leaves the sheet group unchanged | Open, option A recommended | No batch waits for it |
 
 <!-- generated:end open-now -->
 
@@ -85,6 +86,20 @@ Linux ARM32 is wanted by the owner, Linux x86 "only if possible" (ADR-0393).
 - (C) GLFW, SDL and the LWJGL natives built for Linux x86 in a repository of the project, as the codecs are.
 
 Assumption until the answer: neither system has a package, Linux ARM32 is not claimed, and nothing in the build depends on them.
+
+## OQ-336: The sheet group after a failed creation of the maps of a level
+
+A failed load of a Tiled map or of an LDtk level leaves the sheet group unchanged ([ADR-0499](decisions/0499-a-failed-load-of-a-map-leaves-the-sheet-group-unchanged.md)). Two callers of `level` put several sheets into a group and do not promise it:
+
+- `LevelMaps.create` checks the whole model and the existence of each image first, then loads one tileset after the other. When the image of a later one cannot be read or decoded, does not hold its grid or exceeds the limit of the cache, the sheets of the tilesets before it stay in the group.
+- `LevelPreload` makes one sheet per step, by design, so that no step makes two textures. After a failure or `cancel()`, the sheets already made stay in the group.
+
+In both cases a new try uses those sheets, and they are released with the group. Should they give the same guarantee?
+
+- (A, recommended) `LevelMaps.create` gives it: the missing tilesets are loaded into `group.createEmpty()` first, then into the group, about ten lines and no new API, with a regression test. `LevelPreload` keeps its one sheet per step, and its page says so.
+- (B) Both stay as they are, and their pages state it.
+
+Assumption until the answer: the code as it is, which [`level-format.md`](features/level-format.md) and [`level-streaming.md`](features/level-streaming.md) state.
 
 ## Numbers used and closed without a record
 
