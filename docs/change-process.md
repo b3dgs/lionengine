@@ -29,12 +29,12 @@ If unsure, treat the change as requiring an ADR: it is cheaper than discovering 
 3. **Decide.** The owner fills "Decision taken". Anything not stated as taken stays a proposal.
 4. **Plan the propagation (Claude Code, plan mode).** The agent lists every file to change and waits for approval. Typical set:
    - `requirements.md` and the sources of `traceability.md`, `traceability/NNN-<AREA>.txt` (new or changed `REQ-*`; never reuse an identifier);
-   - `open-questions.md` (resolved or new items; never delete a row) and `open-questions/OQ-NNN.txt` for the "Open now" table;
+   - `open-questions.md` and `open-questions/OQ-NNN.txt`: a new question is added, a closed one removed from both, its number kept in the `resolution:` line of the index file of the decision, and never used again;
    - `architecture/contracts.md` (and `modules.md` if responsibilities or dependencies move);
    - `decisions/` (new ADR and its index file `decisions/index/NNNN.txt`) if the change alters a contract, lifecycle or boundary;
    - `glossary.md`, `roadmap.md`, `testing.md` if concepts, phases or test strategy change;
    - `engine-features.md` if what a game can do changes.
-5. **Specify the batch.** Create a feature file from [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md): scope, out of scope, behavior, contract, lifecycle, units, tests, acceptance criteria.
+5. **Specify the batch.** Create or change the feature page from [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md): state, rules, API, lifecycle, platforms, editor impact, tests, not done. The scope and the acceptance results of the batch go to its prompt ([`templates/BATCH-PROMPT-TEMPLATE.md`](templates/BATCH-PROMPT-TEMPLATE.md)).
 6. **Implement in small batches.** Code, tests (unit, contract, integration as needed), complete Javadoc (units, ownership, thread, nullability), Android/DEX check ([`android-compatibility.md`](android-compatibility.md)).
 7. **Make it usable.** Add or update the compiled example and the [`api-index.md`](api-index.md) entry (its row in `api-index/NNN-<part>.txt`) (REQ-DOC-001, REQ-DOC-002); update the game development guide if the usage path changes.
 8. **Verify.** Run the tests, `python3 -I scripts/generate-docs.py` (the generated regions of the shared documents, [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)) and `python3 -I scripts/check-docs.py`. Report real results only.
@@ -105,7 +105,7 @@ Independent review of an ADR (separate session):
 
 ## Definition of done (either flow)
 
-- [ ] Decision recorded (ADR if required) and open questions updated.
+- [ ] Decision recorded (ADR if required), open questions updated, and the rules of the feature page say what is in force, without a date nor a batch number ([`documentation.md`](documentation.md)).
 - [ ] `REQ-*` added/changed/retired, the traceability sources in sync; `python3 -I scripts/generate-docs.py` run.
 - [ ] Architecture documents consistent (`modules.md`, `contracts.md`, `overview.md` when relevant).
 - [ ] Code, tests and complete Javadoc; no forbidden coupling.

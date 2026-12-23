@@ -1,74 +1,51 @@
-# Feature: name
+# <Feature>
 
-- Status: PROPOSED
-- Owner:
-- Roadmap phase:
-- Affected modules:
-- Requirements: `REQ-...`
-- Applicable ADRs: `ADR-...`
-- Open questions involved: `OQ-...` (must be resolved or explicitly assumed)
-- Editor impact: the parameter schemas this feature adds or changes, the editor tool it needs, or none ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 9)
+**Status: VALIDATED — template of a feature page; delete this line in a page. The shape and the writing rules are in [`../documentation.md`](../documentation.md), "A feature page"; example: [`../features/camera.md`](../features/camera.md). No date, no batch, no history. A section with nothing to say is left out, but "Editor impact".**
 
-## Objective
+One or two sentences: what it is.
 
-What user or engine need does this feature cover?
+- State: <Available | In progress: what is missing, in one line | Specified>
+- Modules: <`module`, ... | none, with the modules it extends>
+- Requirements: <`REQ-<AREA>-NNN`, ... or a range of identifiers>
+- Decision records (the reasons, opened by number): <ADR-NNNN, ...>
 
-## Out of scope
+## What it does
 
-What will not be handled in this feature.
+What a game or a tool gets, in a few lines.
 
-## Expected behavior
+## Rules
 
-Describe the observable behaviors, including errors and edge cases. Restate every default value, range, state and order of operations the batch needs, with the ADR it comes from: an implementer must not have to open an ADR to find a value.
+The contract in force: behaviors, default values, limits, units, order of operations, refusals, and their messages when a test compares them. One rule per item, grouped under `###` headings when there are many. A rule may end with the number of the record that explains it, in parentheses. An implementer must not have to open a record to find a value.
 
-## Envisaged APIs / contracts
+## API
 
-Responsibilities and interactions; the canonical type names of ADR-0037 that apply. Java signatures are proposed by the batch under `docs/conventions.md` and reviewed in its pull request.
+The main types and the module of each, the compiled example class, and the link to the generated signatures `docs/agent-pack/api/<module>.txt`. No copy of the signatures.
 
-## Batches (order)
+## Files and formats
 
-Numbered list of small batches, in order. Each batch states: its one goal and the requirements it covers; the batches it depends on; the files to read, exactly (sections of this page, ADRs with their decision numbers, the closest classes and tests, one example to copy), so that its prompt ([`BATCH-PROMPT-TEMPLATE.md`](BATCH-PROMPT-TEMPLATE.md)) only copies them; its acceptance results (a test, a measure, a check); the recommended model and effort ([`../agent-workflow.md`](../agent-workflow.md), "Cloud model routing").
+Only if the feature reads or writes a file: its members, their defaults, its version.
 
-## Lifecycle and concurrency
+## Lifecycle and threads
 
-Creation, use, shutdown, closing, calling thread and resource ownership.
+Creation, use, closing, ownership of the resources, calling thread, allocation.
 
-## Units and Android/DEX compatibility
+## Platforms
 
-Units used (meters, seconds, m/s, m/s²). Java APIs and dependencies introduced, and the result of the Android compatibility check (see `docs/android-compatibility.md`).
+Android/DEX and desktop-only notes, only where something differs.
 
-## Dependencies
+## Editor impact
 
-Required modules and forbidden dependencies.
+The parameter schemas, the editor tool and the views it needs, or `None` with the reason ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 9).
 
 ## Tests
 
-- Unit tests:
-- Contract tests:
-- Integration tests:
-- Platform/performance tests:
+The suites that prove the rules, and the command of those that need a display or a device.
 
-## State
+## Not done
 
-No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+The limits, and what is left, each with its open question if one exists.
 
-## Acceptance criteria
-
-- [ ] Requirements covered.
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
-order: <a number placing the page in the implementation order of README.md, between those of its neighbours>
-phase: <roadmap phase, for example 5–6>
-modules: <`module`, ...>
-requirements: <REQ-<AREA>-* or a range of identifiers>
-batches: <number of batches>
-done: none
-remaining: <1 to n; next: batch 1 (title)>
-next-rank: <rank in the "Next batch" pointer, given by the owner; delete the line when no batch is to take next>
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
+order: <a number placing the page in README.md, between those of its neighbours>
+next-rank: <rank among the unfinished pages, given by the owner; delete the line otherwise, and always on an Available page>
 -->

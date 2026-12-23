@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status: VALIDATED — delivery order of the phases; dates are not committed. Each phase is split into batches specified with [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md). It changes when a phase, its content or the order changes; batches no longer add a clause each, their progress being the batch status of [`features/README.md`](features/README.md) ([ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
+**Status: VALIDATED — delivery order of the phases; dates are not committed. Each phase is split into batches, whose rules are in the feature pages ([`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). It changes when a phase, its content or the order changes; a batch adds no clause, the state of each feature being in [`features/README.md`](features/README.md) ([ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)).**
 
 ## Phase 0 — structuring decisions and project skeleton
 
@@ -280,4 +280,4 @@ The ADR of the run holds:
 
 ## Progression rule
 
-Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance criteria before implementation (see [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (the questions still open are listed in [`open-questions.md`](open-questions.md), "Open now"). A batch that adds or changes a public API is not complete without its example and its API-index entry.
+Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance results before implementation, the rules in the feature page ([`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)) and the rest in its prompt ([`templates/BATCH-PROMPT-TEMPLATE.md`](templates/BATCH-PROMPT-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (the questions still open are listed in [`open-questions.md`](open-questions.md), "Open now"). A batch that adds or changes a public API is not complete without its example and its API-index entry.

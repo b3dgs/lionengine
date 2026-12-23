@@ -21,6 +21,7 @@ TIER = runpy.run_path(str(ROOT / "scripts/build-tier.py"))
 MAVEN = runpy.run_path(str(ROOT / "scripts/ci-maven.py"))
 TREND = runpy.run_path(str(ROOT / "scripts/ci-trend.py"))
 DOCS = runpy.run_path(str(ROOT / "scripts/generate-docs.py"))
+CHECK_DOCS = runpy.run_path(str(ROOT / "scripts/check-docs.py"))
 GAME = "lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/"
 EXAMPLE = "lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/"
 DEVICE = "android/verification/src/androidTest/java/Probe.java"
@@ -53,6 +54,116 @@ class SupersededNoteTest(unittest.TestCase):
     def test_a_decision_never_replaces_itself(self):
         entries = [self.entry("0100", ("[`ADR-0100`](0100-later.md) decision 2 (in part)", "a later amendment"))]
         self.assertEqual({}, DOCS["superseded_notes"](entries))
+
+
+class FeaturePageTest(unittest.TestCase):
+    """The present state of the feature pages: what their tables are made from and what the check refuses (ADR-0497)."""
+
+    PAGE = ("# Page\n\n- State: {state}\n- Modules: `core`\n- Requirements: `REQ-A-001`\n\n## Rules\n\n"
+            "- State: a rule of the page, not its head.\n\n## Editor impact\n\nNone: no file.\n\n"
+            "<!-- batch-status\norder: {order}\n{more}-->\n")
+    OLD = ("# Old\n\n## State (2026-01-01)\n\n<!-- batch-status\norder: 5\nphase: 1\nmodules: `old`\n"
+           "requirements: REQ-B-*\nbatches: 2\ndone: 1 (2026-01-01)\nremaining: {remaining}\n-->\n")
+
+    @classmethod
+    def page(cls, state="Available", order=10, more=""):
+        return cls.PAGE.format(state=state, order=order, more=more)
+
+    def tables(self, pages, pending=None):
+        """Return the generated table and list of a folder of pages, as one text each."""
+        with tempfile.TemporaryDirectory() as folder:
+            features = Path(folder, "docs/features")
+            features.mkdir(parents=True)
+            for name, text in {"README.md": "", **pages}.items():
+                (features / name).write_text(text, encoding="utf-8")
+            if pending is not None:
+                (features / ".present-state-pending").write_text(pending, encoding="utf-8")
+            regions = DOCS["features_readme"](folder)
+        self.assertEqual({"feature-pages", "remaining-work"}, set(regions))
+        return ["\n".join(regions[name][0][skip:]) for name, skip in (("feature-pages", 2), ("remaining-work", 0))]
+
+    def refused(self, message, pages, pending=None):
+        with self.assertRaises(DOCS["SourceError"]) as error:
+            self.tables(pages, pending)
+        self.assertIn(message, str(error.exception))
+
+    def test_present_state_only(self):
+        table, left = self.tables({"b.md": self.page(order=20), "a.md": self.page(order=30)})
+        self.assertEqual("| [`b.md`](b.md) | Available | `core` | `REQ-A-001` |\n"
+                         "| [`a.md`](a.md) | Available | `core` | `REQ-A-001` |", table)
+        self.assertEqual("None: every page is *Available*.", left)
+
+    def test_remaining_work_by_rank_then_order(self):
+        table, left = self.tables({"a.md": self.page("In progress: the wind", 10),
+                                   "b.md": self.page("Specified", 20, "next-rank: 2\n"),
+                                   "c.md": self.page("In progress: the rain", 30, "next-rank: 1\n"),
+                                   "d.md": self.page(order=40)})
+        self.assertIn("| [`a.md`](a.md) | In progress | `core` |", table)
+        self.assertEqual("- [`c.md`](c.md): In progress: the rain\n- [`b.md`](b.md): Specified\n"
+                         "- [`a.md`](a.md): In progress: the wind", left)
+
+    def test_head_and_block_refused(self):
+        self.refused("no line '- State: ...'", {"a.md": self.page().replace("- State: Available\n", "")})
+        self.refused("no line '- Modules: ...'", {"a.md": self.page().replace("- Modules: `core`\n", "")})
+        self.refused("two lines '- State:'", {"a.md": self.page("Available\n- State: Specified")})
+        for state in ("Done", "In progress", "Available since May"):
+            self.refused("the state is 'Available'", {"a.md": self.page(state)})
+        self.refused("one batch-status block expected, found 0", {"a.md": self.page().replace("batch-status", "x")})
+        self.refused("expected one of order, next-rank", {"a.md": self.page(more="done: 1 (2026-01-01)\n")})
+        self.refused("order must be a whole number", {"a.md": self.page(order="last")})
+        self.refused("next-rank on an Available page", {"a.md": self.page(more="next-rank: 1\n")})
+        self.refused("holds a '|'", {"a.md": self.page("In progress: a | b")})
+
+    def test_pending_pages(self):
+        pages = {"a.md": self.page(), "old.md": self.OLD.format(remaining="none; one note")}
+        table, left = self.tables(pages, "old.md\n")
+        self.assertIn("| [`old.md`](old.md) | Available | `old` | REQ-B-* |", table)
+        self.assertNotIn("2026", table + left)
+        pages["old.md"] = self.OLD.format(remaining="2")
+        self.assertEqual("- [`old.md`](old.md): In progress: 2", self.tables(pages, "old.md\n")[1])
+        self.refused("no line '- State: ...'", pages)
+        self.refused("take it off", pages, "a.md\n\nold.md\n")
+        self.refused("no feature page docs/features/gone.md", pages, "old.md\ngone.md\n")
+        self.refused("listed twice", pages, "old.md\nold.md\n")
+        self.refused("delete this file", {"a.md": self.page()}, "\n")
+
+    def test_page_check(self):
+        check = CHECK_DOCS["check_feature_page"]
+        good = self.page().replace("## Rules\n", "## Rules\n\nProtocol `2025-06-18`, `OQ-100` open, "
+                                   "[report](../a_2026-01-01.md).\n\n## State machine\n\nThree states.\n")
+        self.assertEqual([], check(good, {"OQ-100"}))
+        self.assertEqual(["question that is not open (cite the decision that closed it): OQ-100"], check(good, set()))
+        for name in ("State (2026-01-01)", "State", "Batches (order)", "Batches", "Acceptance criteria", "Out of scope",
+                     "Envisaged APIs / contracts"):
+            errors = check(self.page() + f"\n## {name}\n\nText.\n", set())
+            self.assertTrue(any("batch log or plan" in error for error in errors), name)
+        self.assertIn("date in a document", check(self.page() + "\nDone on 2026-01-01.\n", set())[0])
+        for text in (self.page().replace("None: no file.\n", ""), self.page().replace("## Editor impact", "## Editor")):
+            self.assertIn("no section '## Editor impact'", check(text, set())[0])
+
+
+class QuestionTest(unittest.TestCase):
+    """The open questions: no resolution log, a closed number known by its decision (ADR-0497)."""
+
+    def test_numbers_and_tables(self):
+        with tempfile.TemporaryDirectory() as folder:
+            index = Path(folder, "docs/decisions/index")
+            index.mkdir(parents=True)
+            Path(folder, "docs/open-questions").mkdir()
+            Path(folder, "docs/decisions/0001-a.md").write_text("# A\n\n- Status: ACCEPTED\n", encoding="utf-8")
+            (index / "0001.txt").write_text("index: - [`ADR-0001`](0001-a.md) \u2014 A\n"
+                                            "resolution: | [ADR-0001](decisions/0001-a.md) a | OQ-001 to OQ-003 "
+                                            "| OQ-010 | \u2014 |\n", encoding="utf-8")
+            Path(folder, "docs/open-questions/OQ-010.txt").write_text("open: | `OQ-010` | b | Open | c |\n",
+                                                                      encoding="utf-8")
+            self.assertEqual(({"OQ-010"}, {"OQ-001", "OQ-002", "OQ-003"}), DOCS["question_numbers"](folder))
+            self.assertEqual({"open-now"}, set(DOCS["open_questions"](folder)))
+
+    def test_retired_region_left_as_it_is(self):
+        old = "<!-- generated:begin resolution-log (old) -->\n\n| a |\n\n<!-- generated:end resolution-log -->\n"
+        self.assertEqual(old, DOCS["regenerate"](old, {}, "page"))
+        with self.assertRaises(DOCS["SourceError"]):
+            DOCS["regenerate"](old.replace("resolution-log", "next-batch"), {}, "page")
 
 
 class ScopeTest(unittest.TestCase):

@@ -13,7 +13,7 @@ Depends on: <batch or pull request that must be merged first | nothing>.
 
 Files you may edit (declared set, docs/agent-workflow.md "Running batches in parallel"; sources only):
 • lionengine-<module>/**, <package folder of lionengine-examples>
-• docs/features/<feature>.md (its State section and batch-status block)
+• docs/features/<feature>.md (its rules, state, tests and "Not done")
 • docs/api-index/<NNN-part>.txt, docs/traceability/<NNN-AREA>.txt
 • docs/engine-features.md#<area anchor>, <other shared document>#<section anchor>
 • docs/decisions/<NNNN>-*.md, docs/decisions/index/<NNNN>.txt, docs/open-questions/OQ-<NNN>.txt
@@ -24,12 +24,12 @@ Build tier: <standard, chosen from the files | full: add the label full-build to
 
 Files to read (exact; nothing else up front):
 • docs/features/<feature>.md: <sections>
-• docs/decisions/<NNNN-title>.md: <decision numbers>
+• docs/decisions/<NNNN-title>.md: <decision numbers; only when the batch needs the reason of a rule>
 • <module>/src/main/java/<path of the closest classes>, <path of their tests>
 • <one example to copy>, <the pitfalls file of the skill, if the batch touches Android or OpenGL/window code>
 
 Context:
-• <state of the earlier batches, with their ADR and PR numbers>
+• <what is built and what is not, as the feature page says>
 • <the types and modules the batch builds on, with their real names>
 • <gaps left by earlier batches that this batch closes>
 

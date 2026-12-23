@@ -173,7 +173,7 @@ Version 11 is a rewrite of the engine, in development (`11.0.0-SNAPSHOT`); nothi
 - ✅ **Available on the desktop**: the game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input and network play.
 - 🤖 **Android** runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run.
 - 🔁 **Continuous integration**: every engine pull request builds on Linux x64 and Windows x64, and [the test plan](docs/testing.md#test-selection-and-ci-timings) selects suites and Android checks by impact. Shared runtime changes run on an Android API 26 emulator. Platform-sensitive changes and the daily full gate also run Linux ARM64 and a 32-bit Java runtime on Linux, Windows ARM64 and a 32-bit Java runtime on Windows, macOS and JDK 25.
-- 🗓️ **What is done and what comes next**, batch by batch: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
+- 🗓️ **What is done and what remains**, feature by feature: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
 
 ## 🤝 Contributing
 
@@ -200,13 +200,13 @@ Reading order:
 13. [`docs/android-compatibility.md`](docs/android-compatibility.md) — Android/DEX verification checklist.
 14. [`docs/documentation.md`](docs/documentation.md) — documentation rules.
 15. [`docs/roadmap.md`](docs/roadmap.md) — delivery order.
-16. [`docs/decisions/`](docs/decisions/README.md) — architecture decisions (ADRs).
+16. [`docs/decisions/`](docs/decisions/README.md) — architecture decisions (ADRs): the reasons, opened by number, not read before a task.
 17. [`docs/open-questions.md`](docs/open-questions.md) — every `TO BE DEFINED` item, in one place.
 18. [`docs/change-process.md`](docs/change-process.md) — how to modify a feature or add a module consistently.
 
 Building the engine and games with it (people and agents):
 
-- [`docs/features/`](docs/features/README.md) — one page per feature with its implementation batches, in order: the entry point for implementers.
+- [`docs/features/`](docs/features/README.md) — one page per feature with the rules in force: the entry point for implementers.
 - [`docs/game-development-guide.md`](docs/game-development-guide.md) — path from nothing to a small game.
 - [`website/`](website/AGENTS.md) — the tutorial website for people, in English and French, step by step up to two small games ([ADR-0350](docs/decisions/0350-tutorial-website.md)); built apart from the engine, published to GitHub Pages.
 - [`docs/api-index.md`](docs/api-index.md) — find the right types by task.
@@ -224,15 +224,15 @@ Reference material:
 - [`docs/traceability.md`](docs/traceability.md) — requirement → decision → test matrix.
 - [`docs/dependencies.md`](docs/dependencies.md) — every dependency with its purpose, license and Android status.
 - [`docs/templates/DECISION-PACKET-TEMPLATE.md`](docs/templates/DECISION-PACKET-TEMPLATE.md) — note to fill in during a discussion, then hand to an agent to propagate the change consistently.
-- [`docs/templates/FEATURE-TEMPLATE.md`](docs/templates/FEATURE-TEMPLATE.md) — template for a feature batch.
+- [`docs/templates/FEATURE-TEMPLATE.md`](docs/templates/FEATURE-TEMPLATE.md) — template of a feature page.
 - [`docs/templates/BATCH-PROMPT-TEMPLATE.md`](docs/templates/BATCH-PROMPT-TEMPLATE.md) — format of the prompt that starts a batch.
 - [`docs/templates/ORCHESTRATION-RUN-TEMPLATE.md`](docs/templates/ORCHESTRATION-RUN-TEMPLATE.md) — prompt of a single-session run: mode line, shared subagent header, batch blocks, final pass.
 - [`scripts/check-docs.py`](scripts/check-docs.py) — documentation consistency check (`python3 -I scripts/check-docs.py`).
 - [`docs/decisions/ADR-TEMPLATE.md`](docs/decisions/ADR-TEMPLATE.md) — template for an architecture decision.
 - [`presentation/`](presentation/README.md) — the talk on how the engine is specified, built and merged with coding agents: slides in English and French, exported to PDF and HTML.
 - [`docs/logo/`](docs/logo/README.md) — the logo as vector, and its two compact marks.
-- [`REVIEW_REPORT.md`](REVIEW_REPORT.md) — full review of 2026-12-01: findings, CI metrics, proposed batches and the decisions to double-check.
-- [`REVIEW_REPORT_2026-12-22.md`](REVIEW_REPORT_2026-12-22.md) — full review of 2026-12-22: API maturity, complexity, module justification and documents; the findings with their state, the refactors made, the decisions to double-check and the open questions.
+- [`REVIEW_REPORT.md`](REVIEW_REPORT.md) — not read unless asked: full review of 2026-12-01: findings, CI metrics, proposed batches and the decisions to double-check.
+- [`REVIEW_REPORT_2026-12-22.md`](REVIEW_REPORT_2026-12-22.md) — not read unless asked: full review of 2026-12-22: API maturity, complexity, module justification and documents; the findings with their state, the refactors made, the decisions to double-check and the open questions.
 
 ### Statuses used in the documents
 
@@ -243,7 +243,7 @@ Reference material:
 
 ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today but [ADR-0453](docs/decisions/0453-a-streamed-source-goes-on-at-its-own-loop-start.md), which is `PROPOSED`; the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
 
-In case of contradiction, a `VALIDATED` decision prevails over a proposal. If two validated documents contradict each other, stop the work concerned and ask for clarification. Never silently turn a proposal into a decision.
+In case of contradiction, a `VALIDATED` decision prevails over a proposal. If two validated documents contradict each other, follow [`docs/documentation.md`](docs/documentation.md), "When documents disagree", and ask when it does not settle the point. Never silently turn a proposal into a decision.
 
 ## ⚖️ License
 

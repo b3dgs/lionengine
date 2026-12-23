@@ -9,18 +9,24 @@ Standard library only. Exit code 0 when everything is consistent, 1 otherwise.
 Checks:
   1. relative Markdown links point to existing files;
   2. every Markdown file is reachable from README.md or CLAUDE.md (no orphan);
-  3. every REQ-*, OQ-* and ADR-* reference is defined;
+  3. every REQ-*, OQ-* and ADR-* reference is defined; an OQ-* number is defined by its row in open-questions.md, by its
+     file in docs/open-questions/ or, once closed, by the "resolution:" line of a decision; the decision records and
+     batch-history.md are frozen, so their OQ-* numbers are not checked;
   4. no duplicate REQ-* or OQ-* definition;
   5. requirements.md and traceability.md list exactly the same requirements,
      with the same priority and status;
-  6. every document under docs/ declares a Status line near its top;
+  6. every document under docs/ declares a Status line near its top (a feature page: its State line, check 11);
   7. every feature page of docs/features/ is linked from docs/engine-features.md;
   8. no French accented character in the checked Markdown files (AGENTS.md section 0:
      repository content is English whatever the language of the request);
   9. every generated region of the shared documents is valid and equal to what its sources give
      (scripts/generate-docs.py, ADR-0218): a stale or hand-edited region fails; so does a stale file of the agent
      pack docs/agent-pack/ (scripts/generate-agent-pack.py, ADR-0405);
- 10. every skill has an entry named after its folder for both tools (.agents/skills, .claude/skills).
+ 10. every skill has an entry named after its folder for both tools (.agents/skills, .claude/skills);
+ 11. a feature page states the present (ADR-0497, docs/documentation.md): no section of a batch log or of a batch plan, a
+     section "Editor impact" that is not empty, no date and no closed question; its head and its batch-status block are
+     checked with the generated regions (check 9). The pages listed in docs/features/.present-state-pending are not
+     rewritten yet and skipped.
 """
 import glob
 import importlib.util
@@ -47,6 +53,28 @@ STATUS = re.compile(r"^(\*\*)?(- )?Status:", re.M)
 # Accented letters that French uses and English documentation does not (AGENTS.md section 0).
 FRENCH_ACCENT = re.compile("[àâäçéèêëîïôöùûüÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ]")
 
+# Sections a feature page no longer has (ADR-0497), with or without a parenthesis after their name.
+GONE_SECTION = re.compile(r"^## (State|Batches|Acceptance criteria|Out of scope|Envisaged APIs|"
+                          r"Envisaged APIs / contracts)(?: \(.*)?$", re.M)
+EDITOR_IMPACT = re.compile(r"^## Editor impact\n+(?!#|<!--)\S", re.M)
+DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
+# What is not prose: a fenced block, a code span, the target of a link.
+NOT_PROSE = re.compile(r"^```.*?^```$|`[^`\n]*`|\]\([^)\n]*\)", re.M | re.S)
+
+
+def check_feature_page(text, open_ids):
+    """Return what a feature page holds against the model of docs/documentation.md; open_ids are the open questions."""
+    errors = [f"section '## {name}' of a batch log or plan (ADR-0497)" for name in GONE_SECTION.findall(text)]
+    if not EDITOR_IMPACT.search(text):
+        errors.append("no section '## Editor impact', or an empty one (write 'None' with the reason)")
+    dates = sorted(set(DATE.findall(NOT_PROSE.sub("", text))))
+    if dates:
+        errors.append(f"date in a document of the present state (ADR-0497): {', '.join(dates)}")
+    closed = sorted(set(OQ_REF.findall(text)) - open_ids)
+    if closed:
+        errors.append(f"question that is not open (cite the decision that closed it): {', '.join(closed)}")
+    return errors
+
 
 def load_generator():
     """Load scripts/generate-docs.py from the folder of this script (python3 -I keeps it off sys.path)."""
@@ -66,6 +94,12 @@ def read(path):
 def main(root):
     root = os.path.abspath(root)
     errors = []
+    generator = load_generator()
+    try:
+        pending = generator.pending_pages(root)
+        open_ids, closed_ids = generator.question_numbers(root)
+    except (generator.SourceError, OSError):  # Reported by check 9.
+        pending, open_ids, closed_ids = None, set(), set()
     md_files = [os.path.join(root, name) for name in ENTRY_FILES if os.path.isfile(os.path.join(root, name))]
     skills = {}
     for provider in (".agents", ".claude"):
@@ -121,10 +155,12 @@ def main(root):
             match = re.match(r"^(\d{4})-.*\.md$", name)
             if match:
                 adr_ids.add(match.group(1))
+    known_oq = set(oq_ids) | open_ids | closed_ids
     for path, text in texts.items():
         for ident in sorted(set(REQ_REF.findall(text)) - set(req_ids)):
             errors.append(f"undefined requirement {ident} in {rel(path)}")
-        for ident in sorted(set(OQ_REF.findall(text)) - set(oq_ids)):
+        frozen = path.startswith(decisions + os.sep) or path == os.path.join(root, "docs", "batch-history.md")
+        for ident in [] if frozen else sorted(set(OQ_REF.findall(text)) - known_oq):
             errors.append(f"undefined open question {ident} in {rel(path)}")
         for number in sorted(set(ADR_REF.findall(text)) - adr_ids):
             errors.append(f"undefined decision ADR-{number} in {rel(path)}")
@@ -154,15 +190,18 @@ def main(root):
 
     # 6: status headers
     docs_dir = os.path.join(root, "docs")
+    features_dir = os.path.join(docs_dir, "features")
+    pages = set()
+    if pending is not None and os.path.isdir(features_dir):
+        pages = {os.path.join(features_dir, name) for name in generator.feature_page_names(root) if name not in pending}
     for path, text in texts.items():
-        if path.startswith(docs_dir + os.sep):
+        if path.startswith(docs_dir + os.sep) and path not in pages:
             head = "\n".join(text.splitlines()[:8])
             if not STATUS.search(head):
                 errors.append(f"no Status line near the top of {rel(path)}")
 
     # 7: every feature page is summarized in engine-features.md
     summary = os.path.join(root, "docs", "engine-features.md")
-    features_dir = os.path.join(root, "docs", "features")
     if summary in texts and os.path.isdir(features_dir):
         summary_links = {
             os.path.normpath(os.path.join(os.path.dirname(summary), target))
@@ -184,7 +223,11 @@ def main(root):
                 )
 
     # 9: generated regions (ADR-0218)
-    errors.extend(load_generator().check(root))
+    errors.extend(generator.check(root))
+
+    # 11: the feature pages state the present (ADR-0497)
+    for path in sorted(pages):
+        errors.extend(f"{rel(path)}: {message}" for message in check_feature_page(texts[path], open_ids))
 
     if errors:
         print(f"{len(errors)} problem(s) found:")

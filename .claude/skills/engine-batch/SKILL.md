@@ -12,7 +12,8 @@ Every step below is a checklist item: do it, do not restate it in the report.
 ## 0. What to read (and what not to)
 
 - [ ] The batch prompt: its "Files to read" list is exact. Read those files and sections, nothing else up front.
-- [ ] The batch's page in `docs/features/` (the sections the prompt names), the ADRs it names.
+- [ ] The batch's page in `docs/features/` (the sections the prompt names): it holds the rules in force. A decision record is
+  opened by its number, only when the reason of a rule is needed.
 - [ ] [`docs/implementation-guide.md`](../../../docs/implementation-guide.md) sections 2 to 5 and 9 (commands, checkstyle limits, Sonar
   rules, definition of done) for a Java batch; [`docs/testing.md`](../../../docs/testing.md) only for the kind of test the batch writes.
 - [ ] The closest existing classes and their tests: copy their shape (constants, constructors, Javadoc layout).
@@ -32,7 +33,7 @@ Every step below is a checklist item: do it, do not restate it in the report.
 - Not needed for a batch: the whole of `engine-features.md`, `requirements.md`, `traceability.md`, `open-questions.md` and `api-index.md`.
   Grep them for the identifiers of the batch, then edit the lines found in their sources, never in a generated region
   (`<!-- generated:begin ... -->`, ADR-0218): `docs/api-index/NNN-<part>.txt`, `docs/traceability/NNN-<AREA>.txt`, the
-  `batch-status` block of the feature page, `docs/decisions/index/NNNN.txt`, `docs/open-questions/OQ-NNN.txt`, and the
+  head of the feature page, `docs/decisions/index/NNNN.txt`, `docs/open-questions/OQ-NNN.txt`, and the
   `area-state` line of an area of `engine-features.md`.
 
 ## 1. Session setup
@@ -53,9 +54,8 @@ Every step below is a checklist item: do it, do not restate it in the report.
   may edit" (ADR-0218, `docs/agent-workflow.md` "Running batches in parallel"). A file outside the set may be held by a
   running batch: ask; unattended, name it in the pull request. A prompt without reserved numbers, with other batches
   running: ask. Alone: check the next free ADR and `OQ-*` numbers right before writing them (`git fetch`, then `git
-  ls-tree --name-only origin/main docs/decisions/` and `git show origin/main:docs/open-questions.md | grep
-  -o "OQ-[0-9][0-9]*" | sort -Vu | tail -1`; debug-overlay batch 1, 2026-12-06, renumbered from `ADR-0209` and `OQ-215` to
-  `ADR-0215` and `OQ-219` while six other pull requests merged) and say in the pull request that they were not
+  ls-tree --name-only origin/main docs/decisions/` and `git grep -hoE "OQ-[0-9]+" origin/main --
+  docs/open-questions.md docs/open-questions docs/decisions/index | sort -Vu | tail -1`) and say in the pull request that they were not
   reserved. The Javadoc written before then cites the number too: renumber it in the batch's own files only (`git
   status --short` lists them; the merged batch keeps its number), then fast-forward onto the new base before the full
   build (output-filtering batch 5, 2026-12-01).
@@ -129,8 +129,9 @@ until the first push; later pushes only fix CI, grouped into one push.
 
 AGENTS.md section 7 and implementation-guide section 9 are the rule; in practice a batch edits:
 
-- [ ] its feature page: "State", the acceptance boxes and the `batch-status` block at its end (`done`, `remaining`, and
-  `next-rank` dropped when nothing is left); never the tables or the "Next batch" pointer of `docs/features/README.md`;
+- [ ] its feature page, in the present tense (`docs/documentation.md`, "A feature page"): the rules it changed, the
+  `- State:` line, "Tests" and "Not done"; no dated entry, no batch number, never the tables of `docs/features/README.md`.
+  A page listed in `docs/features/.present-state-pending` keeps its former shape: correct its rules, add no log entry;
 - [ ] its `REQ-*` rows in `docs/traceability/NNN-<AREA>.txt` (a row many batches extend, such as `REQ-DOC-001` or
   `REQ-RT-006`, through an addendum line `+ REQ-<ID> | Tests | <text>` in the file of its own area), its row and example
   in `docs/api-index/NNN-<part>.txt`, its ADR with `docs/decisions/index/NNNN.txt`; `docs/roadmap.md` only when a phase,
@@ -138,11 +139,11 @@ AGENTS.md section 7 and implementation-guide section 9 are the rule; in practice
 - [ ] `docs/engine-features.md` only when what a game can do changes: the section of its area and its `area-state` line;
 - [ ] then `python3 -I scripts/generate-docs.py`: the generated regions are committed with their sources;
 - [ ] the others (`contracts.md`, `interfaces.md`, `testing.md`, `android-compatibility.md`, `dependencies.md`, `glossary.md`) only
-  when a rule, seam, measured value or dependency changes ([`docs/documentation.md`](../../../docs/documentation.md), "One place per fact").
+  when a rule, seam, measured value or dependency changes ([`docs/documentation.md`](../../../docs/documentation.md), "The end of a task").
 
 Write each fact once, in the document that owns it, and link it from the others: do not copy a batch description into
 several documents. To find the stale mentions, grep before editing, for example
-`grep -rn -i "batch <n>\|next batch\|<old value>" docs`. Run `python3 -I scripts/check-docs.py` after the last edit.
+`grep -rn -i "<old value>\|<old name>" docs --exclude-dir=decisions`. Run `python3 -I scripts/check-docs.py` after the last edit.
 
 - `check-api-index.py` accepts only public compiled main types in the "Entry-point types" column of `api-index.md`: name a contract suite or a fake of a test JAR in the "Notes" column instead (multiplayer batch 7).
 
