@@ -18,7 +18,8 @@
 package com.b3dgs.lionengine.physics;
 
 /**
- * Ray tests and sweeps against boxes and circles (REQ-PHYS-002, ADR-0210).
+ * Ray tests against boxes, circles and convex shapes, and sweeps of boxes and circles (REQ-PHYS-002, ADR-0210,
+ * ADR-0476).
  *
  * <p>
  * A <em>ray</em> starts at an origin {@code (x, y)} and goes along a displacement {@code (dx, dy)}: it covers the
@@ -42,7 +43,9 @@ package com.b3dgs.lionengine.physics;
  * <li>a ray of zero displacement meets only a shape that strictly contains its origin, a circle of radius {@code 0}
  * nothing but a shape that strictly contains its center;</li>
  * <li>on a box, a contact on both axes at the same fraction (a corner) has the vertical normal, as the tile push-out
- * lands an object on the corner of a wall (ADR-0083);</li>
+ * lands an object on the corner of a wall (ADR-0083); on a convex shape, a contact on two edges at the same fraction
+ * has the more vertical of their normals, so a box and an {@link OrientedBox} of angle {@code 0} give the same
+ * hit;</li>
  * <li>a box swept against a box compares the bounds of {@link Box#getMinX()} to {@link Box#getMaxY()}, the values of
  * {@link Box#overlaps(Box)}: a box resting on another one and moving along it meets nothing, moving into it meets it
  * at {@code 0};</li>
@@ -115,6 +118,60 @@ public final class Ray
         checkRay(x, y, dx, dy);
         check(circle, hit);
         return circles(x, y, dx, dy, circle, 0.0, hit);
+    }
+
+    /**
+     * Tests a ray against an oriented box or a convex polygon, at its pose.
+     *
+     * @param x The origin horizontal coordinate, in meters, finite.
+     * @param y The origin vertical coordinate, in meters, finite.
+     * @param dx The displacement horizontal component, in meters, finite.
+     * @param dy The displacement vertical component, in meters, finite.
+     * @param shape The shape, not kept.
+     * @param hit The hit receiving the first contact, its normal that of the edge met, unchanged if none.
+     * @return {@code true} if the ray meets the shape within its displacement.
+     * @throws IllegalArgumentException If a value is not finite or the shape or the hit is {@code null}.
+     * @since 11.0.0
+     */
+    public static boolean shape(double x, double y, double dx, double dy, ConvexShape shape, RayHit hit)
+    {
+        checkRay(x, y, dx, dy);
+        check(shape, hit);
+        final Hull hull = shape.getHull();
+        final int count = hull.getCount();
+        double enter = Double.NEGATIVE_INFINITY;
+        double exit = Double.POSITIVE_INFINITY;
+        boolean inside = true;
+        int edge = 0;
+        for (int i = 0; i < count; i++)
+        {
+            final double depth = hull.normalX[i] * (hull.x[i] - x) + hull.normalY[i] * (hull.y[i] - y);
+            final double speed = hull.normalX[i] * dx + hull.normalY[i] * dy;
+            inside = inside && depth > 0.0;
+            if (speed > 0.0)
+            {
+                exit = Math.min(exit, depth / speed);
+            }
+            else
+            {
+                final double t = enterEdge(depth, speed);
+                if (isLater(t, enter, hull, i, edge))
+                {
+                    enter = t;
+                    edge = i;
+                }
+            }
+        }
+        final boolean crossed = enter >= 0.0 && enter < exit;
+        final boolean met = write(hit, inside, crossed ? enter : NONE, x, y, dx, dy);
+        if (met && !inside)
+        {
+            // The addition makes a negative zero of the turned normal a zero.
+            final double normalX = hull.normalX[edge] + 0.0;
+            final double normalY = hull.normalY[edge] + 0.0;
+            hit.set(hit.getFraction(), hit.getX(), hit.getY(), normalX, normalY);
+        }
+        return met;
     }
 
     /**
@@ -229,6 +286,45 @@ public final class Ray
         check(target, hit);
         checkDisplacement(dx, dy);
         return circles(moving.getX(), moving.getY(), dx, dy, target, moving.getRadius(), hit);
+    }
+
+    /**
+     * Returns the fraction at which a ray crosses the line of an edge to the side of the shape.
+     *
+     * @param depth The distance from the origin to the line along the normal, positive on the side of the shape.
+     * @param speed The displacement along the normal, negative or zero.
+     * @return The fraction, negative infinity for a ray along the edge on the side of the shape, positive infinity for
+     *         one along the edge on its other side or on its line.
+     */
+    private static double enterEdge(double depth, double speed)
+    {
+        final double t;
+        if (speed < 0.0)
+        {
+            // The addition makes a negative zero, an origin on the line, a zero.
+            t = depth / speed + 0.0;
+        }
+        else
+        {
+            t = depth > 0.0 ? Double.NEGATIVE_INFINITY : NONE;
+        }
+        return t;
+    }
+
+    /**
+     * Tells whether a ray enters an edge after the last one found, or at the same fraction with a more vertical normal.
+     *
+     * @param t The fraction of the edge.
+     * @param last The fraction of the last edge found.
+     * @param hull The vertices and normals.
+     * @param i The edge.
+     * @param edge The last edge found.
+     * @return {@code true} if the edge replaces the last one found.
+     */
+    private static boolean isLater(double t, double last, Hull hull, int i, int edge)
+    {
+        final int order = Double.compare(t, last);
+        return order > 0 || order == 0 && Math.abs(hull.normalY[i]) > Math.abs(hull.normalY[edge]);
     }
 
     /**

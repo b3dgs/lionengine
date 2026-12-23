@@ -23,28 +23,28 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
- * The time of impact of the bullets against the static and kinematic bodies and the solid tiles, by conservative
+ * The time of impact of the swept bodies against the static and kinematic bodies and the solid tiles, by conservative
  * advancement (REQ-DYN-003, ADR-0221, ADR-0233).
  *
  * <p>
- * Run after the velocity iterations, before the positions are integrated, for each awake dynamic bullet that is not a
- * sensor: its move over the step (its velocity and spin times the step, poses interpolated linearly) is tested against
- * each static or kinematic body that is not a sensor, whose layers and masks accept it and that no joint keeps from
- * colliding with it (ADR-0239), found by the broad phase in the
- * box swept by the bullet (grown by the farthest move of a kinematic body), and against each tile of the
- * {@link ShapeQuery} in that box. A shape the bullet already touches at the start of the step is skipped (the contacts
- * of the step handle it). Otherwise, from {@code t = 0}, the bullet is advanced by the separation of the two shapes
+ * Run after the velocity iterations, before the positions are integrated, for each awake dynamic swept body that is not
+ * a trigger: its move over the step (its velocity and spin times the step, poses interpolated linearly) is tested
+ * against each static or kinematic body that is not a trigger, whose layers and masks accept it and that no joint keeps
+ * from colliding with it (ADR-0239), found by the broad phase in the
+ * box the body sweeps (grown by the farthest move of a kinematic body), and against each tile of the
+ * {@link ShapeQuery} in that box. A shape the body already touches at the start of the step is skipped (the contacts
+ * of the step handle it). Otherwise, from {@code t = 0}, the body is advanced by the separation of the two shapes
  * ({@link Separation}) plus {@value #TARGET} times the slop, divided by the fastest approach of any of their points
  * along the separating axis (their relative move along it, plus each turn times the farthest vertex from the center);
  * it stops when the separation is at most minus {@value #ACCEPT} times the slop (a hit), when the shapes stop
  * approaching or the move ends (no hit), or after {@value #MAX_ADVANCES} advances (a hit at the last safe fraction).
- * The bullet moves only to its earliest hit, its velocity kept, so that the next step finds the contact and solves it;
+ * The body moves only to its earliest hit, its velocity kept, so that the next step finds the contact and solves it;
  * the rest of the step is lost. The overlap aimed at, twice the slop, is deeper than a resting contact, so that a
- * bullet rolling on a row of tiles does not stop at their seams. Allocates nothing once its buffer fits the busiest
+ * body rolling on a row of tiles does not stop at their seams. Allocates nothing once its buffer fits the busiest
  * query.
  * </p>
  */
-final class BulletSweep
+final class BodySweep
 {
     /** Overlap aimed at by an advance, in slops. */
     static final double TARGET = 2.0;
@@ -73,26 +73,26 @@ final class BulletSweep
     private final Separation separation = new Separation();
     /** The tile being tested. */
     private final OrientedBox tile = new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0);
-    /** The box swept by the bullet. */
+    /** The box the body sweeps. */
     private final Box swept = new Box();
     /** The tiles found in the swept box. */
     private final TileBuffer tiles = new TileBuffer();
     /** The body indices found in the swept box. */
     private int[] found;
-    /** The bullet. */
-    private RigidBody bullet;
-    /** The index of the bullet in the step. */
-    private int bulletIndex;
+    /** The swept body. */
+    private RigidBody moving;
+    /** The index of the swept body in the step. */
+    private int movingIndex;
     /** The joints of the step. */
     private Joints joints;
     /** The other body, {@code null} for the tile. */
     private RigidBody other;
-    /** Start pose and move of the bullet, by the indices {@link #X} to {@link #TURN}. */
-    private final double[] bulletPose = new double[POSE];
-    /** Start pose and move of the other body, as {@link #bulletPose}. */
+    /** Start pose and move of the swept body, by the indices {@link #X} to {@link #TURN}. */
+    private final double[] movingPose = new double[POSE];
+    /** Start pose and move of the other body, as {@link #movingPose}. */
     private final double[] otherPose = new double[POSE];
-    /** Farthest point of the bullet from its center that a turn moves, in meters. */
-    private double bulletReach;
+    /** Farthest point of the swept body from its center that a turn moves, in meters. */
+    private double movingReach;
     /** Farthest point of the other body from its center that a turn moves, in meters. */
     private double otherReach;
 
@@ -101,14 +101,14 @@ final class BulletSweep
      *
      * @param capacity The initial capacity of bodies found, positive.
      */
-    BulletSweep(int capacity)
+    BodySweep(int capacity)
     {
         super();
         found = new int[capacity];
     }
 
     /**
-     * Computes the fraction of the step each bullet moves.
+     * Computes the fraction of the step each swept body moves.
      *
      * @param bodies The bodies, their velocities solved, at the poses of the start of the step, their fractions
      *            {@code 1}.
@@ -130,7 +130,7 @@ final class BulletSweep
         for (int i = 0; i < bodies.count; i++)
         {
             final RigidBody body = bodies.traits[i];
-            if (bodies.awake[i] && bodies.isDynamic(i) && body.isBullet() && !body.isSensor())
+            if (bodies.awake[i] && bodies.isDynamic(i) && body.isSwept() && !body.isTrigger())
             {
                 if (reach < 0.0)
                 {
@@ -142,10 +142,10 @@ final class BulletSweep
     }
 
     /**
-     * Returns the earliest hit of a bullet.
+     * Returns the earliest hit of a swept body.
      *
      * @param bodies The bodies.
-     * @param i The bullet index.
+     * @param i The swept body index.
      * @param broadPhase The broad phase of the step.
      * @param query The solid tiles, {@code null} for none.
      * @param settings The settings.
@@ -161,17 +161,17 @@ final class BulletSweep
                            double step,
                            double reach)
     {
-        bullet = bodies.traits[i];
-        bulletIndex = i;
-        bulletReach = setPose(bodies, i, step, bulletPose);
-        final double radius = bullet.isCircle() ? bullet.getCircle().getRadius() : bulletReach;
+        moving = bodies.traits[i];
+        movingIndex = i;
+        movingReach = setPose(bodies, i, step, movingPose);
+        final double radius = moving.isCircle() ? moving.getCircle().getRadius() : movingReach;
         final double margin = radius + reach + TARGET * settings.getSlop();
-        final double endX = bulletPose[X] + bulletPose[MOVE_X];
-        final double endY = bulletPose[Y] + bulletPose[MOVE_Y];
-        swept.set((bulletPose[X] + endX) / 2.0,
-                  (bulletPose[Y] + endY) / 2.0,
-                  Math.abs(bulletPose[MOVE_X]) + margin * 2.0,
-                  Math.abs(bulletPose[MOVE_Y]) + margin * 2.0);
+        final double endX = movingPose[X] + movingPose[MOVE_X];
+        final double endY = movingPose[Y] + movingPose[MOVE_Y];
+        swept.set((movingPose[X] + endX) / 2.0,
+                  (movingPose[Y] + endY) / 2.0,
+                  Math.abs(movingPose[MOVE_X]) + margin * 2.0,
+                  Math.abs(movingPose[MOVE_Y]) + margin * 2.0);
         double best = NONE;
         final int count = queryBodies(broadPhase);
         for (int k = 0; k < count; k++)
@@ -192,7 +192,7 @@ final class BulletSweep
     }
 
     /**
-     * Returns the earliest hit of the bullet against the tiles of the swept box.
+     * Returns the earliest hit of the swept body against the tiles of the swept box.
      *
      * @param query The solid tiles.
      * @param slop The slop, in meters.
@@ -218,7 +218,7 @@ final class BulletSweep
     }
 
     /**
-     * Returns the time of impact of the bullet against the other shape, by conservative advancement.
+     * Returns the time of impact of the swept body against the other shape, by conservative advancement.
      *
      * @param slop The slop, in meters.
      * @return The fraction of the step of the hit, {@link #NONE} if none.
@@ -253,32 +253,32 @@ final class BulletSweep
      */
     private double next(double t, double gap, double target)
     {
-        final double moveX = bulletPose[MOVE_X] - otherPose[MOVE_X];
-        final double moveY = bulletPose[MOVE_Y] - otherPose[MOVE_Y];
-        final double turns = Math.abs(bulletPose[TURN]) * bulletReach + Math.abs(otherPose[TURN]) * otherReach;
+        final double moveX = movingPose[MOVE_X] - otherPose[MOVE_X];
+        final double moveY = movingPose[MOVE_Y] - otherPose[MOVE_Y];
+        final double turns = Math.abs(movingPose[TURN]) * movingReach + Math.abs(otherPose[TURN]) * otherReach;
         final double approach = moveX * separation.axisX + moveY * separation.axisY + turns;
         return approach > 0.0 ? t + (gap + target) / approach : NONE;
     }
 
     /**
-     * Places the bullet and the other body at a fraction of the step and returns their separation.
+     * Places the swept body and the other body at a fraction of the step and returns their separation.
      *
      * @param t The fraction.
      * @return The separation, in meters, its axis in {@link #separation}.
      */
     private double separateAt(double t)
     {
-        place(bullet, bulletPose, t);
+        place(moving, movingPose, t);
         final double gap;
         if (other == null)
         {
-            gap = bullet.isCircle() ? separation.circleShape(bullet.getCircle(), tile)
-                                    : separation.shapes(bullet.getConvexShape(), tile);
+            gap = moving.isCircle() ? separation.circleShape(moving.getCircle(), tile)
+                                    : separation.shapes(moving.getConvexShape(), tile);
         }
         else
         {
             place(other, otherPose, t);
-            gap = separate(bullet, other);
+            gap = separate(moving, other);
         }
         return gap;
     }
@@ -324,9 +324,9 @@ final class BulletSweep
     }
 
     /**
-     * Tells whether a body may stop the bullet: static or kinematic, not a sensor, not the box of a platform object
-     * (whose one-way contact the next step solves, ADR-0257), its layers and masks accepting it, no joint keeping them
-     * from colliding.
+     * Tells whether a body may stop the swept body: static or kinematic, not a trigger, not the box of a platform
+     * object (whose one-way contact the next step solves, ADR-0257), its layers and masks accepting it, no joint
+     * keeping them from colliding.
      *
      * @param bodies The bodies.
      * @param j The body index.
@@ -335,8 +335,8 @@ final class BulletSweep
     private boolean isObstacle(Bodies bodies, int j)
     {
         final RigidBody body = bodies.traits[j];
-        final boolean meets = NarrowPhase.accepts(bullet, body) && !joints.excludes(bulletIndex, j);
-        return !bodies.isDynamic(j) && !body.isSensor() && !bodies.platform[j] && meets;
+        final boolean meets = NarrowPhase.accepts(moving, body) && !joints.excludes(movingIndex, j);
+        return !bodies.isDynamic(j) && !body.isTrigger() && !bodies.platform[j] && meets;
     }
 
     /**
@@ -369,7 +369,7 @@ final class BulletSweep
     private static void place(RigidBody body, double[] pose, double t)
     {
         final double angle = pose[ANGLE] + pose[TURN] * t;
-        body.geometry.place(pose[X] + pose[MOVE_X] * t, pose[Y] + pose[MOVE_Y] * t, Math.toDegrees(angle));
+        body.geometry.place(pose[X] + pose[MOVE_X] * t, pose[Y] + pose[MOVE_Y] * t, Radians.toDegrees(angle));
     }
 
     /**

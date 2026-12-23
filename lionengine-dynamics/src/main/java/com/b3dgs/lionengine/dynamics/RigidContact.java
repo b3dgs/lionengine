@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.ecs.World;
  * named by its center ({@link #getTileX()}, {@link #getTileY()}). The normal is the unit vector from {@code A} toward
  * {@code B}; the point is the middle of the points of the contact (one or two) at the poses where the step found it,
  * the start of the step; the normal impulse is the sum of the normal impulses the step applied at its points, positive
- * or zero, {@code 0} for a sensor contact. Meters, newton seconds. Runtime thread only.
+ * or zero, {@code 0} for a trigger contact. Meters, newton seconds. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -53,8 +53,8 @@ public final class RigidContact
     private double pointY;
     /** Sum of the normal impulses. */
     private double normalImpulse;
-    /** Sensor flag. */
-    private boolean sensor;
+    /** Trigger flag. */
+    private boolean trigger;
 
     /**
      * Creates an empty view.
@@ -165,13 +165,13 @@ public final class RigidContact
     }
 
     /**
-     * Tells whether a sensor is in the contact.
+     * Tells whether a trigger is in the contact.
      *
-     * @return {@code true} if a body of the contact is a sensor: reported, not solved.
+     * @return {@code true} if a body of the contact is a trigger: reported, not solved.
      */
-    public boolean isSensor()
+    public boolean isTrigger()
     {
-        return sensor;
+        return trigger;
     }
 
     /**
@@ -190,7 +190,7 @@ public final class RigidContact
         normalY = contacts.normalY[c];
         pointX = contacts.middle[2 * c];
         pointY = contacts.middle[2 * c + 1];
-        sensor = contacts.isSensor(c);
-        normalImpulse = sensor ? 0.0 : contacts.getNormalImpulse(c);
+        trigger = contacts.isTrigger(c);
+        normalImpulse = trigger ? 0.0 : contacts.getNormalImpulse(c);
     }
 }

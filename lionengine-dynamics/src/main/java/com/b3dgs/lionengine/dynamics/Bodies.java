@@ -64,7 +64,7 @@ final class Bodies
     double[] invInertia;
     /** Awake bodies: a dynamic body not sleeping, a kinematic body moving. */
     boolean[] awake;
-    /** Fraction of the step each body moves: {@code 1}, less for a bullet stopped by its time of impact. */
+    /** Fraction of the step each body moves: {@code 1}, less for a swept one stopped by its time of impact. */
     double[] fraction;
     /** Parent of each body in the union of its island, the root naming the island. */
     int[] island;
@@ -76,6 +76,8 @@ final class Bodies
     boolean[] proxy;
     /** The one-way platforms among the proxies. */
     boolean[] platform;
+    /** The cosine and sine of the angle of each body. */
+    final Rotations rotations;
     /** Number of bodies of the step. */
     int count;
     /** Sorted IDs of the query. */
@@ -89,6 +91,7 @@ final class Bodies
     Bodies(int capacity)
     {
         super();
+        rotations = new Rotations(capacity);
         allocate(capacity);
         sorted = new long[capacity];
     }
@@ -138,6 +141,7 @@ final class Bodies
         if (ids.length < total + solids)
         {
             allocate(Math.max(total + solids, ids.length * 2));
+            rotations.allocate(ids.length);
         }
         query.copySortedIds(sorted);
         count = 0;
@@ -271,7 +275,7 @@ final class Bodies
     {
         for (int i = 0; i < count; i++)
         {
-            traits[i].geometry.place(x[i], y[i], Math.toDegrees(angle[i]));
+            traits[i].geometry.place(x[i], y[i], Radians.toDegrees(angle[i]));
         }
     }
 
@@ -298,7 +302,7 @@ final class Bodies
     private void write(int i)
     {
         final RigidBody body = traits[i];
-        final double degrees = Angles.normalize(Math.toDegrees(angle[i]));
+        final double degrees = Angles.normalize(Radians.toDegrees(angle[i]));
         transforms[i].setPosition(x[i], y[i]);
         if (body.getType() == BodyType.STATIC)
         {
@@ -306,7 +310,7 @@ final class Bodies
         }
         else
         {
-            body.setState(degrees, velocityX[i], velocityY[i], Math.toDegrees(spin[i]));
+            body.setState(degrees, velocityX[i], velocityY[i], Radians.toDegrees(spin[i]));
         }
         body.geometry.place(x[i], y[i], degrees);
     }
@@ -329,11 +333,11 @@ final class Bodies
         transforms[i] = transform;
         x[i] = transform.getX();
         y[i] = transform.getY();
-        angle[i] = Math.toRadians(body.getAngle());
+        angle[i] = Radians.fromDegrees(body.getAngle());
         final boolean moves = type != BodyType.STATIC;
         velocityX[i] = moves ? body.getVelocityX() : 0.0;
         velocityY[i] = moves ? body.getVelocityY() : 0.0;
-        spin[i] = moves && !body.isFixedRotation() ? Math.toRadians(body.getAngularVelocity()) : 0.0;
+        spin[i] = moves && !body.isFixedRotation() ? Radians.fromDegrees(body.getAngularVelocity()) : 0.0;
         invMass[i] = dynamic ? 1.0 / body.getMass() : 0.0;
         invInertia[i] = turns ? 1.0 / body.getInertia() : 0.0;
         final boolean moving = Math.abs(velocityX[i]) + Math.abs(velocityY[i]) + Math.abs(spin[i]) > 0.0;

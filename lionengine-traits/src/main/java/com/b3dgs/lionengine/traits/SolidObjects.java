@@ -40,8 +40,9 @@ import com.b3dgs.lionengine.physics.Box;
  *
  * <p>
  * Allocates nothing per step once its arrays fit the busiest step: they start empty and double when a step has more
- * solid objects (a warm-up cost), never shrinking. The sort is an insertion sort, linear on the order of the query
- * that changes little between steps. Runtime thread only.
+ * solid objects (a warm-up cost), never shrinking. The IDs are sorted first, with the place each object is read from,
+ * then each entry is written once at its rank: a scene that mixes the kinds costs no move of their values (ADR-0476).
+ * Runtime thread only.
  * </p>
  */
 final class SolidObjects
@@ -54,6 +55,13 @@ final class SolidObjects
 
     /** The IDs. */
     private long[] ids = new long[0];
+    /**
+     * The place each entry is read from: the query position of a solid or platform object, then those of the pushables
+     * after the number of colliding objects, then the body indices after both.
+     */
+    private int[] sources = new int[0];
+    /** Whether the IDs were given in ascending order. */
+    private boolean ascending;
     /** The layers. */
     private int[] layers = new int[0];
     /** The masks. */
@@ -111,30 +119,33 @@ final class SolidObjects
                     SolidBodies bodies)
     {
         count = 0;
+        ascending = true;
+        findSolids(colliding, collidables);
         final int objects = colliding.getCount();
-        for (int i = 0; i < objects; i++)
+        findPushables(pushed, pushedCollidables, objects);
+        final int first = objects + pushed.getCount();
+        if (bodies != null)
         {
-            final Collidable collidable = collidables.get(i);
-            final CollisionRole role = collidable.getRole();
-            if ((role == CollisionRole.SOLID || role == CollisionRole.PLATFORM) && !collidable.isTrigger())
-            {
-                add(colliding.getId(i), transformables.get(i), collidable, NONE);
-            }
+            findBodies(bodies, first);
         }
-        final int movers = pushed.getCount();
-        for (int i = 0; i < movers; i++)
+        sort();
+        for (int entry = 0; entry < count; entry++)
         {
-            final Collidable collidable = pushedCollidables.get(i);
-            if (collidable.getRole() == CollisionRole.PUSHABLE && !collidable.isTrigger())
+            final int source = sources[entry];
+            if (source < objects)
             {
-                add(pushed.getId(i), pushedTransformables.get(i), collidable, i);
+                read(entry, transformables.get(source), collidables.get(source), NONE);
+            }
+            else if (source < first)
+            {
+                final int position = source - objects;
+                read(entry, pushedTransformables.get(position), pushedCollidables.get(position), position);
             }
         }
         if (bodies != null)
         {
-            addBodies(bodies);
+            readBodies(bodies, first);
         }
-        sort();
         return count > 0;
     }
 
@@ -331,141 +342,165 @@ final class SolidObjects
     }
 
     /**
-     * Adds an entry, growing the arrays when they are full.
+     * Adds the solid and platform objects.
+     *
+     * @param colliding The colliding objects.
+     * @param collidables Their collidables.
+     */
+    private void findSolids(Query colliding, TraitReader<Collidable> collidables)
+    {
+        final int objects = colliding.getCount();
+        for (int i = 0; i < objects; i++)
+        {
+            final Collidable collidable = collidables.get(i);
+            final CollisionRole role = collidable.getRole();
+            if ((role == CollisionRole.SOLID || role == CollisionRole.PLATFORM) && !collidable.isTrigger())
+            {
+                find(colliding.getId(i), i);
+            }
+        }
+    }
+
+    /**
+     * Adds the pushable objects.
+     *
+     * @param pushed The objects of the push-out.
+     * @param collidables Their collidables.
+     * @param first The place of the first object of the push-out.
+     */
+    private void findPushables(Query pushed, TraitReader<Collidable> collidables, int first)
+    {
+        final int movers = pushed.getCount();
+        for (int i = 0; i < movers; i++)
+        {
+            final Collidable collidable = collidables.get(i);
+            if (collidable.getRole() == CollisionRole.PUSHABLE && !collidable.isTrigger())
+            {
+                find(pushed.getId(i), first + i);
+            }
+        }
+    }
+
+    /**
+     * Adds an entry, not read yet.
      *
      * @param id The object.
-     * @param transformable The position.
-     * @param collidable The shape.
-     * @param position The query position of a pushable, {@link #NONE} for a solid or platform object.
+     * @param source The place it is read from.
      */
-    private void add(long id, Transformable transformable, Collidable collidable, int position)
+    private void find(long id, int source)
     {
-        if (count == ids.length)
+        if (count == sources.length)
         {
-            grow(Math.max(1, count * 2));
+            final int capacity = Math.max(1, count * 2);
+            ids = Arrays.copyOf(ids, capacity);
+            sources = Arrays.copyOf(sources, capacity);
         }
-        bodyIndexes[count] = NONE;
+        ascending = ascending && (count == 0 || ids[count - 1] < id);
         ids[count] = id;
-        layers[count] = collidable.getLayer();
-        masks[count] = collidable.getMask();
-        platforms[count] = collidable.getRole() == CollisionRole.PLATFORM;
-        pushables[count] = position != NONE;
-        positions[count] = position;
-        displacementsX[count] = transformable.getX() - transformable.getPreviousX();
-        displacementsY[count] = transformable.getY() - transformable.getPreviousY();
-        previous[count].set(transformable.getPreviousX() + collidable.getOffsetX(),
-                            transformable.getPreviousY() + collidable.getOffsetY(),
-                            collidable.getWidth(),
-                            collidable.getHeight());
-        collidable.toBox(transformable, end[count]);
+        sources[count] = source;
         count++;
     }
 
     /**
-     * Adds the bodies as solid entries, growing the arrays when they are full.
+     * Adds the bodies, their outlines read.
      *
      * @param bodies The bodies.
+     * @param first The place of the first body.
      */
-    private void addBodies(SolidBodies bodies)
+    private void findBodies(SolidBodies bodies, int first)
     {
         final int total = bodies.getSolidCount();
         for (int i = 0; i < total; i++)
         {
-            if (count == ids.length)
-            {
-                grow(Math.max(1, count * 2));
-            }
-            ids[count] = bodies.getSolidId(i);
-            layers[count] = bodies.getSolidLayer(i);
-            masks[count] = bodies.getSolidMask(i);
-            platforms[count] = false;
-            pushables[count] = false;
-            positions[count] = NONE;
-            bodyIndexes[count] = i;
-            bodies.getSolidBoxes(i, previous[count], end[count]);
+            find(bodies.getSolidId(i), first + i);
             outlines.read(bodies, i);
-            displacementsX[count] = end[count].getX() - previous[count].getX();
-            displacementsY[count] = end[count].getY() - previous[count].getY();
-            count++;
         }
     }
 
     /**
-     * Sorts the entries by ID, in place (insertion sort).
+     * Sorts the entries by ID, unless they are, and makes room for their values.
      */
     private void sort()
     {
-        for (int i = 1; i < count; i++)
+        if (!ascending)
         {
-            for (int j = i; j > 0 && ids[j - 1] > ids[j]; j--)
+            HeapSort.sort(ids, sources, count);
+        }
+        if (layers.length < count)
+        {
+            grow(sources.length);
+        }
+    }
+
+    /**
+     * Reads an object into its entry.
+     *
+     * @param entry The entry.
+     * @param transformable The position.
+     * @param collidable The shape.
+     * @param position The query position of a pushable, {@link #NONE} for a solid or platform object.
+     */
+    private void read(int entry, Transformable transformable, Collidable collidable, int position)
+    {
+        bodyIndexes[entry] = NONE;
+        layers[entry] = collidable.getLayer();
+        masks[entry] = collidable.getMask();
+        platforms[entry] = collidable.getRole() == CollisionRole.PLATFORM;
+        pushables[entry] = position != NONE;
+        positions[entry] = position;
+        displacementsX[entry] = transformable.getX() - transformable.getPreviousX();
+        displacementsY[entry] = transformable.getY() - transformable.getPreviousY();
+        previous[entry].set(transformable.getPreviousX() + collidable.getOffsetX(),
+                            transformable.getPreviousY() + collidable.getOffsetY(),
+                            collidable.getWidth(),
+                            collidable.getHeight());
+        collidable.toBox(transformable, end[entry]);
+    }
+
+    /**
+     * Reads the bodies into their entries.
+     *
+     * @param bodies The bodies.
+     * @param first The place of the first body.
+     */
+    private void readBodies(SolidBodies bodies, int first)
+    {
+        for (int entry = 0; entry < count; entry++)
+        {
+            if (sources[entry] >= first)
             {
-                swap(j - 1, j);
+                read(entry, bodies, sources[entry] - first);
             }
         }
     }
 
     /**
-     * Swaps two entries.
+     * Reads a body into its entry.
      *
-     * @param a The first entry.
-     * @param b The second entry.
+     * @param entry The entry.
+     * @param bodies The bodies.
+     * @param index The body index.
      */
-    private void swap(int a, int b)
+    private void read(int entry, SolidBodies bodies, int index)
     {
-        final long id = ids[a];
-        ids[a] = ids[b];
-        ids[b] = id;
-        final int layer = layers[a];
-        layers[a] = layers[b];
-        layers[b] = layer;
-        final int mask = masks[a];
-        masks[a] = masks[b];
-        masks[b] = mask;
-        final boolean platform = platforms[a];
-        platforms[a] = platforms[b];
-        platforms[b] = platform;
-        final boolean pushable = pushables[a];
-        pushables[a] = pushables[b];
-        pushables[b] = pushable;
-        swapMotion(a, b);
+        layers[entry] = bodies.getSolidLayer(index);
+        masks[entry] = bodies.getSolidMask(index);
+        platforms[entry] = false;
+        pushables[entry] = false;
+        positions[entry] = NONE;
+        bodyIndexes[entry] = index;
+        bodies.getSolidBoxes(index, previous[entry], end[entry]);
+        displacementsX[entry] = end[entry].getX() - previous[entry].getX();
+        displacementsY[entry] = end[entry].getY() - previous[entry].getY();
     }
 
     /**
-     * Swaps the query positions, body indices, displacements and boxes of two entries.
+     * Grows the arrays of the values read.
      *
-     * @param a The first entry.
-     * @param b The second entry.
-     */
-    private void swapMotion(int a, int b)
-    {
-        final int position = positions[a];
-        positions[a] = positions[b];
-        positions[b] = position;
-        final int bodyIndex = bodyIndexes[a];
-        bodyIndexes[a] = bodyIndexes[b];
-        bodyIndexes[b] = bodyIndex;
-        final double displacementX = displacementsX[a];
-        displacementsX[a] = displacementsX[b];
-        displacementsX[b] = displacementX;
-        final double displacementY = displacementsY[a];
-        displacementsY[a] = displacementsY[b];
-        displacementsY[b] = displacementY;
-        final Box previousBox = previous[a];
-        previous[a] = previous[b];
-        previous[b] = previousBox;
-        final Box endBox = end[a];
-        end[a] = end[b];
-        end[b] = endBox;
-    }
-
-    /**
-     * Grows the arrays.
-     *
-     * @param capacity The new capacity, greater than the current one.
+     * @param capacity The new capacity, greater than theirs.
      */
     private void grow(int capacity)
     {
-        ids = Arrays.copyOf(ids, capacity);
         layers = Arrays.copyOf(layers, capacity);
         masks = Arrays.copyOf(masks, capacity);
         platforms = Arrays.copyOf(platforms, capacity);

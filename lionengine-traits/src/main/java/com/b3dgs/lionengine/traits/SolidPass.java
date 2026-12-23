@@ -433,6 +433,36 @@ final class SolidPass
     }
 
     /**
+     * Finds the solid and pushable objects that block a mover on X, its carrier excepted: those of {@link
+     * #findSolids(Box, Collidable, int, boolean)} in its rows, more than {@value #TOLERANCE} m above its bottom and
+     * under its top, so that an object it was placed on, or under, by a sum that rounds is not a wall (ADR-0476).
+     *
+     * @param area The box of the mover, not less its margins: an object is seen from the whole of it.
+     * @param mover The collidable of the mover.
+     * @param position The query position of the mover.
+     * @return The number of objects found.
+     */
+    int findWalls(Box area, Collidable mover, int position)
+    {
+        final int count = findSolids(area, mover, position, true);
+        final double margin = Math.min(TOLERANCE, area.getHeight() * HALF);
+        final double low = area.getMinY() + margin;
+        final double high = area.getMaxY() - margin;
+        int kept = 0;
+        for (int i = 0; i < count; i++)
+        {
+            final Box solid = seen.get(i);
+            if (Box.overlaps(solid.getMinY(), solid.getMaxY(), low, high))
+            {
+                keep(i, kept);
+                kept++;
+            }
+        }
+        seen.truncate(kept);
+        return kept;
+    }
+
+    /**
      * Keeps, among the objects of the last {@link #findSolids(Box, Collidable, int, boolean)}, the objects that block a
      * mover moving on an axis (ADR-0307): every object that is not a body, and the bodies on the side the mover moves
      * toward at the start of the step: the body beyond the side of the mover box at its previous position (its box
@@ -454,13 +484,24 @@ final class SolidPass
             final int entry = found[i];
             if (isBeyond(entry, position, vertical, positive))
             {
-                seen.keep(i, kept);
-                found[kept] = entry;
+                keep(i, kept);
                 kept++;
             }
         }
         seen.truncate(kept);
         return kept;
+    }
+
+    /**
+     * Moves a found object among the kept ones.
+     *
+     * @param index The index of the object.
+     * @param kept The number of objects kept before it, at most the index.
+     */
+    private void keep(int index, int kept)
+    {
+        seen.keep(index, kept);
+        found[kept] = found[index];
     }
 
     /**
@@ -492,8 +533,8 @@ final class SolidPass
     }
 
     /**
-     * Keeps, among the objects of the last {@link #findSolids(Box, Collidable, int, boolean)}, the pushables a mover
-     * walks into on X: those whose box is beyond the side of the mover box at its previous position that the mover
+     * Keeps, among the objects of the last {@link #findWalls(Box, Collidable, int)}, the pushables a mover walks into
+     * on X: those whose box is beyond the side of the mover box at its previous position that the mover
      * moves toward (within {@value #TOLERANCE} m).
      *
      * @param minX The left of the mover box at its previous position, in meters.

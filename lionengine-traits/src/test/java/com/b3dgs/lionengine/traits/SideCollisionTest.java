@@ -416,6 +416,29 @@ final class SideCollisionTest
     }
 
     /**
+     * A mover landing on the seam of two sided tops reports the cell nearest to its center, as for two solid tiles, not
+     * the first one found (REQ-STD-010, ADR-0476).
+     *
+     * @param swept {@code true} for a swept mover.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        false, true
+    })
+    void testNearestCellReported(boolean swept)
+    {
+        pipeline();
+        final long id = jumper(21.1, 4.5, 0.0, 0.0, swept);
+
+        run(60);
+
+        assertEquals(4.0, pointY(id), SURFACE);
+        assertTrue(contacts.contains(id + " FLOOR 21.5 3.5"), contacts::toString);
+        assertFalse(contacts.contains(id + " FLOOR 20.5 3.5"), contacts::toString);
+    }
+
+    /**
      * Without marks by default; a system given solid shapes alone has no side left, which blocks nothing more than
      * before.
      */

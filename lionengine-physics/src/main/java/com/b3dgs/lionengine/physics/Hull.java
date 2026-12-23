@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Angles;
+
 /**
  * The vertices and edge normals of a convex shape, in its own coordinates and placed in the world (REQ-PHYS-003,
  * ADR-0221, ADR-0224).
@@ -26,7 +28,8 @@ package com.b3dgs.lionengine.physics;
  * pair of them ({@link HullCollider}). The vertices are in counter-clockwise order, X right and Y up; edge {@code i}
  * goes from vertex {@code i} to vertex {@code i + 1} (the last one to the first), and its normal is the unit vector out
  * of the shape, perpendicular to it. The local values are set once by the owner, already checked; {@link #place(double,
- * double, double, double)} writes the world values and the bounding box. Allocates nothing after its creation.
+ * double, double)} writes the world values and the bounding box, by the sine and cosine of {@link Angles}, the same on
+ * every platform (ADR-0476). Allocates nothing after its creation.
  * </p>
  */
 final class Hull
@@ -138,9 +141,8 @@ final class Hull
      */
     void place(double px, double py, double angle)
     {
-        final double radians = Math.toRadians(angle);
-        final double cos = Math.cos(radians);
-        final double sin = Math.sin(radians);
+        final double cos = Angles.cos(angle);
+        final double sin = Angles.sin(angle);
         minX = Double.POSITIVE_INFINITY;
         maxX = Double.NEGATIVE_INFINITY;
         minY = Double.POSITIVE_INFINITY;

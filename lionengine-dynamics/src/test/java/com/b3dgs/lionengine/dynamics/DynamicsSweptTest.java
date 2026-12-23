@@ -28,10 +28,10 @@ import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
- * Tests of the bullets: the time of impact against static and kinematic bodies and tiles, by conservative advancement
- * (REQ-DYN-001, ADR-0221, ADR-0233).
+ * Tests of the swept bodies: the time of impact against static and kinematic bodies and tiles, by conservative
+ * advancement (REQ-DYN-001, ADR-0221, ADR-0233).
  */
-final class DynamicsBulletTest
+final class DynamicsSweptTest
 {
     /** Step, in seconds. */
     private static final double STEP = 1.0 / 60.0;
@@ -64,7 +64,7 @@ final class DynamicsBulletTest
     }
 
     /**
-     * Without the bullet flag, the same body crosses the thin box.
+     * Without the swept flag, the same body crosses the thin box.
      */
     @Test
     void testNoBulletCrosses()
@@ -82,16 +82,16 @@ final class DynamicsBulletTest
     }
 
     /**
-     * A sensor bullet is not swept: it crosses the thin box.
+     * A trigger bullet is not swept: it crosses the thin box.
      */
     @Test
-    void testSensorBulletCrosses()
+    void testTriggerBulletCrosses()
     {
         final Scene scene = new Scene();
         scene.system.getSettings().setGravity(0.0, 0.0);
         scene.addBox(BodyType.STATIC, 0.0, 0.0, WALL, 1.0);
         final long bullet = bullet(scene, 0, -5.0, 0.1);
-        scene.body(bullet).setSensor(true);
+        scene.body(bullet).setTrigger(true);
 
         scene.run(RATE / 6, STEP);
 
@@ -147,7 +147,7 @@ final class DynamicsBulletTest
         scene.system.setTiles(new BoxListQuery(floor));
         final long ball = scene.addCircle(BodyType.DYNAMIC, 0.5, 0.25, 0.25);
         scene.world.flush();
-        scene.body(ball).setBullet(true);
+        scene.body(ball).setSwept(true);
         scene.run(RATE / 2, STEP);
         scene.body(ball).setVelocity(20.0, 0.0);
 
@@ -185,7 +185,7 @@ final class DynamicsBulletTest
             }));
         }
         scene.world.flush();
-        scene.body(id).setBullet(true);
+        scene.body(id).setSwept(true);
         scene.body(id).setVelocity(SPEED, 0.0);
         return id;
     }

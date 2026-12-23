@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.traits.Collidable;
 
 /**
  * Trait of a rigid body: its type, shape, density, angle, velocities, damping, friction, restitution, layer, mask,
- * sensor and bullet flags and sleep state (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003, ADR-0013, ADR-0014, ADR-0016,
+ * trigger and swept flags and sleep state (REQ-DYN-001, REQ-DYN-002, REQ-DYN-003, ADR-0013, ADR-0014, ADR-0016,
  * ADR-0082, ADR-0221, ADR-0227, ADR-0233).
  *
  * <p>
@@ -56,11 +56,11 @@ import com.b3dgs.lionengine.traits.Collidable;
  * <li>the layer and the mask ({@link #getLayer()}, {@link #getMask()}), {@code int} bit sets with the rule of
  * {@link Collidable}: two bodies meet when each one's mask includes the other one's layer (ADR-0082); by default the
  * layer {@link Collidable#DEFAULT_LAYER} and the mask {@link Collidable#ALL_LAYERS};</li>
- * <li>the sensor flag ({@link #isSensor()}), {@code false} by default: the contacts of a sensor are reported to the
- * {@link RigidContactListener}s, with a normal impulse of {@code 0}, and solved for neither body; a sensor never wakes
+ * <li>the trigger flag ({@link #isTrigger()}), {@code false} by default: the contacts of a trigger are reported to the
+ * {@link RigidContactListener}s, with a normal impulse of {@code 0}, and solved for neither body; a trigger never wakes
  * a body nor links an island;</li>
- * <li>the bullet flag ({@link #isBullet()}), {@code false} by default: a dynamic bullet that is not a sensor does not
- * cross the static and kinematic bodies and the solid tiles in a step, however fast it moves (its time of impact,
+ * <li>the swept flag ({@link #isSwept()}), {@code false} by default: a dynamic swept body that is not a trigger does
+ * not cross the static and kinematic bodies and the solid tiles in a step, however fast it moves (its time of impact,
  * ADR-0233);</li>
  * <li>the sleep state ({@link #isSleeping()}), awake by default: only a dynamic body sleeps, see below.</li>
  * </ul>
@@ -133,7 +133,7 @@ public final class RigidBody
      * positive for a dynamic body); {@code friction} ({@value #DEFAULT_FRICTION}) and {@code restitution}
      * ({@value #DEFAULT_RESTITUTION}), positive or zero; {@code linearDamping} and {@code angularDamping} (1/s,
      * positive or zero, {@code 0}); {@code gravityScale} ({@value #DEFAULT_GRAVITY_SCALE}); {@code fixedRotation},
-     * {@code sensor}, {@code bullet} and {@code sleeping} (booleans, {@code false}); {@code layer} and {@code mask}
+     * {@code trigger}, {@code swept} and {@code sleeping} (booleans, {@code false}); {@code layer} and {@code mask}
      * ({@code int} bit sets, those of {@link Collidable} by default); {@code angle} (degrees), {@code velocityX} and
      * {@code velocityY} (m/s) and {@code angularVelocity} (degrees/s), {@code 0} by default.
      * </p>
@@ -185,10 +185,10 @@ public final class RigidBody
     private int layer = Collidable.DEFAULT_LAYER;
     /** Mask bit set. */
     private int mask = Collidable.ALL_LAYERS;
-    /** Sensor flag. */
-    private boolean sensor;
-    /** Bullet flag. */
-    private boolean bullet;
+    /** Trigger flag. */
+    private boolean trigger;
+    /** Swept flag. */
+    private boolean swept;
     /** Sleep state. */
     private boolean sleeping;
     /** Time spent under the sleep speeds, in seconds, counted by the step (ADR-0233). */
@@ -683,46 +683,46 @@ public final class RigidBody
     }
 
     /**
-     * Tells whether the body is a sensor.
+     * Tells whether the body is a trigger.
      *
      * @return {@code true} if its contacts are reported without response.
      */
-    public boolean isSensor()
+    public boolean isTrigger()
     {
-        return sensor;
+        return trigger;
     }
 
     /**
-     * Sets whether the body is a sensor: from the next step, its contacts are reported to the
+     * Sets whether the body is a trigger: from the next step, its contacts are reported to the
      * {@link RigidContactListener}s and solved for neither body.
      *
-     * @param sensor {@code true} for a sensor.
+     * @param trigger {@code true} for a trigger.
      */
-    public void setSensor(boolean sensor)
+    public void setTrigger(boolean trigger)
     {
-        this.sensor = sensor;
+        this.trigger = trigger;
     }
 
     /**
-     * Tells whether the body is a bullet.
+     * Tells whether the body is swept.
      *
      * @return {@code true} if its time of impact is computed against the static and kinematic bodies and the tiles.
      */
-    public boolean isBullet()
+    public boolean isSwept()
     {
-        return bullet;
+        return swept;
     }
 
     /**
-     * Sets whether the body is a bullet: in a step, a dynamic bullet that is not a sensor stops where it first overlaps
-     * a static or kinematic body or a solid tile by about twice the slop, its velocity kept, so that the next step
-     * solves the contact (ADR-0233). Bullets stop neither each other nor the other dynamic bodies.
+     * Sets whether the body is swept: in a step, a dynamic swept body that is not a trigger stops where it first
+     * overlaps a static or kinematic body or a solid tile by about twice the slop, its velocity kept, so that the next
+     * step solves the contact (ADR-0233). Swept bodies stop neither each other nor the other dynamic bodies.
      *
-     * @param bullet {@code true} for a bullet.
+     * @param swept {@code true} to stop the body at its first hit, as a shot.
      */
-    public void setBullet(boolean bullet)
+    public void setSwept(boolean swept)
     {
-        this.bullet = bullet;
+        this.swept = swept;
     }
 
     /**
@@ -811,8 +811,8 @@ public final class RigidBody
         restitution = DEFAULT_RESTITUTION;
         layer = Collidable.DEFAULT_LAYER;
         mask = Collidable.ALL_LAYERS;
-        sensor = false;
-        bullet = false;
+        trigger = false;
+        swept = false;
         sleeping = false;
         sleepTime = 0.0;
         stepped = false;

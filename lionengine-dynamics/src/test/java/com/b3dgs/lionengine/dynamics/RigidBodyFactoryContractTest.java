@@ -69,7 +69,7 @@ final class RigidBodyFactoryContractTest extends TraitFactoryContract<RigidBody>
     {
         return "{\"type\": \"dynamic\", \"halfWidth\": 0.5, \"halfHeight\": 0.25, \"density\": 2.0, \"friction\": 0.3, "
                + "\"restitution\": 0.4, \"linearDamping\": 0.1, \"angularDamping\": 0.2, \"gravityScale\": -0.5, "
-               + "\"fixedRotation\": true, \"sensor\": true, \"bullet\": true, \"sleeping\": false, \"layer\": 4, "
+               + "\"fixedRotation\": true, \"trigger\": true, \"swept\": true, \"sleeping\": false, \"layer\": 4, "
                + "\"mask\": 10, \"angle\": 30, \"velocityX\": 1.5, \"velocityY\": -2, \"angularVelocity\": 45}";
     }
 
@@ -89,8 +89,8 @@ final class RigidBodyFactoryContractTest extends TraitFactoryContract<RigidBody>
         assertEquals(0.2, trait.getAngularDamping(), EPSILON);
         assertEquals(-0.5, trait.getGravityScale(), EPSILON);
         assertTrue(trait.isFixedRotation());
-        assertTrue(trait.isSensor());
-        assertTrue(trait.isBullet());
+        assertTrue(trait.isTrigger());
+        assertTrue(trait.isSwept());
         assertFalse(trait.isSleeping());
         assertEquals(4, trait.getLayer());
         assertEquals(10, trait.getMask());
@@ -118,8 +118,8 @@ final class RigidBodyFactoryContractTest extends TraitFactoryContract<RigidBody>
         assertEquals(0.0, trait.getAngularDamping(), EPSILON);
         assertEquals(RigidBody.DEFAULT_GRAVITY_SCALE, trait.getGravityScale(), EPSILON);
         assertFalse(trait.isFixedRotation());
-        assertFalse(trait.isSensor());
-        assertFalse(trait.isBullet());
+        assertFalse(trait.isTrigger());
+        assertFalse(trait.isSwept());
         assertFalse(trait.isSleeping());
         assertEquals(Collidable.DEFAULT_LAYER, trait.getLayer());
         assertEquals(Collidable.ALL_LAYERS, trait.getMask());
@@ -159,7 +159,7 @@ final class RigidBodyFactoryContractTest extends TraitFactoryContract<RigidBody>
                        new InvalidParameters("{\"linearDamping\": -1}", "linearDamping"),
                        new InvalidParameters("{\"angularDamping\": -1}", "angularDamping"),
                        new InvalidParameters("{\"gravityScale\": \"none\"}", "gravityScale"),
-                       new InvalidParameters("{\"sensor\": 1}", "sensor"),
+                       new InvalidParameters("{\"trigger\": 1}", "trigger"),
                        new InvalidParameters("{\"mask\": 3000000000}", "mask"),
                        new InvalidParameters("{\"angle\": \"up\"}", "angle"));
     }

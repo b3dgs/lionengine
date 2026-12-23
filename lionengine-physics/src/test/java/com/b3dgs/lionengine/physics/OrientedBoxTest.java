@@ -72,7 +72,7 @@ final class OrientedBoxTest
 
     /**
      * A box turned by 90 degrees counter-clockwise swaps its extents on the world axes, and its first vertex moves
-     * to the bottom right.
+     * to the bottom right; the turn is exact (ADR-0476).
      */
     @Test
     void testQuarterTurn()
@@ -83,10 +83,10 @@ final class OrientedBoxTest
         assertVertex(box, 1, 0.5, 1.0);
         assertVertex(box, 2, -0.5, 1.0);
         assertVertex(box, OrientedBox.VERTICES - 1, -0.5, -1.0);
-        assertEquals(-0.5, box.getMinX(), EPSILON);
-        assertEquals(0.5, box.getMaxX(), EPSILON);
-        assertEquals(-1.0, box.getMinY(), EPSILON);
-        assertEquals(1.0, box.getMaxY(), EPSILON);
+        assertEquals(-0.5, box.getMinX());
+        assertEquals(0.5, box.getMaxX());
+        assertEquals(-1.0, box.getMinY());
+        assertEquals(1.0, box.getMaxY());
     }
 
     /**

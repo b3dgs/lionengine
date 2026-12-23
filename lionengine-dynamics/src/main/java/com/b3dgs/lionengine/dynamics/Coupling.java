@@ -36,8 +36,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * a rigid body and a mover.
  *
  * <p>
- * After each step of the dynamics, the bodies of the step that are not sensors and whose object is not already a solid,
- * platform or pushable object of the collision (a non-trigger {@link Collidable} of another role than {@link
+ * After each step of the dynamics, the bodies of the step that are not triggers and whose object is not already a
+ * solid, platform or pushable object of the collision (a non-trigger {@link Collidable} of another role than {@link
  * CollisionRole#NONE}) are given to the push-out of the collision system, in ascending ID, with their layer, mask,
  * bounding boxes and outlines (the corners of a box or polygon turned with the body, none for a circle, ADR-0307) at
  * the start and at the end of the step. A mover walking into a dynamic body applies to it, at the
@@ -187,7 +187,7 @@ final class Coupling implements SolidBodies, TraitListener
         count = 0;
         for (int i = 0; i < state.count; i++)
         {
-            if (!state.proxy[i] && !state.traits[i].isSensor() && !isObject(state.ids[i]))
+            if (!state.proxy[i] && !state.traits[i].isTrigger() && !isObject(state.ids[i]))
             {
                 if (count == ids.length)
                 {
@@ -305,7 +305,7 @@ final class Coupling implements SolidBodies, TraitListener
         }
         final double direction = Math.signum(velocityX);
         final double armY = pointY - transformables.get(id).getY();
-        final double turning = body.isFixedRotation() ? 0.0 : Math.toRadians(body.getAngularVelocity());
+        final double turning = body.isFixedRotation() ? 0.0 : Radians.fromDegrees(body.getAngularVelocity());
         final double away = (body.getVelocityX() - turning * armY) * direction;
         final double relative = Math.abs(velocityX) - away;
         if (relative > 0.0)

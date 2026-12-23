@@ -31,7 +31,8 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
- * Tests of {@link RigidBody}: defaults, shapes and their mass, validation and reset (REQ-DYN-001, REQ-DYN-003, ADR-0227, ADR-0233).
+ * Tests of {@link RigidBody}: defaults, shapes and their mass, validation and reset (REQ-DYN-001, REQ-DYN-003,
+ * ADR-0227, ADR-0233).
  */
 final class RigidBodyTest
 {
@@ -231,8 +232,8 @@ final class RigidBodyTest
         body.setVelocity(1.0, 1.0);
         body.setLayer(2);
         body.applyForce(1.0, 1.0);
-        body.setSensor(true);
-        body.setBullet(true);
+        body.setTrigger(true);
+        body.setSwept(true);
         body.setType(BodyType.DYNAMIC);
         body.setSleeping(true);
         body.sleepTime = 1.0;
@@ -246,22 +247,22 @@ final class RigidBodyTest
     }
 
     /**
-     * The sensor and bullet flags keep their values.
+     * The trigger and swept flags keep their values.
      */
     @Test
     void testFlags()
     {
         final RigidBody body = new RigidBody();
 
-        body.setSensor(true);
-        body.setBullet(true);
+        body.setTrigger(true);
+        body.setSwept(true);
 
-        assertTrue(body.isSensor());
-        assertTrue(body.isBullet());
-        body.setSensor(false);
-        body.setBullet(false);
-        assertFalse(body.isSensor());
-        assertFalse(body.isBullet());
+        assertTrue(body.isTrigger());
+        assertTrue(body.isSwept());
+        body.setTrigger(false);
+        body.setSwept(false);
+        assertFalse(body.isTrigger());
+        assertFalse(body.isSwept());
     }
 
     /**
@@ -353,8 +354,8 @@ final class RigidBodyTest
         assertEquals(RigidBody.DEFAULT_RESTITUTION, body.getRestitution());
         assertEquals(Collidable.DEFAULT_LAYER, body.getLayer());
         assertEquals(Collidable.ALL_LAYERS, body.getMask());
-        assertFalse(body.isSensor());
-        assertFalse(body.isBullet());
+        assertFalse(body.isTrigger());
+        assertFalse(body.isSwept());
         assertFalse(body.isSleeping());
         assertEquals(0.0, body.sleepTime);
         assertFalse(body.stepped);

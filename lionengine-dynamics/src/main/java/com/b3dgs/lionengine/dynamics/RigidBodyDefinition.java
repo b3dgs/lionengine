@@ -63,10 +63,10 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
     private final double gravityScale;
     /** The fixed rotation flag. */
     private final boolean fixedRotation;
-    /** The sensor flag. */
-    private final boolean sensor;
-    /** The bullet flag. */
-    private final boolean bullet;
+    /** The trigger flag. */
+    private final boolean trigger;
+    /** The swept flag. */
+    private final boolean swept;
     /** The sleeping flag. */
     private final boolean sleeping;
     /** The layer. */
@@ -102,8 +102,8 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
         angularDamping = RigidBodyFactory.ANGULAR_DAMPING.readDouble(parameters);
         gravityScale = RigidBodyFactory.GRAVITY_SCALE.readDouble(parameters);
         fixedRotation = RigidBodyFactory.FIXED_ROTATION.readBoolean(parameters);
-        sensor = RigidBodyFactory.SENSOR.readBoolean(parameters);
-        bullet = RigidBodyFactory.BULLET.readBoolean(parameters);
+        trigger = RigidBodyFactory.TRIGGER.readBoolean(parameters);
+        swept = RigidBodyFactory.SWEPT.readBoolean(parameters);
         sleeping = RigidBodyFactory.SLEEPING.readBoolean(parameters);
         layer = RigidBodyFactory.LAYER.readInt(parameters);
         mask = RigidBodyFactory.MASK.readInt(parameters);
@@ -143,8 +143,8 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
         trait.setDamping(linearDamping, angularDamping);
         trait.setGravityScale(gravityScale);
         trait.setFixedRotation(fixedRotation);
-        trait.setSensor(sensor);
-        trait.setBullet(bullet);
+        trait.setTrigger(trigger);
+        trait.setSwept(swept);
         trait.setLayer(layer);
         trait.setMask(mask);
         trait.setAngle(angle);

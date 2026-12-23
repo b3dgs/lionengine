@@ -269,21 +269,21 @@ final class DynamicsCoexistenceTest
     }
 
     /**
-     * The contacts of a body with a solid object are reported with the ID of the object; a sensor body is not solid
+     * The contacts of a body with a solid object are reported with the ID of the object; a trigger body is not solid
      * for the movers.
      */
     @Test
-    void testObjectContactsAndSensor()
+    void testObjectContactsAndTrigger()
     {
         final Arena arena = new Arena();
         final long platform = arena.solid(CollisionRole.SOLID, 0.0, 3.0, 4.0, 0.5);
         final long crate = arena.box(BodyType.DYNAMIC, 0.0, 4.0, 0.5, 0.5);
-        final long sensor = arena.box(BodyType.STATIC, 2.0, 0.5, 0.5, 0.5);
+        final long trigger = arena.box(BodyType.STATIC, 2.0, 0.5, 0.5, 0.5);
         final long hero = arena.character(0.0, 0.0);
         final ContactRecorder recorder = new ContactRecorder();
         arena.dynamics.addContactListener(recorder);
         arena.world.flush();
-        arena.body(sensor).setSensor(true);
+        arena.body(trigger).setTrigger(true);
 
         arena.walk(90, hero, WALK);
 

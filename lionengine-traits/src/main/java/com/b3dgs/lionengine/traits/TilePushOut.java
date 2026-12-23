@@ -61,6 +61,13 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * </p>
  *
  * <p>
+ * On X, a shape that enters the rows of a mover by at most {@value SolidPass#TOLERANCE} m at its top or at its bottom
+ * does not stop it, whatever its kind: a mover placed on a floor or under a ceiling by a sum that rounds into it does
+ * not take it for a wall (ADR-0476). A pushable pushed on X is stopped by the same rule, and a mover pushed or carried
+ * is crushed only by what enters its rows further.
+ * </p>
+ *
+ * <p>
  * A swept object ({@link Collidable#isSwept()}) whose box at its previous position overlaps no solid shape is moved
  * along its path instead of the two passes (ADR-0210): its box is swept from its previous position along its
  * displacement by a {@link TileSweep}; at the first contact it is put touching the shape on the axis of the normal
@@ -146,6 +153,8 @@ final class TilePushOut
     private final Mover mover = new Mover();
     /** The queried box. */
     private final Box box = new Box();
+    /** The rows of the mover tested for a crush. */
+    private final Box rows = new Box();
     /** The static shapes. */
     private final TilePass tiles = new TilePass();
     /** The bodies seen as solid objects, {@code null} for none. */
@@ -336,7 +345,7 @@ final class TilePushOut
 
     /**
      * Reports the mover crushed if pushed or carried during the step and still overlapping, at its resolved position, a
-     * solid shape or a solid object other than its carrier.
+     * solid shape or a solid object other than its carrier in its rows ({@link #toRows(Box, Box)}).
      */
     private void crush()
     {
@@ -344,7 +353,8 @@ final class TilePushOut
         if (solidPass.isPushed(position))
         {
             mover.toBox(box);
-            if (tiles.overlaps(box) || solidPass.findSolids(box, mover.getCollidable(), position, true) > 0)
+            toRows(box, rows);
+            if (tiles.overlaps(rows) || solidPass.findWalls(box, mover.getCollidable(), position) > 0)
             {
                 solidPass.crushed(mover.getId(), position);
             }
@@ -527,13 +537,13 @@ final class TilePushOut
                 mover.getReferenceY() + collidable.getOffsetY(),
                 collidable.getWidth(),
                 collidable.getHeight());
-        solidPass.findSolids(box, collidable, position, true);
+        solidPass.findWalls(box, collidable, position);
         final int objects = solidPass.keepAhead(position, false, right);
         int pushable = SolidObjects.NONE;
         if (objects > 0 && collidable.getRole() == CollisionRole.NONE)
         {
             pushable = shove.push(mover, box, right);
-            solidPass.findSolids(box, collidable, position, true);
+            solidPass.findWalls(box, collidable, position);
             if (solidPass.keepAhead(position, false, right) > 0)
             {
                 pushable = SolidObjects.NONE;
@@ -736,6 +746,19 @@ final class TilePushOut
     void removeSolidListener(SolidContactListener listener)
     {
         solidPass.removeListener(listener);
+    }
+
+    /**
+     * Writes the rows of a box in which a shape stops its move on X: the box less {@value SolidPass#TOLERANCE} m at its
+     * top and at its bottom, without height for a box lower than both (ADR-0476).
+     *
+     * @param box The box.
+     * @param rows The box written.
+     */
+    static void toRows(Box box, Box rows)
+    {
+        final double height = Math.max(box.getHeight() - 2.0 * SolidPass.TOLERANCE, 0.0);
+        rows.set(box.getX(), box.getY(), box.getWidth(), height);
     }
 
     /**

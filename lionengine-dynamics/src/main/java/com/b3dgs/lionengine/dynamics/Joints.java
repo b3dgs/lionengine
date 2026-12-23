@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.ListenerArrays;
 import com.b3dgs.lionengine.Sorts;
 import com.b3dgs.lionengine.ecs.TraitListener;
@@ -434,14 +435,14 @@ final class Joints implements TraitListener
             throw new IllegalArgumentException("Object without Transformable or RigidBody: " + id);
         }
         final Transformable center = transformables.get(id);
-        final double angle = Math.toRadians(bodies.get(id).getAngle());
-        final double cos = Math.cos(angle);
-        final double sin = Math.sin(angle);
+        final double degrees = bodies.get(id).getAngle();
+        final double cos = Angles.cos(degrees);
+        final double sin = Angles.sin(degrees);
         final double dx = x - center.getX();
         final double dy = y - center.getY();
         frame[index] = cos * dx + sin * dy;
         frame[index + 1] = -sin * dx + cos * dy;
-        return angle;
+        return Radians.fromDegrees(degrees);
     }
 
     /**

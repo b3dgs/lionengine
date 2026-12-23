@@ -21,13 +21,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
+import com.b3dgs.lionengine.physics.RayHit;
+import com.b3dgs.lionengine.traits.Collidable;
 
 /**
  * Tests that the steps of the dynamics system allocate nothing in steady state, with sleeping bodies, a bullet, a
- * sensor, contact listeners, joints and the kinematic collision too (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004,
- * REQ-DYN-005, ADR-0221, ADR-0233, ADR-0239, ADR-0257).
+ * trigger, contact listeners, joints, the kinematic collision and the rays too (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004,
+ * REQ-DYN-005, ADR-0221, ADR-0233, ADR-0239, ADR-0257, ADR-0476).
  */
 final class DynamicsAllocationTest
 {
@@ -67,7 +70,7 @@ final class DynamicsAllocationTest
     }
 
     /**
-     * Steps of a pile asleep on tiles, with a bullet shot again and again through a sensor at a thin static box and
+     * Steps of a pile asleep on tiles, with a bullet shot again and again through a trigger at a thin static box and
      * a contact listener, allocate nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
@@ -78,7 +81,7 @@ final class DynamicsAllocationTest
                                                     new Box(-6.0, 2.0, 1.0, 4.0),
                                                     new Box(6.0, 2.0, 1.0, 4.0)));
         final long[] ids = Pile.create(scene);
-        final long sensor = scene.addBox(BodyType.STATIC, 10.0, 0.5, 0.5, 0.5);
+        final long trigger = scene.addBox(BodyType.STATIC, 10.0, 0.5, 0.5, 0.5);
         scene.addBox(BodyType.STATIC, 13.0, 1.0, 0.05, 1.0);
         final long bullet = scene.addCircle(BodyType.DYNAMIC, 8.0, 0.5, 0.05);
         final int[] events = new int[2];
@@ -97,8 +100,8 @@ final class DynamicsAllocationTest
             }
         });
         scene.world.flush();
-        scene.body(sensor).setSensor(true);
-        scene.body(bullet).setBullet(true);
+        scene.body(trigger).setTrigger(true);
+        scene.body(bullet).setSwept(true);
         scene.run(300, 1.0 / 60.0);
 
         final long allocated = AllocationMeasure.steadyState(() ->
@@ -117,6 +120,36 @@ final class DynamicsAllocationTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(scene.body(ids[0]).isSleeping());
         assertTrue(events[0] > 0 && events[1] > 0);
+    }
+
+    /**
+     * Rays cast against a pile after each of its steps allocate nothing, measured in steady state by {@link
+     * AllocationMeasure}.
+     */
+    @Test
+    void testRaysAllocateNothing()
+    {
+        final Scene scene = new Scene();
+        scene.system.setTiles(new BoxListQuery(new Box(0.0, -0.5, 30.0, 1.0)));
+        Pile.create(scene);
+        scene.world.flush();
+        scene.run(60, 1.0 / 60.0);
+        final RayHit hit = new RayHit();
+        final int[] hits = new int[1];
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int s = 0; s < STEPS; s++)
+            {
+                scene.run(1, 1.0 / 60.0);
+                final double height = 0.01 * (s % SHOT);
+                final long met = scene.system.castRay(-10.0, height, 20.0, 1.0, Collidable.ALL_LAYERS, hit);
+                hits[0] += met == World.NO_OBJECT ? 0 : 1;
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(hits[0] > 0);
     }
 
     /**

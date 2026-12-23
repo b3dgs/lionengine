@@ -38,9 +38,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * ({@link RigidBody#getAngle()}, degrees counter-clockwise, not interpolated). The vertices are taken from the shape
  * whatever its last pose, so a body that no {@code DynamicsSystem} stepped yet is drawn at its position and angle too.
  * A body without a shape draws nothing. The outlines are in the color of {@link #SOLIDS} for a body that is not a
- * sensor, of {@link #SENSORS} for a sensor, by default the colors of {@link CollisionBoxes}. The meters of the world, Y
- * up, become pixels of the logical frame, Y down, through the {@link ViewTransform} of a camera. The objects are those
- * of the query as of the last flush of the world.
+ * trigger, of {@link #TRIGGERS} for a trigger, by default the colors of {@link CollisionBoxes}. The meters of the
+ * world, Y up, become pixels of the logical frame, Y down, through the {@link ViewTransform} of a camera. The objects
+ * are those of the query as of the last flush of the world.
  * </p>
  *
  * <p>
@@ -54,16 +54,16 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 public final class BodyOutlines implements WorldDrawing
 {
-    /** Family: the bodies that are not sensors. */
+    /** Family: the bodies that are not triggers. */
     public static final int SOLIDS = 1;
-    /** Family: the sensors. */
-    public static final int SENSORS = 2;
+    /** Family: the triggers. */
+    public static final int TRIGGERS = 2;
     /** Every family. */
-    public static final int ALL = SOLIDS | SENSORS;
-    /** Default color of a body that is not a sensor: the solid color of {@link CollisionBoxes}. */
+    public static final int ALL = SOLIDS | TRIGGERS;
+    /** Default color of a body that is not a trigger: the solid color of {@link CollisionBoxes}. */
     public static final int DEFAULT_SOLID = CollisionBoxes.DEFAULT_SOLID;
-    /** Default color of a sensor: the trigger color of {@link CollisionBoxes}. */
-    public static final int DEFAULT_SENSOR = CollisionBoxes.DEFAULT_TRIGGER;
+    /** Default color of a trigger: the trigger color of {@link CollisionBoxes}. */
+    public static final int DEFAULT_TRIGGER = CollisionBoxes.DEFAULT_TRIGGER;
 
     /** Objects having a position and a rigid body. */
     private final Query query;
@@ -74,7 +74,7 @@ public final class BodyOutlines implements WorldDrawing
     /** The shapes. */
     private final Shapes shapes;
     /** The families drawn and their colors. */
-    private final Families families = new Families(DEFAULT_SOLID, DEFAULT_SENSOR);
+    private final Families families = new Families(DEFAULT_SOLID, DEFAULT_TRIGGER);
 
     /**
      * Creates the outlines of the rigid bodies of a world.
@@ -134,7 +134,7 @@ public final class BodyOutlines implements WorldDrawing
         for (int position = 0; position < size; position++)
         {
             final RigidBody body = bodies.get(position);
-            final int family = body.isSensor() ? SENSORS : SOLIDS;
+            final int family = body.isTrigger() ? TRIGGERS : SOLIDS;
             if (families.has(family) && body.hasShape())
             {
                 shapes.color(families.getColor(family));

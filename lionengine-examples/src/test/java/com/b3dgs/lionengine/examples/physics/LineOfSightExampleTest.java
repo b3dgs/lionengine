@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.physics.OrientedBox;
+
 /**
  * Tests of {@link LineOfSightExample}: the view stopped by the pillar, the ball stopped by the walls
  * (REQ-PHYS-002, REQ-DOC-001, ADR-0210).
@@ -58,6 +60,24 @@ final class LineOfSightExampleTest
         assertEquals(2.5, room.getWall().getY());
         assertFalse(room.sees(1.5, 1.5, 6.5, 4.5));
         assertEquals(4.5, room.getWall().getX());
+    }
+
+    /**
+     * A door across the way hides the target; opened along the view, or past its end, it does not.
+     */
+    @Test
+    void testSeesPast()
+    {
+        final LineOfSightExample room = new LineOfSightExample();
+        final OrientedBox door = new OrientedBox(5.0, 1.5, 0.5, 0.05, 90.0);
+
+        assertFalse(room.seesPast(1.5, 1.5, 8.5, 1.5, door));
+        assertEquals(4.95, room.getHit().getX(), EPSILON);
+        door.setPose(5.0, 1.2, 0.0);
+        assertTrue(room.seesPast(1.5, 1.5, 8.5, 1.5, door));
+        door.setPose(5.0, 1.2, 60.0);
+        assertFalse(room.seesPast(1.5, 1.5, 8.5, 1.5, door));
+        assertFalse(room.seesPast(1.5, 2.5, 6.5, 2.5, door));
     }
 
     /**

@@ -188,8 +188,8 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
     private static int flags(RigidBody trait)
     {
         int flags = trait.isFixedRotation() ? FIXED : 0;
-        flags |= trait.isSensor() ? SENSOR : 0;
-        flags |= trait.isBullet() ? BULLET : 0;
+        flags |= trait.isTrigger() ? SENSOR : 0;
+        flags |= trait.isSwept() ? BULLET : 0;
         flags |= trait.isSleeping() ? SLEEPING : 0;
         return flags;
     }
@@ -224,8 +224,8 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
             trait.setLayer(layer);
             trait.setMask(mask);
             trait.setFixedRotation((flags & FIXED) != 0);
-            trait.setSensor((flags & SENSOR) != 0);
-            trait.setBullet((flags & BULLET) != 0);
+            trait.setTrigger((flags & SENSOR) != 0);
+            trait.setSwept((flags & BULLET) != 0);
             readMotion(reader, trait, (flags & SLEEPING) != 0);
         }
         else

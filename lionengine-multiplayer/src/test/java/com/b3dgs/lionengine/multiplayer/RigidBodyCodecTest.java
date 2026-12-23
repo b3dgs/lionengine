@@ -95,8 +95,8 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
         trait.setLayer(1 << index);
         trait.setMask(~(1 << index));
         trait.setFixedRotation(index == 1);
-        trait.setSensor(index == 4);
-        trait.setBullet(index == 3);
+        trait.setTrigger(index == 4);
+        trait.setSwept(index == 3);
         trait.setAngle(80.0 * index);
         trait.setVelocity(0.5 * index, -0.25 * index);
         trait.setAngularVelocity(15.0 * index);
@@ -123,8 +123,8 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
         to.setLayer(from.getLayer());
         to.setMask(from.getMask());
         to.setFixedRotation(from.isFixedRotation());
-        to.setSensor(from.isSensor());
-        to.setBullet(from.isBullet());
+        to.setTrigger(from.isTrigger());
+        to.setSwept(from.isSwept());
         to.setAngle((from.getAngle() + 30.0) % 360.0);
         to.setVelocity(from.getVelocityX(), from.getVelocityY());
         to.setAngularVelocity(from.getAngularVelocity());

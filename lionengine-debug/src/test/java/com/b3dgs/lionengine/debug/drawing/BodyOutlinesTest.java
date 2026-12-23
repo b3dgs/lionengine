@@ -186,7 +186,7 @@ final class BodyOutlinesTest
 
     /**
      * An oriented box is outlined by its four edges, at the angle of the body and around its center of mass, whatever
-     * the pose of the box given; a sensor is in the sensor color.
+     * the pose of the box given; a trigger is in the trigger color.
      */
     @Test
     void testBox()
@@ -194,7 +194,7 @@ final class BodyOutlinesTest
         final RigidBody body = object(5.0, 5.0, 5.0);
         body.setShape(new OrientedBox(9.0, 9.0, 2.0, 1.0, 45.0));
         body.setAngle(ANGLE);
-        body.setSensor(true);
+        body.setTrigger(true);
         world.flush();
         final List<RecordedCommand> frame = draw(1.0);
 
@@ -204,7 +204,7 @@ final class BodyOutlinesTest
         }, 5.0, 5.0, ANGLE);
         for (final RecordedCommand command : frame)
         {
-            assertEquals(BodyOutlines.DEFAULT_SENSOR, command.getTint());
+            assertEquals(BodyOutlines.DEFAULT_TRIGGER, command.getTint());
             assertNotEquals(0.0F, command.getRotation());
         }
     }
@@ -244,9 +244,9 @@ final class BodyOutlinesTest
     void testFamilies()
     {
         object(0.0, 0.0, 5.0).setShape(new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0));
-        final RigidBody sensor = object(4.0, 4.0, 5.0);
-        sensor.setShape(new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0));
-        sensor.setSensor(true);
+        final RigidBody trigger = object(4.0, 4.0, 5.0);
+        trigger.setShape(new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0));
+        trigger.setTrigger(true);
         world.flush();
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
@@ -254,13 +254,13 @@ final class BodyOutlinesTest
         {
             final WorldDrawing outlines = new BodyOutlines(world, transformables, bodies, shapes);
             assertEquals(BodyOutlines.DEFAULT_SOLID, outlines.getColor(BodyOutlines.SOLIDS));
-            assertEquals(BodyOutlines.DEFAULT_SENSOR, outlines.getColor(BodyOutlines.SENSORS));
+            assertEquals(BodyOutlines.DEFAULT_TRIGGER, outlines.getColor(BodyOutlines.TRIGGERS));
             assertEquals(BodyOutlines.ALL, outlines.getFamilies());
             outlines.setColor(BodyOutlines.SOLIDS, 0xFF0000FF);
-            outlines.setColor(BodyOutlines.SENSORS, 0xFFFF00FF);
+            outlines.setColor(BodyOutlines.TRIGGERS, 0xFFFF00FF);
             outlines.setFamilies(BodyOutlines.SOLIDS);
             assertEquals(4, outlines.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
-            outlines.setFamilies(BodyOutlines.SENSORS);
+            outlines.setFamilies(BodyOutlines.TRIGGERS);
             assertEquals(4, outlines.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
             outlines.setFamilies(0);
             assertEquals(0, outlines.draw(commands, VIEW, WIDTH, HEIGHT, 1.0));
@@ -331,7 +331,7 @@ final class BodyOutlinesTest
                 }));
             }
             body.setAngle(i * ANGLE);
-            body.setSensor(i % 2 == 0);
+            body.setTrigger(i % 2 == 0);
         }
         world.flush();
         final RecordingBackend backend = new RecordingBackend();

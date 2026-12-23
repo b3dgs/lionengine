@@ -34,10 +34,10 @@ package com.b3dgs.lionengine.physics;
  * The vertices are refused unless they form a strictly convex polygon in counter-clockwise order: every vertex
  * strictly to the left of every edge it is not an end of, so that no three vertices are on one line, no edge has a
  * length of zero, the polygon does not cross itself and its area is positive. The world vertices
- * ({@link #getVertexX(int)}, {@link #getVertexY(int)}) are computed when the vertices or the pose are set, with
- * {@link Math#cos(double)} and {@link Math#sin(double)}; the bounds {@link #getMinX()} to {@link #getMaxY()} are those
- * of the axis-aligned box around them, for a broad phase. The local origin need not be the centroid: {@link MassData}
- * gives the center of mass. The contacts are given by {@link ContactManifold}.
+ * ({@link #getVertexX(int)}, {@link #getVertexY(int)}) are computed when the vertices or the pose are set, with the
+ * same bits on every platform; the bounds {@link #getMinX()} to {@link #getMaxY()} are those of the axis-aligned box
+ * around them, for a broad phase. The local origin need not be the centroid: {@link MassData} gives the center of mass.
+ * The contacts are given by {@link ContactManifold}, the rays by {@link Ray}.
  * </p>
  *
  * <p>

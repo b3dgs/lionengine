@@ -20,12 +20,12 @@ package com.b3dgs.lionengine.dynamics;
  * The islands of a step and their sleep (REQ-DYN-003, ADR-0221, ADR-0233).
  *
  * <p>
- * An island is a set of dynamic bodies linked by their contacts and their joints: the contacts without a sensor and
- * the joints between two dynamic bodies. Static and kinematic bodies, tiles and sensors never join two islands.
+ * An island is a set of dynamic bodies linked by their contacts and their joints: the contacts without a trigger and
+ * the joints between two dynamic bodies. Static and kinematic bodies, tiles and triggers never join two islands.
  * {@link #link(Bodies, ContactSet, Joints, DynamicsSettings)} builds them by union in ascending contact key, then in
  * joint creation order, each island named by its body of lowest index, wakes every island that has an awake body (a
  * contact or a joint with an awake body wakes a sleeping one) and every dynamic body touching or jointed to a moving
- * kinematic body, then marks the contacts the step solves: those without a sensor that have an awake dynamic body.
+ * kinematic body, then marks the contacts the step solves: those without a trigger that have an awake dynamic body.
  * {@link #sleep(Bodies, ContactSet, Joints, DynamicsSettings, double)} counts the time each awake dynamic body stays
  * under the sleep speeds, and puts to sleep every island whose bodies all stayed still for the sleep time and that
  * touches no moving kinematic body, by a contact or a joint. Allocates nothing (ADR-0239).
@@ -55,7 +55,7 @@ final class Islands
         }
         for (int c = 0; c < contacts.count; c++)
         {
-            if (!contacts.isSensor(c) && contacts.indexB[c] != ContactSet.TILE)
+            if (!contacts.isTrigger(c) && contacts.indexB[c] != ContactSet.TILE)
             {
                 link(bodies, contacts.indexA[c], contacts.indexB[c]);
             }
@@ -73,7 +73,7 @@ final class Islands
     }
 
     /**
-     * Marks the contacts without a sensor: solved when one of their dynamic bodies is awake, resting otherwise.
+     * Marks the contacts without a trigger: solved when one of their dynamic bodies is awake, resting otherwise.
      *
      * @param bodies The bodies, their islands woken.
      * @param contacts The contacts of the step.
@@ -84,7 +84,7 @@ final class Islands
         {
             final int b = contacts.indexB[c];
             final boolean awakeB = b != ContactSet.TILE && isAwakeDynamic(bodies, b);
-            if (!contacts.isSensor(c))
+            if (!contacts.isTrigger(c))
             {
                 final boolean awake = isAwakeDynamic(bodies, contacts.indexA[c]) || awakeB;
                 contacts.state[c] = awake ? ContactSet.SOLVED : ContactSet.RESTING;
@@ -130,7 +130,7 @@ final class Islands
         countStill(bodies, settings, step);
         for (int c = 0; c < contacts.count; c++)
         {
-            if (!contacts.isSensor(c) && contacts.indexB[c] != ContactSet.TILE)
+            if (!contacts.isTrigger(c) && contacts.indexB[c] != ContactSet.TILE)
             {
                 keepAwake(bodies, contacts.indexA[c], contacts.indexB[c]);
             }
@@ -166,7 +166,7 @@ final class Islands
     {
         final boolean enabled = settings.isSleepEnabled();
         final double speed = settings.getSleepSpeed();
-        final double spin = Math.toRadians(settings.getSleepSpin());
+        final double spin = Radians.fromDegrees(settings.getSleepSpin());
         for (int i = 0; i < bodies.count; i++)
         {
             bodies.islandTime[i] = Double.POSITIVE_INFINITY;

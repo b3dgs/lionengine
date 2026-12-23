@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 /**
  * Tests that two runs of the same scene give identical positions, angles and velocities, sleeping bodies, joints and
  * the kinematic collision included (REQ-DYN-002, REQ-DYN-003, REQ-DYN-004, REQ-DYN-005, ADR-0221, ADR-0233, ADR-0239,
- * ADR-0257).
+ * ADR-0257), and that they give the same ones on every platform (ADR-0476).
  */
 final class DynamicsDeterminismTest
 {
@@ -37,6 +37,10 @@ final class DynamicsDeterminismTest
     private static final int SETTLE = 480;
     /** Values of each body. */
     private static final int VALUES = 6;
+    /** Multiplier of the hash of a state. */
+    private static final long PRIME = 0x100000001B3L;
+    /** Half of the bits of a value. */
+    private static final int HALF_BITS = 32;
 
     /**
      * Two runs of a pile of boxes, circles and polygons falling on tiles give the same bits.
@@ -86,6 +90,35 @@ final class DynamicsDeterminismTest
     void testIdenticalRunsWithCollision()
     {
         assertIdentical(runYard(), runYard());
+    }
+
+    /**
+     * The scenes give the same bits on every processor, system and JDK: those of the hashes below, taken on Linux
+     * x86-64 with JDK 21 (ADR-0476). A change of the solver or of a scene changes them: the new ones are in the
+     * failure.
+     */
+    @Test
+    void testSameBitsEverywhere()
+    {
+        assertEquals("d0cacd03c40568ff 91491892056c6d27 b88843dff7633a7a",
+                     hash(run(STEPS, STEPS)) + " " + hash(runJoints()) + " " + hash(runYard()));
+    }
+
+    /**
+     * Returns a hash of the bits of a state.
+     *
+     * @param state The state.
+     * @return The hash, in hexadecimal.
+     */
+    private static String hash(double[] state)
+    {
+        long hash = 1L;
+        for (final double value : state)
+        {
+            hash = hash * PRIME + Double.doubleToRawLongBits(value);
+            hash ^= hash >>> HALF_BITS;
+        }
+        return Long.toHexString(hash);
     }
 
     /**

@@ -31,8 +31,8 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxListQuery;
 
 /**
- * Tests of the contact events and of the sensors: begin and end of each pair, their order and fields, the listeners,
- * and the sensors that report without response (REQ-DYN-003, ADR-0221, ADR-0233).
+ * Tests of the contact events and of the triggers: begin and end of each pair, their order and fields, the listeners,
+ * and the triggers that report without response (REQ-DYN-003, ADR-0221, ADR-0233).
  */
 final class DynamicsContactTest
 {
@@ -64,7 +64,7 @@ final class DynamicsContactTest
         assertEquals(ground, begin.objectA());
         assertEquals(box, begin.objectB());
         assertFalse(begin.tile());
-        assertFalse(begin.sensor());
+        assertFalse(begin.trigger());
         assertEquals(0.0, begin.normalX(), EPSILON);
         assertEquals(1.0, begin.normalY(), EPSILON);
         assertEquals(0.0, begin.pointX(), 0.01);
@@ -211,19 +211,19 @@ final class DynamicsContactTest
     }
 
     /**
-     * A ball crossing a static sensor at constant speed reports its begin and end, never slowed, with a zero impulse.
+     * A ball crossing a static trigger at constant speed reports its begin and end, never slowed, with a zero impulse.
      */
     @Test
-    void testSensorReports()
+    void testTriggerReports()
     {
         final Scene scene = new Scene();
         scene.system.getSettings().setGravity(0.0, 0.0);
         final ContactRecorder recorder = new ContactRecorder();
         scene.system.addContactListener(recorder);
-        final long sensor = scene.addBox(BodyType.STATIC, 0.0, 0.0, 1.0, 1.0);
+        final long trigger = scene.addBox(BodyType.STATIC, 0.0, 0.0, 1.0, 1.0);
         final long ball = scene.addCircle(BodyType.DYNAMIC, -3.0, 0.0, 0.25);
         scene.world.flush();
-        scene.body(sensor).setSensor(true);
+        scene.body(trigger).setTrigger(true);
         scene.body(ball).setVelocity(3.0, 0.0);
 
         scene.run(2 * RATE, STEP);
@@ -236,18 +236,18 @@ final class DynamicsContactTest
         assertEquals(1, recorder.count(false));
         final ContactRecorder.Event begin = recorder.events.get(0);
         assertTrue(begin.begin());
-        assertTrue(begin.sensor());
-        assertEquals(sensor, begin.objectA());
+        assertTrue(begin.trigger());
+        assertEquals(trigger, begin.objectA());
         assertEquals(ball, begin.objectB());
         assertEquals(0.0, begin.impulse());
-        assertTrue(recorder.events.get(1).sensor());
+        assertTrue(recorder.events.get(1).trigger());
     }
 
     /**
-     * A dynamic sensor falls through a static body and through tiles, reporting both; it meets another sensor.
+     * A dynamic trigger falls through a static body and through tiles, reporting both; it meets another trigger.
      */
     @Test
-    void testDynamicSensorFalls()
+    void testDynamicTriggerFalls()
     {
         final Scene scene = new Scene();
         final ContactRecorder recorder = new ContactRecorder();
@@ -257,8 +257,8 @@ final class DynamicsContactTest
         final long zone = scene.addBox(BodyType.STATIC, 0.0, -2.5, 2.0, 0.5);
         final long falling = scene.addBox(BodyType.DYNAMIC, 0.0, 1.0, 0.25, 0.25);
         scene.world.flush();
-        scene.body(falling).setSensor(true);
-        scene.body(zone).setSensor(true);
+        scene.body(falling).setTrigger(true);
+        scene.body(zone).setTrigger(true);
 
         scene.run(2 * RATE, STEP);
 
@@ -267,15 +267,15 @@ final class DynamicsContactTest
         assertEquals(3, recorder.count(false));
         assertEquals(ground, recorder.events.get(0).objectA());
         assertEquals(zone, recorder.events.get(2).objectA());
-        assertTrue(recorder.events.stream().allMatch(ContactRecorder.Event::sensor));
+        assertTrue(recorder.events.stream().allMatch(ContactRecorder.Event::trigger));
         assertTrue(recorder.events.stream().anyMatch(ContactRecorder.Event::tile));
     }
 
     /**
-     * A moving kinematic sensor crossing a sleeping box reports its contact and leaves the box asleep.
+     * A moving kinematic trigger crossing a sleeping box reports its contact and leaves the box asleep.
      */
     @Test
-    void testSensorDoesNotWake()
+    void testTriggerDoesNotWake()
     {
         final Scene scene = new Scene();
         final ContactRecorder recorder = new ContactRecorder();
@@ -284,7 +284,7 @@ final class DynamicsContactTest
         final long box = scene.addBox(BodyType.DYNAMIC, 0.0, 0.5, 0.5, 0.5);
         final long sweeper = scene.addBox(BodyType.KINEMATIC, -3.0, 0.5, 0.25, 0.25);
         scene.world.flush();
-        scene.body(sweeper).setSensor(true);
+        scene.body(sweeper).setTrigger(true);
         scene.run(RATE, STEP);
         assertTrue(scene.body(box).isSleeping());
         recorder.events.clear();
