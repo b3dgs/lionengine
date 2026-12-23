@@ -30,7 +30,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -41,7 +40,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test {@link Sprite}: loading, frames, transform and pivot, tint and alpha, command emission with and without the
- * color capability, sheet variants, layers, released sources and the absence of allocation (REQ-SPRITE-001,
+ * parts of a color transform, sheet variants, layers, released sources and the absence of allocation (REQ-SPRITE-001,
  * REQ-SPRITE-003, REQ-SPRITE-004, REQ-SPRITE-006, REQ-SPRITE-007, REQ-SPRITE-010).
  */
 final class SpriteTest
@@ -432,27 +431,21 @@ final class SpriteTest
     }
 
     /**
-     * On a backend applying tint and alpha per frame, the per-frame part of a transform goes into the commands and
-     * only its static part is baked; on a backend applying neither, everything is baked and the commands carry no
-     * color (ADR-0056, contract of the sprite render with and without the capability).
+     * The per-frame part of a transform goes into the commands and only its static part is baked; a whole transform
+     * baked gives its colors to the variant, whose commands then carry none (ADR-0056, ADR-0479).
      */
     @Test
-    void testCapability()
+    void testTransformParts()
     {
         final Image sign = cache.load(SIGN);
         final ColorTransform hit = ColorTransform.NONE.withMask(0xFFFFFF, 1.0).withTint(0xFFFF0000).withAlpha(0.5);
-        final RecordingBackend plain = new RecordingBackend();
-        plain.setSupported(ColorEffect.TINT, false);
-        plain.setSupported(ColorEffect.ALPHA, false);
 
-        final Image perFrame = cache.bake(sign, hit.getBakedPart(backend));
-        final Image cpu = cache.bake(sign, hit.getBakedPart(plain));
+        final Image perFrame = cache.bake(sign, hit.getBakedPart());
+        final Image cpu = cache.bake(sign, hit);
         final Sprite fast = new Sprite(perFrame);
         final Sprite slow = new Sprite(cpu);
-        fast.setTint(hit.getFramePart(backend).getTint());
-        fast.setAlpha(hit.getFramePart(backend).getAlpha());
-        slow.setTint(hit.getFramePart(plain).getTint());
-        slow.setAlpha(hit.getFramePart(plain).getAlpha());
+        fast.setTint(hit.getFramePart().getTint());
+        fast.setAlpha(hit.getFramePart().getAlpha());
         fast.render(commands);
         slow.render(commands);
         final List<RecordedCommand> frame = present();

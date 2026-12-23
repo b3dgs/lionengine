@@ -433,7 +433,7 @@ public abstract class RenderBackendContract
         final RenderBackend backend = createBackend();
 
         assertTrue(backend.isSupported(OutputFilter.NONE));
-        assertThrows(IllegalArgumentException.class, () -> backend.isSupported((OutputFilter) null));
+        assertThrows(IllegalArgumentException.class, () -> backend.isSupported(null));
     }
 
     /**
@@ -735,19 +735,80 @@ public abstract class RenderBackendContract
     }
 
     /**
-     * The color capability answers for every effect, the same answer each time; a {@code null} effect is rejected
-     * (ADR-0056).
+     * The preparation of a filter tells whether it can run, as often as asked: every filter the backend implements can
+     * here, a filter it does not implement or does not know cannot, {@code null} is rejected. It changes neither what
+     * is supported, nor the parameters, nor the frame presented after it (ADR-0479, REQ-FILTER-003).
      */
     @Test
-    void testColorEffects()
+    void testPrepareFilter()
     {
         final RenderBackend backend = createBackend();
+        final OutputFilter cpu = new OutputFilter("game:cpu", FilterKind.POST);
+        final OutputFilter gpu = new OutputFilter("game:gpu", FilterKind.SCALING);
+        final OutputFilter retro = new OutputFilter("game:retro", FilterKind.POST);
+        final FilterPass pass = new FilterPass(FilterPass.Format.LIBRETRO,
+                                               LIBRETRO_SHADER,
+                                               null,
+                                               PassScale.SOURCE_SIZE,
+                                               false,
+                                               0,
+                                               null);
+        backend.register(new TestFilter(cpu, false, true));
+        backend.register(new TestFilter(gpu, FRAGMENT_SHADER, VERTEX_SHADER, null, List.of(STRENGTH)));
+        backend.register(new TestFilter(retro, List.of(pass, pass), null, List.of()));
+        backend.setParameter(gpu, "strength", 0.25F);
 
-        for (final ColorEffect effect : ColorEffect.values())
+        assertTrue(backend.prepare(OutputFilter.NONE));
+        for (final OutputFilter filter : List.of(OutputFilter.BILINEAR,
+                                                 OutputFilter.HQ2X,
+                                                 OutputFilter.HQ3X,
+                                                 OutputFilter.CRT,
+                                                 cpu,
+                                                 gpu,
+                                                 retro))
         {
-            assertEquals(backend.isSupported(effect), backend.isSupported(effect));
+            final boolean supported = backend.isSupported(filter);
+            assertEquals(supported, backend.prepare(filter), filter.id());
+            assertEquals(supported, backend.prepare(filter), filter.id());
+            assertEquals(supported, backend.isSupported(filter), filter.id());
         }
-        assertThrows(IllegalArgumentException.class, () -> backend.isSupported((ColorEffect) null));
+        assertEquals(isGpu(), backend.prepare(gpu));
+        assertEquals(!isGpu(), backend.prepare(cpu));
+        assertFalse(backend.prepare(new OutputFilter("game:unknown", FilterKind.POST)));
+        assertThrows(IllegalArgumentException.class, () -> backend.prepare(null));
+        assertEquals(0.25F, backend.getParameter(gpu, "strength"));
+
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        background(backend.getTextureStore(), commands);
+        final int[] frame = presentAndRead(backend, commands);
+        assertEquals(DESTINATION & RGB, pixel(frame, 0, 0), () -> hex(pixel(frame, 0, 0)));
+    }
+
+    /**
+     * Every backend applies the tint and the opacity of an entry, alone and together: a tint multiplies the colors
+     * and the opacity of the texture, the opacity multiplies the latter (ADR-0479, REQ-SPRITE-004).
+     */
+    @Test
+    void testTintAndAlpha()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final int white = texture(store, SOURCES[0]);
+        background(store, commands);
+        square(commands, white, 0, 0).tint(GREY);
+        square(commands, white, 1, 0).tint(HALF_ORANGE);
+        square(commands, texture(store, GREY), 2, 0).alpha(0.5F);
+        square(commands, white, 3, 0).tint(GREY).alpha(0.5F);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        for (int column = 0; column < BLENDED[0].length - 1; column++)
+        {
+            final int actual = pixel(frame, column, 0);
+            assertEquals(BLENDED[0][column + 1], actual, "Column " + column + ": " + hex(actual));
+        }
+        assertEquals(pixel(frame, 2, 0), pixel(frame, 3, 0), () -> hex(pixel(frame, 3, 0)));
     }
 
     /**

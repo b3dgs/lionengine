@@ -65,7 +65,6 @@ import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.graphics.TextBox;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.graphics.VerticalAlign;
-import com.b3dgs.lionengine.render.ColorCapability;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
@@ -925,8 +924,8 @@ public final class GraphicsTest
     }
 
     /**
-     * Color transforms give the JVM values: grading, mask, tint and alpha on the CPU, the split for a backend without
-     * per-frame effects, and a variant baked into the cache (REQ-SPRITE-004, ADR-0056).
+     * Color transforms give the JVM values: grading, mask, tint and alpha on the CPU, the split into a baked and a
+     * per-frame part, and a variant baked into the cache (REQ-SPRITE-004, ADR-0056, ADR-0479).
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -942,14 +941,13 @@ public final class GraphicsTest
         final ImageCache cache = new ImageCache(new Resources(memory), new Textures());
         final Image hero = cache.load(key);
         final ColorTransform hit = ColorTransform.NONE.withMask(0xFFFFFF, 1.0).withTint(0x80FF0000).withAlpha(0.5);
-        final ColorCapability none = effect -> false;
 
         assertEquals(0x80363636, ColorTransform.NONE.withGrading(ColorMatrix.saturation(0.0)).apply(0x80FF0000));
         assertEquals(0xFF800000, ColorTransform.NONE.withMask(0xFF0000, 0.5).apply(0xFF000000));
         assertEquals(0x40FF0000, ColorTransform.NONE.withTint(0x80FF0000).withAlpha(0.5).apply(0xFFFFFFFF));
-        assertEquals(hit, hit.getBakedPart(none));
-        assertTrue(hit.getFramePart(none).isIdentity());
-        final Image variant = cache.bake(hero, hit.getBakedPart(none));
+        assertEquals(ColorTransform.NONE.withMask(0xFFFFFF, 1.0), hit.getBakedPart());
+        assertEquals(ColorTransform.NONE.withTint(0x80FF0000).withAlpha(0.5), hit.getFramePart());
+        final Image variant = cache.bake(hero, hit);
         assertEquals(0x40FF0000, variant.getPixel(0, 0));
         assertEquals("+mask(#FFFFFF,1.0),tint(#80FF0000),alpha(0.5)", variant.getDiscriminator());
         assertEquals(2, cache.size());

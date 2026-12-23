@@ -29,7 +29,6 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -191,6 +190,19 @@ public final class AwtRenderBackend implements RenderBackend
         filters.register(filter);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A CPU backend: every filter it implements runs, with nothing to make ready.
+     * </p>
+     */
+    @Override
+    public boolean prepare(OutputFilter filter)
+    {
+        return isSupported(filter);
+    }
+
     @Override
     public List<FilterParameter> getParameters(OutputFilter filter)
     {
@@ -215,20 +227,6 @@ public final class AwtRenderBackend implements RenderBackend
     public float getParameter(OutputFilter filter, String name)
     {
         return filters.getValues(filter).getValue(name);
-    }
-
-    /**
-     * Both effects are applied per frame: the tint on a CPU copy of the source rectangle, the alpha with the opacity
-     * of the composite (ADR-0056).
-     */
-    @Override
-    public boolean isSupported(ColorEffect effect)
-    {
-        if (effect == null)
-        {
-            throw new IllegalArgumentException("Effect must not be null");
-        }
-        return true;
     }
 
     @Override

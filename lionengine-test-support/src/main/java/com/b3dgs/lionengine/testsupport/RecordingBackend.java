@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.testsupport;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -39,8 +37,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend that records the frames it presents, for headless tests of rendering code (ADR-0045, ADR-0056,
- * ADR-0131, ADR-0196, ADR-0199, ADR-0209, ADR-0245, ADR-0396, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010,
- * REQ-SPRITE-014, REQ-FILTER-005, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017, REQ-RASTER-001).
+ * ADR-0131, ADR-0196, ADR-0199, ADR-0209, ADR-0245, ADR-0396, ADR-0479, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010,
+ * REQ-SPRITE-014, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017, REQ-RASTER-001).
  *
  * <p>
  * Each {@link #present(CommandBuffer)} records one frame: the list of the commands in presentation order (ascending
@@ -56,10 +54,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * filters it implements; {@link OutputFilter#NONE} always is, and a registered custom filter is when it has a fragment
  * shader, as on a GPU backend (ADR-0064); its shaders are not read.
  * It keeps the values of the parameters of the standard CRT and of the registered custom filters, which a test reads
- * back with {@link #getParameter(OutputFilter, String)} (ADR-0131). It applies every color effect per frame until the
- * test switches one off with {@link #setSupported(ColorEffect, boolean)}, to check the CPU fallback of the rendering
- * code (ADR-0056); the commands are recorded as written either way. Not thread-safe: the test drives it from one
- * thread.
+ * back with {@link #getParameter(OutputFilter, String)} (ADR-0131). {@link #prepare(OutputFilter)} accepts every filter
+ * it implements, but those the test refuses with {@link #refuse(OutputFilter)}, as a graphics driver does with a shader
+ * it does not compile (ADR-0479). Not thread-safe: the test drives it from one thread.
  * </p>
  *
  * <p>
@@ -86,26 +83,12 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         }
     }
 
-    /**
-     * Checks a color effect.
-     *
-     * @param effect The effect.
-     * @throws IllegalArgumentException If {@code effect} is {@code null}.
-     */
-    private static void checkEffect(ColorEffect effect)
-    {
-        if (effect == null)
-        {
-            throw new IllegalArgumentException("Effect must not be null");
-        }
-    }
-
     /** Filters implemented. */
     private final Set<OutputFilter> filters = new HashSet<>();
     /** Registered custom filters, with the values of their parameters and of those of the standard CRT. */
     private final FilterRegistry registry = new FilterRegistry();
-    /** Color effects applied per frame, by ordinal. */
-    private final boolean[] effects = new boolean[ColorEffect.values().length];
+    /** Filters refused at their preparation. */
+    private final Set<OutputFilter> refused = new HashSet<>();
     /** Recorded frames kept, oldest first. */
     private final List<List<RecordedCommand>> frames = new ArrayList<>();
     /** Stages of the recorded frames kept, oldest first. */
@@ -141,7 +124,6 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         {
             throw new IllegalArgumentException("Filters must not be null");
         }
-        Arrays.fill(effects, true);
         filters.add(OutputFilter.NONE);
         for (final OutputFilter filter : supported)
         {
@@ -379,29 +361,23 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     }
 
     /**
-     * Tells whether the backend reports a color effect as applied per frame, from now on.
+     * Refuses a filter at its preparation, from now on (ADR-0479): {@link #prepare(OutputFilter)} answers
+     * {@code false}, as a GPU backend whose graphics driver does not compile its shaders, while
+     * {@link #isSupported(OutputFilter)} still answers as before.
      *
-     * @param effect The effect (never {@code null}).
-     * @param supported {@code true} to report it as applied per frame (the default), {@code false} as not applied.
-     * @throws IllegalArgumentException If {@code effect} is {@code null}.
+     * @param filter The filter (never {@code null}).
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
      */
-    public void setSupported(ColorEffect effect, boolean supported)
+    public void refuse(OutputFilter filter)
     {
-        checkEffect(effect);
-        effects[effect.ordinal()] = supported;
+        checkFilter(filter);
+        refused.add(filter);
     }
 
     @Override
     public TextureStore getTextureStore()
     {
         return this;
-    }
-
-    @Override
-    public boolean isSupported(ColorEffect effect)
-    {
-        checkEffect(effect);
-        return effects[effect.ordinal()];
     }
 
     /**
@@ -421,6 +397,20 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         {
             filters.add(filter.getFilter());
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Nothing is compiled: the answer is {@code true} for every filter implemented but those given to
+     * {@link #refuse(OutputFilter)}.
+     * </p>
+     */
+    @Override
+    public boolean prepare(OutputFilter filter)
+    {
+        return isSupported(filter) && !refused.contains(filter);
     }
 
     @Override

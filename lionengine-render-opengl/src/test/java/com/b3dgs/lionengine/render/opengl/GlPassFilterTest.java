@@ -192,6 +192,36 @@ final class GlPassFilterTest
     }
 
     /**
+     * The preparation of a filter of several passes makes the program of each: its first frame compiles nothing more,
+     * and a shader the driver refuses is told, in the libretro format too (ADR-0479, REQ-FILTER-007).
+     */
+    @Test
+    void testPrepare()
+    {
+        final List<FilterPass> passes = List.of(libretro(PassScale.SOURCE_SIZE, false, 0, "First"),
+                                                libretro(PassScale.OUTPUT_SIZE, false, 0, null));
+        final GlRenderBackend backend = backend(new PassFilter(LIBRETRO, passes, List.of(STRENGTH)), List.of());
+        backend.present(commands);
+        gl.setLinkError("bad link");
+        assertFalse(backend.prepare(LIBRETRO));
+
+        gl.setLinkError(null);
+        assertTrue(backend.prepare(LIBRETRO));
+
+        gl.setCompileError("bad shader");
+        commands.effect(0, LIBRETRO);
+        gl.clearDraws();
+        backend.present(commands);
+        final long programs = gl.getDraws()
+                                .stream()
+                                .mapToInt(FakeGl.Draw::program)
+                                .distinct()
+                                .filter(program -> gl.getFragmentSource(program).contains("#define FRAGMENT"))
+                                .count();
+        assertEquals(2L, programs);
+    }
+
+    /**
      * Two engine passes of a scaling filter: the first draws the logical frame into a target of twice its size with
      * linear filtering, the second draws the result straight into the target of the geometry size, with the original
      * frame on the texture unit 1 and the frame count reduced by its modulo.

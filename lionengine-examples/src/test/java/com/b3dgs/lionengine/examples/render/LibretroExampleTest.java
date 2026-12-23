@@ -121,6 +121,31 @@ final class LibretroExampleTest
     }
 
     /**
+     * A settings menu requests the glow when the backend can run it, and keeps the filters of the player when its
+     * driver refuses the shaders (ADR-0479).
+     */
+    @Test
+    void testChoose()
+    {
+        final HeadlessPlatform platform = platform();
+        final RecordingBackend backend = new RecordingBackend();
+        platform.attach(backend);
+        LibretroExample.register(backend, LibretroExample.createResources());
+
+        assertTrue(LibretroExample.choose(backend, platform));
+        assertEquals(LibretroExample.CHAIN, platform.getDisplayRequest().filters());
+
+        final HeadlessPlatform other = platform();
+        final RecordingBackend refusing = new RecordingBackend();
+        other.attach(refusing);
+        LibretroExample.register(refusing, LibretroExample.createResources());
+        refusing.refuse(LibretroExample.GLOW);
+
+        assertFalse(LibretroExample.choose(refusing, other));
+        assertEquals(List.of(), other.getDisplayRequest().filters());
+    }
+
+    /**
      * On the CPU renderer of the desktop, which has no version of the passes, the glow is replaced by {@code NONE} and
      * reported.
      */

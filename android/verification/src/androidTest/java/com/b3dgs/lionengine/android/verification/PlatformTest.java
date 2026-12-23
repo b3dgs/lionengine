@@ -39,7 +39,6 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -135,9 +134,9 @@ public final class PlatformTest
             }
 
             @Override
-            public boolean isSupported(ColorEffect effect)
+            public boolean prepare(OutputFilter filter)
             {
-                return true;
+                return isSupported(filter);
             }
 
             @Override

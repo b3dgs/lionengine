@@ -20,8 +20,8 @@ import java.util.List;
 
 /**
  * Render backend: presents the render commands of a frame on the logical frame, then the logical frame on the output
- * surface (ADR-0006, ADR-0026, ADR-0033, ADR-0040, ADR-0046, ADR-0047, ADR-0056, ADR-0131, REQ-SPRITE-004,
- * REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-005).
+ * surface (ADR-0006, ADR-0026, ADR-0033, ADR-0040, ADR-0046, ADR-0047, ADR-0056, ADR-0131, ADR-0479, REQ-SPRITE-004,
+ * REQ-SPRITE-010, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005).
  *
  * <p>
  * The application creates the backend for its platform ({@code render-awt} for {@code platform-awt}), attaches it to
@@ -29,9 +29,9 @@ import java.util.List;
  * platform asks the backend which output filters it implements and reports the others as skipped in its effective
  * result. In the render callback of the loop, the game clears a {@link CommandBuffer}, writes the frame into it, then
  * calls {@link #present(CommandBuffer)}; it may then read the frame it presented with
- * {@link #capture(FrameSource, int[])}, for a screenshot. As a {@link ColorCapability}, the backend tells which color
- * effects of the entries it applies per frame; an effect it does not apply is drawn as if the field kept its default,
- * and the {@code graphics} module bakes it on the CPU instead.
+ * {@link #capture(FrameSource, int[])}, for a screenshot. Every backend applies the tint
+ * ({@link CommandBuffer#tint(int)}) and the opacity ({@link CommandBuffer#alpha(float)}) of the entries, at each frame
+ * (ADR-0479).
  * </p>
  *
  * <p>
@@ -41,7 +41,7 @@ import java.util.List;
  *
  * @since 11.0.0
  */
-public interface RenderBackend extends ColorCapability
+public interface RenderBackend
 {
     /**
      * Returns the textures of this backend.
@@ -66,7 +66,8 @@ public interface RenderBackend extends ColorCapability
      * stays registered while the backend lives. {@link #isSupported(OutputFilter)} then answers {@code true} only if
      * the filter has the implementation this backend runs (its {@link CpuFilter} on a CPU backend, its fragment shader
      * or its passes on a GPU backend, ADR-0135); otherwise it is skipped, or falls back to {@link OutputFilter#NONE}
-     * if it scales, and this is reported.
+     * if it scales, and this is reported. A GPU backend reads the shaders here and compiles them at the first use of
+     * the filter or at {@link #prepare(OutputFilter)}, which tells whether the graphics driver accepts them.
      *
      * @param filter The custom filter (never {@code null}, with a custom identifier).
      * @throws IllegalArgumentException If {@code filter} or its identifier is {@code null}, the identifier is a
@@ -77,6 +78,31 @@ public interface RenderBackend extends ColorCapability
      *             then.
      */
     void register(CustomFilter filter);
+
+    /**
+     * Makes ready what this backend needs to run a filter, and tells whether the filter can run on the current context
+     * (ADR-0479, REQ-FILTER-003), on the runtime thread. A settings menu calls it before it requests a filter the game
+     * cannot be sure of, such as an imported shader preset on an unknown graphics driver: a GPU backend compiles the
+     * shaders of a filter at its first use, where a shader the driver refuses ends the loop with an
+     * {@link IllegalStateException}; here it answers {@code false}, and the menu keeps the filters of the player.
+     *
+     * <p>
+     * A GPU backend compiles and links every shader of the filter now, unless they already are, so the first frame
+     * that shows it has nothing left to compile; the call may take as long as a loading. The answer is about the
+     * shaders and the current context: the render targets of the passes, whose size follows the window, are made with
+     * the frame. Without a current context nothing is compiled, and the answer is the one of
+     * {@link #isSupported(OutputFilter)}. A CPU backend has nothing to make ready and always gives that answer.
+     * Nothing else changes: neither the filters in effect, nor the parameters, nor what the next present shows; a
+     * filter refused stays registered, {@link #isSupported(OutputFilter)} still answers {@code true} for it, and it
+     * can be prepared again.
+     * </p>
+     *
+     * @param filter The filter, standard or registered (never {@code null}).
+     * @return {@code true} if the filter can be requested; {@code false} if this backend does not implement it or its
+     *         graphics driver refuses one of its shaders.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
+     */
+    boolean prepare(OutputFilter filter);
 
     /**
      * Returns the parameters a filter declares (ADR-0131, REQ-FILTER-005): those of the standard CRT

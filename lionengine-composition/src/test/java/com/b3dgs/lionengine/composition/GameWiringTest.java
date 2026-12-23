@@ -42,7 +42,6 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -398,9 +397,9 @@ final class GameWiringTest
         }
 
         @Override
-        public boolean isSupported(ColorEffect effect)
+        public boolean prepare(OutputFilter filter)
         {
-            return backend.isSupported(effect);
+            return backend.prepare(filter);
         }
 
         @Override

@@ -36,7 +36,6 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.ManualLoopDriver;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -952,9 +951,9 @@ public abstract class PlatformContract
         }
 
         @Override
-        public boolean isSupported(ColorEffect effect)
+        public boolean prepare(OutputFilter filter)
         {
-            return true;
+            return isSupported(filter);
         }
 
         @Override

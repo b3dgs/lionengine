@@ -197,6 +197,23 @@ final class GlPassFilter
     }
 
     /**
+     * Makes the programs of the passes in the current context, up to the first one the driver refuses (ADR-0479).
+     *
+     * @param gl The binding.
+     * @param current The generation of the current context (positive).
+     * @return {@code true} if every program is made.
+     */
+    boolean prepare(Gl gl, int current)
+    {
+        boolean made = true;
+        for (int i = 0; i < programs.length && made; i++)
+        {
+            made = programs[i].make(gl, current).isEmpty();
+        }
+        return made;
+    }
+
+    /**
      * Runs the passes.
      *
      * @param gl The binding.

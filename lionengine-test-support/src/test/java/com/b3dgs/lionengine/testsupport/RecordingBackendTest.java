@@ -29,7 +29,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.BlendMode;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.LineTable;
@@ -465,29 +464,24 @@ final class RecordingBackendTest extends RenderBackendContract
     }
 
     /**
-     * Every color effect is applied per frame until the test switches it off, and it can be switched on again; the
-     * commands are recorded as written either way (ADR-0056).
+     * A filter implemented is accepted at its preparation until the test refuses it, which leaves it supported; a
+     * filter not implemented is never accepted (ADR-0479).
      */
     @Test
-    void testColorEffects()
+    void testRefuse()
     {
-        final RecordingBackend backend = new RecordingBackend();
-        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final RecordingBackend backend = new RecordingBackend(OutputFilter.HQ2X, OutputFilter.CRT);
 
-        assertTrue(backend.isSupported(ColorEffect.TINT));
-        assertTrue(backend.isSupported(ColorEffect.ALPHA));
+        assertTrue(backend.prepare(OutputFilter.CRT));
+        assertFalse(backend.prepare(OutputFilter.BILINEAR));
 
-        backend.setSupported(ColorEffect.TINT, false);
-        commands.add(1, 0, 0, 1, 1).tint(0xFF00FF00).alpha(0.5F);
-        backend.present(commands);
+        backend.refuse(OutputFilter.CRT);
 
-        assertFalse(backend.isSupported(ColorEffect.TINT));
-        assertTrue(backend.isSupported(ColorEffect.ALPHA));
-        assertEquals(0xFF00FF00, backend.getLastFrame().get(0).getTint());
-        assertEquals(0.5F, backend.getLastFrame().get(0).getAlpha());
-        backend.setSupported(ColorEffect.TINT, true);
-        assertTrue(backend.isSupported(ColorEffect.TINT));
-        assertThrows(IllegalArgumentException.class, () -> backend.setSupported(null, false));
+        assertFalse(backend.prepare(OutputFilter.CRT));
+        assertTrue(backend.isSupported(OutputFilter.CRT));
+        assertTrue(backend.prepare(OutputFilter.HQ2X));
+        assertThrows(IllegalArgumentException.class, () -> backend.refuse(null));
+        assertThrows(IllegalArgumentException.class, () -> backend.prepare(null));
     }
 
     /**

@@ -65,7 +65,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * Image: an emitter created with a {@link TextureStore} draws a texture of one white pixel that it owns and releases
  * at {@link #close()}, so that its particles are squares of their color; one created with a {@link SpriteSheet} draws
- * the cells of the sheet, tinted with the color of each particle by a backend that supports the tint, and owns
+ * the cells of the sheet, tinted with the color of each particle by the backend, and owns
  * nothing: the sheet stays owned by its acquirer, and once its image is released the emitter can no longer be drawn.
  * The frames of a frame sheet (ADR-0237) are drawn trimmed, as by {@link Sprite}: the entry reads the rectangle of the
  * frame and keeps the picture of the untrimmed frame, its center and its scale from the frame size; an empty frame

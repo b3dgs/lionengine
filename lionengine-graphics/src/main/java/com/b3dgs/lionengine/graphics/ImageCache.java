@@ -372,8 +372,8 @@ public final class ImageCache
      * images and derived images alike, and releases its own handle. The variant is computed once from the pixels of
      * the source, with {@link ColorTransform#apply(int)}, and gets its own texture; the source never changes, and a
      * development reload of the source leaves the variant unchanged. An identity transform gives a new handle on the
-     * source image itself. To bake only what a backend cannot apply per frame, give
-     * {@link ColorTransform#getBakedPart(com.b3dgs.lionengine.render.ColorCapability)}.
+     * source image itself. To bake only what a render command cannot carry, give
+     * {@link ColorTransform#getBakedPart()}.
      * </p>
      *
      * @param source The image to transform, from this cache (never {@code null}).

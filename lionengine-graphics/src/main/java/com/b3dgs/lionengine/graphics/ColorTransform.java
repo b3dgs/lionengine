@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.graphics;
 
-import com.b3dgs.lionengine.render.ColorCapability;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -39,11 +37,11 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * <p>
  * Color mapping, grading and mask are the static part, baked on the CPU into a cached image with
  * {@link ImageCache#bake(Image, ColorTransform)}. Tint and alpha are the per-frame part, written into the render
- * commands by {@link Sprite#setTint(int)} and {@link Sprite#setAlpha(double)} when the backend applies them per frame,
- * and baked otherwise: {@link #getFramePart(ColorCapability)} and {@link #getBakedPart(ColorCapability)} split a
- * transform for a backend. On the CPU, the static part is rounded to 8 bits per channel before the per-frame part, so
- * baking the whole transform gives the same pixels as baking its static part then applying the per-frame part;
- * channels are computed in {@code double}, rounded half up and clamped to {@code [0, 255]}, on straight alpha.
+ * commands by {@link Sprite#setTint(int)} and {@link Sprite#setAlpha(double)}, which every render backend applies
+ * (ADR-0479): {@link #getFramePart()} and {@link #getBakedPart()} split a transform. On the CPU, the static part is
+ * rounded to 8 bits per channel before the per-frame part, so baking the whole transform gives the same pixels as
+ * baking its static part then applying the per-frame part; channels are computed in {@code double}, rounded half up and
+ * clamped to {@code [0, 255]}, on straight alpha.
  * </p>
  *
  * <p>
@@ -72,8 +70,6 @@ public final class ColorTransform
     private static final char SEPARATOR = ',';
     /** End of a part in the text. */
     private static final char END = ')';
-    /** Name of the capability argument, for the messages. */
-    private static final String NAME_CAPABILITY = "Capability";
 
     /**
      * Checks that a value is in {@code [0, 1]}.
@@ -293,54 +289,26 @@ public final class ColorTransform
     }
 
     /**
-     * Returns the part of this transform a backend applies per frame: the tint and the alpha it supports.
+     * Returns the per-frame part of this transform: the tint and the alpha, which every render backend applies
+     * (ADR-0479).
      *
-     * @param capability The color capability of the backend (never {@code null}).
      * @return The per-frame part, to write into the sprite; no color mapping, no grading and no mask.
-     * @throws IllegalArgumentException If the capability is {@code null}.
      */
-    public ColorTransform getFramePart(ColorCapability capability)
+    public ColorTransform getFramePart()
     {
-        ImageCache.checkNotNull(capability, NAME_CAPABILITY);
-        return new ColorTransform(ColorMapping.NONE,
-                                  ColorMatrix.IDENTITY,
-                                  0,
-                                  0.0,
-                                  frameTint(capability),
-                                  frameAlpha(capability));
+        return new ColorTransform(ColorMapping.NONE, ColorMatrix.IDENTITY, 0, 0.0, tint, alpha);
     }
 
     /**
-     * Returns the part of this transform to bake on the CPU for a backend: the color mapping, the grading and the
-     * mask, and the tint and the alpha it does not apply per frame.
+     * Returns the static part of this transform, to bake on the CPU: the color mapping, the grading and the mask
+     * (ADR-0479). To have the tint and the alpha in the pixels too, bake the whole transform.
      *
-     * @param capability The color capability of the backend (never {@code null}).
      * @return The part to give to {@link ImageCache#bake(Image, ColorTransform)}; {@link #isIdentity()} if nothing is
      *         left to bake.
-     * @throws IllegalArgumentException If the capability is {@code null}.
      */
-    public ColorTransform getBakedPart(ColorCapability capability)
+    public ColorTransform getBakedPart()
     {
-        ImageCache.checkNotNull(capability, NAME_CAPABILITY);
-        final int bakedTint;
-        if (capability.isSupported(ColorEffect.TINT))
-        {
-            bakedTint = CommandBuffer.NO_TINT;
-        }
-        else
-        {
-            bakedTint = tint;
-        }
-        final double bakedAlpha;
-        if (capability.isSupported(ColorEffect.ALPHA))
-        {
-            bakedAlpha = 1.0;
-        }
-        else
-        {
-            bakedAlpha = alpha;
-        }
-        return new ColorTransform(mapping, grading, maskColor, maskAmount, bakedTint, bakedAlpha);
+        return new ColorTransform(mapping, grading, maskColor, maskAmount, CommandBuffer.NO_TINT, 1.0);
     }
 
     /**
@@ -365,46 +333,6 @@ public final class ColorTransform
             value = multiply(value);
         }
         return value;
-    }
-
-    /**
-     * Returns the tint applied per frame.
-     *
-     * @param capability The color capability.
-     * @return The tint if supported, no tint otherwise.
-     */
-    private int frameTint(ColorCapability capability)
-    {
-        final int result;
-        if (capability.isSupported(ColorEffect.TINT))
-        {
-            result = tint;
-        }
-        else
-        {
-            result = CommandBuffer.NO_TINT;
-        }
-        return result;
-    }
-
-    /**
-     * Returns the alpha applied per frame.
-     *
-     * @param capability The color capability.
-     * @return The alpha if supported, {@code 1} otherwise.
-     */
-    private double frameAlpha(ColorCapability capability)
-    {
-        final double result;
-        if (capability.isSupported(ColorEffect.ALPHA))
-        {
-            result = alpha;
-        }
-        else
-        {
-            result = 1.0;
-        }
-        return result;
     }
 
     /**

@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.render.opengl;
 import java.util.List;
 
 import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -32,8 +31,8 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Render backend over OpenGL ES 2.0 or desktop OpenGL 2.1, for the platforms that give the {@link GlContext}
  * capability ({@code platform-android}, {@code platform-lwjgl}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046,
- * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, ADR-0199, ADR-0209, REQ-FE-002, REQ-FE-004,
- * REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
+ * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, ADR-0199, ADR-0209, ADR-0479, REQ-FE-002,
+ * REQ-FE-004, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
  * REQ-FILTER-006, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
  *
  * <p>
@@ -217,7 +216,8 @@ public final class GlRenderBackend implements RenderBackend
      *
      * <p>
      * A GPU backend (ADR-0064, ADR-0131): a registered filter is supported when it has a fragment shader, read here
-     * from the resources of the backend with its vertex shader if it has one; they are compiled at its first use.
+     * from the resources of the backend with its vertex shader if it has one; they are compiled at its first use, or
+     * at {@link #prepare(OutputFilter)}.
      * </p>
      *
      * @throws com.b3dgs.lionengine.resources.ResourceException If a shader is missing or cannot be read.
@@ -226,6 +226,23 @@ public final class GlRenderBackend implements RenderBackend
     public void register(CustomFilter filter)
     {
         filters.register(filter);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A GPU backend: the programs of the passes are compiled and linked in the context current on the calling thread,
+     * where they stay ready until it is lost, those of {@link OutputFilter#HQ2X} too for {@link OutputFilter#HQ3X},
+     * drawn as it below a scale of 3. The state of the context is kept.
+     * </p>
+     */
+    @Override
+    public boolean prepare(OutputFilter filter)
+    {
+        final boolean supported = isSupported(filter);
+        final int current = context.getGeneration();
+        return supported && (current <= 0 || filters.prepare(context.getGl(), filter, current));
     }
 
     /**
@@ -251,20 +268,6 @@ public final class GlRenderBackend implements RenderBackend
     public float getParameter(OutputFilter filter, String name)
     {
         return filters.getValues(filter).getValue(name);
-    }
-
-    /**
-     * Both effects are applied per frame by the sprite program: the tint multiplies the colors of the texels, the
-     * alpha their opacity (ADR-0056).
-     */
-    @Override
-    public boolean isSupported(ColorEffect effect)
-    {
-        if (effect == null)
-        {
-            throw new IllegalArgumentException("Effect must not be null");
-        }
-        return true;
     }
 
     @Override

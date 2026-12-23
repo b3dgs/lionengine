@@ -35,7 +35,6 @@ import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.render.BlendMode;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
@@ -203,10 +202,6 @@ final class GlRenderBackendTest
         assertThrows(IllegalArgumentException.class, () -> new GlRenderBackend(platform, null));
         assertThrows(IllegalArgumentException.class, () -> new GlRenderBackend(withoutContext, resources));
         final GlRenderBackend backend = new GlRenderBackend(platform, resources);
-        for (final ColorEffect effect : ColorEffect.values())
-        {
-            assertTrue(backend.isSupported(effect));
-        }
         assertTrue(backend.isSupported(OutputFilter.BILINEAR));
         assertTrue(backend.isSupported(OutputFilter.HQ2X));
         assertTrue(backend.isSupported(OutputFilter.HQ3X));
@@ -1023,6 +1018,68 @@ final class GlRenderBackendTest
 
         final CustomFilter missing = custom(GLOW, new ResourceKey("shaders/missing.frag"));
         assertThrows(ResourceException.class, () -> backend.register(missing));
+    }
+
+    /**
+     * A filter whose shader the driver refuses, at the compilation or at the link, is told by its preparation instead
+     * of ending the next present: the frames go on, the filter stays supported, and it can be prepared again. A filter
+     * prepared has nothing left to compile when it is shown, until the context is lost (ADR-0479).
+     */
+    @Test
+    void testPrepareRefused()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
+        present(platform, backend);
+
+        gl.setCompileError("bad shader");
+        assertFalse(backend.prepare(GLOW));
+        assertTrue(backend.isSupported(GLOW));
+        backend.present(commands);
+        gl.setCompileError(null);
+        gl.setLinkError("bad link");
+        assertFalse(backend.prepare(GLOW));
+        gl.setLinkError(null);
+        assertTrue(backend.prepare(GLOW));
+
+        gl.setCompileError("bad shader");
+        assertTrue(backend.prepare(GLOW));
+        commands.effect(0, GLOW);
+        gl.clearDraws();
+        backend.present(commands);
+        assertTrue(gl.getFragmentSource(gl.getDraws().get(0).program()).endsWith(GlFixtures.GLOW));
+
+        context.lose();
+        assertFalse(backend.prepare(GLOW));
+    }
+
+    /**
+     * Without a current context, the preparation compiles nothing and tells what is implemented; with one, the
+     * filters drawn without a program of their own need nothing, and {@code HQ3X} is ready for the scales where it is
+     * drawn as {@code HQ2X} too (ADR-0479, ADR-0169).
+     */
+    @Test
+    void testPrepareStandard()
+    {
+        final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        gl.setCompileError("bad shader");
+        context.setCurrent(false);
+        assertTrue(backend.prepare(OutputFilter.CRT));
+        assertFalse(backend.prepare(GLOW));
+
+        context.setCurrent(true);
+        assertTrue(backend.prepare(OutputFilter.NONE));
+        assertTrue(backend.prepare(OutputFilter.BILINEAR));
+        assertFalse(backend.prepare(OutputFilter.CRT));
+        assertFalse(backend.prepare(OutputFilter.HQ2X));
+        assertFalse(backend.prepare(OutputFilter.HQ3X));
+
+        gl.setCompileError(null);
+        assertTrue(backend.prepare(OutputFilter.HQ3X));
+        gl.setCompileError("bad shader");
+        assertTrue(backend.prepare(OutputFilter.HQ2X));
     }
 
     /**

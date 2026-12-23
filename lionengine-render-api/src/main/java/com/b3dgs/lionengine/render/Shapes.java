@@ -51,9 +51,8 @@ package com.b3dgs.lionengine.render;
  * <p>
  * The style applies to the shapes drawn after it is set: the color ({@code 0xAARRGGBB}, opaque white by default, its
  * alpha the opacity), the line width of lines and outlines ({@code 1} by default), the layer ({@code 0}) and the blend
- * mode ({@link BlendMode#NORMAL}) of the entries. The color is applied as the tint of each entry: a backend that does
- * not support {@link ColorEffect#TINT} draws the shapes white (every backend of the engine supports it). A shape of no
- * area (a size, a radius or a length not positive) adds no entry.
+ * mode ({@link BlendMode#NORMAL}) of the entries. The color is applied as the tint of each entry. A shape of no area (a
+ * size, a radius or a length not positive) adds no entry.
  * </p>
  *
  * <p>

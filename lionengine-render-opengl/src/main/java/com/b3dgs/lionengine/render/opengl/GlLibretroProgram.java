@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.render.FilterValues;
 
 /**
  * Program of a pass of a filter in the libretro format: one GLSL file holding both stages, compiled twice after the
- * header of the renderer, made at its first use in each context (ADR-0131, ADR-0135, REQ-FILTER-007,
- * REQ-FILTER-008).
+ * header of the renderer, made at its first use or its preparation in each context (ADR-0131, ADR-0135,
+ * ADR-0479, REQ-FILTER-007, REQ-FILTER-008).
  *
  * <p>
  * The vertex stage is the header of the vertex shader of a filter ({@link GlShaders#filterVertexHeader(int)}),
@@ -275,14 +275,12 @@ final class GlLibretroProgram implements GlPassProgram
     }
 
     /**
-     * Makes the program in the current context and reads the locations of its uniforms.
+     * Reads the locations of the uniforms of the program made.
      *
      * @param gl The binding.
-     * @throws IllegalStateException If a shader does not compile or the program does not link.
      */
-    private void link(Gl gl)
+    private void locate(Gl gl)
     {
-        program = GlPrograms.link(gl, vertex, fragment, attributes, indices);
         projectionLocation = gl.glGetUniformLocation(program, MVP_MATRIX);
         outputSizeLocation = gl.glGetUniformLocation(program, OUTPUT_SIZE);
         frameCountLocation = gl.glGetUniformLocation(program, FRAME_COUNT);
@@ -297,12 +295,30 @@ final class GlLibretroProgram implements GlPassProgram
     }
 
     @Override
+    public String make(Gl gl, int current)
+    {
+        String error = GlPrograms.BUILT;
+        if (generation != current)
+        {
+            final int[] name = new int[1];
+            error = GlPrograms.build(gl, vertex, fragment, attributes, indices, name);
+            if (error.isEmpty())
+            {
+                program = name[0];
+                generation = current;
+                locate(gl);
+            }
+        }
+        return error;
+    }
+
+    @Override
     public void use(Gl gl, GlPassValues pass)
     {
-        if (generation != pass.current)
+        final String error = make(gl, pass.current);
+        if (!error.isEmpty())
         {
-            link(gl);
-            generation = pass.current;
+            throw new IllegalStateException(error);
         }
         gl.glUseProgram(program);
         gl.glUniformMatrix4fv(projectionLocation, PROJECTION);

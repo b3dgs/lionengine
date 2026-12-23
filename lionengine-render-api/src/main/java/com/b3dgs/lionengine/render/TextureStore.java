@@ -127,13 +127,16 @@ public interface TextureStore
 
     /**
      * Uploads the texture, the index map or the line palette ahead of its first use, to avoid a hitch at first render.
-     * On a GPU backend whose context is current, it also tells a texture the context cannot hold, which would otherwise
-     * draw nothing without a message (ADR-0460): prepare the largest images of a game while it loads. A CPU backend,
-     * and a GPU backend without a current context, accept every size.
+     * On a GPU backend whose context is current, it also tells a resource the context cannot hold: a texture, which
+     * would otherwise draw nothing without a message (ADR-0460), and an index map or a line palette, whose entries
+     * would be drawn without their raster (ADR-0479). Prepare the largest images of a game while it loads. A CPU
+     * backend, and a GPU backend without a current context, accept every size.
      *
      * @param texture The handle.
-     * @throws IllegalArgumentException If the handle is unknown or released, or the texture is wider or higher than the
-     *             largest texture of the current context; it stays alive then, and is released as any other.
+     * @throws IllegalArgumentException If the handle is unknown or released, the texture is wider or higher than the
+     *             largest texture of the current context, the rectangle of the index map starts beyond that size, or
+     *             the line palette has more lines, or more colors, than it can hold; the resource stays alive then, and
+     *             is released as any other.
      */
     void prepare(int texture);
 

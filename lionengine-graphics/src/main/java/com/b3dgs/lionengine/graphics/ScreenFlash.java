@@ -38,8 +38,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * The flash owns the {@link Shapes} it draws with, whose texture is created in the store given and released by
  * {@link #close()}. It is drawn as one rectangle of the size of the frame, on the layer given to
- * {@link #render(CommandBuffer, int, int, int)}, tinted with its color by a backend that supports the tint effect;
- * another backend draws it white. Rendering adds one entry at most and allocates nothing. Runtime thread only.
+ * {@link #render(CommandBuffer, int, int, int)}, tinted with its color by the backend.
+ * Rendering adds one entry at most and allocates nothing. Runtime thread only.
  * </p>
  *
  * @since 11.0.0

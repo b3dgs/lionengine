@@ -53,9 +53,9 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * Color (ADR-0056): the tint and the alpha are the per-frame part of a {@link ColorTransform}, written into every
- * command and applied by a backend that supports them ({@link com.b3dgs.lionengine.render.ColorEffect}); no tint and
- * full opacity by default. A sprite never bakes: the static part of a transform (grading, mask), and the tint or alpha
- * a backend cannot apply per frame, are baked into a variant of the image by the cache, which the sprite then draws.
+ * command and applied by every render backend (ADR-0479); no tint and full opacity by default. A sprite never bakes:
+ * the static part of a transform (color mapping, grading, mask) is baked into a variant of the image by the cache,
+ * which the sprite then draws.
  * </p>
  *
  * <p>
@@ -517,8 +517,7 @@ public final class Sprite
     }
 
     /**
-     * Sets the tint of the render command, multiplied with the colors and the opacity of the frame by a backend that
-     * supports {@link com.b3dgs.lionengine.render.ColorEffect#TINT}; bake it with the cache for another backend.
+     * Sets the tint of the render command, multiplied with the colors and the opacity of the frame by the backend.
      *
      * @param argb The tint, packed {@code 0xAARRGGBB}; {@link CommandBuffer#NO_TINT} for none.
      */
@@ -538,8 +537,7 @@ public final class Sprite
     }
 
     /**
-     * Sets the alpha of the render command, multiplied with the opacity of the frame by a backend that supports
-     * {@link com.b3dgs.lionengine.render.ColorEffect#ALPHA}, for a fade; bake it with the cache for another backend.
+     * Sets the alpha of the render command, multiplied with the opacity of the frame by the backend, for a fade.
      *
      * @param value The alpha in {@code [0, 1]}: {@code 1} opaque, {@code 0} invisible.
      * @throws IllegalArgumentException If the value is outside {@code [0, 1]} or not a number.
