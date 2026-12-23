@@ -4,8 +4,7 @@ Read only for a batch that touches `render-opengl`, `platform-lwjgl`, `input-glf
 a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.md)); the rules on the platform tests are in
 [`docs/testing.md`](../../../docs/testing.md).
 
-- GL code of `render-opengl` cannot be trusted from `FakeGl` alone (Android batch 1, 2026-12-01): since LWJGL platform
-  batch 1 (ADR-0124) it runs on a real driver in the repository, Mesa llvmpipe under `xvfb-run -a` (an OpenGL 4.5
+- GL code of `render-opengl` cannot be trusted from `FakeGl` alone: tests run it on a real driver (ADR-0124), Mesa llvmpipe under `xvfb-run -a` (an OpenGL 4.5
   compatibility context compiling the `#version 120` shaders): `LwjglRenderWindowTest` of `platform-lwjgl` reads the
   pixels back, and `DesktopRendererParityTest` of `examples` compares every pixel with `render-awt` (tag `platform`,
   `xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pplatform-tests -Dtest=DesktopRendererParityTest
@@ -16,40 +15,38 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   that needs the screen (robot input, the on-screen check of `render-awt`) follows the rule of `docs/testing.md`. The
   parity test hands `render-awt` a canvas whose buffer strategy draws into a `VolatileImage` of the window's graphics
   configuration (the same Java2D pipeline, XRender) and keeps each frame shown. A Java2D result can depend on the
-  images drawn before in the same JVM (the XRender scratch surface, fixed for `BILINEAR` on 2026-12-01): reproduce a
+  images drawn before in the same JVM (the XRender scratch surface): reproduce a
   CI failure with the test classes that ran before it in its log, in the same JVM (`-Dtest=<previous>,<failing>` with
   `-Dsurefire.runOrder=alphabetical` or `reversealphabetical`, whichever runs `<previous>` first).
-- Since frame-capture batch 1 (2026-12-06, ADR-0199) a test reads a frame with `RenderBackend.capture(FrameSource, int[])`
-  right after `present`, never with `glReadPixels` or a buffer strategy of its own; `RenderBackendContract` runs on desktop
+- A test reads a frame with `RenderBackend.capture(FrameSource, int[])`
+  right after `present` (ADR-0199), never with `glReadPixels` or a buffer strategy of its own; `RenderBackendContract` runs on desktop
   OpenGL (`LwjglRenderBackendContractTest`, one `LwjglPlatform` per backend, closed in `@AfterEach`, GLFW running one at a
   time). A platform test of `platform-lwjgl` whose window size changes sees the new surface size only once the inbox
   delivers the resize: call `inbox.deliverAll()` after `platform.iterate()`, as the `RenderDriver` of
   `LwjglRenderWindowTest` does; to draw at 1920 × 1080, start `xvfb-run -a -s "-screen 0 1920x1080x24"` with a
   `FULL_WINDOW` request.
 - A golden-image test proves something only if it fails on a wrong image: invert one expectation once (the orientation
-  of a pass, for example), see it fail under `xvfb-run -a`, then restore it (output-filtering batch 6).
-- An open AWT window asked for another size can step back to its earlier size for about a millisecond under X11
-  (2026-12-23): `AwtPlatformWindowTest.testWindowSize` read the surface after one `AwtFixtures.flush()` and failed in
-  one whole run of two on `expected: <480> but was: <320>`. Such a test waits for the surface (`awaitSurface` of that
-  class, the rule in `docs/testing.md`). Ten idle runs of the module do not show a failure of that kind: to measure
-  it, repeat the test in one JVM (`@RepeatedTest(300)`, for the measure only) while as many `while :; do :; done`
-  loops as processors run, before and after the fix (8 failures of 300, then none of 1,000).
+  of a pass, for example), see it fail under `xvfb-run -a`, then restore it.
+- An open AWT window asked for another size can step back to its earlier size for about a millisecond under X11: a
+  test waits for the surface of the new size (`awaitSurface` of `AwtPlatformWindowTest`, the rule in
+  `docs/testing.md`) and never reads it after one `AwtFixtures.flush()`. Idle runs of the module do not show a failure
+  of that kind: to measure it, repeat the test in one JVM (`@RepeatedTest(300)`, for the measure only) while as many
+  `while :; do :; done` loops as processors run.
 - A test that interrupts its thread before a call that waits for the AWT event thread holds that thread first (`hold`
-  of `AwtPlatformWindowTest`, posted with `EventQueue.invokeLater`, 2026-12-23): `EventQueue.invokeAndWait` waits, and
-  is interrupted, only while its event is not dispatched, so an event thread that runs first leaves the interruption to
-  a later wait (`testFailedStartClosesWindow`, 20 and 33 failures of 300 with the processors busy), and the first event
-  of a JVM starts the event thread in `AWTAutoShutdown.activateBlockerThread`, which consumes the interruption. Run
-  such a test alone too (`-Dtest='<Class>#<method>'`): this one failed each time in a JVM of its own.
+  of `AwtPlatformWindowTest`, posted with `EventQueue.invokeLater`): `EventQueue.invokeAndWait` waits, and is
+  interrupted, only while its event is not dispatched, so an event thread that runs first leaves the interruption to a
+  later wait, and the first event of a JVM starts the event thread in `AWTAutoShutdown.activateBlockerThread`, which
+  consumes the interruption. Run such a test alone too (`-Dtest='<Class>#<method>'`).
 - A shader must compile as `#version 100` too, which Mesa on the desktop does not check: install `glslang-tools`
   (`apt-get install -y glslang-tools`) and run `glslangValidator` on the shader with each header (`GlShaders.fragmentHeader(100)`
   or `(120)` plus the body, dumped by a scratch class in the package); it prints nothing and exits `0` when the
-  shader compiles (LWJGL platform batch 2, 2026-12-01).
-- Parity at a non-integer ratio (output-filtering batch 4, 2026-12-03): when an enlarged frame is sampled
+  shader compiles.
+- Parity at a non-integer ratio: when an enlarged frame is sampled
   nearest-neighbor to a geometry at a ratio such as 1.5 (`HQ2X` at a scale of 3), Java2D and OpenGL may pick the other
   pixel on the device columns and rows whose center falls exactly between two source pixels; compare every other
   pixel and name those lines in the test. A GPU computing a color space in 32-bit floats differs by one unit from a
   `double` reference for a few colors: choose test colors far from any threshold.
-- Parity of scaled entries (2.5D depth batch 3, 2026-12-08, ADR-0253): a pixel center exactly on a texel boundary or on
+- Parity of scaled entries (ADR-0253): a pixel center exactly on a texel boundary or on
   an edge of an entry may take either side in each renderer, and a scene at rest with round distances has thousands of
   such centers (scales such as 20 / 8 on whole positions). Find them from the commands, as
   `DepthRendererParityTest.distances` does, leave them out and count them; compare the logical frame
@@ -63,7 +60,7 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
 - In the tests of `platform-lwjgl`, the package-private constructor `LwjglPlatform(..., glfw, true)` runs the frames by
   hand (`iterate()`); the public one runs the loop inside `start` and blocks. A probe built on the public one never
   returns. Under Xvfb, GLFW lists one video mode (the screen of the server, unknown refresh rate).
-- An AWT `Robot` reaches a GLFW window under Xvfb through XTest (LWJGL platform batch 3, 2026-12-01): keys (the left
+- An AWT `Robot` reaches a GLFW window under Xvfb through XTest: keys (the left
   modifiers only: the robot has no key location), buttons 1 to 3, moves in screen coordinates (`glfwGetWindowPos` gives
   the content origin), and the window is focused once shown, without window manager. To take the focus away, create a
   second GLFW window on the loop thread (`glfwDefaultWindowHints`, `glfwCreateWindow`, `glfwFocusWindow`; GLFW destroys
@@ -74,17 +71,15 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   (`LwjglPlatform.close()` in the package tests) before the next.
 - SDL virtual gamepads (`VirtualGamepad` of the `input-sdl` test JAR) are sampled when SDL updates its gamepads, about
   every millisecond: a press and release set back to back are one unseen state, so a test waits for each change to
-  reach the game before the next one (input batch 7).
+  reach the game before the next one.
 - `FakeGl` keeps each buffer as bytes in the native order and decodes an indexed draw with the attribute pointers `0`
   to `2`, from the vertex of its first index, and records each `glBufferData`/`glBufferSubData` (`getBufferCalls`): a new
   vertex layout or buffer strategy of the sprite pass needs no change of the fake. Mesa llvmpipe draws on the processor
   and never waits on a buffer the GPU still reads, so a change aimed at driver synchronization (orphaning, offsets)
-  shows no frame-time change under `xvfb-run`: say so and leave the measure to the device (review follow-ups batch 2,
-  2026-12-02).
+  shows no frame-time change under `xvfb-run`: say so and leave the measure to the device.
 - An AWT allocation test (`AwtFrame`) measures entries drawn by the pixel loops, and the test JVM of `render-awt` runs
-  without escape analysis (`-XX:-DoEscapeAnalysis`, the property `awt.escapeAnalysis` of its POM, ADR-0300, 2026-12-09):
-  every entry of a texture with a finite scale and rotation, of any blend mode, upright or rotated (ADR-0302,
-  2026-12-09), is drawn by `AwtScaled` and allocates nothing whatever the compiler does. Java2D creates three
+  without escape analysis (`-XX:-DoEscapeAnalysis`, the property `awt.escapeAnalysis` of its POM, ADR-0300):
+  every entry of a texture with a finite scale and rotation, of any blend mode, upright or rotated (ADR-0302), is drawn by `AwtScaled` and allocates nothing whatever the compiler does. Java2D creates three
   `java.awt.Rectangle` per image copy (`DrawImage.blitSurfaceData`, 96 bytes), which only the escape analysis of C2
   removes, and that only where it inlines the copy (ADR-0253 decision 12), and about 350 bytes per scaled or rotated
   entry whatever the compiler does: an entry Java2D still draws (a scale or a rotation that is not finite) stays out of
@@ -100,11 +95,10 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   `-XX:ActiveProcessorCount=2` (one C2 thread, as on a 3-processor runner) and a second test JVM beside it, over a few
   dozen runs; `-XX:+UnlockDiagnosticVMOptions -XX:+LogCompilation` names a call the compiler refused to inline.
   The benchmark profile of the module turns escape analysis back on, so that Java2D is timed as a game runs it.
-- On a JDK 21 (ADR-0393, 2026-12-13) the LWJGL 3.4.3 binding calls are JNI methods and allocate nothing: `LwjglGlfw`
+- On a JDK 21 (ADR-0393) the LWJGL 3.4.3 binding calls are JNI methods and allocate nothing: `LwjglGlfw`
   and `LwjglSdl` call the bindings directly, and no JVM option is passed (a JDK 21 refuses
   `--sun-misc-unsafe-memory-access=allow`). On a JDK 25 the multi-release JAR of LWJGL makes each call through FFM and
-  allocates a `MemorySegment` that only C2 removes (ADR-0206, ADR-0208: 80,000 bytes per round of
-  `SdlGamepadsNativeTest`): from JDK 24 the profile `lwjgl-later-jdk` of the aggregator adds
+  allocates a `MemorySegment` that only C2 removes (ADR-0206, ADR-0208): from JDK 24 the profile `lwjgl-later-jdk` of the aggregator adds
   `-Djdk.util.jar.version=21` (the JVM reads the multi-release JARs as JDK 21 does, so LWJGL keeps JNI) and the two
   options that silence the JDK warnings, through the property `lwjgl.jvmArgs`; a new test JVM or launcher that loads
   LWJGL takes that property, never the options themselves. The allocation tests of `input-sdl` and
@@ -123,19 +117,19 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   ends the test JVM there with `NoClassDefFoundError: ... ExceptionUtils`, an out of memory in disguise: present the
   frames of a measured loop to a backend that keeps none (`GameWiringTest`), and reproduce with
   `JAVA_TOOL_OPTIONS=-Xmx256m`. `RecordingBackend` keeps every frame for its life: a game test that plays minutes
-  (1,120 MB for twenty minutes of `hollow`) calls `backend.keepLastFrames(1)` (ADR-0396; the frames keep their
+  calls `backend.keepLastFrames(1)` (ADR-0396; the frames keep their
   indexes and `getFrameCount()` still counts them all), never a larger heap. A C2 option in an `argLine` (`-XX:-DoEscapeAnalysis`) stops that JVM from starting
   unless `-XX:+IgnoreUnrecognizedVMOptions` precedes it (the property `tests.noEscapeAnalysis` of the aggregator).
 - No Java 22 to 25 construct compiles in any module, on any JDK (`--release 21`, ADR-0393): name a `catch` parameter (`final ... exception`, not
   `_`), keep `super(...)` the first statement of a constructor, give an example its `main(String[] args)` (the launcher
   of a JDK 21 does not start a `main()` without arguments, which still compiles), and do not use `java.lang.foreign`.
-- A test of `examples` or `showcase` that opens a GLFW window carries the tag `lwjgl` beside `platform` (ADR-0164, 2026-12-03):
+- A test of `examples` or `showcase` that opens a GLFW window carries the tag `lwjgl` beside `platform` (ADR-0164):
   on macOS only those tests get `-XstartOnFirstThread`, in the Surefire execution `lwjgl-first-thread`; an untagged one is
   skipped on a Mac. Check the split on Linux with `-Dlwjgl.firstThreadSkip=false -Dlwjgl.firstThreadExcluded=,lwjgl`
   (the option itself is refused outside macOS). A robot test compares a cursor with the scale it measures (framebuffer over
   window size), never with a scale of 1.
-- A Windows-only AWT failure that Java2D does not report (`OQ-182`, ADR-0165, 2026-12-03): read the JDK sources before patching, since no exception or `contentsLost()` reaches the engine. `raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.desktop/windows/...` is reachable from a cloud container, `bugs.openjdk.org` is not. Known: `D3DRQ_SwapBuffers` skips `Present`, returning `S_OK`, when the back buffer and the window differ in size, and `AwtWindow.change` already makes a new native window and canvas at each screen-mode change (`frame.dispose()`).
-- On macOS (hosted run of 2026-12-03, ADR-0166): AWT deadlocks in a JVM started with `-XstartOnFirstThread`, because
+- A Windows-only AWT failure that Java2D does not report (ADR-0165): read the JDK sources before patching, since no exception or `contentsLost()` reaches the engine. `raw.githubusercontent.com/openjdk/jdk/jdk-25-ga/src/java.desktop/windows/...` is reachable from a cloud container, `bugs.openjdk.org` is not. Known: `D3DRQ_SwapBuffers` skips `Present`, returning `S_OK`, when the back buffer and the window differ in size, and `AwtWindow.change` already makes a new native window and canvas at each screen-mode change (`frame.dispose()`).
+- On macOS (ADR-0166): AWT deadlocks in a JVM started with `-XstartOnFirstThread`, because
   `invokeAndWait` waits for an event thread that waits for the AppKit thread, the waiting first thread. GLFW hangs once AWT started in that JVM. A test needing
   both carries `@DisabledOnOs(OS.MAC)` with its reason (ADR-0167). The JaCoCo agent must not instrument `org.lwjgl.*`: it adds
   `$jacocoInit()` to LWJGL's callback interfaces, and the FFM backend may bind the callback to it ("Unsupported type:

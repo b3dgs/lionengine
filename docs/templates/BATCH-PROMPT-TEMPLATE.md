@@ -7,7 +7,7 @@ Copy the block, fill the angle brackets, delete the empty lines. Keep it short: 
 ```text
 Model: <available model or inherited>. Effort: <supported level or default> (<one reason>, docs/agent-workflow.md "Cloud model routing").
 
-Implement <feature> batch <n> (<title>; <REQ-*>) of docs/features/<feature>.md and open a PR against main. Follow AGENTS.md (read it only if it is not in your context) and the engine-batch skill (.claude/skills/engine-batch/SKILL.md).
+Implement <title of the batch> (<REQ-*>) of docs/features/<feature>.md and open a PR against main. Follow AGENTS.md (read it only if it is not in your context) and the engine-batch skill (.claude/skills/engine-batch/SKILL.md).
 
 Depends on: <batch or pull request that must be merged first | nothing>.
 
@@ -29,9 +29,9 @@ Files to read (exact; nothing else up front):
 • <one example to copy>, <the pitfalls file of the skill, if the batch touches Android or OpenGL/window code>
 
 Context:
-• <what is built and what is not, as the feature page says>
+• <what is built and what is not, as the rules and the "Not done" section of the feature page say>
 • <the types and modules the batch builds on, with their real names>
-• <gaps left by earlier batches that this batch closes>
+• <entries of "Not done" or open questions that this batch closes>
 
 Points to ask me first, in one round (each with the recommended option first):
 • <point the documents leave open>

@@ -5,7 +5,7 @@ description: Plan or build an original LionEngine showcase game from an informal
 
 # From game idea to playable showcase
 
-Read the [showcase guidance](../../../lionengine-showcase/AGENTS.md) and the [notes of earlier games](../../../.claude/skills/engine-batch/pitfalls-showcase.md). Apply the [project planning steps](../project-orchestration/SKILL.md) to the brief.
+Read the [showcase guidance](../../../lionengine-showcase/AGENTS.md) and the [showcase notes](../../../.claude/skills/engine-batch/pitfalls-showcase.md). Apply the [project planning steps](../project-orchestration/SKILL.md) to the brief.
 
 1. Extract the theme, player actions, win and loss conditions, progression, controls, screens, sprite animations, music cues, effects and target platforms. Preserve supplied constraints. Ask together about missing design choices that change the first playable level.
 2. Map each mechanic to a documented API and a reference example. Identify the closest existing game and the launch, packaging and editor entry points in scope. Raise an engine change request for any missing capability.

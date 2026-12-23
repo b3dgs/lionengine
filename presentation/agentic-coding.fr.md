@@ -147,12 +147,12 @@ ou un fichier de pièges, lu seulement par la tâche concernée.
 
 | Fait | Propriétaire |
 |---|---|
-| Le pourquoi et le choix | l'ADR |
+| Le pourquoi d'un choix | l'ADR |
 | Ce qui doit être vérifiable | `requirements.md` |
-| Tout ce qu'il faut à un lot | la page de fonctionnalité |
+| Les règles en vigueur | la page de fonctionnalité |
 | Vue d'ensemble | `how-the-engine-works.md` |
 
-En cas de conflit : **ADR, puis exigence, puis page de fonctionnalité, puis contrats**.
+En cas de conflit : **le code et son test tranchent** ; on corrige le document. Pas encore construit : **exigence, puis page de fonctionnalité, puis contrats**.
 
 </div>
 <div>
@@ -160,7 +160,7 @@ En cas de conflit : **ADR, puis exigence, puis page de fonctionnalité, puis con
 **Des identifiants stables**
 
 - `REQ-AUDIO-004`, `ADR-0218`, `OQ-170`
-- jamais réutilisés, jamais supprimés
+- jamais réutilisés
 - une matrice de traçabilité : exigence, décision, test
 - commits et pull requests portent un pied `Refs:`
 
@@ -170,10 +170,13 @@ En cas de conflit : **ADR, puis exigence, puis page de fonctionnalité, puis con
 <!--
 [5:00 - 1 min 15]
 La spécification maintenant. Elle est en couches, et chaque fait a exactement un propriétaire.
-L'ADR porte le pourquoi et le choix. Le fichier des exigences porte ce qui doit être vérifiable.
-La page de fonctionnalité porte tout ce qu'il faut pour implémenter : règles, valeurs par défaut, états,
-ordre des opérations. Les autres documents résument et renvoient.
-Quand deux documents se contredisent, l'ordre est fixé : ADR, exigence, page de fonctionnalité, contrats.
+L'ADR porte le pourquoi d'un choix ; on l'ouvre par son numéro, seulement quand on a besoin d'une raison. Le fichier des exigences porte ce qui doit être vérifiable.
+La page de fonctionnalité porte les règles en vigueur, au présent : comportements, valeurs par défaut, limites,
+ordre des opérations. L'historique reste dans git : aucun document ne raconte ce que le moteur faisait avant.
+Les autres documents résument et renvoient.
+Quand un document contredit le code et le test qui le prouve, c'est le document qui a tort, et on le corrige.
+Seule exception : une exigence. C'est mon contrat ; l'agent signale l'écart et je dis de quel côté est l'erreur.
+Là où rien n'est encore construit, l'ordre est fixé : exigence, page de fonctionnalité, contrats.
 Tout a un identifiant stable, et une matrice de traçabilité relie chaque exigence à sa décision et à ses tests.
 C'est ce qui permet à un agent, et à moi, de vérifier la cohérence sans tout relire.
 -->
@@ -233,12 +236,12 @@ Une décision est facile à prendre et coûteuse à oublier : le processus la re
 
 # Pages de fonctionnalité et lots
 
-- Une **page de fonctionnalité** (`docs/features/`) contient chaque règle et valeur par défaut d'un domaine
-- Elle est découpée en **lots** : un lot = un ensemble de changements relisible
+- Une **page de fonctionnalité** (`docs/features/`) contient chaque règle et valeur par défaut en vigueur d'un domaine
+- Le travail est découpé en **lots** : un lot = un ensemble de changements relisible, planifié dans son prompt
   - un module, un contrat, ses tests
   - son exemple compilé et sa ligne d'index d'API
   - sa documentation, mise à jour par ses sources
-- Un bloc `batch-status` en fin de page dit ce qui est fait et ce qui suit
+- L'en-tête de la page donne son état, sa section « Not done » ce qui reste : ni journal, ni date
 - La page indique son **impact sur l'éditeur** : un changement du moteur qui casse l'éditeur fait échouer le build
 
 > Ce sont les petits lots qui rendent efficace un modèle plus petit, ou un contexte plus petit.
@@ -246,10 +249,10 @@ Une décision est facile à prendre et coûteuse à oublier : le processus la re
 <!--
 [8:30 - 1 min]
 L'unité de travail est le lot. Une page de fonctionnalité décrit un domaine, par exemple l'audio
-ou la carte de tuiles, et le découpe en lots. Un lot, c'est un module, un contrat, ses tests,
+ou la carte de tuiles, et énonce ses règles telles qu'elles sont. Le travail est découpé en lots. Un lot, c'est un module, un contrat, ses tests,
 son exemple et sa documentation. Il doit pouvoir être relu dans une seule pull request.
-À la fin de chaque page, un petit bloc dit quels lots sont faits et lequel est le suivant ;
-le tableau d'état global est généré à partir de ces blocs, personne ne tient un état à la main.
+L'en-tête de chaque page donne son état, et sa dernière section ce qui n'est pas fait ;
+le tableau d'état global est généré à partir de ces en-têtes, personne ne tient un état à la main.
 La taille compte : un lot doit tenir dans le contexte du modèle qui l'implémente, avec de la marge pour travailler.
 -->
 
@@ -259,12 +262,12 @@ La taille compte : un lot doit tenir dans le contexte du modèle qui l'implémen
 
 ```text
 Model: <model>. Effort: <level> (<one reason>).
-Implement <feature> batch <n> of docs/features/<feature>.md ...
+Implement <title of the batch> of docs/features/<feature>.md ...
 Depends on: <batch or pull request | nothing>.
 Files you may edit:      lionengine-<module>/**, docs/features/<feature>.md ...
 Reserved IDs:            ADR-<NNNN> to ADR-<NNNN>; OQ-<NNN> ...
 Build tier:              standard | full (reason)
-Files to read (exact):   sections, ADR decisions, closest classes, one example
+Files to read (exact):   sections, closest classes, one example
 Points to ask me first:  in one round, recommended option first
 Scope / Tests / Acceptance: observable results
 ```
@@ -463,7 +466,7 @@ Je reçois une seule chose à relire, avec un commit par lot et un rapport par l
 
 | Région générée | Source |
 |---|---|
-| état des lots de `features/README.md` | le bloc `batch-status` de chaque page |
+| tableau d'état de `features/README.md` | l'en-tête de chaque page |
 | listes des décisions | un fichier par décision, `decisions/index/NNNN.txt` |
 | questions « ouvertes maintenant » | un fichier par question |
 | index d'API par tâche | un fichier par partie de module |

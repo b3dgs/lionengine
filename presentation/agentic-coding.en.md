@@ -145,12 +145,12 @@ that is read only by the task that needs it.
 
 | Fact | Owner |
 |---|---|
-| Why, and the choice | the ADR |
+| Why the choice was made | the ADR |
 | What must be verifiable | `requirements.md` |
-| All a batch needs | the feature page |
+| The rules in force | the feature page |
 | Overview | `how-the-engine-works.md` |
 
-In a conflict: **ADR, then requirement, then feature page, then contracts**.
+In a conflict: **the code and its test tell**; the document is fixed. Not built yet: **requirement, then feature page, then contracts**.
 
 </div>
 <div>
@@ -158,7 +158,7 @@ In a conflict: **ADR, then requirement, then feature page, then contracts**.
 **Stable identifiers**
 
 - `REQ-AUDIO-004`, `ADR-0218`, `OQ-170`
-- never reused, never deleted
+- never reused
 - a traceability matrix: requirement, decision, test
 - commits and pull requests carry a `Refs:` footer
 
@@ -168,10 +168,13 @@ In a conflict: **ADR, then requirement, then feature page, then contracts**.
 <!--
 [5:00 - 1 min 15]
 Now the specification. It is layered, and each fact has exactly one owner.
-The ADR owns the why and the choice. The requirements file owns what must be verifiable.
-The feature page owns everything an implementer needs: rules, default values, states, order of operations.
+The ADR owns the why of a choice, and is opened by its number only when a reason is needed. The requirements file owns what must be verifiable.
+The feature page owns the rules in force, in the present tense: behaviors, default values, limits, order of operations.
+The history stays in git: no document tells what the engine used to do.
 Other documents only summarize and link.
-When two documents disagree, the order is fixed: ADR, requirement, feature page, contracts.
+When a document disagrees with the code and the test that proves it, the document is wrong and is fixed.
+The one exception is a requirement: it is my contract, so the agent reports it and I say which side is wrong.
+Where nothing is built yet, the order is fixed: requirement, feature page, contracts.
 Everything has a stable identifier, and a traceability matrix links each requirement to its decision and its tests.
 That is what lets an agent, and me, check consistency without reading everything.
 -->
@@ -228,12 +231,12 @@ Decisions are cheap to take and expensive to forget, so the process makes them c
 
 # Feature pages and batches
 
-- A **feature page** (`docs/features/`) holds every rule and default value of an area
-- It is cut into **batches**: one batch = one reviewable change set
+- A **feature page** (`docs/features/`) holds every rule and default value in force of an area
+- The work is cut into **batches**: one batch = one reviewable change set, planned in its prompt
   - one module, one contract, its tests
   - its compiled example and its API-index row
   - its documentation, updated through its sources
-- A `batch-status` block at the end of the page says what is done and what is next
+- The head of the page gives its state, its section "Not done" what is left: no log, no date
 - The page states its **Editor impact**: an engine change that breaks the editor fails the build
 
 > Small batches are what make a smaller model, or a smaller context, effective.
@@ -241,10 +244,10 @@ Decisions are cheap to take and expensive to forget, so the process makes them c
 <!--
 [8:30 - 1 min]
 The unit of work is the batch. A feature page describes an area, for instance audio or the tile map,
-and cuts it into batches. A batch is one module, one contract, its tests, its example and its documentation.
+and states its rules as they are now. The work on it is cut into batches. A batch is one module, one contract, its tests, its example and its documentation.
 It must be reviewable in one pull request.
-At the end of each page a small block says which batches are done and which is next; the global status
-table is generated from these blocks, so nobody maintains a status by hand.
+The head of each page gives its state, and its last section what is not done; the global status
+table is generated from these heads, so nobody maintains a status by hand.
 The size matters: a batch must fit in the context of the model that implements it, with room to work.
 -->
 
@@ -254,12 +257,12 @@ The size matters: a batch must fit in the context of the model that implements i
 
 ```text
 Model: <model>. Effort: <level> (<one reason>).
-Implement <feature> batch <n> of docs/features/<feature>.md ...
+Implement <title of the batch> of docs/features/<feature>.md ...
 Depends on: <batch or pull request | nothing>.
 Files you may edit:      lionengine-<module>/**, docs/features/<feature>.md ...
 Reserved IDs:            ADR-<NNNN> to ADR-<NNNN>; OQ-<NNN> ...
 Build tier:              standard | full (reason)
-Files to read (exact):   sections, ADR decisions, closest classes, one example
+Files to read (exact):   sections, closest classes, one example
 Points to ask me first:  in one round, recommended option first
 Scope / Tests / Acceptance: observable results
 ```
@@ -453,7 +456,7 @@ I get one thing to review, with one commit per batch and a report per batch.
 
 | Generated region | Source |
 |---|---|
-| batch status of `features/README.md` | the `batch-status` block of each feature page |
+| state table of `features/README.md` | the head of each feature page |
 | decision lists | one file per decision, `decisions/index/NNNN.txt` |
 | "Open now" questions | one file per question |
 | API index by task | one file per module part |

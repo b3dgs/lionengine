@@ -8,7 +8,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 
 - Names carry the unit when the type does not (`deltaSeconds`, `speedMetersPerSecond`, `positionX`, `angleDegrees`).
 - No `ms`, `px` or unit-less `time`/`speed`/`size` in world-facing APIs.
-- Group `com.b3dgs.lionengine`, artifacts `lionengine-XXX` (`XXX` = module name), base package `com.b3dgs.lionengine` (ADR-0012); package tree per module verified at the build skeleton (ADR-0037, ADR-0042).
+- Group `com.b3dgs.lionengine`, artifacts `lionengine-XXX` (`XXX` = module name), base package `com.b3dgs.lionengine` (ADR-0012); package tree per module (ADR-0037).
 - World: origin `(0, 0)`, Y up, meters, `double`; screen (logical frame): origin top left, Y down, pixels; angles in degrees in public APIs and data files (ADR-0013, ADR-0014).
 - Rotation is counter-clockwise positive, `0°` along `+X`; absolute angles in `[0, 360)`, signed differences in `(-180, 180]`; normalization only through explicit helpers, never in setters (ADR-0016).
 - Registry ids are `namespace:name` in lower case (`lionengine:movable`); resource keys are normalized logical paths (`sprites/hero.png`) (ADR-0007, ADR-0032).
@@ -21,7 +21,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 - Validate arguments at the public boundary and fail fast with a documented exception (`@throws`): `IllegalArgumentException` for an invalid argument, `IllegalStateException` for a call in the wrong state. The checks for `null`, a finite value, a positive one, one that is not negative and one in `[0, 1]` are those of `Checks` (`core`), given the name of the argument as a constant ([ADR-0482](decisions/0482-one-public-class-of-argument-checks.md)).
 - Prefer immutable value types for results and configurations; mutable state has a documented owner and lifecycle. In hot paths, primitives and preallocated mutable objects replace value objects (ADR-0019).
 - Do not expose collections for mutation; return unmodifiable views or copy into a caller-provided buffer, documented.
-- Configuration has documented defaults; every default value of ADR-0031 to ADR-0039 and of the feature pages is a named constant in the code and stated in the Javadoc.
+- Configuration has documented defaults; every default value of the feature pages is a named constant in the code and stated in the Javadoc.
 - Listeners are interfaces with primitive arguments where they run in hot paths (ADR-0034).
 
 ## Packages, names and callbacks
@@ -109,7 +109,7 @@ Commit messages and pull request titles follow [Conventional Commits 1.0.0](http
 - **Description**: English, imperative mood, lower case first letter, no trailing period, at most 72 characters for the whole first line.
 - **Breaking change** (a change to a public contract, ADR-0015): `!` after the type or scope, and a `BREAKING CHANGE: <what changes and how to migrate>` footer. No backward compatibility is kept without an explicit requirement, so the footer states the replacement.
 - **Footers** use the git trailer format `Token: value`. Identifiers go in a `Refs:` footer, for example `Refs: REQ-INV-006, ADR-0176`; the attribution lines (`Co-Authored-By`, `Claude-Session`) are footers too. Do not put identifiers in the description unless they fit in the 72 characters.
-- A batch of `docs/features/` is a `feat` (or `docs` when it only specifies): `feat(inventory): add pockets and equipment`.
+- A batch that builds a feature is a `feat` (or `docs` when it only specifies): `feat(inventory): add pockets and equipment`.
 - One commit, one type: a functional change and a mass reformatting are two commits (AGENTS.md section 6).
 
 Examples:
@@ -131,5 +131,3 @@ docs(adr): record the inventory reference content
 
 Refs: ADR-0173
 ```
-
-The history before the adoption of this convention keeps its messages; nothing is rewritten.

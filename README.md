@@ -40,7 +40,7 @@ LionEngine is a library (an optional editor edits its data files): you write a g
 - **Same game everywhere.** The game talks to engine contracts only; windows, renderers, input devices and audio outputs are plug-in modules. The examples run one scene unchanged on AWT, LWJGL and Android.
 - **Deterministic by design.** A fixed-step simulation (60 updates per second by default) drawn with interpolation, a seeded random generator, and the same results at 30, 60 or 120 updates per second.
 - **Testable without hardware.** A headless platform, a recording renderer, a fake audio backend and a controllable clock: a whole game runs in a unit test.
-- **Predictable cost.** No reflection, no hidden thread (the one documented thread of the shared modules decodes the streamed music while it plays), no allocation on the per-frame paths; 1,000 objects with four behaviors step in about 30 µs on the CI runner.
+- **Predictable cost.** No reflection, no hidden thread (the one documented thread of the shared modules decodes the streamed music while it plays), no allocation on the per-frame paths; a step of 1,000 objects with four behaviors has a budget of 1 ms, checked by a benchmark.
 - **Documented for people and for AI agents.** Every public type has Javadoc, every capability has a compiled example, and the API index tells which type solves which task.
 
 ## 🧩 Features
@@ -57,7 +57,7 @@ LionEngine is a library (an optional editor edits its data files): you write a g
 | Network | A server as the reference with client prediction and interpolation, player list and chat, local discovery, a simulated bad link for tests |
 | Extras | Path finding (distance maps, A* with costs), seven small complete games in `lionengine-showcase` |
 
-The detail, area by area, with what works today: [`docs/engine-features.md`](docs/engine-features.md). How it works, in a few diagrams: [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md).
+The detail, area by area, with the state of each: [`docs/engine-features.md`](docs/engine-features.md). How it works, in a few diagrams: [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md).
 
 ## 🚀 Quick start
 
@@ -177,7 +177,7 @@ Version 11 is a rewrite of the engine, in development (`11.0.0-SNAPSHOT`); nothi
 
 ## 🤝 Contributing
 
-Every branch starts from `main` and every pull request targets it. Read [`AGENTS.md`](AGENTS.md) (the rules, for people and AI agents alike), [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/change-process.md`](docs/change-process.md) first. Most of the engine is written by AI agents under these rules, in small reviewed batches ([`docs/agent-workflow.md`](docs/agent-workflow.md)).
+Every branch starts from `main` and every pull request targets it. Read [`AGENTS.md`](AGENTS.md) (the rules, for people and AI agents alike), [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/change-process.md`](docs/change-process.md) first. Most of the engine is written by AI agents under these rules, in small batches ([`docs/agent-workflow.md`](docs/agent-workflow.md)).
 
 ## 📚 Documentation
 
@@ -201,7 +201,7 @@ Reading order:
 14. [`docs/documentation.md`](docs/documentation.md) — documentation rules.
 15. [`docs/roadmap.md`](docs/roadmap.md) — delivery order.
 16. [`docs/decisions/`](docs/decisions/README.md) — architecture decisions (ADRs): the reasons, opened by number, not read before a task.
-17. [`docs/open-questions.md`](docs/open-questions.md) — every `TO BE DEFINED` item, in one place.
+17. [`docs/open-questions.md`](docs/open-questions.md) — every `TO BE DEFINED` item, in one place, the open ones only.
 18. [`docs/change-process.md`](docs/change-process.md) — how to modify a feature or add a module consistently.
 
 Building the engine and games with it (people and agents):
@@ -231,8 +231,7 @@ Reference material:
 - [`docs/decisions/ADR-TEMPLATE.md`](docs/decisions/ADR-TEMPLATE.md) — template for an architecture decision.
 - [`presentation/`](presentation/README.md) — the talk on how the engine is specified, built and merged with coding agents: slides in English and French, exported to PDF and HTML.
 - [`docs/logo/`](docs/logo/README.md) — the logo as vector, and its two compact marks.
-- [`REVIEW_REPORT.md`](REVIEW_REPORT.md) — not read unless asked: full review of 2026-12-01: findings, CI metrics, proposed batches and the decisions to double-check.
-- [`REVIEW_REPORT_2026-12-22.md`](REVIEW_REPORT_2026-12-22.md) — not read unless asked: full review of 2026-12-22: API maturity, complexity, module justification and documents; the findings with their state, the refactors made, the decisions to double-check and the open questions.
+- [`REVIEW_REPORT.md`](REVIEW_REPORT.md) and [`REVIEW_REPORT_2026-12-22.md`](REVIEW_REPORT_2026-12-22.md) — frozen review reports, not read unless asked.
 
 ### Statuses used in the documents
 
@@ -241,9 +240,9 @@ Reference material:
 - **TO BE DEFINED**: missing information; do not guess it. Tracked in [`docs/open-questions.md`](docs/open-questions.md).
 - **OUT OF SCOPE**: not planned for the version concerned.
 
-ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. Every ADR of `docs/decisions/` is `ACCEPTED` today but [ADR-0453](docs/decisions/0453-a-streamed-source-goes-on-at-its-own-loop-start.md), which is `PROPOSED`; the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
+ADRs use their own lifecycle (`PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`); `ACCEPTED` means the same thing as `VALIDATED`. The status of each one, the index and the supersession map are in [`docs/decisions/README.md`](docs/decisions/README.md).
 
-In case of contradiction, a `VALIDATED` decision prevails over a proposal. If two validated documents contradict each other, follow [`docs/documentation.md`](docs/documentation.md), "When documents disagree", and ask when it does not settle the point. Never silently turn a proposal into a decision.
+A `VALIDATED` document prevails over a proposal. If two validated documents contradict each other, follow [`docs/documentation.md`](docs/documentation.md), "When documents disagree", and ask when it does not settle the point. Never silently turn a proposal into a decision.
 
 ## ⚖️ License
 

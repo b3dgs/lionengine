@@ -52,7 +52,7 @@ Acceptance (checked before the report):
 
 ## 4. Final pass of the orchestrator (checklist)
 
-- [ ] Every batch reported; each gap routed to a later batch, each ADR conflict to a documentation batch; the branch pushed after each batch as a backup (no pull request yet).
+- [ ] Every batch reported; each gap routed to a later batch, each disagreement between documents to a documentation batch; the branch pushed after each batch as a backup (no pull request yet).
 - [ ] `git fetch --prune`; the branch is not behind `origin/main` (`python3 -I scripts/update-branch.py` if it is).
 - [ ] `mvn -B verify` (the full command, no skip flag) ends in BUILD SUCCESS.
 - [ ] `python3 -I scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py` and `check-website.py` report OK; `python3 -I scripts/generate-docs.py` was run if documents changed.

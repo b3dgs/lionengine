@@ -1,11 +1,11 @@
 ---
 name: engine-batch
-description: Implement, build and verify a change in the LionEngine v11 repository - a feature batch of docs/features/, a Java change in a lionengine-* module, an engine example, or the pull request that carries it. Gives the fast build loop, the quality-gate pitfalls met in earlier batches and the pre-push sequence. Not for games written with the engine (they follow docs/templates/GAME-AGENTS-TEMPLATE.md).
+description: Implement, build and verify a change in the LionEngine v11 repository - a feature batch of docs/features/, a Java change in a lionengine-* module, an engine example, or the pull request that carries it. Gives the fast build loop, the known pitfalls of the quality gates and the pre-push sequence. Not for games written with the engine (they follow docs/templates/GAME-AGENTS-TEMPLATE.md).
 ---
 
 # Engine batch: checklists and fast loop
 
-Order of the work and what saved time in earlier batches. The rules live in [`AGENTS.md`](../../../AGENTS.md) and the
+Order of the work and what saves time. The rules live in [`AGENTS.md`](../../../AGENTS.md) and the
 documents it links; if this file and a document disagree, the document wins: fix this file in the same pull request.
 Every step below is a checklist item: do it, do not restate it in the report.
 
@@ -17,7 +17,7 @@ Every step below is a checklist item: do it, do not restate it in the report.
 - [ ] [`docs/implementation-guide.md`](../../../docs/implementation-guide.md) sections 2 to 5 and 9 (commands, checkstyle limits, Sonar
   rules, definition of done) for a Java batch; [`docs/testing.md`](../../../docs/testing.md) only for the kind of test the batch writes.
 - [ ] The closest existing classes and their tests: copy their shape (constants, constructors, Javadoc layout).
-- [ ] Only when the batch concerns them, the notes of earlier batches:
+- [ ] Only when the batch concerns them, the pitfalls notes:
 
   | File | Read when |
   |---|---|
@@ -26,10 +26,8 @@ Every step below is a checklist item: do it, do not restate it in the report.
   | [`pitfalls-android.md`](pitfalls-android.md) | Anything under `android/`, device tests, `AudioTrack` |
   | [`pitfalls-desktop.md`](pitfalls-desktop.md) | `render-opengl`, `platform-lwjgl`, `input-glfw`, `input-sdl`, AWT window tests, shaders, golden images |
   | [`setup.md`](setup.md) | `javac` or `mvn` missing, a failing Maven download, a change of the parent POM |
-- Before the first edit, look for the batch already pushed by an earlier session whose pull request was never opened:
-  `git ls-remote origin` lists the branches, and an unknown one is read with `git log origin/main..<branch>`
-  (collision batch 6, 2026-12-07: the Fox Hop part waited on `claude/beautiful-johnson-7qd9l2`, its pull request refused
-  by the auto-mode check; merged, then fixed for an ADR merged meanwhile).
+- Before the first edit, look for the work already pushed by another session whose pull request was never opened:
+  `git ls-remote origin` lists the branches, and an unknown one is read with `git log origin/main..<branch>`.
 - Not needed for a batch: the whole of `engine-features.md`, `requirements.md`, `traceability.md`, `open-questions.md` and `api-index.md`.
   Grep them for the identifiers of the batch, then edit the lines found in their sources, never in a generated region
   (`<!-- generated:begin ... -->`, ADR-0218): `docs/api-index/NNN-<part>.txt`, `docs/traceability/NNN-<AREA>.txt`, the
@@ -58,22 +56,20 @@ Every step below is a checklist item: do it, do not restate it in the report.
   docs/open-questions.md docs/open-questions docs/decisions/index | sort -Vu | tail -1`) and say in the pull request that they were not
   reserved. The Javadoc written before then cites the number too: renumber it in the batch's own files only (`git
   status --short` lists them; the merged batch keeps its number), then fast-forward onto the new base before the full
-  build (output-filtering batch 5, 2026-12-01).
-
+  build.
 
 For a Java batch, read [`pitfalls-java.md`](pitfalls-java.md) now: designing for the checkstyle limits from the start
 is cheaper than splitting a class after the build.
 
 ## 3. Inner loop
 
-Measured in a 4-processor cloud container on 2026-12-22 (47 Maven modules, about 12,900 tests), with nothing else
-running; the time of one test class is of 2026-11-28 and grows with the module:
+The times are orders of magnitude in a 4-processor cloud container with nothing else running:
 
-| Goal | Command | Time |
+| Goal | Command | About |
 |---|---|---|
 | Install everything, no tests (warm-up) | `mvn -B -q -T 1C install -DskipTests` | 1 to 3 min |
-| One module, one test class, offline | `mvn -B -q -o -pl lionengine-<module> verify -Dtest='<Class>*' -Dsurefire.failIfNoSpecifiedTests=false` | 16 s and more |
-| Full gate, parallel modules (while iterating) | `mvn -B -T 1C verify` | 4 min 30 s to 6 min |
+| One module, one test class, offline | `mvn -B -q -o -pl lionengine-<module> verify -Dtest='<Class>*' -Dsurefire.failIfNoSpecifiedTests=false` | under a minute |
+| Full gate, parallel modules (while iterating) | `mvn -B -T 1C verify` | 5 min |
 | Full gate, as documented (before the push) | `mvn -B verify` | 8 min |
 | Full gate with the platform tests, under Xvfb | `xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" mvn -B verify -Pplatform-tests` | 11 min and more |
 
@@ -81,11 +77,10 @@ running; the time of one test class is of 2026-11-28 and grows with the module:
   unavailable"): add `-Daether.enhancedLocalRepository.trackingFilename=_offline.repositories`.
 - Under Xvfb, keep the option `-noreset` of the CI: without it GLFW sometimes fails to start ("GLFW not initialized").
 
-- `-T 1C` passed the whole reactor once, but the CI and the documents run the build serially: use it to
-  iterate, and run the documented serial `mvn -B verify` before the push. A failure seen only with `-T 1C` is
+- The CI and the documents run the build serially: use `-T 1C` to iterate, and run the documented serial `mvn -B verify` before the push. A failure seen only with `-T 1C` is
   investigated, not ignored.
 - The warm-up with `-DskipTests` downloads no test provider: the first offline test run fails on
-  `surefire-junit-platform` (absent); run that first one without `-o` (save-data batch 2, 2026-12-05).
+  `surefire-junit-platform` (absent); run that first one without `-o`.
 - `-o` and `-Dtest` are for the loop only. The final check is the full gate of section 4, with no skip flag
   (implementation-guide section 2). Drop `-o` when a plugin artifact is missing.
 - A module that depends on a changed sibling needs it installed first: `mvn -B -q install -DskipTests -pl
@@ -94,14 +89,13 @@ running; the time of one test class is of 2026-11-28 and grows with the module:
   (`grep "<error" lionengine-<module>/target/checkstyle-result.xml`), tests in
   `target/surefire-reports/TEST-*.xml`. With `-q`, a successful run prints nothing.
 - To read a value a test measures (an allocation per round), print it and run the `test` phase with `-Dtest`: the bare
-  `surefire:test` goal runs no test of the module (inventory-ui batch 3, 2026-12-04); the printed line is in the
-  `<system-err>` or `<system-out>` of `target/surefire-reports/TEST-<class>.xml`, so a loop of runs greps it there
-  (ui-widgets batch 3, 2026-12-06).
+  `surefire:test` goal runs no test of the module; the printed line is in the
+  `<system-err>` or `<system-out>` of `target/surefire-reports/TEST-<class>.xml`, so a loop of runs greps it there.
 - To find exact step numbers or values for an example or a test, write a temporary probe test that dumps the
   state per step into the scratchpad, read it, then delete the probe before committing.
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
-  POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).
+  POM in the local repository is otherwise stale and the property unresolved.
 - After merging a newer `origin/main`, install the reactor again (`mvn -B -q -o -T 1C install -DskipTests`):
   a `-pl` build otherwise compiles a module against the stale JARs of the siblings another pull request changed.
 
@@ -130,12 +124,12 @@ until the first push; later pushes only fix CI, grouped into one push.
 AGENTS.md section 7 and implementation-guide section 9 are the rule; in practice a batch edits:
 
 - [ ] its feature page, in the present tense (`docs/documentation.md`, "A feature page"): the rules it changed, the
-  `- State:` line, "Tests" and "Not done"; no dated entry, no batch number, never the tables of `docs/features/README.md`.
-  A page listed in `docs/features/.present-state-pending` keeps its former shape: correct its rules, add no log entry;
+  `- State:` line, "Tests" and "Not done"; no dated entry, no batch number, never the tables of `docs/features/README.md`;
 - [ ] its `REQ-*` rows in `docs/traceability/NNN-<AREA>.txt` (a row many batches extend, such as `REQ-DOC-001` or
   `REQ-RT-006`, through an addendum line `+ REQ-<ID> | Tests | <text>` in the file of its own area), its row and example
-  in `docs/api-index/NNN-<part>.txt`, its ADR with `docs/decisions/index/NNNN.txt`; `docs/roadmap.md` only when a phase,
-  its content or the order changes;
+  in `docs/api-index/NNN-<part>.txt`, its ADR with `docs/decisions/index/NNNN.txt`, and the rules this decision changes in the documents that state them;
+  a question it answers removed from `docs/open-questions.md` with its file, its number kept in the `resolution:` line of
+  that index file; `docs/roadmap.md` only when a phase, its content or the order changes;
 - [ ] `docs/engine-features.md` only when what a game can do changes: the section of its area and its `area-state` line;
 - [ ] then `python3 -I scripts/generate-docs.py`: the generated regions are committed with their sources;
 - [ ] the others (`contracts.md`, `interfaces.md`, `testing.md`, `android-compatibility.md`, `dependencies.md`, `glossary.md`) only
@@ -145,7 +139,7 @@ Write each fact once, in the document that owns it, and link it from the others:
 several documents. To find the stale mentions, grep before editing, for example
 `grep -rn -i "<old value>\|<old name>" docs --exclude-dir=decisions`. Run `python3 -I scripts/check-docs.py` after the last edit.
 
-- `check-api-index.py` accepts only public compiled main types in the "Entry-point types" column of `api-index.md`: name a contract suite or a fake of a test JAR in the "Notes" column instead (multiplayer batch 7).
+- `check-api-index.py` accepts only public compiled main types in the "Entry-point types" column of `api-index.md`: name a contract suite or a fake of a test JAR in the "Notes" column instead.
 
 ## 6. Pull request and merge
 
@@ -186,6 +180,7 @@ several documents. To find the stale mentions, grep before editing, for example
   platforms.
 - Once the pull request is open, let CI events wake the session; do not poll. The pull request being merged by the CI
   itself, only the post-merge build needs one check.
-- A lesson of the batch goes in one dated bullet of the pitfalls file it belongs to, or here when it changes the order
-  of the work; replace a bullet that is no longer true instead of adding one beside it. Keep this file under 16 KB:
+- A lesson of the batch goes in one bullet of the pitfalls file it belongs to, stated as a rule without a date nor a
+  batch, or here when it changes the order of the work; replace a bullet that is false instead of adding one beside it.
+  Keep this file under 16 KB:
   every engine session reads it whole.

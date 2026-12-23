@@ -7,8 +7,8 @@ steps 1 and 2: keep its JDK and its proxy settings, and do not write them again.
 1. `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH`: JDK 21 is the
    minimum and what the CI jobs build on (ADR-0393). A JDK 25 builds and tests too, and the CI job `jdk25` does: a batch
    that changes the build, a JVM option or the LWJGL modules runs `mvn -B verify` and the platform tests on both.
-2. If `~/.mavenrc` is missing, write it and `~/.m2/settings.xml`: the port of the agent proxy changes during a session
-   (three ports in one session, 2026-12-11), and a port fixed in `settings.xml` then fails every download and the
+2. If `~/.mavenrc` is missing, write it and `~/.m2/settings.xml`: the port of the agent proxy changes during a session,
+   and a port fixed in `settings.xml` then fails every download and the
    Sonar scanner ("Call to URL [https://api.sonarcloud.io/analysis/engine] failed: null"). Maven 3.9 reads `<port>`
    as a number before it substitutes `${env.*}`, so `~/.mavenrc`, run by `mvn` at each start, copies the port of
    `HTTPS_PROXY` into the file:
@@ -33,9 +33,9 @@ steps 1 and 2: keep its JDK and its proxy settings, and do not write them again.
    --include=*.lastUpdated`), or it does not retry them before their update interval. A 429 from Maven Central is
    transient: retry after a minute.
 
-Maven pitfalls met:
+Maven pitfalls:
 
-- A change of the parent POM or of the checkstyle rules is tried before it is published (parent rewrite, 2026-12-07):
+- A change of the parent POM or of the checkstyle rules is tried before it is published:
   `mvn -B -q install` in a checkout of `b3dgs-buildtools`, then of `b3dgs-parent`; the engine build then reads both from
   `~/.m2`, a local install being newer than the published snapshot. The Gradle build of `android/` and the CI still read
   the published parent, so the parent is published before the engine pull request that needs it.
