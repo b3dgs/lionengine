@@ -298,7 +298,7 @@ No document states a budget for these: they are reported only.
 | `DynamicsBenchmarkTest` | a pile of 1,000 rigid bodies at rest | 2.2 ms with the sleeping off, 1.1 ms with it on (runner) |
 | `TileMapRenderBenchmarkTest` | 320 × 240 pixels of 16-pixel tiles | 4 µs on a map of 100 × 100, 5 µs on 1,000 × 1,000 (container) |
 | `TileMapAutoTileBenchmarkTest`, `TileMapOverviewBenchmarkTest` | a whole map of 256 × 256 cells auto-tiled; the update of its overview | see the report of the trend job |
-| `ClientStepBenchmarkTest` (ADR-0474) | the step of a client world of 50, 200 and 500 objects that all move | see its report, `target/benchmark-reports/client-step.md` |
+| `ClientStepBenchmarkTest` (ADR-0474) | the step of a client world of 50, 200 and 500 objects that all move | see the report of the trend job, `client-step.md` |
 
 ### Times that the build does not measure
 

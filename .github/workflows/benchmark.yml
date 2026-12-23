@@ -73,7 +73,7 @@ jobs:
 
       - name: Report in the job summary
         if: always()
-        run: cat lionengine-traits/target/benchmark-reports/*.md lionengine-tilemap/target/benchmark-reports/*.md lionengine-dynamics/target/benchmark-reports/*.md lionengine-render-awt/target/benchmark-reports/*.md lionengine-scenery/target/benchmark-reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat lionengine-traits/target/benchmark-reports/*.md lionengine-tilemap/target/benchmark-reports/*.md lionengine-dynamics/target/benchmark-reports/*.md lionengine-multiplayer/target/benchmark-reports/*.md lionengine-render-awt/target/benchmark-reports/*.md lionengine-scenery/target/benchmark-reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Upload the benchmark reports
         if: always()
@@ -84,6 +84,7 @@ jobs:
             lionengine-traits/target/benchmark-reports/
             lionengine-tilemap/target/benchmark-reports/
             lionengine-dynamics/target/benchmark-reports/
+            lionengine-multiplayer/target/benchmark-reports/
             lionengine-render-awt/target/benchmark-reports/
             lionengine-scenery/target/benchmark-reports/
           if-no-files-found: ignore
