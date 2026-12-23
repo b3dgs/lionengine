@@ -32,7 +32,7 @@ Codex reads this file directly, Claude Code through [CLAUDE.md](CLAUDE.md): it i
 
 - `lionengine-showcase/` holds full games (more than 1,100 files, mostly assets and game code). No engine module depends on it. Do not read or search it, and exclude it from repository-wide searches (for example `--glob '!lionengine-showcase/**'`), unless the task names the showcase, one of its games, or a change that must keep it compiling (an API change that a showcase game uses).
 - `website/` holds the tutorial website for people ([ADR-0350](docs/decisions/0350-tutorial-website.md)); it is not a contract. Do not read or search it unless the task is about the website: then read [`website/AGENTS.md`](website/AGENTS.md) first. Its code snippets are the `// #region <name>` blocks of `lionengine-examples`: an engine change that renames or removes such a region, or an example a page names, runs `python3 -I scripts/check-website.py` (a few seconds, no Node.js) and fixes the pages it reports; any other engine change leaves the website alone.
-- When an engine API changes, the compiled example in `lionengine-examples/` is the reference, not the showcase. Build it with `mvn -B -pl lionengine-<module> -am verify`, which never builds the showcase; the full `mvn -B verify` still does, in CI.
+- When an engine API changes, the compiled example in `lionengine-examples/` is the reference, not the showcase. Build it with `mvn -B -pl lionengine-examples -am verify`, which never builds the showcase; the full `mvn -B verify` still does, in CI.
 - The documents that describe individual showcase games (ADRs about a game, `docs/features/` pages of a game) are read only for a task on that game.
 
 ## 2. Prohibitions

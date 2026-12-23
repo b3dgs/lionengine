@@ -164,6 +164,7 @@ The launchers give a game its built-in device and its gamepads: `GameContext.get
 
 - `input-awt`, `input-glfw` and `input-sdl` are for the desktop only. `input-sdl` ships the natives of LWJGL and SDL3 for Linux (x64, arm64, arm32), macOS (x64, arm64) and Windows (x64, arm64, x86).
 - JVM options of a game with `input-sdl`: none on Java 21. On a later runtime, `-Djdk.util.jar.version=21` keeps the JNI bindings of LWJGL, which allocate nothing, and `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` silence the warnings of the JDK; a JDK 21 does not start with the last one (ADR-0393).
+- The Android input (touch, the keyboard, the gamepads and the rumble of `input-android`) is on [`android-frontend.md`](android-frontend.md), "Input (`input-android`)".
 - On Android, nothing rumbles unless the game declares `android.permission.VIBRATE`. The phone has one motor; a gamepad has two on API 31 and later, one before.
 
 ## Editor impact

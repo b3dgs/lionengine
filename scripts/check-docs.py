@@ -7,7 +7,7 @@ Usage (from the repository root):
 Standard library only. Exit code 0 when everything is consistent, 1 otherwise.
 
 Checks:
-  1. relative Markdown links point to existing files;
+  1. relative Markdown links point to existing files, and their anchor to a heading of the Markdown file they name;
   2. every Markdown file is reachable from README.md or CLAUDE.md (no orphan);
   3. every REQ-*, OQ-* and ADR-* reference is defined; an OQ-* number is defined by its file in docs/open-questions/ or,
      once closed, by the "resolution:" line of a decision or the last table of open-questions.md; a document of docs/
@@ -40,7 +40,8 @@ import sys
 ROOTS = ("README.md", "CLAUDE.md")
 # Keep the check scoped to the documentation and the engine and showcase agent entry points.
 ENTRY_FILES = ("README.md", "AGENTS.md", "CLAUDE.md", "lionengine-showcase/AGENTS.md")
-LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
+LINK = re.compile(r"\]\(([^)#\s]*)(?:#([^)\s]*))?\)")
+HEADING = re.compile(r"^#{1,6} +(.*?)\s*$", re.M)
 REQ_ROW = re.compile(
     r"^\| (REQ-[A-Z]+-\d+) \| .*? \| (Must|Should|Could) \| ([^|]+?) \| .* \|$"
 )
@@ -124,6 +125,18 @@ def read(path):
         return handle.read()
 
 
+def heading_anchors(text):
+    """Return the anchors of the headings of a Markdown text, as GitHub makes them."""
+    anchors, seen = set(), {}
+    for title in HEADING.findall(text):
+        title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title).replace("`", "").replace("*", "")
+        slug = re.sub(r"[^\w\- ]", "", title.strip().lower()).replace(" ", "-")
+        count = seen.get(slug, 0)
+        seen[slug] = count + 1
+        anchors.add(slug if count == 0 else f"{slug}-{count}")
+    return anchors
+
+
 def main(root):
     root = os.path.abspath(root)
     errors = []
@@ -156,18 +169,27 @@ def main(root):
 
     # 1 and 2: links and orphans
     linked = set()
+    anchors = {}
     for path, text in texts.items():
-        for target in LINK.findall(text):
-            if re.match(r"^[a-z]+:", target):
+        for target, anchor in LINK.findall(text):
+            if re.match(r"^[a-z]+:", target) or not target and not anchor:
                 continue
-            if target.startswith("/"):  # GitHub style: relative to the repository root
+            if not target:  # An anchor of the document itself.
+                resolved = path
+            elif target.startswith("/"):  # GitHub style: relative to the repository root
                 resolved = os.path.normpath(os.path.join(root, target.lstrip("/")))
             else:
                 resolved = os.path.normpath(os.path.join(os.path.dirname(path), target))
-            if os.path.exists(resolved):
-                linked.add(resolved)
-            else:
+            if not os.path.exists(resolved):
                 errors.append(f"broken link in {rel(path)}: {target}")
+                continue
+            if target:
+                linked.add(resolved)
+            if anchor and resolved.endswith(".md") and os.path.isfile(resolved):
+                if resolved not in anchors:
+                    anchors[resolved] = heading_anchors(texts[resolved] if resolved in texts else read(resolved))
+                if anchor not in anchors[resolved]:
+                    errors.append(f"broken anchor in {rel(path)}: {target}#{anchor}")
     roots = {os.path.join(root, r) for r in ROOTS}
     for path in sorted(set(md_files) - linked - roots):
         errors.append(f"orphan file (not linked from anywhere): {rel(path)}")
@@ -243,7 +265,7 @@ def main(root):
     if summary in texts and os.path.isdir(features_dir):
         summary_links = {
             os.path.normpath(os.path.join(os.path.dirname(summary), target))
-            for target in LINK.findall(texts[summary])
+            for target, _ in LINK.findall(texts[summary]) if target
         }
         for name in sorted(os.listdir(features_dir)):
             page = os.path.join(features_dir, name)

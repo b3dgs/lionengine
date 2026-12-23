@@ -13,5 +13,5 @@ The game code or test that cannot be written today (no invented API: write what 
 **Workaround**
 Any temporary workaround in the game, or "none". A workaround must not stay buried in the game.
 
-**Engine version**
-The pinned engine version used by the game.
+**Engine revision**
+The pinned engine revision (`scripts/engine.env`) used by the game.

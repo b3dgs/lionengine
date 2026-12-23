@@ -111,6 +111,14 @@ class FeaturePageTest(unittest.TestCase):
         self.refused("next-rank on an Available page", {"a.md": self.page(more="next-rank: 1\n")})
         self.refused("holds a '|'", {"a.md": self.page("In progress: a | b")})
 
+    def test_heading_anchors(self):
+        text = ("# Title\n\n## Android verification job (ADR-0012, ADR-0044)\n\n"
+                "### `mvn -B verify`, the *whole* build\n\n## A [link](other.md#x) in it\n\n## Twice\n\n## Twice\n")
+        self.assertEqual({"title", "android-verification-job-adr-0012-adr-0044", "mvn--b-verify-the-whole-build",
+                          "a-link-in-it", "twice", "twice-1"}, CHECK_DOCS["heading_anchors"](text))
+        self.assertEqual([("a.md", "twice-1"), ("", "title"), ("b.md", "")],
+                         CHECK_DOCS["LINK"].findall("[a](a.md#twice-1) [b](#title) [c](b.md)"))
+
     def test_page_check(self):
         check = CHECK_DOCS["check_feature_page"]
         good = self.page().replace("## Rules\n", "## Rules\n\nProtocol `2025-06-18`, `OQ-100` open, "
