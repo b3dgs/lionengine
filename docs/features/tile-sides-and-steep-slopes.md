@@ -31,7 +31,7 @@ A mover walks over them and over every change of slope without leaving the groun
 ### Sides of a tile
 
 - `Tileset.setSides(tile, sides)` gives the solid sides of a tile, a mask of `TileSides`: `LEFT` (`1`), `RIGHT` (`2`), `TOP` (`4`, a floor), `BOTTOM` (`8`, a ceiling); `NONE` by default.
-- The sides of a `SOLID` tile (the four) and of a `ONE_WAY` tile (its top) are fixed: any other given is refused, and so is `TOP` on a slope tile, whose floor is the slope. `setCollision` and `setSlope` clear the sides, so call them first.
+- The sides of a `SOLID` tile (the four) and of a `ONE_WAY` tile (its top) are fixed: any other given is refused, and so is `TOP` on a slope tile, whose floor is the slope; a slope tile may have the three other sides, which block whatever its surface. `setCollision` and `setSlope` clear the sides, so call them first.
 - The horizontal flip of a cell swaps `LEFT` and `RIGHT`; the other flips change nothing.
 - `TileMap.querySides(area, results)` gives the cells with a side that overlap the area strictly, each a `SidedBox` with its sides once turned. `CollisionSystem.setTiles(map)` includes them.
 - A side stops only a mover that was beyond it at the previous position, within `1e-6` m, and whose box overlaps the cell at the end:
@@ -46,6 +46,7 @@ A mover walks over them and over every change of slope without leaving the groun
 - The velocity into the side is set to `0`. A mover already inside a sided cell is not pushed.
 - A cell that enters the rows of the mover by at most `1e-6` m is no wall, one that enters its columns by at most `1e-6` m does not stop it on Y, as for the solid tiles. A mover does not catch on the seams of a row of sided floors.
 - Between two shapes at the same bound, solid or sided, the nearest to the center of the mover is reported.
+- A mover that steps from a slope onto a solid tile is still stopped by the side of a sided cell.
 - A swept mover meets the sides along its path, from outside only. Solid and platform objects are never moved by a side.
 
 ### Cell marks
@@ -80,7 +81,7 @@ The example of all is `TileSidesExample`.
 ## Files and formats
 
 - The tileset file gives a tile `slopeLeft` and `slopeRight`, both required on a slope tile only; `sides`, a list of `left`, `right`, `top`, `bottom`, each at most once; `marks`, a list of numbers from `0` to `31`. The refusals of the setters are told at their place.
-- The level file gives a tile layer `marks`, one text per row from the bottom one, the cells separated by one space: `.` for none, else the mask in lower-case hexadecimal (`1` the mark `0`, `80000000` the mark `31`). It is written only when a cell has a mark. `LevelMaps.getMarks(name)` gives the `TileMarks` of a layer, without own marks when the file has none.
+- The level file gives a tile layer `marks`, one text per row from the bottom one, the cells separated by one space: `.` for none, else the mask in lower-case hexadecimal (`1` the mark `0`, `80000000` the mark `31`). Another number of rows or of cells and a text that is no mask are refused at their row. It is written only when a cell has a mark. `LevelMaps.getMarks(name)` gives the `TileMarks` of a layer, without own marks when the file has none.
 - Tiled and LDtk files give slopes, neither sides nor marks.
 
 ## Lifecycle and threads

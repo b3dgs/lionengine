@@ -37,7 +37,7 @@ Units: cells from the bottom-left one, Y up; pixels of the logical frame for the
 ### Listeners
 
 - `addTileChangedListener`: each real change of `set`, `clear`, `destroy`, `place` and `autoTile` is told at once with the cell, the old and the new tile, in the order the listeners were added; for `destroy`, the cell first, then the neighbours in their order. A call that changes nothing tells nothing.
-- A change of the map or its `close` from a listener is an `IllegalStateException`. A listener added during a call receives the changes of the next one. `null`, a listener already added, or one to remove that was not added, is refused.
+- A change of the map or its `close` from a listener is an `IllegalStateException`. A listener added during a call receives the changes of the next one. An exception of a listener goes to the caller, the map left as changed so far. `null`, a listener already added, or one to remove that was not added, is refused.
 - A change of a property of a tile (collision, rules, animation) applies to every cell that holds it and is not told.
 
 ### Drawing
@@ -58,9 +58,9 @@ Units: cells from the bottom-left one, Y up; pixels of the logical frame for the
 ### Collision
 
 - Each tile of the tileset has a collision, `TileCollision.EMPTY` by default: `EMPTY`, `SOLID`, `ONE_WAY` or `SLOPE`. `setCollision` clears the slope heights and the sides of the tile.
-- `setPlacement(originX, originY, tileSize)` places the map in the world: the bottom-left corner of the cell `(0, 0)` and the side of a cell in meters, `(0, 0)` and `TileMap.DEFAULT_TILE_SIZE` (`1`) by default; finite, the size positive.
+- `setPlacement(originX, originY, tileSize)` places the map in the world: the bottom-left corner of the cell `(0, 0)` and the side of a cell in meters, `(0, 0)` and `TileMap.DEFAULT_TILE_SIZE` (`1`) by default; the edges of the map finite, the size positive, else an `IllegalArgumentException`.
 - The map is a `TileShapes` of `physics`. `query(area, results)` gives a box per solid cell that overlaps the area strictly, `queryPlatforms` per one-way cell; by rows from the bottom, each from the left. They return the count found, even beyond the array.
-- `CollisionSystem.setTiles(map)` makes the movers meet it, by the rules of [`collision.md`](collision.md). A one-way tile stops only a mover moving down whose bottom was at or above its top at the previous position, or at most `1e-6` m under it.
+- `CollisionSystem.setTiles(map)` makes the movers meet it, by the rules of [`standard-traits.md`](standard-traits.md), "Push-out of the tiles and `grounded`". A one-way tile stops only a mover moving down whose bottom was at or above its top at the previous position, or at most `1e-6` m under it.
 
 ### A level of several layers
 
@@ -87,7 +87,7 @@ Module `tilemap`; signatures: [`lionengine-tilemap.txt`](../agent-pack/api/lione
 `new TiledMapLoader(resources)`: `load(group, key)` gives the one tile layer of a map, a second one being refused; `loadLayers(group, key)` gives every tile layer at the top level, in the order of the file, with the objects.
 
 - Read: JSON, an orthogonal and finite map; one or more tilesets, embedded or in a file with an image ([`tile-map-extensions.md`](tile-map-extensions.md), "Several tilesets in one Tiled map"); the cells as an array or as base64, plain, `zlib` or `gzip`. The rows are turned, the first of the file being the top one.
-- Refused: another orientation, an infinite map, an image collection, another compression, a layer of another size than the map, a map beyond the limit of cells (before its memory is asked for), an unknown layer type.
+- Refused: another orientation, an infinite map, an image collection, another compression, a layer of another size than the map, a map beyond the limit of cells (before its memory is asked for), an unknown layer type, a map without tile layer or without tileset, a cell of a tile outside every tileset.
 - Ignored: the image and group layers, the visibility, opacity, tint, offset, parallax and properties of a layer; other unknown fields.
 - The paths are relative to the file that names them; `..` is allowed inside the root of the resources, an absolute path is not.
 - The property `collision` of a tile, a string: `empty`, `solid`, `one-way` or `slope`. The property `autotile` of a tileset, a string or a file: the key of its rules; without it, its wang set.

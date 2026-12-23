@@ -38,9 +38,9 @@ Units: colors are `0xRRGGBB`, opaque; times are seconds. A frame line counts fro
 ### A fade
 
 - `new ThemeFade(first, second)`: refused with an `IllegalArgumentException` when the themes have another number of lines, when one only has a gradation, or when the source colors of their palettes differ.
-- `start(duration)` then `update(seconds)` moves the weight from `0` to `1` in that time. `follow(from, to, position)` sets it from a position between two others, clamped, so walking back fades back; equal or non-finite positions are refused. It stops a fade by time. `update` advances the two themes too.
+- `start(duration)`, a duration above `0`, then `update(seconds)` moves the weight from `0` to `1` in that time. `follow(from, to, position)` sets it from a position between two others, clamped, so walking back fades back; equal or non-finite positions are refused. It stops a fade by time. `update` advances the two themes too.
 - The weight is rounded to the `steps` of the first theme. The colors of the sky, the rows of the gradation and the tints of every step are computed when the fade is made, at the color depth of the first theme.
-- The bands of the sky and of the gradation are those of the first theme. A sky of one theme only is drawn at the opacity of its theme; a tint of one theme only keeps its color and its amount goes from or to `0`.
+- The bands of the sky and of the gradation are those of the first theme, their number too: a stop of the second theme below the last band of the first is seen only after the fade. A sky of one theme only is drawn at the opacity of its theme; a tint of one theme only keeps its color and its amount goes from or to `0`.
 - When both themes name the same background file, the one of the first theme is drawn; otherwise both, at the opacities `1 - weight` and `weight`.
 - The water and its time are those of the second theme from the half of the fade.
 
@@ -79,7 +79,7 @@ The parallax groups of `lionengine.background` have an optional list `bands` of 
 ## Lifecycle and threads
 
 - Runtime thread only.
-- A theme owns its background, its water, its line palette and the shapes of its sky; `close()` releases them, once. A theme that cannot be built keeps nothing loaded.
+- A theme owns its background, its water, its line palette and the shapes of its sky; `close()` releases them, once; a closed theme or fade throws an `IllegalStateException` when it is updated, drawn, applied or asked for a tint, a palette or the water. A theme that cannot be built keeps nothing loaded.
 - A fade owns its line palette only: the two themes stay open for the code that made them. The owner of a tile map gives it the line palette of the new view when the view changes.
 - Drawing, applying, tinting and fading allocate nothing.
 

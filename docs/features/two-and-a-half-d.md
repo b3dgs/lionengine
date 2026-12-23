@@ -47,7 +47,7 @@ So the lines parallel to Z meet at the vanishing point, half the distance double
 - `new Projection(frameWidth, frameHeight, viewWidth)`, as a `Camera`. A game that thinks in pixels gives its frame width as the view width.
 - Defaults: camera at `(0, 0, 0)`; zoom `1`; reference depth equal to the view width (a field of view of about 53 degrees); near limit `viewWidth / 16`; far limit `viewWidth * 64`; vanishing point at the center of the frame.
 - `setReferenceDepth`, `setRange(near, far)` with `0 < near < far`, `setZoom`, positive and finite; `setVanishingPoint`, which may lie outside the frame. The limits do not follow the reference depth.
-- `setCamera(x, y, z)`, finite, or `setCamera(camera, alpha, z)`: the center of the view of a 2D camera at `alpha`, its shake included, and its zoom. The camera is read during the call only; one of another frame size is refused. The game sets it each frame.
+- `setCamera(x, y, z)`, finite, or `setCamera(camera, alpha, z)`: the center of the view of a 2D camera at `alpha`, its shake included, and its zoom. The camera is read during the call only; one of another frame size, or whose view is not finite, is refused. The game sets it each frame.
 - `setFrame(width, height, viewWidth)` follows a frame that changes; the vanishing point stays at the center unless it was set.
 - `getScale(z)` is `0` for a point that is not visible, `toScreenX` and `toScreenY` are then the vanishing point, and `toWorldX` and `toWorldY` are refused. `getScaleAtDistance(distance)` ignores the limits.
 - A pointer read by `toWorldX` and `toWorldY` moves with the shake of the 2D camera: a game that picks in depth during a shake gives `setCamera(x, y, z)` the center without the shake (ADR-0271).
@@ -60,7 +60,7 @@ So the lines parallel to Z meet at the vanishing point, half the distance double
 - Per object: its position; its sprite; a scale, `1`, a negative one mirroring; an anchor, fractions of the frame from its top-left corner, `(0.5, 1.0)`, the bottom center; a tint, none; an alpha, `1`; visible or not. The scale, the tint and the alpha multiply those of the sprite.
 - The sprite is read when the layer is drawn: frame, scale, rotation, pivot, tint, alpha, normal map. Several objects may share one; two that show different frames need two.
 - `render(commands)` writes one command per object drawn, from the farthest to the nearest, in the order of addition at the same `z`, all at the layer of the depth layer (`setLayer`, `0`). The anchor of the scaled frame is at `(x', y')`; a rotated sprite turns about its own pivot from there.
-- Not drawn: an object hidden, beyond a limit, empty, with a scale of zero, whose larger side is under the minimum size (`setMinimumSize`, `DepthLayer.DEFAULT_MINIMUM_SIZE`, `0.5` pixel), or wholly outside the frame. `getDrawn()` counts the commands of the last frame.
+- Not drawn: an object hidden, beyond a limit, empty, with a scale of zero, whose larger side is under the minimum size (`setMinimumSize`, `DepthLayer.DEFAULT_MINIMUM_SIZE`, `0.5` pixel), or wholly outside the frame (a rotated sprite by the circle about its pivot that holds it, so no visible pixel is lost). `getDrawn()` counts the commands of the last frame.
 - `setScaleStep(step)` rounds the scale of the depth to a multiple of the step, never under one; `0`, the default, is continuous. The position stays exact. No image is resized.
 - `setDepthCue(start, end, tint, alpha)` fades the objects with the distance: unchanged up to `start`, the tint and the alpha from `end`, linear between; `0 <= start < end`. `clearDepthCue()` removes it; none by default.
 
@@ -73,7 +73,7 @@ So the lines parallel to Z meet at the vanishing point, half the distance double
 ### Objects of a world
 
 - `Depth`: the depth of the object, `0`; its previous depth, captured at the start of each step by `DepthCaptureSystem`; the anchor of its sprite, `(0.5, 0.5)`, since the position of a `Transformable` is its center. `place(z)` sets both depths. The game moves `z`: no system does.
-- `new DepthObjects(world, transformables, depths, layer)` feeds one layer from one world. `attach(objectId, sprite)` returns the handle of the object in the layer, for its scale, tint and alpha; `detach(objectId)` takes it out, never `remove` of the layer.
+- `new DepthObjects(world, transformables, depths, layer)` feeds one layer from one world. `attach(objectId, sprite)` returns the handle of the object in the layer, for its scale, tint and alpha; attaching the same object again changes its sprite and keeps the handle; `detach(objectId)` takes it out, never `remove` of the layer.
 - `update(alpha)`, each frame before the layer is drawn, writes the interpolated position and the anchor of each attached object. An object that is no longer alive, or that lost one of the two traits, leaves the layer.
 - An object may be attached as soon as it is created: it is hidden until the first update that finds it alive with both traits. An ID that names no object leaves at the first update.
 - The feed is cleared before the layer. It registers nothing in the world.

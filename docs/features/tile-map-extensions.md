@@ -50,8 +50,8 @@ A slope tile is a straight floor.
 
 - Only from above: its bottom at the previous position is at or above the surface at the end X, less `k * move + 1e-6` m. A slope never stops a mover on X nor from below: it jumps through from under it and walks through its high end from the side.
 - Landing and climbing: a point that ends under the surface is put on it, grounded, its downward velocity set to `0`, a `FLOOR` contact reported with the box of the cell. A mover moving up lands only when no ceiling stopped it.
-- Descending: a grounded mover that does not move up is put on a surface at most `k * (width / 2 + move) + 1e-6` m under its point, so it stays on the ground.
-- Stepping: a mover standing on a slope is not stopped on X by a solid tile whose top is at most `k * (width / 2 + move) + 1e-6` m above its bottom. A solid object still stops it.
+- Descending: a grounded mover that does not move up is put on a surface at most `k * (width / 2 + move) + 1e-6` m under its point, so it stays on the ground. One that stood on a slope is also put on a solid top, a platform or a sided top as far under it, `k` being that of this slope: it leaves the foot of a hill without falling.
+- Stepping: a mover standing on a slope is not stopped on X by a solid tile whose top is at most `k * (width / 2 + move) + 1e-6` m above its bottom, `k` being that of the slope it stood on. A solid object and the side of a sided cell still stop it.
 - The highest floor wins: solid tops, platforms, sided tops, the slope. The slope is reported only when it is strictly the highest.
 - Descending and stepping read the grounded flag of `Jumpable`: a mover without it lands and climbs only.
 - A grounded mover without vertical move still meets the slopes, so it walks over them without a gravity.
@@ -64,7 +64,7 @@ A slope tile is a straight floor.
 - The cells are visited by rows from the bottom, each from the left; the result does not depend on that order, and a map that follows its rules is unchanged.
 - `place(tx, ty, tile)` puts a tile, then shapes the cell and its non-empty neighbours, from the north clockwise: the reverse of `destroy`. The cell is written once, upright, with the tile of its rule or the one given. `EMPTY` is refused.
 - Each change goes as by `set`: collision, chunks, listeners. A cell that already holds the tile of its rule keeps its orientation; `destroy`, which does the same around the cell it empties, sets a neighbour that matches a rule upright.
-- A tileset without rules changes nothing; `place` is then `set`.
+- A tileset without rules changes nothing; `place` is then `set`. An exception of a listener stops the call, the map left as changed so far.
 - Refused, nothing changed: a closed map or a call from a listener (`IllegalStateException`), a size below `1` (`IllegalArgumentException`), an area wholly outside or a cell outside the map (`IndexOutOfBoundsException`).
 
 ### Terrain transitions
@@ -74,7 +74,8 @@ Terrains shape the borders between grounds on a map where every cell is filled.
 - A list of rules may declare at most 32 terrains, each a set of ranges of tiles, no tile in two. With terrains, every rule has one, and gives a tile of it: a rule never changes the terrain of a cell.
 - A cell counts a neighbour when it is outside the map or holds a tile of a terrain its own terrain joins: itself, and those it was joined to, one way. It takes the tile of the first rule of its terrain that matches. A cell of no terrain never changes; an empty cell joins nothing.
 - Joined one way, the joining terrain is full up to the other, which draws the border; joined both ways, no border; apart, a border on each side.
-- A tile may have variants, of the same terrain: a cell that holds a variant of the tile its rule gives keeps it.
+- A tile may have variants, of the same terrain: a cell that holds a variant of the tile its rule gives keeps it. A variant stands for one tile and has no variant of its own.
+- In code, `AutoTileRules.Builder` takes the terrains first, then the joins, the variants and the rules: a terrain declared after a rule or a variant, or a rule without terrain in a list that has some, is an `IllegalStateException`.
 - `autoTile`, `place` and `destroy` follow the rules above, with this mask. A mask reads one map: a terrain of another layer is not counted.
 
 ### Map overview
@@ -103,7 +104,7 @@ Modules `tilemap`, `physics` and `traits`; signatures: [`lionengine-tilemap.txt`
 
 ## Files and formats
 
-A refusal is a `DefinitionException` with the file, the line, the column and the path, before a sheet enters the group. Two exceptions, for Tiled and LDtk: an image that exists but cannot be decoded, or does not hold its grid, fails while the sheets enter the group, and those already added stay in it.
+A refusal is a `DefinitionException` with the file, the line, the column and the path, before a sheet enters the group; a missing file is the `ResourceException` of its key. Two exceptions, for Tiled and LDtk: an image that exists but cannot be decoded, or does not hold its grid, fails while the sheets enter the group, and those already added stay in it.
 
 ### Tiled: orientations, animations and slopes
 
@@ -130,10 +131,10 @@ A refusal is a `DefinitionException` with the file, the line, the column and the
 `new LdtkMapLoader(resources).load(group, key, level)` reads one level of a project `.ldtk`, by its identifier, or from its own file when the project saves its levels apart. The major version `1` only; several worlds are refused.
 
 - Each `Tiles`, `AutoLayer` or `IntGrid` layer with a tileset is a map named by its identifier, from the bottom one; one without tileset is ignored when it has no tile, refused otherwise. The values of an `IntGrid` are not read. The several tiles of a cell go to extra maps after their layer, named `<identifier>#2`, `#3`.
-- A tile is on the grid of its layer and in its tileset; its flips are read, its alpha is ignored.
+- A tile is on the grid of its layer, inside the layer and in its tileset, or refused; its horizontal and vertical flips are read, another flip bit is refused, its alpha is ignored.
 - A tileset has an image (LDtk's embedded one is refused) and the grid of its layer. Its sheet has the key of the image, shared when the grid is the same. The tags of its enum give the collision, whatever the case: `solid`, `one-way` or `one_way`, `slope`; a tile with two is refused. The heights of a slope are in the custom data of the tile: `{"slope-left": 0, "slope-right": 1}`.
 - `LdtkLevel` has the maps, `layers()`, and the entities of every entity layer, `objects()`, found by identifier (`getObjects`) or by `iid` (`getObject`).
-- An `LdtkEntity` has its rectangle, from its pivot, in cells of its layer, Y up, and its fields as text: a point is `x,y`, the center of its cell; a reference the `iid` of its target; a tile its index, its rectangle one cell of the grid. A field without value is absent; an array is in `arrays()`, an element without value an empty text. The first field of a name is kept, an unknown type refused.
+- The entities come from the bottom layer up. An `LdtkEntity` has its rectangle, from its pivot in `[0, 1]`, in cells of its layer, Y up, and its fields as text: a point is `x,y`, the center of its cell; a reference the `iid` of its target; a tile its index, its rectangle one cell of the grid. A field without value is absent; an array is in `arrays()`, an element without value an empty text. The first field of a name is kept, an unknown type refused.
 - A rectangle and a point are not checked against the level, and a reference to another level is not resolved.
 
 ### `lionengine.autotile`

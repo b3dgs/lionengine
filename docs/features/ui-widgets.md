@@ -22,7 +22,7 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 ### The input of a step
 
 - The game fills one `UiInput` per step and gives it to `UiScreen.update(input, seconds)`: the pointer, whether it is inside the frame and whether it hovers (a mouse, not a finger); the primary button pressed, held, released; the four directions held; `confirm` and `back` pressed; the rows of the wheel; at most `UiInput.MAX_SHORTCUTS` (8) shortcut codes, the next ones ignored.
-- `UiActions.fill(state, input, hover)` fills it from the actions of a game, and clears the codes, the wheel and the secondary button first: the game adds these after.
+- `UiActions.fill(state, input, hover)` fills it from the actions of a game, and clears the codes, the wheel and the secondary button first: the game adds these after. The pointer is the pointer `0`; an action may be `null`, never pressed then. The code `0` is refused as a shortcut.
 - A finger lifted is outside the frame at the step of its release: the screen ends the press it holds under the last position.
 - `update` returns true when the pointer is over a visible widget or the frame of the top page, or a press is held: the game then ignores that press for its world.
 - Order: the pointer, the shortcuts, the directions, `confirm`, `back`.
@@ -38,23 +38,23 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 | `Button`, `ImageButton` | opens its page if it has one, runs its `ButtonAction`, tells `onActivated` | |
 | `Toggle` | flips | flips, once per press |
 | `Choice` | next value | previous or next value, wrapping |
-| `Slider` | (the pointer sets it, below) | one step, clamped |
-| `Stepper` | (its parts, below) | one step, clamped |
+| `Slider` | nothing by `confirm`; the pointer sets it, below | one step, clamped |
+| `Stepper` | nothing by `confirm`; the pointer presses its parts, below | one step, clamped |
 | `ListBox` | activates the selected row | |
 
 - `Choice` has a list of values, or a `ChoiceValues` of the game read at each use. A source whose `size()` is `ChoiceValues.UNCOUNTED` is a value the game steps itself, in `onStepped(widget, direction)`.
 - `Slider`: an `int` in `[min, max]`, `min < max`, `min` at first, a step of at least `1` (default). Its track goes from the middle of the widget to the width of the text of `max` and the padding before the right edge. A press on the track, or right of it, sets `min + round((px - trackX) / trackWidth * (max - min) / step) * step`, halves up, clamped, and the value follows the pointer while the button is held. A press more than half a knob left of the track only gives the focus. A track narrower than 1 pixel is refused when the slider is placed.
-- `Stepper`: a `double`, `0` clamped to the bounds at first, a step above `0`, a lowest and a highest value, or `Stepper.NO_MIN` and `Stepper.NO_MAX`. The sum is not rounded, and the value text is the game's. Its right half holds a `-` and a `+` part, squares of the height of the widget when it is wide enough: a press on one steps at once, and again at the repeat times while it is held over that part. A control narrower than 3 pixels is refused when placed.
-- `ListBox`: rows of a fixed height from a `ListRows` of the game, read live, `floor(height / rowHeight)` of them visible, one selected (`-1` in an empty list). `UP` and `DOWN` move the selection without wrapping, the visible rows following; at an end, a held direction stops and a new press leaves the list. A press and release on one row selects and activates it. A vertical move of more than `ListBox.DRAG_DISTANCE` (4) pixels scrolls by whole rows and activates nothing; the wheel scrolls the enabled list under the pointer. A scroll bar is shown on demand (`setScrollBar`), while rows are hidden. The label is not drawn.
+- `Stepper`: a `double`, `0` clamped to the bounds at first, a step above `0`, a lowest and a highest value, or `Stepper.NO_MIN` and `Stepper.NO_MAX`. `setValue` clamps and refuses `NaN`. The sum is not rounded, and the value text is the game's: the stepper never writes it. Its right half holds a `-` and a `+` part, squares of the height of the widget when it is wide enough: a press on one steps at once, and again at the repeat times while it is held over that part. The parts are rectangles in the track color with their sign in the knob color, inverted while pressed: the font needs no glyph for them. A control narrower than 3 pixels is refused when placed.
+- `ListBox`: rows of a fixed height from a `ListRows` of the game, read live, `floor(height / rowHeight)` of them visible, one selected, the first at the start (`-1` in an empty list). A source that shrinks brings the selection and the first visible row back inside it. `UP` and `DOWN` move the selection without wrapping, the visible rows following; at an end, a held direction stops and a new press leaves the list. A press and release on one row selects and activates it. A vertical move of more than `ListBox.DRAG_DISTANCE` (4) pixels scrolls by whole rows and activates nothing; the wheel scrolls the enabled list under the pointer. A scroll bar is shown on demand (`setScrollBar`), while rows are hidden. The label is not drawn.
 - `CustomWidget` is the base of a widget of the game: its drawing on a `WidgetCanvas`, its focus, its activation, a direction across the axis, a drag. The other widgets are final.
 - A value set by the game tells no listener.
 
 ### Pages and focus
 
 - A `Page` belongs to one screen and holds widgets in order, an axis (`VERTICAL`, or `HORIZONTAL`) and a wrap flag (on). `column(...)` places the visible widgets one under the other, `row(...)` side by side, `grid(...)` in cells, or the game sets each rectangle. `setGapBefore` adds a space in a column or a row. `layout()` places them again after a change. `clear()` empties a page that is not in the stack and frees its ids.
-- Opening a page gives the focus to its first focusable widget; `setFocus(widget)` chooses another. A focused widget disabled or hidden passes it to the next focusable one, or none.
-- A direction along the axis goes to the previous or next focusable widget, wrapping or stopping at the ends; one across the axis goes to the focused widget. `link(widget, direction, target)` replaces both.
-- A held direction repeats: one move at the press, one after `UiScreen.DEFAULT_REPEAT_DELAY` (0.4 s), then one every `DEFAULT_REPEAT_INTERVAL` (0.1 s), `setRepeat` changing them. The last direction pressed wins; the repeat stops at the first move that changes nothing.
+- Opening a page gives the focus to its first focusable widget; `setFocus(widget)`, called after the opening, chooses another. A focused widget disabled or hidden passes it to the next focusable one, or none.
+- A direction along the axis goes to the previous or next focusable widget, wrapping or stopping at the ends; one across the axis goes to the focused widget. `link(widget, direction, target)` replaces both; toward a target that cannot take the focus, the direction does nothing.
+- A held direction repeats: one move at the press, one after `UiScreen.DEFAULT_REPEAT_DELAY` (0.4 s), then one every `DEFAULT_REPEAT_INTERVAL` (0.1 s), `setRepeat` changing them. A long step gives every move due. The last direction pressed wins; once it is released, another one still held does nothing until it is pressed again. The repeat stops at the first move that changes nothing.
 - `back` closes the top page and gives the focus back to the widget that opened it; on the only page it tells `onBack(page)`. `closePage()` closes the only page too, the screen then showing nothing; `closePages()` goes back to the first.
 - Only the top page is updated, and drawn alone, unless it is an overlay (`setOverlay`): the page under it is then drawn below. A page may have a frame (`setFrame`). A dialog over the game, or in another theme, is a second screen.
 
@@ -85,7 +85,7 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 
 ### Command panels
 
-- `ImageButton` draws its `Icon`, a rectangle of an image, in its middle at the scale of the theme, and a key hint in its bottom-right corner; its label is not drawn. The images of a page are acquired when it opens, and that of an icon set later when it is first drawn; an icon outside its image is then an `IllegalStateException` that names the key, and the page stays closed.
+- `ImageButton` draws its `Icon`, a rectangle of an image, in its middle at the scale of the theme, and a key hint in its bottom-right corner; its label and its value text are not drawn. The images of a page are acquired when it opens, and that of an icon set later when it is first drawn; an icon outside its image is then an `IllegalStateException` that names the key, and the page stays closed.
 - A tooltip (`setTooltip`, `\n` breaks a line) is shown for the widget under a mouse, enabled or not, after `UiScreen.DEFAULT_TOOLTIP_DELAY` (0.5 s, `setTooltipDelay`), until the pointer leaves it, a press or a change of page. With a finger, a press held as long without moving more than 4 pixels shows it until the release, which then activates nothing. The box is above the widget, moved to stay inside `setTooltipBounds`, below the widget without room above. The game gives the bounds: the screen does not know its frame.
 - `TooltipBox` draws colored lines, a `TooltipLines` of the game, in the look of a theme.
 - A shortcut (`setShortcut`, `Widget.NO_SHORTCUT`, `0`, for none) is a code the game chooses. Each code of the input activates the enabled, visible widget of the top page that has it, as `confirm` would, without moving nor showing the focus. Two widgets of a page with one code are refused.
@@ -98,7 +98,7 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 
 ### Refusals
 
-An invalid argument is an `IllegalArgumentException`, nothing changed: a `null`, an empty or duplicate id, a size below `1`, `min` not below `max`, a step or a repeat time that is not positive, a choice without value, a fraction or a pointer that is not finite, a link or a focus to a widget of another page, a page of another screen or already in the stack. A call after `close()` is an `IllegalStateException`.
+An invalid argument is an `IllegalArgumentException`, nothing changed: a `null`, an empty or duplicate id, a size below `1`, `min` not below `max`, a step or a repeat time that is not positive, a choice without value, a fraction or a pointer that is not finite, a negative time, a link or a focus to a widget of another page, a page of another screen or already in the stack. A call after `close()`, `closePage()` without page and `clear()` of a page in the stack are an `IllegalStateException`.
 
 ## API
 
