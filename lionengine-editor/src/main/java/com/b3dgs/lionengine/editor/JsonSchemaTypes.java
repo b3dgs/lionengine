@@ -23,6 +23,7 @@ import java.util.Map;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Unit;
+import com.b3dgs.lionengine.graphics.Argb;
 
 /**
  * Writes the keywords of a parameter that do not hold another schema: the type and constraints of a scalar, the counts
@@ -88,12 +89,6 @@ final class JsonSchemaTypes
     private static final String INTEGER = "integer";
     /** Type of a JSON string. */
     private static final String STRING = "string";
-    /** Text of a color with alpha. */
-    private static final String COLOR_ARGB = "#%08X";
-    /** Text of an opaque color. */
-    private static final String COLOR_RGB = "#%06X";
-    /** Mask of the red, green and blue of a packed color. */
-    private static final int RGB = 0x00FF_FFFF;
 
     /**
      * Returns the name of a type or a unit in the annotations: its constant in lower case, words separated by
@@ -432,15 +427,6 @@ final class JsonSchemaTypes
      */
     private static String colorText(int argb, boolean opaque)
     {
-        final String text;
-        if (opaque)
-        {
-            text = String.format(Locale.ROOT, COLOR_RGB, argb & RGB);
-        }
-        else
-        {
-            text = String.format(Locale.ROOT, COLOR_ARGB, argb);
-        }
-        return text;
+        return opaque ? Argb.toRgbText(argb) : Argb.toArgbText(argb);
     }
 }

@@ -36,9 +36,9 @@ import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
  * The contents of the tabs of the documents: the inspector of a document, the tab of a document whose format has a

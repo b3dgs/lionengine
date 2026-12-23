@@ -35,14 +35,14 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.graphics.Water;
-import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.scenery.Water;
+import com.b3dgs.lionengine.scenery.WaterLoader;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**

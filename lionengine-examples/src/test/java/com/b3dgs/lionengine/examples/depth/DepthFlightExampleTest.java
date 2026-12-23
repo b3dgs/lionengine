@@ -25,12 +25,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.scenery.DepthLayer;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**

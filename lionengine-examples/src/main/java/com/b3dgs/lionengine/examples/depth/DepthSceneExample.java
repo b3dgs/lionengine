@@ -18,13 +18,13 @@ package com.b3dgs.lionengine.examples.depth;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.Projection;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.scenery.DepthLayer;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 
 /**
  * A scene with depth made of ordinary 2D images: pillars standing on a floor on both sides of the way, drawn smaller

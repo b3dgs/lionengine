@@ -35,10 +35,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
@@ -47,6 +44,9 @@ import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.scenery.Background;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
+import com.b3dgs.lionengine.scenery.PerspectiveLayer;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**

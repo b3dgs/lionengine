@@ -56,6 +56,11 @@
             <artifactId>lionengine-graphics</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-scenery</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- editor-command-line.md batch 3: the sprite sheets, read with an image cache, a headless texture store
              and the ImageIO decoder; the bindings; the auto-tiling rules. -->
         <dependency>

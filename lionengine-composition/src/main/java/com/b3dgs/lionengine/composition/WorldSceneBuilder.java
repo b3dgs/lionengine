@@ -22,10 +22,10 @@ import java.util.List;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.ecs.World;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 

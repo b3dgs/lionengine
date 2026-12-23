@@ -20,12 +20,12 @@ import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundDefinition;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Background;
+import com.b3dgs.lionengine.scenery.BackgroundDefinition;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
 
 /**
  * The live reloader of the background files ({@value BackgroundLoader#FORMAT}): gives the new definition of a changed

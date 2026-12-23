@@ -20,8 +20,8 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.Sprite;
+import com.b3dgs.lionengine.scenery.DepthLayer;
 import com.b3dgs.lionengine.traits.Depth;
 import com.b3dgs.lionengine.traits.Transformable;
 

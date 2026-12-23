@@ -226,8 +226,10 @@ public final class ScreenFlash implements AutoCloseable
         Checks.positive(width, height, "Frame size");
         if (opacity > 0.0)
         {
-            shapes.color(tint).layer(layer).fillRectangle(commands, 0.0F, 0.0F, (float) width, (float) height);
-            commands.alpha((float) opacity);
+            shapes.color(tint)
+                  .layer(layer)
+                  .fillRectangle(commands, 0.0F, 0.0F, (float) width, (float) height)
+                  .alpha((float) opacity);
         }
     }
 

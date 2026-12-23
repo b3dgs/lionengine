@@ -314,17 +314,29 @@ public final class Shapes implements AutoCloseable
     }
 
     /**
-     * Draws a filled rectangle: one entry.
+     * Draws a filled rectangle: one entry, whose other fields are set on the buffer returned, such as an opacity apart
+     * from the color: {@code shapes.fillRectangle(commands, x, y, width, height).alpha(0.5F)}.
+     *
+     * <p>
+     * A rectangle that covers no pixel (a size not positive, or too small to hold the center of a pixel) adds no entry:
+     * a field set on the buffer returned then changes the entry before it, if any. Set no field on a rectangle that may
+     * be empty, such as a gauge at zero.
+     * </p>
      *
      * @param commands The render commands (never {@code null}).
      * @param x The left edge.
      * @param y The top edge.
      * @param rectangleWidth The width.
      * @param rectangleHeight The height.
+     * @return The commands given, to set the other fields of the entry added.
      * @throws IllegalArgumentException If the commands are {@code null} or a value is not finite.
      * @throws IllegalStateException If the shapes are closed.
      */
-    public void fillRectangle(CommandBuffer commands, float x, float y, float rectangleWidth, float rectangleHeight)
+    public CommandBuffer fillRectangle(CommandBuffer commands,
+                                       float x,
+                                       float y,
+                                       float rectangleWidth,
+                                       float rectangleHeight)
     {
         check(commands);
         checkFinite(x, y, rectangleWidth, rectangleHeight);
@@ -333,6 +345,7 @@ public final class Shapes implements AutoCloseable
              covered(y),
              covered((double) x + rectangleWidth),
              covered((double) y + rectangleHeight));
+        return commands;
     }
 
     /**

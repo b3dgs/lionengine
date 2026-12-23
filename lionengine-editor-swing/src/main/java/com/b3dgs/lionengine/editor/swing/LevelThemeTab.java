@@ -35,12 +35,12 @@ import com.b3dgs.lionengine.editor.ProjectPaths;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelThemePreview;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
  * The tab of a theme file, the theme of a level (REQ-RASTER-007, ADR-0441, features/themes.md "The generator"): its

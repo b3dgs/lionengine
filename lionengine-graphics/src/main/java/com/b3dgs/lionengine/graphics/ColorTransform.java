@@ -451,11 +451,11 @@ public final class ColorTransform
         }
         if (maskAmount > 0.0)
         {
-            text = join(text, "mask(" + Argb.toText(maskColor, Argb.RGB_DIGITS) + SEPARATOR + maskAmount + END);
+            text = join(text, "mask(" + Argb.toRgbText(maskColor) + SEPARATOR + maskAmount + END);
         }
         if (tint != CommandBuffer.NO_TINT)
         {
-            text = join(text, "tint(" + Argb.toText(tint, Argb.ARGB_DIGITS) + END);
+            text = join(text, "tint(" + Argb.toArgbText(tint) + END);
         }
         if (alpha < 1.0)
         {

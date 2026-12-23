@@ -28,12 +28,12 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.examples.floor.FloorArt;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.render.WrapMode;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.PerspectiveLayer;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 

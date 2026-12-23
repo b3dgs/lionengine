@@ -20,8 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
@@ -31,6 +29,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Background;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
 
 /**
  * The backgrounds and the particle emitters a {@link LevelPreview} draws from the references of its level

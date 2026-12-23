@@ -25,10 +25,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.camera.Projection;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.scenery.DepthLayer;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 

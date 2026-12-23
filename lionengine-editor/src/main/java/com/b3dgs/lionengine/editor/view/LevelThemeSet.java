@@ -17,13 +17,13 @@
 package com.b3dgs.lionengine.editor.view;
 
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.Theme;
-import com.b3dgs.lionengine.graphics.ThemeFade;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
-import com.b3dgs.lionengine.graphics.ThemeView;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Theme;
+import com.b3dgs.lionengine.scenery.ThemeFade;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.scenery.ThemeView;
 
 /**
  * The themes a {@link LevelThemePreview} draws (REQ-RASTER-007, ADR-0441): the theme of the document, the second theme

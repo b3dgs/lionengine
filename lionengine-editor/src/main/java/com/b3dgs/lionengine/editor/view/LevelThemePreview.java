@@ -28,10 +28,6 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
-import com.b3dgs.lionengine.graphics.Theme;
-import com.b3dgs.lionengine.graphics.ThemeFade;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
-import com.b3dgs.lionengine.graphics.ThemeView;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -39,6 +35,10 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Theme;
+import com.b3dgs.lionengine.scenery.ThemeFade;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.scenery.ThemeView;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**

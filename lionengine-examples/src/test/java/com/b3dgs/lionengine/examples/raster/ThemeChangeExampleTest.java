@@ -26,11 +26,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.Theme;
-import com.b3dgs.lionengine.graphics.ThemeFade;
-import com.b3dgs.lionengine.graphics.ThemeView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Theme;
+import com.b3dgs.lionengine.scenery.ThemeFade;
+import com.b3dgs.lionengine.scenery.ThemeView;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**

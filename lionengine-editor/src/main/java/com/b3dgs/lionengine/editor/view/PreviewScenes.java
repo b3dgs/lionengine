@@ -25,10 +25,10 @@ import com.b3dgs.lionengine.editor.PreviewFactory;
 import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
  * The one table of the views of the engine by format (ADR-0469): a level by {@link LevelPreview}, an object definition

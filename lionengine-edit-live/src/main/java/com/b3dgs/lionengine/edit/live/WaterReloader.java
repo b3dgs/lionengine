@@ -20,12 +20,12 @@ import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.graphics.Water;
-import com.b3dgs.lionengine.graphics.WaterDefinition;
-import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Water;
+import com.b3dgs.lionengine.scenery.WaterDefinition;
+import com.b3dgs.lionengine.scenery.WaterLoader;
 
 /**
  * The live reloader of the water files ({@value WaterLoader#FORMAT}): gives the new definition of a changed file to

@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.nebula.app;
 
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 
 /**
  * The background of every scene: the nebula, far stars and near stars, each a {@link ParallaxLayer} of an image the

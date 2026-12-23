@@ -19,12 +19,12 @@ package com.b3dgs.lionengine.examples.raster;
 import com.b3dgs.lionengine.EighthTurn;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.LineScroll;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.LineScroll;
 
 /**
  * Shows three effects the games of the Amiga drew with their Copper, with the same pixels on every renderer: a color

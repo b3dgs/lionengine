@@ -22,9 +22,6 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.BackgroundReloader;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
-import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundDefinition;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -32,6 +29,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.RenderCallback;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
+import com.b3dgs.lionengine.scenery.Background;
+import com.b3dgs.lionengine.scenery.BackgroundDefinition;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
 
 /**
  * The game of {@link BackgroundReloadExample}: a background advanced at each step and rendered at each frame; posts the

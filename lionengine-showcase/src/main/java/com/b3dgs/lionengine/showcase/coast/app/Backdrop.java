@@ -16,9 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.coast.app;
 
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
-import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
+import com.b3dgs.lionengine.scenery.PerspectiveLayer;
 import com.b3dgs.lionengine.showcase.coast.Course;
 import com.b3dgs.lionengine.showcase.coast.Race;
 import com.b3dgs.lionengine.showcase.coast.Tuning;

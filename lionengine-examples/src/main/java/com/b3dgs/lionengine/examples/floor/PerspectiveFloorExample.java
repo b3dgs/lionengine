@@ -19,11 +19,11 @@ package com.b3dgs.lionengine.examples.floor;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
-import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
+import com.b3dgs.lionengine.scenery.PerspectiveLayer;
 
 /**
  * A floor and a ceiling in perspective: each is one image drawn line by line, each row at its own scale and speed,
@@ -180,8 +180,9 @@ public final class PerspectiveFloorExample
     {
         floor.setScale(values.getTop(), values.getBottom(), previousScroll);
         floor.setFactor(values.getNear(), 0.0, previousScroll);
-        ceiling.setScale(values.getTop(), values.getBottom(), previousScroll);
-        ceiling.setFactor(values.getNear(), 0.0, previousScroll);
+        // The ceiling takes the depth and the speed of the floor.
+        ceiling.setScale(floor.getScaleTop(), floor.getScaleBottom(), previousScroll);
+        ceiling.setFactor(floor.getNearFactor(), floor.getFactorY(), previousScroll);
     }
 
     /**

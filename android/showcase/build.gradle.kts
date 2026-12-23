@@ -303,6 +303,7 @@ dependencies {
     val gameModules = listOf(
         "runtime",
         "graphics",
+        "scenery",
         "ecs",
         "physics",
         "dynamics",

@@ -19,11 +19,11 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 import com.b3dgs.lionengine.edit.live.BackgroundReloader;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.WaterReloader;
-import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
-import com.b3dgs.lionengine.graphics.Water;
-import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Background;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
+import com.b3dgs.lionengine.scenery.Water;
+import com.b3dgs.lionengine.scenery.WaterLoader;
 
 /**
  * The reloaders of the two engine files of the picture of Fox Hop, which the in-game editor of a development build

@@ -16,21 +16,32 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Colors packed in an integer, {@code 0xAARRGGBB}: their channels, their product and their hexadecimal text.
+ *
+ * <p>
+ * The text is the one of the definition files (ADR-0032): {@code #RRGGBB} for an opaque color, {@code #AARRGGBB} for a
+ * color with its alpha. It is written in upper case and read in either case. A game reads the colors of its files
+ * through their schema; these methods are for a tool that shows or asks a color, and for a drawing that multiplies
+ * two of them. Every method gives the same result on every platform and may be called from any thread.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class Argb
+public final class Argb
 {
-    /** Shift of the alpha channel. */
-    static final int ALPHA_SHIFT = 24;
+    /** Shift of the alpha channel: {@code argb >>> ALPHA_SHIFT} is the alpha, in {@code [0, 255]}. */
+    public static final int ALPHA_SHIFT = 24;
     /** Shift of the red channel. */
     static final int RED_SHIFT = 16;
     /** Shift of the green channel; the blue one is not shifted. */
     static final int GREEN_SHIFT = 8;
     /** Largest value of a channel. */
     static final int CHANNEL_MAX = 255;
-    /** Alpha of an opaque color, in place. */
-    static final int OPAQUE = 0xFF000000;
+    /** Alpha of an opaque color, in place: {@code OPAQUE | rgb} is the opaque color of an {@code 0xRRGGBB}. */
+    public static final int OPAQUE = 0xFF000000;
     /** Digits of a color without alpha. */
     static final int RGB_DIGITS = 6;
     /** Digits of a color with alpha. */
@@ -38,6 +49,10 @@ final class Argb
 
     /** Start of the text of a color. */
     private static final char PREFIX = '#';
+    /** Last character that may be a digit of a color: a lower case one. */
+    private static final char LAST_DIGIT = 'f';
+    /** Name of a text, for an error. */
+    private static final String NAME_TEXT = "Text";
     /** Hexadecimal radix. */
     private static final int HEX = 16;
     /** Bits of a hexadecimal digit. */
@@ -59,13 +74,13 @@ final class Argb
     }
 
     /**
-     * Multiplies two colors, channel by channel, the alpha included.
+     * Multiplies two colors, channel by channel, the alpha included: a tint applied to another one. Allocates nothing.
      *
-     * @param first The first color.
-     * @param second The second color.
+     * @param first The first color, packed {@code 0xAARRGGBB}.
+     * @param second The second color, packed {@code 0xAARRGGBB}.
      * @return The product, each channel rounded to the nearest; the other color when one is opaque white.
      */
-    static int multiply(int first, int second)
+    public static int multiply(int first, int second)
     {
         int result = 0;
         for (int shift = 0; shift <= ALPHA_SHIFT; shift += GREEN_SHIFT)
@@ -94,27 +109,86 @@ final class Argb
     }
 
     /**
-     * Returns the text of a color as the definition files write it.
+     * Returns the text of a color as short as the definition files read it back: without its alpha when it is opaque.
+     *
+     * @param argb The color, packed {@code 0xAARRGGBB}.
+     * @return The text, {@code #RRGGBB} for an opaque color and {@code #AARRGGBB} for another one, in upper case.
+     */
+    public static String toText(int argb)
+    {
+        return argb >>> ALPHA_SHIFT == CHANNEL_MAX ? toRgbText(argb) : toArgbText(argb);
+    }
+
+    /**
+     * Returns the text of a color without its alpha, for a value that has none.
+     *
+     * @param rgb The color, {@code 0xRRGGBB}; the bits above, such as an alpha, are ignored.
+     * @return The text, {@code #RRGGBB} in upper case.
+     */
+    public static String toRgbText(int rgb)
+    {
+        return toText(rgb, RGB_DIGITS);
+    }
+
+    /**
+     * Returns the text of a color with its alpha, even when it is opaque, so that every color has as many characters.
+     *
+     * @param argb The color, packed {@code 0xAARRGGBB}.
+     * @return The text, {@code #AARRGGBB} in upper case.
+     */
+    public static String toArgbText(int argb)
+    {
+        return toText(argb, ARGB_DIGITS);
+    }
+
+    /**
+     * Tells whether a text is a color that {@link #parse(String)} reads.
+     *
+     * @param text The text (never {@code null}).
+     * @return {@code true} for {@code #} followed by six or eight hexadecimal digits, {@code 0} to {@code 9} and
+     *         {@code A} to {@code F} in either case.
+     * @throws IllegalArgumentException If the text is {@code null}.
+     */
+    public static boolean isColor(String text)
+    {
+        Checks.notNull(text, NAME_TEXT);
+        final int digits = text.length() - 1;
+        boolean color = (digits == RGB_DIGITS || digits == ARGB_DIGITS) && text.charAt(0) == PREFIX;
+        for (int i = 1; i <= digits && color; i++)
+        {
+            // Digits of other alphabets are refused, as by the files.
+            color = text.charAt(i) <= LAST_DIGIT && Character.digit(text.charAt(i), HEX) >= 0;
+        }
+        return color;
+    }
+
+    /**
+     * Returns the color of a text.
+     *
+     * @param text The text, {@code #RRGGBB} or {@code #AARRGGBB}, in either case (never {@code null}).
+     * @return The color, packed {@code 0xAARRGGBB}; opaque for {@code #RRGGBB}.
+     * @throws IllegalArgumentException If the text is {@code null} or not a color ({@link #isColor(String)}).
+     */
+    public static int parse(String text)
+    {
+        if (!isColor(text))
+        {
+            throw new IllegalArgumentException("Not a color #RRGGBB or #AARRGGBB: " + text);
+        }
+        final int value = (int) Long.parseLong(text.substring(1), HEX);
+        return text.length() == RGB_DIGITS + 1 ? OPAQUE | value : value;
+    }
+
+    /**
+     * Returns the text of the lowest digits of a color.
      *
      * @param argb The color.
      * @param digits The number of digits, {@link #RGB_DIGITS} or {@link #ARGB_DIGITS}: the lowest ones.
      * @return The text, {@code #RRGGBB} or {@code #AARRGGBB} in upper case.
      */
-    static String toText(int argb, int digits)
+    private static String toText(int argb, int digits)
     {
         return append(new StringBuilder(digits + 1).append(PREFIX), argb, digits).toString();
-    }
-
-    /**
-     * Returns the color of a text already checked by the schema of its file.
-     *
-     * @param text The text, {@code #RRGGBB} or {@code #AARRGGBB}.
-     * @return The color; opaque for {@code #RRGGBB}.
-     */
-    static int parse(String text)
-    {
-        final int value = (int) Long.parseLong(text.substring(1), HEX);
-        return text.length() == RGB_DIGITS + 1 ? OPAQUE | value : value;
     }
 
     /**

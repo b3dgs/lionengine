@@ -17,12 +17,12 @@
 package com.b3dgs.lionengine.editor;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
-import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.scenery.WaterLoader;
 
 /**
  * The {@link FormatReader}s of the files of the scenery of a level and of its effects, for {@link EngineExtension}:

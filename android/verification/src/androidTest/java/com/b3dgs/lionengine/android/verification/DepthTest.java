@@ -32,10 +32,8 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -43,6 +41,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.DepthLayer;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 import com.b3dgs.lionengine.traits.Depth;
 import com.b3dgs.lionengine.traits.DepthCaptureSystem;
 import com.b3dgs.lionengine.traits.Lifetime;
@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Runs the depth feature (2.5D) of {@code camera}, {@code graphics}, {@code traits} and {@code composition} on Android
+ * Runs the depth feature (2.5D) of {@code camera}, {@code scenery}, {@code traits} and {@code composition} on Android
  * API 26 (ADR-0044, ADR-0250, ADR-0254): the law of the projection with its limits and its inverse; a depth layer
  * drawing its objects from the farthest to the nearest, each at its place and its scale, and leaving out those behind
  * the near limit or outside the frame; a parallax layer placed by its distance, moving with a sprite at that distance;

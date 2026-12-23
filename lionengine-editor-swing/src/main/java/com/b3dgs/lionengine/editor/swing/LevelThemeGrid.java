@@ -21,7 +21,6 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.event.MouseEvent;
-import java.util.Locale;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
@@ -32,6 +31,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.view.LevelThemePreview;
+import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 
@@ -70,10 +70,6 @@ final class LevelThemeGrid extends JComponent
     private static final int COMPONENTS = 3;
     /** The length of the text of a color: {@code #} and six digits. */
     private static final int COLOR_LENGTH = 7;
-    /** The radix of a color. */
-    private static final int HEX = 16;
-    /** The format of a color in a tool tip. */
-    private static final String COLOR_FORMAT = "#%06X";
 
     /**
      * Quantizes a color to a color depth, as the loader does.
@@ -136,9 +132,9 @@ final class LevelThemeGrid extends JComponent
         if (value != null && value.getKind() == JsonValue.Kind.STRING)
         {
             final String text = value.asString();
-            if (text.length() == COLOR_LENGTH && text.charAt(0) == '#')
+            if (text.length() == COLOR_LENGTH && Argb.isColor(text))
             {
-                color = Integer.parseInt(text.substring(1), HEX);
+                color = Argb.parse(text) & ~Argb.OPAQUE;
             }
         }
         return color;
@@ -256,7 +252,7 @@ final class LevelThemeGrid extends JComponent
         String text = null;
         if (colors != null && column < colors.length)
         {
-            text = String.format(Locale.ROOT, COLOR_FORMAT, Integer.valueOf(colors[column]));
+            text = Argb.toRgbText(colors[column]);
         }
         return text;
     }

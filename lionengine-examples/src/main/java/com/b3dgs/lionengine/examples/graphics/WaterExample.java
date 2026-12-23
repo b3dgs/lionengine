@@ -17,14 +17,14 @@
 package com.b3dgs.lionengine.examples.graphics;
 
 import com.b3dgs.lionengine.graphics.LineProgram;
-import com.b3dgs.lionengine.graphics.Water;
-import com.b3dgs.lionengine.graphics.WaterDefinition;
-import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Water;
+import com.b3dgs.lionengine.scenery.WaterDefinition;
+import com.b3dgs.lionengine.scenery.WaterLoader;
 
 /**
  * A water read from its definition file, placed in a line program and drawn through the render commands, then given a

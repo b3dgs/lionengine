@@ -49,8 +49,8 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelThemePreview;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
  * Test the tab of a theme file without display (REQ-RASTER-007, ADR-0441): the inspector beside the view of the preview

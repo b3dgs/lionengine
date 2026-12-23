@@ -429,6 +429,29 @@ final class ShapesTest
     }
 
     /**
+     * A filled rectangle returns the commands, which set the other fields of its entry, the color and the entries before
+     * it kept; an empty one adds no entry and returns them too.
+     */
+    @Test
+    void testFillRectangleChained()
+    {
+        try (Shapes shapes = new Shapes(new FakeTextures()))
+        {
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+            shapes.color(0xFF102030).fillRectangle(commands, 0.0F, 0.0F, 2.0F, 2.0F);
+
+            assertSame(commands, shapes.fillRectangle(commands, 4.0F, 0.0F, 2.0F, 2.0F).alpha(0.25F));
+            assertEquals(2, commands.size());
+            assertEquals(1.0F, commands.getAlpha(0));
+            assertEquals(0.25F, commands.getAlpha(1));
+            assertEquals(0xFF102030, commands.getTint(1));
+
+            assertSame(commands, shapes.fillRectangle(commands, 4.0F, 0.0F, 0.0F, 2.0F));
+            assertEquals(2, commands.size());
+        }
+    }
+
+    /**
      * The texture is one opaque white pixel, created once and released once by the close, after which drawing is
      * refused.
      */
@@ -528,7 +551,7 @@ final class ShapesTest
             shapes.color(0xFF00FF00).width(1.5F);
             shapes.line(commands, offset, 2.0F, 40.0F, 30.0F + offset);
             shapes.line(commands, 0.0F, 3.0F + offset, 40.0F, 3.0F + offset);
-            shapes.fillRectangle(commands, offset, 10.0F, 20.0F, 12.0F);
+            shapes.fillRectangle(commands, offset, 10.0F, 20.0F, 12.0F).alpha(0.5F);
             shapes.rectangle(commands, 30.0F + offset, 10.0F, 20.0F, 12.0F);
             shapes.fillCircle(commands, 60.0F + offset, 40.0F, 12.0F);
             shapes.circle(commands, 100.0F, 40.0F + offset, 15.0F);

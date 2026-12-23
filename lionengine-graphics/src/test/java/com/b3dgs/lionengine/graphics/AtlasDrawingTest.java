@@ -226,24 +226,6 @@ final class AtlasDrawingTest
     }
 
     /**
-     * The copies of a parallax layer read the image in the page.
-     */
-    @Test
-    void testParallax()
-    {
-        final Drawing plain = new Drawing(false);
-        final Drawing packed = new Drawing(true);
-        for (final Drawing drawing : List.of(plain, packed))
-        {
-            final ParallaxLayer layer = new ParallaxLayer(drawing.cache.load(PROP));
-            layer.render(drawing.commands, 3.0, 0.0, WIDTH, HEIGHT);
-        }
-
-        assertSameDrawing(plain, packed);
-        assertEquals(5, packed.commands.getSourceWidth(0));
-    }
-
-    /**
      * The particles of a sheet read their frames in the page.
      */
     @Test
