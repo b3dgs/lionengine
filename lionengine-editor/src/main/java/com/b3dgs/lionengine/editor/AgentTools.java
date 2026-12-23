@@ -27,13 +27,13 @@ import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The tools of the agent server (editor-agents.md decisions 3 and 4, ADR-0415, ADR-0416; the playtest tools of
- * playtest-bots.md batch 2, ADR-0421): their definitions, which {@code tools/list} gives, and their calls. A call
- * names its file by a path of {@link AgentFiles}; a file that is not a data file of the project, a format without
- * schema, a file the engine refuses or a change it refuses is a result marked as an error, never an error of the
- * protocol. Before each call, the files of the opened documents are checked against the disk as the window checks
- * them when it regains the focus: the result names each file found changed under edits not saved, and the save that
- * finds one writes nothing (ADR-0469).
+ * The tools of the agent server (editor-agents.md, "The tools" and "Reading and changing", ADR-0415, ADR-0416; the
+ * playtest tools of playtest-bots.md, "The agent server", ADR-0421): their definitions, which {@code tools/list} gives,
+ * and their calls. A call names its file by a path of {@link AgentFiles}; a file that is not a data file of the
+ * project, a format without schema, a file the engine refuses or a change it refuses is a result marked as an error,
+ * never an error of the protocol. Before each call, the files of the opened documents are checked against the disk as
+ * the window checks them when it regains the focus: the result names each file found changed under edits not saved, and
+ * the save that finds one writes nothing (ADR-0469).
  */
 final class AgentTools
 {

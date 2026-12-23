@@ -635,7 +635,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code SplittableRandom} (API 24) exists on API 26 (it was missing on API 21, the minimum until ADR-0162).
+     * {@code SplittableRandom} (API 24) exists on API 26 (it is missing on API 21, ADR-0162).
      */
     @Test
     public void testSplittableRandom()
@@ -653,8 +653,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * {@code java.nio.file} (API 26) writes, reads and deletes a file (it was missing on API 21, the minimum until
-     * ADR-0162).
+     * {@code java.nio.file} (API 26) writes, reads and deletes a file (it is missing on API 21, ADR-0162).
      */
     @Test
     public void testNioFiles()

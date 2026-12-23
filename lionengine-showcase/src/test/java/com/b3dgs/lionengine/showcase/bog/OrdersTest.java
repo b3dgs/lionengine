@@ -25,8 +25,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of the refusals of the orders (ADR-0272, "World, steps and orders", ADR-0284): each refused order changes
- * nothing, adds a refusal for its side and, when it has one, the message that tells why.
+ * Tests of the refusals of the orders (real-time-strategy.md, "World, steps and orders", ADR-0284): each refused order
+ * changes nothing, adds a refusal for its side and, when it has one, the message that tells why.
  */
 final class OrdersTest
 {

@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Characterization of the render commands of the background of Fox Hop (REQ-FLOOR-001, REQ-SPRITE-012, ADR-0301,
- * background-file.md, batch 4): every field of every command of the frame, line table of the planes included, folded
+ * background-file.md, "Fox Hop"): every field of every command of the frame, line table of the planes included, folded
  * into a checksum for the scrolls and the times of the menu and of the play scene. The checksums were taken on the
  * background built in code, then kept when it was built from {@code meadow/background.json}; they were taken again,
  * the commands the same but for the numbers of their textures, when the assets stopped loading its images: a change of

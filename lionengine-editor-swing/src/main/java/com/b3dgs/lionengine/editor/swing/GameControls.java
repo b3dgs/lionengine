@@ -40,10 +40,10 @@ import com.b3dgs.lionengine.network.ServerInfo;
 import com.b3dgs.lionengine.network.Transport;
 
 /**
- * The window attached to a running game (editor-attachment.md decisions 10 and 11, ADR-0404): the attach dialog and the
- * search of the games of the local network, the {@link GameAttachment} of the workspace updated by a Swing timer, the
- * dialog of the different documents, the controls of the simulation, the state of the session in the status bar and the
- * groups skipped or refused in the problems panel. Swing event thread only.
+ * The window attached to a running game (editor-attachment.md, "Simulation" and "In the window", ADR-0404): the attach
+ * dialog and the search of the games of the local network, the {@link GameAttachment} of the workspace updated by a
+ * Swing timer, the dialog of the different documents, the controls of the simulation, the state of the session in the
+ * status bar and the groups skipped or refused in the problems panel. Swing event thread only.
  */
 final class GameControls implements AttachmentListener
 {

@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
- * The tile tools of the level tab (level-format.md "The level tab", decisions 22 and 23, ADR-0389): a gesture on the
+ * The tile tools of the level tab (level-format.md, "Level tab", ADR-0389): a gesture on the
  * cells of a tile layer, from the press to the release of the left button, which becomes one group of the level
  * document.
  *

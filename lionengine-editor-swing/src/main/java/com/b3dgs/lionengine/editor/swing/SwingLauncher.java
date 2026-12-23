@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
- * The launcher of the desktop editor (desktop-editor.md decision 12, ADR-0363): one {@code main} for the window and
+ * The launcher of the desktop editor (desktop-editor.md, "Launcher", ADR-0363): one {@code main} for the window and
  * the command line. Given a command of the command line ({@code schema}, {@code validate}, {@code apply},
  * {@code import}, {@code import-picture}, {@code render}, {@code playtest}, {@code serve}, {@code help}), it runs it as
  * {@link EditorLauncher#run(String[], EditorExtension...)} does, the pictures of the views of the engine given to its

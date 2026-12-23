@@ -30,7 +30,8 @@
             <artifactId>lionengine-resources</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- edit-documents.md batch 4: the edit formats of the registry and the journal format. -->
+        <!-- edit-documents.md, "Saving and the round trip": the edit formats of the registry and the journal
+             format. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-edit</artifactId>
@@ -61,8 +62,8 @@
             <artifactId>lionengine-scenery</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- editor-command-line.md batch 3: the sprite sheets, read with an image cache, a headless texture store
-             and the ImageIO decoder; the bindings; the auto-tiling rules. -->
+        <!-- editor-command-line.md, "Formats and traits of the engine": the sprite sheets, read with an image cache, a
+             headless texture store and the ImageIO decoder; the bindings; the auto-tiling rules. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-render-api</artifactId>
@@ -108,19 +109,21 @@
             <artifactId>lionengine-inventory-ui</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- desktop-editor.md batch 5 (ADR-0364): the loop of a view of the engine. -->
+        <!-- desktop-editor.md, "Views of the engine" (ADR-0364): the loop of a view of the engine. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-runtime</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- desktop-editor.md batch 7 (ADR-0366, decision 17): the ParticleReloader of the particle preview. -->
+        <!-- desktop-editor.md, "The particle editor" (ADR-0366, decision 17): the ParticleReloader of the particle
+             preview. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-edit-live</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- editor-attachment.md batch 4 (ADR-0403): the workspace attached to a running game through the session. -->
+        <!-- editor-attachment.md, "Documents on attach" and "Changes during the session" (ADR-0403): the workspace
+             attached to a running game through the session. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-edit-session</artifactId>
@@ -131,8 +134,8 @@
             <artifactId>lionengine-network</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- object-editors.md batch 5 (ADR-0373): the camera of the object preview and the debug drawing of its
-             shapes. -->
+        <!-- object-editors.md, "The object preview" (ADR-0373): the camera of the object preview and the debug drawing
+             of its shapes. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-camera</artifactId>
@@ -143,8 +146,8 @@
             <artifactId>lionengine-debug</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- level-format.md batch 6 (ADR-0384): the level format, read with its tileset files, and the check of the
-             values of its objects over the registries of the launcher (decision 12, the rule of ADR-0153 changed). -->
+        <!-- level-format.md, "Objects" (ADR-0384): the level format, read with its tileset files, and the check of the
+             values of its objects over the registries of the launcher. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-level</artifactId>

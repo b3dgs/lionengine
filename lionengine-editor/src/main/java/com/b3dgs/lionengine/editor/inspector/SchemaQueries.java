@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
  */
 final class SchemaQueries
 {
-    /** Step of a real without step and without both bounds (decision 6). */
+    /** Step of a real without step and without both bounds. */
     static final BigDecimal REAL_STEP = new BigDecimal("0.01");
     /** Number of steps of the range of a real with both bounds and without step. */
     private static final BigDecimal REAL_DIVISIONS = BigDecimal.valueOf(100L);
@@ -81,7 +81,7 @@ final class SchemaQueries
     }
 
     /**
-     * Returns the step of a number (decision 6).
+     * Returns the step of a number (desktop-editor.md, "Inspector model").
      *
      * @param number The parameter of the number.
      * @return The declared step, else {@code 1} for an integer, else {@code 1/100} of the range of a real with both

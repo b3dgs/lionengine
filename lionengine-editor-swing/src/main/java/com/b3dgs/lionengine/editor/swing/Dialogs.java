@@ -74,7 +74,8 @@ interface Dialogs
     File chooseJournal();
 
     /**
-     * Asks for a Tiled map or an LDtk project to import into a level (level-format.md decision 18, ADR-0391).
+     * Asks for a Tiled map or an LDtk project to import into a level (level-format.md, "Import of Tiled and LDtk",
+     * ADR-0391).
      *
      * @return The file, {@code null} when cancelled.
      */
@@ -123,7 +124,7 @@ interface Dialogs
 
     /**
      * Asks where to attach to a game: its address, port, way and pairing code, among the games found by a search
-     * (editor-attachment.md decision 11, ADR-0404).
+     * (editor-attachment.md, "In the window", ADR-0404).
      *
      * @param offered The address offered first.
      * @param found The games found by the search, empty when none or not searched.
@@ -133,7 +134,7 @@ interface Dialogs
 
     /**
      * Asks which documents that differ from the game's get the project's version sent, and lists the keys of the game
-     * with no file in the project (editor-attachment.md decision 8, ADR-0404).
+     * with no file in the project (editor-attachment.md, "Documents on attach", ADR-0404).
      *
      * @param different The files whose document differs from the game's.
      * @param leftOut The keys of the game with no file.

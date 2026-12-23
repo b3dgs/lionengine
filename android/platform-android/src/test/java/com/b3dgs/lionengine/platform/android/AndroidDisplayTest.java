@@ -184,9 +184,9 @@ final class AndroidDisplayTest
     }
 
     /**
-     * Regression (owner report of 2026-12-10, ADR-0317): created before the GL surface exists, with an empty surface,
-     * the display of a full-window {@code FIT} request scales a 640 by 360 frame to fill each surface the GL thread
-     * reports afterwards, at the start and after a rotation and a split screen, the remainder centered.
+     * Regression (ADR-0317): created before the GL surface exists, with an empty surface, the display of a full-window
+     * {@code FIT} request scales a 640 by 360 frame to fill each surface the GL thread reports afterwards, at the start
+     * and after a rotation and a split screen, the remainder centered.
      */
     @Test
     void testFullWindowFillsTheSurface()

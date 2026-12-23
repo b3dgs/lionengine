@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Regression test of the display rows of the menus: in every language and in the font and the row width of every game,
  * the label of the screen mode and of the resolution, the longest value and the markers around it fit in the row, the
- * resolution with a refresh rate of three digits included (owner feedback of 2026-12-12, ADR-0378).
+ * resolution with a refresh rate of three digits included (ADR-0378).
  */
 final class DisplayLabelsFitTest
 {

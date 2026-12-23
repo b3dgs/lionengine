@@ -37,9 +37,9 @@ import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelMarker;
 
 /**
- * Test the import of a level from the menu of the window without display (level-format.md "The importers and the
- * command import", decision 15, ADR-0391): the same importer as the command, its questions, its report shown, the
- * new files listed and the level imported opened; a cancel and a refusal write nothing.
+ * Test the import of a level from the menu of the window without display (level-format.md, "Import of Tiled and LDtk",
+ * ADR-0391): the same importer as the command, its questions, its report shown, the new files listed and the level
+ * imported opened; a cancel and a refusal write nothing.
  */
 final class LevelImportsTest
 {

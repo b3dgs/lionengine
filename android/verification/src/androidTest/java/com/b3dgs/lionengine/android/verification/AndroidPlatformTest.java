@@ -68,7 +68,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * GL thread, then gained back, a close request vetoed then accepted with the back key, the activity finished by the
  * platform, and its GL thread ended once the activity is destroyed, so that an object confined to the GL thread is
  * handed to another thread (ADR-0119); the background told to the lifecycle listener on the GL thread before
- * {@code onPause} returns and the foreground after the resume, in order (ADR-0146, OQ-191); the hardware keyboard
+ * {@code onPause} returns and the foreground after the resume, in order (ADR-0146); the hardware keyboard
  * capability read against the configuration of the activity, then following the configuration changes the application
  * reports, until the activity is destroyed (REQ-PLATFORM-005, ADR-0293). The pixels are those of the JVM checks of the
  * renderer against the AWT renderer.
@@ -207,7 +207,7 @@ public final class AndroidPlatformTest
     /**
      * The background is told to the lifecycle listener on the GL thread before the {@code onPause} of the activity
      * returns, then the GL thread is parked; the foreground is told once the activity is resumed; each once, in order,
-     * and nothing at the launch (ADR-0146, OQ-191, REQ-PLATFORM-002).
+     * and nothing at the launch (ADR-0146, REQ-PLATFORM-002).
      */
     @Test
     public void testLifecycleOrder()

@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 
 /**
- * Test of the check of a document of the {@link Workspace} against the other documents as edited (ADR-0491, OQ-330): a
+ * Test of the check of a document of the {@link Workspace} against the other documents as edited (ADR-0491): a
  * group and a save read them edited, an opening reads the files, a save writes only its file.
  */
 final class WorkspaceEditedTest

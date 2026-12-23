@@ -64,10 +64,10 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * Test the tab of a sprite sheet file without display (object-editors.md "The sprite sheet editor", decisions 7, 11
- * and 14, ADR-0374): the inspector beside the list of the animations and the view of the preview, a click on a cell
- * posting one group undone as one, the overlay matching the cells at every zoom, a change of a duration followed at
- * the next frame, the controls, the view closed with its tab.
+ * Test the tab of a sprite sheet file without display (object-editors.md, "The sheet tab" and "The tabs", ADR-0374):
+ * the inspector beside the list of the animations and the view of the preview, a click on a cell posting one group
+ * undone as one, the overlay matching the cells at every zoom, a change of a duration followed at the next frame, the
+ * controls, the view closed with its tab.
  */
 final class SheetTabTest
 {

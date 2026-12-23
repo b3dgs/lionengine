@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.edit.FieldPath;
 
 /**
- * One row of the inspector model (desktop-editor.md, "The model", ADR-0362): a value of the document, its kind, its
- * place ({@link FieldPath}) and what its parameter declares, read at the revision of the model.
+ * One row of the inspector model (desktop-editor.md, "Inspector model", ADR-0362): a value of the document, its kind,
+ * its place ({@link FieldPath}) and what its parameter declares, read at the revision of the model.
  *
  * <p>
  * A row is a member of the object of the file, of a group, of a registered object (a trait) or of an element of a
@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.edit.FieldPath;
  * A member not written has no value ({@link #isDefault()}): the component shows its default ({@link #getDefault()}),
  * marked as a default. The bounds, the unit and the step are those of the number, or of the element of a range; the
  * step is the declared step, else {@code 1} for an integer, else {@code 1/100} of the range of a real with both bounds,
- * else {@code 0.01} (decision 6). The hints {@link #getNotBelow()} and {@link #getSameCount()} name the other member
+ * else {@code 0.01}. The hints {@link #getNotBelow()} and {@link #getSameCount()} name the other member
  * of a check across members, which the editor never checks itself: the document refuses the group.
  * </p>
  *
@@ -281,7 +281,7 @@ public final class InspectorRow
     }
 
     /**
-     * Returns the step of a number (decision 6): the declared step, else {@code 1} for an integer, else {@code 1/100}
+     * Returns the step of a number: the declared step, else {@code 1} for an integer, else {@code 1/100}
      * of the range of a real with both bounds, else {@code 0.01}. A real posted is rounded to its decimals.
      *
      * @return The step, positive; {@code null} for a row that is not a number or a range.
@@ -349,7 +349,7 @@ public final class InspectorRow
     }
 
     /**
-     * Returns the keys a new entry of a map may still take (object-editors.md, "Trait ids", ADR-0370): the keys
+     * Returns the keys a new entry of a map may still take (object-editors.md, "Data of the game", ADR-0370): the keys
      * offered ({@link #getChoices()}) that the map does not write yet, so for the {@code traits} of an object
      * definition the trait ids of {@link com.b3dgs.lionengine.editor.EditorRegistry#getTraits()} not in the file.
      *

@@ -21,8 +21,8 @@ import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The minds of the units in a fight (ADR-0272, "Combat"; ADR-0286): the targets they choose, how they reach them and
- * when they give up; the attacks themselves run in the combat ({@link Combat}).
+ * The minds of the units in a fight (real-time-strategy.md, "Combat"; ADR-0286): the targets they choose, how they
+ * reach them and when they give up; the attacks themselves run in the combat ({@link Combat}).
  *
  * <p>
  * A soldier that rests, or a unit that lost its target, takes the nearest enemy it sees within its sight: units

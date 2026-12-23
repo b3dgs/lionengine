@@ -23,8 +23,8 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Makes a random map from a seed (ADR-0272, "Random map"), fair by a half turn: every cell written is written with its
- * mirror, so the bottom half (rows {@code 0} to {@value #MIDDLE} minus one) made, the map is made.
+ * Makes a random map from a seed (real-time-strategy.md, "Maps"), fair by a half turn: every cell written is written
+ * with its mirror, so the bottom half (rows {@code 0} to {@value #MIDDLE} minus one) made, the map is made.
  *
  * <p>
  * The start of side 1 is placed in the bottom-left quarter, {@value #START_MIN} to {@value #START_MAX} cells from each

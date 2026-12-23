@@ -25,10 +25,10 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * The timer of the views of the engine (desktop-editor.md decision 2, option A, ADR-0364): a Swing timer that iterates
- * each view shown once per tick, at the default update rate of the loop, on the Swing event thread, which is so the
- * runtime thread of every view; a change applied to a document is therefore always between two iterations. A hidden
- * view (its tab not shown) is not iterated. Thread: the Swing event thread.
+ * The timer of the views of the engine (desktop-editor.md, "Lifecycle and threads", ADR-0364): a Swing timer that
+ * iterates each view shown once per tick, at the default update rate of the loop, on the Swing event thread, which is
+ * so the runtime thread of every view; a change applied to a document is therefore always between two iterations. A
+ * hidden view (its tab not shown) is not iterated. Thread: the Swing event thread.
  */
 final class ViewTimer
 {

@@ -54,10 +54,10 @@ import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * Headless tests of the panel of a match (ADR-0272, "Panel"; ADR-0285), through the whole game: the commands of each
- * selection with their empty cells and disabled looks, a key and a click giving the same order, a tooltip, the icons
- * of a queue cancelling, the selection area, the resources bar, the texts of every language, and the pointer over the
- * panel or the top bar never reaching the world.
+ * Headless tests of the panel of a match (real-time-strategy.md, "Display"; ADR-0285), through the whole game: the
+ * commands of each selection with their empty cells and disabled looks, a key and a click giving the same order, a
+ * tooltip, the icons of a queue cancelling, the selection area, the resources bar, the texts of every language, and the
+ * pointer over the panel or the top bar never reaching the world.
  */
 final class PanelTest
 {

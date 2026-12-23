@@ -74,7 +74,7 @@ public final class Physics
     }
 
     /**
-     * Returns the check of the values of the objects of the level, for its reader (level-format.md decision 9): the
+     * Returns the check of the values of the objects of the level, for its reader (level-format.md, "Objects"): the
      * check of the builder of the objects, over the factories of the traits of the definition files of the bodies, in
      * a world of its own, and the object kinds of the level ({@link LevelKinds}); it creates nothing.
      *

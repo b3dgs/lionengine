@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.Unit;
 
 /**
  * Tests the declarations of {@link WaterSchema} an editor shows: the {@code basic} flags, the units, the ranges, the
- * steps and the colors of "The water" of the background file page (REQ-EDIT-002, ADR-0331, ADR-0357). The contract
- * suite checks that the reader reads what the schema declares ({@link WaterSchemaContractTest}), the loader test that
- * each range is refused outside ({@code WaterLoaderTest}).
+ * steps and the colors of the format (background-file.md, "Files and formats"; REQ-EDIT-002, ADR-0331, ADR-0357). The
+ * contract suite checks that the reader reads what the schema declares ({@link WaterSchemaContractTest}), the loader
+ * test that each range is refused outside ({@code WaterLoaderTest}).
  */
 final class WaterSchemaTest
 {
@@ -127,7 +127,7 @@ final class WaterSchemaTest
     }
 
     /**
-     * The ranges and the steps of the page: the lines at least {@code 0} or {@code 1} by {@code 1}, the period of the
+     * The ranges and the steps of the format: the lines at least {@code 0} or {@code 1} by {@code 1}, the period of the
      * tide above {@code 0} by {@code 0.5}, the amplitude at least {@code 0} by {@code 0.5}, the wavelength above
      * {@code 0} by {@code 1}, the speed by {@code 1}, the opacities in {@code [0, 1]} by {@code 0.01}.
      */

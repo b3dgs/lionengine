@@ -50,8 +50,8 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Test of the {@link ViewPlatform}, without display (desktop-editor.md decision 1, ADR-0364): its canvas never
- * shown, its fixed display, its requests reported, its start and its frames.
+ * Test of the {@link ViewPlatform}, without display (desktop-editor.md, "Views of the engine", ADR-0364): its canvas
+ * never shown, its fixed display, its requests reported, its start and its frames.
  */
 final class ViewPlatformTest
 {

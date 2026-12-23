@@ -20,8 +20,8 @@ import com.b3dgs.lionengine.tilemap.TileChangedListener;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The wood of the trees of a match (ADR-0272, "Economy"): {@value #WOOD} wood in each tree of the {@code forest}
- * layer at the start, kept by cell.
+ * The wood of the trees of a match (real-time-strategy.md, "Economy"): {@value #WOOD} wood in each tree of the
+ * {@code forest} layer at the start, kept by cell.
  *
  * <p>
  * A stroke takes one wood. A felled tree (wood {@code 0}) is destroyed in the {@code forest} layer

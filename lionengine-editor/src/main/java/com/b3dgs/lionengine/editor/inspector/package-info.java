@@ -15,9 +15,9 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * The inspector model of the desktop editor (desktop-editor.md batch 3, ADR-0362): the rows of a document generated
- * from the schema of its format and of its traits, their values at a revision, and the operation groups of a change,
- * of a structural edit and of a gesture, posted through the {@link com.b3dgs.lionengine.editor.Workspace}. Headless:
- * the components of the desktop editor only show the rows.
+ * The inspector model of the desktop editor (desktop-editor.md, "Inspector model", ADR-0362): the rows of a document
+ * generated from the schema of its format and of its traits, their values at a revision, and the operation groups of a
+ * change, of a structural edit and of a gesture, posted through the {@link com.b3dgs.lionengine.editor.Workspace}.
+ * Headless: the components of the desktop editor only show the rows.
  */
 package com.b3dgs.lionengine.editor.inspector;

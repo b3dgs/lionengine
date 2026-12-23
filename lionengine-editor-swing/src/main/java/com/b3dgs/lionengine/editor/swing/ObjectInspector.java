@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The inspector of the selected object of the level tab (level-format.md "The level tab", decision 22, ADR-0391,
+ * The inspector of the selected object of the level tab (level-format.md, "Level tab", ADR-0391,
  * ADR-0480), in place of the inspector of the level while an object is selected: its position in meters, over the rows
  * of its values ({@link InspectorModel#ofObject}) in the same {@link InspectorPanel} as a document, titled by its
  * definition (its file or its registry id) and its name. A change of a value is one group, its refusal shown at its

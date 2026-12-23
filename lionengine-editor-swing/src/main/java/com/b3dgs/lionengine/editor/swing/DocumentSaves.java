@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
  * Saves the documents of the {@link EditorShell}, the user asked which version to keep when a file changed on the disk
- * (desktop-editor.md, "The shell", ADR-0363), and offers to save the other changed files a file just saved needs
+ * (desktop-editor.md, "The window", ADR-0363), and offers to save the other changed files a file just saved needs
  * (ADR-0495), then those whose files on the disk it broke (ADR-0496). The Swing event thread makes every call.
  */
 final class DocumentSaves

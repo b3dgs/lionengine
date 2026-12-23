@@ -16,6 +16,6 @@
  */
 /**
  * Example of the view of a level file in the desktop editor, headless: the level drawn as the game draws it, a painted
- * cell and a removed object seen at the next frame (level-format.md "The level view", ADR-0387).
+ * cell and a removed object seen at the next frame (level-format.md, "Level view", ADR-0387).
  */
 package com.b3dgs.lionengine.examples.editor.level;

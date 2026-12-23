@@ -17,10 +17,10 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The state of the rules of a match that its systems share (ADR-0272, "World, steps and orders"): the map, its
- * passability, the objects, the two sides, the events of the step, the wood of the trees, the fields of the workers,
- * the sites, the sight of the sides, the deaths and the falls, the result and the time of the match (ADR-0286). Made
- * once with the match; the systems read and change it at the steps, and the view reads it.
+ * The state of the rules of a match that its systems share (real-time-strategy.md, "World, steps and orders"): the map,
+ * its passability, the objects, the two sides, the events of the step, the wood of the trees, the fields of the
+ * workers, the sites, the sight of the sides, the deaths and the falls, the result and the time of the match
+ * (ADR-0286). Made once with the match; the systems read and change it at the steps, and the view reads it.
  *
  * @since 11.0.0
  */

@@ -31,9 +31,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests of the economy (ADR-0272, "Economy", ADR-0284): a worker's trips to a tree and to a mine with their timings, a
- * tree felled and its borders, the stump and the open cell, a mine exhausted, the field home after a town hall is
- * built.
+ * Tests of the economy (real-time-strategy.md, "Economy", ADR-0284): a worker's trips to a tree and to a mine with
+ * their timings, a tree felled and its borders, the stump and the open cell, a mine exhausted, the field home after a
+ * town hall is built.
  */
 final class EconomyTest
 {

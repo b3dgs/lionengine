@@ -729,8 +729,8 @@ final class StageTest
 
     /**
      * A weapon taken shoots at the power of the moth, not at the largest one: the spread shoots three bullets in a fan
-     * and the all-round one ahead and one behind at the first power, and the next power adds bullets (regression of
-     * the owner feedback of 2026-12-12, ADR-0378).
+     * and the all-round one ahead and one behind at the first power, and the next power adds bullets (regression,
+     * ADR-0378).
      */
     @Test
     void testWeaponFollowsThePower()

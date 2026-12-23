@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The sprite of the tab of an object file (object-editors.md "The sprite", decision 8, ADR-0375): the one the launcher
+ * The sprite of the tab of an object file (object-editors.md, "The object tab", ADR-0375): the one the launcher
  * gives for the file ({@link com.b3dgs.lionengine.editor.EditorRegistry#getObjectSprite(ResourceKey)}), else the one
  * chosen in the tab, a sprite sheet file of the project under the resource folder of the object file and one of its
  * animations, kept in the editor's state ({@link EditorState#getObjectSprite(File)}), never in the project.

@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 
 /**
- * The object and shape tools of the level tab (level-format.md "The level tab", decision 22, ADR-0391): a gesture of
+ * The object and shape tools of the level tab (level-format.md, "Level tab", ADR-0391): a gesture of
  * the left button on the objects and the shapes of the object layers, each one group of the level document applied
  * through the workspace, and the selection of the tab.
  *

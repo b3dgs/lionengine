@@ -65,7 +65,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
- * Test the tab of a level file without display (level-format.md "The level tab", decisions 22 and 23, ADR-0389): the
+ * Test the tab of a level file without display (level-format.md, "Level tab", ADR-0389): the
  * list of the layers above the inspector, the view under its overlay with its scroll bars, the palette of the tiles of
  * the selected tile layer; a drag painting a row is one group undone as one; erase, fill and pick; the view closed with
  * its tab.
@@ -510,7 +510,7 @@ final class LevelTabTest
     }
 
     /**
-     * Test the tab follows an edit of the tileset of the level, not saved, then its undo (OQ-315, ADR-0480).
+     * Test the tab follows an edit of the tileset of the level, not saved, then its undo (ADR-0480).
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied.

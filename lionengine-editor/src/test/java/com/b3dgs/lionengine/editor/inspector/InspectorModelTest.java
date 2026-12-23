@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.editor.Workspace;
 /**
  * Tests of the {@link InspectorModel}: the rows by kind of a document, their values, the group of a change of each
  * kind accepted by the document, a value refused with its field, a gesture merged into one undo step, the
- * {@code basic} filter and the inspectors of the extensions (desktop-editor.md batch 3, ADR-0362).
+ * {@code basic} filter and the inspectors of the extensions (desktop-editor.md, "Inspector model", ADR-0362).
  */
 final class InspectorModelTest
 {
@@ -135,7 +135,7 @@ final class InspectorModelTest
     }
 
     /**
-     * Test the values and what a row declares: written or default, bounds, steps (decision 6), hints and flags.
+     * Test the values and what a row declares: written or default, bounds, steps, hints and flags.
      *
      * @param temp The folder of the file.
      * @throws IOException If the file cannot be written or read.

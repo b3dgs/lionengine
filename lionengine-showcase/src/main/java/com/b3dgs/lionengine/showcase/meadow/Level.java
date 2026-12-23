@@ -76,7 +76,7 @@ public final class Level
     public static final String TILES = "tiles";
 
     /**
-     * Loads the level of the game, its values checked by the builder of its objects (level-format.md decision 9).
+     * Loads the level of the game, its values checked by the builder of its objects (level-format.md, "Objects").
      *
      * @param resources The resources of the game.
      * @param group The sheet group receiving the tileset.
@@ -168,7 +168,7 @@ public final class Level
     }
 
     /**
-     * Follows a level the in-game editor changed (level-format.md decision 26): the objects, shapes and cells
+     * Follows a level the in-game editor changed (level-format.md, "In a running game"): the objects, shapes and cells
      * of the new level become the level of the game, so that the next life is built from them. The map is not touched:
      * the editor set its changed cells itself, and {@link #restore()} puts it back to these cells. Nothing changes if
      * the new level is refused.

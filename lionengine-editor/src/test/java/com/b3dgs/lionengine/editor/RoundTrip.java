@@ -34,10 +34,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The round trip of a data file as an edit document (REQ-EDIT-003, edit-documents.md "Saving"): the file is opened,
- * saved and opened again, and three conditions hold: the tree of the file and the tree of the saved bytes are equal,
- * the engine reader of the format reads the saved bytes, and saving the saved document again gives the same bytes and
- * the same hash. The file is only read, never rewritten.
+ * The round trip of a data file as an edit document (REQ-EDIT-003, edit-documents.md, "Saving and the round trip"): the
+ * file is opened, saved and opened again, and three conditions hold: the tree of the file and the tree of the saved
+ * bytes are equal, the engine reader of the format reads the saved bytes, and saving the saved document again gives the
+ * same bytes and the same hash. The file is only read, never rewritten.
  */
 final class RoundTrip
 {

@@ -40,13 +40,12 @@ import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
  * The in-game editor of a development build of Fox Hop (REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007, in-game-editor.md,
- * batches 6 and 7): a {@link LiveEditor} of the development profile created with the play scene, whose interface
- * {@code F4} opens and closes over the scene. On the desktop it has the mouse front-end ({@link LiveFrontEnd#MOUSE}),
- * created by {@link FoxHop} for a development build. On Android it has the touch front-end
- * ({@link LiveFrontEnd#TOUCH}), created by {@link DevelopmentBuild} for a build with the Gradle property
- * {@code showcase.develop}:
- * two fingers held for {@value EditGesture#HOLD} second on the frame, neither on a virtual button, open the
- * interface ({@link EditGesture}), a tap selects, the rows are sized for a finger, and the back key closes it.
+ * "Fox Hop"): a {@link LiveEditor} of the development profile created with the play scene, whose interface {@code F4}
+ * opens and closes over the scene. On the desktop it has the mouse front-end ({@link LiveFrontEnd#MOUSE}), created by
+ * {@link FoxHop} for a development build. On Android it has the touch front-end ({@link LiveFrontEnd#TOUCH}), created
+ * by {@link DevelopmentBuild} for a build with the Gradle property {@code showcase.develop}: two fingers held for
+ * {@value EditGesture#HOLD} second on the frame, neither on a virtual button, open the interface ({@link EditGesture}),
+ * a tap selects, the rows are sized for a finger, and the back key closes it.
  *
  * <p>
  * The editor exposes the background ({@code background.json}, listed first as a box the size of the view, so a press on

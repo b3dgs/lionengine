@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.level;
 import java.util.List;
 
 /**
- * An object layer of a level (ADR-0380, decision 7 of the level format): the objects placed in it, its named shapes,
- * and its entries, checkpoints and exits (REQ-EDIT-014, ADR-0428), each in the order of the file.
+ * An object layer of a level (ADR-0380, level-format.md, "Level and layers"): the objects placed in it, its named
+ * shapes, and its entries, checkpoints and exits (REQ-EDIT-014, ADR-0428), each in the order of the file.
  *
  * <p>
  * The names of the entries and the orders of the checkpoints are unique in the whole level ({@link Level} checks

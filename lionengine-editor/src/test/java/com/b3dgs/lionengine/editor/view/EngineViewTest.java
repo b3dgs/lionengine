@@ -40,9 +40,9 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of the loop of a view (desktop-editor.md "Views of the engine", decisions 2 and 14, ADR-0364): a scene driven
- * by a headless platform on a controllable clock, recorded by the recording backend; its steps, its frames, the pause,
- * one step and the time scales 1/2 and 1/4.
+ * Tests of the loop of a view (desktop-editor.md, "Views of the engine" and "Lifecycle and threads", ADR-0364): a scene
+ * driven by a headless platform on a controllable clock, recorded by the recording backend; its steps, its frames, the
+ * pause, one step and the time scales 1/2 and 1/4.
  */
 final class EngineViewTest
 {

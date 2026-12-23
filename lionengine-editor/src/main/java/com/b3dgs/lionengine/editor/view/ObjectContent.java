@@ -34,12 +34,13 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The world of an {@link ObjectPreview} and its one object (object-editors.md decisions 2 to 6, ADR-0373): a world of
- * its own, whose trait factory registry is a copy of the one of the editor ({@link TraitFactoryRegistry#copy(World)}),
- * the object created in it from the definition of the document, a {@link Transformable} at the origin added to the
- * object when the file names none, and the debug drawing of its shapes ({@link CollisionBoxes}, {@link BodyOutlines})
- * over the storages of that world ({@link TraitFactoryRegistry#getStorage(TraitType)}). No system of the world runs:
- * the object stands where it is created. The world of the registry of the editor never holds an object.
+ * The world of an {@link ObjectPreview} and its one object (object-editors.md, "The object preview", ADR-0373): a world
+ * of its own, whose trait factory registry is a copy of the one of the editor
+ * ({@link TraitFactoryRegistry#copy(World)}), the object created in it from the definition of the document, a
+ * {@link Transformable} at the origin added to the object when the file names none, and the debug drawing of its shapes
+ * ({@link CollisionBoxes}, {@link BodyOutlines}) over the storages of that world
+ * ({@link TraitFactoryRegistry#getStorage(TraitType)}). No system of the world runs: the object stands where it is
+ * created. The world of the registry of the editor never holds an object.
  */
 final class ObjectContent
 {

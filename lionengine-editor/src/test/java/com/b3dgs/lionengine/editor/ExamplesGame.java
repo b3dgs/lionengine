@@ -22,14 +22,14 @@ import com.b3dgs.lionengine.Unit;
 
 /**
  * The game data of the levels of the module {@code lionengine-examples}, as its launcher {@code BombEditor} gives them
- * (level-format.md batch 6, ADR-0384), for the tests that check every data file of the examples: the resource root of
- * the examples, where the levels and the tilesets name their files, and the one of the project of the editor examples,
- * where a sprite sheet names its image beside it; the schema of the level properties of {@code LevelFileExample} and
- * the object kinds of {@code LevelFileExample} and {@code LevelSceneExample}, with the schemas of their values; the
- * import table of their Tiled maps (level-format.md batch 7): the {@value #PLAYER} of {@code hills.tmj} a runner, the
- * {@value #COIN_TYPE} of the platformer's {@code level.tmj} a coin. The editor module cannot depend on the examples,
- * which depend on it: these schemas restate those of the examples, which {@code BombEditorTest} checks over the same
- * files with the launcher of the examples.
+ * (level-format.md, "Game data of the editor", ADR-0384), for the tests that check every data file of the examples: the
+ * resource root of the examples, where the levels and the tilesets name their files, and the one of the project of the
+ * editor examples, where a sprite sheet names its image beside it; the schema of the level properties of
+ * {@code LevelFileExample} and the object kinds of {@code LevelFileExample} and {@code LevelSceneExample}, with the
+ * schemas of their values; the import table of their Tiled maps (level-format.md, "Import of Tiled and LDtk"): the
+ * {@value #PLAYER} of {@code hills.tmj} a runner, the {@value #COIN_TYPE} of the platformer's {@code level.tmj} a coin.
+ * The editor module cannot depend on the examples, which depend on it: these schemas restate those of the examples,
+ * which {@code BombEditorTest} checks over the same files with the launcher of the examples.
  */
 final class ExamplesGame implements EditorExtension
 {

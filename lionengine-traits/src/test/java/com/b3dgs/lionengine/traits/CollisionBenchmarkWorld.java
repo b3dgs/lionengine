@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.physics.RayHit;
  *
  * <p>
  * Kept apart from the scene of REQ-ECS-009 ({@link BenchmarkWorld}, 1,000 objects × 4 traits), which stays comparable
- * with its reference (owner answer of 2026-11-28 recorded by ADR-0082). Each step runs four systems:
+ * with its reference (ADR-0082). Each step runs four systems:
  * </p>
  * <ul>
  * <li>{@link TransformCaptureSystem} (slot {@link Integer#MIN_VALUE}) captures the previous positions;</li>

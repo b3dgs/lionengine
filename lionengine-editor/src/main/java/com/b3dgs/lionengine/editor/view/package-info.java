@@ -15,9 +15,9 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * The views of the engine in the desktop editor, headless (desktop-editor.md batch 5, ADR-0364): the scene a view
- * draws, updated in fixed steps and rendered into a {@code CommandBuffer}, and the loop of a view with its play,
- * pause, one step and time scale. The components of the desktop editor present its frames through the engine's own
- * renderer; this package knows no user interface toolkit.
+ * The views of the engine in the desktop editor, headless (desktop-editor.md, "Views of the engine", ADR-0364): the
+ * scene a view draws, updated in fixed steps and rendered into a {@code CommandBuffer}, and the loop of a view with its
+ * play, pause, one step and time scale. The components of the desktop editor present its frames through the engine's
+ * own renderer; this package knows no user interface toolkit.
  */
 package com.b3dgs.lionengine.editor.view;

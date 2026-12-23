@@ -21,9 +21,9 @@ package com.b3dgs.lionengine.traits;
  * (REQ-STD-016, REQ-STD-017, ADR-0210, ADR-0220).
  *
  * <p>
- * A role acts only in a collision system created with the storages of {@link Movable} and {@link Jumpable} (its tile
- * push-out), and between the objects whose layers and masks accept each other ({@link Collidable#getMask()}); a
- * trigger never blocks and is never blocked, whatever its role. In definition files, the {@code role} parameter of
+ * A role acts only in a world where the type {@link Movable} is registered, without which the collision system has no
+ * push-out, and between the objects whose layers and masks accept each other ({@link Collidable#getMask()}); a trigger
+ * never blocks and is never blocked, whatever its role. In definition files, the {@code role} parameter of
  * {@code lionengine:collidable} names a role in lower case ({@code "none"}, {@code "solid"}, {@code "platform"},
  * {@code "pushable"}).
  * </p>

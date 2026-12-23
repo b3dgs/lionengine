@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The orders a side gives (ADR-0272, "World, steps and orders"): the move and the stop, the orders of the economy,
- * the attack and the attack-move, and the surrender (ADR-0286).
+ * The orders a side gives (real-time-strategy.md, "World, steps and orders"): the move and the stop, the orders of the
+ * economy, the attack and the attack-move, and the surrender (ADR-0286).
  *
  * @since 11.0.0
  */

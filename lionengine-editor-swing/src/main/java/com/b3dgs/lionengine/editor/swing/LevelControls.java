@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.editor.view.level.LevelTool;
 import com.b3dgs.lionengine.level.Level;
 
 /**
- * The controls of the level tab (level-format.md "The level tab", decision 22, ADR-0389), above the view: those of
+ * The controls of the level tab (level-format.md, "Level tab", ADR-0389), above the view: those of
  * every view ({@link ViewControls}: play and pause, one step, the time scale, the zoom; no background, the level
  * drawing its own), then the tool of the left button, the toggle of the grid, the toggles of the families of the debug
  * drawing ({@link FamiliesOverlay}: sides, floors, marks, markers and their names, all off at first, REQ-EDIT-015,

@@ -43,8 +43,8 @@ import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
 
 /**
- * Test of the changes of the agent server (editor-agents.md decision 4, ADR-0416): a group applied, refused, undone,
- * redone, drawn and saved, the files changed on the disk seen as by the window.
+ * Test of the changes of the agent server (editor-agents.md, "Reading and changing", ADR-0416): a group applied,
+ * refused, undone, redone, drawn and saved, the files changed on the disk seen as by the window.
  */
 final class AgentChangesTest
 {
@@ -256,7 +256,7 @@ final class AgentChangesTest
 
     /**
      * Test the picture of a level whose tileset has an edit not saved: the tileset is read as edited, its picture and
-     * its size (OQ-315, ADR-0480).
+     * its size (ADR-0480).
      *
      * @param folder The folder of the project.
      * @throws IOException If a file cannot be read.
@@ -288,7 +288,7 @@ final class AgentChangesTest
 
     /**
      * Test the objects of a level painted with a tile that only the edited tileset has: listed, its tilesets read as
-     * edited; its text read as edited once it is saved before the tileset (OQ-330, ADR-0491).
+     * edited; its text read as edited once it is saved before the tileset (ADR-0491).
      *
      * @param folder The folder of the project.
      * @throws IOException If a file cannot be read or written.

@@ -47,10 +47,10 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * Contract tests of the inspector model (desktop-editor.md batch 3, ADR-0362): the rows of the schema of every format
- * the {@link EngineExtension} registers and of every standard trait, each parameter given the row of its kind, none
- * read-only; a registered object whose id has no schema read-only; changes of an object definition and of a particle
- * file of the examples accepted by their documents, a value out of range refused with its field.
+ * Contract tests of the inspector model (desktop-editor.md, "Inspector model", ADR-0362): the rows of the schema of
+ * every format the {@link EngineExtension} registers and of every standard trait, each parameter given the row of its
+ * kind, none read-only; a registered object whose id has no schema read-only; changes of an object definition and of a
+ * particle file of the examples accepted by their documents, a value out of range refused with its field.
  */
 final class InspectorContractTest
 {

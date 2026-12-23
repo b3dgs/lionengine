@@ -30,11 +30,11 @@ import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngEncoder;
 
 /**
- * The changes of the agent server (editor-agents.md decision 4, ADR-0416): a group of operations applied to the
- * document of a file, undone and redone through the {@link Workspace}, with the checks of the engine reader of its
- * format and in the journal of the session, as a person's changes; the picture of the edited state; the save, the only
- * way a change reaches the disk. A refused change changes nothing and throws, the tools answering a result marked as
- * an error.
+ * The changes of the agent server (editor-agents.md, "Reading and changing", ADR-0416): a group of operations applied
+ * to the document of a file, undone and redone through the {@link Workspace}, with the checks of the engine reader of
+ * its format and in the journal of the session, as a person's changes; the picture of the edited state; the save, the
+ * only way a change reaches the disk. A refused change changes nothing and throws, the tools answering a result marked
+ * as an error.
  */
 final class AgentChanges
 {

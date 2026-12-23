@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * Tests of the formats whose reader reads what the game gives, through the command {@code validate}: the sprite
  * sheets (their image found in the resource root of the game, decoded by the engine or by ImageIO), the bindings (the
  * actions of the game) and the auto-tiling rules (the tile count of their tileset) (REQ-EDIT-010, ADR-0334 decision 5,
- * editor-command-line.md batch 3).
+ * editor-command-line.md, "Formats and traits of the engine").
  */
 final class GameFormatsTest
 {

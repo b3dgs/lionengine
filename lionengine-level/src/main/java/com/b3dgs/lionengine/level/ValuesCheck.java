@@ -20,10 +20,10 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 
 /**
- * The check of the values of a placed object, given to {@link LevelReader} by its caller (ADR-0380, decision 9 of the
- * level format): the reader of a level knows no definition format, so its caller checks the values of each object
- * against its definition, an object definition file read with the values over it, or the schema of the factory of a
- * registry id, and refuses a wrong value where the level file writes it.
+ * The check of the values of a placed object, given to {@link LevelReader} by its caller (ADR-0380, level-format.md,
+ * "Objects"): the reader of a level knows no definition format, so its caller checks the values of each object against
+ * its definition, an object definition file read with the values over it, or the schema of the factory of a registry
+ * id, and refuses a wrong value where the level file writes it.
  *
  * <p>
  * Called once for each object of the level, in the order of the file, on the thread of the reader. The values of the

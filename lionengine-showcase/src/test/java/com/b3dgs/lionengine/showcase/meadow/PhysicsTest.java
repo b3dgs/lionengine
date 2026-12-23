@@ -307,8 +307,8 @@ final class PhysicsTest
     /**
      * The probe of the column of crates: the fox runs right from 21 starts before the column and jumps at each of the
      * first 30 steps, a short hop or a full jump, for two seconds; in none of the 1260 runs is it lifted faster than its
-     * jump or thrown aside by more than 0.3 m in one step. Before ADR-0307, 70 runs threw it out of the box of a crate
-     * it was squeezed into, up to 1.9 m (OQ-256).
+     * jump or thrown aside by more than 0.3 m in one step. Regression (ADR-0307): the fox thrown out of the box of a
+     * crate it was squeezed into, up to 1.9 m.
      */
     @Test
     void testNoLiftAgainstColumn()

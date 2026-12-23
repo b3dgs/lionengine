@@ -33,8 +33,8 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The import of a Tiled map into the level format of the engine, headless (level-format.md, "The importers and the
- * command import", REQ-EDIT-008, REQ-EDIT-010, ADR-0386).
+ * The import of a Tiled map into the level format of the engine, headless (level-format.md, "Import of Tiled and LDtk",
+ * REQ-EDIT-008, REQ-EDIT-010, ADR-0386).
  *
  * <p>
  * The launcher of a game gives the editor its import table: here the object of type {@value HillsGame#PLAYER} of the

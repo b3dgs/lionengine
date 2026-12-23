@@ -33,8 +33,7 @@ import com.b3dgs.lionengine.edit.FieldPath;
 
 /**
  * Tests of the rule of the rows of {@link PageBuilder}: the rows of a group, a range and a list of fixed count, edited
- * by the widget of their type; the parameters that stay one read-only row (ADR-0354, nested parameters of
- * 2026-12-11).
+ * by the widget of their type; the parameters that stay one read-only row (ADR-0354).
  */
 final class PageBuilderTest
 {

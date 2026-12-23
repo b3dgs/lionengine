@@ -24,7 +24,7 @@ import javax.swing.JLabel;
 import com.b3dgs.lionengine.edit.EditDocument;
 
 /**
- * The tab of a document whose format has a preview (object-editors.md "Reuse of phase E3", ADR-0366 decision 4,
+ * The tab of a document whose format has a preview (object-editors.md, "The tabs", ADR-0366 decision 4,
  * ADR-0374, ADR-0375): its inspector beside a view of the engine running the preview of the document.
  * {@link TabContents} creates it from its table of the formats; the shell adds its view to its {@link ViewTimer},
  * reloads it after each {@code CHANGED}, {@code SAVED} or {@code RELOADED} of its file, tells it each

@@ -17,10 +17,10 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The fight of a unit (ADR-0272, "Combat"; ADR-0286), part of its {@link Unit} trait: its target, whether an order gave
- * it (no chase limit) or the unit took it itself (chased up to twice its sight from where the chase started), the point
- * of an attack-move, and the attack in progress and its time. The rules write it; the view reads only whether an attack
- * runs and its time, for the pose.
+ * The fight of a unit (real-time-strategy.md, "Combat"; ADR-0286), part of its {@link Unit} trait: its target, whether
+ * an order gave it (no chase limit) or the unit took it itself (chased up to twice its sight from where the chase
+ * started), the point of an attack-move, and the attack in progress and its time. The rules write it; the view reads
+ * only whether an attack runs and its time, for the pose.
  *
  * @since 11.0.0
  */

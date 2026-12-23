@@ -39,10 +39,10 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 
 /**
- * Test of the agent server on a level painted with a tile that only the edited, unsaved tileset has (ADR-0495,
- * OQ-334): the tool {@code save} names the problem the level is left with and the files it comes from, the tool
- * {@code validate} reads every file as edited, the command {@code validate} the disk. And on a tileset that lost a tile
- * of the level (ADR-0496, OQ-335): the tool {@code save} names the level it breaks on the disk.
+ * Test of the agent server on a level painted with a tile that only the edited, unsaved tileset has (ADR-0495): the
+ * tool {@code save} names the problem the level is left with and the files it comes from, the tool {@code validate}
+ * reads every file as edited, the command {@code validate} the disk. And on a tileset that lost a tile of the level
+ * (ADR-0496): the tool {@code save} names the level it breaks on the disk.
  */
 final class AgentUnsavedTest
 {
@@ -215,8 +215,8 @@ final class AgentUnsavedTest
     }
 
     /**
-     * Test the save of a tileset that lost a tile before the level changed to stop using it (OQ-335): the result names
-     * the level, which is not written, as the file to save too; its save then leaves no problem.
+     * Test the save of a tileset that lost a tile before the level changed to stop using it (ADR-0496): the result
+     * names the level, which is not written, as the file to save too; its save then leaves no problem.
      *
      * @throws IOException If a file cannot be read.
      */

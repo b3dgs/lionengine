@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.resources.StreamProvider;
 
 /**
  * The scene of the preview of a particle file ({@value ParticleLoader#FORMAT}) in the desktop editor, headless
- * (desktop-editor.md "The particle editor", decisions 14 and 17, ADR-0366): one {@link ParticleEmitter} built from the
+ * (desktop-editor.md, "The particle editor", ADR-0366): one {@link ParticleEmitter} built from the
  * document as a game builds it, emitting at the center of the logical frame, and kept in step with the document by the
  * {@link ParticleReloader} of {@code edit-live}.
  *

@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 
 /**
  * An object or a shape of an object layer of a level, by its indexes, as the groups of a level document name it
- * (level-format.md "The level tab", ADR-0391): the selection of the level tab.
+ * (level-format.md, "Level tab", ADR-0391): the selection of the level tab.
  *
  * @param layer The index of the object layer in the level, from the bottom.
  * @param shape {@code true} for a shape, {@code false} for an object.

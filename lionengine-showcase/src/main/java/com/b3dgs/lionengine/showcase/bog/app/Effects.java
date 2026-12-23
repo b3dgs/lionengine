@@ -30,19 +30,19 @@ import com.b3dgs.lionengine.showcase.bog.Events;
 import com.b3dgs.lionengine.showcase.bog.Match;
 
 /**
- * The particles of the world (ADR-0272, "Particles"; REQ-PART-001 to REQ-PART-004, ADR-0211, ADR-0214), view only: the
- * definition files of {@code particles/} drawn by the emitters of {@code graphics} with the white pixel, each from its
- * own random source of the view, so that the rules are the same with or without them.
+ * The particles of the world (real-time-strategy.md, "Display"; REQ-PART-001 to REQ-PART-004, ADR-0211, ADR-0214), view
+ * only: the definition files of {@code particles/} drawn by the emitters of {@code graphics} with the white pixel, each
+ * from its own random source of the view, so that the rules are the same with or without them.
  *
  * <p>
- * Batch 2: {@value #CHIPS_LEAST} to {@value #CHIPS_MOST} wood chips at each stroke on a tree, {@value #LEAVES} leaves
- * when a tree falls, {@value #GLINTS} gold glints when a worker comes out of a mine with gold, a puff of
+ * The bursts: {@value #CHIPS_LEAST} to {@value #CHIPS_MOST} wood chips at each stroke on a tree, {@value #LEAVES}
+ * leaves when a tree falls, {@value #GLINTS} gold glints when a worker comes out of a mine with gold, a puff of
  * {@value #PUFF} specks of dust at each hammer stroke and a ring of {@value #RING} when a site starts or a building is
- * complete. Batch 4 (ADR-0286): {@value #DROPS} drops of ichor at a blow on a goblin and {@value #REMAINS} at its
+ * complete; in a fight (ADR-0286), {@value #DROPS} drops of ichor at a blow on a goblin and {@value #REMAINS} at its
  * death, {@value #SHARDS} bone shards at a blow on a skeleton and {@value #REMAINS} when it falls apart,
  * {@value #RUBBLE} pieces of debris when a building falls, a puff of {@value #PUFF_STONE} specks where a sling stone
- * lands, and the flames and the smoke of the buildings damaged ({@link #burn(Match, double)}). Each burst is set
- * off by an event of the step ({@link Events}), at its place.
+ * lands, and the flames and the smoke of the buildings damaged ({@link #burn(Match, double)}). Each burst is set off by
+ * an event of the step ({@link Events}), at its place.
  * </p>
  */
 final class Effects
@@ -214,8 +214,8 @@ final class Effects
 
     /**
      * Lights the buildings damaged that the player knows: {@value #FLAMES} flames over each one under {@value #BURNING}
-     * of its health, and smoke over each one under {@value #SMOKING}, every {@value #BURN_PERIOD} s (ADR-0272,
-     * "Particles").
+     * of its health, and smoke over each one under {@value #SMOKING}, every {@value #BURN_PERIOD} s
+     * (real-time-strategy.md, "Display").
      *
      * @param match The match.
      * @param seconds The step, in seconds.

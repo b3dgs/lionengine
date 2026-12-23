@@ -36,9 +36,9 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
- * Test of the agent server (editor-agents.md decisions 2, 3 and 5, ADR-0415) over a fake standard input and output:
- * the handshake, the queries, the errors of the protocol, the notifications, the end of the input, nothing but
- * messages on the standard output.
+ * Test of the agent server (editor-agents.md, "The protocol of serve" and "The tools", ADR-0415) over a fake standard
+ * input and output: the handshake, the queries, the errors of the protocol, the notifications, the end of the input,
+ * nothing but messages on the standard output.
  */
 final class AgentServerTest
 {

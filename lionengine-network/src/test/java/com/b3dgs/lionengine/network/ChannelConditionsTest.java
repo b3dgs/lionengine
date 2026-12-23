@@ -27,11 +27,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Test the channels between a server and three clients over a loopback network under the conditions of the
- * integration test of the feature page (latency 0.1 s, jitter 0.02 s, loss 0.1, duplication 0.05, reordering 0.05,
- * fixed seeds): every reliable message, fragmented ones included, is delivered once and in order both ways; the
- * unreliable messages of a stream arrive in increasing order, newest wins (REQ-NET-004, REQ-NET-012, ADR-0039 section
- * 3, ADR-0106).
+ * Test the channels between a server and three clients over a loopback network under the conditions of the integration
+ * tests (latency 0.1 s, jitter 0.02 s, loss 0.1, duplication 0.05, reordering 0.05, fixed seeds): every reliable
+ * message, fragmented ones included, is delivered once and in order both ways; the unreliable messages of a stream
+ * arrive in increasing order, newest wins (REQ-NET-004, REQ-NET-012, ADR-0039 section 3, ADR-0106).
  */
 final class ChannelConditionsTest
 {

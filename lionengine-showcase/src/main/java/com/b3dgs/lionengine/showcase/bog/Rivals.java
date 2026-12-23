@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.showcase.bog;
 import com.b3dgs.lionengine.ecs.GameSystem;
 
 /**
- * The computer players of a match (ADR-0272, "World, steps and orders", ADR-0287): they think at slot
+ * The computer players of a match (real-time-strategy.md, "World, steps and orders", ADR-0287): they think at slot
  * {@value #SLOT}, after the orders received are applied, so that their orders join the queue and are applied at the
  * next step, as a distant player's; they hear the events of each step once it is over.
  *

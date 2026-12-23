@@ -36,13 +36,13 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests that a demo allocates nothing per step and per frame after its first minute (ADR-0272, "Performance",
- * ADR-0287 decision 13): a round is a step of the scene (the rules, the computer players, the camera, the sounds and
- * particles heard, the panel) and the drawing of its frame into the command buffer, measured in steady state by
- * {@link AllocationMeasure} of the core tests as the engine's allocation tests. The only allocation the page allows is
- * an order given, one small record with the array of its units, which the rounds with a decision of a computer player
- * carry; a steady round allocates nothing. The game runs without an audio backend: the fake one of the tests boxes its
- * gains.
+ * Tests that a demo allocates nothing per step and per frame after its first minute (real-time-strategy.md, "Lifecycle
+ * and threads", ADR-0287 decision 13): a round is a step of the scene (the rules, the computer players, the camera, the
+ * sounds and particles heard, the panel) and the drawing of its frame into the command buffer, measured in steady state
+ * by {@link AllocationMeasure} of the core tests as the engine's allocation tests. The only allocation the page allows
+ * is an order given, one small record with the array of its units, which the rounds with a decision of a computer
+ * player carry; a steady round allocates nothing. The game runs without an audio backend: the fake one of the tests
+ * boxes its gains.
  */
 final class DemoAllocationTest
 {

@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.level;
 
 /**
- * A layer of a level (ADR-0380, decision 7 of the level format): a tile layer ({@link TileLayer}) or an object layer
- * ({@link ObjectLayer}), named, in the drawing order of the level from the bottom.
+ * A layer of a level (ADR-0380, level-format.md, "Level and layers"): a tile layer ({@link TileLayer}) or an object
+ * layer ({@link ObjectLayer}), named, in the drawing order of the level from the bottom.
  *
  * <p>
  * Immutable, like its two kinds: any thread may read it.

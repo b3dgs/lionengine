@@ -24,12 +24,12 @@ import com.b3dgs.lionengine.showcase.bog.Unit;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The camera of a demo (ADR-0272, "Demo", ADR-0287 decision 11): once a second it chooses its point, the mean position
- * of the blows and shots of the last {@value #WINDOW} s if any, else the middle of the larger army; the camera follows
- * that point ({@link com.b3dgs.lionengine.camera.CameraFollow#setTarget(double, double)}, a time constant of
- * {@value #SMOOTHING} s), the point changing only when the new one is more than {@value #MOVE} m away and
- * {@value #STAY} s have passed since its last change. Reads only the world and the events of the steps, the view's
- * side of the rules; no allocation.
+ * The camera of a demo (real-time-strategy.md, "The demo", ADR-0287 decision 11): once a second it chooses its point,
+ * the mean position of the blows and shots of the last {@value #WINDOW} s if any, else the middle of the larger army;
+ * the camera follows that point ({@link com.b3dgs.lionengine.camera.CameraFollow#setTarget(double, double)}, a time
+ * constant of {@value #SMOOTHING} s), the point changing only when the new one is more than {@value #MOVE} m away and
+ * {@value #STAY} s have passed since its last change. Reads only the world and the events of the steps, the view's side
+ * of the rules; no allocation.
  */
 final class Director
 {

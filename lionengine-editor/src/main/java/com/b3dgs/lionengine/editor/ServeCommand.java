@@ -27,9 +27,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The command {@code serve <folder>...} (editor-agents.md decision 2, ADR-0415): the {@link AgentServer} of the
- * project of the folders over the standard input and output, until the end of the input. The log goes to the standard
- * error: the files of the project when it starts, and the changed documents not saved when it ends.
+ * The command {@code serve <folder>...} (editor-agents.md, "The protocol of serve", ADR-0415): the {@link AgentServer}
+ * of the project of the folders over the standard input and output, until the end of the input. The log goes to the
+ * standard error: the files of the project when it starts, and the changed documents not saved when it ends.
  *
  * <p>
  * Exit codes: {@link CommandLine#SUCCESS} at the end of the input; {@link CommandLine#USAGE} a folder that does not

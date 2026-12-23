@@ -40,9 +40,9 @@ import com.b3dgs.lionengine.showcase.bog.Start;
 import com.b3dgs.lionengine.showcase.bog.Wire;
 
 /**
- * The host of a network match (ADR-0272, "Network play"; ADR-0288): a {@link Host}, the server and the host player's
- * own client in one process (ADR-0130), on {@link UdpTransport#DEFAULT_PORT}, at most {@value Wire#PLAYERS} players,
- * that answers the search of the local network ({@code Discovery}) by itself.
+ * The host of a network match (real-time-strategy.md, "Network play"; ADR-0288): a {@link Host}, the server and the
+ * host player's own client in one process (ADR-0130), on {@link UdpTransport#DEFAULT_PORT}, at most
+ * {@value Wire#PLAYERS} players, that answers the search of the local network ({@code Discovery}) by itself.
  *
  * <ul>
  * <li>The lobby: the server checks the properties the players ask ({@code faction} of the two factions,

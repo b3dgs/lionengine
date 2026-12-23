@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.network.ServerInfo;
 
 /**
  * The fields of the attach dialog of {@link GameDialogs}: the address, the port, the way, the pairing code and the
- * games found (editor-attachment.md decision 11, ADR-0404).
+ * games found (editor-attachment.md, "In the window", ADR-0404).
  */
 final class GameFields
 {

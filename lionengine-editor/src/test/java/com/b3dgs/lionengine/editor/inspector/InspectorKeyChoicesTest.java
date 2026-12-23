@@ -35,8 +35,8 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 
 /**
- * Tests of the keys a new entry of a map may still take ({@link InspectorRow#getKeyChoices()}, object-editors.md
- * batch 3, ADR-0370): the trait ids of the registry not in an object definition file, the choices of a key not
+ * Tests of the keys a new entry of a map may still take ({@link InspectorRow#getKeyChoices()}, object-editors.md, "Data
+ * of the game", ADR-0370): the trait ids of the registry not in an object definition file, the choices of a key not
  * written, none for a map whose keys are typed.
  */
 final class InspectorKeyChoicesTest

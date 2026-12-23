@@ -42,10 +42,10 @@ import com.b3dgs.lionengine.showcase.meadow.Physics;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * What the in-game editor of Fox Hop edits (in-game-editor.md, "The showcase game"): the three particle files, the
+ * What the in-game editor of Fox Hop edits (in-game-editor.md, "Fox Hop"): the three particle files, the
  * background file, the water file, the definition files of the rigid bodies of the level and the level itself
- * (level-format.md batch 14, {@link LiveLevel}), with the formats the editor opens them with, the reloaders that apply
- * a change to the living emitters, background, water and bodies, and the list of what the player can select.
+ * (level-format.md, "In a running game", {@link LiveLevel}), with the formats the editor opens them with, the reloaders
+ * that apply a change to the living emitters, background, water and bodies, and the list of what the player can select.
  *
  * <p>
  * The three emitters (the dust of a run, the dust of a landing and the sparkles of the coins) belong to the game and

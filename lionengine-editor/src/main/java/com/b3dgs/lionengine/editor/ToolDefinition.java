@@ -21,7 +21,7 @@ import java.util.List;
 import com.b3dgs.lionengine.JsonWriter;
 
 /**
- * A tool of the agent server and the JSON Schema of its arguments (editor-agents.md decision 3, ADR-0415), as
+ * A tool of the agent server and the JSON Schema of its arguments (editor-agents.md, "The tools", ADR-0415), as
  * {@code tools/list} gives it.
  *
  * @param name The name of the tool.

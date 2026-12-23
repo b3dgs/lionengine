@@ -41,9 +41,9 @@ import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
 
 /**
- * Test of the playtest tools of the agent server (playtest-bots.md batch 2, ADR-0421) over a fake standard output: the
- * actions and probes of the game, a script run from a file and inline, a level changed and not saved run in its
- * edited state, the pictures as image contents, the refusals.
+ * Test of the playtest tools of the agent server (playtest-bots.md, "The agent server", ADR-0421) over a fake standard
+ * output: the actions and probes of the game, a script run from a file and inline, a level changed and not saved run in
+ * its edited state, the pictures as image contents, the refusals.
  */
 final class AgentPlaytestTest
 {

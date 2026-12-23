@@ -52,9 +52,9 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  *
  * <p>
  * Tagged {@value #TAG}: the blocking build leaves it out; the {@code benchmark} profile runs it. The results are
- * written to the build output and to {@value #REPORT}; the budget of 0.5 ms of the feature page is asserted for each
- * case only when the system property {@value #BUDGET_PROPERTY} is {@code true}, which the {@code benchmark} profile
- * sets. Only the rendering is timed: moving the objects is the work of the game.
+ * written to the build output and to {@value #REPORT}; the budget of 0.5 ms (docs/testing.md, "Benchmarks with a
+ * budget") is asserted for each case only when the system property {@value #BUDGET_PROPERTY} is {@code true}, which the
+ * {@code benchmark} profile sets. Only the rendering is timed: moving the objects is the work of the game.
  * </p>
  */
 @Tag(DepthLayerBenchmarkTest.TAG)

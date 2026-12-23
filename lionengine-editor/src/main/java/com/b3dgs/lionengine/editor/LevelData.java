@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * What a game gives the editor for its levels, held by the {@link EditorRegistry} ({@link EditorRegistry#getLevels()},
- * level-format.md, "The editor: formats, checks and game data", ADR-0384, ADR-0469): the schema of the level
+ * level-format.md, "Game data of the editor", ADR-0384, ADR-0469): the schema of the level
  * properties, the registry of the object kinds and their sprites, the import table, the names of the marks of the cells
  * and the start levels (REQ-EDIT-015, ADR-0436); and the hooks of the level tab of the window, the drawings of the game
  * over the view of a level (ADR-0445) and the start of its play at a point of a level (ADR-0446).
@@ -90,9 +90,10 @@ public final class LevelData
     }
 
     /**
-     * Sets the schema of the level properties of the game (level-format.md, "Level properties", ADR-0384): the values
-     * of the member {@code properties} of its level files, read through its parameters when a level is checked. A game
-     * that gives none has levels without properties: a member of {@code properties} is refused.
+     * Sets the schema of the level properties of the game (level-format.md, "Shapes, places, properties and
+     * references", ADR-0384): the values of the member {@code properties} of its level files, read through its
+     * parameters when a level is checked. A game that gives none has levels without properties: a member of
+     * {@code properties} is refused.
      *
      * <p>
      * Setting closes the schema ({@link Schema#close()}), as a registry does; a second call replaces the schema.
@@ -119,7 +120,7 @@ public final class LevelData
     }
 
     /**
-     * Sets the registry of the object kinds of the game (level-format.md decision 9, ADR-0384): the registry ids its
+     * Sets the registry of the object kinds of the game (level-format.md, "Objects", ADR-0384): the registry ids its
      * level files name, each with the schema of the values its factory reads. The editor reads the ids and the schemas,
      * to check the values of the objects of a level and to edit them; it never calls a factory. A game that gives none
      * has an empty registry: an object of a registry id is refused. The registry is kept, not copied: the game fills it
@@ -170,10 +171,10 @@ public final class LevelData
     }
 
     /**
-     * Adds an entry of the import table of the game (level-format.md decision 15, ADR-0384), which the importers of
-     * Tiled maps and LDtk levels read to give an imported object its definition ({@link LevelImporter}, ADR-0386): an
-     * object takes the first entry of its type whose property has the value of the entry, else the first entry of its
-     * type alone, in registration order.
+     * Adds an entry of the import table of the game (level-format.md, "Import of Tiled and LDtk", ADR-0384), which the
+     * importers of Tiled maps and LDtk levels read to give an imported object its definition ({@link LevelImporter},
+     * ADR-0386): an object takes the first entry of its type whose property has the value of the entry, else the first
+     * entry of its type alone, in registration order.
      *
      * @param entry The entry (never {@code null}).
      * @throws IllegalArgumentException If the entry is {@code null}, or an entry of the same type, property and value
@@ -204,10 +205,10 @@ public final class LevelData
     }
 
     /**
-     * Registers the sprite the game draws the objects of an object kind with (level-format.md, "The editor: formats,
-     * checks and game data", ADR-0384), as {@link EditorRegistry#addObjectSprite(ResourceKey, ResourceKey, String)}
-     * does for an object file: a sprite sheet file and one of its animations, which the level view draws at the
-     * position of an object of the kind.
+     * Registers the sprite the game draws the objects of an object kind with (level-format.md, "Game data of the
+     * editor", ADR-0384), as {@link EditorRegistry#addObjectSprite(ResourceKey, ResourceKey, String)} does for an
+     * object file: a sprite sheet file and one of its animations, which the level view draws at the position of an
+     * object of the kind.
      *
      * @param id The registry id of the object kind, such as {@code game:monster} (never {@code null} or empty).
      * @param sheet The key of the sprite sheet file, in the resources of the levels (never {@code null}).

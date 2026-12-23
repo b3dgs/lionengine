@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 
 /**
- * The groups of a click on a cell of the sheet tab (object-editors.md "The sprite sheet editor", decision 11,
+ * The groups of a click on a cell of the sheet tab (object-editors.md, "The sheet tab",
  * ADR-0374): a click appends the cell to the {@code frames} of an animation, a click with the modifier of the system
  * removes its last occurrence, each as one group. When the animation has {@code frameDurations}, which must keep one
  * duration per frame, the same group appends its {@code frameDuration} to them, or removes the duration of the frame

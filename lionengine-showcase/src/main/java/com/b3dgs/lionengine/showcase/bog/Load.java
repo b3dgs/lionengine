@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * What a worker carries (ADR-0272, "Economy"): nothing, gold or wood, at most {@link Labor#LOAD} of it.
+ * What a worker carries (real-time-strategy.md, "Economy"): nothing, gold or wood, at most {@link Labor#LOAD} of it.
  *
  * @since 11.0.0
  */

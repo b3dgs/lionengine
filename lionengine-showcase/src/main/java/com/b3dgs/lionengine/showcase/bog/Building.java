@@ -21,10 +21,10 @@ import com.b3dgs.lionengine.pathfinding.GoalArea;
 import com.b3dgs.lionengine.pathfinding.GoalReach;
 
 /**
- * The trait of a building (ADR-0272, "World, steps and orders", "Economy"): its kind, its side, its health, the
- * bottom-left cell of its footprint and its stage: planned (the order to build it accepted, its footprint not yet
- * taken), a site (its footprint taken, built by the work of its workers) or complete. A complete building that trains
- * has a queue of at most {@value #QUEUE} units, the progress of the head of the queue and a rally point.
+ * The trait of a building (real-time-strategy.md, "World, steps and orders" and "Economy"): its kind, its side, its
+ * health, the bottom-left cell of its footprint and its stage: planned (the order to build it accepted, its footprint
+ * not yet taken), a site (its footprint taken, built by the work of its workers) or complete. A complete building that
+ * trains has a queue of at most {@value #QUEUE} units, the progress of the head of the queue and a rally point.
  *
  * <p>
  * A site starts with {@code 1/10} of the health of the building and gains health with its progress. The cells beside
@@ -359,7 +359,7 @@ public final class Building
     }
 
     /**
-     * Tells that a side saw it (ADR-0272, "Fog"): it stays drawn for that side under the veil.
+     * Tells that a side saw it (real-time-strategy.md, "Fog"): it stays drawn for that side under the veil.
      *
      * @param side The side, {@code 1} or {@code 2}.
      */

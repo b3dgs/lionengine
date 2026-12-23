@@ -22,13 +22,13 @@ import java.util.List;
 import com.b3dgs.lionengine.ecs.GameSystem;
 
 /**
- * Applies the orders received, first in each step (slot {@value #SLOT}), in the order they were received (ADR-0272,
- * "World, steps and orders"): an order names its side and is checked when applied: its units alive, of the side and not
- * inside a mine, workers for the orders of the economy, its point inside the map; the orders of the economy are checked
- * further and applied by {@link EconomyOrders}. An attack names a unit of another side the side sees, or a building of
- * another side it knows (ADR-0286); a surrender defeats the side at the end of the step. An order applied to units ends
- * their fight first. A refused order changes nothing and adds a refusal event for its side, with the message that tells
- * why when there is one.
+ * Applies the orders received, first in each step (slot {@value #SLOT}), in the order they were received
+ * (real-time-strategy.md, "World, steps and orders"): an order names its side and is checked when applied: its units
+ * alive, of the side and not inside a mine, workers for the orders of the economy, its point inside the map; the orders
+ * of the economy are checked further and applied by {@link EconomyOrders}. An attack names a unit of another side the
+ * side sees, or a building of another side it knows (ADR-0286); a surrender defeats the side at the end of the step. An
+ * order applied to units ends their fight first. A refused order changes nothing and adds a refusal event for its side,
+ * with the message that tells why when there is one.
  */
 final class Orders implements GameSystem
 {

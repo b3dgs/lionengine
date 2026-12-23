@@ -19,9 +19,9 @@ package com.b3dgs.lionengine.showcase.bog;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
- * A side of a match (ADR-0272, "Sides", "Economy"): its number by slot, {@code 1} (crimson) or {@code 2} (azure), its
- * faction, its gold and wood, its food used and provided, the statistics of the match and whether it surrendered or
- * is defeated (ADR-0272, "End of a match"; ADR-0286).
+ * A side of a match (real-time-strategy.md, "Sides, units and buildings" and "Economy"): its number by slot, {@code 1}
+ * (crimson) or {@code 2} (azure), its faction, its gold and wood, its food used and provided, the statistics of the
+ * match and whether it surrendered or is defeated (real-time-strategy.md, "End of a match"; ADR-0286).
  *
  * <p>
  * Food is provided by the complete town halls ({@code 5} each) and farms ({@code 4} each), at most
@@ -297,7 +297,7 @@ public final class Side
     }
 
     /**
-     * Surrenders: the side is defeated at the end of the step (ADR-0272, "End of a match").
+     * Surrenders: the side is defeated at the end of the step (real-time-strategy.md, "End of a match").
      */
     void surrender()
     {

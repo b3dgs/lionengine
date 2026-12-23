@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of the events of a step (ADR-0272, "World, steps and orders"): a reusable list that keeps every event added,
- * in order, growing beyond its first size, and is emptied at the start of the next step.
+ * Tests of the events of a step (real-time-strategy.md, "World, steps and orders"): a reusable list that keeps every
+ * event added, in order, growing beyond its first size, and is emptied at the start of the next step.
  */
 final class EventsTest
 {

@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * What a {@link LevelPreview} shows of a level (level-format.md decisions 19 to 21, ADR-0387): its tile maps, its
+ * What a {@link LevelPreview} shows of a level (level-format.md, "Level view", ADR-0387): its tile maps, its
  * backgrounds and emitters, the sprites of its objects and the objects of its files in the world of the view, all
  * replaced at once by those of the next level ({@link #show(Level)}).
  *

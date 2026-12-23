@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * What each side sees and has explored (ADR-0272, "Fog"; ADR-0286), every {@value #PERIOD} steps (slot
+ * What each side sees and has explored (real-time-strategy.md, "Fog"; ADR-0286), every {@value #PERIOD} steps (slot
  * {@value #SLOT}): the cells whose center is within the sight of one of its units (from its feet) or of its complete
  * buildings (from the nearest point of the footprint), {@value #SITE_SIGHT} cells for a site; a worker inside a mine
  * sees nothing. A cell seen is explored for the rest of the match. A building of another side on a cell seen is seen

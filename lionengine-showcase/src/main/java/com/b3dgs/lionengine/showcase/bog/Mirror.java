@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Movable;
 
 /**
- * The match the view of a player reads in network play (ADR-0272, "Network play"; ADR-0288): a {@link Match} without
- * rules over the client world of the player, the host's included, so that the view reads the same objects, sides,
- * events, map and passability as against the computer.
+ * The match the view of a player reads in network play (real-time-strategy.md, "Network play"; ADR-0288): a
+ * {@link Match} without rules over the client world of the player, the host's included, so that the view reads the same
+ * objects, sides, events, map and passability as against the computer.
  *
  * <ul>
  * <li>The objects are the proxies of the snapshots, shown {@code 0.1 s} behind the server, never predicted (ADR-0038

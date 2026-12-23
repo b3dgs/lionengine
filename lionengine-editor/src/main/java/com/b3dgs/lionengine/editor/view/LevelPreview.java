@@ -49,10 +49,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * The scene of the view of a level file ({@value LevelReader#FORMAT}) in the desktop editor, headless (level-format.md
- * "The level view", decisions 19 to 21, REQ-EDIT-006, REQ-EDIT-012, ADR-0387): the level as the game draws it, its
- * tile maps, the objects of its files built as the game builds them, their sprites and the outlines of their collision
- * shapes, over its backgrounds and with its particle emitters.
+ * The scene of the view of a level file ({@value LevelReader#FORMAT}) in the desktop editor, headless (level-format.md,
+ * "Level view", REQ-EDIT-006, REQ-EDIT-012, ADR-0387): the level as the game draws it, its tile maps, the objects of
+ * its files built as the game builds them, their sprites and the outlines of their collision shapes, over its
+ * backgrounds and with its particle emitters.
  *
  * <p>
  * <b>The level.</b> The document is read by {@link LevelReader} with the tileset files of its tile layers and the
@@ -68,7 +68,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * </p>
  *
  * <p>
- * <b>The frame</b> (decision 19). Meters become pixels through a {@code Camera} of the logical frame at the scale of
+ * <b>The frame</b>. Meters become pixels through a {@code Camera} of the logical frame at the scale of
  * the game ({@link EditorRegistry#getPixelsPerMeter()}), centered on the center of the level at the creation, moved by
  * {@link #setPosition(double, double)} and zoomed by a whole factor ({@link #setZoom(int)}), drawn as a game draws the
  * view of its camera: the tile maps and the backgrounds over the whole-pixel rectangle of the camera, the rest through
@@ -89,13 +89,13 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * </p>
  *
  * <p>
- * <b>No simulation</b> (decision 20). No system of the world runs: a step advances the animations of the tiles and of
+ * <b>No simulation</b>. No system of the world runs: a step advances the animations of the tiles and of
  * the sprites, the drift of the backgrounds and the particles, by the seconds of the step; the pause, one step and the
  * time scale are those of the {@link EngineView}.
  * </p>
  *
  * <p>
- * <b>Following the document</b> (decision 21). After each group, undo or redo applied to the document,
+ * <b>Following the document</b>. After each group, undo or redo applied to the document,
  * {@link #reload(EditDocument)} reads the level again: when it has the size, the tile size, and the names and the
  * tilesets of the tile layers of the level shown in the same order, whatever its object layers, the cells that changed
  * are set in their maps, which reload nothing; otherwise the maps are created again. The backgrounds and the emitters
@@ -105,7 +105,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * </p>
  *
  * <p>
- * <b>Hidden layers</b> (level-format.md "The level tab", ADR-0389). A layer of the level can be hidden by its name
+ * <b>Hidden layers</b> (level-format.md, "Level tab", ADR-0389). A layer of the level can be hidden by its name
  * ({@link #setLayerVisible(String, boolean)}), the editor's own state, never written in the file: a hidden tile layer
  * draws no tile, a hidden object layer no sprite; the outlines of the collision shapes of its objects stay drawn, the
  * debug drawing covering the whole world of the view. A layer keeps its state across the reloads while it keeps its

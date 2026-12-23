@@ -116,7 +116,7 @@ final class InputStatePressedCodeTest
     }
 
     /**
-     * The keys and the wheel notches added by ADR-0351 are captured like any press, a notch pressed and released in
+     * The keys and the wheel notches of ADR-0351 are captured like any press, a notch pressed and released in
      * the same step (REQ-IN-009, REQ-IN-010).
      */
     @Test

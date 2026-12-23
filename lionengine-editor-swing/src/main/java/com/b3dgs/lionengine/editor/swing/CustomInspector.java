@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 
 /**
- * The Swing component of an inspector an extension registers (desktop-editor.md, "Inspectors generated from the
- * schemas", ADR-0334 decision 5, ADR-0365): bound to the name the extension gave to
+ * The Swing component of an inspector an extension registers (desktop-editor.md, "Inspectors of a game", ADR-0334
+ * decision 5, ADR-0365): bound to the name the extension gave to
  * {@link com.b3dgs.lionengine.editor.EditorRegistry#addInspector(com.b3dgs.lionengine.Schema, String)} or
  * {@link com.b3dgs.lionengine.editor.EditorRegistry#addInspector(com.b3dgs.lionengine.Parameter.Type, String)}, it
  * shows a row of kind {@link com.b3dgs.lionengine.editor.inspector.RowKind#CUSTOM} in place of the generated

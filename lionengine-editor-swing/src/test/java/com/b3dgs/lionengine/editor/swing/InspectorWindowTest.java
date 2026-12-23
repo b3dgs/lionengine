@@ -47,8 +47,8 @@ import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * Test the inspector in a window (desktop-editor.md batch 6, decision 16, tag {@code platform}): an arrow of a
- * spinner of the look and feel pressed, held and released is one undo step, under the light theme and again after the
+ * Test the inspector in a window (desktop-editor.md, "Widgets by kind" and "Tests", tag {@code platform}): an arrow of
+ * a spinner of the look and feel pressed, held and released is one undo step, under the light theme and again after the
  * dark theme replaced the arrows.
  */
 @Tag("platform")

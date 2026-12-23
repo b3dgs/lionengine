@@ -29,11 +29,11 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 
 /**
- * The reader of the playtest scripts (playtest-bots.md decision 2, ADR-0420): the schema of {@link PlaytestSchema},
- * then the checks against the steps of the script and, when the launcher gives a playtest hook, against the actions of
- * the game the registry holds and the probes of the hook: without a hook a script cannot run, only its form is checked.
- * A refusal is a {@link com.b3dgs.lionengine.DefinitionException} with the line and
- * the field.
+ * The reader of the playtest scripts (playtest-bots.md, "lionengine.playtest, version 1", ADR-0420): the schema of
+ * {@link PlaytestSchema}, then the checks against the steps of the script and, when the launcher gives a playtest hook,
+ * against the actions of the game the registry holds and the probes of the hook: without a hook a script cannot run,
+ * only its form is checked. A refusal is a {@link com.b3dgs.lionengine.DefinitionException} with the line and the
+ * field.
  */
 final class PlaytestReader implements FormatReader
 {

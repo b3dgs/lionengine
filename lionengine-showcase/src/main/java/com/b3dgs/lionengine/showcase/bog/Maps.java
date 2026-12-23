@@ -32,13 +32,13 @@ import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
- * The maps of the game, loaded once with the assets (ADR-0272, "Map and layers", "Threads and resources"): the two maps
- * drawn by the asset script, Mire Crossing and Twin Barrows, each layer over its own tileset (ADR-0296), and the set of
- * layers the random maps are written in, created empty over the same tilesets. Each layer reads the rules of its file
- * ({@code levels/<layer>.autotile}) and is auto-tiled at load, the ground by the terrains of its rules, its mud and its
- * peat, which changes nothing on a drawn map (REQ-MAP-016, REQ-MAP-018, ADR-0275, ADR-0283, ADR-0314, ADR-0318). A
- * second set of layers holds the map of the rules of a network match that the host serves beside the map of its own
- * view (ADR-0288).
+ * The maps of the game, loaded once with the assets (real-time-strategy.md, "Maps" and "Lifecycle and threads"): the
+ * two maps drawn by the asset script, Mire Crossing and Twin Barrows, each layer over its own tileset (ADR-0296), and
+ * the set of layers the random maps are written in, created empty over the same tilesets. Each layer reads the rules of
+ * its file ({@code levels/<layer>.autotile}) and is auto-tiled at load, the ground by the terrains of its rules, its
+ * mud and its peat, which changes nothing on a drawn map (REQ-MAP-016, REQ-MAP-018, ADR-0275, ADR-0283, ADR-0314,
+ * ADR-0318). A second set of layers holds the map of the rules of a network match that the host serves beside the map
+ * of its own view (ADR-0288).
  *
  * <p>
  * The tile maps ask their sheet group, which serves only the thread that loaded it (ADR-0018, ADR-0055): they are

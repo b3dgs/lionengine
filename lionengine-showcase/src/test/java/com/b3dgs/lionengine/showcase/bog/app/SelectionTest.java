@@ -39,8 +39,8 @@ import com.b3dgs.lionengine.showcase.bog.MineSpot;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests of the selection of the player (ADR-0272, "Selection"): a click, a box, {@code SHIFT}, a double click, another
- * side's unit, a building and a mine, the groups on the digits, a unit that leaves the match.
+ * Tests of the selection of the player (real-time-strategy.md, "Selection and orders"): a click, a box, {@code SHIFT},
+ * a double click, another side's unit, a building and a mine, the groups on the digits, a unit that leaves the match.
  */
 final class SelectionTest
 {

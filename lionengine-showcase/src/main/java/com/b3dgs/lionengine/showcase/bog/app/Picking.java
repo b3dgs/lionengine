@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.showcase.bog.Sight;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * What a side sees of the world, and what of it is under a point (ADR-0272, "Selection", "Fog"; ADR-0286): read by the
- * selection, the orders, the minimap and the drawing.
+ * What a side sees of the world, and what of it is under a point (real-time-strategy.md, "Selection and orders" and
+ * "Fog"; ADR-0286): read by the selection, the orders, the minimap and the drawing.
  */
 final class Picking
 {
@@ -41,7 +41,7 @@ final class Picking
 
     /**
      * Returns the object the player sees under a point of the world: the unit nearest it within {@value #PICK_RADIUS} m
-     * of the middle of its body, else the building or the mine drawn there (ADR-0272, "Fog").
+     * of the middle of its body, else the building or the mine drawn there (real-time-strategy.md, "Fog").
      *
      * @param match The match.
      * @param x The horizontal coordinate, in meters.
@@ -55,9 +55,9 @@ final class Picking
     }
 
     /**
-     * Tells whether a side sees an object of the world (ADR-0272, "Fog"; ADR-0286): its own units and buildings, a
-     * unit of another side on a cell it sees, a building of another side it knows, a mine on an explored cell, a shot
-     * or a body on a cell it sees.
+     * Tells whether a side sees an object of the world (real-time-strategy.md, "Fog"; ADR-0286): its own units and
+     * buildings, a unit of another side on a cell it sees, a building of another side it knows, a mine on an explored
+     * cell, a shot or a body on a cell it sees.
      *
      * @param match The match.
      * @param side The side that looks.

@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.render.Viewport;
 
 /**
  * Tests of {@link AwtFrame}: entries alternating between tints, opacities and blend modes allocate nothing in steady
- * state, scaled entries neither, and a tint multiplies each channel as the former {@code RescaleOp} did
+ * state, scaled entries neither, and a tint multiplies each channel as {@code RescaleOp} does
  * (REQ-PERF-001, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-DEPTH-005). The test JVM of the module runs
  * without escape analysis: the entries measured here are drawn by the loops of {@link AwtEntryLoops}, which allocate
  * nothing whatever the compiler does (ADR-0300), rotated entries and scaled entries of every blend mode included

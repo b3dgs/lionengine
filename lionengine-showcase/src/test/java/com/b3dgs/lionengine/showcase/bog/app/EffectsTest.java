@@ -39,9 +39,9 @@ import com.b3dgs.lionengine.showcase.bog.Mine;
 import com.b3dgs.lionengine.showcase.bog.Unit;
 
 /**
- * Tests of what the view shows of the economy (ADR-0272, "Particles", "Sounds", "Assets", ADR-0284): the bursts of the
- * events, the sounds of the world and their limit, the pose of a worker, the frame of a site by its stage and of a
- * mine by its state.
+ * Tests of what the view shows of the economy (real-time-strategy.md, "Display", "Sounds and music" and "Files and
+ * formats", ADR-0284): the bursts of the events, the sounds of the world and their limit, the pose of a worker, the
+ * frame of a site by its stage and of a mine by its state.
  */
 final class EffectsTest
 {

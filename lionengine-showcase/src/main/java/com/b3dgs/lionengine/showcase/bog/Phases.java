@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.StateMachineBuilder;
 import com.b3dgs.lionengine.StateTrack;
 
 /**
- * The phases of a computer player (ADR-0272, "Computer player", ADR-0287 decision 6): one {@link StateMachine} shared
- * by the computer players, a {@link StateTrack} each, updated at each of its decisions.
+ * The phases of a computer player (real-time-strategy.md, "The computer player", ADR-0287 decision 6): one
+ * {@link StateMachine} shared by the computer players, a {@link StateTrack} each, updated at each of its decisions.
  *
  * <p>
  * Every phase manages the economy first ({@link Rival#manage()}); the soldiers are trained from {@link Phase#GROWING}

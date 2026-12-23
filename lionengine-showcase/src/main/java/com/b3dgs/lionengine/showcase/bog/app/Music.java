@@ -26,9 +26,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The music of the game (ADR-0272, "Music"): the menu theme, the march of a match with its battle layer started with it
- * and faded in and out by the fights seen ({@link Drums}), and the victory and defeat themes played once after the
- * march faded out (ADR-0286), streamed from OGG Vorbis in the music group.
+ * The music of the game (real-time-strategy.md, "Sounds and music"): the menu theme, the march of a match with its
+ * battle layer started with it and faded in and out by the fights seen ({@link Drums}), and the victory and defeat
+ * themes played once after the march faded out (ADR-0286), streamed from OGG Vorbis in the music group.
  */
 final class Music
 {

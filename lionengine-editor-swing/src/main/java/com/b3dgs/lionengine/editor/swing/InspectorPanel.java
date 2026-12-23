@@ -37,18 +37,18 @@ import com.b3dgs.lionengine.editor.inspector.RowKind;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The inspector of a document in Swing (desktop-editor.md batch 6, "Widgets by kind", decisions 5 to 7, ADR-0365):
+ * The inspector of a document in Swing (desktop-editor.md, "Widgets by kind" and "Inspector model", ADR-0365):
  * the components of the rows of an {@link InspectorModel}, built again at each new revision of the document.
  *
  * <p>
  * Each row is a line: its label (name, unit, the mark of a default, its description and hints as tooltip), its
  * component by kind, its actions (reset, remove, move, rename), and below it the refusal of its last change and its
  * rows. A change goes through the model, as one group: a typed value when confirmed or left, a held gesture (a slider
- * dragged, a spinner arrow held) as {@link InspectorModel#drag(InspectorRow, Object)} until it ends, one undo step
- * (decision 7); the components are not built again while a gesture is held. A group the document refuses changes
- * nothing and its message is shown below the field that posted it. The {@code basic} filter is a check box above the
- * rows. A row of kind {@link RowKind#CUSTOM}, and the document whose schema has a registered inspector, show the
- * {@link CustomInspector} bound to its name, or a label of its value when none is bound.
+ * dragged, a spinner arrow held) as {@link InspectorModel#drag(InspectorRow, Object)} until it ends, one undo step; the
+ * components are not built again while a gesture is held. A group the document refuses changes nothing and its message
+ * is shown below the field that posted it. The {@code basic} filter is a check box above the rows. A row of kind
+ * {@link RowKind#CUSTOM}, and the document whose schema has a registered inspector, show the {@link CustomInspector}
+ * bound to its name, or a label of its value when none is bound.
  * </p>
  *
  * <p>

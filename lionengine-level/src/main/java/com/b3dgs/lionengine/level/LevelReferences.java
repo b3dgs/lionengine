@@ -21,9 +21,9 @@ import java.util.List;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The resources a level names by key (ADR-0380, decision 10 of the level format): its particle emitters, its parallax
- * backgrounds and its music. The level gives the keys; the game loads them with the loaders it uses. Version 1 of the
- * format names no light: the engine has no light file to name.
+ * The resources a level names by key (ADR-0380, level-format.md, "Shapes, places, properties and references"): its
+ * particle emitters, its parallax backgrounds and its music. The level gives the keys; the game loads them with the
+ * loaders it uses. Version 1 of the format names no light: the engine has no light file to name.
  *
  * <p>
  * Immutable: any thread may read it.

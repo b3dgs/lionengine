@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
- * The in-game editor of a player over their meadow (player-editor.md, batch 4, ADR-0411), in every build of Fox Hop:
+ * The in-game editor of a player over their meadow (player-editor.md, "Fox Hop", ADR-0411), in every build of Fox Hop:
  * "Edit my meadow" starts the play scene with it, which opens its interface at once over the meadow of the player.
  *
  * <p>

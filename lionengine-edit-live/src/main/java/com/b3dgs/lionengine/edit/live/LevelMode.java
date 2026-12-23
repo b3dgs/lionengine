@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.ui.Widget;
 /**
  * The level mode of the interface of the in-game editor: the objects of the level of the game selected, dragged to
  * move them and removed, and the definitions the game offers placed at a point (ADR-0335 decisions 1 and 3, ADR-0385,
- * decision 25 of the level format).
+ * level-format.md, "In a running game").
  *
  * <p>
  * Active when the game set its level on its {@link LiveObjects} before opening the interface, each object of the

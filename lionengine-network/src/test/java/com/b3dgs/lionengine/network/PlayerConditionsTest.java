@@ -30,11 +30,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Test that every peer holds the same player list and receives the same events in the same order under the
- * conditions of the integration test of the feature page (latency 0.1 s, jitter 0.02 s, loss 0.1, duplication 0.05,
- * reordering 0.05), with fixed seeds: joins, properties set by the server and requested by the players, a refused
- * request, renames, a server rename, a kick, a late join and a leave (REQ-NET-007, REQ-NET-008, REQ-NET-009,
- * ADR-0039 section 6, ADR-0108).
+ * Test that every peer holds the same player list and receives the same events in the same order under the conditions
+ * of the integration tests (latency 0.1 s, jitter 0.02 s, loss 0.1, duplication 0.05, reordering 0.05), with fixed
+ * seeds: joins, properties set by the server and requested by the players, a refused request, renames, a server rename,
+ * a kick, a late join and a leave (REQ-NET-007, REQ-NET-008, REQ-NET-009, ADR-0039 section 6, ADR-0108).
  */
 final class PlayerConditionsTest
 {

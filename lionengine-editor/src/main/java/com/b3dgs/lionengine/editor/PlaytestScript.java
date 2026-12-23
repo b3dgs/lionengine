@@ -20,8 +20,8 @@ import java.util.List;
 
 
 /**
- * A playtest script as read (playtest-bots.md decision 2, ADR-0420): its level, seed, steps, input timeline,
- * expectations and pictures, checked against the actions and probes of the game. Immutable.
+ * A playtest script as read (playtest-bots.md, "lionengine.playtest, version 1", ADR-0420): its level, seed, steps,
+ * input timeline, expectations and pictures, checked against the actions and probes of the game. Immutable.
  *
  * @param level The key of the level, in the resources of the script.
  * @param seed The seed, {@code null} for the game's own.

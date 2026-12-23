@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
 /**
  * The session of the desktop editor of an application built without the Gradle property {@code showcase.develop}
- * (editor-attachment.md decision 13, ADR-0407): none. The source folder of such a build, which links no class of
+ * (editor-attachment.md, "Release builds", ADR-0407): none. The source folder of such a build, which links no class of
  * {@code edit-session}; the development folder holds a class of the same name that starts the session.
  */
 final class EditorSessions

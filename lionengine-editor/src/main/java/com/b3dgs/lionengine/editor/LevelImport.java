@@ -21,11 +21,11 @@ import java.util.Objects;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * An entry of the import table of a game (level-format.md decision 15, ADR-0384): the objects of a Tiled map of a
- * {@link #type()}, or the entities of an LDtk level of that identifier, alone or with the value of one of their
- * properties, become objects of a level naming one definition, an object definition file ({@link #file()}) or a
- * registry id of the object kinds of the game ({@link #id()}). Game data of the launcher, given by the extension of the
- * game to the {@link EditorRegistry} ({@link LevelData#addImport(LevelImport)}) and read by the importers; an
+ * An entry of the import table of a game (level-format.md, "Import of Tiled and LDtk", ADR-0384): the objects of a
+ * Tiled map of a {@link #type()}, or the entities of an LDtk level of that identifier, alone or with the value of one
+ * of their properties, become objects of a level naming one definition, an object definition file ({@link #file()}) or
+ * a registry id of the object kinds of the game ({@link #id()}). Game data of the launcher, given by the extension of
+ * the game to the {@link EditorRegistry} ({@link LevelData#addImport(LevelImport)}) and read by the importers; an
  * object of no entry becomes a named shape.
  *
  * <p>

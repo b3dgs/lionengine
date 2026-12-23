@@ -17,7 +17,8 @@
         <radial.base-package>com.b3dgs.lionengine.edit.session</radial.base-package>
     </properties>
     <dependencies>
-        <!-- ADR-0402: the session of phase E6, out of edit-live so that a release build links none of it. -->
+        <!-- ADR-0402: the session of the attached editor, out of edit-live so that a release build links none of
+             it. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>

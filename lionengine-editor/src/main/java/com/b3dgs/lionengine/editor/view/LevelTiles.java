@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The tile maps of a {@link LevelPreview} (level-format.md decisions 19 to 21, ADR-0387): one {@link TileMap} per tile
+ * The tile maps of a {@link LevelPreview} (level-format.md, "Level view", ADR-0387): one {@link TileMap} per tile
  * layer of the level, created by {@link LevelMaps#create(Level, SheetGroup, Resources)} in a {@link SheetGroup} of
  * their own over the image cache of the view, and drawn by the engine's culled rendering.
  *

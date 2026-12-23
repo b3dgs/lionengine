@@ -47,13 +47,14 @@ import com.b3dgs.lionengine.resources.Resources;
  * name, the resource roots of its files, the actions of its bindings files and the tile counts of the tilesets of its
  * auto-tiling rules files; and the logical frame size of the game, which the views of the engine draw
  * ({@link #setLogicalFrame(int, int)}, ADR-0364), its scale ({@link #setPixelsPerMeter(double)}) and the sprite it
- * draws an object file with ({@link #addObjectSprite(ResourceKey, ResourceKey, String)}, object-editors.md decisions 8
- * and 10, ADR-0370); and the game data of its levels (level-format.md, "The editor: formats, checks and game data",
- * ADR-0384, {@link #getLevels()}): the schema of its level properties ({@link LevelData#setProperties(Schema)}), the
- * registry of its object kinds ({@link LevelData#setObjects(Registry)}), its import table ({@link
- * LevelData#addImport(LevelImport)}) and the sprite it draws an object kind with ({@link LevelData#addSprite(String,
- * ResourceKey, String)}); the names of the marks of its cells ({@link LevelData#setMarkNames(List)}) and its start
- * levels ({@link LevelData#setStartLevels(List)}), which the level tab and the stage map show (REQ-EDIT-015, ADR-0436).
+ * draws an object file with ({@link #addObjectSprite(ResourceKey, ResourceKey, String)}, object-editors.md, "Data of
+ * the game", ADR-0370); and the game data of its levels (level-format.md, "Game data of the editor", ADR-0384,
+ * {@link #getLevels()}): the schema of its level properties ({@link LevelData#setProperties(Schema)}), the registry of
+ * its object kinds ({@link LevelData#setObjects(Registry)}), its import table
+ * ({@link LevelData#addImport(LevelImport)}) and the sprite it draws an object kind with
+ * ({@link LevelData#addSprite(String, ResourceKey, String)}); the names of the marks of its cells
+ * ({@link LevelData#setMarkNames(List)}) and its start levels ({@link LevelData#setStartLevels(List)}), which the level
+ * tab and the stage map show (REQ-EDIT-015, ADR-0436).
  *
  * <p>
  * A format is identified by the {@code format} member of the header of its files
@@ -97,8 +98,8 @@ public final class EditorRegistry
     /** Logical frame height of a view when the game gives none, in pixels (ADR-0364). */
     public static final int DEFAULT_LOGICAL_HEIGHT = 360;
     /**
-     * Scale of the game when it gives none, in logical pixels per meter (object-editors.md decision 10, ADR-0370): the
-     * scale of the particle preview.
+     * Scale of the game when it gives none, in logical pixels per meter (object-editors.md, "Data of the game",
+     * ADR-0370): the scale of the particle preview.
      *
      * @since 11.0.0
      */
@@ -423,7 +424,8 @@ public final class EditorRegistry
 
     /**
      * Returns the edit format of a registered format: its name, its schema if it publishes one, and as check its reader
-     * (edit-documents.md batch 4, ADR-0346), so that a document of {@code edit} opens the files of the format.
+     * (edit-documents.md, "Saving and the round trip", ADR-0346), so that a document of {@code edit} opens the files of
+     * the format.
      *
      * <p>
      * The check gives the reader a {@link DataFile} of the content checked, its source the path of the key, and the
@@ -599,8 +601,8 @@ public final class EditorRegistry
     }
 
     /**
-     * Sets the logical frame size of the game, which a view of the engine draws (desktop-editor.md decision 13,
-     * ADR-0364): the size the game gives its platform, so that a preview shows what the game shows.
+     * Sets the logical frame size of the game, which a view of the engine draws (desktop-editor.md, "Views of the
+     * engine", ADR-0364): the size the game gives its platform, so that a preview shows what the game shows.
      *
      * @param width The logical frame width in pixels (positive).
      * @param height The logical frame height in pixels (positive).
@@ -637,9 +639,9 @@ public final class EditorRegistry
     }
 
     /**
-     * Sets the scale of the game (object-editors.md decision 10, ADR-0370): the logical pixels per meter of its camera
-     * at zoom 1, the logical frame width divided by the view width in meters (ADR-0014), so that a preview draws the
-     * meters of an object as the game does.
+     * Sets the scale of the game (object-editors.md, "Data of the game", ADR-0370): the logical pixels per meter of its
+     * camera at zoom 1, the logical frame width divided by the view width in meters (ADR-0014), so that a preview draws
+     * the meters of an object as the game does.
      *
      * @param pixelsPerMeter The logical pixels per meter (positive and finite).
      * @throws IllegalArgumentException If the scale is not positive, not a number or infinite.
@@ -663,9 +665,9 @@ public final class EditorRegistry
     }
 
     /**
-     * Gives the pictures of the documents, which the command {@code render} and the agent server draw (editor-agents.md
-     * decision 1, ADR-0414): the launcher of the editor gives those of the views of the engine,
-     * {@code com.b3dgs.lionengine.editor.view.ViewPictures}, before the extensions.
+     * Gives the pictures of the documents, which the command {@code render} and the agent server draw
+     * (editor-agents.md, "The command render", ADR-0414): the launcher of the editor gives those of the views of the
+     * engine, {@code com.b3dgs.lionengine.editor.view.ViewPictures}, before the extensions.
      *
      * @param pictures The pictures (never {@code null}).
      * @throws IllegalArgumentException If {@code pictures} is {@code null}.
@@ -689,9 +691,9 @@ public final class EditorRegistry
     }
 
     /**
-     * Gives the playtest hook of the game (playtest-bots.md decision 1, ADR-0420): the launcher of a game that can be
-     * playtested gives it with its formats and actions, so that the command {@code playtest} runs its levels headless
-     * with an input script.
+     * Gives the playtest hook of the game (playtest-bots.md, "The hook of the game", ADR-0420): the launcher of a game
+     * that can be playtested gives it with its formats and actions, so that the command {@code playtest} runs its
+     * levels headless with an input script.
      *
      * @param playtest The playtest hook of the game (never {@code null}).
      * @throws IllegalArgumentException If {@code playtest} is {@code null}.
@@ -715,9 +717,9 @@ public final class EditorRegistry
     }
 
     /**
-     * Registers the sprite the game draws the objects of an object definition file with (object-editors.md decision
-     * 8, ADR-0370): a sprite sheet file and one of its animations. Game data of the launcher, never a member of the
-     * object file; the object tab of the desktop editor shows it, and lets the user choose one for a file the game
+     * Registers the sprite the game draws the objects of an object definition file with (object-editors.md, "Data of
+     * the game", ADR-0370): a sprite sheet file and one of its animations. Game data of the launcher, never a member of
+     * the object file; the object tab of the desktop editor shows it, and lets the user choose one for a file the game
      * gives none for.
      *
      * @param object The key of the object definition file, its path in its resource root (or its name, outside any
@@ -762,7 +764,7 @@ public final class EditorRegistry
     }
 
     /**
-     * Returns the check of the values of the objects of a level (level-format.md decision 9): over the trait factories
+     * Returns the check of the values of the objects of a level (level-format.md, "Objects"): over the trait factories
      * of this registry and the object kinds of the game, creating nothing.
      *
      * @param resources The resources of the level file (never {@code null}).

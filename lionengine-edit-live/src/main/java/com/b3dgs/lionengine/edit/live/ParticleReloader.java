@@ -39,8 +39,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * that serve the bytes of the document under its key, the other files from the resources of the game, and gives it to
  * each emitter ({@link ParticleEmitter#setDefinition(ParticleDefinition)}): the particles it emits from the next update
  * follow it, and what it reads at each update for the living ones too (gravity, drag, colors, opacities, curve, blend
- * and the choice of the frame, owner decision of 2026-12-11). A definition with other first or last frames than an
- * emitter's is refused for all of them, none changed. The emitters stay the game's: never closed here.
+ * and the choice of the frame). A definition with other first or last frames than an emitter's is refused for all of
+ * them, none changed. The emitters stay the game's: never closed here.
  * </p>
  *
  * <p>

@@ -36,9 +36,9 @@ import com.b3dgs.lionengine.audio.javasound.JavaSoundBackend;
 
 /**
  * Two long sounds started in the same step start together on Java Sound, within {@value #TOGETHER_MILLIS} ms
- * (ADR-0272, "Music"; ADR-0286): the march and its battle layer, played one after the other in the same step, are
- * first read by the mixer within that time. It needs a sound device: tagged {@code audio-device}, run on a desktop by
- * the profile {@code audio-device-tests}, never in CI (ADR-0070); the Android part is the device test of batch 7.
+ * (real-time-strategy.md, "Sounds and music"; ADR-0286): the march and its battle layer, played one after the other in
+ * the same step, are first read by the mixer within that time. It needs a sound device: tagged {@code audio-device},
+ * run on a desktop by the profile {@code audio-device-tests}, never in CI (ADR-0070).
  */
 @Tag("audio-device")
 final class MusicDeviceTest

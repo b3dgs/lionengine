@@ -40,10 +40,10 @@ import com.b3dgs.lionengine.showcase.bog.Mirror;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Network play through the menus of two games on a loopback network (ADR-0272, "Network play"; ADR-0288): a host and
- * a player joined by address, the lobby, the start, a unit moved, the chat, the pause page that does not stop the
- * match, and a player leaving; the typed lines offered only with a hardware keyboard (ADR-0291 decision 5, ADR-0296);
- * the addresses typed.
+ * Network play through the menus of two games on a loopback network (real-time-strategy.md, "Network play"; ADR-0288):
+ * a host and a player joined by address, the lobby, the start, a unit moved, the chat, the pause page that does not
+ * stop the match, and a player leaving; the typed lines offered only with a hardware keyboard (ADR-0291 decision 5,
+ * ADR-0296); the addresses typed.
  */
 final class LobbyTest
 {

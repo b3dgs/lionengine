@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
 
 /**
  * Test of {@link FrameComparisonExample}: a frame drawn twice, one pixel changed, a mask over the score, the picture of
- * the differences written (reference-checks.md batch 1, REQ-FE-005, ADR-0432).
+ * the differences written (reference-checks.md, REQ-FE-005, ADR-0432).
  */
 final class FrameComparisonExampleTest
 {

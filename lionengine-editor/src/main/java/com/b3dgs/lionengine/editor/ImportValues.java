@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Turns the properties of an imported object into the values of the definition its entry of the import table names
- * (level-format.md decisions 15 and 16).
+ * (level-format.md, "Import of Tiled and LDtk").
  *
  * <p>
  * A property the schema of the definition names becomes a typed value, converted from its text by the type of its

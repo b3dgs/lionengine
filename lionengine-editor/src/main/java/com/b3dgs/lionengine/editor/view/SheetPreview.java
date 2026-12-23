@@ -39,9 +39,9 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The scene of the preview of a sprite sheet file ({@value SheetLoader#FORMAT}) in the desktop editor, headless
- * (object-editors.md "The sprite sheet editor", decisions 7, 11 and 12, ADR-0371): the sheet built from the document
- * by {@link SheetLoader}, as a game builds it, its image read from the resources of the file into the textures of the
- * view, in one of two {@link Mode modes}.
+ * (object-editors.md, "The sheet preview", ADR-0371): the sheet built from the document by {@link SheetLoader}, as a
+ * game builds it, its image read from the resources of the file into the textures of the view, in one of two
+ * {@link Mode modes}.
  *
  * <p>
  * In the {@link Mode#SHEET} mode, the initial one, the whole image of the sheet is drawn at the zoom, its top-left
@@ -53,13 +53,12 @@ import com.b3dgs.lionengine.resources.Resources;
  * frame, scaled by the zoom. A step updates the animated sprite in both modes, by the seconds of the step; the pause,
  * one step and the time scale are those of the {@link EngineView}. The same file, animation and steps give, at the
  * zoom {@value #MIN_ZOOM} and without background, the commands a game gives with {@code SheetLoader} and
- * {@code AnimatedSprite} drawn at the same place (REQ-EDIT-006). The color templates of the sheet are not applied
- * (decision 12). The mode, the animation, the zoom and the background are the editor's own state, never written in the
- * file.
+ * {@code AnimatedSprite} drawn at the same place (REQ-EDIT-006). The color templates of the sheet are not applied. The
+ * mode, the animation, the zoom and the background are the editor's own state, never written in the file.
  * </p>
  *
  * <p>
- * After each group, undo or redo applied to the document, {@link #reload(EditDocument)} follows it (decision 7): the
+ * After each group, undo or redo applied to the document, {@link #reload(EditDocument)} follows it: the
  * {@link SheetReloader} of {@code edit-live} gives the sheet and the sprite the new animations, the sprite keeping its
  * frame and the time spent in it (ADR-0349); when the reloader refuses (other cells or pivot, the selected animation
  * removed or renamed) or the document names another image, which the reloader never reads, the sheet is built again
@@ -529,7 +528,7 @@ public final class SheetPreview implements ViewScene
     }
 
     /**
-     * The modes of the view of a sheet (decision 11).
+     * The modes of the view of a sheet.
      *
      * @since 11.0.0
      */

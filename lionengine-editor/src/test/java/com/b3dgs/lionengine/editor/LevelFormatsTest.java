@@ -47,9 +47,9 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Tests of the tileset and level formats in the editor, through the command {@code validate} and an edit document
- * (level-format.md batch 6, ADR-0384, REQ-EDIT-003, REQ-EDIT-010): a tileset read with its image, a level read with
- * its tileset files, the schema of the level properties and the check of the values of its objects over the game data
- * of the launcher, each error at its line and path.
+ * (level-format.md, "Reading and writing" and "Game data of the editor", ADR-0384, REQ-EDIT-003, REQ-EDIT-010): a
+ * tileset read with its image, a level read with its tileset files, the schema of the level properties and the check of
+ * the values of its objects over the game data of the launcher, each error at its line and path.
  */
 final class LevelFormatsTest
 {

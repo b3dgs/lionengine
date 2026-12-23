@@ -25,9 +25,9 @@ import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
- * The events of a step that the view hears and shows (ADR-0272, "World, steps and orders"): each a kind, the side it
- * concerns and a place, in arrays reused at every step, so that nothing is allocated. An event is an order refused, a
- * moment of the economy, a blow, a shot, a hit, a death or a fall (ADR-0286), or a message of a side (from
+ * The events of a step that the view hears and shows (real-time-strategy.md, "World, steps and orders"): each a kind,
+ * the side it concerns and a place, in arrays reused at every step, so that nothing is allocated. An event is an order
+ * refused, a moment of the economy, a blow, a shot, a hit, a death or a fall (ADR-0286), or a message of a side (from
  * {@value #FIRST_MESSAGE}).
  *
  * <p>

@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The soldiers of a computer player (ADR-0272, "Computer player", ADR-0287 decisions 7 and 8): its attacks and its
- * defense, read from what its side sees and knows only.
+ * The soldiers of a computer player (real-time-strategy.md, "The computer player", ADR-0287 decisions 7 and 8): its
+ * attacks and its defense, read from what its side sees and knows only.
  *
  * <p>
  * <b>Attack.</b> Its soldiers at rest outside an attack are sent with {@code ATTACK_MOVE} to the building of the other

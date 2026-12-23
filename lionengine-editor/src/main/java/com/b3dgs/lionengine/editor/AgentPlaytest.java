@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The playtest tools of the agent server (playtest-bots.md batch 2, decision 5, ADR-0421): the actions and the probes
+ * The playtest tools of the agent server (playtest-bots.md, "The agent server", ADR-0421): the actions and the probes
  * of the game, and the run of a script, a file of the project or given inline, on the levels in their edited state, so
  * an agent changes a level, runs a playtest on it, then saves. A launcher without playtest hook, a script that is not
  * valid or a level the game refuses is a result marked as an error; a script whose expectations fail is a report.

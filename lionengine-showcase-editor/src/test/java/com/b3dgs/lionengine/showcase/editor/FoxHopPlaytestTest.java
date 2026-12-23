@@ -40,9 +40,9 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 
 /**
- * Test the playtest scripts of Fox Hop's meadow run by its editor launcher (playtest-bots.md batch 3, ADR-0422,
- * REQ-EDIT-013): the den reached, the first gap within reach of the jump, the same gap one tile wider failing at the
- * step the fox falls, the report the same twice, the scripts checked by {@code validate}.
+ * Test the playtest scripts of Fox Hop's meadow run by its editor launcher (playtest-bots.md, "Fox Hop's meadow",
+ * ADR-0422, REQ-EDIT-013): the den reached, the first gap within reach of the jump, the same gap one tile wider failing
+ * at the step the fox falls, the report the same twice, the scripts checked by {@code validate}.
  */
 final class FoxHopPlaytestTest
 {

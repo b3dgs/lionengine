@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.tilemap.TileMapChunks;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Draws the world of a match (ADR-0272, "Presentation and camera") through a viewport of the command buffer; the top
+ * Draws the world of a match (real-time-strategy.md, "Display") through a viewport of the command buffer; the top
  * bar and the side panel are the panel's ({@link Panel}, ADR-0285).
  *
  * <p>

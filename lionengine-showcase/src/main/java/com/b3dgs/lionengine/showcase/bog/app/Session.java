@@ -42,9 +42,9 @@ import com.b3dgs.lionengine.showcase.bog.Start;
 import com.b3dgs.lionengine.showcase.bog.Wire;
 
 /**
- * The network session of a player (ADR-0272, "Network play"; ADR-0288): created on the runtime thread when the player
- * hosts ({@link Hosting}) or joins, kept through the lobby and the match, closed when the player leaves the lobby or
- * the match ends.
+ * The network session of a player (real-time-strategy.md, "Network play"; ADR-0288): created on the runtime thread when
+ * the player hosts ({@link Hosting}) or joins, kept through the lobby and the match, closed when the player leaves the
+ * lobby or the match ends.
  *
  * <ul>
  * <li>The lobby: the players with their properties {@value Hosting#FACTION} and {@value Hosting#READY}, asked by each

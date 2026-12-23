@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The levels of the computer player (ADR-0272, "Computer player", ADR-0287): the option {@code COMPUTER}, the values
- * of the page's table of levels.
+ * The levels of the computer player (real-time-strategy.md, "The computer player", ADR-0287): the option
+ * {@code COMPUTER}, the values of the table of levels.
  *
  * @since 11.0.0
  */

@@ -63,8 +63,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * viewport by the light map of its formula, an ambient color and two point lights, and leaves the next layer unlit
  * (REQ-SPRITE-016, ADR-0209); an entry with a normal map is lit by the direction of its texels (REQ-SPRITE-017).
  * The surface is read back on the GL thread right after a present.
- * The same checks ran on desktop OpenGL 2.1 (Mesa llvmpipe) when the batch was written, and run in every Linux build in
- * {@code DesktopRendererParityTest} and {@code LwjglRenderWindowTest}.
+ * The same checks run on desktop OpenGL 2.1 (Mesa llvmpipe) in every Linux build in {@code DesktopRendererParityTest}
+ * and {@code LwjglRenderWindowTest}.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidRenderParityTest

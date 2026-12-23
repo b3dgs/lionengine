@@ -77,7 +77,7 @@ import com.b3dgs.lionengine.showcase.meadow.app.Game;
  * </p>
  *
  * <p>
- * The in-game editor of Fox Hop (in-game-editor.md, batch 7; REQ-EDIT-004, REQ-EDIT-005) is tested by the two tests
+ * The in-game editor of Fox Hop (in-game-editor.md, "Fox Hop"; REQ-EDIT-004, REQ-EDIT-005) is tested by the two tests
  * {@link #testFoxHopEditor()} and {@link #testFoxHopWithoutEditor()}: the application is built with the Gradle property
  * {@code showcase.develop=true} for the first, without it for the second, and the one that does not match the build
  * is skipped. The Android verification job runs the whole class without the property, then

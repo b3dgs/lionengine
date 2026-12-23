@@ -38,9 +38,10 @@ import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ViewSceneFactory;
 
 /**
- * Test of the {@link ViewPanel} without display (desktop-editor.md decisions 1, 2 and 13, ADR-0364): a scene presented
- * through {@code AwtRenderBackend} on a canvas never shown, its logical frame captured with the expected pixels; two
- * views at once with different scenes and frames; the whole scale of the frame painted in the component.
+ * Test of the {@link ViewPanel} without display (desktop-editor.md, "Views of the engine" and "Lifecycle and threads",
+ * ADR-0364): a scene presented through {@code AwtRenderBackend} on a canvas never shown, its logical frame captured
+ * with the expected pixels; two views at once with different scenes and frames; the whole scale of the frame painted in
+ * the component.
  */
 final class ViewPanelTest
 {
@@ -107,8 +108,9 @@ final class ViewPanelTest
     }
 
     /**
-     * Test decision 1: a scene presented through {@code AwtRenderBackend} on a canvas never shown, the logical frame of
-     * the default size (640 by 360) captured after the present with the pixels of its known command, the rest black.
+     * Test the frame of a view: a scene presented through {@code AwtRenderBackend} on a canvas never shown, the logical
+     * frame of the default size (640 by 360) captured after the present with the pixels of its known command, the rest
+     * black.
      */
     @Test
     void testCapture()

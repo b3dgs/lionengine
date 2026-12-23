@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.editor.WorkspaceListener;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The content of the window over a {@link Workspace} (desktop-editor.md, "The shell", ADR-0363): the file tree on the
+ * The content of the window over a {@link Workspace} (desktop-editor.md, "The window", ADR-0363): the file tree on the
  * left, the tabs of the documents in the middle and the problems at the bottom, split by resizable dividers; and the
  * actions of the menus (open a project, open a file, save, save all, close, undo and redo of the document shown,
  * export the journal, import a level (ADR-0391), the question on closing).
@@ -161,7 +161,7 @@ final class EditorShell implements WorkspaceListener
 
     /**
      * Opens a data file in a tab, or selects its tab: as a document when the workspace can open it, else read-only as
-     * text at the line of its first problem (decision 8).
+     * text at the line of its first problem.
      *
      * @param file A data file of the project.
      */

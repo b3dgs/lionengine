@@ -178,9 +178,9 @@ final class SchemaCommandTest
     }
 
     /**
-     * Test the tileset and level formats (level-format.md batch 6, ADR-0384): the grid of a tileset and its tiles; the
-     * size of a level, its layers with the members of a tile layer and of an object layer, the values of an object a
-     * free JSON value (ADR-0346), its level properties.
+     * Test the tileset and level formats (level-format.md, "Files and formats", ADR-0384): the grid of a tileset and
+     * its tiles; the size of a level, its layers with the members of a tile layer and of an object layer, the values of
+     * an object a free JSON value (ADR-0346), its level properties.
      *
      * @param folder The output folder.
      * @throws IOException If a file cannot be read.

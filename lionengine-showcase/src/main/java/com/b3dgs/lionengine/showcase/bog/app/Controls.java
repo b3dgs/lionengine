@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.MenuInput;
 
 /**
- * The input of the game (ADR-0272, "Selection", "Orders by the player"): the mouse selects and orders, the keyboard
+ * The input of the game (real-time-strategy.md, "Selection and orders"): the mouse selects and orders, the keyboard
  * scrolls the view and gives the commands.
  *
  * <p>
@@ -350,7 +350,7 @@ final class Controls
 
     /**
      * Tells whether any key, pointer button or gamepad button was pressed at this step: the end of a match goes back
-     * to the menu (ADR-0272, "End of a match").
+     * to the menu (real-time-strategy.md, "End of a match").
      *
      * @return {@code true} if one was pressed.
      */

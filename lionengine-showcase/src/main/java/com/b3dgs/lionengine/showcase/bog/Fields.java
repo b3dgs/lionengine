@@ -21,10 +21,10 @@ import com.b3dgs.lionengine.pathfinding.CostField;
 import com.b3dgs.lionengine.pathfinding.GridMoves;
 
 /**
- * The fields of the workers (ADR-0272, "Economy"; REQ-PATH-004, ADR-0278): for each side, the cost to the nearest of
- * its complete town halls from every cell, the cells beside each town hall its sources; and the cost to the nearest
- * tree with wood the side has explored, the cells beside each such tree its sources (ADR-0284 decision 7, ADR-0286:
- * a field of the trees per side once the fog splits what the sides know).
+ * The fields of the workers (real-time-strategy.md, "Economy"; REQ-PATH-004, ADR-0278): for each side, the cost to the
+ * nearest of its complete town halls from every cell, the cells beside each town hall its sources; and the cost to the
+ * nearest tree with wood the side has explored, the cells beside each such tree its sources (ADR-0284 decision 7,
+ * ADR-0286: a field of the trees per side once the fog splits what the sides know).
  *
  * <p>
  * A field is computed again only when a worker needs it and its sources or the passability changed since its last

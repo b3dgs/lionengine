@@ -33,10 +33,10 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 import com.b3dgs.lionengine.editor.inspector.RowKind;
 
 /**
- * The components of the structures (decision 5): the fold of a group or a registered object, the add of a list or a
- * map, the range toggle of a range, and the actions of a row (reset of an optional member written; remove, move up
- * and down of an element of a list, disabled at the minimum count and the ends; remove and rename of an entry of a
- * map). Each structural edit is one group of the model.
+ * The components of the structures (desktop-editor.md, "Widgets by kind" and "Inspector model"): the fold of a group or
+ * a registered object, the add of a list or a map, the range toggle of a range, and the actions of a row (reset of an
+ * optional member written; remove, move up and down of an element of a list, disabled at the minimum count and the
+ * ends; remove and rename of an entry of a map). Each structural edit is one group of the model.
  */
 final class StructureEditors
 {

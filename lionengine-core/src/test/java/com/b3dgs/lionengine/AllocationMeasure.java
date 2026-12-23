@@ -31,20 +31,19 @@ import com.sun.management.ThreadMXBean;
  * until {@value #QUIET_ROUNDS} rounds in a row allocate nothing (at most {@value #WARM_UP_ROUNDS} rounds), then the
  * smallest of up to {@value #MEASURES} measured rounds is kept, stopping at the first under the tolerance. The JVM
  * allocates a little now and then while it compiles the measured code or initializes a class, at moments that depend on
- * the compilation and the test order, so a single warm-up round is not enough (9,768 bytes seen once over the 10,000
- * mouse moves of {@code AwtInputPointerTest}), nor is a single round without allocation: an interpreted round
- * allocates nothing, and the compilations that follow it allocated from 64 to 1,480 bytes in single rounds, or in a
- * few rounds in a row, over the first rounds of the inventory panel drawing (testing.md). Code that allocates in each
- * step allocates in every round and still fails.
+ * the compilation and the test order, so a single warm-up round is not enough, nor is a single round without
+ * allocation: an interpreted round allocates nothing, and the compilations that follow it may allocate in single
+ * rounds, or in a few rounds in a row (docs/testing.md, "Allocation tests"). Code that allocates in each step allocates
+ * in every round and still fails.
  * </p>
  *
  * <p>
- * The compilation runs in the background and takes the time it gets, not a number of rounds: on a runner whose
- * processors are busy, the drawing code of {@code AwtFrame} was still being compiled 3,400 frames in (720 frames on an
- * idle machine), and its 78,080 bytes a round came from the interpreter's allocations, not from the code. A result at
- * or over the tolerance is therefore not final while the JIT compiler works: the rounds go on until its accumulated
- * compilation time (the {@link CompilationMXBean}) has not moved for {@value #IDLE_MILLIS} ms, then the measure starts
- * again, at most {@value #SETTLE_SECONDS} s over the whole call. Code that allocates by design pays the idle wait once.
+ * The compilation runs in the background and takes the time it gets, not a number of rounds: on a machine whose
+ * processors are busy, code can still be interpreted after thousands of rounds, and what it allocates then comes from
+ * the interpreter (ADR-0181). A result at or over the tolerance is therefore not final while the JIT compiler works:
+ * the rounds go on until its accumulated compilation time (the {@link CompilationMXBean}) has not moved for
+ * {@value #IDLE_MILLIS} ms, then the measure starts again, at most {@value #SETTLE_SECONDS} s over the whole call. Code
+ * that allocates by design pays the idle wait once.
  * </p>
  *
  * <p>

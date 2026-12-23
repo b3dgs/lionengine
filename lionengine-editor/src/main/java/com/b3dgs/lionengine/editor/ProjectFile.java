@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.Checks;
  * The format is the text of the {@code format} member of the root of the file
  * ({@link com.b3dgs.lionengine.Configuration#FORMAT}), {@code null} when the file is not valid JSON, its root is not an
  * object or it has no such text member. A file of a format the {@link EditorRegistry} does not know is listed and has
- * no problem: no reader checks it. A file with a problem cannot be opened as a document (desktop-editor.md, decision
- * 8).
+ * no problem: no reader checks it. A file with a problem cannot be opened as a document (desktop-editor.md, "Documents
+ * and journal").
  * </p>
  *
  * <p>

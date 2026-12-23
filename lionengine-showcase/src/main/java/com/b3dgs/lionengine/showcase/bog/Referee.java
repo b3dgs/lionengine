@@ -30,8 +30,8 @@ import com.b3dgs.lionengine.tilemap.TileChangedListener;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The rules of a network match on the host (ADR-0272, "Network play"; ADR-0038 section 2; ADR-0288): the match runs
- * over the world of the server world, its objects replicated, and this class joins it to the session.
+ * The rules of a network match on the host (real-time-strategy.md, "Network play"; ADR-0038 section 2; ADR-0288): the
+ * match runs over the world of the server world, its objects replicated, and this class joins it to the session.
  *
  * <ul>
  * <li>The rules are held until the tick of the start ({@link #update()}); the snapshots carry the start meanwhile.</li>

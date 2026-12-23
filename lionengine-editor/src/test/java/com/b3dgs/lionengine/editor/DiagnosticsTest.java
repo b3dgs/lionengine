@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Tests of the report line of an error: each kind of {@link DefinitionException}, its location moved out of its
- * message (editor-command-line.md, "Outputs").
+ * message (editor-command-line.md, "validate").
  */
 final class DiagnosticsTest
 {

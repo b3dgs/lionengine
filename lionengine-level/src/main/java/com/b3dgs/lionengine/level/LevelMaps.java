@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * The tile maps of a level (ADR-0381, decision 11 of the level format, REQ-EDIT-008): the {@link MapLayers} of one
- * {@link TileMap} per tile layer of a {@link Level}, created over the tileset files of its layers in the
+ * The tile maps of a level (ADR-0381, level-format.md, "Tile maps of a level", REQ-EDIT-008): the {@link MapLayers} of
+ * one {@link TileMap} per tile layer of a {@link Level}, created over the tileset files of its layers in the
  * {@link SheetGroup} of the caller, and the {@link TileMarks} of each map (ADR-0475).
  *
  * <p>

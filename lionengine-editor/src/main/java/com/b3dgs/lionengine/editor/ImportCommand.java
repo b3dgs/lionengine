@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 /**
  * The command {@code import <file> [--level <name>] [--tile-size <meters>] <folder>}: imports a Tiled map or a level
  * of an LDtk project into the level format of the engine, once (REQ-EDIT-010, REQ-EDIT-008, ADR-0341,
- * level-format.md, "The importers and the command import", decision 18).
+ * level-format.md, "Import of Tiled and LDtk").
  *
  * <p>
  * The {@link LevelImporter} writes the level and its tileset files into the folder, which exists, never over an

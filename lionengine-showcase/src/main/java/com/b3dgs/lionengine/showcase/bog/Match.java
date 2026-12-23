@@ -21,11 +21,11 @@ import java.util.function.Consumer;
 import com.b3dgs.lionengine.ecs.World;
 
 /**
- * The rules of a match, created for each match (ADR-0272, "World, steps and orders"): the world of its objects, the
- * passability of its map, its two sides and the systems of a step, in the order of their slots: the orders received
- * (500), the computer players (600, ADR-0287), the minds of the units (1100), their paths within the budget of the
- * step (1200), their steering (1500), the movement (3000), their collision with the blocked cells (4000), the combat
- * (4500), the economy (4600), the sight of the sides (4700) and the end of the match (4800, ADR-0286).
+ * The rules of a match, created for each match (real-time-strategy.md, "World, steps and orders"): the world of its
+ * objects, the passability of its map, its two sides and the systems of a step, in the order of their slots: the orders
+ * received (500), the computer players (600, ADR-0287), the minds of the units (1100), their paths within the budget of
+ * the step (1200), their steering (1500), the movement (3000), their collision with the blocked cells (4000), the
+ * combat (4500), the economy (4600), the sight of the sides (4700) and the end of the match (4800, ADR-0286).
  *
  * <p>
  * Each side starts with its town hall complete at its start and {@value #WORKERS} workers on the free cells below it;

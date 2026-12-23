@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The check of the values of the objects of a level over the registries of a game, given to the reader of a level
- * ({@link LevelObjects#check(Resources, TraitFactoryRegistry, Registry)}, decision 9 of the level format, ADR-0383):
+ * ({@link LevelObjects#check(Resources, TraitFactoryRegistry, Registry)}, level-format.md, "Objects", ADR-0383):
  * creates nothing.
  *
  * <p>

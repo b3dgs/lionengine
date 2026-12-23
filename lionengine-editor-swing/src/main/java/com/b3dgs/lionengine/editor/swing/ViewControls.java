@@ -29,13 +29,13 @@ import javax.swing.SpinnerNumberModel;
 import com.b3dgs.lionengine.editor.view.EngineView;
 
 /**
- * The controls every view of the editor shares (desktop-editor.md decision 14, object-editors.md decision 14,
- * ADR-0366, ADR-0374): play and pause, one step, the time scale (1, 1/2, 1/4), the whole zoom from {@value #MIN_ZOOM}
- * to {@value #MAX_ZOOM} and the background color; a tab adds the controls of its own preview between the time scale
- * and the zoom ({@link #add(JComponent)}). A preview without a background of its own (a level, whose backgrounds are
- * those of its file, ADR-0389) has no background button. Their values are the editor's own state for the life of the
- * tab, never written in a game file. The bar wraps its controls onto more rows when the window is too narrow for one
- * ({@link WrapLayout}). Thread: the Swing event thread.
+ * The controls every view of the editor shares (desktop-editor.md, "Views of the engine", object-editors.md, "The
+ * tabs", ADR-0366, ADR-0374): play and pause, one step, the time scale (1, 1/2, 1/4), the whole zoom from
+ * {@value #MIN_ZOOM} to {@value #MAX_ZOOM} and the background color; a tab adds the controls of its own preview between
+ * the time scale and the zoom ({@link #add(JComponent)}). A preview without a background of its own (a level, whose
+ * backgrounds are those of its file, ADR-0389) has no background button. Their values are the editor's own state for
+ * the life of the tab, never written in a game file. The bar wraps its controls onto more rows when the window is too
+ * narrow for one ({@link WrapLayout}). Thread: the Swing event thread.
  */
 final class ViewControls
 {

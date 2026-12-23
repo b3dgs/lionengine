@@ -38,8 +38,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests of what the view shows of the fog (ADR-0272, "Fog"; ADR-0286): the shroud and the veil with their soft
- * borders, the options of the fog, the buildings remembered under the veil, and the minimap under the fog.
+ * Tests of what the view shows of the fog (real-time-strategy.md, "Fog"; ADR-0286): the shroud and the veil with their
+ * soft borders, the options of the fog, the buildings remembered under the veil, and the minimap under the fog.
  */
 final class VeilTest
 {

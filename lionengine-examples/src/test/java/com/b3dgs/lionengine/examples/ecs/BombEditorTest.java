@@ -217,7 +217,7 @@ final class BombEditorTest
     }
 
     /**
-     * Test the game data of the launcher for the object tab (object-editors.md batch 8, decisions 8 and 10): the scale
+     * Test the game data of the launcher for the object tab (object-editors.md, "Data of the game"): the scale
      * of the game, and the sprite of the hero of the editor examples, the same pair as the one of the object preview
      * example gives; an object file without a sprite has none.
      */
@@ -238,11 +238,11 @@ final class BombEditorTest
     }
 
     /**
-     * The scale of the launcher meets the tiles of the hills level (level-format.md batch 14): the cells of the tileset
-     * file of {@code composition/level/hills.json} are as many pixels as the launcher gives a meter, so the grid of the
-     * level tab falls on its tiles. The cells of the meadow files of the examples are 32 pixels, and the scale their
-     * own tests and {@code LevelPreviewExample} give them, since one launcher gives one scale to every file of its
-     * project.
+     * The scale of the launcher meets the tiles of the hills level (level-format.md, "Level view"): the cells of the
+     * tileset file of {@code composition/level/hills.json} are as many pixels as the launcher gives a meter, so the
+     * grid of the level tab falls on its tiles. The cells of the meadow files of the examples are 32 pixels, and the
+     * scale their own tests and {@code LevelPreviewExample} give them, since one launcher gives one scale to every file
+     * of its project.
      *
      * @throws IOException If the tileset file cannot be read.
      */
@@ -302,9 +302,9 @@ final class BombEditorTest
     }
 
     /**
-     * Test the game data of the levels of the examples (level-format.md batch 6, ADR-0384): the schema of the level
-     * properties and of the coin, those of {@link LevelFileExample}; the object kinds of the coin and the runner; the
-     * resource roots.
+     * Test the game data of the levels of the examples (level-format.md, "Game data of the editor", ADR-0384): the
+     * schema of the level properties and of the coin, those of {@link LevelFileExample}; the object kinds of the coin
+     * and the runner; the resource roots.
      */
     @Test
     void testLevelGameData()
@@ -435,9 +435,10 @@ final class BombEditorTest
     }
 
     /**
-     * Test the command {@code import} with the launcher (level-format.md batch 7): the start of {@code hills.tmj} a
-     * runner, the coins of the platformer's {@code level.tmj} coins, its goal named otherwise than its type left to
-     * review (exit code 1); the files written into a folder of the resource root of the examples validated.
+     * Test the command {@code import} with the launcher (level-format.md, "Import of Tiled and LDtk"): the start of
+     * {@code hills.tmj} a runner, the coins of the platformer's {@code level.tmj} coins, its goal named otherwise than
+     * its type left to review (exit code 1); the files written into a folder of the resource root of the examples
+     * validated.
      *
      * @param folder The folder holding the copy of the maps under the resource root of the examples.
      * @throws IOException If a file cannot be copied.

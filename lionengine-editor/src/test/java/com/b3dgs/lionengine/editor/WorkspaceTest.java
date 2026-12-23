@@ -46,8 +46,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Test the {@link Workspace}: the project, the documents, the journal of the session and saving (desktop-editor.md
- * batch 1, ADR-0361).
+ * Test the {@link Workspace}: the project, the documents, the journal of the session and saving (desktop-editor.md,
+ * "The project and its files", "Documents and journal" and "Saving", ADR-0361).
  */
 final class WorkspaceTest
 {
@@ -73,8 +73,8 @@ final class WorkspaceTest
     }
 
     /**
-     * Test the acceptance of the batch: the folder of the particle files of the examples opened, a file opened, a
-     * group applied, undone and redone, saved, and the engine reads the saved file with the value.
+     * Test the work of a user from end to end: the folder of the particle files of the examples opened, a file opened,
+     * a group applied, undone and redone, saved, and the engine reads the saved file with the value.
      *
      * @param temp The copy of the folder.
      * @throws IOException If a file cannot be read or written.
@@ -292,9 +292,9 @@ final class WorkspaceTest
     }
 
     /**
-     * Test the resources of a file (object-editors.md batch 3, ADR-0370): under a resource root, those of the folder of
-     * the root, the key of its document found in them; outside any root, those of the folder of the project; a file
-     * that is not a data file of the project refused.
+     * Test the resources of a file (object-editors.md, "Data of the game", ADR-0370): under a resource root, those of
+     * the folder of the root, the key of its document found in them; outside any root, those of the folder of the
+     * project; a file that is not a data file of the project refused.
      *
      * @param temp The folder of the project.
      * @throws IOException If a file cannot be written.

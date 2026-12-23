@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.showcase.meadow.app.Game;
 import com.b3dgs.lionengine.showcase.meadow.app.PlayerBuild;
 
 /**
- * The meadow of the player of Fox Hop on a device, in the standard build (player-editor.md, batch 5, REQ-EDIT-005,
+ * The meadow of the player of Fox Hop on a device, in the standard build (player-editor.md, "Fox Hop", REQ-EDIT-005,
  * ADR-0412): a tap on "Edit my meadow" opens the editor of a player sized for a finger, a tap on the ground then on the
  * crate of the second rows of the level page places a crate, the back key saves it into the application storage, and
  * after the activity is created again "Play my meadow" plays the meadow with the crate. The meadow is reset first and

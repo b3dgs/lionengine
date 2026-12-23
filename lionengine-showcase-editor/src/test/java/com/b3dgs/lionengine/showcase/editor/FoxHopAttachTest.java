@@ -57,8 +57,8 @@ import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
 /**
  * Test the workspace of {@link FoxHopEditor} attached to the session of a game over the files of Fox Hop
- * (editor-attachment.md batch 6, ADR-0406): the keys of the window are those of the game, a dust's drag changed in the
- * window reaches the game's reloader, a crate changed in the game changes the window's file.
+ * (editor-attachment.md, "In the game", ADR-0406): the keys of the window are those of the game, a dust's drag changed
+ * in the window reaches the game's reloader, a crate changed in the game changes the window's file.
  */
 final class FoxHopAttachTest
 {

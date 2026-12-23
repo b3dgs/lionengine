@@ -330,7 +330,7 @@ final class SolidBodiesTest
 
     /**
      * A body turned by 45 degrees coming down beside a mover, its bounding box over the mover but its outline clear of
-     * it, leaves the mover where it is, untouched (ADR-0307; regression of OQ-256: the bounding box of a turned crate
+     * it, leaves the mover where it is, untouched (ADR-0307; regression: the bounding box of a turned crate
      * pushed or lifted the fox of Fox Hop where the crate itself was not).
      */
     @Test

@@ -662,11 +662,10 @@ final class DisplayStateTest
     }
 
     /**
-     * Regression (owner report of 2026-12-10, the frame drawn at its own size on a phone, ADR-0317): a full-window
-     * {@code FIT} request made while the surface is still empty, as on Android before the GL surface exists, is scaled
-     * to fill each surface the platform reports afterwards, keeping the aspect and centering the remainder: the
-     * landscape phone, the same phone held upright, back to landscape, and half of a split screen; the touches map back
-     * with the same scale and offset.
+     * Regression (the frame drawn at its own size on a phone, ADR-0317): a full-window {@code FIT} request made while
+     * the surface is still empty, as on Android before the GL surface exists, is scaled to fill each surface the
+     * platform reports afterwards, keeping the aspect and centering the remainder: the landscape phone, the same phone
+     * held upright, back to landscape, and half of a split screen; the touches map back with the same scale and offset.
      */
     @Test
     void testFullWindowFillsEachSurface()
@@ -700,7 +699,7 @@ final class DisplayStateTest
     }
 
     /**
-     * The cause of the owner report of 2026-12-10 (ADR-0317): {@code INTEGER} takes the largest whole factor, so a 640
+     * The cause of the defect of ADR-0317: {@code INTEGER} takes the largest whole factor, so a 640
      * by 360 frame stays at its own size on a phone held upright (1080 pixels wide, less than twice the frame) and on
      * half of a split screen, while it fills a landscape phone; the contract of ADR-0006 is kept, the frame being no
      * larger than the surface.

@@ -69,7 +69,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * (NetWriterTest, NetReaderTest, PacketCodecTest).
  *
  * <p>
- * Transports (ADR-0101, network batch 2): IP literals parsed without lookup and formatted as RFC 5952 states, the
+ * Transports (ADR-0101): IP literals parsed without lookup and formatted as RFC 5952 states, the
  * IPv4-mapped form turned into IPv4 by {@code InetAddress.getByAddress}; two {@code UdpTransport} on {@code 127.0.0.1}
  * and one on the wildcard address through the {@code DatagramChannel} calls of API 1 ({@code open()},
  * {@code socket().bind}, {@code configureBlocking(false)}, {@code send}, {@code receive}) and the {@code Buffer}
@@ -81,7 +81,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * </p>
  *
  * <p>
- * Sessions (ADR-0103, network batch 3): {@code new SecureRandom()} of the platform, self-seeded, giving distinct
+ * Sessions (ADR-0103): {@code new SecureRandom()} of the platform, self-seeded, giving distinct
  * values; a {@code NetworkServer} and {@code NetworkClient} created with their public constructors, so that their
  * session tokens and nonces come from {@code SecureRandom}, joining over a loopback network on a controlled time
  * (acceptance, a name taken ignoring case with {@code Locale.ROOT}, keepalives, statistics, a graceful leave) and over
@@ -89,7 +89,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * </p>
  *
  * <p>
- * Discovery (ADR-0110, network batch 7): a server answering the information requests of a {@code Discovery} over a
+ * Discovery (ADR-0110): a server answering the information requests of a {@code Discovery} over a
  * loopback network on a controlled time (broadcast and known address), over UDP on {@code 127.0.0.1}, and through a
  * real broadcast to {@code 255.255.255.255} from {@code UdpTransport.openBroadcast()} ({@code socket().setBroadcast} on
  * the wildcard address) to a server bound to the wildcard address, which receives the copy of the broadcast that

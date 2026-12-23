@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.JsonWriter;
 /**
  * Writes a JSON value back through a {@link JsonWriter} as {@link JsonWriter#value(JsonValue)} does, with a text of
  * review added as the last member {@value Configuration#COMMENT} of chosen objects, which no reader of the engine reads
- * (level-format.md decision 16).
+ * (level-format.md, "Import of Tiled and LDtk").
  */
 final class JsonTree
 {

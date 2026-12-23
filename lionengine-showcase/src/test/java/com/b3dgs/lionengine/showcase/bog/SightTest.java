@@ -27,9 +27,9 @@ import com.b3dgs.lionengine.pathfinding.CostField;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests of the sight and the fog (ADR-0272, "Fog"; ADR-0286): the visible discs of the units, the buildings and the
- * sites, a worker inside a mine seeing nothing, the cells explored for good, the orders refused on what the side
- * neither sees nor has explored, and the fields of the trees split by side.
+ * Tests of the sight and the fog (real-time-strategy.md, "Fog"; ADR-0286): the visible discs of the units, the
+ * buildings and the sites, a worker inside a mine seeing nothing, the cells explored for good, the orders refused on
+ * what the side neither sees nor has explored, and the fields of the trees split by side.
  */
 final class SightTest
 {

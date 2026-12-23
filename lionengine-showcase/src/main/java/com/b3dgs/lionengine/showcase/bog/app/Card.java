@@ -33,8 +33,8 @@ import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * The selection area of the panel, widgets of the panel's screen (ADR-0272, "Panel"; ADR-0285), from {@code y}
- * {@value #TOP} to 243.
+ * The selection area of the panel, widgets of the panel's screen (real-time-strategy.md, "Display"; ADR-0285), from
+ * {@code y} {@value #TOP} to 243.
  *
  * <p>
  * <b>One unit or building</b>: its name, its icon ({@value Looks#ICON} by {@value Looks#ICON} pixels), its health

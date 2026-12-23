@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.showcase.bog.Maps;
 
 /**
  * The images, the sheets and the maps of the game, loaded once when the game is created and released with it
- * (ADR-0272, "Assets", "Threads and resources").
+ * (real-time-strategy.md, "Files and formats" and "Lifecycle and threads").
  *
  * <p>
  * Everything was made for the showcase by {@code src/assets/generate-bog-assets.py} (provenance records beside the

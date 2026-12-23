@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 
 /**
- * Test of {@link SaveCheck} and {@link BrokenFile} (ADR-0496, OQ-335): the files on the disk that a save breaks and
+ * Test of {@link SaveCheck} and {@link BrokenFile} (ADR-0496): the files on the disk that a save breaks and
  * whose changes are not saved, on a tileset that loses its last rows and a level that used them.
  */
 final class SaveCheckTest

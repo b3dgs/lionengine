@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Test of {@link FrameComparison} (reference-checks.md batch 1, REQ-FE-005, ADR-0432): the same frame, one pixel
+ * Test of {@link FrameComparison} (reference-checks.md, REQ-FE-005, ADR-0432): the same frame, one pixel
  * changed, tolerance and share, the mask, another size, the largest differences and box, the picture of the differences
  * and the refusals.
  */

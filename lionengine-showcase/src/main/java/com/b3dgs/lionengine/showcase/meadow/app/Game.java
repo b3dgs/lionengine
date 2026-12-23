@@ -73,7 +73,7 @@ public final class Game extends ShowcaseGame
     /**
      * Returns the object kinds the level places by registry id, with the schemas of their values: the editor launcher
      * of the game gives them to the editor, which checks and imports the objects of the level with them
-     * (level-format.md decision 27, ADR-0390). The game creates its monsters through kinds of the same ids and schemas.
+     * (level-format.md, "Objects", ADR-0390). The game creates its monsters through kinds of the same ids and schemas.
      *
      * @return The object kinds, {@link #MONSTER} with its value {@code kind}; their factories read the values, and the
      *         kinds they return refuse to create an object.

@@ -33,7 +33,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Test of the values of the playtest hook (playtest-bots.md batch 1, ADR-0420): the probes, the context and the hook
+ * Test of the values of the playtest hook (playtest-bots.md, "Probes", ADR-0420): the probes, the context and the hook
  * of the registry refuse what is not valid.
  */
 final class PlaytestProbeTest

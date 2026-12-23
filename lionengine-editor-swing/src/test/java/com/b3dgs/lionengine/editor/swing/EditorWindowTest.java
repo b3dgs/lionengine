@@ -52,9 +52,9 @@ import com.b3dgs.lionengine.editor.view.ViewPictures;
 import com.formdev.flatlaf.FlatDarkLaf;
 
 /**
- * Test the {@link EditorWindow} in a real window (tag {@code platform}, desktop-editor.md batch 4, ADR-0363): opened on
- * a folder, a file opened, changed, undone, redone and saved through the menus, the files checked on the disk when the
- * window regains the focus, the theme switched, and the editor's state written when it closes.
+ * Test the {@link EditorWindow} in a real window (tag {@code platform}, desktop-editor.md, "The window", ADR-0363):
+ * opened on a folder, a file opened, changed, undone, redone and saved through the menus, the files checked on the disk
+ * when the window regains the focus, the theme switched, and the editor's state written when it closes.
  */
 @Tag("platform")
 final class EditorWindowTest
@@ -124,7 +124,7 @@ final class EditorWindowTest
     }
 
     /**
-     * Test the acceptance of the batch: the window opened on a folder, a file opened, changed, undone and saved
+     * Test the work of a user from end to end: the window opened on a folder, a file opened, changed, undone and saved
      * through the menus, the theme kept in the editor's state written when the window closes.
      *
      * @param temp The project and the folder of the editor's state.

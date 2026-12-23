@@ -266,9 +266,9 @@ public final class DynamicsSystem implements SlottedSystem
      * current one over the step; a platform object is one-way, met only by a body above it at the start of the step
      * (ADR-0132); their contacts go to the {@link RigidContactListener}s with the ID of the object;</li>
      * <li>the bodies that are not triggers, whose object is not already a solid, platform or pushable object of the
-     * collision, are solid objects for its movers at their bounding boxes at the end of the step
-     * ({@link CollisionSystem#setSolidBodies(com.b3dgs.lionengine.traits.SolidBodies)}): the movers stand on them, are
-     * carried, pushed, stopped and crushed by them (ADR-0210);</li>
+     * collision, are solid objects for its movers at their outlines at the end of the step, a circle at its bounding
+     * box ({@link CollisionSystem#setSolidBodies(com.b3dgs.lionengine.traits.SolidBodies)}): the movers stand on them,
+     * are carried, pushed, stopped and crushed by them (ADR-0210, ADR-0307);</li>
      * <li>a mover of role {@link com.b3dgs.lionengine.traits.CollisionRole#NONE}, not swept, walking into a dynamic
      * body applies to it, at the contact, the impulse that brings the speed of its point of contact along the push to
      * the speed of the mover, at most the push force of the settings times the step ({@link

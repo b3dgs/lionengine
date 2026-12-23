@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.ProjectPaths;
 
 /**
- * The file tree of the window (desktop-editor.md, "File tree"): the folders of the project, each data file with its
+ * The file tree of the window (desktop-editor.md, "The window"): the folders of the project, each data file with its
  * format and a mark when it has a problem; a double click or Enter on a file opens it.
  */
 final class ProjectTree

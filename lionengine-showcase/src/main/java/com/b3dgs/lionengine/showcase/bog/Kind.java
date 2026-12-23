@@ -17,10 +17,10 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The kinds of the units and the buildings of both factions, with the values of the rules (ADR-0272, "Units and
- * buildings"; ADR-0286; the speeds 1.5 times and the times 0.8 times those of the page, ADR-0314): the speed of a
- * unit, the footprint of a building, the price (gold, wood and the time to train or to build), the food a building
- * provides, and the values in a fight ({@link Arms}: health, armor, damage, time of an attack, range and sight).
+ * The kinds of the units and the buildings of both factions, with the values of the rules (real-time-strategy.md,
+ * "Sides, units and buildings"; ADR-0286, ADR-0314): the speed of a unit, the footprint of a building, the price (gold,
+ * wood and the time to train or to build), the food a building provides, and the values in a fight ({@link Arms}:
+ * health, armor, damage, time of an attack, range and sight).
  *
  * <p>
  * The id of a kind names its sheet ({@code sheets/<id>.json} for a unit) and the key of its text ({@code unit.<id>},
@@ -374,8 +374,8 @@ public enum Kind
     }
 
     /**
-     * The price of a kind (ADR-0272, "Units and buildings"): its gold, its wood and the time to train it or to build
-     * it.
+     * The price of a kind (real-time-strategy.md, "Sides, units and buildings"): its gold, its wood and the time to
+     * train it or to build it.
      *
      * @param gold The gold.
      * @param wood The wood.
@@ -386,8 +386,8 @@ public enum Kind
     }
 
     /**
-     * The values of a kind in a fight (ADR-0272, "Units and buildings"; ADR-0286): its health, its armor, the damage of
-     * a blow or a shot, the time of an attack, its range and its sight. A blow or a shot takes
+     * The values of a kind in a fight (real-time-strategy.md, "Sides, units and buildings"; ADR-0286): its health, its
+     * armor, the damage of a blow or a shot, the time of an attack, its range and its sight. A blow or a shot takes
      * {@code max(1, damage - armor)} health, the same rule for the buildings.
      *
      * @param health The health when whole.

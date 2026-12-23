@@ -47,9 +47,9 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * Test the changes of the {@link InspectorPanel} (desktop-editor.md, "Commits and gestures", decision 7): a spinner
+ * Test the changes of the {@link InspectorPanel} (desktop-editor.md, "Widgets by kind"): a spinner
  * held and a slider dragged are one undo step, a value typed is posted when confirmed or left, a refused value shows
- * its message at its field and changes nothing, a free value not read shows its line. Headless (decision 16).
+ * its message at its field and changes nothing, a free value not read shows its line. Headless.
  */
 final class InspectorGestureTest
 {

@@ -59,7 +59,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Test of {@link LevelImporter} (level-format.md batch 7, decisions 14 to 17): the level and the tileset file written
+ * Test of {@link LevelImporter} (level-format.md, "Import of Tiled and LDtk"): the level and the tileset file written
  * from a Tiled map of the test game ({@link ImportFixture}), the object of each entry of the import table with its
  * values typed by their parameters, the shapes of the objects of no entry, the properties left to review and kept in
  * the comment of their object, the tile size, an LDtk level with its references, and the arguments refused.

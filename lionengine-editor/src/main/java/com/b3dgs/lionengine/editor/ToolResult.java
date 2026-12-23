@@ -21,7 +21,7 @@ import java.util.Base64;
 import java.util.List;
 
 /**
- * The result of a tool of the agent server (editor-agents.md decision 3, ADR-0415): a text content, JSON written on
+ * The result of a tool of the agent server (editor-agents.md, "The tools", ADR-0415): a text content, JSON written on
  * one line, then PNG image contents, marked as an error when the tool refused. The tool {@code playtest} gives its
  * report then its pictures (ADR-0421).
  *

@@ -42,8 +42,8 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
 
 /**
  * Test of {@link PlaytestExample}: the meadow of the examples run headless by the command {@code playtest} with its
- * two scripts, one reaching the exit, one forgetting to jump over the gap (playtest-bots.md batch 1, REQ-EDIT-013,
- * ADR-0420).
+ * two scripts, one reaching the exit, one forgetting to jump over the gap (playtest-bots.md, "The command playtest",
+ * REQ-EDIT-013, ADR-0420).
  */
 final class PlaytestExampleTest
 {
@@ -173,7 +173,7 @@ final class PlaytestExampleTest
 
     /**
      * Test the second game at 50 steps per second: the rate in the report, the same report twice, the exit reached
-     * at the step the game reaches it at that rate (reference-checks.md batch 1, REQ-EDIT-013, ADR-0432).
+     * at the step the game reaches it at that rate (playtest-bots.md, "The hook of the game", REQ-EDIT-013, ADR-0433).
      *
      * @param folder The project folder.
      * @throws IOException If a file cannot be read or written.

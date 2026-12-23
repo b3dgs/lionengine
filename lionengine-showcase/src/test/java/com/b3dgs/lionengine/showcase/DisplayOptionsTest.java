@@ -37,9 +37,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests the scaling of the requests of {@link DisplayOptions}: the start of a phone fills the screen at the largest
  * scale that keeps the aspect, in landscape, held upright and after each change of the surface, and every later request
- * keeps the policy of the start, whole factors on the desktop (regression of the owner report of 2026-12-10, ADR-0317);
- * the first start on the desktop is a full window, and the full screen offers each refresh rate of a size
- * (ADR-0378).
+ * keeps the policy of the start, whole factors on the desktop (regression, ADR-0317); the first start on the desktop is
+ * a full window, and the full screen offers each refresh rate of a size (ADR-0378).
  */
 final class DisplayOptionsTest
 {

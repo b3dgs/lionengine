@@ -55,10 +55,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * Test the layers, the resize, the auto-tiling and the navigation of the level tab without display (level-format.md
- * "The level tab", decisions 22 and 23, ADR-0389): each gesture one group undone as one, a refused group shown and
- * changing nothing; the auto-tiled cells those the map of the game gives through its own {@code place} and
- * {@code destroy}.
+ * Test the layers, the resize, the auto-tiling and the navigation of the level tab without display (level-format.md,
+ * "Level tab", ADR-0389): each gesture one group undone as one, a refused group shown and changing nothing; the
+ * auto-tiled cells those the map of the game gives through its own {@code place} and {@code destroy}.
  */
 final class LevelLayersTest
 {

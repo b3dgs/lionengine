@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.showcase.meadow.LevelKinds;
 import com.b3dgs.lionengine.showcase.meadow.Physics;
 
 /**
- * The meadow of the player (player-editor.md, batch 4, ADR-0335 decisions 1 and 5): a level of the player,
+ * The meadow of the player (player-editor.md, "Fox Hop", ADR-0335 decisions 1 and 5): a level of the player,
  * {@value #PATH}, built from the shipped meadow, which the player plays, changes in the in-game editor of a player
  * ({@link PlayerEditing}) and resets, from the menu.
  *

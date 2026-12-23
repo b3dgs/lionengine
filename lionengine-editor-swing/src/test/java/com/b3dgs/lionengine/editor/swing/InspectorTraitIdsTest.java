@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 
 /**
- * Test the add of a trait to an object definition in the {@link InspectorPanel} (object-editors.md, "Trait ids",
+ * Test the add of a trait to an object definition in the {@link InspectorPanel} (object-editors.md, "Data of the game",
  * ADR-0370): the key of the new entry chosen among the trait ids of the registry not in the file, one group per add.
  */
 final class InspectorTraitIdsTest

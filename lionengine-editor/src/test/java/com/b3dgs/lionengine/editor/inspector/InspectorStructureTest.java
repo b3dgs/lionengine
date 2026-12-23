@@ -40,9 +40,10 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * Tests of the structural edits of the {@link InspectorModel} (decision 5): elements of a list added, removed and
+ * Tests of the structural edits of the {@link InspectorModel}: elements of a list added, removed and
  * moved, entries of a map added, removed and renamed, the form of a union and the alternative of a group changed, a
- * range split and joined, a member reset; and the values created (decision 6) (desktop-editor.md batch 3, ADR-0362).
+ * range split and joined, a member reset; and the values created (desktop-editor.md, "Inspector model",
+ * ADR-0362).
  */
 final class InspectorStructureTest
 {
@@ -274,7 +275,7 @@ final class InspectorStructureTest
     }
 
     /**
-     * Test the values built (decision 6): defaults, the smallest valid value of each kind, the required members of a
+     * Test the values built: defaults, the smallest valid value of each kind, the required members of a
      * group, the value asked where none can be built; a prompt that cancels cancels the value.
      */
     @Test

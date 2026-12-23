@@ -24,10 +24,10 @@ import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.input.ActionKind;
 
 /**
- * The input of each step of a run, from the timeline of a script (playtest-bots.md, "The script", ADR-0420): an action
- * is down from its {@code down: true} step to its {@code down: false} step, pressed in the first and released in the
- * second; a tap is pressed and released in its step, up; an analog action keeps its last value. Allocates nothing per
- * step.
+ * The input of each step of a run, from the timeline of a script (playtest-bots.md, "The input of a step", ADR-0420):
+ * an action is down from its {@code down: true} step to its {@code down: false} step, pressed in the first and released
+ * in the second; a tap is pressed and released in its step, up; an analog action keeps its last value. Allocates
+ * nothing per step.
  */
 final class PlaytestTimeline
 {

@@ -21,7 +21,7 @@ import java.io.File;
 import com.b3dgs.lionengine.DefinitionException;
 
 /**
- * Formats the report of an error of a data file (editor-command-line.md, "Outputs"):
+ * Formats the report of an error of a data file (editor-command-line.md, "validate"):
  * {@code file:line:column: message (path P, id I, parameter N)}, the parts in parentheses given when the error has
  * them, the line and the column {@code 0} when unknown ({@link DefinitionException#UNKNOWN}).
  */

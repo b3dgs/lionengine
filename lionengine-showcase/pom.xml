@@ -96,14 +96,14 @@
             <artifactId>lionengine-debug</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- in-game-editor.md batch 6: the in-game editor of the Fox Hop development build (desktop source, not in the
-             Android build before batch 7). -->
+        <!-- in-game-editor.md, "Fox Hop": the in-game editor of the Fox Hop development build on the desktop and on
+             Android. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-edit-live</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- editor-attachment.md batch 6, ADR-0406: the session of the desktop editor attached to the Fox Hop
+        <!-- editor-attachment.md, "In the game", ADR-0406: the session of the desktop editor attached to the Fox Hop
              development build, in DesktopAttach only (desktop source); a packaged image leaves its JAR out. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
@@ -140,7 +140,7 @@
             <artifactId>lionengine-composition</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- level-format.md batch 13, ADR-0390: the level file of Fox Hop. -->
+        <!-- level-format.md, ADR-0390: the level file of Fox Hop. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-level</artifactId>

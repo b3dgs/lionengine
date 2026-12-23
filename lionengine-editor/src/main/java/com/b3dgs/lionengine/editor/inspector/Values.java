@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.graphics.Argb;
 
 /**
- * The values written when the inspector creates a structure (desktop-editor.md decision 6, ADR-0362).
+ * The values written when the inspector creates a structure (desktop-editor.md, "Inspector model", ADR-0362).
  *
  * <p>
  * A parameter with a default takes its default. Without one: a number its minimum, else {@code 0} clamped to its

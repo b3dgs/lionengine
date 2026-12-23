@@ -22,9 +22,9 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The pictures of the documents of a project, drawn by the views of the engine the window shows for their format
- * (editor-agents.md decision 1, ADR-0414): the command {@code render} and the agent server draw a file of the formats
- * that have a view through the pictures of the {@link EditorRegistry}. The views live in a sub-package
- * of the editor, which the commands of this package cannot name, so a launcher gives them
+ * (editor-agents.md, "The command render", ADR-0414): the command {@code render} and the agent server draw a file of
+ * the formats that have a view through the pictures of the {@link EditorRegistry}. The views live in a sub-package of
+ * the editor, which the commands of this package cannot name, so a launcher gives them
  * ({@link EditorRegistry#setPictures(EditorPictures)}).
  *
  * @since 11.0.0

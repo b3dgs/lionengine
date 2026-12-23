@@ -33,7 +33,8 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 
 /**
- * Test the {@link Validator}, the {@link Problem} and the {@link ProjectFile} (desktop-editor.md batch 1, ADR-0361).
+ * Test the {@link Validator}, the {@link Problem} and the {@link ProjectFile} (desktop-editor.md, "The project and its
+ * files", ADR-0361).
  */
 final class ValidatorTest
 {

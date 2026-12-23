@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.TileLayer;
 
 /**
- * The list of the layers of the level tab (level-format.md "The level tab", decision 22, ADR-0389), at the left above
+ * The list of the layers of the level tab (level-format.md, "Level tab", ADR-0389), at the left above
  * the inspector: the layers from the top one drawn down to the bottom one, each with its kind; add a tile layer with
  * its tileset file or an object layer above the selected one, remove, rename, move up (drawn above the next one) and
  * down, each one group of the level document; hide in the view, the editor's own state

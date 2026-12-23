@@ -202,7 +202,7 @@ final class AnimatorTest
     }
 
     /**
-     * {@code resume} while playing is refused, as the feature page states.
+     * {@code resume} while playing is refused (animated-sprite.md).
      */
     @Test
     void testResumeWhilePlaying()

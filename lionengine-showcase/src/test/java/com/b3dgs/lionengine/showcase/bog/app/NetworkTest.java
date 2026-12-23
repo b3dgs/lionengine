@@ -49,8 +49,8 @@ import com.b3dgs.lionengine.showcase.bog.Wire;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Network play (ADR-0272, "Network play"; ADR-0288): a host and a player that joined it play a scripted match over a
- * loopback network, on a LAN, then at 100 ms with 5 % lost.
+ * Network play (real-time-strategy.md, "Network play"; ADR-0288): a host and a player that joined it play a scripted
+ * match over a loopback network, on a LAN, then at 100 ms with 5 % lost.
  */
 final class NetworkTest
 {

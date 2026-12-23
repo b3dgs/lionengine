@@ -27,8 +27,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * The schema of the playtest scripts, {@code "format": "lionengine.playtest"}, version {@value #VERSION}
- * (playtest-bots.md decision 2, ADR-0420): what {@code schema} exports and {@code validate} checks, before the checks
- * against the actions and probes of the game ({@link PlaytestReader}).
+ * (playtest-bots.md, "lionengine.playtest, version 1", ADR-0420): what {@code schema} exports and {@code validate}
+ * checks, before the checks against the actions and probes of the game ({@link PlaytestReader}).
  */
 final class PlaytestSchema
 {

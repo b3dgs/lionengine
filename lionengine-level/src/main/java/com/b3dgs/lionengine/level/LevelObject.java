@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.RegistryIds;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * An object placed in an object layer of a level (ADR-0380, decision 8 of the level format): its definition, its
+ * An object placed in an object layer of a level (ADR-0380, level-format.md, "Objects"): its definition, its
  * position and its values over the definition, as data; a level creates no object.
  *
  * <p>

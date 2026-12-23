@@ -50,7 +50,7 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Headless tests of the meadow of the player of Fox Hop (player-editor.md, batch 4, REQ-EDIT-005): a crate placed in
+ * Headless tests of the meadow of the player of Fox Hop (player-editor.md, "Fox Hop", REQ-EDIT-005): a crate placed in
  * the editor of a player, saved when it closes and read by a new game; a change out of the scope refused; the reset;
  * a change that no longer applies counted and shown; the three entries of the menu; the meadow of the player offered
  * only with a writable storage.

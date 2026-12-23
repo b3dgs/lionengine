@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
  * Tests of {@link TileRows}: every orientation written with its letters and read back, the packed cells, the number of
- * cells of a row (ADR-0380, decisions 2 and 3 of the level format).
+ * cells of a row (ADR-0380, level-format.md, "Rows of a tile layer").
  */
 final class TileRowsTest
 {

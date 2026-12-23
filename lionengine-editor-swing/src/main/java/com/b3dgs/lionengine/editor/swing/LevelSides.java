@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The sides of the level tab that follow the selection (level-format.md "The level tab", decision 22, ADR-0389,
+ * The sides of the level tab that follow the selection (level-format.md, "Level tab", ADR-0389,
  * ADR-0391): at the right, the tile palette of the selected tile layer or the palette of the definitions of the
  * selected object layer; at the left below the layers, the inspector of the level, or the inspector of the object
  * selected by the object tools ({@link ObjectTools}), which place the definition of the palette; the palette of the

@@ -48,18 +48,18 @@ import com.b3dgs.lionengine.scenery.ThemeLoader;
  *
  * <p>
  * The inspector of a document is an {@link InspectorPanel} over the {@link InspectorModel} of the document
- * (desktop-editor.md batch 6, ADR-0365): the format and version of the document, the {@code basic} filter, then the
- * components of the rows of the schema of its format ({@code format} and {@code version} left out, as in the in-game
- * editor). It stays the content of its tab: a new revision of the document shows its rows again
+ * (desktop-editor.md, "Widgets by kind", ADR-0365): the format and version of the document, the {@code basic} filter,
+ * then the components of the rows of the schema of its format ({@code format} and {@code version} left out, as in the
+ * in-game editor). It stays the content of its tab: a new revision of the document shows its rows again
  * ({@link #refreshInspector(JComponent)}).
  * </p>
  *
  * <p>
- * The tabs with a preview are chosen by the format of their document in one table (object-editors.md "Reuse of phase
- * E3"): {@value ParticleLoader#FORMAT} gives a {@link ParticleTab}, {@value SheetLoader#FORMAT} a {@link SheetTab},
+ * The tabs with a preview are chosen by the format of their document in one table (object-editors.md, "The tabs"):
+ * {@value ParticleLoader#FORMAT} gives a {@link ParticleTab}, {@value SheetLoader#FORMAT} a {@link SheetTab},
  * {@value ObjectDefinition#FORMAT} an {@link ObjectTab}, {@value LevelReader#FORMAT} a {@link LevelTab},
- * {@value ThemeLoader#FORMAT} a {@link LevelThemeTab}; a format of the game that registered its view a
- * {@link GameTab} (ADR-0480).
+ * {@value ThemeLoader#FORMAT} a {@link LevelThemeTab}; a format of the game that registered its view a {@link GameTab}
+ * (ADR-0480).
  * </p>
  */
 final class TabContents

@@ -37,13 +37,13 @@ import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 import com.b3dgs.lionengine.tilemap.TilesetWriter;
 
 /**
- * Builds the files of an imported level from what a loader read (level-format.md decisions 14 and 17): a tileset file
- * for each tileset its tile maps use, written by the {@link TilesetWriter} of {@code tilemap} from the {@link Tileset}
- * of the first map over it ({@link TilesetDefinition#of(Tileset)}: its image and grid, the collision, slopes and
- * animations of its tiles, the key of its rules file); a tile layer for each tile map, of the same name, over its
- * tileset file ({@link TileLayer#of(String, ResourceKey, TileMap)}); the object layer {@value ImportObjects#LAYER}
- * above them, when the source has objects; the level written by the {@link LevelWriter} of {@code level}, with the
- * {@code comment} of the objects to review.
+ * Builds the files of an imported level from what a loader read (level-format.md, "Import of Tiled and LDtk"): a
+ * tileset file for each tileset its tile maps use, written by the {@link TilesetWriter} of {@code tilemap} from the
+ * {@link Tileset} of the first map over it ({@link TilesetDefinition#of(Tileset)}: its image and grid, the collision,
+ * slopes and animations of its tiles, the key of its rules file); a tile layer for each tile map, of the same name,
+ * over its tileset file ({@link TileLayer#of(String, ResourceKey, TileMap)}); the object layer
+ * {@value ImportObjects#LAYER} above them, when the source has objects; the level written by the {@link LevelWriter} of
+ * {@code level}, with the {@code comment} of the objects to review.
  *
  * <p>
  * A tileset file is named after the sheet of its tileset, its {@code .tsj} file (the map for a tileset embedded in a

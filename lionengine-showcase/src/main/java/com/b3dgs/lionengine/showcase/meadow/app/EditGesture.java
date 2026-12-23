@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
- * The gesture that opens the in-game editor on a touch screen (in-game-editor.md, "The showcase game"): two fingers
+ * The gesture that opens the in-game editor on a touch screen (in-game-editor.md, "Fox Hop"): two fingers
  * held on the frame for {@value #HOLD} second, neither on a virtual button. A finger on a button plays the fox (running
  * and jumping use two fingers), so it never takes part; a third finger cancels the gesture. The gesture fires once,
  * and again only after the fingers were lifted. Runtime thread only.

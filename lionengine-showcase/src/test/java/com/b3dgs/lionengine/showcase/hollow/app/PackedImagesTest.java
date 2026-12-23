@@ -66,7 +66,7 @@ final class PackedImagesTest
     private static final int UNPACKED = 2;
     /**
      * Texture changes of the first frame of the hunt when every image had a texture of its own, measured before the
-     * images were packed ({@code docs/features/texture-atlas.md}, State, batch 4).
+     * images were packed ({@code docs/features/texture-atlas.md}).
      */
     private static final int CHANGES_BEFORE = 57;
     /**

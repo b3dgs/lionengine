@@ -67,7 +67,7 @@ public final class PlaytestExample
     public static final int HEIGHT = 96;
     /** Path of the script of the second game, at {@value #RATE_50} steps per second, in the project folder. */
     public static final String EXIT_SCRIPT_50 = "playtest/meadow-exit-50.json";
-    /** The update rate of the second game, in steps per second (reference-checks.md, ADR-0432). */
+    /** The update rate of the second game, in steps per second (ADR-0433). */
     public static final int RATE_50 = 50;
     /** The command of the editor. */
     private static final String COMMAND = "playtest";
@@ -110,7 +110,7 @@ public final class PlaytestExample
     /**
      * Runs a playtest script of the second game, whose loop runs at {@value #RATE_50} steps per second: its hook
      * declares the rate, a step of the script is one of its steps, and the report gives the rate
-     * (reference-checks.md, REQ-EDIT-013, ADR-0432).
+     * (REQ-EDIT-013, ADR-0433).
      *
      * @param script The script, a data file of the project.
      * @param report The report file; the pictures of the script are written next to it.

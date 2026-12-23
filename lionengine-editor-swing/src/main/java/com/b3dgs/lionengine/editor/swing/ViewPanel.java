@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 
 /**
- * A view of the engine in the desktop editor (desktop-editor.md "Views of the engine", decisions 1, 2 and 13,
+ * A view of the engine in the desktop editor (desktop-editor.md, "Views of the engine" and "Lifecycle and threads",
  * ADR-0364): a lightweight Swing component showing the frames that {@link AwtRenderBackend} draws for the scene of an
  * {@link EngineView}, on an {@link ViewPlatform} whose canvas is never shown.
  *

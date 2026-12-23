@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.showcase.meadow.app.DevelopmentBuild;
 import com.b3dgs.lionengine.showcase.meadow.app.Game;
 
 /**
- * Device test of the desktop editor attached to Fox Hop on Android (REQ-EDIT-005, editor-attachment.md batch 7,
+ * Device test of the desktop editor attached to Fox Hop on Android (REQ-EDIT-005, editor-attachment.md, "In the game",
  * ADR-0407): in a development build the game serves the session over UDP and TCP on port
  * {@value SessionProtocol#DEFAULT_PORT}; an editor link on the device joins over UDP on {@code 127.0.0.1} with the code
  * of the notice line and changes the dust's {@code drag}, which the puffs follow, then leaves and a link joins over TCP

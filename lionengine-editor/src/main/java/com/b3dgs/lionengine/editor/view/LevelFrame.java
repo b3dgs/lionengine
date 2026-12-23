@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * Where a {@link LevelPreview} looks (level-format.md decision 19, ADR-0387): a {@link Camera} at the scale of the
+ * Where a {@link LevelPreview} looks (level-format.md, "Level view", ADR-0387): a {@link Camera} at the scale of the
  * game, its center moved in meters, and what a frame derives from it, computed at each change and kept between frames.
  *
  * <p>

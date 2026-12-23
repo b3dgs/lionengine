@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
 
 /**
- * The navigation of the view of a level (level-format.md "The level tab", decision 22, ADR-0389): the scroll bars
+ * The navigation of the view of a level (level-format.md, "Level tab", ADR-0389): the scroll bars
  * beside the view, a drag with the middle button and the zoom of the controls. The scroll bars count the pixels of the
  * logical frame at the current zoom; they move the center of the view over the whole level, a drag moves the level with
  * the pointer, and the center never leaves the level. The position and the zoom are the editor's own state for the life

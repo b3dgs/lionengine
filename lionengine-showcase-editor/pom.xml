@@ -20,7 +20,8 @@
         <radial.base-package>com.b3dgs.lionengine.showcase.editor</radial.base-package>
     </properties>
     <dependencies>
-        <!-- edit-documents.md batch 4: the round trip test opens the data files as edit documents. -->
+        <!-- edit-documents.md, "Saving and the round trip": the round trip test opens the data files as edit
+             documents. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-edit</artifactId>
@@ -51,7 +52,7 @@
             <artifactId>lionengine-editor</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0367, desktop-editor.md decision 15: the window launchers of the games (SwingLauncher). -->
+        <!-- ADR-0367, desktop-editor.md, "Launcher": the window launchers of the games (SwingLauncher). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-editor-swing</artifactId>

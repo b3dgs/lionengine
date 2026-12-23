@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * The view of the scene ({@code EngineView}) calls {@link #update(double)} once per fixed step of its loop, and once
  * per step asked while paused; then {@link #render(CommandBuffer, double)} once per frame, into a buffer it has cleared
  * and presents after; {@link #close()} once when the view closes, after which the scene is never used again. Thread:
- * the thread that drives the view, the Swing event thread in the desktop editor (decision 2 of desktop-editor.md).
+ * the thread that drives the view, the Swing event thread in the desktop editor (desktop-editor.md, "Lifecycle and
+ * threads").
  * </p>
  *
  * @since 11.0.0

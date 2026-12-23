@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * A level followed by a running game while its in-game editor changes it (REQ-EDIT-004, ADR-0335 decision 2,
- * ADR-0385, decisions 25 and 26 of the level format).
+ * ADR-0385, level-format.md, "In a running game").
  *
  * <p>
  * The game loads the level {@value #LEVEL_PATH}: a yard of 8 by 4 tiles over the tileset of the hills, and two crates

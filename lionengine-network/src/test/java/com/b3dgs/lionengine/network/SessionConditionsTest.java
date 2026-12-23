@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
  */
 final class SessionConditionsTest
 {
-    /** Conditions of the integration tests of the feature page. */
+    /** Conditions of the integration tests. */
     private static final NetworkConditions CONDITIONS = new NetworkConditions(0.1, 0.02, 0.1, 0.05, 0.05, 1_000L);
     /** Steps of one second at 60 Hz. */
     private static final int SECOND = 60;

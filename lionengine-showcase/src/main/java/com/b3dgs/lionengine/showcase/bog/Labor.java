@@ -22,9 +22,8 @@ import com.b3dgs.lionengine.pathfinding.GoalArea;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The work of the workers (ADR-0272, "Economy"; the stroke and the time in a mine 1.25 times faster, ADR-0314), run
- * by their minds ({@link Minds}): the trips to a tree, to a mine and to a site, the strokes, the time in a mine, the
- * loads carried home and dropped.
+ * The work of the workers (real-time-strategy.md, "Economy"; ADR-0314), run by their minds ({@link Minds}): the trips
+ * to a tree, to a mine and to a site, the strokes, the time in a mine, the loads carried home and dropped.
  *
  * <p>
  * <b>Wood.</b> A worker sent to a tree walks to a free cell beside it (a search toward the tree reached beside,

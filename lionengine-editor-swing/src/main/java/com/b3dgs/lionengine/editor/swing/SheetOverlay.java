@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 
 /**
- * The overlay of the view of a sprite sheet (object-editors.md "The sprite sheet editor", decision 11, ADR-0374),
+ * The overlay of the view of a sprite sheet (object-editors.md, "The sheet tab", ADR-0374),
  * painted by Swing over the frame of the engine, outside its render commands, so it never changes the render parity.
  *
  * <p>

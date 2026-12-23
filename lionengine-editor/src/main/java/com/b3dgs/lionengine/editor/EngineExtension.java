@@ -74,12 +74,12 @@ import com.b3dgs.lionengine.traits.StandardTraits;
  * <p>
  * Each of these formats but the strings files is registered with the schema its reader publishes
  * ({@code getSchema()}), so the {@code schema} command writes one JSON Schema per format and one per trait factory that
- * declares a schema (editor-command-line.md, batches 2 and 3). The strings files have no schema (their keys are data).
- * The readers of the sprite sheets, the tilesets, the levels, the bindings and the auto-tiling rules read what the game
- * gives when they read a file, so a game extension given after this one supplies it: without it, a bindings file
- * declares actions the game does not, an auto-tiling rules file has no tile count, a sprite sheet or a tileset outside
- * its resource root misses its image, and a level misses its tileset files, refuses its properties and the registry ids
- * of its objects, each an error of the file.
+ * declares a schema (editor-command-line.md, "Formats and traits of the engine"). The strings files have no schema
+ * (their keys are data). The readers of the sprite sheets, the tilesets, the levels, the bindings and the auto-tiling
+ * rules read what the game gives when they read a file, so a game extension given after this one supplies it: without
+ * it, a bindings file declares actions the game does not, an auto-tiling rules file has no tile count, a sprite sheet
+ * or a tileset outside its resource root misses its image, and a level misses its tileset files, refuses its properties
+ * and the registry ids of its objects, each an error of the file.
  * </p>
  *
  * @since 11.0.0

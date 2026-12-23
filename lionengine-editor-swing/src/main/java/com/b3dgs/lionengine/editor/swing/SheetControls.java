@@ -23,10 +23,11 @@ import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.SheetPreview;
 
 /**
- * The controls of the preview of a sprite sheet file (object-editors.md decisions 11 and 14, ADR-0374): those of every
- * view ({@link ViewControls}: play and pause, one step, the time scale, the zoom, the background color), with the mode
- * of the view (the whole sheet or the selected animation) between the time scale and the zoom. Their values are the
- * editor's own state for the life of the tab, never written in the sheet file. Thread: the Swing event thread.
+ * The controls of the preview of a sprite sheet file (object-editors.md, "The sheet tab" and "The tabs", ADR-0374):
+ * those of every view ({@link ViewControls}: play and pause, one step, the time scale, the zoom, the background color),
+ * with the mode of the view (the whole sheet or the selected animation) between the time scale and the zoom. Their
+ * values are the editor's own state for the life of the tab, never written in the sheet file. Thread: the Swing event
+ * thread.
  */
 final class SheetControls
 {

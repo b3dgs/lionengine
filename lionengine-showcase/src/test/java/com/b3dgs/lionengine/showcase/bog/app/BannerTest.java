@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.showcase.bog.Match;
 import com.b3dgs.lionengine.showcase.bog.Side;
 
 /**
- * Tests of the end of a match in the game (ADR-0272, "End of a match"; ADR-0286): the banner of a victory and of a
- * defeat, and the way back to the menu after 3 s.
+ * Tests of the end of a match in the game (real-time-strategy.md, "End of a match"; ADR-0286): the banner of a victory
+ * and of a defeat, and the way back to the menu after 3 s.
  */
 final class BannerTest
 {

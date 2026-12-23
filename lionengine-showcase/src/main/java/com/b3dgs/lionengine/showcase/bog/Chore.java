@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The work of a unit (ADR-0272, "Economy"), part of its {@link Unit} trait: what it carries, what it works at, the
- * phase of that work and its timer, and what the view shows of it (its action, whether it is hidden in a mine).
+ * The work of a unit (real-time-strategy.md, "Economy"), part of its {@link Unit} trait: what it carries, what it works
+ * at, the phase of that work and its timer, and what the view shows of it (its action, whether it is hidden in a mine).
  *
  * <p>
  * A worker approaches its target ({@link #APPROACH}), then works beside it ({@link #WORK}: strokes on a tree, hammer

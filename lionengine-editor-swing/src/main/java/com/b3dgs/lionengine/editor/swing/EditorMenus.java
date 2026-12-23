@@ -34,7 +34,7 @@ import javax.swing.JRadioButtonMenuItem;
 import javax.swing.KeyStroke;
 
 /**
- * The menus of the window (desktop-editor.md, "Menus and keys", ADR-0363): File (open a project, recent projects,
+ * The menus of the window (desktop-editor.md, "The window", ADR-0363): File (open a project, recent projects,
  * close, save, save all, export the journal, import a level (ADR-0391), quit), Edit (undo, redo of the document
  * shown), View (the light and the dark theme, the file tree and the problems shown), Help (about, with the FlatLaf
  * notice). Open, close, save, save all, quit, undo and redo have the usual keys of the system, with the menu shortcut

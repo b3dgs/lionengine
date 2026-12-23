@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * Tests of {@link TileFill}: a map learnt, a part of it erased then filled, every pair of neighbors of the cells filled
  * seen in the learning; the same seed giving the same map and report; the cells outside never changed; a class without
  * value seen and a shape where nothing fits reported; the listener told of each change in order; the refusals
- * (REQ-MAP-024, owner decision 1 A, ADR-0434).
+ * (REQ-MAP-024, ADR-0434).
  */
 final class TileFillTest
 {

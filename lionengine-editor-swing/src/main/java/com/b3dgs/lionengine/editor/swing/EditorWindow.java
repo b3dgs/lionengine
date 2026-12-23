@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 
 /**
- * The window of the desktop editor (desktop-editor.md, "The shell", ADR-0363): the {@link EditorShell} with its
+ * The window of the desktop editor (desktop-editor.md, "The window", ADR-0363): the {@link EditorShell} with its
  * {@link EditorMenus}, the theme and the layout of the editor's state, the files of the opened documents checked on
  * the disk each time the window regains the focus ({@code Workspace.checkDisk}), and the question on the changed
  * documents when it closes, after which the editor's state is written.

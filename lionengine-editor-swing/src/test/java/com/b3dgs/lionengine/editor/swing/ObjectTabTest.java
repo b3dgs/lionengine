@@ -61,10 +61,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
- * Test the tab of an object file without display (object-editors.md "The object definition editor", decisions 8, 13
- * and 14, ADR-0375): the inspector beside the list of the traits and the view of the preview, a trait added and
- * removed each as one group undone as one, a box widened in the inspector seen at the next frame, the sprite chosen
- * kept in the editor's state, the sheet of the sprite followed, the toggles and the view closed with its tab.
+ * Test the tab of an object file without display (object-editors.md, "The object tab" and "The tabs", ADR-0375): the
+ * inspector beside the list of the traits and the view of the preview, a trait added and removed each as one group
+ * undone as one, a box widened in the inspector seen at the next frame, the sprite chosen kept in the editor's state,
+ * the sheet of the sprite followed, the toggles and the view closed with its tab.
  */
 final class ObjectTabTest
 {

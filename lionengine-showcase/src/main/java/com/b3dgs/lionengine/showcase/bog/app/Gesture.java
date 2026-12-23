@@ -19,9 +19,9 @@ package com.b3dgs.lionengine.showcase.bog.app;
 import com.b3dgs.lionengine.showcase.bog.Match;
 
 /**
- * The finger of a match played by touch, over the world (ADR-0272, "Touch play on Android"; ADR-0290): each gesture is
- * decided at the release, as in Grim Hollow, from where the finger touched down, how far it moved and how long it was
- * held.
+ * The finger of a match played by touch, over the world (real-time-strategy.md, "Touch play"; ADR-0290): each gesture
+ * is decided at the release, as in Grim Hollow, from where the finger touched down, how far it moved and how long it
+ * was held.
  *
  * <p>
  * A finger that touches down on the world, outside the panel and the top bar, waits. Lifted without moving more than

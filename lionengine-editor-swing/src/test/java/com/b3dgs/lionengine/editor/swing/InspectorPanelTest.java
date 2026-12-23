@@ -58,10 +58,10 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 import com.b3dgs.lionengine.editor.inspector.RowKind;
 
 /**
- * Test the {@link InspectorPanel} (desktop-editor.md batch 6, ADR-0365): the component of every row of the schema of
- * every format the engine registers and of every standard trait (the rows of the contract test of the model), the
- * component of each kind, the labels and tooltips, the {@code basic} filter, the fold of a group and the components of
- * the extensions. Headless (decision 16).
+ * Test the {@link InspectorPanel} (desktop-editor.md, "Widgets by kind", ADR-0365): the component of every row of the
+ * schema of every format the engine registers and of every standard trait (the rows of the contract test of the model),
+ * the component of each kind, the labels and tooltips, the {@code basic} filter, the fold of a group and the components
+ * of the extensions. Headless.
  */
 final class InspectorPanelTest
 {

@@ -30,9 +30,9 @@ import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 
 /**
- * Tests of the texts of Bog and Bone (ADR-0204, ADR-0272, "Texts"): every label and value of the menu and of the pause
- * page, every name of a faction, a map, a unit and a town hall has its text in every language, the lines drawn fit in
- * the frame, and the language option changes the texts at once.
+ * Tests of the texts of Bog and Bone (ADR-0204, real-time-strategy.md, "Files and formats"): every label and value of
+ * the menu and of the pause page, every name of a faction, a map, a unit and a town hall has its text in every
+ * language, the lines drawn fit in the frame, and the language option changes the texts at once.
  */
 final class StringsTest
 {

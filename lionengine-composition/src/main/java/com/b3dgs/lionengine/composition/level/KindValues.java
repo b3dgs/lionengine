@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.Schema;
 
 /**
  * The values of an object of a registry id read through the schema of the factory of the id, creating nothing
- * (decision 9 of the level format, ADR-0383): each parameter reads its value, which it checks, so that a value of the
+ * (level-format.md, "Objects", ADR-0383): each parameter reads its value, which it checks, so that a value of the
  * wrong type or out of its range is refused at its place, and the caller then refuses a member no parameter read.
  *
  * <p>

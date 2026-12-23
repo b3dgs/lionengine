@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.showcase.bog.Setup;
 import com.b3dgs.lionengine.showcase.bog.Wire;
 
 /**
- * The pages of network play in the menu (ADR-0272, "Network play"; ADR-0288).
+ * The pages of network play in the menu (real-time-strategy.md, "Network play"; ADR-0288).
  *
  * <ul>
  * <li>{@code NETWORK}: {@code HOST}, {@code JOIN}, {@code JOIN BY ADDRESS} ({@code host} or {@code host:port}, typed),

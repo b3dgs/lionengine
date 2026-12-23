@@ -16,6 +16,6 @@
  */
 /**
  * Example of the editor, headless: the import of a Tiled map into the level format of the engine, with the import
- * table of a game (level-format.md, "The importers and the command import", ADR-0386).
+ * table of a game (level-format.md, "Import of Tiled and LDtk", ADR-0386).
  */
 package com.b3dgs.lionengine.examples.editor.importer;

@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Test the tab of an object file in a window (object-editors.md "The object definition editor", ADR-0375): the window
+ * Test the tab of an object file in a window (object-editors.md, "The object tab", ADR-0375): the window
  * opens the hero object of the examples, the view of its preview is iterated by the timer of the shell while its tab is
  * shown; a trait added from the button of the list and removed, each undone as one group; the sprite chosen kept in the
  * state file written when the window closes and drawn again when the window is opened again.

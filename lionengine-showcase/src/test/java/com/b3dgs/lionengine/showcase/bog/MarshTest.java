@@ -33,9 +33,9 @@ import com.b3dgs.lionengine.tilemap.TileChangedListener;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Tests of the random maps (ADR-0272, "Random map", ADR-0283, ADR-0296): 200 seeds give maps fair by a half turn that
- * pass every check, their starts and mines where the rules put them, auto-tiled; the same seed gives the same map, over
- * the four tilesets of the drawn maps, showing the same pixels as over the one tileset before the split.
+ * Tests of the random maps (real-time-strategy.md, "Maps", ADR-0283, ADR-0296): 200 seeds give maps fair by a half turn
+ * that pass every check, their starts and mines where the rules put them, auto-tiled; the same seed gives the same map,
+ * over the four tilesets of the drawn maps, showing the same pixels as over the one tileset before the split.
  */
 final class MarshTest
 {
@@ -46,7 +46,7 @@ final class MarshTest
     /**
      * The pixels each layer of the map of {@link #SEED} shows, hashed by {@link LayerPixels}, by layer: the water and
      * the crags as over the one tileset before the split (ADR-0283 decision 4); the ground with the shapes of its dirt
-     * and the forest of 9 pieces as drawn since ADR-0314.
+     * and the forest of 9 pieces as ADR-0314 draws them.
      */
     private static final List<String> PIXELS = List.of("6d0db66ee4681217",
                                                        "47d02d807b43392b",

@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
- * The tiles of a tileset in the palette of the level tab (level-format.md "The level tab", ADR-0389): the image of its
+ * The tiles of a tileset in the palette of the level tab (level-format.md, "Level tab", ADR-0389): the image of its
  * sheet enlarged by a whole factor, each tile outlined with its index as the overlay of a sheet draws its cells
  * ({@link SheetOverlay}), the selected tile filled and outlined in the color of the marks. Thread: the Swing event
  * thread.

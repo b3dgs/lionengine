@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.editor.inspector.RowKind;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The list of the traits of the object tab (object-editors.md "Traits", decision 13, ADR-0375): the trait ids of the
+ * The list of the traits of the object tab (object-editors.md, "The object tab", ADR-0375): the trait ids of the
  * file in their order, {@code Add} and {@code Remove} below them, and the refusal of the last one. {@code Add} asks a
  * trait id among those of the registry the file does not name ({@link InspectorRow#getKeyChoices()}) and posts one
  * group adding the entry with the values the inspector model builds (its required members, a question where no value

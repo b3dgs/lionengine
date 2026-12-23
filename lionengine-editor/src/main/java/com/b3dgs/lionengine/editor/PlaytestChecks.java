@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The expectations of a run as it goes (playtest-bots.md, "The script", ADR-0420): {@code at} a step checked after
+ * The expectations of a run as it goes (playtest-bots.md, "The run", ADR-0420): {@code at} a step checked after
  * that step; {@code by} a step passed at the first step it holds, failed after that step if it never held;
  * {@code always} failed at the first step it does not hold, passed at the end of the run.
  */

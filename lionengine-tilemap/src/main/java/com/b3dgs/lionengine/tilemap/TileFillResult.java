@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * The result of a {@link TileFill}: the cells changed and the cells reported, each with its unseen pairs (REQ-MAP-024,
- * owner decision 1 A, ADR-0434).
+ * ADR-0434).
  *
  * <p>
  * The cells are listed in the order of the visit, rows from the bottom, each from the left. A cell is reported when one

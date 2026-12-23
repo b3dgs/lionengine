@@ -31,8 +31,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Test of the command {@code import} (REQ-EDIT-010, ADR-0341, level-format.md decision 18): each exit code, the lines
- * to review on the standard output, the refusals on the standard error with nothing written, and no file written over.
+ * Test of the command {@code import} (REQ-EDIT-010, ADR-0341, level-format.md, "Import of Tiled and LDtk"): each exit
+ * code, the lines to review on the standard output, the refusals on the standard error with nothing written, and no
+ * file written over.
  */
 final class ImportCommandTest
 {

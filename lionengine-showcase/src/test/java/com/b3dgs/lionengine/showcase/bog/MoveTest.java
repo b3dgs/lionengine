@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests of the group moves (ADR-0272, "Movement and group moves", ADR-0283): 40 units sent across each map arrive at
+ * Tests of the group moves (real-time-strategy.md, "Moves", ADR-0283): 40 units sent across each map arrive at
  * their destinations, none ever inside a blocked cell, the same positions in two runs.
  */
 final class MoveTest

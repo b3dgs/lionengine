@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The world as the frame shows it (ADR-0272, "Presentation and camera"): the world is drawn in the rectangle
+ * The world as the frame shows it (real-time-strategy.md, "Display"): the world is drawn in the rectangle
  * {@code (}{@value #X}{@code , }{@value #Y}{@code )} of {@value #WIDTH} by {@value #HEIGHT} pixels of the logical
  * frame, through a viewport of the command buffer, at {@value #SCALE} pixels a meter; the top bar is the band above it
  * and the side panel the band at its left.

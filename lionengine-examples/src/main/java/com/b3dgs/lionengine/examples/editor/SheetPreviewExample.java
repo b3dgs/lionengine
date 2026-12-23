@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The preview of a sprite sheet file in the desktop editor, headless (object-editors.md "The sprite sheet editor",
+ * The preview of a sprite sheet file in the desktop editor, headless (object-editors.md, "The sheet preview",
  * REQ-EDIT-006, REQ-EDIT-012, ADR-0371).
  *
  * <p>

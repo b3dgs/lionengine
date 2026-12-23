@@ -21,9 +21,9 @@ import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.bog.Events;
 
 /**
- * The messages of the player (ADR-0272, "Panel"; ADR-0284 decision 13): the newest message of the side of the player
- * (a refusal or a notice) is shown for {@value #MESSAGE_TIME} s at the top of the world view, replacing the one
- * before. The resources bar is the panel's ({@link Tally}, ADR-0285).
+ * The messages of the player (real-time-strategy.md, "Display"; ADR-0284 decision 13): the newest message of the side
+ * of the player (a refusal or a notice) is shown for {@value #MESSAGE_TIME} s at the top of the world view, replacing
+ * the one before. The resources bar is the panel's ({@link Tally}, ADR-0285).
  */
 final class Hud
 {

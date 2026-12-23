@@ -17,8 +17,7 @@
         <radial.base-package>com.b3dgs.lionengine.edit.live</radial.base-package>
     </properties>
     <dependencies>
-        <!-- ADR-0330 decision 7, ADR-0349: the dependencies of phase E2;
-             level comes with phase E5 (ADR-0382), network with E6. -->
+        <!-- ADR-0330 decision 7, ADR-0349: the dependencies of the in-game editor. ADR-0382: level. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>

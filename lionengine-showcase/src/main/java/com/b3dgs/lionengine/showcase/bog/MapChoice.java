@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The maps a match is played on (ADR-0272, "Map and layers"): the two drawn by the asset script, or a random one made
- * from a seed.
+ * The maps a match is played on (real-time-strategy.md, "Maps"): the two drawn by the asset script, or a random one
+ * made from a seed.
  *
  * @since 11.0.0
  */

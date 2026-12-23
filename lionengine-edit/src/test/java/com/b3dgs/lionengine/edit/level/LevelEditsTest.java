@@ -45,10 +45,11 @@ import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Tests of the groups of the cells and the layers of a level document (ADR-0382, decision 24 of the level format,
- * REQ-EDIT-007): each gesture applied to an edit document checked by the level reader, undone to the same bytes and
- * redone, with the {@code test} of the old values it replaces; a gesture that changes nothing gives tests only; a
- * journal of gestures replayed on a changed level applies only where the level still holds the old values.
+ * Tests of the groups of the cells and the layers of a level document (ADR-0382, level-format.md, "Operations of a
+ * level document", REQ-EDIT-007): each gesture applied to an edit document checked by the level reader, undone to the
+ * same bytes and redone, with the {@code test} of the old values it replaces; a gesture that changes nothing gives
+ * tests only; a journal of gestures replayed on a changed level applies only where the level still holds the old
+ * values.
  */
 final class LevelEditsTest
 {

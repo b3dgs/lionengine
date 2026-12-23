@@ -20,8 +20,8 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The sprite a game draws the objects of an object definition file with (object-editors.md decision 8, ADR-0370): a
- * sprite sheet file and the name of one of its animations, given by the extension of the game to the
+ * The sprite a game draws the objects of an object definition file with (object-editors.md, "Data of the game",
+ * ADR-0370): a sprite sheet file and the name of one of its animations, given by the extension of the game to the
  * {@link EditorRegistry} ({@link EditorRegistry#addObjectSprite(ResourceKey, ResourceKey, String)}). Game data of the
  * launcher, never a member of the object file.
  *

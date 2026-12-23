@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * Tests of {@link LevelReloader}: the cells a change sets reach the maps of the game, the objects of the level are
  * built again when their records changed and no other object is touched, a change of size, layers or tilesets is
  * refused with nothing changed, a refused build keeps the objects, and through a {@link LiveEditor} a change reaches
- * the game only at the delivery of the inbox (decision 25 of the level format, ADR-0385, REQ-EDIT-004).
+ * the game only at the delivery of the inbox (level-format.md, "In a running game", ADR-0385, REQ-EDIT-004).
  */
 final class LevelReloaderTest
 {

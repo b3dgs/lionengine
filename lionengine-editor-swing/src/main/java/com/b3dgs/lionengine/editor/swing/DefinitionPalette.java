@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The palette of the definitions of the level tab (level-format.md "The level tab", decision 22, ADR-0391), at the
+ * The palette of the definitions of the level tab (level-format.md, "Level tab", ADR-0391), at the
  * right of the view while an object layer is selected: the object files of the project under the resource folder of
  * the level, by their keys, then the registry ids of the object kinds of the launcher; the selected one is the
  * definition {@link LevelTool#PLACE} places. The selection is the editor's own state for the life of the tab, kept by

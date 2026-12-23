@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
  * (and a button listing the files under the resource root of the document), a {@code REGISTRY_ID}, a {@code COLOR} (a
  * swatch opening the color chooser, with alpha unless opaque, and its text) and a free {@code VALUE} (a multi-line
  * JSON text read when confirmed or left, a reading error shown at its line, nothing posted). A text is posted when
- * confirmed or left, and only when it differs from the value shown (decision 7).
+ * confirmed or left, and only when it differs from the value shown (desktop-editor.md, "Widgets by kind").
  */
 final class TextEditors
 {
