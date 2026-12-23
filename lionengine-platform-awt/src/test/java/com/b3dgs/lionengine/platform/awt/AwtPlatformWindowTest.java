@@ -38,6 +38,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -82,6 +83,10 @@ final class AwtPlatformWindowTest
     private static final int SETTLE_FRAMES = 4;
     /** Longest time a test holds the AWT event thread, in seconds. */
     private static final long HOLD_SECONDS = 5L;
+    /** Longest time the window system is given to apply a window size, in seconds. */
+    private static final long SIZE_SECONDS = 5L;
+    /** Pause between two checks of the surface size, in nanoseconds. */
+    private static final long SIZE_CHECK_NANOS = 1_000_000L;
     /** Nanoseconds per second. */
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
 
@@ -281,7 +286,9 @@ final class AwtPlatformWindowTest
 
     /**
      * The window content takes the requested window size at the start and at each change, comes back to it after a
-     * full window, and a size larger than the screen is reduced to the largest content (ADR-0102).
+     * full window, and a size larger than the screen is reduced to the largest content (ADR-0102). The size of the
+     * start is known in the first frame (ADR-0459); a size requested from the open window is waited for, because the
+     * window system applies it asynchronously ({@link #awaitSurface(WindowSize)}).
      */
     @Test
     void testWindowSize()
@@ -299,20 +306,14 @@ final class AwtPlatformWindowTest
         final WindowSize larger = new WindowSize(WIDTH * 3, HEIGHT * 3);
         platform.apply(windowed(larger));
         platform.iterate();
-        AwtFixtures.flush();
-        platform.iterate();
-        assertEquals(larger.width(), platform.getSurfaceWidth());
-        assertEquals(larger.height(), platform.getSurfaceHeight());
+        awaitSurface(larger);
 
         platform.apply(new DisplayRequest(ScreenMode.FULL_WINDOW, null, larger, ScalingPolicy.FIT, List.of()));
         platform.iterate();
         AwtFixtures.flush();
         platform.apply(windowed(larger));
         platform.iterate();
-        AwtFixtures.flush();
-        platform.iterate();
-        assertEquals(larger.width(), platform.getSurfaceWidth());
-        assertEquals(larger.height(), platform.getSurfaceHeight());
+        awaitSurface(larger);
 
         platform.apply(windowed(new WindowSize(100_000, 100_000)));
         platform.iterate();
@@ -322,6 +323,47 @@ final class AwtPlatformWindowTest
         assertTrue(result.degraded());
         assertTrue(result.effective().windowSize().width() < 100_000);
         assertTrue(result.effective().windowSize().height() < 100_000);
+    }
+
+    /**
+     * Runs frames, the events of the window system delivered before each one, until the surface has the window size
+     * of the request just applied, and fails if the window has not taken that size after {@value #SIZE_SECONDS}
+     * seconds.
+     *
+     * <p>
+     * The platform gives the surface of the new size in the frame that applies the request, then follows the canvas.
+     * The window system applies a size asynchronously: under X11, a configure event sent before the request can be
+     * handled after it, and AWT then puts the window back to its earlier size until the event of the new size comes,
+     * about a millisecond later. The surface read at a fixed moment can be that earlier size (8 runs of 300 with the
+     * processors busy, {@code xvfb-run} without a window manager), so the test waits for the size it expects.
+     * </p>
+     *
+     * @param size The window size the surface must take, in device pixels.
+     */
+    private void awaitSurface(WindowSize size)
+    {
+        final long end = System.nanoTime() + SIZE_SECONDS * NANOS_PER_SECOND;
+        AwtFixtures.flush();
+        platform.iterate();
+        while (platform.getSurfaceWidth() != size.width() || platform.getSurfaceHeight() != size.height())
+        {
+            if (System.nanoTime() > end)
+            {
+                throw new AssertionError("The surface is " + platform.getSurfaceWidth()
+                                         + "x"
+                                         + platform.getSurfaceHeight()
+                                         + ", the window did not take the size "
+                                         + size.width()
+                                         + "x"
+                                         + size.height()
+                                         + " in "
+                                         + SIZE_SECONDS
+                                         + " s");
+            }
+            LockSupport.parkNanos(SIZE_CHECK_NANOS);
+            AwtFixtures.flush();
+            platform.iterate();
+        }
     }
 
     /**
@@ -626,6 +668,15 @@ final class AwtPlatformWindowTest
     /**
      * A start that fails while the window opens leaves no window: here the wait for the AWT event thread is
      * interrupted, and the window that thread still opens is closed (ADR-0459).
+     *
+     * <p>
+     * The test holds the AWT event thread until the start has failed, so that the interrupted wait is the one for the
+     * window. {@link EventQueue#invokeAndWait(Runnable)} waits, and is interrupted, only while its event is not
+     * dispatched: an event thread left free can open the window before the starting thread waits, the interruption
+     * then stops the loop and the start returns without a failure (20 and 33 runs of 300 with the processors busy).
+     * Holding the event thread also starts it before the interruption, which the JDK consumes when it starts that
+     * thread (the test alone in a JVM).
+     * </p>
      */
     @Test
     void testFailedStartClosesWindow()
@@ -633,12 +684,23 @@ final class AwtPlatformWindowTest
         platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK);
         final InboxSpy inbox = new InboxSpy();
         final StoppingDriver driver = new StoppingDriver(inbox, 1, null);
+        final CountDownLatch failed = new CountDownLatch(1);
+        EventQueue.invokeLater(() -> hold(failed));
 
         Thread.currentThread().interrupt();
-        assertThrows(IllegalStateException.class, () -> platform.start(driver, inbox));
-        assertTrue(Thread.interrupted());
+        final boolean interrupted;
+        try
+        {
+            assertThrows(IllegalStateException.class, () -> platform.start(driver, inbox));
+        }
+        finally
+        {
+            interrupted = Thread.interrupted();
+            failed.countDown();
+        }
+        assertTrue(interrupted);
 
-        // The first wait lets the window open if it had not, the second one lets its closing end.
+        // The first wait lets the window open, the second one lets its closing end.
         AwtFixtures.flush();
         AwtFixtures.flush();
         assertFalse(platform.getCapability(AwtSurface.class).getCanvas().isDisplayable());
