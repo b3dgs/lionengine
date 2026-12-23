@@ -3,6 +3,7 @@
 
 package com.b3dgs.lionengine.editor
 
+record BrokenFile(Problem problem, List<File> unsaved)
 record DataFile(String source, JsonValue root, Resources resources, ResourceKey key, File folder)
 interface EditorExtension
   void register(EditorRegistry registry)
@@ -173,6 +174,9 @@ final class ProjectPaths
   static String getName(List<File> folders, File file)
   static File getResourceFolder(File file, ResourceKey key)
   static List<String> getKeys(Workspace workspace, File folder, String format)
+final class SaveCheck
+  SaveCheck(Workspace workspace, List<File> files)throws IOException
+  List<BrokenFile> findBroken()
 final class SaveConflictException extends IOException
   SaveConflictException(File file)
   File getFile()
