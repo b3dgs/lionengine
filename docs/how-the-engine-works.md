@@ -1,6 +1,6 @@
 # How the engine works
 
-**Status: VALIDATED — plain-language summary of the architecture. When it seems to disagree with an ADR or `requirements.md`, the ADR and the requirement win.**
+**Status: VALIDATED — plain-language summary of the architecture. The rules are in the feature pages and the contracts; when this page disagrees with them, correct it ([`documentation.md`](documentation.md), "When documents disagree").**
 
 LionEngine is a Java library for 2D games. A game uses it to run a loop, show images, play sounds, move objects and read the player's input, on desktop and on Android, with the same game code.
 
@@ -195,9 +195,8 @@ sequenceDiagram
 
 - What a game can do, area by area: [`engine-features.md`](engine-features.md).
 - Network play in detail: [`features/network.md`](features/network.md) and [`features/multiplayer.md`](features/multiplayer.md).
-
 - Rules for contributors and agents: [`../AGENTS.md`](../AGENTS.md).
 - Every contract in detail: [`architecture/contracts.md`](architecture/contracts.md); modules: [`architecture/modules.md`](architecture/modules.md).
-- What must be built: [`requirements.md`](requirements.md); why: [`decisions/`](decisions/README.md).
-- Implementing the engine, batch by batch: [`features/`](features/README.md).
+- What must be verifiable: [`requirements.md`](requirements.md); why: [`decisions/`](decisions/README.md).
+- The rules of each feature, and what is not done: [`features/`](features/README.md).
 - Building a game: [`game-development-guide.md`](game-development-guide.md) and [`api-index.md`](api-index.md).

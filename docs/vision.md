@@ -19,6 +19,8 @@ LionEngine is a 2D game engine written in Java. It provides a reusable foundatio
 
 ## Functional scope
 
+The main areas; the full list, with what a game can do in each, is [`engine-features.md`](engine-features.md).
+
 - lifecycle, game loop and scenes;
 - resource access independent of origin, JSON definition files;
 - audio: short sounds, long sounds, variant sets, playlists;
@@ -28,8 +30,8 @@ LionEngine is a 2D game engine written in Java. It provides a reusable foundatio
 - game objects (ECS) and reusable standard traits (movement, gravity, jump, collision, lifetime);
 - camera: zoom, follow, smoothing, shake;
 - keyboard, mouse, touch and gamepad input through actions;
-- several local views and players; network play with a server as the reference, client prediction, player list and chat (optional modules `network` and `multiplayer`, Phase 5);
-- a desktop editor and an in-game editor of the data the engine reads, built on the public contracts of the engine: the editor runs the engine's own rendering, collision and particles, writes only files the engine loads, and is checked against every engine change by the build (ADR-0330, phases E1 to E7).
+- several local views and players; network play with a server as the reference, client prediction, player list and chat (optional modules `network` and `multiplayer`);
+- a desktop editor and an in-game editor of the data the engine reads, built on the public contracts of the engine: the editor runs the engine's own rendering, collision and particles, writes only files the engine loads, and is checked against every engine change by the build (ADR-0330).
 
 ## Non-goals
 
