@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -87,6 +88,8 @@ final class PlayScene implements Scene
     private final Stage stage;
     /** Camera over the level. */
     private final Camera camera = new Camera(Game.WIDTH, Game.HEIGHT, VIEW_WIDTH);
+    /** The reader of the camera, sampled once per frame. */
+    private final CameraView cameraView = new CameraView();
     /** Drawing of the stage. */
     private final View view;
     /** Display. */
@@ -114,7 +117,7 @@ final class PlayScene implements Scene
         stage = new Stage(assets.getLevel());
         view = new View(game);
         hud = new Hud(game);
-        camera.setBounds(0.0, 0.0, assets.getLevel().getWidth(), assets.getLevel().getHeight());
+        camera.getBounds().set(0.0, 0.0, assets.getLevel().getWidth(), assets.getLevel().getHeight());
         levelLines = assets.getLevel().getHeight() * Assets.CELL;
         final CameraFollow follow = camera.getFollow();
         follow.setDeadZone(DEAD_WIDTH, DEAD_HEIGHT);
@@ -224,7 +227,7 @@ final class PlayScene implements Scene
         final ScreenFlash flash = game.getAssets().getFlash();
         if ((events & Stage.EVENT_HURT) != 0)
         {
-            camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
+            camera.getShake().start(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
             flash.flash(WHITE, SHAKE_TIME, FLASH_ALPHA);
         }
         if ((events & Stage.EVENT_DIE) != 0)
@@ -270,10 +273,11 @@ final class PlayScene implements Scene
     {
         final Backdrop backdrop = game.getBackdrop();
         backdrop.advance(unscaledDeltaSeconds);
-        backdrop.render(camera.getPixelX(alpha));
+        cameraView.sample(camera, alpha);
+        backdrop.render(cameraView.getPixelX());
         final Raster raster = game.getRaster();
-        raster.resolve(levelLines - camera.getPixelY(alpha) - Game.HEIGHT, backdrop.getTime());
-        view.render(stage, camera, alpha);
+        raster.resolve(levelLines - cameraView.getPixelY() - Game.HEIGHT, backdrop.getTime());
+        view.render(stage, cameraView, alpha);
         raster.renderWater(game.getCommands());
         hud.render(stage, paused, game.getMyMeadow().getLost());
         if (!game.getControls().isGamepadConnected())
@@ -286,11 +290,11 @@ final class PlayScene implements Scene
         final Probe probe = game.getProbe();
         if (probe != null)
         {
-            probe.render(stage.getActors(), camera, alpha, unscaledDeltaSeconds);
+            probe.render(stage.getActors(), cameraView, alpha, unscaledDeltaSeconds);
         }
         if (editing != null)
         {
-            editing.render(camera, alpha);
+            editing.render(cameraView);
         }
     }
 

@@ -239,7 +239,8 @@ final class ParticlesTest
         final Dust dust = particles.getDust();
         final Sparkles sparkles = particles.getSparkles();
         final CommandBuffer commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, 1024);
-        final CameraView view = new Camera(Game.WIDTH, Game.HEIGHT, (double) Game.WIDTH / Assets.CELL).getView();
+        final CameraView view = new CameraView();
+        view.sample(new Camera(Game.WIDTH, Game.HEIGHT, (double) Game.WIDTH / Assets.CELL), 0.5);
         final int[] count = new int[1];
         place(10.0, GROUND);
         final Runnable round = () ->

@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.examples.composition;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.composition.LevelObjects;
 import com.b3dgs.lionengine.composition.ViewFrame;
@@ -274,7 +274,7 @@ public final class LevelSceneExample
      */
     private void renderObjects(CommandBuffer commands, ViewFrame frame)
     {
-        final ViewTransform transform = frame.getTransform();
+        final CameraView cameraView = frame.getCameraView();
         final double alpha = frame.getAlpha();
         for (final long id : ids)
         {
@@ -298,7 +298,7 @@ public final class LevelSceneExample
                 center = y;
             }
             image.draw(commands, left, 0, SPRITE, SPRITE)
-                 .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
+                 .position((float) cameraView.toScreenX(x), (float) cameraView.toScreenY(center))
                  .pivot(PIVOT, PIVOT);
         }
     }

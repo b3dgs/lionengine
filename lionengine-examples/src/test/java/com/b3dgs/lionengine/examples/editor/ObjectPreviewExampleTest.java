@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.dynamics.RigidBody;
@@ -201,10 +201,11 @@ final class ObjectPreviewExampleTest
         final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies, shapes);
         final HeroSprite hero = ObjectPreviewExample.HERO.equals(path) ? new HeroSprite(folder, backend) : null;
         final CommandBuffer buffer = new CommandBuffer(width, height, CAPACITY);
+        final CameraView view = new CameraView();
+        view.sample(camera, 1.0);
         for (int i = 0; i < ObjectPreviewExample.STEPS; i++)
         {
             buffer.clear();
-            final ViewTransform view = camera.getViewTransform(1.0);
             if (hero != null)
             {
                 hero.update();
@@ -325,7 +326,7 @@ final class ObjectPreviewExampleTest
          * @param view The view of the camera.
          * @param position The position of the object.
          */
-        void render(CommandBuffer buffer, ViewTransform view, Transformable position)
+        void render(CommandBuffer buffer, CameraView view, Transformable position)
         {
             sprite.render(buffer, view.toScreenX(position.getX()), view.toScreenY(position.getY()));
         }

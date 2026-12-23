@@ -29,7 +29,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.input.InputState;
@@ -433,7 +433,8 @@ final class LiveLevelTest
         play();
         apply(edits().moveObject(OBJECTS, 0, SEEN_X, SEEN_Y));
         final LiveEditing editing = (LiveEditing) game.getEditing();
-        final ViewTransform view = ((PlayScene) game.getScenes().getActive()).getCamera().getViewTransform(1.0);
+        final CameraView view = new CameraView();
+        view.sample(((PlayScene) game.getScenes().getActive()).getCamera(), 1.0);
         final double[] pixel = new double[2];
         int index = -1;
         for (int i = editing.getObjects().getCount() - 1; i >= 0 && index < 0; i--)
@@ -451,7 +452,7 @@ final class LiveLevelTest
         game.getInput().press(PointerButton.LEFT);
         frames(1);
         assertEquals(Level.MEADOW, editor().getShownFile());
-        game.getInput().setPointer(0, pixel[0] + view.scale(), pixel[1], true);
+        game.getInput().setPointer(0, pixel[0] + view.getScale(), pixel[1], true);
         frames(1);
         game.getInput().release(PointerButton.LEFT);
         frames(3);

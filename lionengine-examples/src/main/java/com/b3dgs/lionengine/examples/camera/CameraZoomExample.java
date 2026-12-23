@@ -18,18 +18,19 @@ package com.b3dgs.lionengine.examples.camera;
 
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.camera.CameraZoom;
 
 /**
  * A camera zooming towards a hero, its anchor, then back out on its center (REQ-CAM-002, ADR-0017, ADR-0029, ADR-0034,
  * ADR-0093).
  *
  * <p>
- * The camera shows a logical frame of 320 x 240 pixels for a view of 20 m, centered on {@code (10, 5)}; the hero
- * stands at {@code (12, 1.5)}, drawn at the pixel {@code (192, 176)}. The game asks a zoom to {@link #ZOOM_IN} over
+ * The camera shows a logical frame of 320 x 240 pixels for a view of 20 m, centered on {@code (10, 5)}; the hero stands
+ * at {@code (12, 1.5)}, drawn at the pixel {@code (192, 176)}. The game asks a zoom to {@link #ZOOM_IN} over
  * {@link #ZOOM_IN_SECONDS} s with the default curve, smoothstep, anchored on the hero. Each update step is
- * {@link Camera#capture()} then {@link Camera#update(double)}; each frame reads the view transform with the
- * {@code alpha} of the loop. The hero stays on its pixel in every frame, and the animation ends on step
+ * {@link Camera#capture()} then {@link Camera#update(double)}; each frame samples the camera with a {@link CameraView}
+ * at the {@code alpha} of the loop. The hero stays on its pixel in every frame, and the animation ends on step
  * {@code 0.5 * 60 = 30}, with the center moved to {@code (11, 3.25)}. Then the game zooms back to {@code 1} over
  * {@link #ZOOM_OUT_SECONDS} s with {@link Easing#QUAD_OUT}, pivoting on the center, which does not move. Headless.
  * </p>
@@ -83,28 +84,32 @@ public final class CameraZoomExample
         camera.setPosition(START_X, START_Y);
         camera.capture();
 
-        camera.zoomTo(ZOOM_IN, ZOOM_IN_SECONDS, Camera.DEFAULT_ZOOM_CURVE, HERO_X, HERO_Y);
+        final CameraZoom zoom = camera.getZoom();
+        zoom.animate(ZOOM_IN, ZOOM_IN_SECONDS, CameraZoom.DEFAULT_CURVE, HERO_X, HERO_Y);
         int steps = 0;
         double driftX = 0.0;
         double driftY = 0.0;
-        final ViewTransform start = camera.getViewTransform(ALPHA);
-        while (camera.isZooming())
+        final CameraView view = new CameraView();
+        view.sample(camera, ALPHA);
+        final double startX = view.toScreenX(HERO_X);
+        final double startY = view.toScreenY(HERO_Y);
+        while (zoom.isRunning())
         {
             camera.capture();
             camera.update(STEP_SECONDS);
             steps++;
             // The frame between this step and the previous one: the hero keeps its pixel.
-            final ViewTransform frame = camera.getViewTransform(ALPHA);
-            driftX = Math.max(driftX, Math.abs(frame.toScreenX(HERO_X) - start.toScreenX(HERO_X)));
-            driftY = Math.max(driftY, Math.abs(frame.toScreenY(HERO_Y) - start.toScreenY(HERO_Y)));
+            view.sample(camera, ALPHA);
+            driftX = Math.max(driftX, Math.abs(view.toScreenX(HERO_X) - startX));
+            driftY = Math.max(driftY, Math.abs(view.toScreenY(HERO_Y) - startY));
         }
-        final ViewTransform zoomed = camera.getViewTransform(1.0);
+        view.sample(camera, 1.0);
         final double zoomedX = camera.getX();
         final double zoomedY = camera.getY();
 
-        camera.zoomTo(Camera.DEFAULT_ZOOM, ZOOM_OUT_SECONDS, Easing.QUAD_OUT);
+        zoom.animate(CameraZoom.DEFAULT_VALUE, ZOOM_OUT_SECONDS, Easing.QUAD_OUT);
         int outSteps = 0;
-        while (camera.isZooming())
+        while (zoom.isRunning())
         {
             camera.capture();
             camera.update(STEP_SECONDS);
@@ -114,11 +119,11 @@ public final class CameraZoomExample
         return new Result(steps,
                           zoomedX,
                           zoomedY,
-                          zoomed.toScreenX(HERO_X),
-                          zoomed.toScreenY(HERO_Y),
+                          view.toScreenX(HERO_X),
+                          view.toScreenY(HERO_Y),
                           Math.max(driftX, driftY),
                           outSteps,
-                          camera.getZoom());
+                          zoom.getValue());
     }
 
     /**

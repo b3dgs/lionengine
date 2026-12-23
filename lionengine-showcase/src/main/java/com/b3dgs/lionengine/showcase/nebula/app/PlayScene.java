@@ -114,7 +114,7 @@ final class PlayScene implements Scene
         paused = false;
         slow = 0.0;
         game.getAssets().getFlash().clear();
-        camera.setZoom(1.0);
+        camera.getZoom().set(1.0);
         camera.setPosition(Tuning.WIDTH / 2.0, Tuning.HEIGHT / 2.0);
         camera.capture();
     }
@@ -162,7 +162,7 @@ final class PlayScene implements Scene
         if ((events & Stage.EVENT_LOST) != 0)
         {
             final Transformable moth = stage.getSky().getMothPosition();
-            camera.zoomTo(OVER_ZOOM, OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
+            camera.getZoom().animate(OVER_ZOOM, OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
             flash.flash(WHITE, OVER_SLOW_TIME, 1.0);
             slowDown(OVER_SLOW, OVER_SLOW_TIME);
             game.getPlayer().rumble(LOST_LOW, LOST_HIGH, LOST_SECONDS);
@@ -175,7 +175,7 @@ final class PlayScene implements Scene
         }
         if ((events & Stage.EVENT_HURT) != 0)
         {
-            camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
+            camera.getShake().start(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
         }
         if ((events & (Stage.EVENT_LOST | Stage.EVENT_CROSSED)) != 0)
         {

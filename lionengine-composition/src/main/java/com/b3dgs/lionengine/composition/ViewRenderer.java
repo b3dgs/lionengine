@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * The renderer adds the commands of the view's layers, positions relative to the viewport, from the values of the
- * {@link ViewFrame}: the {@link com.b3dgs.lionengine.camera.ViewTransform} to convert world positions, the whole-pixel
+ * {@link ViewFrame}: the {@link com.b3dgs.lionengine.camera.CameraView} to convert world positions, the whole-pixel
  * rectangle for a tile map. It never sees a camera, reads state only (REQ-LOOP-006) and must not change the viewport
  * of the buffer. A scene renders the same world in each view; the rank of the view tells which player it shows. Hot
  * path: called every frame on the runtime thread, so it allocates nothing. One abstract method, so a lambda is a

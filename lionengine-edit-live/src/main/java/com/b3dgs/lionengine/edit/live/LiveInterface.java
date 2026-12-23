@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -119,7 +119,7 @@ final class LiveInterface implements AutoCloseable
      * @param seconds The duration of the step, in seconds.
      * @return {@code true} if a screen took the pointer, or the pointer is pressed, held or released inside the frame.
      */
-    boolean update(UiInput input, ViewTransform view, double seconds)
+    boolean update(UiInput input, CameraView view, double seconds)
     {
         pointer.setPointer(input.getPointerX(), input.getPointerY(), input.isPointerInside(), input.isPointerHover());
         pointer.setPrimary(input.isPrimaryPressed(), input.isPrimaryHeld(), input.isPrimaryReleased());
@@ -155,7 +155,7 @@ final class LiveInterface implements AutoCloseable
      * @param view The view of the camera.
      * @param taken {@code true} if a screen took the pointer.
      */
-    private void select(UiInput input, ViewTransform view, boolean taken)
+    private void select(UiInput input, CameraView view, boolean taken)
     {
         if (!taken && input.isPrimaryPressed() && isRead(input))
         {
@@ -178,7 +178,7 @@ final class LiveInterface implements AutoCloseable
      * @param view The view of the camera.
      * @param layer The layer of the backgrounds and the outline; the widgets from the layer above.
      */
-    void render(CommandBuffer commands, ViewTransform view, int layer)
+    void render(CommandBuffer commands, CameraView view, int layer)
     {
         shapes.layer(layer);
         if (back != UiTheme.NO_FILL)

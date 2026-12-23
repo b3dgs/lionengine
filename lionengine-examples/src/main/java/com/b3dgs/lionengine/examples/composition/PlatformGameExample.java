@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.composition.ViewFrame;
@@ -253,11 +253,11 @@ public final class PlatformGameExample
         final double x = transformable.getX(alpha);
         final double y = transformable.getY(alpha);
         final double center = y - HillsHero.HEIGHT / 2.0 + SPRITE_HALF;
-        final ViewTransform transform = frame.getTransform();
+        final CameraView view = frame.getCameraView();
         final int facing = hero.getFacing();
         assets.getHero()
               .draw(commands, 0, 0, SPRITE, SPRITE)
-              .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
+              .position((float) view.toScreenX(x), (float) view.toScreenY(center))
               .pivot(PIVOT, PIVOT)
               .scale((float) facing, 1.0F);
     }

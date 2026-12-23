@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.camera;
 
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraZoom;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PinchGesture;
@@ -27,7 +28,7 @@ import com.b3dgs.lionengine.input.PointerFilter;
  *
  * <p>
  * Each update step, after {@link InputState#advance()}, the {@link PinchGesture} reads the touch pointers, and the zoom
- * of the camera is multiplied by the scale of the step ({@link Camera#setZoom(double)}, pivoting on the center of the
+ * of the camera is multiplied by the scale of the step ({@link CameraZoom#set(double)}, pivoting on the center of the
  * view), clamped by the zoom range of the camera, {@link #ZOOM_MIN} to {@link #ZOOM_MAX}: fingers moving apart zoom
  * in, fingers coming together zoom out, and the zoom follows the fingers continuously. A finger that touched down on
  * the button at the bottom left ({@link #BUTTON_X}, {@link #BUTTON_Y}, {@link #BUTTON_SIZE}) takes no part: the filter
@@ -84,7 +85,7 @@ public final class PinchZoomExample
      */
     public PinchZoomExample()
     {
-        camera.setZoomRange(ZOOM_MIN, ZOOM_MAX);
+        camera.getZoom().setRange(ZOOM_MIN, ZOOM_MAX);
         camera.capture();
     }
 
@@ -99,7 +100,7 @@ public final class PinchZoomExample
         final double scale = pinch.getScale();
         if (Double.compare(scale, 1.0) != 0)
         {
-            camera.setZoom(camera.getZoom() * scale);
+            camera.getZoom().set(camera.getZoom().getValue() * scale);
         }
     }
 

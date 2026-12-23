@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * <p>
  * The group is fixed: its views are given at creation; a view's viewport may still change
  * ({@link View#setViewport(com.b3dgs.lionengine.render.Viewport)}). Runtime thread only (REQ-RT-001); a frame
- * allocates nothing but the one view transform per view the cameras create (ADR-0091 decision 2, REQ-RT-006).
+ * allocates nothing (REQ-RT-006, ADR-0484).
  * </p>
  *
  * @since 11.0.0

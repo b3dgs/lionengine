@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
@@ -226,7 +226,7 @@ final class LiveFiles implements LiveReloader
                        Actors actors,
                        Particles particles,
                        Raster raster,
-                       ViewTransform view)
+                       CameraView view)
     {
         objects.clear();
         final double left = view.toWorldX(0.0);

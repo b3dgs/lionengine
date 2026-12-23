@@ -26,7 +26,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.dynamics.DynamicsSystem;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -50,7 +50,7 @@ final class BodyOutlinesTest
     /** Logical frame height. */
     private static final int HEIGHT = 120;
     /** View: 10 pixels per meter, the ground at the bottom of the frame. */
-    private static final ViewTransform VIEW = new ViewTransform(10.0, 0.0, 100.0);
+    private static final CameraView VIEW = EntrySignatures.view(10.0, 0.0, 100.0);
     /** Tolerance of the positions, in pixels. */
     private static final float EPSILON = 1.0E-3F;
     /** Tolerance of the allocation measure, in bytes. */

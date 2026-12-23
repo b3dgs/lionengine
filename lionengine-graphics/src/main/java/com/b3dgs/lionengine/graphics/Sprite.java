@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * pixels from the top-left corner of the frame, by default the center of the image, or for a sheet its pivot (the
  * cell center unless its definition says otherwise); it may lie outside the frame. The position is where the pivot is
  * drawn, in pixels of the logical frame relative to the viewport of the command buffer, Y down (ADR-0014); it is
- * given by the caller, usually from the view transform of the camera. A negative scale mirrors the frame, a scale of
+ * given by the caller, usually from the view of the camera. A negative scale mirrors the frame, a scale of
  * zero hides it. The rotation is in degrees, counter-clockwise as seen on screen: the sprite hands it to the command
  * unchanged, and the render backends turn it on the screen, whose Y axis points down (ADR-0014). It is not normalized
  * (ADR-0016): a game that accumulates it normalizes it itself.

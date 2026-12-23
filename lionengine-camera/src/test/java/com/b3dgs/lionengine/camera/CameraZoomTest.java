@@ -28,6 +28,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.camera.CameraSamples.Area;
+import com.b3dgs.lionengine.camera.CameraSamples.Transform;
+
 /**
  * Test the animated zoom of {@link Camera}: the curves over a duration, the same end at several step rates, the zoom
  * interpolated with {@code alpha}, the immediate requests, the anchor keeping its pixel, the anchor ignored while
@@ -95,10 +98,10 @@ final class CameraZoomTest
             0.0, 0.25, 0.5, 0.75, 1.0
         })
         {
-            final ViewTransform transform = camera.getViewTransform(alpha);
+            final CameraView view = CameraSamples.view(camera, alpha);
 
-            assertEquals(screenX, transform.toScreenX(x), PIXEL_TOLERANCE, () -> "alpha " + alpha);
-            assertEquals(screenY, transform.toScreenY(y), PIXEL_TOLERANCE, () -> "alpha " + alpha);
+            assertEquals(screenX, view.toScreenX(x), PIXEL_TOLERANCE, () -> "alpha " + alpha);
+            assertEquals(screenY, view.toScreenY(y), PIXEL_TOLERANCE, () -> "alpha " + alpha);
         }
     }
 
@@ -113,55 +116,57 @@ final class CameraZoomTest
     {
         final double x = camera.getX();
         final double y = camera.getY();
-        final double zoom = camera.getZoom();
-        final boolean zooming = camera.isZooming();
-        final double target = camera.getZoomTarget();
-        final int pixelX = camera.getPixelX(0.5);
-        final int pixelY = camera.getPixelY(0.5);
+        final double zoom = camera.getZoom().getValue();
+        final boolean zooming = camera.getZoom().isRunning();
+        final double target = camera.getZoom().getTarget();
+        final double frameX = camera.getFrameCenterX(0.5);
+        final double frameY = camera.getFrameCenterY(0.5);
+        final double frameScale = camera.getFrameScale(0.5);
 
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class, call::run);
 
         assertEquals(message, error.getMessage());
         assertEquals(x, camera.getX());
         assertEquals(y, camera.getY());
-        assertEquals(zoom, camera.getZoom());
-        assertEquals(zooming, camera.isZooming());
-        assertEquals(target, camera.getZoomTarget());
-        assertEquals(pixelX, camera.getPixelX(0.5));
-        assertEquals(pixelY, camera.getPixelY(0.5));
+        assertEquals(zoom, camera.getZoom().getValue());
+        assertEquals(zooming, camera.getZoom().isRunning());
+        assertEquals(target, camera.getZoom().getTarget());
+        assertEquals(frameX, camera.getFrameCenterX(0.5));
+        assertEquals(frameY, camera.getFrameCenterY(0.5));
+        assertEquals(frameScale, camera.getFrameScale(0.5));
     }
 
     /**
-     * The default curve, smoothstep: a zoom from 1 to 2 over one second is at 1.5 at half time and exactly 2 at the end,
-     * where the animation stops; a request does not change the zoom before the next update.
+     * The default curve, smoothstep: a zoom from 1 to 2 over one second is at 1.5 at half time and exactly 2 at the
+     * end, where the animation stops; a request does not change the zoom before the next update.
      */
     @Test
     void testDefaultCurve()
     {
         final Camera camera = create();
-        camera.zoomTo(2.0, 1.0);
+        camera.getZoom().animate(2.0, 1.0);
 
-        assertTrue(camera.isZooming());
-        assertEquals(2.0, camera.getZoomTarget());
-        assertEquals(1.0, camera.getZoom());
-
-        run(camera, 15, STEP);
-
-        assertEquals(1.0 + Easing.SMOOTHSTEP.apply(0.25), camera.getZoom(), TOLERANCE);
+        assertTrue(camera.getZoom().isRunning());
+        assertEquals(2.0, camera.getZoom().getTarget());
+        assertEquals(1.0, camera.getZoom().getValue());
 
         run(camera, 15, STEP);
 
-        assertEquals(1.5, camera.getZoom(), TOLERANCE);
+        assertEquals(1.0 + Easing.SMOOTHSTEP.apply(0.25), camera.getZoom().getValue(), TOLERANCE);
+
+        run(camera, 15, STEP);
+
+        assertEquals(1.5, camera.getZoom().getValue(), TOLERANCE);
 
         run(camera, 30, STEP);
 
-        assertEquals(2.0, camera.getZoom());
-        assertFalse(camera.isZooming());
-        assertEquals(2.0, camera.getZoomTarget());
+        assertEquals(2.0, camera.getZoom().getValue());
+        assertFalse(camera.getZoom().isRunning());
+        assertEquals(2.0, camera.getZoom().getTarget());
 
         run(camera, 1, STEP);
 
-        assertEquals(2.0, camera.getZoom());
+        assertEquals(2.0, camera.getZoom().getValue());
     }
 
     /**
@@ -183,21 +188,21 @@ final class CameraZoomTest
         })
         {
             final Camera camera = create();
-            camera.zoomTo(3.0, 1.0, curve);
+            camera.getZoom().animate(3.0, 1.0, curve);
 
             run(camera, rate / 2, 1.0 / rate);
 
-            assertEquals(1.0 + 2.0 * curve.apply(0.5), camera.getZoom(), TOLERANCE, () -> "rate " + rate);
+            assertEquals(1.0 + 2.0 * curve.apply(0.5), camera.getZoom().getValue(), TOLERANCE, () -> "rate " + rate);
 
             run(camera, rate / 2 - 1, 1.0 / rate);
 
-            assertTrue(camera.isZooming(), () -> "rate " + rate);
-            assertTrue(camera.getZoom() < 3.0, () -> "rate " + rate);
+            assertTrue(camera.getZoom().isRunning(), () -> "rate " + rate);
+            assertTrue(camera.getZoom().getValue() < 3.0, () -> "rate " + rate);
 
             run(camera, 1, 1.0 / rate);
 
-            assertEquals(3.0, camera.getZoom(), () -> "rate " + rate);
-            assertFalse(camera.isZooming(), () -> "rate " + rate);
+            assertEquals(3.0, camera.getZoom().getValue(), () -> "rate " + rate);
+            assertFalse(camera.getZoom().isRunning(), () -> "rate " + rate);
         }
     }
 
@@ -211,57 +216,57 @@ final class CameraZoomTest
         final Camera camera = create();
         camera.setPosition(2.0, 3.0);
         camera.capture();
-        camera.zoomTo(2.0, 1.0, Easing.LINEAR);
+        camera.getZoom().animate(2.0, 1.0, Easing.LINEAR);
         camera.update(0.5);
 
-        assertEquals(1.5, camera.getZoom());
+        assertEquals(1.5, camera.getZoom().getValue());
         assertEquals(24.0, camera.getPixelsPerMeter());
-        assertEquals(new ViewTransform(16.0, 160.0 - 32.0, 120.0 + 48.0), camera.getViewTransform(0.0));
-        assertEquals(new ViewTransform(20.0, 160.0 - 40.0, 120.0 + 60.0), camera.getViewTransform(0.5));
-        assertEquals(new ViewTransform(24.0, 160.0 - 48.0, 120.0 + 72.0), camera.getViewTransform(1.0));
-        assertEquals(new ViewRectangle(-6.0, -3.0, 16.0, 12.0), camera.getViewRectangle(0.5));
-        assertEquals((int) Math.floor(2.0 * 20.0 - 160.0), camera.getPixelX(0.5));
-        assertEquals((int) Math.floor(3.0 * 20.0 - 120.0), camera.getPixelY(0.5));
+        assertEquals(new Transform(16.0, 160.0 - 32.0, 120.0 + 48.0), CameraSamples.transform(camera, 0.0));
+        assertEquals(new Transform(20.0, 160.0 - 40.0, 120.0 + 60.0), CameraSamples.transform(camera, 0.5));
+        assertEquals(new Transform(24.0, 160.0 - 48.0, 120.0 + 72.0), CameraSamples.transform(camera, 1.0));
+        assertEquals(new Area(-6.0, -3.0, 16.0, 12.0), CameraSamples.area(camera, 0.5));
+        assertEquals((int) Math.floor(2.0 * 20.0 - 160.0), CameraSamples.view(camera, 0.5).getPixelX());
+        assertEquals((int) Math.floor(3.0 * 20.0 - 120.0), CameraSamples.view(camera, 0.5).getPixelY());
 
         camera.capture();
 
-        assertEquals(camera.getViewTransform(1.0), camera.getViewTransform(0.0));
+        assertEquals(CameraSamples.transform(camera, 1.0), CameraSamples.transform(camera, 0.0));
     }
 
     /**
-     * A request of duration 0 and {@link Camera#setZoom(double)} apply at once, shown whole from the next frame,
-     * clamped, without animation; {@link Camera#setZoom(double)} stops a running animation.
+     * A request of duration 0 and {@link CameraZoom#set(double)} apply at once, shown whole from the next frame,
+     * clamped, without animation; {@link CameraZoom#set(double)} stops a running animation.
      */
     @Test
     void testImmediate()
     {
         final Camera camera = create();
         camera.capture();
-        camera.zoomTo(2.0, 0.0);
+        camera.getZoom().animate(2.0, 0.0);
 
-        assertEquals(2.0, camera.getZoom());
-        assertFalse(camera.isZooming());
-        assertEquals(32.0, camera.getViewTransform(0.0).scale());
-        assertEquals(32.0, camera.getViewTransform(1.0).scale());
+        assertEquals(2.0, camera.getZoom().getValue());
+        assertFalse(camera.getZoom().isRunning());
+        assertEquals(32.0, CameraSamples.transform(camera, 0.0).scale());
+        assertEquals(32.0, CameraSamples.transform(camera, 1.0).scale());
 
-        camera.zoomTo(9.0, 0.0, Easing.QUAD_IN);
+        camera.getZoom().animate(9.0, 0.0, Easing.QUAD_IN);
 
-        assertEquals(Camera.DEFAULT_ZOOM_MAX, camera.getZoom());
+        assertEquals(CameraZoom.DEFAULT_MAX, camera.getZoom().getValue());
 
-        camera.zoomTo(1.0, 1.0);
+        camera.getZoom().animate(1.0, 1.0);
         run(camera, 6, STEP);
 
-        assertTrue(camera.isZooming());
+        assertTrue(camera.getZoom().isRunning());
 
-        camera.setZoom(0.5);
+        camera.getZoom().set(0.5);
 
-        assertFalse(camera.isZooming());
-        assertEquals(0.5, camera.getZoomTarget());
-        assertEquals(8.0, camera.getViewTransform(0.0).scale());
+        assertFalse(camera.getZoom().isRunning());
+        assertEquals(0.5, camera.getZoom().getTarget());
+        assertEquals(8.0, CameraSamples.transform(camera, 0.0).scale());
 
         run(camera, 60, STEP);
 
-        assertEquals(0.5, camera.getZoom());
+        assertEquals(0.5, camera.getZoom().getValue());
     }
 
     /**
@@ -278,7 +283,7 @@ final class CameraZoomTest
     void testAnchorKeepsPixel(Easing curve)
     {
         final Camera camera = create();
-        camera.zoomTo(4.0, 0.5, curve, 5.0, 2.0);
+        camera.getZoom().animate(4.0, 0.5, curve, 5.0, 2.0);
         for (int i = 0; i < 30; i++)
         {
             camera.capture();
@@ -287,8 +292,8 @@ final class CameraZoomTest
             assertPixel(camera, 5.0, 2.0, 240.0, 88.0);
         }
 
-        assertFalse(camera.isZooming());
-        assertEquals(4.0, camera.getZoom());
+        assertFalse(camera.getZoom().isRunning());
+        assertEquals(4.0, camera.getZoom().getValue());
         assertEquals(3.75, camera.getX(), TOLERANCE);
         assertEquals(1.5, camera.getY(), TOLERANCE);
     }
@@ -303,12 +308,12 @@ final class CameraZoomTest
         final Camera camera = create();
         camera.capture();
         camera.setPosition(4.0, 0.0);
-        final ViewTransform before = camera.getViewTransform(0.5);
+        final Transform before = CameraSamples.transform(camera, 0.5);
 
-        camera.zoomTo(2.0, 0.0, Easing.LINEAR, 8.0, 0.0);
+        camera.getZoom().animate(2.0, 0.0, Easing.LINEAR, 8.0, 0.0);
 
         assertEquals(6.0, camera.getX());
-        assertEquals(2.0, camera.getZoom());
+        assertEquals(2.0, camera.getZoom().getValue());
         for (final double alpha : new double[]
         {
             0.0, 0.5, 1.0
@@ -316,9 +321,9 @@ final class CameraZoomTest
         {
             final double expected = (8.0 - 4.0 * alpha) * 16.0 + 160.0;
 
-            assertEquals(expected, camera.getViewTransform(alpha).toScreenX(8.0), PIXEL_TOLERANCE);
+            assertEquals(expected, CameraSamples.view(camera, alpha).toScreenX(8.0), PIXEL_TOLERANCE);
         }
-        assertNotEquals(before, camera.getViewTransform(0.5));
+        assertNotEquals(before, CameraSamples.transform(camera, 0.5));
     }
 
     /**
@@ -333,7 +338,7 @@ final class CameraZoomTest
         final Camera camera = create();
         camera.getFollow().setLookup(lookup);
         camera.getFollow().start(HERO);
-        camera.zoomTo(3.0, 1.0, Easing.LINEAR, 10.0, 10.0);
+        camera.getZoom().animate(3.0, 1.0, Easing.LINEAR, 10.0, 10.0);
         for (int i = 0; i < 30; i++)
         {
             camera.capture();
@@ -343,16 +348,16 @@ final class CameraZoomTest
             assertEquals(1.0, camera.getY());
         }
 
-        assertEquals(2.0, camera.getZoom(), TOLERANCE);
+        assertEquals(2.0, camera.getZoom().getValue(), TOLERANCE);
 
         lookup.remove(HERO);
         camera.capture();
         camera.update(STEP);
 
         assertFalse(camera.getFollow().isActive());
-        final ViewTransform transform = camera.getViewTransform(1.0);
-        final double screenX = transform.toScreenX(10.0);
-        final double screenY = transform.toScreenY(10.0);
+        final CameraView view = CameraSamples.view(camera, 1.0);
+        final double screenX = view.toScreenX(10.0);
+        final double screenY = view.toScreenY(10.0);
         assertNotEquals(1.0, camera.getX());
         for (int i = 0; i < 29; i++)
         {
@@ -361,8 +366,8 @@ final class CameraZoomTest
 
             assertPixel(camera, 10.0, 10.0, screenX, screenY);
         }
-        assertEquals(3.0, camera.getZoom());
-        assertFalse(camera.isZooming());
+        assertEquals(3.0, camera.getZoom().getValue());
+        assertFalse(camera.getZoom().isRunning());
     }
 
     /**
@@ -377,11 +382,11 @@ final class CameraZoomTest
         camera.getFollow().setLookup(lookup);
         camera.getFollow().start(HERO);
         camera.snap();
-        camera.zoomTo(2.0, 0.0, Easing.LINEAR, -7.0, 5.0);
+        camera.getZoom().animate(2.0, 0.0, Easing.LINEAR, -7.0, 5.0);
 
         assertEquals(1.0, camera.getX());
         assertEquals(2.0, camera.getY());
-        assertEquals(2.0, camera.getZoom());
+        assertEquals(2.0, camera.getZoom().getValue());
     }
 
     /**
@@ -392,25 +397,25 @@ final class CameraZoomTest
     void testReplacement()
     {
         final Camera camera = create();
-        camera.zoomTo(4.0, 1.0, Easing.LINEAR, 6.0, 0.0);
+        camera.getZoom().animate(4.0, 1.0, Easing.LINEAR, 6.0, 0.0);
         run(camera, 30, STEP);
 
-        assertEquals(2.5, camera.getZoom(), TOLERANCE);
+        assertEquals(2.5, camera.getZoom().getValue(), TOLERANCE);
         final double x = camera.getX();
 
-        camera.zoomTo(1.0, 0.5, Easing.LINEAR);
+        camera.getZoom().animate(1.0, 0.5, Easing.LINEAR);
 
-        assertEquals(1.0, camera.getZoomTarget());
+        assertEquals(1.0, camera.getZoom().getTarget());
 
         run(camera, 15, STEP);
 
-        assertEquals(1.75, camera.getZoom(), TOLERANCE);
+        assertEquals(1.75, camera.getZoom().getValue(), TOLERANCE);
         assertEquals(x, camera.getX());
 
         run(camera, 15, STEP);
 
-        assertEquals(1.0, camera.getZoom());
-        assertFalse(camera.isZooming());
+        assertEquals(1.0, camera.getZoom().getValue());
+        assertFalse(camera.getZoom().isRunning());
     }
 
     /**
@@ -421,31 +426,31 @@ final class CameraZoomTest
     void testTargetClamped()
     {
         final Camera camera = create();
-        camera.zoomTo(10.0, 1.0);
+        camera.getZoom().animate(10.0, 1.0);
 
-        assertEquals(Camera.DEFAULT_ZOOM_MAX, camera.getZoomTarget());
+        assertEquals(CameraZoom.DEFAULT_MAX, camera.getZoom().getTarget());
 
-        camera.zoomTo(0.1, 1.0);
+        camera.getZoom().animate(0.1, 1.0);
 
-        assertEquals(Camera.DEFAULT_ZOOM_MIN, camera.getZoomTarget());
+        assertEquals(CameraZoom.DEFAULT_MIN, camera.getZoom().getTarget());
 
-        camera.zoomTo(4.0, 1.0);
+        camera.getZoom().animate(4.0, 1.0);
         run(camera, 30, STEP);
-        camera.setZoomRange(0.5, 2.0);
+        camera.getZoom().setRange(0.5, 2.0);
 
-        assertEquals(2.0, camera.getZoom());
-        assertEquals(2.0, camera.getZoomTarget());
-        assertEquals(camera.getViewTransform(1.0), camera.getViewTransform(0.0));
+        assertEquals(2.0, camera.getZoom().getValue());
+        assertEquals(2.0, camera.getZoom().getTarget());
+        assertEquals(CameraSamples.transform(camera, 1.0), CameraSamples.transform(camera, 0.0));
 
         run(camera, 29, STEP);
 
-        assertEquals(2.0, camera.getZoom());
-        assertTrue(camera.isZooming());
+        assertEquals(2.0, camera.getZoom().getValue());
+        assertTrue(camera.getZoom().isRunning());
 
         run(camera, 1, STEP);
 
-        assertEquals(2.0, camera.getZoom());
-        assertFalse(camera.isZooming());
+        assertEquals(2.0, camera.getZoom().getValue());
+        assertFalse(camera.getZoom().isRunning());
     }
 
     /**
@@ -460,14 +465,15 @@ final class CameraZoomTest
         final Camera camera = create();
         camera.getFollow().setLookup(lookup);
         camera.getFollow().start(HERO);
-        camera.zoomTo(2.0, 1.0, Easing.LINEAR);
+        camera.getZoom().animate(2.0, 1.0, Easing.LINEAR);
         camera.capture();
         camera.update(0.5);
         camera.snap();
 
-        assertEquals(16.0, camera.getViewTransform(0.0).scale());
-        assertEquals(24.0, camera.getViewTransform(1.0).scale());
-        assertEquals(5.0, camera.getViewRectangle(0.0).x() + camera.getViewRectangle(0.0).width() * 0.5, TOLERANCE);
+        assertEquals(16.0, CameraSamples.transform(camera, 0.0).scale());
+        assertEquals(24.0, CameraSamples.transform(camera, 1.0).scale());
+        final CameraView view = CameraSamples.view(camera, 0.0);
+        assertEquals(5.0, view.getLeft() + view.getWidth() * 0.5, TOLERANCE);
     }
 
     /**
@@ -483,12 +489,14 @@ final class CameraZoomTest
     void testRefusedTarget(double target)
     {
         final Camera camera = create();
-        camera.zoomTo(2.0, 1.0);
+        camera.getZoom().animate(2.0, 1.0);
         run(camera, 3, STEP);
 
-        assertRefused(camera, () -> camera.zoomTo(target, 1.0), "Zoom must be finite and positive: " + target);
         assertRefused(camera,
-                      () -> camera.zoomTo(target, 1.0, Easing.LINEAR, 0.0, 0.0),
+                      () -> camera.getZoom().animate(target, 1.0),
+                      "Zoom must be finite and positive: " + target);
+        assertRefused(camera,
+                      () -> camera.getZoom().animate(target, 1.0, Easing.LINEAR, 0.0, 0.0),
                       "Zoom must be finite and positive: " + target);
     }
 
@@ -505,13 +513,13 @@ final class CameraZoomTest
     })
     void testRefusedOvershootingCurve(Easing curve)
     {
-        assertEquals(Easing.SMOOTHSTEP, Camera.DEFAULT_ZOOM_CURVE);
+        assertEquals(Easing.SMOOTHSTEP, CameraZoom.DEFAULT_CURVE);
 
         final Camera camera = create();
         final String message = "Zoom curve leaves the range of its endpoints: " + curve;
 
-        assertRefused(camera, () -> camera.zoomTo(2.0, 1.0, curve), message);
-        assertRefused(camera, () -> camera.zoomTo(2.0, 1.0, curve, 0.0, 0.0), message);
+        assertRefused(camera, () -> camera.getZoom().animate(2.0, 1.0, curve), message);
+        assertRefused(camera, () -> camera.getZoom().animate(2.0, 1.0, curve, 0.0, 0.0), message);
     }
 
     /**
@@ -529,7 +537,7 @@ final class CameraZoomTest
         final Camera camera = create();
 
         assertRefused(camera,
-                      () -> camera.zoomTo(2.0, duration),
+                      () -> camera.getZoom().animate(2.0, duration),
                       "Zoom duration must be finite and not negative: " + duration);
     }
 
@@ -540,15 +548,15 @@ final class CameraZoomTest
     void testRefusedCurveAndAnchor()
     {
         final Camera camera = create();
-        camera.zoomTo(3.0, 1.0, Easing.QUAD_OUT, 1.0, 1.0);
+        camera.getZoom().animate(3.0, 1.0, Easing.QUAD_OUT, 1.0, 1.0);
         run(camera, 2, STEP);
 
-        assertRefused(camera, () -> camera.zoomTo(2.0, 1.0, null), "Zoom curve must not be null");
+        assertRefused(camera, () -> camera.getZoom().animate(2.0, 1.0, null), "Zoom curve must not be null");
         assertRefused(camera,
-                      () -> camera.zoomTo(2.0, 1.0, Easing.LINEAR, Double.NaN, 0.0),
+                      () -> camera.getZoom().animate(2.0, 1.0, Easing.LINEAR, Double.NaN, 0.0),
                       "Zoom anchor must be finite: NaN, 0.0");
         assertRefused(camera,
-                      () -> camera.zoomTo(2.0, 1.0, Easing.LINEAR, 0.0, Double.POSITIVE_INFINITY),
+                      () -> camera.getZoom().animate(2.0, 1.0, Easing.LINEAR, 0.0, Double.POSITIVE_INFINITY),
                       "Zoom anchor must be finite: 0.0, Infinity");
     }
 
@@ -560,12 +568,12 @@ final class CameraZoomTest
     void testRefusedOverflow()
     {
         final Camera camera = create();
-        camera.setZoom(Camera.DEFAULT_ZOOM_MAX);
+        camera.getZoom().set(CameraZoom.DEFAULT_MAX);
         camera.setPosition(1.0E308, 0.0);
         camera.capture();
 
         assertRefused(camera,
-                      () -> camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 0.0, Easing.LINEAR, -1.0E308, 0.0),
+                      () -> camera.getZoom().animate(CameraZoom.DEFAULT_MIN, 0.0, Easing.LINEAR, -1.0E308, 0.0),
                       "Camera position must be finite: Infinity, 0.0");
 
         camera.setPosition(0.0, 0.0);
@@ -573,13 +581,13 @@ final class CameraZoomTest
         camera.setPosition(1.0E308, 0.0);
 
         assertRefused(camera,
-                      () -> camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 0.0, Easing.LINEAR, 0.0, 0.0),
+                      () -> camera.getZoom().animate(CameraZoom.DEFAULT_MIN, 0.0, Easing.LINEAR, 0.0, 0.0),
                       "Camera position must be finite: Infinity, 0.0");
 
-        camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 1.0, Easing.LINEAR, 0.0, 0.0);
+        camera.getZoom().animate(CameraZoom.DEFAULT_MIN, 1.0, Easing.LINEAR, 0.0, 0.0);
 
         assertThrows(IllegalArgumentException.class, () -> camera.update(0.5));
-        assertEquals(Camera.DEFAULT_ZOOM_MAX, camera.getZoom());
+        assertEquals(CameraZoom.DEFAULT_MAX, camera.getZoom().getValue());
         assertEquals(1.0E308, camera.getX());
     }
 }

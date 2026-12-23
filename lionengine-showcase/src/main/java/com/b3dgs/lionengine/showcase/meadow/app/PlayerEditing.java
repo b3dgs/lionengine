@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveFrontEnd;
 import com.b3dgs.lionengine.edit.live.LiveObjects;
@@ -53,6 +53,8 @@ final class PlayerEditing implements Editing
     private final LiveObjects objects = new LiveObjects();
     /** The input of the interface, filled from the pointer at each step. */
     private final UiInput input = new UiInput();
+    /** The reader of the camera, sampled at each step with the interface open. */
+    private final CameraView view = new CameraView();
     /** The theme of the widgets, over the font of the game. */
     private final UiTheme theme;
     /** The follower of the level, {@code null} outside of the play scene. */
@@ -114,7 +116,7 @@ final class PlayerEditing implements Editing
             }
             if (editor.isInterfaceOpen())
             {
-                final ViewTransform view = camera.getViewTransform(1.0);
+                view.sample(camera, 1.0);
                 LiveEditing.fill(game.getInput(), input, getFrontEnd());
                 editor.update(input, view, seconds);
                 actors.getWorld().flush();
@@ -139,11 +141,11 @@ final class PlayerEditing implements Editing
     }
 
     @Override
-    public void render(Camera camera, double alpha)
+    public void render(CameraView frame)
     {
         if (editor != null && editor.isInterfaceOpen())
         {
-            editor.render(game.getCommands(), camera.getViewTransform(alpha), LiveEditing.LAYER);
+            editor.render(game.getCommands(), frame, LiveEditing.LAYER);
         }
     }
 

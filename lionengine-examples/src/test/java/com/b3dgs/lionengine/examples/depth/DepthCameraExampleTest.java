@@ -27,8 +27,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.camera.Projection;
-import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -122,11 +122,12 @@ final class DepthCameraExampleTest
         example.render(commands, ALPHA);
 
         final Projection projection = example.getProjection();
-        final ViewTransform view = example.getCamera().getViewTransform(ALPHA);
+        final CameraView view = new CameraView();
+        view.sample(example.getCamera(), ALPHA);
         final double pillar = -DepthSceneExample.HALF_WIDTH;
         assertEquals(view.toScreenX(pillar), projection.toScreenX(pillar, DepthCameraExample.PLAY_Z), TOLERANCE);
         assertEquals(view.toScreenY(0.0), projection.toScreenY(0.0, DepthCameraExample.PLAY_Z), TOLERANCE);
-        assertEquals(view.scale() / projection.getPixelsPerUnit(),
+        assertEquals(view.getScale() / projection.getPixelsPerUnit(),
                      projection.getScale(DepthCameraExample.PLAY_Z),
                      TOLERANCE);
 
@@ -165,8 +166,8 @@ final class DepthCameraExampleTest
 
         run(5);
 
-        assertTrue(example.getCamera().isShaking());
-        assertTrue(example.getCamera().isZooming());
+        assertTrue(example.getCamera().getShake().isRunning());
+        assertTrue(example.getCamera().getZoom().isRunning());
         assertNotEquals(DepthCameraExample.CAMERA_Y, example.getProjection().getCameraY());
         assertTrue(example.getProjection().getScale(DepthCameraExample.PLAY_Z) > 1.0);
 

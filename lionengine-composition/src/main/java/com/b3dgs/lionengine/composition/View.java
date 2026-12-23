@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.composition;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Viewport;
 
@@ -35,19 +35,18 @@ import com.b3dgs.lionengine.render.Viewport;
  * </p>
  *
  * <p>
- * <b>Frame.</b> {@link #render(CommandBuffer, double, ViewRenderer)} first reads the camera state interpolated with
- * {@code alpha} into the view's {@link ViewFrame}: the {@link ViewTransform} and the whole-pixel rectangle. It then
- * sets the viewport on the command buffer, which clips and offsets the following commands, calls the renderer, which
- * adds the layers of the view with positions relative to the viewport, and resets the viewport to the whole frame
- * after it. A view renders nothing outside its viewport. Several views are rendered in order by {@link Views}, the
- * viewport reset once after the last.
+ * <b>Frame.</b> {@link #render(CommandBuffer, double, ViewRenderer)} first samples the camera at {@code alpha} into the
+ * {@link CameraView} of the view's {@link ViewFrame}: the conversions and the whole-pixel rectangle. It then sets the
+ * viewport on the command buffer, which clips and offsets the following commands, calls the renderer, which adds the
+ * layers of the view with positions relative to the viewport, and resets the viewport to the whole frame after it. A
+ * view renders nothing outside its viewport. Several views are rendered in order by {@link Views}, the viewport reset
+ * once after the last.
  * </p>
  *
  * <p>
  * <b>Lifecycle.</b> Runtime thread only (REQ-RT-001), created on the thread that creates the platform or on the
- * runtime thread. The game owns the camera; the view holds a reference only. A frame allocates nothing but the one
- * {@link ViewTransform} the camera creates per call, accepted by ADR-0091 decision 2 (REQ-RT-006); a new viewport
- * allocates its rectangle in the command buffer until the buffer fits the busiest frame.
+ * runtime thread. The game owns the camera; the view holds a reference only. A frame allocates nothing (REQ-RT-006,
+ * ADR-0484); a new viewport allocates its rectangle in the command buffer until the buffer fits the busiest frame.
  * </p>
  *
  * @since 11.0.0
@@ -141,8 +140,7 @@ public final class View
      */
     void render(int index, CommandBuffer commands, double alpha, ViewRenderer renderer)
     {
-        final ViewTransform transform = camera.getViewTransform(alpha);
-        frame.set(index, alpha, viewport, transform, camera.getPixelX(alpha), camera.getPixelY(alpha));
+        frame.set(index, alpha, viewport, camera);
         commands.setViewport(viewport);
         renderer.render(commands, frame);
     }

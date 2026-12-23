@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.debug.drawing;
 
 import com.b3dgs.lionengine.Checks;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 final class DrawingChecks
 {
     /**
-     * Checks the arguments of {@link WorldDrawing#draw(CommandBuffer, ViewTransform, int, int, double)}.
+     * Checks the arguments of {@link WorldDrawing#draw(CommandBuffer, CameraView, int, int, double)}.
      *
      * @param commands The command buffer of the frame.
      * @param view The view of the camera.
@@ -36,7 +36,7 @@ final class DrawingChecks
      * @throws IllegalArgumentException If an argument is {@code null}, a size is not positive or {@code alpha} is
      *             outside [0, 1].
      */
-    static void checkDraw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+    static void checkDraw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
     {
         Checks.notNull(commands, "Commands");
         Checks.notNull(view, "View");

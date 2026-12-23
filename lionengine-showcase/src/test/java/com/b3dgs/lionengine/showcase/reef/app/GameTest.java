@@ -231,7 +231,7 @@ final class GameTest
         assertTrue(hit, "Caught within 30 s");
         assertEquals(RoundState.CAUGHT, round.getState());
         assertEquals(Tuning.DEFAULT_LIVES - 1, round.getLives());
-        assertTrue(scene.getCamera().isShaking());
+        assertTrue(scene.getCamera().getShake().isRunning());
 
         frames((int) ((Tuning.CAUGHT_TIME + Tuning.RESTART_TIME) * SECOND) + 2);
         assertEquals(RoundState.PLAYING, round.getState());

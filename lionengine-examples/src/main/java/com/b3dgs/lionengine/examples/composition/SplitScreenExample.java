@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.composition.SplitLayout;
 import com.b3dgs.lionengine.composition.ViewFrame;
 import com.b3dgs.lionengine.composition.Views;
@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * <p>
  * Each step delivers the inbox, captures the cameras, moves the walkers, then updates the cameras, which follow at
  * once. Each frame renders both views with {@link Views#render}: the renderer draws both walkers in each view from
- * the {@link ViewTransform} of the frame, so each player sees itself in the middle of its view and the other one
+ * the {@link CameraView} of the frame, so each player sees itself in the middle of its view and the other one
  * where the world puts it, and the backend clips each view to its half. Headless: {@link #run(Log, RenderBackend)}
  * plays a script of key events, posted from the calling thread, and presents one frame per step to the given backend.
  * </p>
@@ -210,13 +210,13 @@ public final class SplitScreenExample
      */
     private static void draw(CommandBuffer commands, ViewFrame frame, Walker[] walkers, int texture)
     {
-        final ViewTransform transform = frame.getTransform();
+        final CameraView view = frame.getCameraView();
         for (int i = 0; i < walkers.length; i++)
         {
             final Walker walker = walkers[i];
             commands.add(texture, 0, 0, SPRITE, SPRITE)
-                    .position((float) transform.toScreenX(walker.getX(frame.getAlpha())),
-                              (float) transform.toScreenY(walker.getY()))
+                    .position((float) view.toScreenX(walker.getX(frame.getAlpha())),
+                              (float) view.toScreenY(walker.getY()))
                     .pivot(PIVOT, PIVOT)
                     .layer(i);
         }

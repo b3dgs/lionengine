@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
-import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraZoom;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
@@ -45,10 +45,10 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Headless tests of the pinch zoom of the hunt played by touch (ADR-0353): two free fingers moving apart zoom in, coming
- * together zoom out, the zoom clamps to the range of the camera, a finger on a button and a free finger aim and do not
- * pinch, the fingers of a pinch never swing, the one left after a pinch is ignored until lifted, no pinch in the pause
- * nor over the open backpack, each hunt starts at zoom 1, and a game not played by touch never pinches
+ * Headless tests of the pinch zoom of the hunt played by touch (ADR-0353): two free fingers moving apart zoom in,
+ * coming together zoom out, the zoom clamps to the range of the camera, a finger on a button and a free finger aim and
+ * do not pinch, the fingers of a pinch never swing, the one left after a pinch is ignored until lifted, no pinch in the
+ * pause nor over the open backpack, each hunt starts at zoom 1, and a game not played by touch never pinches
  * (REQ-IN-011, REQ-DOC-001).
  */
 final class PinchTest
@@ -217,7 +217,7 @@ final class PinchTest
      */
     private double zoom()
     {
-        return scene().getCamera().getZoom();
+        return scene().getCamera().getZoom().getValue();
     }
 
     /**
@@ -261,7 +261,7 @@ final class PinchTest
         fingers(100.0);
         frames(1);
         assertTrue(game.getControls().getTouch().isPinching());
-        assertEquals(Camera.DEFAULT_ZOOM, zoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom());
         fingers(150.0);
         frames(1);
         assertEquals(1.5, zoom(), EPSILON);
@@ -321,7 +321,7 @@ final class PinchTest
         frames(2);
 
         assertFalse(game.getControls().getTouch().isPinching());
-        assertEquals(Camera.DEFAULT_ZOOM, zoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom());
         assertTrue(game.getControls().isPointerDown());
         up(1);
         up(0);
@@ -392,7 +392,7 @@ final class PinchTest
         frames(1);
         fingers(120.0);
         frames(1);
-        assertEquals(Camera.DEFAULT_ZOOM, zoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom());
         up(1);
         up(2);
         frames(1);
@@ -407,7 +407,7 @@ final class PinchTest
         up(2);
         key(Key.ESCAPE);
         key(Key.ENTER);
-        assertEquals(Camera.DEFAULT_ZOOM, zoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom());
     }
 
     /**

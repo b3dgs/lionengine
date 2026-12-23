@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.debug.drawing;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * width, layer and blend mode it keeps and whose color it changes, and the font of its names when it has some; it owns
  * nothing and is never closed. What it draws is divided into families, each a bit declared by the drawing, switched on
  * or off together ({@link #setFamilies(int)}) and given a color apart ({@link #setColor(int, int)}). A game calls the
- * same {@link #draw(CommandBuffer, ViewTransform, int, int, double)} for each of its drawings at the end of its render
+ * same {@link #draw(CommandBuffer, CameraView, int, int, double)} for each of its drawings at the end of its render
  * callback, in the order it wants them. Runtime thread only; drawing allocates nothing in steady state.
  * </p>
  *
@@ -74,15 +74,16 @@ public interface WorldDrawing
      * Draws the families switched on.
      *
      * @param commands The command buffer of the frame (never {@code null}).
-     * @param view The view of the camera, from meters to pixels of the logical frame (never {@code null}).
+     * @param view The reader of the camera of the frame, sampled by the game ({@link CameraView#sample}), from meters
+     *            to pixels of the logical frame (never {@code null}).
      * @param frameWidth The width of the frame of the view, in pixels, positive: the logical frame, or the viewport of
      *            a split screen. A drawing may leave out what is outside it.
      * @param frameHeight The height of the frame of the view, in pixels, positive.
      * @param alpha The interpolation factor of the render callback, in {@code [0, 1]}, read by a drawing of what moves.
      * @return The number of commands added to the buffer; {@code 0} for every family off, with nothing read.
      * @throws IllegalArgumentException If an argument is {@code null} or out of its range; nothing is drawn then.
-     * @throws IllegalStateException If the shapes are closed, the image of the font is released, or what is drawn is
-     *             closed.
+     * @throws IllegalStateException If the shapes are closed, the image of the font is released, what is drawn is
+     *             closed, or the view sampled no camera yet.
      */
-    int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha);
+    int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha);
 }

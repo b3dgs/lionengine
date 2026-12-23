@@ -76,8 +76,8 @@ final class WorldSceneLevelTest
     private static final String GROUND = "ground";
     /** Rounds of the allocation test. */
     private static final int ROUNDS = 1_000;
-    /** Bytes per frame of the view transform of the camera, at most. */
-    private static final long TRANSFORM_BYTES = 128L;
+    /** Allocation tolerance, in bytes, over the measured steps and frames. */
+    private static final long ALLOCATION_TOLERANCE = 1_024L;
     /** The key of the level. */
     private static final ResourceKey LEVEL = new ResourceKey("levels/level.json");
 
@@ -361,7 +361,7 @@ final class WorldSceneLevelTest
     }
 
     /**
-     * A step and a frame of a level allocate nothing beyond the view transform of the camera.
+     * A step and a frame of a level allocate nothing.
      */
     @Test
     void testNoAllocation()
@@ -377,9 +377,9 @@ final class WorldSceneLevelTest
                 commands.clear();
                 scene.render(1.0, STEP);
             }
-        }, ROUNDS * TRANSFORM_BYTES);
+        }, ALLOCATION_TOLERANCE);
 
-        assertTrue(allocated <= ROUNDS * TRANSFORM_BYTES, "Allocated " + allocated);
+        assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated);
         scene.exit();
     }
 }

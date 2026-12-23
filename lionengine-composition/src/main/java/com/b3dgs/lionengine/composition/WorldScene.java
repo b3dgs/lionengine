@@ -80,7 +80,7 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  *
  * <p>
  * Threads: runtime thread only (ADR-0018), but for its creation, before the loop starts. A step and a frame allocate
- * nothing of their own; a frame allocates the one view transform per view of the camera (ADR-0091, ADR-0149).
+ * nothing of their own.
  * </p>
  *
  * @since 11.0.0

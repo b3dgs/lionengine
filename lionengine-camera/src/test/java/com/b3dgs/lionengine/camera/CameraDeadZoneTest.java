@@ -191,7 +191,7 @@ final class CameraDeadZoneTest
         step(camera);
         assertCenter(0.0, 0.0, camera);
 
-        camera.setZoom(2.0);
+        camera.getZoom().set(2.0);
         step(camera);
         assertCenter(1.5, 3.0 - 1.875, camera);
     }
@@ -278,7 +278,7 @@ final class CameraDeadZoneTest
         camera.getFollow().setOffset(10.0, 2.0);
         step(camera);
         assertCenter(11.0, 3.0, camera);
-        assertEquals(camera.getViewRectangle(0.0), camera.getViewRectangle(1.0));
+        assertEquals(CameraSamples.area(camera, 0.0), CameraSamples.area(camera, 1.0));
     }
 
     /**

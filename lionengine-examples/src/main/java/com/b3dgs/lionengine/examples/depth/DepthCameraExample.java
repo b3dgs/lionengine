@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.examples.depth;
 
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.camera.Projection;
-import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * ADR-0271, ADR-0481).
  *
  * <p>
- * The hero walks along X on the plane {@link #PLAY_Z}, drawn in 2D with the {@link ViewTransform} of the camera, as in
+ * The hero walks along X on the plane {@link #PLAY_Z}, drawn in 2D with a {@link CameraView} of the camera, as in
  * any side view game. The pillars and the mountains are those of {@link DepthSceneExample}. The camera of the
  * projection stands at the depth 0, so that the plane of the hero is at the reference depth of the projection, 20 m:
  * there a world point has the same place and the same scale on screen for the camera and for the projection, whatever
@@ -78,6 +78,8 @@ public final class DepthCameraExample
     private final Camera camera = new Camera(DepthSceneExample.WIDTH,
                                              DepthSceneExample.HEIGHT,
                                              DepthSceneExample.VIEW_WIDTH);
+    /** The reader of the camera, sampled once per frame. */
+    private final CameraView view = new CameraView();
     /** The image the hero is cut from. */
     private final Image image;
     /** The scene with depth. */
@@ -108,7 +110,7 @@ public final class DepthCameraExample
      */
     public void land()
     {
-        camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_SECONDS);
+        camera.getShake().start(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_SECONDS);
     }
 
     /**
@@ -116,7 +118,7 @@ public final class DepthCameraExample
      */
     public void aim()
     {
-        camera.zoomTo(AIM_ZOOM, ZOOM_SECONDS);
+        camera.getZoom().animate(AIM_ZOOM, ZOOM_SECONDS);
     }
 
     /**
@@ -143,9 +145,9 @@ public final class DepthCameraExample
     {
         scene.render(commands, camera, alpha, 0.0);
 
-        final ViewTransform view = camera.getViewTransform(alpha);
+        view.sample(camera, alpha);
         final double center = previousX + (x - previousX) * alpha;
-        final float scale = (float) (view.scale() / getProjection().getPixelsPerUnit());
+        final float scale = (float) (view.getScale() / getProjection().getPixelsPerUnit());
         image.draw(commands, 0, 0, HERO_WIDTH, HERO_HEIGHT)
              .pivot(HERO_WIDTH / 2.0F, HERO_HEIGHT)
              .position((float) view.toScreenX(center), (float) view.toScreenY(0.0))

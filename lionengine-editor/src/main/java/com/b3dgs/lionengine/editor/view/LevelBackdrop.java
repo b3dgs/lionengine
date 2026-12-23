@@ -213,9 +213,9 @@ final class LevelBackdrop
         {
             emitters.get(i)
                     .render(buffer,
-                            frame.getTransform().scale(),
-                            frame.getTransform().offsetX(),
-                            frame.getTransform().offsetY(),
+                            frame.getCameraView().getScale(),
+                            frame.getCameraView().getOffsetX(),
+                            frame.getCameraView().getOffsetY(),
                             alpha);
         }
     }

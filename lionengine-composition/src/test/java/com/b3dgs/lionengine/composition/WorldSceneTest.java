@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.WavWriter;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
@@ -290,14 +290,14 @@ final class WorldSceneTest
             events.add("hook");
             assertTrue(world.isAlive(created[0]), "Hook after the flush");
         }).build();
-        final int before = right.getPixelX(1.0);
+        final int before = pixelX(right, 1.0);
 
         scene.update(STEP);
 
         assertEquals(List.of("world", "hook", "follow left", "follow right"), events);
         // The move of the world is seen from the captured position: the capture ran before the world.
-        assertEquals(before, right.getPixelX(0.0));
-        assertEquals(before + TILE, right.getPixelX(1.0));
+        assertEquals(before, pixelX(right, 0.0));
+        assertEquals(before + TILE, pixelX(right, 1.0));
         assertSame(world, scene.getWorld());
         assertSame(views, scene.getViews());
     }
@@ -540,9 +540,7 @@ final class WorldSceneTest
     }
 
     /**
-     * A step and a frame of a scene with every part allocate nothing beyond the view transforms of the cameras. The
-     * baseline keeps its transforms, as the scene does: a transform that stays in the method is replaced by scalars
-     * once the code is compiled, which would make the baseline depend on the compiler.
+     * A step and a frame of a scene with every part allocate nothing.
      */
     @Test
     void testNoAllocation()
@@ -555,18 +553,6 @@ final class WorldSceneTest
                                            .layers((buffer, frame) -> buffer.add(texture, 0, 0, 1, 1))
                                            .build();
         scene.enter();
-        final double[] sink = new double[1];
-        final ViewTransform[] kept = new ViewTransform[1];
-        final long baseline = AllocationMeasure.steadyState(() ->
-        {
-            for (int i = 0; i < ROUNDS; i++)
-            {
-                kept[0] = left.getViewTransform(1.0);
-                sink[0] += kept[0].scale();
-                kept[0] = right.getViewTransform(1.0);
-                sink[0] += kept[0].scale();
-            }
-        }, ALLOCATION_TOLERANCE);
         final long allocated = AllocationMeasure.steadyState(() ->
         {
             for (int i = 0; i < ROUNDS; i++)
@@ -577,7 +563,21 @@ final class WorldSceneTest
             }
         }, ALLOCATION_TOLERANCE);
 
-        assertTrue(allocated < baseline + ALLOCATION_TOLERANCE, "Allocated " + allocated + ", baseline " + baseline);
+        assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated);
         scene.exit();
+    }
+
+    /**
+     * Returns the left edge of the pixel rectangle of a camera.
+     *
+     * @param camera The camera.
+     * @param alpha The presentation factor.
+     * @return The left edge, in whole pixels.
+     */
+    private static int pixelX(Camera camera, double alpha)
+    {
+        final CameraView view = new CameraView();
+        view.sample(camera, alpha);
+        return view.getPixelX();
     }
 }

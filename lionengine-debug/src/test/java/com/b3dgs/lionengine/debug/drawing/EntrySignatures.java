@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
@@ -107,5 +109,22 @@ final class EntrySignatures
                 shapes.line(commands, line[0], line[1], line[2], line[3]);
             }
         });
+    }
+
+    /**
+     * Creates the view of a frame from its scale and the place of the world origin on the screen.
+     *
+     * @param scale The scale, in pixels per meter.
+     * @param offsetX The horizontal screen position of the world origin, in pixels.
+     * @param offsetY The vertical screen position of the world origin, in pixels, Y down.
+     * @return The view.
+     */
+    static CameraView view(double scale, double offsetX, double offsetY)
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, WIDTH / scale);
+        camera.setPosition((WIDTH / 2.0 - offsetX) / scale, (offsetY - HEIGHT / 2.0) / scale);
+        final CameraView view = new CameraView();
+        view.sample(camera, 1.0);
+        return view;
     }
 }

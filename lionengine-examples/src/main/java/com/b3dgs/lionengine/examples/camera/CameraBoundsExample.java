@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.examples.camera;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
-import com.b3dgs.lionengine.camera.ViewRectangle;
+import com.b3dgs.lionengine.camera.CameraView;
 
 /**
  * A camera kept inside a level by its bounds, following a running hero with a dead zone and a look-ahead offset, then
@@ -100,6 +100,7 @@ public final class CameraBoundsExample
         final double startX = camera.getX();
         final double startY = camera.getY();
 
+        final CameraView view = new CameraView();
         int stillSteps = 0;
         double rightEdge = Double.NEGATIVE_INFINITY;
         for (int step = 1; step <= STEPS; step++)
@@ -111,8 +112,8 @@ public final class CameraBoundsExample
             {
                 stillSteps = step;
             }
-            final ViewRectangle frame = camera.getViewRectangle(ALPHA);
-            rightEdge = Math.max(rightEdge, frame.x() + frame.width());
+            view.sample(camera, ALPHA);
+            rightEdge = Math.max(rightEdge, view.getLeft() + view.getWidth());
         }
         final double endX = camera.getX();
         final double shakenRightEdge = shake(camera);
@@ -130,7 +131,7 @@ public final class CameraBoundsExample
     private static Camera createCamera(double heroX, double heroY)
     {
         final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH);
-        camera.setBounds(0.0, 0.0, LEVEL_WIDTH, LEVEL_HEIGHT);
+        camera.getBounds().set(0.0, 0.0, LEVEL_WIDTH, LEVEL_HEIGHT);
         final CameraFollow follow = camera.getFollow();
         follow.setDeadZone(DEAD_ZONE_WIDTH, DEAD_ZONE_HEIGHT);
         follow.setOffset(LOOK_AHEAD, 0.0);
@@ -149,14 +150,15 @@ public final class CameraBoundsExample
      */
     private static double shake(Camera camera)
     {
-        camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_DURATION);
+        camera.getShake().start(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_DURATION);
+        final CameraView view = new CameraView();
         double rightEdge = Double.NEGATIVE_INFINITY;
-        while (camera.isShaking())
+        while (camera.getShake().isRunning())
         {
             camera.capture();
             camera.update(STEP_SECONDS);
-            final ViewRectangle frame = camera.getViewRectangle(ALPHA);
-            rightEdge = Math.max(rightEdge, frame.x() + frame.width());
+            view.sample(camera, ALPHA);
+            rightEdge = Math.max(rightEdge, view.getLeft() + view.getWidth());
         }
         return rightEdge;
     }

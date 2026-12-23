@@ -20,8 +20,8 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Easing;
 
 /**
- * The state of the zoom animation of a {@link Camera}: its start, target, duration, elapsed time, curve and pivot
- * (REQ-CAM-002, ADR-0093). Package-private; the camera applies the zoom it computes.
+ * The state of the animation of a {@link CameraZoom}: its start, target, duration, elapsed time, curve and pivot
+ * (REQ-CAM-002, ADR-0093). Package-private; the zoom applies the value it computes.
  */
 final class ZoomAnimation
 {

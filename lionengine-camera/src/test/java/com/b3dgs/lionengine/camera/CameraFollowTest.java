@@ -25,6 +25,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.camera.CameraSamples.Area;
+
 /**
  * Test the follow of {@link Camera}: rigid follow, a missing and a removed object, the frame-rate independent
  * smoothing at 30, 60 and 120 steps per second, the smooth target switch, the snap and the snap distance, and every
@@ -129,7 +131,7 @@ final class CameraFollowTest
         step(camera, STEP);
 
         assertCenter(3.0, 4.0, camera);
-        assertEquals(new ViewRectangle(-8.5, -5.5, 20.0, 15.0), camera.getViewRectangle(0.5));
+        assertEquals(new Area(-8.5, -5.5, 20.0, 15.0), CameraSamples.area(camera, 0.5));
 
         lookup.place(HERO, 5.0, -1.0);
         step(camera, STEP);
@@ -316,7 +318,7 @@ final class CameraFollowTest
         camera.snap();
 
         assertCenter(50.0, 2.0, camera);
-        assertEquals(camera.getViewTransform(1.0), camera.getViewTransform(0.0));
+        assertEquals(CameraSamples.transform(camera, 1.0), CameraSamples.transform(camera, 0.0));
         assertTrue(camera.getFollow().isActive());
 
         lookup.remove(HERO);
@@ -351,7 +353,7 @@ final class CameraFollowTest
         step(camera, STEP);
 
         assertCenter(20.0, -3.0, camera);
-        assertEquals(camera.getViewRectangle(1.0), camera.getViewRectangle(0.0));
+        assertEquals(CameraSamples.area(camera, 1.0), CameraSamples.area(camera, 0.0));
 
         camera.getFollow().setSnapDistance(CameraFollow.DEFAULT_SNAP_DISTANCE);
         lookup.place(HERO, 1.0E6, -3.0);

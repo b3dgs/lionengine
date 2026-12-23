@@ -53,7 +53,7 @@ final class LevelSceneView
     {
         super();
 
-        camera.setBounds(0.0, 0.0, map.getWidth(), map.getHeight());
+        camera.getBounds().set(0.0, 0.0, map.getWidth(), map.getHeight());
         final CameraFollow follow = camera.getFollow();
         follow.setLookup(new WorldFollowLookup(world.getWorld(), world.getTransformables()));
         follow.start(runner);

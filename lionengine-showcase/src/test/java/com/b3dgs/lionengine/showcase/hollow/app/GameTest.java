@@ -1342,7 +1342,7 @@ final class GameTest
         frames(SECOND / 2);
 
         assertTrue(fighter().getHealth() < Tuning.MAX_HEALTH);
-        assertTrue(scene().getCamera().isShaking());
+        assertTrue(scene().getCamera().getShake().isRunning());
         assertTrue(game.getAssets().getFlash().isActive());
 
         point(CENTER_X - SCALE, CENTER_Y);

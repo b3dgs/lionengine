@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests {@link Views} on a {@link RecordingBackend}: several views in order, each clipped to and offset by its
  * viewport with its own camera, the same world in each, the split layouts with odd sizes, the viewport reset after
- * the last view, the refusals, and no allocation per frame beyond the camera's view transforms (REQ-MP-001,
+ * the last view, the refusals, and no allocation per frame (REQ-MP-001,
  * REQ-CAM-009, REQ-RT-006, ADR-0031 section 3, ADR-0091 decision 2, ADR-0146 decision 5, ADR-0149).
  */
 final class ViewsTest
@@ -98,9 +98,9 @@ final class ViewsTest
     private void world(CommandBuffer buffer, ViewFrame frame)
     {
         ranks.add(Integer.valueOf(frame.getIndex()));
-        final ViewTransform transform = frame.getTransform();
-        buffer.add(texture, 0, 0, 1, 1).position((float) transform.toScreenX(0.0), (float) transform.toScreenY(0.0));
-        buffer.add(texture, 0, 0, 1, 1).position((float) transform.toScreenX(FAR_X), (float) transform.toScreenY(0.0));
+        final CameraView view = frame.getCameraView();
+        buffer.add(texture, 0, 0, 1, 1).position((float) view.toScreenX(0.0), (float) view.toScreenY(0.0));
+        buffer.add(texture, 0, 0, 1, 1).position((float) view.toScreenX(FAR_X), (float) view.toScreenY(0.0));
     }
 
     /**
@@ -249,35 +249,21 @@ final class ViewsTest
     }
 
     /**
-     * Rendering the views allocates nothing beyond the one view transform per view and per frame that the cameras
-     * create (ADR-0091 decision 2): a round of frames allocates no more than the same number of transforms read from
-     * the cameras alone, within the tolerance (REQ-RT-006).
+     * Rendering the views allocates nothing, within the tolerance (REQ-RT-006).
      */
     @Test
     void testNoAllocation()
     {
         final Views views = Views.split(SplitLayout.QUARTERS, FRAME_WIDTH, FRAME_HEIGHT, cameras(4));
         final double[] sink = new double[1];
-        final ViewTransform[] kept = new ViewTransform[1];
         final ViewRenderer renderer = (buffer, frame) ->
         {
-            final ViewTransform transform = frame.getTransform();
+            final CameraView view = frame.getCameraView();
             buffer.add(texture, 0, 0, 1, 1)
-                  .position((float) transform.toScreenX(0.0), (float) transform.toScreenY(0.0))
+                  .position((float) view.toScreenX(0.0), (float) view.toScreenY(0.0))
                   .layer(frame.getIndex());
             sink[0] += frame.getPixelX() + frame.getPixelY() + frame.getWidth() + frame.getHeight();
         };
-        final long baseline = AllocationMeasure.steadyState(() ->
-        {
-            for (int i = 0; i < FRAMES; i++)
-            {
-                for (int view = 0; view < views.getCount(); view++)
-                {
-                    kept[0] = cameras.get(view).getViewTransform(1.0);
-                    sink[0] += kept[0].scale();
-                }
-            }
-        }, ALLOCATION_TOLERANCE);
         final long allocated = AllocationMeasure.steadyState(() ->
         {
             for (int i = 0; i < FRAMES; i++)
@@ -287,8 +273,7 @@ final class ViewsTest
             }
         }, ALLOCATION_TOLERANCE);
 
-        assertTrue(allocated < baseline + ALLOCATION_TOLERANCE,
-                   () -> "Allocated bytes: " + allocated + ", transforms alone: " + baseline);
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertEquals(4, commands.size());
         assertTrue(sink[0] > 0.0);
     }

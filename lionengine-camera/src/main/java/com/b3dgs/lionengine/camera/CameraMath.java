@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.camera;
 
 /**
  * Test of a positive value and interpolation shared by the classes of the camera (REQ-CAM-008, ADR-0091).
- * Package-private; it keeps {@link Camera} under the method limit of Sonar (S1448, ADR-0094).
+ * Package-private.
  */
 final class CameraMath
 {

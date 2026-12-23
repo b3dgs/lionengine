@@ -41,9 +41,9 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link ParticleEmitter}: the pool and the dropped particles, the bursts and the rate with its carry, the
- * motion, the life, the order, the drawing through the view transform with the interpolation, the curves of the size,
- * the color and the opacity, the frames of a sheet, the areas, the same particles for the same seed, the refusals,
- * the close and no allocation (REQ-PART-001 to REQ-PART-003, ADR-0211).
+ * motion, the life, the order, the drawing through the scale and the offsets of a view with the interpolation, the
+ * curves of the size, the color and the opacity, the frames of a sheet, the areas, the same particles for the same
+ * seed, the refusals, the close and no allocation (REQ-PART-001 to REQ-PART-003, ADR-0211).
  */
 final class ParticleEmitterTest
 {
@@ -120,8 +120,8 @@ final class ParticleEmitterTest
 
     /**
      * A burst adds its particles at the position of the emitter, an update moves them by their velocity, and they are
-     * drawn through the view transform: {@code x * scale + offsetX} and {@code offsetY - y * scale}, about the center
-     * of the white pixel, scaled to their size in pixels.
+     * drawn through the scale and the offsets of a view: {@code x * scale + offsetX} and {@code offsetY - y * scale},
+     * about the center of the white pixel, scaled to their size in pixels.
      */
     @Test
     void testBurstMoveAndDraw()

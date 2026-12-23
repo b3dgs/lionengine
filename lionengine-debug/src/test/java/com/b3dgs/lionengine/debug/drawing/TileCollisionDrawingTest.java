@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.DebugFixture;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
@@ -67,7 +67,7 @@ final class TileCollisionDrawingTest
     /** Height of the map, in tiles. */
     private static final int HEIGHT = 4;
     /** View: 10 pixels per meter, the ground at the bottom of the frame. */
-    private static final ViewTransform VIEW = new ViewTransform(10.0, 0.0, 100.0);
+    private static final CameraView VIEW = EntrySignatures.view(10.0, 0.0, 100.0);
     /** Marks of the cell with own marks: {@code 0} and {@code 3}. */
     private static final int OWN = 0b1001;
     /** Tolerance of the allocation measure, in bytes. */
@@ -395,7 +395,7 @@ final class TileCollisionDrawingTest
     {
         drawing.setFamilies(TileCollisionDrawing.SIDES | TileCollisionDrawing.FLOORS);
         commands.clear();
-        final ViewTransform shifted = new ViewTransform(10.0, -40.0, 100.0);
+        final CameraView shifted = EntrySignatures.view(10.0, -40.0, 100.0);
         drawing.draw(commands, shifted, 20, EntrySignatures.HEIGHT, 1.0);
         fixture.getBackend().present(commands);
         final List<RecordedCommand> frame = fixture.getBackend().getLastFrame();
@@ -479,7 +479,7 @@ final class TileCollisionDrawingTest
         all.setFamilies(TileCollisionDrawing.SIDES);
         final CommandBuffer buffer = new CommandBuffer(EntrySignatures.WIDTH, EntrySignatures.HEIGHT, CAPACITY);
         final int added = all.draw(buffer,
-                                   new ViewTransform(4.0, 0.0, EntrySignatures.HEIGHT),
+                                   EntrySignatures.view(4.0, 0.0, EntrySignatures.HEIGHT),
                                    EntrySignatures.WIDTH,
                                    EntrySignatures.HEIGHT,
                                    1.0);

@@ -16,7 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.editing;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveObjects;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -73,10 +74,24 @@ final class PointerGame implements UpdateCallback, RenderCallback
         return 2.0 * ROW + row * ROW + LiveEditor.MOUSE_ROW / 2.0;
     }
 
+    /**
+     * Creates the view of the game: its camera does not move, so it is sampled once.
+     *
+     * @return The view, the world origin at {@link #ORIGIN_X}, {@link #ORIGIN_Y}.
+     */
+    private static CameraView createView()
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, WIDTH / SCALE);
+        camera.setPosition((WIDTH / 2.0 - ORIGIN_X) / SCALE, (ORIGIN_Y - HEIGHT / 2.0) / SCALE);
+        final CameraView created = new CameraView();
+        created.sample(camera, 1.0);
+        return created;
+    }
+
     /** The clock of the loop. */
     private final SimulatedClock clock = new SimulatedClock();
     /** The view of the camera. */
-    private final ViewTransform view = new ViewTransform(SCALE, ORIGIN_X, ORIGIN_Y);
+    private final CameraView view = createView();
     /** The input of the editor, filled as a mouse. */
     private final UiInput input = new UiInput();
     /** The command buffer of the frame. */

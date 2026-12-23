@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
 
 /**
@@ -54,10 +55,9 @@ interface Editing
     /**
      * Draws the interface of the editor over the frame, when it is open.
      *
-     * @param camera The camera of the play scene.
-     * @param alpha The interpolation factor of the frame.
+     * @param view The camera of the play scene, sampled for the frame.
      */
-    void render(Camera camera, double alpha);
+    void render(CameraView view);
 
     /**
      * Handles the back key of the play scene: the editor of a development build closes its interface when it is open on

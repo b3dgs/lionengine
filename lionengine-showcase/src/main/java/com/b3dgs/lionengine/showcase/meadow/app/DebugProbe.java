@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.AllocationCounter;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.FrameStats;
@@ -96,7 +96,7 @@ final class DebugProbe implements Probe
     }
 
     @Override
-    public void render(Actors actors, Camera camera, double alpha, double unscaledDeltaSeconds)
+    public void render(Actors actors, CameraView view, double alpha, double unscaledDeltaSeconds)
     {
         stats.frame(unscaledDeltaSeconds);
         if (overlay.isVisible())
@@ -109,11 +109,7 @@ final class DebugProbe implements Probe
                                            shapes);
                 boundActors = actors;
             }
-            boxes.draw(commands,
-                       camera.getViewTransform(alpha),
-                       camera.getFrameWidth(),
-                       camera.getFrameHeight(),
-                       alpha);
+            boxes.draw(commands, view, Game.WIDTH, Game.HEIGHT, alpha);
             overlay.draw(commands, backend);
         }
     }

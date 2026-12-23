@@ -54,13 +54,13 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * Drawing: {@link #render(CommandBuffer, double, double, double, double)} adds one entry per particle, the oldest
- * first, on the layer of the emitter and with the blend mode of the definition; a particle of size or opacity
- * {@code 0} adds none. The position and the rotation are interpolated between the last two updates with the factor of
- * the loop; the size, the color and the opacity go from their start to their end value along the curve of the
- * definition, over the age divided by the life. The world is converted to the logical frame with the view transform
- * values of the frame: {@code screenX = x * scale + offsetX}, {@code screenY = offsetY - y * scale}, the scale in
- * pixels per meter, zoom included (the values of {@code camera.ViewTransform}). The frame is drawn about its center,
- * scaled so that its width spans the size of the particle.
+ * first, on the layer of the emitter and with the blend mode of the definition; a particle of size or opacity {@code 0}
+ * adds none. The position and the rotation are interpolated between the last two updates with the factor of the loop;
+ * the size, the color and the opacity go from their start to their end value along the curve of the definition, over
+ * the age divided by the life. The world is converted to the logical frame with the values of the camera view of the
+ * frame: {@code screenX = x * scale + offsetX}, {@code screenY = offsetY - y * scale}, the scale in pixels per meter,
+ * zoom included (the values of {@code camera.CameraView}). The frame is drawn about its center, scaled so that its
+ * width spans the size of the particle.
  * </p>
  *
  * <p>

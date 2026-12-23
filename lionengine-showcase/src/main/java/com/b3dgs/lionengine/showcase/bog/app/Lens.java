@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.bog.app;
 
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -50,6 +51,8 @@ final class Lens
     /** Width of the view, in meters. */
     static final double VIEW = (double) WIDTH / SCALE;
 
+    /** The reader of the camera. */
+    private final CameraView view = new CameraView();
     /** Left edge of the view in map pixels. */
     private int pixelX;
     /** Bottom edge of the view in map pixels, Y up. */
@@ -71,8 +74,9 @@ final class Lens
      */
     void aim(Camera camera, double alpha)
     {
-        pixelX = camera.getPixelX(alpha);
-        pixelY = camera.getPixelY(alpha);
+        view.sample(camera, alpha);
+        pixelX = view.getPixelX();
+        pixelY = view.getPixelY();
     }
 
     /**

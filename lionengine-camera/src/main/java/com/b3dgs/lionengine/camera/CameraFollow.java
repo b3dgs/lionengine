@@ -56,7 +56,7 @@ import com.b3dgs.lionengine.Checks;
  * sweep, and a point farther than the snap distance ({@link #setSnapDistance(double)}, off by default) is snapped to
  * instead of smoothed; a snap centers on the point, ignoring the dead zone. A target the lookup reports absent, for
  * example a removed object, stops the follow and the camera keeps its last position, never an exception. The bounds of
- * the camera ({@link Camera#setBounds(double, double, double, double)}) apply after the follow and the smoothing.
+ * the camera ({@link CameraBounds#set(double, double, double, double)}) apply after the follow and the smoothing.
  * </p>
  *
  * <p>

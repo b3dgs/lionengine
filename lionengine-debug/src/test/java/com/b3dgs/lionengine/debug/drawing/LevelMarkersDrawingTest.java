@@ -28,7 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.DebugFixture;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.testsupport.RecordedCommand;
 final class LevelMarkersDrawingTest
 {
     /** View: 10 pixels per meter, the ground at the bottom of the frame. */
-    private static final ViewTransform VIEW = new ViewTransform(10.0, 0.0, 100.0);
+    private static final CameraView VIEW = EntrySignatures.view(10.0, 0.0, 100.0);
     /** Target of the exit. */
     private static final ResourceKey TARGET = new ResourceKey("levels/next");
     /** Tolerance of the allocation measure, in bytes. */
@@ -156,7 +156,7 @@ final class LevelMarkersDrawingTest
                                                                    fixture.getFont());
         final List<RecordedCommand> expected = frame(LevelMarkersDrawing.ALL);
         commands.clear();
-        final ViewTransform moved = new ViewTransform(10.0, -1000.0, 60.0);
+        final CameraView moved = EntrySignatures.view(10.0, -1000.0, 60.0);
         placed.draw(commands, moved, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0);
         fixture.getBackend().present(commands);
         final List<RecordedCommand> frame = fixture.getBackend().getLastFrame();

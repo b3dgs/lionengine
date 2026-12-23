@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.composition.LevelObjectKind;
 import com.b3dgs.lionengine.composition.LevelObjects;
 import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
@@ -73,7 +73,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * example at its position, then the debug drawing of the shapes of the world ({@link CollisionBoxes},
  * {@link BodyOutlines}), through a {@link Camera} of the default logical frame of the editor at the scale of the
  * example, centered on the center of the level. The tile map and the backgrounds draw the whole-pixel rectangle of the
- * camera, the rest goes through its view transform, as {@code composition.View} gives them to a game. The textures are
+ * camera, the rest goes through its conversions, as {@code composition.View} gives them to a game. The textures are
  * created in the order the view creates them: the shapes, the tileset, the backgrounds, the emitters, the sheet.
  */
 final class LevelGame
@@ -115,6 +115,8 @@ final class LevelGame
     private final Level level;
     /** The camera. */
     private final Camera camera;
+    /** The reader of the camera. */
+    private final CameraView view = new CameraView();
     /** The shapes of the debug drawing. */
     private final Shapes shapes;
     /** The group of the tileset and the sheet. */
@@ -293,9 +295,9 @@ final class LevelGame
      */
     private void render(CommandBuffer buffer)
     {
-        final int x = camera.getPixelX(ALPHA);
-        final int y = camera.getPixelY(ALPHA);
-        final ViewTransform view = camera.getViewTransform(ALPHA);
+        view.sample(camera, ALPHA);
+        final int x = view.getPixelX();
+        final int y = view.getPixelY();
         for (final Background background : backgrounds)
         {
             background.render(buffer, x, y, width, height);
@@ -311,7 +313,7 @@ final class LevelGame
         }
         for (final ParticleEmitter emitter : emitters)
         {
-            emitter.render(buffer, view.scale(), view.offsetX(), view.offsetY(), ALPHA);
+            emitter.render(buffer, view.getScale(), view.getOffsetX(), view.getOffsetY(), ALPHA);
         }
         boxes.draw(buffer, view, width, height, ALPHA);
         outlines.draw(buffer, view, width, height, ALPHA);

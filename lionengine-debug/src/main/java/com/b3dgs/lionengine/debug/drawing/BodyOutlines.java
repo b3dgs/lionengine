@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.debug.drawing;
 
 import com.b3dgs.lionengine.Checks;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * whatever its last pose, so a body that no {@code DynamicsSystem} stepped yet is drawn at its position and angle too.
  * A body without a shape draws nothing. The outlines are in the color of {@link #SOLIDS} for a body that is not a
  * trigger, of {@link #TRIGGERS} for a trigger, by default the colors of {@link CollisionBoxes}. The meters of the
- * world, Y up, become pixels of the logical frame, Y down, through the {@link ViewTransform} of a camera. The objects
+ * world, Y up, become pixels of the logical frame, Y down, through the {@link CameraView} of a camera. The objects
  * are those of the query as of the last flush of the world.
  * </p>
  *
@@ -127,7 +127,7 @@ public final class BodyOutlines implements WorldDrawing
     }
 
     @Override
-    public int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+    public int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
     {
         DrawingChecks.checkDraw(commands, view, frameWidth, frameHeight, alpha);
         final int before = commands.size();
@@ -155,7 +155,7 @@ public final class BodyOutlines implements WorldDrawing
      * @param alpha The interpolation factor.
      */
     private void drawBody(CommandBuffer commands,
-                          ViewTransform view,
+                          CameraView view,
                           Transformable position,
                           RigidBody body,
                           double alpha)
@@ -164,7 +164,7 @@ public final class BodyOutlines implements WorldDrawing
         final double y = position.getY(alpha);
         if (body.isCircle())
         {
-            final double radius = body.getCircle().getRadius() * view.scale();
+            final double radius = body.getCircle().getRadius() * view.getScale();
             shapes.circle(commands, (float) view.toScreenX(x), (float) view.toScreenY(y), (float) radius);
         }
         else
@@ -182,7 +182,7 @@ public final class BodyOutlines implements WorldDrawing
      * @param x The horizontal position of the center of mass, in meters.
      * @param y The vertical position of the center of mass, in meters, Y up.
      */
-    private void outline(CommandBuffer commands, ViewTransform view, RigidBody body, double x, double y)
+    private void outline(CommandBuffer commands, CameraView view, RigidBody body, double x, double y)
     {
         final ConvexShape shape = body.getConvexShape();
         final double turn = Math.toRadians(body.getAngle() - shape.getAngle());

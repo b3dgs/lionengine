@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.examples.debug;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.debug.drawing.WorldDrawing;
@@ -118,7 +118,7 @@ final class Crates
     /** Id of the plank. */
     private final long plank;
     /** View from meters to pixels, Y up to Y down. */
-    private final ViewTransform view;
+    private final CameraView view;
     /** Log of the bounces. */
     private final Log log;
     /** Width of the world, in meters. */
@@ -172,7 +172,7 @@ final class Crates
         }
         boxes = new CollisionBoxes(world, transformables, collidables, shapes);
         outlines = new BodyOutlines(world, transformables, bodies, shapes);
-        view = new ViewTransform(PIXELS_PER_METER, 0.0, height);
+        view = StillView.create(width, height, PIXELS_PER_METER, 0.0);
     }
 
     /**

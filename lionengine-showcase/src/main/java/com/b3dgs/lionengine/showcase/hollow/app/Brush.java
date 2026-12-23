@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.hollow.app;
 
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -43,6 +44,8 @@ final class Brush
 
     /** The command buffer. */
     private final CommandBuffer commands;
+    /** The reader of the camera. */
+    private final CameraView view = new CameraView();
     /** Pixels of the map per meter, the pixels of the frame per meter at zoom 1. */
     private double scale = 1.0;
     /** Zoom of the frame: pixels of the frame per pixel of the map. */
@@ -84,9 +87,10 @@ final class Brush
     {
         alpha = factor;
         scale = camera.getFrameWidth() / camera.getViewWidth();
-        zoom = camera.getView().getScale(factor) / scale;
-        frameX = camera.getPixelX(factor);
-        frameY = camera.getPixelY(factor);
+        view.sample(camera, factor);
+        zoom = view.getScale() / scale;
+        frameX = view.getPixelX();
+        frameY = view.getPixelY();
         pixelX = (int) Math.floor(frameX / zoom);
         top = (int) Math.floor((frameY + (double) Game.HEIGHT) / zoom);
         width = (int) Math.ceil(Game.WIDTH / zoom);

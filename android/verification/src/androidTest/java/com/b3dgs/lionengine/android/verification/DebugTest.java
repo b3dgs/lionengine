@@ -32,7 +32,8 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.drawing.LevelMarkersDrawing;
 import com.b3dgs.lionengine.debug.drawing.TileCollisionDrawing;
 import com.b3dgs.lionengine.graphics.BitmapFont;
@@ -99,7 +100,7 @@ public final class DebugTest
     /** Id of the tileset sheet. */
     private static final ResourceKey TILES = new ResourceKey("sheets/tiles");
     /** View: 10 pixels per meter, the ground at the bottom of the frame. */
-    private static final ViewTransform VIEW = new ViewTransform(10.0, 0.0, 100.0);
+    private static final CameraView VIEW = view(10.0, 0.0, 100.0);
     /** Target of the exit. */
     private static final ResourceKey TARGET = new ResourceKey("levels/next");
     /** The solid tile. */
@@ -127,6 +128,23 @@ public final class DebugTest
     public DebugTest()
     {
         super();
+    }
+
+    /**
+     * Creates the view of a frame from its scale and the place of the world origin on the screen.
+     *
+     * @param scale The scale, in pixels per meter.
+     * @param offsetX The horizontal screen position of the world origin, in pixels.
+     * @param offsetY The vertical screen position of the world origin, in pixels, Y down.
+     * @return The view.
+     */
+    private static CameraView view(double scale, double offsetX, double offsetY)
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, WIDTH / scale);
+        camera.setPosition((WIDTH / 2.0 - offsetX) / scale, (offsetY - HEIGHT / 2.0) / scale);
+        final CameraView view = new CameraView();
+        view.sample(camera, 1.0);
+        return view;
     }
 
     /**
@@ -356,7 +374,7 @@ public final class DebugTest
             drawing.setColor(TileCollisionDrawing.SIDES, TileCollisionDrawing.DEFAULT_SIDES);
             drawing.setColor(TileCollisionDrawing.FLOORS, TileCollisionDrawing.DEFAULT_FLOORS);
             commands.clear();
-            drawing.draw(commands, new ViewTransform(10.0, -40.0, 100.0), 20, HEIGHT, 1.0);
+            drawing.draw(commands, view(10.0, -40.0, 100.0), 20, HEIGHT, 1.0);
             assertTrue(entries(commands, TileCollisionDrawing.DEFAULT_SIDES).isEmpty());
             assertEquals(lines(fixture,
                                TileCollisionDrawing.DEFAULT_FLOORS,
@@ -379,7 +397,7 @@ public final class DebugTest
             final TileCollisionDrawing all = new TileCollisionDrawing(big, null, fixture.shapes, fixture.font);
             all.setFamilies(TileCollisionDrawing.SIDES);
             final int added = all.draw(new CommandBuffer(WIDTH, HEIGHT, CAPACITY),
-                                       new ViewTransform(4.0, 0.0, HEIGHT),
+                                       view(4.0, 0.0, HEIGHT),
                                        WIDTH,
                                        HEIGHT,
                                        1.0);

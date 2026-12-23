@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.examples.debug;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.drawing.LevelMarkersDrawing;
 import com.b3dgs.lionengine.debug.drawing.TileCollisionDrawing;
 import com.b3dgs.lionengine.debug.drawing.WorldDrawing;
@@ -55,10 +55,11 @@ final class DebugTilesFrames implements AutoCloseable
     private final LevelMarkersDrawing neighbour;
     /** The drawings of a frame, in their order. */
     private final List<WorldDrawing> drawings;
-    /** The view of the camera. */
-    private final ViewTransform view = new ViewTransform(DebugTilesExample.SCALE,
-                                                         0.0,
-                                                         DebugTilesExample.HEIGHT - DebugTilesExample.SCALE);
+    /** The view of the camera, with a meter under the map. */
+    private final CameraView view = StillView.create(DebugTilesExample.WIDTH,
+                                                     DebugTilesExample.HEIGHT,
+                                                     DebugTilesExample.SCALE,
+                                                     -1.0);
 
     /**
      * Creates the map, the level and their drawings.

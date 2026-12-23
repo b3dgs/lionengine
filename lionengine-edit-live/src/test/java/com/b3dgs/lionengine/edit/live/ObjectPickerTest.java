@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -137,7 +137,7 @@ final class ObjectPickerTest
         objects.addObject(file, 1L, 1.0, 1.0, 2.0, 1.0);
         objects.addEffect(file, 2L, 4.0, 0.0);
         final ObjectPicker picker = new ObjectPicker(objects);
-        final ViewTransform view = new ViewTransform(10.0, 0.0, 100.0);
+        final CameraView view = EditorFixture.view(10.0, 0.0, 100.0);
         final RecordingBackend backend = new RecordingBackend();
         final CommandBuffer commands = new CommandBuffer(200, 200, 16);
         try (Shapes shapes = new Shapes(backend))

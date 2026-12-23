@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.debug.drawing;
 
 import com.b3dgs.lionengine.Checks;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@code CollisionSystem} sees it after the last step: a box as the outline of its rectangle, a circle
  * ({@link Collidable#isCircle()}) as the outline of its circle, of its radius through the scale of the view; in
  * the color of {@link #SOLIDS} for a solid shape, of {@link #TRIGGERS} for a trigger. The meters of the world, Y
- * up, become pixels of the logical frame, Y down, through the {@link ViewTransform} of a camera. A shape of no area (a
+ * up, become pixels of the logical frame, Y down, through the {@link CameraView} of a camera. A shape of no area (a
  * size or a radius of {@code 0}) draws nothing. The objects are those of the query as of the last flush of the world.
  * The rigid bodies of {@code dynamics} are outlined by {@link BodyOutlines}.
  * </p>
@@ -128,7 +128,7 @@ public final class CollisionBoxes implements WorldDrawing
     }
 
     @Override
-    public int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+    public int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
     {
         DrawingChecks.checkDraw(commands, view, frameWidth, frameHeight, alpha);
         final int before = commands.size();
@@ -156,7 +156,7 @@ public final class CollisionBoxes implements WorldDrawing
      * @param alpha The interpolation factor.
      */
     private void outline(CommandBuffer commands,
-                         ViewTransform view,
+                         CameraView view,
                          Transformable position,
                          Collidable box,
                          double alpha)
@@ -167,7 +167,7 @@ public final class CollisionBoxes implements WorldDrawing
         {
             final double centerX = view.toScreenX(x + box.getOffsetX());
             final double centerY = view.toScreenY(y + box.getOffsetY());
-            final double radius = box.getRadius() * view.scale();
+            final double radius = box.getRadius() * view.getScale();
             shapes.circle(commands, (float) centerX, (float) centerY, (float) radius);
         }
         else

@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.examples.camera;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraView;
-import com.b3dgs.lionengine.camera.ViewRectangle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -28,7 +27,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 /**
  * A camera scrolling over a tile map: translation in the update step, the view of the frame interpolated with
  * {@code alpha}, the pixel rectangle given to the map, a world position converted to the screen and back, and the zoom
- * clamp (REQ-CAM-001, REQ-CAM-003, REQ-CAM-007, REQ-CAM-009, REQ-MAP-005, ADR-0014, ADR-0029, ADR-0087, ADR-0091).
+ * clamp (REQ-CAM-001, REQ-CAM-003, REQ-CAM-007, REQ-CAM-009, REQ-MAP-005, ADR-0014, ADR-0029, ADR-0087, ADR-0091,
+ * ADR-0484).
  *
  * <p>
  * The logical frame is 320 by 240 pixels and the view {@link #VIEW_WIDTH} meters wide: 16 pixels per meter, the tile
@@ -39,10 +39,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * One update step captures the camera position, then translates it by {@link #SCROLL} meters to the right. The frame
  * that follows comes half-way to the next step ({@code alpha = 0.5}), so it shows the camera 0.75 m to the right: the
- * render code clears the buffer, passes the camera's whole-pixel rectangle to {@link TileMap#render}, and converts the
- * hero position, standing on the ground at {@code (12, 1.5)}, to the screen with its {@link CameraView}. A tap on the
- * hero converts back to the same world point with the picking conversions of the same view. Then a zoom of 8 is
- * requested: the camera clamps it to 4, the end of its default range, and the view becomes four times as small.
+ * render code clears the buffer, samples the camera with a {@link CameraView}, passes its whole-pixel rectangle to
+ * {@link TileMap#render}, and converts the hero position, standing on the ground at {@code (12, 1.5)}, to the screen. A
+ * tap on the hero converts back to the same world point with the picking conversions of the same view. Then a zoom of 8
+ * is requested: the camera clamps it to 4, the end of its default range, and the view becomes four times as small.
  * </p>
  *
  * @since 11.0.0
@@ -104,25 +104,28 @@ public final class CameraExample
         camera.capture();
         camera.translate(SCROLL, 0.0);
 
-        // Frame: only the values of the camera reach the render code.
+        // Frame: the camera is sampled once, then only the values of its view reach the render code.
+        final CameraView frame = new CameraView();
+        frame.sample(camera, ALPHA);
         final CommandBuffer commands = new CommandBuffer(FRAME_WIDTH, FRAME_HEIGHT, CAPACITY);
         commands.clear();
         ground.getMap().render(commands,
-                               camera.getPixelX(ALPHA),
-                               camera.getPixelY(ALPHA),
+                               frame.getPixelX(),
+                               frame.getPixelY(),
                                camera.getFrameWidth(),
                                camera.getFrameHeight());
         // Drawing: the conversions of the view allocate nothing (screen Y goes down).
-        final CameraView frame = camera.getView();
-        final double heroScreenX = frame.toScreenX(HERO_X, ALPHA);
-        final double heroScreenY = frame.toScreenY(HERO_Y, ALPHA);
+        final double heroScreenX = frame.toScreenX(HERO_X);
+        final double heroScreenY = frame.toScreenY(HERO_Y);
         // Picking: back to the world, the shake of the camera ignored.
-        final double pickedX = frame.toPickingX(heroScreenX, ALPHA);
-        final double pickedY = frame.toPickingY(heroScreenY, ALPHA);
+        final double pickedX = frame.toPickingX(heroScreenX);
+        final double pickedY = frame.toPickingY(heroScreenY);
 
         // Next update step: the zoom request is clamped to the range.
         camera.capture();
-        camera.setZoom(ZOOM);
+        camera.getZoom().set(ZOOM);
+        final CameraView zoomed = new CameraView();
+        zoomed.sample(camera, 0.0);
 
         final Result result = new Result(commands.size(),
                                          commands.getX(0),
@@ -130,7 +133,7 @@ public final class CameraExample
                                          heroScreenY,
                                          pickedX,
                                          pickedY,
-                                         camera.getViewRectangle(0.0));
+                                         zoomed);
         ground.close();
         return result;
     }
@@ -144,7 +147,7 @@ public final class CameraExample
      * @param heroScreenY The vertical screen position of the hero, in pixels from the top.
      * @param pickedX The horizontal world position of a tap on the hero, in meters.
      * @param pickedY The vertical world position of a tap on the hero, in meters.
-     * @param zoomedView The view rectangle after the clamped zoom, in meters.
+     * @param zoomedView The view after the clamped zoom, the area it shows in meters.
      * @since 11.0.0
      */
     public record Result(int commands,
@@ -153,7 +156,7 @@ public final class CameraExample
                          double heroScreenY,
                          double pickedX,
                          double pickedY,
-                         ViewRectangle zoomedView)
+                         CameraView zoomedView)
     {
         // Value type of the example.
     }

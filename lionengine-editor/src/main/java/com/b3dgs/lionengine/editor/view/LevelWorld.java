@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.editor.view;
 import java.util.List;
 
 import com.b3dgs.lionengine.Registry;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.composition.LevelObjects;
 import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
@@ -226,7 +226,7 @@ final class LevelWorld
      */
     void drawShapes(CommandBuffer buffer, LevelFrame frame, double alpha)
     {
-        final ViewTransform view = frame.getTransform();
+        final CameraView view = frame.getCameraView();
         boxes.draw(buffer, view, frame.getWidth(), frame.getHeight(), alpha);
         outlines.draw(buffer, view, frame.getWidth(), frame.getHeight(), alpha);
     }

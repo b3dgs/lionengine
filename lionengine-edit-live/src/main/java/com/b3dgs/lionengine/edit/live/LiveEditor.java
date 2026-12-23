@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.StringTable;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.JournalGroup;
@@ -55,9 +55,9 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * <li>calls {@link #register(String, LiveReloader)} for each format whose objects follow the changes;</li>
  * <li>calls {@link #openInterface} when the developer or the player asks for it, with the {@link LiveObjects} that may
  * be selected, or posts changes itself ({@link #post(ResourceKey, OperationGroup)});</li>
- * <li>at each step, calls {@link #update(UiInput, ViewTransform, double)}, then {@link #beginStep()} once, and steps
+ * <li>at each step, calls {@link #update(UiInput, CameraView, double)}, then {@link #beginStep()} once, and steps
  * its world only when it answers {@code true};</li>
- * <li>at each frame, calls {@link #render(CommandBuffer, ViewTransform, int)};</li>
+ * <li>at each frame, calls {@link #render(CommandBuffer, CameraView, int)};</li>
  * <li>calls {@link #close()} with the scene, which closes the interface and saves the changes.</li>
  * </ol>
  *
@@ -672,13 +672,15 @@ public final class LiveEditor
      * nothing while nothing changes.
      *
      * @param input The input of the step, filled by the game (never {@code null}); read, not kept.
-     * @param view The view of the camera of the frame, from meters to pixels of the frame (never {@code null}).
+     * @param view The reader of the camera, sampled by the game for this step, from meters to pixels of the frame
+     *            (never {@code null}); read, not kept.
      * @param seconds The duration of the step, in seconds (finite, at least {@code 0}).
      * @return {@code true} if the interface is open and the pointer pressed, held or released inside the frame, or over
      *         a widget: the game ignores the pointer for its world then.
      * @throws IllegalArgumentException If an argument is {@code null} or the duration invalid.
+     * @throws IllegalStateException If the interface is open and the view sampled no camera yet.
      */
-    public boolean update(UiInput input, ViewTransform view, double seconds)
+    public boolean update(UiInput input, CameraView view, double seconds)
     {
         if (input == null || view == null)
         {
@@ -694,11 +696,12 @@ public final class LiveEditor
      * Allocates nothing.
      *
      * @param commands The command buffer of the frame (never {@code null}).
-     * @param view The view of the camera of the frame (never {@code null}).
+     * @param view The reader of the camera, sampled by the game for this frame (never {@code null}); read, not kept.
      * @param layer The layer of the backgrounds and of the outline.
      * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the interface is open and the view sampled no camera yet.
      */
-    public void render(CommandBuffer commands, ViewTransform view, int layer)
+    public void render(CommandBuffer commands, CameraView view, int layer)
     {
         if (commands == null || view == null)
         {

@@ -116,9 +116,7 @@ final class View
     /** Next explosion replaced. */
     private int next;
     /** The view of the camera of the frame drawn. */
-    private CameraView shown;
-    /** The presentation factor of the frame drawn. */
-    private double factor;
+    private final CameraView shown = new CameraView();
     /** Zoom of the frame drawn. */
     private double zoom;
 
@@ -204,9 +202,8 @@ final class View
      */
     void render(Stage stage, Camera camera, double alpha)
     {
-        shown = camera.getView();
-        factor = alpha;
-        zoom = camera.getZoom();
+        shown.sample(camera, alpha);
+        zoom = camera.getZoom().getValue();
         final Sky sky = stage.getSky();
         renderShots(sky, alpha);
         renderFoes(sky, alpha);
@@ -317,7 +314,7 @@ final class View
                 final double scale = burstSize[i] * Game.PIXELS_PER_METER / explosion.getWidth() * zoom;
                 explosion.setFrame(bursts[i].getFrame());
                 explosion.setScale(scale, scale);
-                explosion.render(commands, shown.toScreenX(burstX[i], factor), shown.toScreenY(burstY[i], factor));
+                explosion.render(commands, shown.toScreenX(burstX[i]), shown.toScreenY(burstY[i]));
             }
         }
     }
@@ -334,6 +331,6 @@ final class View
         final double x = position.getX(alpha);
         final double y = position.getY(alpha);
         sprite.setScale(zoom, zoom);
-        sprite.render(commands, shown.toScreenX(x, factor), shown.toScreenY(y, factor));
+        sprite.render(commands, shown.toScreenX(x), shown.toScreenY(y));
     }
 }

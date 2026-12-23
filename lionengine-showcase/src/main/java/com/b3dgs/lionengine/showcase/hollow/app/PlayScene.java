@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.hollow.app;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
+import com.b3dgs.lionengine.camera.CameraZoom;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.GameSounds;
@@ -141,8 +142,8 @@ final class PlayScene implements Scene
         view = new View(game);
         hud = new Hud(game);
         screen = new BagScreen(assets.getWares(), game.getStrings());
-        camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
-        camera.setZoomRange(ZOOM_MIN, ZOOM_MAX);
+        camera.getBounds().set(0.0, 0.0, level.getWidth(), level.getHeight());
+        camera.getZoom().setRange(ZOOM_MIN, ZOOM_MAX);
         final CameraFollow follow = camera.getFollow();
         follow.setDeadZone(DEAD_WIDTH, DEAD_HEIGHT);
         follow.setTimeConstant(SMOOTHING);
@@ -157,7 +158,7 @@ final class PlayScene implements Scene
         final Level level = settings.isRandom() ? assets.createWilds(seed + hunts) : assets.getLevel();
         stage.start(level, settings.getFoes(), settings.getLoot());
         particles.reset();
-        camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
+        camera.getBounds().set(0.0, 0.0, level.getWidth(), level.getHeight());
         weather.reset(seed + hunts, settings.isWeather());
         ambience = 0;
         screen.bind(stage);
@@ -168,7 +169,7 @@ final class PlayScene implements Scene
         final CameraFollow follow = camera.getFollow();
         follow.setLookup(realm);
         follow.start(realm.getSoldier());
-        camera.setZoom(Camera.DEFAULT_ZOOM);
+        camera.getZoom().set(CameraZoom.DEFAULT_VALUE);
         camera.snap();
     }
 
@@ -244,11 +245,11 @@ final class PlayScene implements Scene
     {
         if (direction > 0)
         {
-            camera.zoomTo(camera.getZoomTarget() * ZOOM_STEP, ZOOM_TIME);
+            camera.getZoom().animate(camera.getZoom().getTarget() * ZOOM_STEP, ZOOM_TIME);
         }
         else if (direction < 0)
         {
-            camera.zoomTo(camera.getZoomTarget() / ZOOM_STEP, ZOOM_TIME);
+            camera.getZoom().animate(camera.getZoom().getTarget() / ZOOM_STEP, ZOOM_TIME);
         }
     }
 
@@ -262,7 +263,7 @@ final class PlayScene implements Scene
     {
         if (Double.compare(scale, 1.0) != 0)
         {
-            camera.setZoom(camera.getZoom() * scale);
+            camera.getZoom().set(camera.getZoom().getValue() * scale);
         }
     }
 
@@ -308,7 +309,7 @@ final class PlayScene implements Scene
         }
         if ((events & Events.HURT) != 0)
         {
-            camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
+            camera.getShake().start(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
             flash.flash(RED, SHAKE_TIME, FLASH_ALPHA);
         }
         else if ((events & Events.BURN) != 0)

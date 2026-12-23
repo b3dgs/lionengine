@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * <p>
  * Units: pixels of the logical frame. The scroll given to {@link #render(CommandBuffer, double, double, int, int)} is
  * the position of the view, X to the right and Y up, as the pixel rectangle of a camera gives it
- * ({@code Camera.getPixelX} and {@code getPixelY}). The top-left corner of the image is drawn at
+ * ({@code CameraView.getPixelX} and {@code getPixelY}). The top-left corner of the image is drawn at
  * {@code x = offsetX - scrollX * factorX + driftX} and {@code y = offsetY + scrollY * factorY - driftY}, each rounded
  * down to a whole pixel, Y down on screen: a factor of {@code 0} keeps the layer still, {@code 1} moves it with the
  * world, {@code 0.5} at half the speed. The drift is the distance accumulated by {@link #update(double)} at the drift

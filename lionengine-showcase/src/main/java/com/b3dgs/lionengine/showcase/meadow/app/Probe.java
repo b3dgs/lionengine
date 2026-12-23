@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.meadow.app;
 
-import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 
 /**
@@ -42,11 +42,11 @@ interface Probe
      * Counts the frame and, when shown, draws the collision boxes and the overlay on top of the play scene.
      *
      * @param actors The actors of the stage.
-     * @param camera The camera of the play scene.
+     * @param view The camera of the play scene, sampled for the frame.
      * @param alpha The interpolation factor of the frame.
      * @param unscaledDeltaSeconds The real time elapsed since the previous frame, in seconds.
      */
-    void render(Actors actors, Camera camera, double alpha, double unscaledDeltaSeconds);
+    void render(Actors actors, CameraView view, double alpha, double unscaledDeltaSeconds);
 
     /**
      * Releases the tools and puts the sink of the log back.

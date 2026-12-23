@@ -17,11 +17,24 @@
 package com.b3dgs.lionengine.camera;
 
 /**
- * The bounds of a {@link Camera}: an optional world rectangle in meters that the view stays inside, applied after the
- * follow and the smoothing, before the shake (REQ-CAM-010, ADR-0034, ADR-0095). Package-private; it keeps
- * {@link Camera} within the method limit of Sonar (S1448).
+ * The bounds of a {@link Camera}: an optional world rectangle in meters that the view stays inside (REQ-CAM-010,
+ * ADR-0034, ADR-0095, ADR-0484).
+ *
+ * <p>
+ * Each camera owns one, reached by {@link Camera#getBounds()}; it is created with the camera, without edges, and never
+ * replaced. {@link Camera#update(double)} clamps the center after the follow, its smoothing and the zoom, with the view
+ * size at the zoom of the step, before the shake, so a shake may show a little outside the bounds; on an axis where the
+ * view is at least as large as the bounds, the view is centered on them. {@link Camera#snap()} clamps too.
+ * </p>
+ *
+ * <p>
+ * Not thread-safe: runtime thread only, in the update phase (REQ-LOOP-003). No method allocates except the message of a
+ * refusal.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class CameraBounds
+public final class CameraBounds
 {
     /** Half of a size. */
     private static final double HALF = 0.5;
@@ -38,7 +51,7 @@ final class CameraBounds
     private double maxY = Double.POSITIVE_INFINITY;
 
     /**
-     * Creates no bounds.
+     * Creates no bounds. Only the camera creates it.
      */
     CameraBounds()
     {
@@ -72,16 +85,17 @@ final class CameraBounds
     }
 
     /**
-     * Sets the bounds.
+     * Sets the bounds: from the next {@link Camera#update(double)}, the view stays inside this world rectangle.
+     * Replaces the previous bounds.
      *
      * @param left The left edge, in meters, finite.
-     * @param bottom The bottom edge, in meters, finite.
+     * @param bottom The bottom edge, in meters, Y up, finite.
      * @param right The right edge, in meters, finite, at least {@code left}.
-     * @param top The top edge, in meters, finite, at least {@code bottom}.
+     * @param top The top edge, in meters, Y up, finite, at least {@code bottom}.
      * @throws IllegalArgumentException If an edge is not finite, or a lowest edge is above its highest edge; the bounds
      *             are left unchanged.
      */
-    void set(double left, double bottom, double right, double top)
+    public void set(double left, double bottom, double right, double top)
     {
         if (!isEdge(left, right) || !isEdge(bottom, top))
         {
@@ -102,9 +116,9 @@ final class CameraBounds
     }
 
     /**
-     * Removes the bounds.
+     * Removes the bounds: the view moves freely from now on. Does nothing without bounds.
      */
-    void clear()
+    public void clear()
     {
         minX = Double.NEGATIVE_INFINITY;
         minY = Double.NEGATIVE_INFINITY;
@@ -118,7 +132,7 @@ final class CameraBounds
      *
      * @return {@code true} if bounds are set.
      */
-    boolean isSet()
+    public boolean isSet()
     {
         return set;
     }
@@ -128,7 +142,7 @@ final class CameraBounds
      *
      * @return The edge, in meters, {@link Double#NEGATIVE_INFINITY} without bounds.
      */
-    double getMinX()
+    public double getMinX()
     {
         return minX;
     }
@@ -136,9 +150,9 @@ final class CameraBounds
     /**
      * Returns the bottom edge.
      *
-     * @return The edge, in meters, {@link Double#NEGATIVE_INFINITY} without bounds.
+     * @return The edge, in meters, Y up, {@link Double#NEGATIVE_INFINITY} without bounds.
      */
-    double getMinY()
+    public double getMinY()
     {
         return minY;
     }
@@ -148,7 +162,7 @@ final class CameraBounds
      *
      * @return The edge, in meters, {@link Double#POSITIVE_INFINITY} without bounds.
      */
-    double getMaxX()
+    public double getMaxX()
     {
         return maxX;
     }
@@ -156,9 +170,9 @@ final class CameraBounds
     /**
      * Returns the top edge.
      *
-     * @return The edge, in meters, {@link Double#POSITIVE_INFINITY} without bounds.
+     * @return The edge, in meters, Y up, {@link Double#POSITIVE_INFINITY} without bounds.
      */
-    double getMaxY()
+    public double getMaxY()
     {
         return maxY;
     }

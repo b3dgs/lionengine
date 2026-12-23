@@ -245,7 +245,7 @@ final class GameTest
         final PlayScene scene = assertInstanceOf(PlayScene.class, game.getScenes().getActive());
 
         assertEquals(Tuning.DEFAULT_HEALTH - 1, stage.getHealth());
-        assertTrue(scene.getCamera().isShaking());
+        assertTrue(scene.getCamera().getShake().isRunning());
     }
 
     /**

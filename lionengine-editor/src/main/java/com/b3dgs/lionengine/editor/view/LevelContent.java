@@ -379,7 +379,7 @@ final class LevelContent
                     x = world.getX(index, alpha);
                     y = world.getY(index, alpha);
                 }
-                sprites.render(buffer, index, frame.getTransform().toScreenX(x), frame.getTransform().toScreenY(y));
+                sprites.render(buffer, index, frame.getCameraView().toScreenX(x), frame.getCameraView().toScreenY(y));
             }
         }
     }

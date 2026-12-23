@@ -27,12 +27,14 @@ import org.junit.jupiter.api.Test;
 
 import com.sun.management.ThreadMXBean;
 
+
 /**
- * Allocation measure of {@link Camera}, {@link CameraView} and {@link ViewTransform}: the capture, the translations,
- * the zoom, the scale, the pixel rectangle, the primitive reads of the view, the conversions, the follow with its
+ * Allocation measure of {@link Camera} and {@link CameraView}: the capture, the translations, the zoom, the scale, the
+ * sample of a frame, its reads and its conversions, the follow with its
  * smoothing, the snap, the zoom animation, the shake, the bounds clamp, the dead zone and the follow offset allocate
  * nothing (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-010,
- * ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0156).
+ * ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0156,
+ * ADR-0484).
  *
  * <p>
  * Each measure follows a warm-up in rounds of {@value #STEPS} steps, repeated until a round allocates nothing (at most
@@ -116,13 +118,13 @@ final class CameraAllocationTest
     void testStepAndFrameAllocateNothing()
     {
         final Camera camera = new Camera(320, 240, 20.0);
-        final ViewTransform transform = new ViewTransform(16.0, -12.0, 240.0);
+        final CameraView view = new CameraView();
         final long[] total = new long[1];
         final int[] count = new int[1];
 
         final long allocated = measureSteadyState(s ->
         {
-            total[0] += step(camera, transform, s);
+            total[0] += step(camera, view, s);
             count[0] = s + 1;
         });
 
@@ -166,6 +168,7 @@ final class CameraAllocationTest
     void testZoomAnimationAllocatesNothing()
     {
         final Camera camera = new Camera(320, 240, 20.0);
+        final CameraView view = new CameraView();
         final Easing[] curves = Easing.values();
         final long[] total = new long[1];
 
@@ -174,47 +177,50 @@ final class CameraAllocationTest
             if ((s & 31) == 0)
             {
                 final double target = (s & 32) == 0 ? 3.0 : 0.5;
-                camera.zoomTo(target, 0.5, curves[(s >> 5) & 3], 2.0, -1.0);
+                camera.getZoom().animate(target, 0.5, curves[(s >> 5) & 3], 2.0, -1.0);
             }
             camera.capture();
             camera.update(1.0 / 60.0);
-            total[0] += camera.getPixelX(0.5) + (long) camera.getPixelY(0.5);
+            view.sample(camera, 0.5);
+            total[0] += view.getPixelX() + (long) view.getPixelY();
         });
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNotEquals(0L, total[0]);
-        assertTrue(camera.getZoom() >= 0.5 && camera.getZoom() <= 3.0, () -> "Zoom: " + camera.getZoom());
+        final double zoom = camera.getZoom().getValue();
+        assertTrue(zoom >= 0.5 && zoom <= 3.0, () -> "Zoom: " + zoom);
     }
 
     /**
      * Steps and frames of a shaking camera, with a new shake every 32 steps replacing the running one, a reseed every
-     * 64 steps, the picking transform and the pixel rectangle, allocate nothing in steady state, the transform values
-     * aside.
+     * 64 steps, allocate nothing in steady state.
      */
     @Test
     void testShakeAllocatesNothing()
     {
         final Camera camera = new Camera(320, 240, 20.0);
+        final CameraView view = new CameraView();
         final long[] total = new long[1];
 
         final long allocated = measureSteadyState(s ->
         {
             if ((s & 63) == 0)
             {
-                camera.reseed(s);
+                camera.getShake().reseed(s);
             }
             if ((s & 31) == 0)
             {
-                camera.shake(0.5 + (s & 32) / 64.0, 12.0, 0.75);
+                camera.getShake().start(0.5 + (s & 32) / 64.0, 12.0, 0.75);
             }
             camera.capture();
             camera.update(1.0 / 60.0);
-            total[0] += camera.getPixelX(0.5) + (long) camera.getPixelY(0.5) + (long) camera.getShakeAmplitude();
+            view.sample(camera, 0.5);
+            total[0] += view.getPixelX() + (long) view.getPixelY() + (long) camera.getShake().getAmplitude();
         });
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNotEquals(0L, total[0]);
-        assertTrue(camera.isShaking());
+        assertTrue(camera.getShake().isRunning());
         assertEquals(0.0, camera.getX());
     }
 
@@ -231,19 +237,21 @@ final class CameraAllocationTest
         camera.getFollow().setTimeConstant(0.25);
         camera.getFollow().setDeadZone(0.5, 0.25);
         camera.getFollow().setOffset(2.0, 1.0);
-        camera.setBounds(-30.0, -20.0, 30.0, 20.0);
+        camera.getBounds().set(-30.0, -20.0, 30.0, 20.0);
         camera.getFollow().start(1L);
+        final CameraView view = new CameraView();
         final long[] total = new long[1];
 
         final long allocated = measureSteadyState(s ->
         {
             if ((s & 31) == 0)
             {
-                camera.zoomTo((s & 32) == 0 ? 2.0 : 0.5, 0.25);
-                camera.shake(0.5, 10.0, 0.25);
+                camera.getZoom().animate((s & 32) == 0 ? 2.0 : 0.5, 0.25);
+                camera.getShake().start(0.5, 10.0, 0.25);
             }
             follow(camera, lookup, s);
-            total[0] += camera.getPixelX(0.5) + (long) camera.getPixelY(0.5);
+            view.sample(camera, 0.5);
+            total[0] += view.getPixelX() + (long) view.getPixelY();
         });
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
@@ -270,40 +278,35 @@ final class CameraAllocationTest
     }
 
     /**
-     * Runs one update step and one frame.
+     * Runs one update step and one frame, every read of the frame included.
      *
      * @param camera The camera.
-     * @param transform The transform of the conversions.
+     * @param view The reader of the frame.
      * @param step The step index.
      * @return A sum of the read values, so that nothing is optimized away.
      */
-    private static long step(Camera camera, ViewTransform transform, int step)
+    private static long step(Camera camera, CameraView view, int step)
     {
         camera.capture();
         camera.translate(1.0 / 64.0, 0.0);
-        camera.setZoom(1.0 + (step & 3));
-        final double screenX = transform.toScreenX(camera.getX());
-        final double screenY = transform.toScreenY(camera.getY());
-        final double picked = transform.toWorldX(screenX) + transform.toWorldY(screenY);
-        final CameraView frame = camera.getView();
-        final double view = frame.getScale(0.5) + frame.getOffsetX(0.5)
-                            + frame.getOffsetY(0.5)
-                            + frame.getPickingOffsetX(0.5)
-                            + frame.getPickingOffsetY(0.5)
-                            + frame.getLeft(0.5)
-                            + frame.getBottom(0.5)
-                            + frame.getWidth(0.5)
-                            + frame.getHeight(0.5)
-                            + frame.toScreenX(screenX, 0.5)
-                            + frame.toScreenY(screenY, 0.5)
-                            + frame.toWorldX(screenX, 0.5)
-                            + frame.toWorldY(screenY, 0.5)
-                            + frame.toPickingX(screenX, 0.5)
-                            + frame.toPickingY(screenY, 0.5);
-        return camera.getPixelX(0.5) + (long) camera.getPixelY(0.5)
-               + (long) camera.getPixelsPerMeter()
-               + (long) picked
-               + (long) view;
+        camera.getZoom().set(1.0 + (step & 3));
+        view.sample(camera, 0.5);
+        final double screenX = view.toScreenX(camera.getX());
+        final double screenY = view.toScreenY(camera.getY());
+        final double reads = view.getScale()
+                             + view.getOffsetX()
+                             + view.getOffsetY()
+                             + view.getPickingOffsetX()
+                             + view.getPickingOffsetY()
+                             + view.getLeft()
+                             + view.getBottom()
+                             + view.getWidth()
+                             + view.getHeight()
+                             + view.toWorldX(screenX)
+                             + view.toWorldY(screenY)
+                             + view.toPickingX(screenX)
+                             + view.toPickingY(screenY);
+        return view.getPixelX() + (long) view.getPixelY() + (long) camera.getPixelsPerMeter() + (long) reads;
     }
 
     /**

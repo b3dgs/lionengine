@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.debug.drawing.WorldDrawing;
@@ -204,7 +204,7 @@ final class ObjectContent
      * @param height The height of the logical frame, in pixels.
      * @param alpha The presentation factor.
      */
-    void drawShapes(CommandBuffer buffer, ViewTransform view, int width, int height, double alpha)
+    void drawShapes(CommandBuffer buffer, CameraView view, int width, int height, double alpha)
     {
         boxes.draw(buffer, view, width, height, alpha);
         outlines.draw(buffer, view, width, height, alpha);

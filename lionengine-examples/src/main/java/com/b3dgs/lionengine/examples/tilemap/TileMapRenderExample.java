@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * </p>
  *
  * <p>
- * The camera module gives the rectangle from its view transform; a game rounds its position to whole pixels, so the
+ * The camera module gives the rectangle with its {@code CameraView}; a game rounds its position to whole pixels, so the
  * tiles join without seams.
  * </p>
  *

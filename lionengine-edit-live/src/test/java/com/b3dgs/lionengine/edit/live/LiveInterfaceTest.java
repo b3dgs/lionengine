@@ -26,7 +26,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.Widget;
@@ -172,7 +172,7 @@ final class LiveInterfaceTest
         assertTrue(fixture.update());
         fixture.input.setPointer(500.0, 300.0, false, true);
         assertFalse(fixture.update());
-        final ViewTransform view = fixture.getView();
+        final CameraView view = fixture.getView();
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(null, view, 0.0));
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(fixture.input, null, 0.0));
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(null, view, 0));

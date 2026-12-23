@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.debug.drawing;
 
 import com.b3dgs.lionengine.Checks;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.physics.Box;
@@ -52,12 +52,12 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * </ul>
  *
  * <p>
- * The meters of the map become pixels of the logical frame through the {@link ViewTransform} of a camera. The lines,
- * fills and texts are entries of the {@link Shapes} given, with its line width, layer and blend mode, and of the font,
- * on the layer of the shapes. A family off adds no command and reads nothing; every family off makes {@link
- * #draw(CommandBuffer, ViewTransform, int, int, double)} return at once. The buffers of the queries grow once, when a
- * view holds more cells than they do; drawing allocates nothing in steady state. Runtime thread only; nothing is owned
- * and nothing is closed.
+ * The meters of the map become pixels of the logical frame through the {@link CameraView} of a camera. The lines, fills
+ * and texts are entries of the {@link Shapes} given, with its line width, layer and blend mode, and of the font, on the
+ * layer of the shapes. A family off adds no command and reads nothing; every family off makes
+ * {@link #draw(CommandBuffer, CameraView, int, int, double)} return at once. The buffers of the queries grow once, when
+ * a view holds more cells than they do; drawing allocates nothing in steady state. Runtime thread only; nothing is
+ * owned and nothing is closed.
  * </p>
  *
  * @since 11.0.0
@@ -239,7 +239,7 @@ public final class TileCollisionDrawing implements WorldDrawing
     }
 
     @Override
-    public int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+    public int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
     {
         DrawingChecks.checkDraw(commands, view, frameWidth, frameHeight, alpha);
         final int before = commands.size();
@@ -301,7 +301,7 @@ public final class TileCollisionDrawing implements WorldDrawing
      * @param frameWidth The width of the frame, in pixels.
      * @param frameHeight The height of the frame, in pixels.
      */
-    private void setArea(ViewTransform view, int frameWidth, int frameHeight)
+    private void setArea(CameraView view, int frameWidth, int frameHeight)
     {
         final double margin = map.getTileSize() * MARGIN;
         final double minX = view.toWorldX(0.0) - margin;
@@ -341,7 +341,7 @@ public final class TileCollisionDrawing implements WorldDrawing
      * @param commands The command buffer.
      * @param view The view.
      */
-    private void drawSides(CommandBuffer commands, ViewTransform view)
+    private void drawSides(CommandBuffer commands, CameraView view)
     {
         shapes.color(families.getColor(SIDES));
         int count = map.query(area, boxes);
@@ -396,7 +396,7 @@ public final class TileCollisionDrawing implements WorldDrawing
      * @param cell The cell.
      * @param mask The sides, a mask of {@link TileSides}.
      */
-    private void sides(CommandBuffer commands, ViewTransform view, Box cell, int mask)
+    private void sides(CommandBuffer commands, CameraView view, Box cell, int mask)
     {
         final float left = (float) view.toScreenX(cell.getMinX());
         final float right = (float) view.toScreenX(cell.getMaxX());
@@ -426,7 +426,7 @@ public final class TileCollisionDrawing implements WorldDrawing
      * @param commands The command buffer.
      * @param view The view.
      */
-    private void drawFloors(CommandBuffer commands, ViewTransform view)
+    private void drawFloors(CommandBuffer commands, CameraView view)
     {
         shapes.color(families.getColor(FLOORS));
         int count = map.querySlopes(area, slopes);
@@ -447,7 +447,7 @@ public final class TileCollisionDrawing implements WorldDrawing
      * @param commands The command buffer.
      * @param view The view.
      */
-    private void drawPlatforms(CommandBuffer commands, ViewTransform view)
+    private void drawPlatforms(CommandBuffer commands, CameraView view)
     {
         shapes.color(families.getColor(PLATFORMS));
         final int count = platforms();
@@ -465,7 +465,7 @@ public final class TileCollisionDrawing implements WorldDrawing
      * @param view The view.
      * @param slope The slope cell.
      */
-    private void surface(CommandBuffer commands, ViewTransform view, Slope slope)
+    private void surface(CommandBuffer commands, CameraView view, Slope slope)
     {
         final double left = slope.getLeft();
         final double rise = slope.getRight() - left;
@@ -514,7 +514,7 @@ public final class TileCollisionDrawing implements WorldDrawing
      * @param commands The command buffer.
      * @param view The view.
      */
-    private void drawMarks(CommandBuffer commands, ViewTransform view)
+    private void drawMarks(CommandBuffer commands, CameraView view)
     {
         int count = markQuery.query(area, EVERY_MARK, boxes);
         if (count > boxes.length)
@@ -544,14 +544,14 @@ public final class TileCollisionDrawing implements WorldDrawing
      * @param mask The marks of the cell, not {@code 0}.
      * @param names {@code true} to draw the names.
      */
-    private void mark(CommandBuffer commands, ViewTransform view, Box cell, int mask, boolean names)
+    private void mark(CommandBuffer commands, CameraView view, Box cell, int mask, boolean names)
     {
         final int lowest = Integer.numberOfTrailingZeros(mask);
         final int highest = MARK_COUNT - 1 - Integer.numberOfLeadingZeros(mask);
         final float left = (float) view.toScreenX(cell.getMinX());
         final float top = (float) view.toScreenY(cell.getMaxY());
-        final float width = (float) (cell.getWidth() * view.scale());
-        final float height = (float) (cell.getHeight() * view.scale());
+        final float width = (float) (cell.getWidth() * view.getScale());
+        final float height = (float) (cell.getHeight() * view.getScale());
         shapes.color(markColors[lowest]);
         shapes.fillRectangle(commands, left, top, width, height);
         if (highest != lowest)

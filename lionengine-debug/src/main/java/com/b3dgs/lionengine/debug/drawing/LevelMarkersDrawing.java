@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.Checks;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.level.Level;
@@ -52,13 +52,13 @@ import com.b3dgs.lionengine.render.Shapes;
  * </ul>
  *
  * <p>
- * The coordinates of the level are meters from its origin, Y up, which the {@link ViewTransform} of a camera turns into
+ * The coordinates of the level are meters from its origin, Y up, which the {@link CameraView} of a camera turns into
  * pixels of the logical frame; the origin of the level is the origin of the world, or the offset given at the creation
  * for a level placed elsewhere (ADR-0467). The lines and fills are entries of the {@link Shapes} given, with its line
  * width, layer and blend mode, and the names of the font, on the layer of the shapes. Every marker is drawn, in the
  * frame or not, and none moves, so the size of the frame and the interpolation factor change nothing. The markers are
  * read from the level when the drawing is created (a level is immutable) and their texts built then, so a family off
- * adds no command and reads nothing, every family off makes {@link #draw(CommandBuffer, ViewTransform, int, int,
+ * adds no command and reads nothing, every family off makes {@link #draw(CommandBuffer, CameraView, int, int,
  * double)} return at once, and drawing allocates nothing. Runtime thread only; nothing is owned and nothing is closed.
  * </p>
  *
@@ -204,7 +204,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
     }
 
     @Override
-    public int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+    public int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
     {
         DrawingChecks.checkDraw(commands, view, frameWidth, frameHeight, alpha);
         final int before = commands.size();
@@ -226,7 +226,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param x The coordinate, in meters from the origin of the level.
      * @return The position, in pixels.
      */
-    private double screenX(ViewTransform view, double x)
+    private double screenX(CameraView view, double x)
     {
         return view.toScreenX(offsetX + x);
     }
@@ -238,7 +238,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param y The coordinate, in meters from the origin of the level, Y up.
      * @return The position, in pixels, Y down.
      */
-    private double screenY(ViewTransform view, double y)
+    private double screenY(CameraView view, double y)
     {
         return view.toScreenY(offsetY + y);
     }
@@ -270,7 +270,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param commands The command buffer.
      * @param view The view.
      */
-    private void drawShapes(CommandBuffer commands, ViewTransform view)
+    private void drawShapes(CommandBuffer commands, CameraView view)
     {
         for (int i = 0; i < levelShapes.size(); i++)
         {
@@ -310,7 +310,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param view The view.
      * @param shape The shape.
      */
-    private void drawShape(CommandBuffer commands, ViewTransform view, LevelShape shape)
+    private void drawShape(CommandBuffer commands, CameraView view, LevelShape shape)
     {
         final List<Double> coordinates = shape.coordinates();
         switch (shape.kind())
@@ -338,7 +338,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param coordinates The coordinates of the points, in meters.
      * @param closed {@code true} for a polygon, closed with a last line.
      */
-    private void polyline(CommandBuffer commands, ViewTransform view, List<Double> coordinates, boolean closed)
+    private void polyline(CommandBuffer commands, CameraView view, List<Double> coordinates, boolean closed)
     {
         final int size = coordinates.size();
         for (int i = 0; i < size; i += PAIR)
@@ -371,7 +371,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param width The width, in meters.
      * @param height The height, in meters.
      */
-    private void outline(CommandBuffer commands, ViewTransform view, double x, double y, double width, double height)
+    private void outline(CommandBuffer commands, CameraView view, double x, double y, double width, double height)
     {
         final float left = (float) screenX(view, x);
         final float top = (float) screenY(view, y + height);
@@ -386,7 +386,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param view The view.
      * @param coordinates The coordinates of the rectangle: its position, then its size, in meters.
      */
-    private void outline(CommandBuffer commands, ViewTransform view, List<Double> coordinates)
+    private void outline(CommandBuffer commands, CameraView view, List<Double> coordinates)
     {
         outline(commands,
                 view,
@@ -404,7 +404,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param x The horizontal position, in meters.
      * @param y The vertical position, in meters.
      */
-    private void square(CommandBuffer commands, ViewTransform view, double x, double y)
+    private void square(CommandBuffer commands, CameraView view, double x, double y)
     {
         final double half = (double) POINT / PAIR;
         final float left = (float) (screenX(view, x) - half);
@@ -420,7 +420,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param x The horizontal position, in meters.
      * @param y The vertical position, in meters.
      */
-    private void cross(CommandBuffer commands, ViewTransform view, double x, double y)
+    private void cross(CommandBuffer commands, CameraView view, double x, double y)
     {
         final double screenX = screenX(view, x);
         final double screenY = screenY(view, y);
@@ -438,7 +438,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param commands The command buffer.
      * @param view The view.
      */
-    private void drawEntries(CommandBuffer commands, ViewTransform view)
+    private void drawEntries(CommandBuffer commands, CameraView view)
     {
         if (families.has(ENTRIES))
         {
@@ -458,7 +458,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param commands The command buffer.
      * @param view The view.
      */
-    private void drawCheckpoints(CommandBuffer commands, ViewTransform view)
+    private void drawCheckpoints(CommandBuffer commands, CameraView view)
     {
         if (families.has(CHECKPOINTS))
         {
@@ -483,7 +483,7 @@ public final class LevelMarkersDrawing implements WorldDrawing
      * @param commands The command buffer.
      * @param view The view.
      */
-    private void drawExits(CommandBuffer commands, ViewTransform view)
+    private void drawExits(CommandBuffer commands, CameraView view)
     {
         if (families.has(EXITS))
         {

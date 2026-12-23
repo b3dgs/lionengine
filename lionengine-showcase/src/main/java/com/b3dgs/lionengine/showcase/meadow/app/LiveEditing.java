@@ -22,7 +22,7 @@ import java.util.List;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveFrontEnd;
@@ -90,8 +90,8 @@ final class LiveEditing implements Editing
     private final LiveFrontEnd frontEnd;
     /** The gesture opening the interface on touch. */
     private final EditGesture gesture = new EditGesture();
-    /** The view of the camera at the last step with the interface open, {@code null} before. */
-    private ViewTransform view;
+    /** The view of the camera at the last step with the interface open. */
+    private final CameraView view = new CameraView();
     /** The session of the desktop editor, {@code null} for none (ADR-0406). */
     private final EditorAttach attach;
     /** The editor of the play scene, {@code null} outside of it. */
@@ -190,7 +190,7 @@ final class LiveEditing implements Editing
             }
             if (editor.isInterfaceOpen())
             {
-                view = camera.getViewTransform(1.0);
+                view.sample(camera, 1.0);
                 LiveFiles.expose(objects, level, actors, game.getParticles(), game.getRaster(), view);
                 fill();
                 editor.update(input, view, seconds);
@@ -215,12 +215,8 @@ final class LiveEditing implements Editing
         }
         else
         {
-            LiveFiles.expose(objects,
-                             level,
-                             actors,
-                             game.getParticles(),
-                             game.getRaster(),
-                             camera.getViewTransform(1.0));
+            view.sample(camera, 1.0);
+            LiveFiles.expose(objects, level, actors, game.getParticles(), game.getRaster(), view);
             editor.openInterface(theme,
                                  game.getAssets().getCache(),
                                  game.getTextures(),
@@ -253,11 +249,11 @@ final class LiveEditing implements Editing
     }
 
     @Override
-    public void render(Camera camera, double alpha)
+    public void render(CameraView frame)
     {
         if (editor != null && editor.isInterfaceOpen())
         {
-            editor.render(game.getCommands(), camera.getViewTransform(alpha), LAYER);
+            editor.render(game.getCommands(), frame, LAYER);
         }
     }
 
@@ -299,7 +295,7 @@ final class LiveEditing implements Editing
     boolean locate(ResourceKey file, double[] pixel)
     {
         boolean found = false;
-        for (int i = objects.getCount() - 1; i >= 0 && !found && view != null; i--)
+        for (int i = objects.getCount() - 1; i >= 0 && !found; i--)
         {
             if (file.equals(objects.getFile(i)))
             {
