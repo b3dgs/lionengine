@@ -22,6 +22,7 @@ An editor of the data the engine reads: a desktop window, an in-game editor for 
 | Object definitions, sprite sheets, collision preview | [`object-editors.md`](object-editors.md) | `editor`, `editor-swing` |
 | Level format, level tab, import of Tiled and LDtk | [`level-format.md`](level-format.md) | `level`, `edit`, `editor`, `editor-swing` |
 | Brush, blocks, stage map, import of a picture | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | `editor`, `editor-swing` |
+| Themes: tab, preview, generator | [`themes.md`](themes.md) | `scenery`, `editor`, `editor-swing` |
 | Desktop editor attached to a running game | [`editor-attachment.md`](editor-attachment.md) | `edit-session`, `editor`, `editor-swing` |
 | Changes of the players | [`player-editor.md`](player-editor.md) | `edit-live` |
 | `render` and the agent server `serve` | [`editor-agents.md`](editor-agents.md) | `editor` |

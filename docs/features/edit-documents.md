@@ -13,7 +13,7 @@ The change model of every front-end of the editor: a definition file opened as a
 - Applies a gesture as one group, undone as one, and joins the values of a dragged slider into one undo step.
 - Records every group in a journal file, and replays it on another copy of the files, even one that changed.
 - Applies a journal to the files of a project from the command line.
-- The in-game editor ([`in-game-editor.md`](in-game-editor.md)), the desktop editor ([`desktop-editor.md`](desktop-editor.md)), the attachment ([`editor-attachment.md`](editor-attachment.md)), the changes of the players ([`player-editor.md`](player-editor.md)) and the agent server ([`editor-command-line.md`](editor-command-line.md)) build on it.
+- The in-game editor ([`in-game-editor.md`](in-game-editor.md)), the desktop editor ([`desktop-editor.md`](desktop-editor.md)), the attachment ([`editor-attachment.md`](editor-attachment.md)), the changes of the players ([`player-editor.md`](player-editor.md)) and the agent server ([`editor-agents.md`](editor-agents.md)) build on it.
 
 ## Rules
 

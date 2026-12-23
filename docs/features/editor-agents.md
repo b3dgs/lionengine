@@ -40,7 +40,7 @@ editor serve <folder>...
 - The launcher of a game serves its project with its formats and traits. A folder that does not exist and an input that cannot be read exit with `2`, the end of the input with `0`.
 - Messages are JSON-RPC 2.0, one per line of UTF-8 text. Nothing but messages goes to the standard output; the log goes to the standard error, with a line `Not saved: <path>` per file left changed at the end.
 - Protocol version `2025-06-18`. `initialize` answers the server `lionengine-editor`, the version of its JAR, or `development` without one, and the capability `tools`. `ping`, `tools/list` and `tools/call` are served: no resource, prompt nor sampling.
-- A notification is not answered, and an empty line is ignored.
+- The `id` of a request is a text or an integer; any other, and a batch of messages in an array, are `-32600`. A notification is not answered, and an empty line is ignored.
 
 | Error | Case |
 |---|---|
@@ -71,7 +71,9 @@ The arguments of each tool have a JSON Schema in `tools/list`. A result is a tex
 
 - A path is relative to the folder of the project that holds the file, with `/`, as `list_files` gives it, or absolute. A relative path is looked for in the folders in their order.
 - The server keeps no selection: a tool names its file, and an object of a level by the `pointer` of `level_objects`.
-- A file opens as a document at its first use, and stays open until the end of the input.
+- `read_file`, `level_objects`, `apply`, `render` and `playtest` open the file as a document, which stays open until the end of the input. `undo`, `redo`, `reload` and `save` with a `path` refuse a file that is not open: `File not opened: `.
+- Only `list_files` looks for the files created and deleted: the other tools take a new file after it. A path outside the list is refused: `Not a data file of the project: <path>`.
+- `playtest_probes` and `playtest` are in [`playtest-bots.md`](playtest-bots.md), "Rules". A run takes at most the `steps` of its script, from `1` to one hour at the update rate of the game: 216,000 at 60 steps per second.
 
 ### Reading and changing
 

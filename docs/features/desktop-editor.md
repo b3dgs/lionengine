@@ -52,7 +52,7 @@ The documents and their operations are in [`edit-documents.md`](edit-documents.m
 ### Files changed on the disk
 
 - `checkDisk()` compares the file of each open document with the bytes last read or written. When it differs, the file is checked again; a document without changes is opened again, or closed when the file can no longer be opened.
-- A document with changes is kept and returned as a conflict, told once. `reload(file)` takes the version of the disk and drops the changes and the undo history; the groups dropped stay in the journal.
+- A document with changes is kept and returned as a conflict, told once. `reload(file)` takes the version of the disk and drops the changes and the undo history; the groups dropped stay in the journal, as do those of a document closed without a save.
 
 ### The window after a save
 
@@ -81,7 +81,7 @@ The documents and their operations are in [`edit-documents.md`](edit-documents.m
 | Game | the attachment, and Play from cursor (F5 alone) |
 | Help | About, with the notice of FlatLaf |
 
-An item is enabled only when it can act.
+An item is enabled only when it can act, but `Play from cursor`, always enabled, which does nothing outside a level tab.
 
 ### Launcher
 
@@ -95,6 +95,7 @@ An item is enabled only when it can act.
 - A view shows a `ViewScene`, updated in fixed steps and rendered into a `CommandBuffer`. The engine draws the frame with `render-awt`; the editor never draws a game object itself. An overlay is painted by Swing over the frame, outside the commands of the engine.
 - `ViewPlatform` gives the backend a canvas that is never shown, so a view needs no display. After each present, the logical frame is captured and painted by a Swing component. The output filters of a game are not shown.
 - Each view has its own platform, backend, loop and scene; several run at once.
+- The platform of a view keeps the size of its frame: another logical size is refused and the current one returned (ADR-0451). It has no input device: no game input reaches a view, and the mouse is for the tools of the editor.
 - The logical frame is that of the registry, `setLogicalFrame(width, height)`, each side positive, 640 by 360 pixels by default. It is painted at the largest whole factor that fits, at least 1, nearest neighbor, centered, over the background of the theme.
 - `EngineView` runs a `GameLoop` at 60 steps per second. A pause shows the last state. `step()` pauses a running view, then runs one step at once; on a closed view it is an `IllegalStateException`. A resume does not catch up the time paused.
 - The time scale is `1`, `0.5` or `0.25`: `Time scale of a view must be 1, 0.5 or 0.25: <value>`.
@@ -123,7 +124,7 @@ Structural edits, each one group:
 
 Values written in a structure that is created:
 
-- The default when there is one. Else the minimum of a number, or `0` clamped to its maximum; `false`; the first choice; `#000000`; the empty text; the minimum count of elements; an empty map; the required members of an object; the first form of a union.
+- The default when there is one. Else the minimum of a number, or `0` clamped to its maximum; `false`; the first choice; `#000000`; the empty text; the minimum count of elements; an empty map; the required members of an object, with the first alternative of each required group; the first form of a union.
 - A text with a minimum length, a resource key, a registry id and a free value are asked through `ValuePrompt`. A cancel posts nothing.
 
 ### Widgets by kind
@@ -138,7 +139,7 @@ Values written in a structure that is created:
 | Color | a swatch opening the color chooser, with alpha unless the parameter is opaque, and the text: `#RRGGBB` when opaque or of full alpha, else `#AARRGGBB` |
 | Object with a schema, trait | a group that folds |
 | List | a row per element; Add, Remove, Up, Down, disabled at the counts and at the ends |
-| Map | a row per entry; Add, Remove, Rename; the key is chosen among those offered and not written, else typed |
+| Map | a row per entry; Add, Remove, Rename; the key added is chosen among those offered and not written when the map has a list of keys, else typed; a new name is always typed |
 | Union, alternatives | a combo box of the forms; radio buttons; the rows of the one written below |
 | Free value | a JSON text of several lines |
 | Registered object without a schema | a label, read only |
@@ -203,7 +204,7 @@ The state of the editor is `<user home>/.lionengine/editor/state.json`, written 
 - A Swing timer of 16 ms iterates each view that is shown; a hidden one is not iterated. The timer stops when no view is left.
 - A view is created with its tab and closed with it, with the project, or before the window closes. Closing the window asks about the changes, detaches the game, closes the views, then writes the state.
 - The workspace holds no stream once a file is read or written. Its listeners are called on the driving thread, after the change; one may add or remove a listener during a call.
-- `ParticlePreview.close()` closes its emitter and releases its texture; later calls are an `IllegalStateException`, `Preview closed`.
+- `ParticlePreview.close()` closes its emitter and releases its texture; a later update, render, reload, restart, burst or move of the emitter is an `IllegalStateException`, `Preview closed`.
 
 ## Platforms
 
@@ -230,8 +231,8 @@ This is the editor. It adds no parameter to a schema.
 - A file is never edited as raw text: a refused file is corrected in a text editor, and its tab opened again.
 - A double click on a problem opens the file, not the field.
 - A file broken by a save whose document has no unsaved change is not told.
-- An extension registers no tool, panel nor command of its own.
-- Lights, layer effects, interface pages, bindings and strings files have no view; a strings file has no schema, so no row.
+- An extension registers no tool, panel nor command of its own; its validators are the readers of its formats.
+- No tab for the lights and layer effects, the interface pages, the scene flows and state machines, the input bindings and the strings files. The files of these that have a format of the engine open with their inspector alone; a strings file has no schema, so no row.
 - No docking library, and no automatic save.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
