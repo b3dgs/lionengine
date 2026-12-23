@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
@@ -27,27 +28,39 @@ import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
  * Saves the documents of the {@link EditorShell}, the user asked which version to keep when a file changed on the disk
- * (desktop-editor.md, "The shell", ADR-0363). The Swing event thread makes every call.
+ * (desktop-editor.md, "The shell", ADR-0363), and offers to save the other changed files a file just saved needs
+ * (ADR-0495). The Swing event thread makes every call.
  */
 final class DocumentSaves
 {
     /**
-     * Saves documents in order; a failure is shown and stops.
+     * Saves documents in order; a failure is shown and stops. Once they are all written, those left with a problem that
+     * comes from other changed documents are told at once, with the offer to save these: accepted, they are saved the
+     * same way; declined, nothing more is written.
      *
      * @param workspace The workspace of the documents, not read without file.
      * @param dialogs The questions and the errors.
      * @param files The files of the documents.
-     * @return {@code true} if every document is saved.
+     * @return {@code true} if every document is saved, whatever the answers to the offers.
      */
     static boolean save(Workspace workspace, Dialogs dialogs, List<File> files)
     {
         boolean saved = true;
         try
         {
+            final List<File> written = new ArrayList<>();
             for (final File file : files)
             {
-                saved = write(workspace, dialogs, file) && saved;
+                if (write(workspace, dialogs, file))
+                {
+                    written.add(file);
+                }
+                else
+                {
+                    saved = false;
+                }
             }
+            offer(workspace, dialogs, written);
         }
         catch (final IOException | DefinitionException | ResourceException exception)
         {
@@ -74,6 +87,50 @@ final class DocumentSaves
             workspace.reload(file);
         }
         return taken;
+    }
+
+    /**
+     * Offers to save the changed documents that files just saved need: one offer per file left with a problem that
+     * comes from them.
+     *
+     * @param workspace The workspace of the documents, not read without file.
+     * @param dialogs The questions and the errors.
+     * @param written The files saved.
+     */
+    private static void offer(Workspace workspace, Dialogs dialogs, List<File> written)
+    {
+        for (final File file : written)
+        {
+            final List<File> causes = workspace.findUnsavedCauses(file);
+            if (!causes.isEmpty() && dialogs.askSaveOthers(describe(workspace, file, causes)))
+            {
+                save(workspace, dialogs, causes);
+            }
+        }
+    }
+
+    /**
+     * Describes the offer of a file.
+     *
+     * @param workspace The workspace of the documents.
+     * @param file The file saved, with a problem.
+     * @param causes The files of the changed documents the problem comes from.
+     * @return The question: the file, the files it needs, its problem.
+     */
+    private static String describe(Workspace workspace, File file, List<File> causes)
+    {
+        final StringBuilder names = new StringBuilder();
+        for (final File cause : causes)
+        {
+            if (!names.isEmpty())
+            {
+                names.append(", ");
+            }
+            names.append(cause.getName());
+        }
+        return "The file " + file.getName() + " is saved, but the engine refuses it until the changes of " + names
+               + " are saved too:\n" + workspace.getFile(file).problem().message() + "\nSave the changes of " + names
+               + "?";
     }
 
     /**

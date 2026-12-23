@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.JsonReader;
  * </p>
  *
  * <p>
- * Each file is checked by the {@link Validator}, the public API of this check (ADR-0361).
+ * Each file is checked by the {@link Validator}, the public API of this check (ADR-0361). It is read from the disk with
+ * the files it names: a command has no edited state, unlike the tool {@code validate} of the agent server (ADR-0495).
  * </p>
  */
 final class ValidateCommand

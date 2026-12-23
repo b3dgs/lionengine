@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -73,7 +74,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * ({@link #isChanged(File)}) while the hash of its content differs from the one it had when opened or last saved, so
  * a group undone back to that content is no longer a change. The save checks a document with the other documents as
  * edited, and writes no other file (ADR-0491); the saved file is then checked again as {@code validate} does, from the
- * disk: saved before a file it needs, it has a problem until that file is saved too. A save never drops a change
+ * disk: saved before a file it needs, it has a problem until that file is saved too, which
+ * {@link #findUnsavedCauses(File)} names (ADR-0495). A save never drops a change
  * made on the disk since the file was read: it is refused once ({@link SaveConflictException}). {@link #checkDisk()}
  * compares each opened file with the bytes last read or written: a file changed on the disk is checked again, and its
  * document opened again when it is not changed, or closed when the file can no longer be opened; when it is changed,
@@ -365,6 +367,59 @@ public final class Workspace
     }
 
     /**
+     * Finds the changed documents the problem of a data file comes from (ADR-0495): a level saved before the tileset it
+     * was painted from is refused until the changes of that tileset are saved too. The file is checked again as it is
+     * on the disk, with the changed documents of the same resources in the place of their files: those without which it
+     * is refused are the causes. Saving them removes the problem. Nothing is written nor notified.
+     *
+     * @param file A data file of the project (never {@code null}).
+     * @return The files of the changed documents, the file itself never among them, absolute and normalized, in opening
+     *         order; a new list, empty if the file has no problem or a problem that saving the other files would not
+     *         remove.
+     * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     * @since 11.0.0
+     */
+    public List<File> findUnsavedCauses(File file)
+    {
+        final File path = normalize(file);
+        final File resources = getFolder(path);
+        final int index = indexes.get(path).intValue();
+        final List<OpenedFile> changed = new ArrayList<>();
+        if (fileList.get(index).hasProblem())
+        {
+            for (final OpenedFile other : opened.values())
+            {
+                final File named = other.getFile();
+                if (other.isChanged() && !path.equals(named) && resources.equals(getFolder(named)))
+                {
+                    changed.add(other);
+                }
+            }
+        }
+        final File folder = fileFolders.get(index);
+        return UnsavedCauses.find(changed, edited -> !read(path, folder, edited).hasProblem());
+    }
+
+    /**
+     * Checks a data file with every file as edited, saved or not (ADR-0495), as a group is checked: its document when
+     * it is opened, else its file, the documents opened from the same resources in the place of their files. The
+     * problem {@link #getFile(File)} gives, found on the disk, stays as it is.
+     *
+     * @param file A data file of the project.
+     * @return The file checked.
+     * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     * @throws IOException If the file cannot be read.
+     */
+    ProjectFile checkEdited(File file) throws IOException
+    {
+        final File path = normalize(file);
+        final File resources = getFolder(path);
+        final EditDocument document = getDocument(path);
+        final byte[] bytes = document == null ? Files.readAllBytes(path.toPath()) : document.toBytes();
+        return check(path, fileFolders.get(indexes.get(path).intValue()), bytes, key -> getEdited(resources, key));
+    }
+
+    /**
      * Tells whether a data file can be opened as a document.
      *
      * @param file The file (never {@code null}).
@@ -566,7 +621,8 @@ public final class Workspace
      * Saves the document of a file: its canonical bytes opened again by the engine reader of its format, then written
      * over the file; the file is then checked again, with the files that have a problem, which may have missed its new
      * content. The reader has the other documents as edited, but no other file is written (ADR-0491): saved before a
-     * file it needs, the file has a problem ({@link #getProblems()}) until that one is saved. A file changed on the
+     * file it needs, the file has a problem ({@link #getProblems()}) until that one is saved
+     * ({@link #findUnsavedCauses(File)}). A file changed on the
      * disk since it was last read or written is not written over: the change is notified
      * ({@link WorkspaceChange#CONFLICT}) and the save refused, its content taken as seen so that it is asked once, and
      * the next save writes over it.
@@ -587,7 +643,7 @@ public final class Workspace
         refuseConflict(document);
         final byte[] bytes = document.save();
         fire(WorkspaceChange.SAVED, document.getFile());
-        update(check(document.getFile(), document.getFolder(), bytes));
+        update(check(document.getFile(), document.getFolder(), bytes, DataFiles.NONE_EDITED));
         checkProblems();
     }
 
@@ -717,7 +773,8 @@ public final class Workspace
     {
         final OpenedFile document = require(file);
         final byte[] bytes = Files.readAllBytes(document.getFile().toPath());
-        reopen(document, update(check(document.getFile(), document.getFolder(), bytes)), bytes);
+        final ProjectFile checked = check(document.getFile(), document.getFolder(), bytes, DataFiles.NONE_EDITED);
+        reopen(document, update(checked), bytes);
         return getDocument(document.getFile());
     }
 
@@ -801,7 +858,7 @@ public final class Workspace
         {
             if (!known.containsKey(entry.getKey()))
             {
-                known.put(entry.getKey(), read(entry.getKey(), entry.getValue()));
+                known.put(entry.getKey(), read(entry.getKey(), entry.getValue(), DataFiles.NONE_EDITED));
                 added.add(entry.getKey());
             }
         }
@@ -839,7 +896,7 @@ public final class Workspace
             final ProjectFile file = fileList.get(i);
             if (file.hasProblem() && (file.file().isFile() || !opened.containsKey(file.file())))
             {
-                update(read(file.file(), fileFolders.get(i)));
+                update(read(file.file(), fileFolders.get(i), DataFiles.NONE_EDITED));
             }
         }
     }
@@ -849,14 +906,15 @@ public final class Workspace
      *
      * @param file The file, absolute and normalized.
      * @param folder The folder of the project holding it.
+     * @param edited Gives the bytes of a file of the same resources as edited, {@code null} to read the file.
      * @return The file checked; a file that cannot be read has a problem without location.
      */
-    private ProjectFile read(File file, File folder)
+    private ProjectFile read(File file, File folder, Function<ResourceKey, byte[]> edited)
     {
         ProjectFile checked;
         try
         {
-            checked = check(file, folder, Files.readAllBytes(file.toPath()));
+            checked = check(file, folder, Files.readAllBytes(file.toPath()), edited);
         }
         catch (final IOException exception)
         {
@@ -872,14 +930,15 @@ public final class Workspace
      * @param file The file, absolute and normalized.
      * @param folder The folder of the project holding it.
      * @param bytes The content of the file.
+     * @param edited Gives the bytes of a file of the same resources as edited, {@code null} to read the file.
      * @return The file checked; a reader that cannot read a resource gives a problem without location.
      */
-    private ProjectFile check(File file, File folder, byte[] bytes)
+    private ProjectFile check(File file, File folder, byte[] bytes, Function<ResourceKey, byte[]> edited)
     {
         ProjectFile checked;
         try
         {
-            checked = validator.check(file, folder, bytes);
+            checked = validator.check(file, folder, bytes, edited);
         }
         catch (final ResourceException exception)
         {
@@ -916,7 +975,10 @@ public final class Workspace
      */
     private boolean isConflict(OpenedFile document, byte[] bytes)
     {
-        final ProjectFile checked = update(check(document.getFile(), document.getFolder(), bytes));
+        final ProjectFile checked = update(check(document.getFile(),
+                                                 document.getFolder(),
+                                                 bytes,
+                                                 DataFiles.NONE_EDITED));
         final boolean conflict = document.isChanged();
         if (conflict)
         {
@@ -956,7 +1018,7 @@ public final class Workspace
             final byte[] bytes = Files.readAllBytes(file.toPath());
             if (document.isChangedOnDisk(bytes))
             {
-                update(check(file, document.getFolder(), bytes));
+                update(check(file, document.getFolder(), bytes, DataFiles.NONE_EDITED));
                 notifyConflict(document, bytes);
                 throw new SaveConflictException(file);
             }

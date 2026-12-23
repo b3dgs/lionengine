@@ -278,9 +278,11 @@ final class EditorShell implements WorkspaceListener
 
     /**
      * Saves the document shown, if any, the user asked when its file changed on the disk; a failure is shown, the file
-     * unchanged.
+     * unchanged. When the engine refuses the file written until other changed documents are saved too, the user is told
+     * and offered to save them ({@link DocumentSaves}, ADR-0495).
      *
-     * @return {@code true} if saved, {@code false} if not, on a failure or when the version of the disk was taken.
+     * @return {@code true} if saved, whatever the answer to that offer, {@code false} if not, on a failure or when the
+     *         version of the disk was taken.
      */
     boolean save()
     {

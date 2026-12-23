@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonValue;
@@ -56,6 +57,8 @@ final class DataFiles
     private static final List<String> DATA = List.of(EXTENSION);
     /** Extensions of the files of a project. */
     private static final List<String> PROJECT = List.of(EXTENSION, RULES_EXTENSION);
+    /** Gives no file as edited: every file is read from the disk. */
+    static final Function<ResourceKey, byte[]> NONE_EDITED = key -> null;
     /** Separator of the resource paths. */
     private static final char SLASH = '/';
 
@@ -113,7 +116,7 @@ final class DataFiles
      */
     static DataFile open(File file, String source, JsonValue root, List<String> roots)
     {
-        return open(file, null, source, root, roots);
+        return open(file, null, source, root, roots, NONE_EDITED);
     }
 
     /**
@@ -125,10 +128,16 @@ final class DataFiles
      * @param source The name of the file in the reports.
      * @param root The root value of the file, read with this source.
      * @param roots The resource roots, paths with {@code /} separators.
+     * @param edited Gives the bytes of a file of the resources as edited, {@code null} to read the file.
      * @return The data file, with the resources of its root.
      * @throws IllegalArgumentException If the file has no folder.
      */
-    static DataFile open(File file, File fallback, String source, JsonValue root, List<String> roots)
+    static DataFile open(File file,
+                         File fallback,
+                         String source,
+                         JsonValue root,
+                         List<String> roots,
+                         Function<ResourceKey, byte[]> edited)
     {
         final File parent = fallback == null ? file.getAbsoluteFile().getParentFile() : fallback;
         if (parent == null)
@@ -138,7 +147,7 @@ final class DataFiles
         final Location location = locate(file, parent, roots);
         return new DataFile(source,
                             root,
-                            new Resources(new FileProvider(location.folder())),
+                            new Resources(new EditedProvider(new FileProvider(location.folder()), edited)),
                             new ResourceKey(location.key()),
                             location.folder());
     }

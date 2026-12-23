@@ -34,6 +34,8 @@ final class FakeDialogs implements Dialogs
     private Answer save = Answer.CANCEL;
     /** The answer to the questions on reloading. */
     private boolean reload;
+    /** The answer to the offers to save the other files. */
+    private boolean saveOthers;
     /** The folders chosen. */
     private List<File> folders = List.of();
     /** The journal chosen. */
@@ -79,6 +81,16 @@ final class FakeDialogs implements Dialogs
     void setReload(boolean reload)
     {
         this.reload = reload;
+    }
+
+    /**
+     * Sets the answer to the offers to save the other files.
+     *
+     * @param saveOthers The answer.
+     */
+    void setSaveOthers(boolean saveOthers)
+    {
+        this.saveOthers = saveOthers;
     }
 
     /**
@@ -187,6 +199,13 @@ final class FakeDialogs implements Dialogs
     {
         calls.add("reload " + name);
         return reload;
+    }
+
+    @Override
+    public boolean askSaveOthers(String question)
+    {
+        calls.add("others " + question);
+        return saveOthers;
     }
 
     @Override

@@ -95,6 +95,17 @@ final class SwingDialogs implements Dialogs
     }
 
     @Override
+    public boolean askSaveOthers(String question)
+    {
+        final int option = JOptionPane.showConfirmDialog(parent,
+                                                         question,
+                                                         TITLE,
+                                                         JOptionPane.YES_NO_OPTION,
+                                                         JOptionPane.WARNING_MESSAGE);
+        return option == JOptionPane.YES_OPTION;
+    }
+
+    @Override
     public void showError(Exception error)
     {
         JOptionPane.showMessageDialog(parent, error.getMessage(), TITLE, JOptionPane.ERROR_MESSAGE);

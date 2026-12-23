@@ -58,8 +58,6 @@ final class AgentQueries
     private final Workspace workspace;
     /** The registry. */
     private final EditorRegistry registry;
-    /** The check of the files. */
-    private final Validator validator;
     /** The files changed on the disk under the edits. */
     private final AgentConflicts conflicts;
 
@@ -74,7 +72,6 @@ final class AgentQueries
         this.workspace = workspace;
         this.conflicts = conflicts;
         registry = workspace.getRegistry();
-        validator = new Validator(registry);
     }
 
     /**
@@ -149,8 +146,8 @@ final class AgentQueries
     }
 
     /**
-     * Checks data files with the engine readers of their formats, as {@code validate} does, the documents opened as
-     * they are edited.
+     * Checks data files with the engine readers of their formats, every file read as edited, saved or not (ADR-0495):
+     * the tool agrees with {@code apply}, while the command {@code validate} reads the disk.
      *
      * @param file The file, {@code null} for every data file of the project.
      * @return The result: the count of the files checked and the problems, one line each as {@code validate} prints.
@@ -174,9 +171,7 @@ final class AgentQueries
         writer.beginObject().name("checked").value(files.size()).name(PROBLEMS).beginArray();
         for (final File checked : files)
         {
-            final EditDocument document = workspace.getDocument(checked);
-            final byte[] bytes = document == null ? Files.readAllBytes(checked.toPath()) : document.toBytes();
-            final ProjectFile result = validator.check(checked, folder(checked), bytes);
+            final ProjectFile result = workspace.checkEdited(checked);
             if (result.hasProblem())
             {
                 writer.value(Diagnostics.line(AgentFiles.path(workspace, checked), result.problem()));
@@ -281,26 +276,5 @@ final class AgentQueries
         {
             writer.value(text);
         }
-    }
-
-    /**
-     * Gives the folder of the project holding a file, which serves it when no folder holding it is a resource root.
-     *
-     * @param file The file.
-     * @return The folder, {@code null} for the folder of the file.
-     */
-    private File folder(File file)
-    {
-        File folder = null;
-        final List<File> folders = workspace.getFolders();
-        final int count = folders.size();
-        for (int i = 0; folder == null && i < count; i++)
-        {
-            if (file.toPath().startsWith(folders.get(i).toPath()))
-            {
-                folder = folders.get(i);
-            }
-        }
-        return folder;
     }
 }
