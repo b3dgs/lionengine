@@ -173,7 +173,7 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * replicated traits: adding or removing {@link Replicated} or {@link NetProxy}, removing a replicated object, or
  * removing a replicated trait of the schema from it fails at the flush with {@link IllegalStateException}, and the
  * world is undefined afterwards (ADR-0030). Client-only traits may be added to and removed from replicated objects;
- * client-only presentation objects live in another world.
+ * client-only presentation objects are created and removed freely in the same world.
  * </p>
  *
  * <p>
