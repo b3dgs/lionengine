@@ -179,19 +179,12 @@ final class AgentChanges
     {
         final List<File> saved = file == null ? findChanged() : List.of(file);
         final SaveCheck check = new SaveCheck(workspace, saved);
+        final JsonWriter writer = JsonWriter.compact();
+        writer.beginObject().name("saved").beginArray();
         for (final File changed : saved)
         {
             workspace.save(changed);
-        }
-        if (journal != null)
-        {
-            workspace.writeJournal(journal);
-        }
-        final JsonWriter writer = JsonWriter.compact();
-        writer.beginObject().name("saved").beginArray();
-        for (final File written : saved)
-        {
-            writer.value(AgentFiles.path(workspace, written));
+            writer.value(AgentFiles.path(workspace, changed));
         }
         writer.endArray().name("journal");
         if (journal == null)
@@ -200,6 +193,7 @@ final class AgentChanges
         }
         else
         {
+            workspace.writeJournal(journal);
             writer.value(journal.getPath());
         }
         writeProblems(writer, saved, check.findBroken());

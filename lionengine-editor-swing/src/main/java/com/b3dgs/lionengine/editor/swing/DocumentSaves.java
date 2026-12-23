@@ -27,6 +27,7 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.editor.BrokenFile;
+import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.SaveCheck;
 import com.b3dgs.lionengine.editor.SaveConflictException;
 import com.b3dgs.lionengine.editor.Workspace;
@@ -129,11 +130,15 @@ final class DocumentSaves
         final Set<File> offered = new HashSet<>();
         for (final File file : written)
         {
-            final List<File> causes = workspace.findUnsavedCauses(file);
-            offered.addAll(causes);
-            if (!causes.isEmpty() && dialogs.askSaveOthers(describe(workspace, file, causes)))
+            final Problem problem = workspace.getFile(file).problem();
+            if (problem != null)
             {
-                save(workspace, dialogs, causes);
+                final List<File> causes = workspace.findUnsavedCauses(file);
+                offered.addAll(causes);
+                if (!causes.isEmpty() && dialogs.askSaveOthers(describe(file, causes, problem)))
+                {
+                    save(workspace, dialogs, causes);
+                }
             }
         }
         if (broken)
@@ -237,16 +242,14 @@ final class DocumentSaves
     /**
      * Describes the offer of a file.
      *
-     * @param workspace The workspace of the documents.
-     * @param file The file saved, with a problem.
+     * @param file The file saved.
      * @param causes The files of the changed documents the problem comes from.
+     * @param problem The problem of the file.
      * @return The question: the file, the files it needs, its problem.
      */
-    private static String describe(Workspace workspace, File file, List<File> causes)
+    private static String describe(File file, List<File> causes, Problem problem)
     {
-        return ask("The file " + file.getName() + " is saved, but the engine refuses it",
-                   causes,
-                   workspace.getFile(file).problem().message());
+        return ask("The file " + file.getName() + " is saved, but the engine refuses it", causes, problem.message());
     }
 
     /**

@@ -44,11 +44,11 @@ import com.b3dgs.lionengine.editor.Workspace;
 final class DocumentSavesBrokenTest
 {
     /** The offer for the level. */
-    private static final String OFFER = "others The file tiles.json is saved, but the engine now refuses meadow.json "
-                                        + "on the disk until the changes of meadow.json are saved too:\n"
-                                        + "meadow.json: Tile 24 at tx 4 outside the tileset "
-                                        + "tilemap/tileset/tiles.json of 24 tiles\n"
-                                        + "Save the changes of meadow.json?";
+    private static final String OFFER = """
+        others The file tiles.json is saved, but the engine now refuses meadow.json on the disk until the changes of \
+        meadow.json are saved too:
+        meadow.json: Tile 24 at tx 4 outside the tileset tilemap/tileset/tiles.json of 24 tiles
+        Save the changes of meadow.json?""";
     /** The start of the offer for the rules of the tileset. */
     private static final String NEEDED = "others The file tiles.json is saved, but the engine refuses it until the "
                                          + "changes of rules.json are saved too:\n";
@@ -273,10 +273,11 @@ final class DocumentSavesBrokenTest
 
         assertTrue(shell.save());
 
-        assertNeededThen("others The file tiles.json is saved, but the engine now refuses meadow.json on the disk "
-                         + "until the changes of meadow.json, rules.json are saved too:\n"
-                         + "meadow.json: Tile outside the tileset: 31 (tiles: 24)\n"
-                         + "Save the changes of meadow.json, rules.json?");
+        assertNeededThen("""
+            others The file tiles.json is saved, but the engine now refuses meadow.json on the disk until the changes \
+            of meadow.json, rules.json are saved too:
+            meadow.json: Tile outside the tileset: 31 (tiles: 24)
+            Save the changes of meadow.json, rules.json?""");
         assertFalse(workspace.isChanged(tileset));
         assertTrue(workspace.isChanged(level));
     }
