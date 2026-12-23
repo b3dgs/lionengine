@@ -51,7 +51,8 @@ final class CommandLine
         Usage: editor <command> [arguments]
         Commands:
           schema <folder>     Writes the JSON Schema (draft 2020-12) of each format and trait into the folder.
-          validate <path>...  Checks each data file (*.json) of the files and folders with its format reader.
+          validate <path>...  Checks each data file (*.json) of the files and folders with its format reader,
+                              every file read from the disk.
           apply <journal> <folder>...
                               Applies the groups of an operation journal to the data files under the folders.
           import <file> [--level <name>] [--tile-size <meters>] <folder>

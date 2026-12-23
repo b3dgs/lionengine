@@ -113,7 +113,9 @@ final class AgentTools
                        text(FORMAT, "A format, as lionengine.level.", false),
                        text(TRAIT, "The registry id of a trait, as lionengine:movable.", false)));
         tools.add(tool(VALIDATE,
-                       "Checks data files with the engine readers of their formats, the opened documents as edited.",
+                       "Checks data files with the engine readers of their formats, every file read as edited, "
+                                 + "saved or not, as apply checks a change; the command validate of the editor "
+                                 + "reads the disk.",
                        text(PATH, "One file, every file of the project if not given.", false)));
         tools.add(tool(LEVEL_OBJECTS,
                        "Lists the objects of a level: layer, index, JSON Pointer, file or id, name, position, values.",
@@ -138,7 +140,10 @@ final class AgentTools
                        text(PATH, FILE, true)));
         tools.add(tool(SAVE,
                        "Writes the changed data files, or one of them, then the journal of the session when asked; "
-                             + "writes nothing the first time a file was changed on the disk under its edits.",
+                             + "writes nothing the first time a file was changed on the disk under its edits. "
+                             + "When a file written is left with a problem, the result has a member problems: the "
+                             + "path of each, its problem, and unsaved, the changed files not saved the problem comes "
+                             + "from, to save too.",
                        text(PATH, "One file, every changed file if not given.", false),
                        text(JOURNAL,
                             "The .json file of the journal to write, new or a journal already, in a folder of the "

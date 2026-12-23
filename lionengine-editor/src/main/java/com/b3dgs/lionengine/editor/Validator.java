@@ -19,11 +19,13 @@ package com.b3dgs.lionengine.editor;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The check of the command {@code validate} as an API: reads a data file with the engine's reader of its format and
@@ -67,7 +69,7 @@ public final class Validator
 
     /**
      * Checks a data file, read with the resources of its resource root, else of its own folder, as the command
-     * {@code validate} does.
+     * {@code validate} does: the file and those it names as they are on the disk.
      *
      * @param file The file (never {@code null}).
      * @return The file, its format and its problem; the problem names the file as given.
@@ -79,7 +81,7 @@ public final class Validator
     public ProjectFile check(File file) throws IOException
     {
         Checks.notNull(file, "File");
-        return check(file, null, Files.readAllBytes(file.toPath()));
+        return check(file, null, Files.readAllBytes(file.toPath()), DataFiles.NONE_EDITED);
     }
 
     /**
@@ -89,9 +91,10 @@ public final class Validator
      * @param fallback The folder serving the file when no folder holding it is a resource root, {@code null} for the
      *            folder of the file.
      * @param bytes The content of the file.
+     * @param edited Gives the bytes of a file of the same resources as edited, {@code null} to read the file.
      * @return The file, its format and its problem.
      */
-    ProjectFile check(File file, File fallback, byte[] bytes)
+    ProjectFile check(File file, File fallback, byte[] bytes, Function<ResourceKey, byte[]> edited)
     {
         final String source = file.getPath();
         String format = null;
@@ -100,10 +103,10 @@ public final class Validator
         {
             final JsonValue root = reader.read(bytes, source);
             format = DataFiles.formatOf(root);
-            final FormatReader formatReader = format == null ? null : registry.getReader(format);
+            final FormatReader formatReader = format == null ? null : registry.getReader(format, edited);
             if (formatReader != null)
             {
-                formatReader.read(DataFiles.open(file, fallback, source, root, registry.getRoots()));
+                formatReader.read(DataFiles.open(file, fallback, source, root, registry.getRoots(), edited));
             }
         }
         catch (final DefinitionException exception)

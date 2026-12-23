@@ -1,1 +1,0 @@
-open: | `OQ-334` | A save while a file it needs is not saved, and what the agent tool `validate` reads | Open, recommendation in its row | An agent or a person who saves a level before the tileset it was painted from |

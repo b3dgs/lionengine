@@ -1,0 +1,2 @@
+index: - [`ADR-0494`](0494-three-narrow-cases-of-the-push-out-left-as-they-are.md) — Three narrow cases of the push-out left as they are (`OQ-333`): a mover at most 1e-6 m inside a shape, in three cases no level is known to meet, listed in `features/collision.md`; no code changes (ACCEPTED, 2026-12-23).
+resolution: | [ADR-0494](decisions/0494-three-narrow-cases-of-the-push-out-left-as-they-are.md) the three narrow cases of the push-out are left | OQ-333 | — | owner answer of 2026-12-23 ("apply recommended for OQ-333 and OQ-334"): option B |

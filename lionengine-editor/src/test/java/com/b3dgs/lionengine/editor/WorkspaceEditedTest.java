@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 
@@ -230,5 +231,66 @@ final class WorkspaceEditedTest
         workspace.undo(tileset);
         workspace.apply(level, painted);
         assertTrue(workspace.isChanged(level));
+    }
+
+    /**
+     * Test the causes of the problem of a level saved before its tileset: the tileset alone, not a file the level needs
+     * as it is on the disk; none once the level no longer needs it, or for a file without problem (ADR-0495).
+     *
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testUnsavedCauses() throws IOException
+    {
+        final File crate = folder.resolve(AgentProject.CRATE).toFile();
+        workspace.open(crate);
+        final Operation move = Operation.replace("/traits/lionengine:transformable/x", -2.0);
+        workspace.apply(crate, new OperationGroup(List.of(move)));
+        workspace.apply(tileset, rows(MORE_ROWS));
+        workspace.apply(level, paint(PAINTED));
+        assertEquals(List.of(), workspace.findUnsavedCauses(level), "the file on the disk has no problem yet");
+
+        workspace.save(level);
+
+        assertEquals(List.of(tileset), workspace.findUnsavedCauses(level));
+        assertEquals(List.of(), workspace.findUnsavedCauses(tileset));
+        assertTrue(workspace.isChanged(tileset));
+
+        workspace.close(tileset);
+        assertEquals(List.of(), workspace.findUnsavedCauses(level), "no change is left to save");
+        final File other = new File(folder.toFile(), "missing.json");
+        assertThrows(IllegalArgumentException.class, () -> workspace.findUnsavedCauses(other));
+    }
+
+    /**
+     * Test the causes of the problem of a level that needs the changes of two tilesets: both, until one is saved.
+     *
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testUnsavedCausesOfTwo() throws IOException
+    {
+        final String second = "tilemap/tileset/second.json";
+        final File copy = folder.resolve(second).toFile();
+        Files.copy(tileset.toPath(), copy.toPath());
+        workspace.refresh();
+        workspace.open(copy);
+        final String cells = "\"0 0 1 1 25 . . 3\", \". . . . . . . .\", \". . . . . . . .\"";
+        final String layer = "{\"name\": \"front\", \"tileset\": \"" + second + "\", \"rows\": [" + cells + "]}";
+        workspace.apply(copy, rows(MORE_ROWS));
+        workspace.apply(tileset, rows(MORE_ROWS));
+        workspace.apply(level, paint(PAINTED));
+        workspace.apply(level,
+                        new OperationGroup(List.of(Operation.add("/layers/1", new JsonReader().read(layer, "layer")))));
+        workspace.save(level);
+
+        assertEquals(List.of(tileset, copy), workspace.findUnsavedCauses(level));
+
+        workspace.save(tileset);
+        assertEquals(List.of(copy), workspace.findUnsavedCauses(level));
+
+        workspace.save(copy);
+        assertEquals(List.of(), workspace.findUnsavedCauses(level));
+        assertEquals(List.of(), workspace.getProblems());
     }
 }

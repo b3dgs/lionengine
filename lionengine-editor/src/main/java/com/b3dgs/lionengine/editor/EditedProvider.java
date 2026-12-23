@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
  * The resources of a folder of the project in the state of the editor (playtest-bots.md batch 2, ADR-0421): the bytes
  * of the documents opened from that folder, as edited, and the files of the folder for every other key. A playtest, a
  * picture and a view read a file changed and not saved through it (ADR-0480), and so does the check of a group and of a
- * save ({@link OpenedFile}, ADR-0491). Read-only.
+ * save ({@link OpenedFile}, ADR-0491), the tool {@code validate} of the agent server and the search of the changes a
+ * file saved misses (ADR-0495). Read-only.
  */
 final class EditedProvider implements ResourceProvider
 {

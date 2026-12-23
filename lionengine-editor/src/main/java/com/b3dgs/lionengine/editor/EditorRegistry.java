@@ -408,6 +408,20 @@ public final class EditorRegistry
     }
 
     /**
+     * Returns the reader of a format, for the files of a folder of which some are edited (ADR-0491, ADR-0495): the
+     * tilesets that name an auto-tiling rules file, which its reader looks for in the folder, are read as edited too.
+     *
+     * @param format The format name.
+     * @param edited Gives the bytes of a file of the folder as edited, {@code null} for a file not edited.
+     * @return The reader, {@code null} if the format is not registered.
+     */
+    FormatReader getReader(String format, Function<ResourceKey, byte[]> edited)
+    {
+        final FormatReader reader = readers.get(format);
+        return reader instanceof final RulesReader rules ? file -> rules.read(file, edited) : reader;
+    }
+
+    /**
      * Returns the edit format of a registered format: its name, its schema if it publishes one, and as check its reader
      * (edit-documents.md batch 4, ADR-0346), so that a document of {@code edit} opens the files of the format.
      *
@@ -449,16 +463,14 @@ public final class EditorRegistry
      */
     EditFormat getEditFormat(String format, File folder, Function<ResourceKey, byte[]> edited)
     {
-        final FormatReader reader = readers.get(format);
+        final FormatReader check = getReader(format, edited);
         final EditFormat edit;
-        if (reader == null)
+        if (check == null)
         {
             edit = null;
         }
         else
         {
-            final FormatReader check = reader instanceof final RulesReader rules ? file -> rules.read(file, edited)
-                                                                                 : reader;
             edit = new EditFormat(format,
                                   schemas.get(format),
                                   (root, resources, key) -> check.read(new DataFile(key.path(),

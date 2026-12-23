@@ -234,6 +234,8 @@ final class RulesTilesetsTest
         workspace.save(rules);
 
         assertFalse(workspace.isChanged(rules));
+        assertEquals(List.of(tiles.getAbsoluteFile()), workspace.findUnsavedCauses(rules));
+        assertFalse(workspace.checkEdited(rules).hasProblem());
         assertThrows(DefinitionException.class, () -> workspace.undo(tiles), "the rules as edited name the tile 31");
         workspace.undo(rules);
         workspace.undo(tiles);
