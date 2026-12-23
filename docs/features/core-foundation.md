@@ -20,7 +20,7 @@ Elsewhere in `core`: the threads and the loop ([`game-loop.md`](game-loop.md)), 
 
 ### Log
 
-- Levels `ERROR`, `WARNING`, `INFO`, `DEBUG`. `setLevel` gives the least severe enabled one, `WARNING` by default.
+- Levels `ERROR`, `WARNING`, `INFO`, `DEBUG`. `setLevel` gives the least severe enabled one, `WARNING` by default; `isEnabled(level)` tells whether one is.
 - A message is a constant text, with one or two numbers, a text or an exception; the argument follows a space.
 - A `LogSink` receives the enabled messages only, in a buffer the log uses again: a sink that keeps it copies it. The default one writes to `System.err`. The log is an object given to who needs it, never a singleton.
 
@@ -35,7 +35,7 @@ Elsewhere in `core`: the threads and the loop ([`game-loop.md`](game-loop.md)), 
 
 ### Definition files
 
-- `"format"` names the format, `"version"` counts from 1: a loader refuses another format and a later version. A format with a schema declares both with `Schema.header(format, maxVersion)`.
+- `"format"` names the format, `"version"` counts from 1: a loader refuses another format and a later version. A format with a schema declares both with `Schema.header(format, maxVersion)`. The two messages are the same for every format.
 - `Configuration` reads the members of one object by name, with or without a default. A missing value, a wrong type or a number out of range is a `DefinitionException` that names the parameter, and the identifier when a registry creates.
 - A member nobody read, but `"comment"`, is an error: `Unknown field`. `checkAllRead()` tells it, the child objects included.
 - `createError(name, message)` makes the error of a check of the reader, at the place of the member.

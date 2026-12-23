@@ -22,10 +22,10 @@ Screen modes and scaling: [`display-modes.md`](display-modes.md); filters: [`out
 
 - A platform is created with the size of the logical frame in pixels, an initial `DisplayRequest` and a log sink, by a launcher or by the application. The render backend is attached with `attach` before the start; the devices and the sound are wired explicitly, never discovered.
 - `start(driver, inbox)` runs a `LoopDriver` on the thread the platform needs. A second start, or an attachment after it, is an `IllegalStateException`. Before the start every method is called on the thread that creates the platform, then on the runtime thread.
-- `getCapability(type)` gives an optional capability, or `null`.
+- `getCapability(type)` gives an optional capability, or `null`; `hasCapability(type)` tells whether there is one.
 - The threads of the platform only post `PlatformEvent`s to the `Inbox` of the loop: surface resized, focus gained or lost, background, foreground, close requested, context lost or restored. The render backend recovers from a lost context by itself.
 - Background pauses the loop and foreground resumes it, at the frame boundary after the delivery: one more step may run after a background event, and the time spent in the background is discarded.
-- A close request stops the loop unless a `CloseListener` vetoes it; they are asked in the order they were added, and the first veto ends the request. `FocusListener`, `LifecycleListener` and `DisplayListener` are told on the runtime thread. A listener added during a delivery takes effect after it.
+- A close request stops the loop unless a `CloseListener` vetoes it; they are asked in the order they were added, and the first veto ends the request. `FocusListener`, `LifecycleListener` and `DisplayListener` are told on the runtime thread, in the order they were added. A listener added during a delivery takes effect after it.
 - A resize never changes the logical frame. The newest resize, background or foreground refused by a full inbox is posted again at a later frame.
 - `getPresentationGeometry()` gives the rectangle of the surface, in device pixels, where the logical frame is shown, and its scales. Render backends present with it, input adapters invert it.
 - `getWorkerPool()` gives a pool of 2 workers on the desktop and 1 on Android, daemon threads named `lionengine-worker-<n>`.
@@ -79,7 +79,7 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 ### Textures and presentation
 
 - `TextureStore.create(width, height, argb)` gives a handle, an `int` never reused, from straight-alpha `0xAARRGGBB` pixels, row by row. The array is shared: the caller does not change it, and the backend keeps it to make the texture again after a loss of the context.
-- A texture is uploaded at its first use, or by `prepare` during a loading. One larger than the context can hold draws nothing, and `prepare` refuses it. `release` is idempotent. An entry whose texture is released draws nothing.
+- A texture is uploaded at its first use, or by `prepare` during a loading. One larger than the context can hold draws nothing, and `prepare` refuses it with an `IllegalArgumentException`, the texture staying alive. `release` is idempotent. An entry whose texture is released draws nothing.
 - `RenderBackend.present(commands)` clears the logical frame to opaque black, draws the entries, then scales the frame to the surface with the geometry and the filters in effect, black around it. It does not change the buffer.
 
 ### AWT

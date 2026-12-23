@@ -23,7 +23,7 @@ Units: cells from the bottom-left one, Y up; pixels of the logical frame for the
 
 ### The grid
 
-- `new TileMap(group, tileset, width, height)`: the tileset is a grid sheet of the group, named by its key. A cell holds `TileMap.EMPTY` (`-1`) or a tile, the index of a cell of the sheet from `0`; a new map is empty. The size of a tile in pixels is that of a cell of the sheet.
+- `new TileMap(group, tileset, width, height)`: the tileset is a grid sheet of the group, named by its key. A cell holds `TileMap.EMPTY` (`-1`) or a tile, the index of a cell of the sheet from `0`; a new map is empty. The cells are one flat `int[]`, by rows from the bottom one. The size of a tile in pixels is that of a cell of the sheet.
 - Limits: `TileMap.MAX_CELLS` (2^26) cells, `TileMap.MAX_TILES` (2^28) tiles.
 - Refused with an `IllegalArgumentException`: a size below `1` or beyond the limit, a sheet that is no grid, a tile outside the tileset; with an `IllegalStateException`: a tileset the group does not hold. A cell outside the map is an `IndexOutOfBoundsException`. A refused call changes nothing.
 - `set`, `clear` and `destroy` change a cell. The drawing and the collision follow at once.
@@ -36,8 +36,8 @@ Units: cells from the bottom-left one, Y up; pixels of the logical frame for the
 
 ### Listeners
 
-- `addTileChangedListener`: each real change of `set`, `clear`, `destroy`, `place` and `autoTile` is told at once with the cell, the old and the new tile, in the order the listeners were added; for `destroy`, the cell first, then the neighbours in their order. A call that changes nothing tells nothing.
-- A change of the map or its `close` from a listener is an `IllegalStateException`. A listener added during a call receives the changes of the next one. An exception of a listener goes to the caller, the map left as changed so far. `null`, a listener already added, or one to remove that was not added, is refused.
+- `addTileChangedListener`: each real change of `set`, `clear`, `destroy`, `place` and `autoTile` is told at once with the cell, the old and the new tile, in the order the listeners were added, after the chunks and the overviews of the map; for `destroy`, the cell first, then the neighbours in their order. A call that changes nothing tells nothing.
+- A change of the map or its `close` from a listener is an `IllegalStateException`. A listener added during a call receives the changes of the next one. An exception of a listener goes to the caller, the map left as changed so far. `null`, a listener already added, or one to remove that was not added, is refused. Closing the map removes them all.
 - A change of a property of a tile (collision, rules, animation) applies to every cell that holds it and is not told.
 
 ### Drawing

@@ -45,7 +45,7 @@ The reasons, in their order:
 
 ### Display modes
 
-- `getDisplayModes()`: those of the default monitor, in the order of the system, without duplicate, never empty, fixed while the platform lives. Sizes in device pixels, rate in hertz, depth in bits, `0` when unknown or multiple.
+- `getDisplayModes()`: those of the default monitor, in the order of the system, without duplicate, never empty, fixed while the platform lives. Sizes in device pixels, rate in hertz, depth in bits, `0` when unknown or multiple (`isRefreshRateKnown()`, `isBitDepthKnown()`).
 - The mode chosen has the smallest difference of width plus height, then of rate, then of depth, then comes first in the list. An unknown rate or depth of the request counts as that of the current mode. Without a mode in the request, the current one stays.
 - The monitor changes only in `FULL_SCREEN`. The desktop mode comes back when the game leaves it.
 

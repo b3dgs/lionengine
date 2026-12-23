@@ -23,7 +23,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 - The name of a code in a file is its prefix (`KEY_`, `POINTER_`, `GAMEPAD_`, `GAMEPAD_AXIS_`) and its constant, case-sensitive: `KEY_SPACE`, `GAMEPAD_AXIS_LEFT_X`. `InputCodes.getShortName` gives the constant alone.
 - What a key code names is the position of the key on a US keyboard on GLFW, the letter typed on AWT, the key code of the system on Android. The keypad has the same codes whatever the num lock.
 - On the desktop, AWT and GLFW give a code to the letters, digits, arrows, editing keys and modifiers, the numeric keypad, the punctuation, caps lock, print screen, pause, menu, the two super keys and `F1` to `F24` (`REQ-IN-013`). Num lock, scroll lock and, on GLFW, the equal key of the keypad, the two extra keys of a non-US keyboard and `F25` have none.
-- `InputDevice.getKeyCharacter(code)` gives what a key prints under the layout of the player, a letter in upper case. GLFW answers for every key that prints a character, but those of the keypad; AWT for the letters only; every other device and key gives `null` (`REQ-IN-015`).
+- `InputDevice.getKeyCharacter(code)` gives what a key prints under the layout of the player, a letter in upper case. GLFW answers for every key that prints a character, but those of the keypad; AWT for the letters only; every other device and key gives `null`, and a menu then prints the name of the code (`REQ-IN-015`).
 
 ### Actions and bindings
 
@@ -67,7 +67,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - `InputState.getTypedText()`: the characters typed since the step before, as code points, once, in order, with the layout and the modifiers applied and the repeats of a held key included. They wait when no step runs.
 - At most 64 characters wait (`TypedText.CAPACITY`); the others are dropped and counted.
-- A control character (backspace, enter, tab) or half a surrogate pair is never typed text: `TypedText.isTypable`. AWT, GLFW and the hardware keyboard of Android give typed text, a gamepad never does. Backspace and enter are read as `Key` codes. A focus loss keeps the characters that wait.
+- A control character (backspace, enter, tab) or half a surrogate pair is never typed text: `TypedText.isTypable`. AWT, GLFW and the hardware keyboard of Android give typed text, which an adapter posts with `DeviceEvents.type`; a gamepad never does. Backspace and enter are read as `Key` codes. A focus loss keeps the characters that wait.
 
 ### Devices
 

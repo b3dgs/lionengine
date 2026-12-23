@@ -39,7 +39,7 @@ Durations are in seconds. Everything runs on the runtime thread: the game calls 
 ### Channels
 
 - Unreliable: sent once; a message older than the last delivered one of its type is dropped.
-- Reliable: delivered once and in order; sent again at most every 0.1 s until acknowledged. At most 1,024 wait for their acknowledgement, 256 of them in flight; beyond, the connection ends with `OVERFLOW` at the next update. Each fragment of a message counts as one.
+- Reliable: delivered once and in order; sent again at most every 0.1 s until acknowledged. At most 1,024 wait for their acknowledgement, 256 of them in flight; beyond, the connection ends with `OVERFLOW` at the next update. Each fragment of a message counts as one; a fragment out of order ends the connection with `PROTOCOL_ERROR`.
 - A message longer than a datagram is cut into fragments. A connection keeps at most 4 partial unreliable messages, for 1 s.
 - The size of the datagrams of a connection is that of the transport of the client.
 - An empty packet is sent after 0.1 s without traffic.
@@ -108,9 +108,9 @@ sequenceDiagram
 
 ### Discovery
 
-- `Discovery.start()` searches for 1 s by default, `[0.1, 10]` s; `broadcast(port)` asks the local network, `query(address)` a known server. A request goes at once, then every 0.5 s; at most 64 targets and 256 servers.
+- `Discovery.start()` searches for 1 s by default, `[0.1, 10]` s; `broadcast(port)` asks the local network at `255.255.255.255`, `query(address)` a known server. A request goes at once, then every 0.5 s; at most 64 targets and 256 servers.
 - `getServers()` gives a `ServerInfo` per address: name, game, versions, content hash, players, maximum, joinable, round trip; `isCompatible(config)` tells whether a join would pass these checks.
-- A server answers any sender, at most once every 0.1 s per address, over 256 addresses at a time; the rest is dropped as `DropCause.LIMIT`.
+- A server answers any sender through the transport its request came from, in a layout that every protocol version keeps, at most once every 0.1 s per address, over 256 addresses at a time; the rest is dropped as `DropCause.LIMIT`.
 - Only `UdpTransport.openBroadcast()` may broadcast.
 
 ## API

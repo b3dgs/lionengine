@@ -49,7 +49,7 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 
 ### Reading and writing
 
-- Reading gives a `Level`, an immutable model of the whole file, checked, without an image nor a map. `new LevelLoader(resources)`, with `withProperties(schema)` and `withCheck(check)` when the game has them, reads the level, its tileset files without their images, and the targets of its exits. `LevelReader.read` reads a parsed file, with the tilesets when a `TilesetLoader` is given.
+- Reading gives a `Level`, an immutable model of the whole file, checked, without an image nor a map: it finds a layer and an entry by name, and lists the objects, the checkpoints and the exits. `new LevelLoader(resources)`, with `withProperties(schema)` and `withCheck(check)` when the game has them, reads the level, its tileset files without their images, and the targets of its exits. `LevelReader.read` reads a parsed file, with the tilesets when a `TilesetLoader` is given.
 - Every error is a `DefinitionException` with the file, the line, the column and the path; an unknown member, an unknown format and a newer version are refused. A missing tileset file is the `ResourceException` of its key.
 - `LevelWriter.write(level)` writes the members in the order of the schema, a row per line, and only what differs from the default: no empty list, but the `objects` of an object layer, no `tileSize` of `1`, no empty `values`. A model written then read is equal; a file of the writer read then written has the same bytes.
 - `values` and `properties` are compared by their content, the order of the members included; `3` and `3.0` differ.
