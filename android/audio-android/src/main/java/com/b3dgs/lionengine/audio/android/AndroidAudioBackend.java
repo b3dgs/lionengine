@@ -92,7 +92,7 @@ public final class AndroidAudioBackend extends MixedBackend
     public static final int DEFAULT_MAX_VOICES = 32;
 
     /** Name of the mixing thread. */
-    private static final String THREAD_NAME = "LionEngine Android audio mixer";
+    private static final String THREAD_NAME = "lionengine-audio-android";
 
     /**
      * Opens the track with {@link #DEFAULT_MAX_VOICES} voices, or gives a {@link SilentAudioBackend} when no audio

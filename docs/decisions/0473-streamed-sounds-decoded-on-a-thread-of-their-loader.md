@@ -32,8 +32,9 @@ The mixing thread decoded the next chunk of a streamed sound itself, so a slow r
 
 ## Details chosen by the batch
 
-- The thread is named `LongSoundDecoder`, has the priority of its creator and is not kept idle between two sounds. No `LongSoundLoader.close()` is added.
+- The thread is named `lionengine-audio-decoder`, has the priority of its creator and is not kept idle between two sounds. No `LongSoundLoader.close()` is added.
 - A late sound is delayed, none of its frames skipped.
+- The mixing threads of the two backends take a name of the same form, `lionengine-audio-javasound` and `lionengine-audio-android`, as ADR-0155 decision 5 asks of the threads of the engine (they were named "LionEngine Java Sound mixer" and "LionEngine Android audio mixer").
 - A stop, a release or the end of a sound waits for the chunk of that sound being decoded: a source is never closed while it is read.
 - The sounds of a loader are decoded in turn: a blocked file delays the other streamed sounds of the loader, and no other sound.
 - A pass that cannot be opened ahead ends the sound at the end of the current pass, without a second try.
@@ -61,7 +62,6 @@ The options are decided by the owner's answer of 2026-12-22; decision 4 and the 
 
 Left:
 
-- the name of the thread does not start with `lionengine-`, as ADR-0155 decision 5 asks of the threads of the engine (the mixing threads of the two backends do not either);
 - `Playlist` still prepares its next track on the runtime thread: it has no worker pool, and the option does not ask for it;
 - a decoder does not register itself for its extension, which the finding AUDIO-18 only suggested;
 - `AndroidAudioTest` cannot run the contract suite of the backends, written for JUnit Jupiter, on the JUnit 4 runner of the device ([ADR-0050](0050-test-framework-latest-stable-junit.md)): the suite runs on the JVM in `AndroidAudioBackendContractTest`, and the device has no copy of `testPitchInTime`, `testPanAndLowPassInTime` and `testShapeRefused`.

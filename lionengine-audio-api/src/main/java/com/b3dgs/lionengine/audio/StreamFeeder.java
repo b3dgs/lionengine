@@ -41,7 +41,7 @@ import java.util.concurrent.locks.LockSupport;
 final class StreamFeeder
 {
     /** Name of the thread. */
-    private static final String THREAD_NAME = "LongSoundDecoder";
+    private static final String THREAD_NAME = "lionengine-audio-decoder";
 
     /** The buffers to keep full; runtime thread and decoder thread, guarded by this object. */
     private final List<StreamBuffer> buffers = new ArrayList<>();
