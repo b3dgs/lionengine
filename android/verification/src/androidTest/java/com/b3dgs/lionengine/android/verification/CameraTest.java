@@ -196,8 +196,8 @@ public final class CameraTest
         final IllegalArgumentException infinite = assertThrows(IllegalArgumentException.class,
                                                                () -> camera.translate(Double.POSITIVE_INFINITY, 1.0));
 
-        assertEquals("Camera position not finite: NaN, 0.0", nan.getMessage());
-        assertEquals("Camera position not finite: Infinity, 5.0", infinite.getMessage());
+        assertEquals("Camera position must be finite: NaN, 0.0", nan.getMessage());
+        assertEquals("Camera position must be finite: Infinity, 5.0", infinite.getMessage());
         assertEquals(3.0, camera.getX(), EXACT);
         assertEquals(4.0, camera.getY(), EXACT);
     }
@@ -227,7 +227,7 @@ public final class CameraTest
         final IllegalArgumentException range = assertThrows(IllegalArgumentException.class,
                                                             () -> camera.setZoomRange(2.0, 1.0));
 
-        assertEquals("Zoom not positive and finite: 0.0", zero.getMessage());
+        assertEquals("Zoom must be finite and positive: 0.0", zero.getMessage());
         assertEquals("Zoom range not positive, finite and ordered: 2.0, 1.0", range.getMessage());
         assertEquals(2.0, camera.getZoom(), EXACT);
         assertEquals(0.5, camera.getZoomMin(), EXACT);
@@ -264,7 +264,7 @@ public final class CameraTest
         final IllegalArgumentException alpha = assertThrows(IllegalArgumentException.class,
                                                             () -> camera.getPixelX(Double.NaN));
 
-        assertEquals("Alpha outside [0, 1]: NaN", alpha.getMessage());
+        assertEquals("Alpha must be in [0, 1]: NaN", alpha.getMessage());
     }
 
     /**
@@ -290,7 +290,7 @@ public final class CameraTest
         final IllegalArgumentException size = assertThrows(IllegalArgumentException.class,
                                                            () -> new ViewRectangle(0.0, 0.0, -1.0, 1.0));
 
-        assertEquals("View scale not positive and finite: 0.0", scale.getMessage());
+        assertEquals("View scale must be finite and positive: 0.0", scale.getMessage());
         assertEquals("View size not positive and finite: -1.0, 1.0", size.getMessage());
     }
 
@@ -463,7 +463,7 @@ public final class CameraTest
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                                                             () -> following.zoomTo(2.0, 1.0, null));
 
-        assertEquals("Zoom curve null", error.getMessage());
+        assertEquals("Zoom curve must not be null", error.getMessage());
     }
 
     /**
@@ -511,7 +511,7 @@ public final class CameraTest
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                                                             () -> camera.shake(1.0, 0.0, 1.0));
 
-        assertEquals("Shake frequency not positive and finite: 0.0", error.getMessage());
+        assertEquals("Shake frequency must be finite and positive: 0.0", error.getMessage());
     }
 
     /**
