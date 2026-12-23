@@ -16,7 +16,10 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import java.util.function.Function;
+
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 
 /**
@@ -27,7 +30,8 @@ import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
  *
  * <p>
  * A file without tile count cannot be checked: it is an error, located at the root of the file. The error names the
- * files of the folder that cannot be read, with their reason: one of them may be the tileset (ADR-0480).
+ * files of the folder that cannot be read, with their reason: one of them may be the tileset (ADR-0480). A document of
+ * a workspace reads the tilesets as edited ({@link #read(DataFile, Function)}, ADR-0491).
  * </p>
  */
 final class RulesReader implements FormatReader
@@ -58,14 +62,26 @@ final class RulesReader implements FormatReader
     @Override
     public void read(DataFile file)
     {
+        read(file, key -> null);
+    }
+
+    /**
+     * Checks a rules file, the tilesets of its folder read as edited.
+     *
+     * @param file The rules file.
+     * @param edited Gives the bytes of a file of the folder as edited, {@code null} for a file not edited.
+     * @throws DefinitionException If the file is refused or has no tile count.
+     */
+    void read(DataFile file, Function<ResourceKey, byte[]> edited)
+    {
         int tileCount = registry.getTileCount(file.key());
         if (tileCount < 1 && file.folder() != null)
         {
-            tileCount = tilesets.findTileCount(file.folder(), file.key().path());
+            tileCount = tilesets.findTileCount(file.folder(), file.key().path(), edited);
         }
         if (tileCount < 1)
         {
-            throw new DefinitionException(describeMissing(file), file.root(), null, null);
+            throw new DefinitionException(describeMissing(file, edited), file.root(), null, null);
         }
         new AutoTileRulesLoader(file.resources()).load(file.key(), tileCount);
     }
@@ -74,11 +90,12 @@ final class RulesReader implements FormatReader
      * Describes the error of a rules file without tile count.
      *
      * @param file The rules file.
+     * @param edited Gives the bytes of a file of the folder as edited, {@code null} for a file not edited.
      * @return The message, with the files that cannot be read.
      */
-    private String describeMissing(DataFile file)
+    private String describeMissing(DataFile file, Function<ResourceKey, byte[]> edited)
     {
-        final String unread = file.folder() == null ? "" : tilesets.describeUnread(file.folder());
+        final String unread = file.folder() == null ? "" : tilesets.describeUnread(file.folder(), edited);
         return ERROR_NO_TILE_COUNT + file.key().path() + (unread.isEmpty() ? "" : ERROR_UNREAD + unread);
     }
 }

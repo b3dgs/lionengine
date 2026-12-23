@@ -23,8 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,6 +36,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Test the tile count of an auto-tiling rules file read from the tilesets of the project that name it (ADR-0469).
@@ -46,6 +49,8 @@ final class RulesTilesetsTest
     private static final String TILESET = "tiles/ground.json";
     /** The name of the Tiled tileset. */
     private static final String TILED = "maps/ground.tsj";
+    /** The state of a project without edit. */
+    private static final Function<ResourceKey, byte[]> NOT_EDITED = key -> null;
 
     /**
      * Creates a change of the tile of the rule.
@@ -103,17 +108,17 @@ final class RulesTilesetsTest
     void testSources(@TempDir Path folder) throws IOException
     {
         final File project = folder.toFile();
-        assertEquals(0, tilesets.findTileCount(project, RULES));
+        assertEquals(0, tilesets.findTileCount(project, RULES, NOT_EDITED));
         tiled(folder, 7);
-        assertEquals(7, tilesets.findTileCount(project, RULES));
+        assertEquals(7, tilesets.findTileCount(project, RULES, NOT_EDITED));
         tileset(folder, TILESET, 4, 3);
-        assertEquals(12, tilesets.findTileCount(project, RULES));
+        assertEquals(12, tilesets.findTileCount(project, RULES, NOT_EDITED));
         tileset(folder, "tiles/small.json", 5, 2);
-        assertEquals(10, tilesets.findTileCount(project, RULES));
-        assertEquals(0, tilesets.findTileCount(project, "tiles/other.autotile"));
+        assertEquals(10, tilesets.findTileCount(project, RULES, NOT_EDITED));
+        assertEquals(0, tilesets.findTileCount(project, "tiles/other.autotile", NOT_EDITED));
 
         tileset(folder, "tiles/small.json", 50, 2);
-        assertEquals(12, tilesets.findTileCount(project, RULES));
+        assertEquals(12, tilesets.findTileCount(project, RULES, NOT_EDITED));
     }
 
     /**
@@ -138,7 +143,7 @@ final class RulesTilesetsTest
         Projects.write(folder, TILESET, text);
         Projects.write(folder, TILED, text);
 
-        assertEquals(0, tilesets.findTileCount(folder.toFile(), RULES));
+        assertEquals(0, tilesets.findTileCount(folder.toFile(), RULES, NOT_EDITED));
     }
 
     /**
@@ -152,20 +157,20 @@ final class RulesTilesetsTest
     {
         final File project = folder.toFile();
         Projects.write(folder, "data.json", "[]");
-        assertEquals("", tilesets.describeUnread(project));
+        assertEquals("", tilesets.describeUnread(project, NOT_EDITED));
 
         Projects.write(folder, TILED, "{\"properties\": 1}");
         Projects.write(folder,
                        TILESET,
                        "{\"format\": \"lionengine.tileset\",\n\"columns\": \"2\", \"rows\": 2, "
                                 + "\"autoTileRules\": \"" + RULES + "\"}");
-        final String unread = tilesets.describeUnread(project);
+        final String unread = tilesets.describeUnread(project, NOT_EDITED);
 
         final int second = unread.indexOf("; " + TILED + ":1:16: ");
         assertTrue(unread.startsWith(TILESET + ":2:12: "), unread);
         assertTrue(second > 0, unread);
         assertFalse(unread.contains(project.getPath()), unread);
-        assertEquals(0, tilesets.findTileCount(project, RULES));
+        assertEquals(0, tilesets.findTileCount(project, RULES, NOT_EDITED));
 
         final File rules = Projects.write(folder,
                                           RULES,
@@ -197,5 +202,41 @@ final class RulesTilesetsTest
         workspace.apply(rules, tile(2L));
         final OperationGroup outside = tile(4L);
         assertThrows(DefinitionException.class, () -> workspace.apply(rules, outside));
+    }
+
+    /**
+     * Test the rules checked for the tileset as edited: a tile that only the edited tileset has is accepted at a change
+     * and at a save, refused once the edit is undone, which the rules that need it refuse first (OQ-330, ADR-0491).
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testEditedTileset(@TempDir Path folder) throws IOException
+    {
+        AgentProject.copy(folder);
+        final File tiles = AgentProject.writeTileset(folder, 3L);
+        final File rules = Projects.write(folder,
+                                          RULES,
+                                          "{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": "
+                                                 + "[{\"neighbors\": 0, \"care\": 0, \"tile\": 3}]}");
+        Files.writeString(tiles.toPath(),
+                          Files.readString(tiles.toPath())
+                               .replace("\"tiles\"", "\"autoTileRules\": \"" + RULES + "\", \"tiles\""));
+        final Workspace workspace = Projects.engine(folder.toFile());
+        workspace.open(rules);
+        workspace.open(tiles);
+        final OperationGroup last = tile(31L);
+        assertThrows(DefinitionException.class, () -> workspace.apply(rules, last));
+
+        workspace.apply(tiles, new OperationGroup(List.of(Operation.replace("/rows", 4L))));
+        workspace.apply(rules, last);
+        workspace.save(rules);
+
+        assertFalse(workspace.isChanged(rules));
+        assertThrows(DefinitionException.class, () -> workspace.undo(tiles), "the rules as edited name the tile 31");
+        workspace.undo(rules);
+        workspace.undo(tiles);
+        assertThrows(DefinitionException.class, () -> workspace.redo(rules));
     }
 }

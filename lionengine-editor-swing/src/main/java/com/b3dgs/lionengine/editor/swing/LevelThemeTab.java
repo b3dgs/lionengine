@@ -209,7 +209,7 @@ final class LevelThemeTab implements PreviewTab
         {
             group = LevelThemeGeneration.ask(workspace.getDocument(file),
                                              preview,
-                                             workspace.getResources(file),
+                                             workspace.getLiveResources(file),
                                              dialogs);
         }
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException cause)

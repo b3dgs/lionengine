@@ -287,6 +287,39 @@ final class AgentChangesTest
     }
 
     /**
+     * Test the objects of a level painted with a tile that only the edited tileset has: listed, its tilesets read as
+     * edited; its text read as edited once it is saved before the tileset (OQ-330, ADR-0491).
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testLevelObjectsEditedTileset(@TempDir Path folder) throws IOException
+    {
+        AgentProject.copy(folder);
+        AgentProject.writeTileset(folder, 3L);
+        final AgentServer server = server(folder, new ByteArrayOutputStream());
+        final String tiles = "{\"path\": \"" + AgentProject.TILESET + "\", \"operations\": [{\"op\": \"replace\", "
+                             + "\"path\": \"/rows\", \"value\": 4}]}";
+        final String paint = "[{\"op\": \"replace\", \"path\": \"/layers/0/rows/0\", "
+                             + "\"value\": \"0 0 1 1 24 . . 3\"}]";
+        final String enlarged = server.answer(call(1, AgentTools.APPLY, tiles));
+        assertFalse(isError(enlarged), enlarged);
+        final String painted = server.answer(call(2, AgentTools.APPLY, level(", \"operations\": " + paint)));
+        assertFalse(isError(painted), painted);
+
+        final String objects = server.answer(call(3, AgentTools.LEVEL_OBJECTS, level("")));
+
+        assertFalse(isError(objects), objects);
+        assertTrue(text(objects).contains("\"pointer\":\"/layers/1/objects/0\""), objects);
+
+        final String saved = server.answer(call(4, AgentTools.SAVE, level("")));
+        assertFalse(isError(saved), saved);
+        server.answer(call(5, AgentTools.APPLY, level(", \"operations\": " + MOVE)));
+        assertEquals(2.5, crateX(text(server.answer(call(6, AgentTools.READ_FILE, level(""))))));
+    }
+
+    /**
      * Test a picture whose width or height is given alone: the other side keeps its default, the whole level or the
      * size of the other formats; more steps than an hour are out of range (ADR-0469).
      *
