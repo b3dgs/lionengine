@@ -131,6 +131,7 @@ abstract class JsonValue
   enum Kind
     OBJECT, ARRAY, STRING, LONG, DOUBLE, BOOLEAN, NULL
 final class JsonWriter
+  static JsonWriter compact()
   JsonWriter()
   JsonWriter beginObject()
   JsonWriter endObject()

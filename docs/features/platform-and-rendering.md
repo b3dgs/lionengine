@@ -163,6 +163,8 @@ Batches 1 to 3 are implemented. Names and details chosen by the batches, within 
 
 2026-12-22, review ([ADR-0460](../decisions/0460-viewport-clip-computed-once-and-the-shared-filter-registry.md)): a `Viewport` that ends beyond the `int` range is refused, and every backend clips by the bounds `RenderCommand` and `RenderStage` give for the size of the target drawn on; `TextureStore.prepare` refuses a texture larger than the context can hold; `LitEntries` gives the backends the entries a lighting reads.
 
+2026-12-23, follow-up of the review ([ADR-0479](../decisions/0479-tint-and-alpha-required-and-a-filter-prepared-before-its-request.md)): the color capability is removed from `RenderBackend`, which gains `prepare(OutputFilter)`: every implementation of the interface adds it, a CPU backend as `return isSupported(filter)`; `RenderBackendContract` checks both.
+
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example and a desktop example (a colored rectangle moving at a fixed speed); API-index entries.

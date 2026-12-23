@@ -52,3 +52,7 @@
 + REQ-STD-019 | Tests | `SteeringTest.testTargetRefusals` (ADR-0463)
 + REQ-STD-001 | ADR | ADR-0471
 + REQ-STD-001 | Tests | `TransformableTest.testNotFinite` (a position and a previous position that are not finite refused, ADR-0471)
++ REQ-STD-010 | ADR | ADR-0476
++ REQ-STD-010 | Tests | `PushOutRoundingTest` (a floor, a ceiling or an object entered by a rounding error is no wall, does not crush and lets a crate be pushed, ADR-0476)
++ REQ-STD-012 | Tests | `SideCollisionTest.testNearestCellReported` (ADR-0476)
++ REQ-STD-016 | Tests | `SolidObjectsTest` (the solid objects in ascending ID whatever the order they are read in, ADR-0476)

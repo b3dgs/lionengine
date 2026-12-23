@@ -24,12 +24,12 @@ The rules, defaults and limits are those of [ADR-0215](../decisions/0215-debug-o
 - `FrameStats` keeps the last frames (60 by default) and counts the steps: mean and longest frame time, frames and steps per second (`REQ-DEBUG-001`).
 - `RenderBackend.getDrawCalls()` tells the draw calls of the last present, `-1` when the backend does not count; the overlay shows them with the heap in use and, with an `AllocationCounter`, the bytes allocated per frame (`REQ-DEBUG-002`).
 - `LogConsole`, a `LogSink` in front of the log's sink, keeps the last lines (8 of 96 characters by default) and forwards every message, outside its lock (`REQ-DEBUG-003`, ADR-0467).
-- `CollisionBoxes` outlines the box of every object with a `Transformable` and a `Collidable` through the camera's view, a circle as a circle, solid and trigger shapes in two colors; `BodyOutlines` outlines the shape of every `RigidBody` of `dynamics` around its center of mass at its angle, sensors in the second color (`REQ-DEBUG-004`, [ADR-0377](../decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)).
+- `CollisionBoxes` outlines the box of every object with a `Transformable` and a `Collidable` through the camera's view, a circle as a circle, solid and trigger shapes in two colors; `BodyOutlines` outlines the shape of every `RigidBody` of `dynamics` around its center of mass at its angle, triggers in the second color; both are `WorldDrawing`s with the families `SOLIDS` and `TRIGGERS` (ADR-0477) (`REQ-DEBUG-004`, [ADR-0377](../decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)).
 - `DebugOverlay` draws the panel, the four lines, the lines of the game (`addLine(DebugLine)`, ADR-0467), the frame graph against the budget and the console on the layer `Integer.MAX_VALUE` of the logical frame, with the game's `BitmapFont` and `Shapes`; the game shows and hides it.
 
 ## Envisaged APIs / contracts
 
-Package `com.b3dgs.lionengine.debug`: `FrameStats`, `LogConsole`, `AllocationCounter`, `CollisionBoxes`, `BodyOutlines` (ADR-0377), `DebugOverlay`, `DebugLine` (ADR-0467); the default method `int RenderBackend.getDrawCalls()` in `render-api`, checked by `RenderBackendContract.testDrawCalls` (hook `isCounted()`). No AWT, OpenGL or Android type in the module.
+Package `com.b3dgs.lionengine.debug`: `FrameStats`, `LogConsole`, `AllocationCounter`, `DebugOverlay`, `DebugLine` (ADR-0467); package `debug.drawing` (ADR-0477): `WorldDrawing`, implemented by `CollisionBoxes`, `BodyOutlines` (ADR-0377), `TileCollisionDrawing` and `LevelMarkersDrawing` ([`debug-tiles-and-markers.md`](debug-tiles-and-markers.md)); the default method `int RenderBackend.getDrawCalls()` in `render-api`, checked by `RenderBackendContract.testDrawCalls` (hook `isCounted()`). No AWT, OpenGL or Android type in the module.
 
 ## Batches (order)
 
@@ -66,6 +66,7 @@ Proposal written on 2026-12-06 and decided the same day (`OQ-219`, [ADR-0215](..
 - Nothing remains.
 - 2026-12-22, review ([ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `CollisionBoxes` and `BodyOutlines` draw at the interpolated positions of `Transformable.getX(alpha)` and `getY(alpha)`; nothing changes for a game.
 - 2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `DebugOverlay.addLine(DebugLine)` draws a line of the game under the statistics, above the graph; `STAT_LINES` is private. `LogConsole` calls the next sink after its lock is released, so a slow sink of a worker no longer holds the frame, and a sink shared by threads must accept concurrent calls. Open: one shape of API for the four drawings of the world (`OQ-302`).
+- 2026-12-23, follow-up of the review ([ADR-0477](../decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md)): the four drawings of the world share `WorldDrawing`, in the package `debug.drawing`: the shapes and the font given at the creation, one `draw(commands, view, frameWidth, frameHeight, alpha)` returning the commands added, `setFamilies` and one `setColor(family, argb)` in place of `setColors`. The overlay and its helpers do not move. Editor impact: the level and object views follow, their pictures unchanged. Closes `OQ-302`.
 
 ## Acceptance criteria
 

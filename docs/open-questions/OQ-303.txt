@@ -1,1 +1,0 @@
-open: | `OQ-303` | The frame size the in-game editor assumes | Open, recommendation in its row | The first game edited in a frame smaller than 640 by 360 |

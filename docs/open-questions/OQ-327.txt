@@ -1,0 +1,1 @@
+open: | `OQ-327` | A fast path in `Angles` for an angle already in one turn | Open, recommendation in its row | A game slowed by many awake rigid bodies |

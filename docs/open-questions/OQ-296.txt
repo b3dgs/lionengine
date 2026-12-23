@@ -1,1 +1,0 @@
-open: | `OQ-296` | `inventory-ui` built on `ui` | Open, recommendation in its row | Before the release of `inventory-ui` |

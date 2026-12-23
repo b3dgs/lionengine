@@ -10,7 +10,7 @@ lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/depth: CorridorW
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/dynamics: BoxStackExample, PlankCoverExample, PushCratesExample, RopeBridgeExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/ecs: BombDropSystem, BombEditor, BombLevels, BombTally, BurnSystem, Frozen, Fuse, LaySystem, ObjectDefinitionExample, ObjectLifecycleExample, QueryExample, RandomSpawnExample, SpawnSystem, Spot, SystemExample, TraitExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editing: BackgroundReloadExample, BackgroundReloadGame, EditDocumentExample, EditSessionExample, GameAttachmentExample, LevelEditExample, LevelEditGame, LevelEditTool, LevelEditWorld, LiveEditExample, LiveEditGame, LiveListenerExample, PlayerEditExample, PlayerPatchExample, PlayerScopeExample, PointerCrate, PointerEdit, PointerGame, SessionGame, SheetReloadExample, SheetReloadGame, SimulatedClock
-lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editor: ObjectPreviewExample, ParticlePreviewExample, SheetPreviewExample
+lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editor: GamePreviewExample, ObjectPreviewExample, ParticlePreviewExample, SheetPreviewExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editor/importer: HillsGame, LevelImportExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editor/level: LevelPictureExample, LevelPlaces, LevelPreviewData, LevelPreviewExample, LevelServerExample, LevelTools, LevelToolsExample, MeadowPicture, MeadowRun, MeadowRunner, PlaytestExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/floor: FloorArt, FloorFont, FloorKeys, FloorValues, PerspectiveFloorDesktop, PerspectiveFloorExample, PerspectiveFloorLwjgl
@@ -41,7 +41,7 @@ lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/depth: DepthCorr
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/dynamics: BoxStackExampleTest, PlankCoverExampleTest, PushCratesExampleTest, RopeBridgeExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/ecs: BombDropSystemTest, BombEditorTest, ObjectDefinitionExampleTest, ObjectLifecycleExampleTest, QueryExampleTest, RandomSpawnExampleTest, SystemExampleTest, TraitExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editing: BackgroundReloadExampleTest, EditDocumentExampleTest, EditSessionExampleTest, GameAttachmentExampleTest, LevelEditExampleTest, LiveEditExampleTest, LiveListenerExampleTest, PlayerEditExampleTest, PlayerPatchExampleTest, PlayerScopeExampleTest, SheetReloadExampleTest
-lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editor: ObjectPreviewExampleTest, ParticlePreviewExampleTest, SheetPreviewExampleTest
+lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editor: GamePreviewExampleTest, ObjectPreviewExampleTest, ParticlePreviewExampleTest, SheetPreviewExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editor/importer: LevelImportExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editor/level: LevelGame, LevelPictureExampleTest, LevelPreviewExampleTest, LevelServerExampleTest, LevelToolsExampleTest, PlaytestExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/floor: PerspectiveFloorDesktopTest, PerspectiveFloorExampleTest, PerspectiveFloorLwjglTest

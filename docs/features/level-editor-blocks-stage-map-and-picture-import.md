@@ -55,7 +55,7 @@ Each tool is a gesture of the tab, applied as one group of operations of the lev
 
 ## Envisaged APIs / contracts
 
-Starting points: in `editor`, `EditorRegistry.setMarkNames`, `getMarkNames`, `setStartLevels`, `getStartLevels`, `StageMap` (nodes, edges, problems, layout), `PictureImporter` and its report, the command `import-picture`; in `edit-live`, the new groups of `LevelEdits` and the marks and markers in `LevelReloader`; in `editor-swing`, the package-private tools, palettes, the stage map tab. The editor uses only public engine APIs (`REQ-EDIT-009`).
+Starting points: in `editor`, `EditorRegistry.setMarkNames`, `getMarkNames`, `setStartLevels`, `getStartLevels`, `StageMap` (nodes, edges, problems, layout), `PictureImporter` and its report, the command `import-picture`; in `edit.level` of `edit` (in `edit-live` until ADR-0478), the new groups of `LevelEdits`; in `edit-live`, the marks and markers in `LevelReloader`; in `editor-swing`, the package-private tools, palettes, the stage map tab. The editor uses only public engine APIs (`REQ-EDIT-009`).
 
 ## Batches (order)
 

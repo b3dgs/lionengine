@@ -26,3 +26,5 @@
 + REQ-RASTER-003 | ADR | ADR-0461
 + REQ-RASTER-006 | ADR | ADR-0461
 + REQ-RASTER-006 | Tests | `ThemeTest.testCorruptImage` and `testCacheLimit` (a theme that cannot be built keeps nothing), `ThemeFadeTest` (`ThemeView`, ADR-0461)
++ REQ-RASTER-001 | ADR | ADR-0479
++ REQ-RASTER-001 | Tests | `GlRasterTest.testPrepareTooLarge` (an index map or a line palette the context cannot hold refused at its preparation, ADR-0479)

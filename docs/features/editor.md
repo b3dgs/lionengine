@@ -104,12 +104,14 @@ Phase E5 page written on 2026-12-12 and validated the same day (every recommende
 
 2026-12-22, review ([ADR-0469](../decisions/0469-unsaved-work-protected-in-the-workspace-and-the-agent-server.md) and [ADR-0468](../decisions/0468-what-follows-an-edit-is-built-from-the-edited-files.md)): what a person or an agent has not saved is protected (a save that looks at the disk, the tool `reload`, a server that survives an exception of the game), and a launcher holds the data of its game only. What a game builds after an edit reads the edited file.
 
+2026-12-23, follow-up of the review ([ADR-0478](../decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md)): the operations of a level document are in `edit`, which depends on `level`, so a tool edits a level without the in-game editor; the in-game editor fits the size of the frame of the game.
+
 ## Acceptance criteria
 
 - [x] Decisions accepted and propagated (phase E0).
-- [ ] Each phase delivered by the batches of its feature page, with its example and API-index rows.
-- [ ] The compatibility checks above in the build.
-- [ ] Android/DEX compatibility verified for `level`, `edit` and `edit-live`.
+- [x] Each phase delivered by the batches of its feature page, with its example and API-index rows (no batch remains in the `batch-status` block of any page of the phases E0 to E7; the rows are in `docs/api-index/205-edit.txt`, `206-edit-live.txt`, `206-edit-session.txt` and `210-editor.txt`).
+- [x] The compatibility checks above in the build: the build and the module rules (`scripts/check-modules.py`), the schemas (`TraitFactoryContract` and the schema contract suites), the round trip (`RoundTripTest`, `ShowcaseRoundTripTest`), the render parity (`RenderParityTest`). The line "Editor impact" of a feature page is a rule of its template, not a check of the build.
+- [x] Android/DEX compatibility verified for `level`, `edit` and `edit-live` (built by the Android verification job; run on its emulator by `LevelTest`, `ShowcaseActivityTest.testFoxHopEditor` and `PlayerDeviceTest`; job `android` of the full build of pull request #1412, 2026-12-22).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 400

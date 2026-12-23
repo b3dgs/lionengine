@@ -18,7 +18,6 @@
 | Baseline (snapshot) | The last snapshot a client acknowledged; the next snapshot to that client only carries what changed since it (ADR-0038). |
 | Batch | A small, verifiable unit of work (one contract, its tests, its example), specified with the feature template before implementation. |
 | Blend mode | How a render command entry is combined with the frame under it (`BlendMode`): `NORMAL` draws it over the frame, `ADDITIVE` adds its light, `MULTIPLY` darkens the frame by its color; `NORMAL` by default, the drawing order unchanged (ADR-0196). |
-| Bullet (rigid body) | A dynamic body of the `dynamics` module flagged so that it does not cross a static or kinematic body or a solid tile in one step, however fast it moves: the step finds its time of impact by conservative advancement and moves it only to its first hit (ADR-0233). |
 | Camera | Headless view onto the world: view rectangle in world units, zoom, translation, follow, smoothing and shake (ADR-0010). |
 | Capability | A feature a platform may or may not provide (gamepad, shaders, audio...), found by a typed optional lookup rather than assumed (ADR-0020). |
 | Challenge (network) | The first answer of a server to a join request: a cookie computed from the address of the sender and a secret, which the client sends back to prove that it receives what is sent to its address; the server keeps nothing before (ADR-0474). |
@@ -74,7 +73,7 @@
 | Inventory | A grid of cells holding items (`Inventory`): cell `(0, 0)` top-left, rows downward, at most 4,096 cells; an item covers a rectangle of cells from its top-left cell, two items never share a cell (ADR-0170). |
 | Inventory panel | A panel layout placed on the frame (`InventoryPanel`), with an inventory bound to each grid area and an equipment to its slot areas; it owns the images it acquired until it is closed and draws as render commands on one layer (ADR-0171, ADR-0177). |
 | Inventory screen | The screen of the inventory interface (`InventoryUi`): its panels in drawing order and the item held by the pointer, picked, placed, poured, exchanged or equipped from the pointer and the presses the game hands it each update, and the tooltip of the item under the pointer; it owns no panel (ADR-0171, ADR-0178, ADR-0179). |
-| Island (rigid bodies) | A set of dynamic bodies of the `dynamics` module linked by their contacts (sensors, static and kinematic bodies and tiles never link two): it falls asleep and wakes as a whole (ADR-0233). |
+| Island (rigid bodies) | A set of dynamic bodies of the `dynamics` module linked by their contacts (triggers, static and kinematic bodies and tiles never link two): it falls asleep and wakes as a whole (ADR-0233). |
 | Item | One entry of an inventory (`Item`): a definition, a count from 1 to its maximum stack, and the attribute values it overrides; in at most one place at a time (ADR-0170). |
 | Item definition | The immutable description shared by the items of one kind (`ItemDefinition`): id, name, category, size in cells, maximum stack, optional container grid, quality, attributes, description lines and icon (ADR-0170, ADR-0172). |
 | Joint (rigid bodies) | A link between two rigid bodies of the `dynamics` module (`Joint`): a distance, revolute or weld joint, created and removed by the `DynamicsSystem`, solved with the contacts at each step; its two bodies do not collide unless allowed, and it is removed with either of them (ADR-0221, ADR-0239). |
@@ -131,7 +130,6 @@
 | Screen flash | A color laid over the whole frame with a changing opacity (`ScreenFlash`): a flash on a hit, a fade to or from a color between two scenes, advanced by the unscaled frame time so that neither a pause nor a slow motion holds it (ADR-0142). |
 | Screen mode | How the application occupies the screen: `WINDOWED`, `FULL_WINDOW` or `FULL_SCREEN`. |
 | Seam (cross-module contract) | A contract defined in one module and implemented or used by another; listed per module in `architecture/interfaces.md` (ADR-0049). |
-| Sensor (rigid body) | A body of the `dynamics` module whose contacts are reported to the contact listeners and never solved: it slows nothing and wakes nothing (ADR-0233). |
 | Session | A network server or client connection set with its players, chat and messages (module `network`, ADR-0039). |
 | Shapes | `Shapes` of `render-api`: draws lines, rectangles and circles, outlined or filled, as render command entries of one white pixel it owns, tinted with its color; a shape covers the pixels whose center is inside it (ADR-0197). |
 | Sleeping (rigid body) | The state of a dynamic body of the `dynamics` module whose island stayed under the sleep speeds for the sleep time (default `0.01 m/s`, `2 degrees/s`, `0.5 s`): its velocities are `0` and its contacts are no longer solved until a contact, a force, an impulse or a new velocity wakes it (ADR-0233). |
@@ -155,6 +153,7 @@
 | Steering | The movement of an object toward or away from points and neighbours (`Steering`: seek, flee, arrive, pursue, evade, wander, path following, separation, alignment, cohesion, obstacle avoidance), each behavior a wanted change of velocity, their weighted sum applied as an acceleration limited by the `Steerer` trait (ADR-0230, ADR-0255, ADR-0262). |
 | String table | The texts of a game in one language by key (`StringTable`), with plural forms chosen by the CLDR rule of the language and placeholders `{0}` to `{9}` and `{n}`, read from a `lionengine.strings` file (ADR-0200). |
 | Sweep (collision) | The first contact of a box or a circle moved along a displacement with another box or circle (`Ray.sweepBox`, `Ray.sweepCircle`): the fraction of the move and the center of the moving shape at the contact, so that a fast object cannot cross a thin shape between two steps (ADR-0210). A swept object (`Collidable.setSwept`) is moved by the tile push-out along its sweep and keeps the pairs it crossed during the step. |
+| Swept (rigid body) | A dynamic body of the `dynamics` module made swept (`RigidBody.setSwept`) so that it does not cross a static or kinematic body or a solid tile in one step, however fast it moves: the step finds its time of impact by conservative advancement and moves it only to its first hit (ADR-0233; named "bullet" until ADR-0476). |
 | System | In ECS, logic that processes the objects of a query during the update phase, in slot order. |
 | Template color mapping | Static transform mapping exact key colors to target colors (`ColorMapping`), producing a cached color variant of one sprite (e.g. team colors); the first part of a color transform, read from the `templates` of a sheet definition (ADR-0026, ADR-0057). |
 | Test JAR | The published test sources of a module (Maven classifier `tests`): the fakes and abstract contract suites of its contracts, used in test scope by the modules that depend on it (ADR-0045). |
@@ -171,6 +170,7 @@
 | Trait | Composable data attached to an ECS object; its logic lives in systems (ADR-0011). |
 | Transition (scene) | A link of the scene flow from a scene (or any scene) to a target, selected by a trigger and a condition and applied at the next frame boundary (ADR-0036). |
 | Trigger (collision) | A `Collidable` with its trigger flag set: an area that reports the objects entering and leaving it and never blocks (ADR-0030, ADR-0082). |
+| Trigger (rigid body) | A body of the `dynamics` module (`RigidBody.setTrigger`) whose contacts are reported to the contact listeners and never solved: it slows nothing and wakes nothing (ADR-0233; named "sensor" until ADR-0476). |
 | Trigger (scene) | Name (for example `finished`, `pause`) passed to the scene flow to request a transition (ADR-0036). |
 | Tween | A value moved from one number to another over a duration along an `Easing` (`Tween`), advanced by the seconds the game gives it, reaching exactly its target whatever the split of the time into steps (ADR-0194). |
 | Touch area | A rectangle of the logical frame that holds an action of an `InputState` while a finger is on it (`TouchAreas`), the control itself being drawn by the game (ADR-0472). |

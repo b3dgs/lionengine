@@ -1,1 +1,0 @@
-open: | `OQ-291` | Rays and tiles of the rigid bodies | Open, recommendation in its row | Before a game mixes rigid bodies with lines of sight or platform tiles |

@@ -1,0 +1,1 @@
+open: | `OQ-329` | The text of the driver when a filter is refused | Open, recommendation in its row | A settings menu that must show why a shader preset is refused |

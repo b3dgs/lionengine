@@ -221,11 +221,11 @@ Any number of sprites over one handle, and the sprites of every user that loads 
 ## Tint, fade, flash or gray a sprite with a color transform
 
 - Module: `graphics`, `render-api`
-- Types: `ColorTransform`, `ColorMatrix`, `ImageCache`, `Sprite`, `ColorCapability`
+- Types: `ColorTransform`, `ColorMatrix`, `ImageCache`, `Sprite`
 - Example: `ColorTransformExample`
 - Since: 11.0.0
 
-Build a `ColorTransform` from `ColorTransform.NONE`: `withMapping(ColorMapping)` (next row), `withGrading(ColorMatrix)` (4 by 5 matrix, `ColorMatrix.saturation(0.0)` for gray), `withMask(rgb, amount)` (silhouette fill, alpha kept: a hit flash), `withTint(argb)`, `withAlpha(alpha)`; applied in that order. Tint and alpha are per frame: `sprite.setTint`, `sprite.setAlpha`, no allocation. Grading and mask, and tint or alpha on a backend that cannot apply them, are baked once: `cache.bake(image, transform.getBakedPart(backend))` returns a shared cached variant to draw and release like any image, then set `transform.getFramePart(backend)` on the sprite; `new Sprite(sheet, variant)` draws the frames of a sheet from a variant; a sprite never bakes (REQ-SPRITE-004, ADR-0056)
+Build a `ColorTransform` from `ColorTransform.NONE`: `withMapping(ColorMapping)` (next row), `withGrading(ColorMatrix)` (4 by 5 matrix, `ColorMatrix.saturation(0.0)` for gray), `withMask(rgb, amount)` (silhouette fill, alpha kept: a hit flash), `withTint(argb)`, `withAlpha(alpha)`; applied in that order. Tint and alpha are per frame: `sprite.setTint`, `sprite.setAlpha`, no allocation. Mapping, grading and mask are baked once: `cache.bake(image, transform.getBakedPart())` returns a shared cached variant to draw and release like any image, then set the tint and the alpha of `transform.getFramePart()` on the sprite; `cache.bake(image, transform)` puts the tint and the alpha in the pixels too; `new Sprite(sheet, variant)` draws the frames of a sheet from a variant; a sprite never bakes (REQ-SPRITE-004, ADR-0056, ADR-0479)
 
 ## Draw color variants of one sprite, such as team colors, from the templates of its sheet
 

@@ -15,7 +15,7 @@ Let a game keep what the player chose and what the player did between two runs: 
 
 ## Out of scope
 
-Cloud save and synchronization between devices; encryption, signing or obfuscation of a save; migration between save formats beyond the `version` field a game reads (the engine converts nothing); serialization of an inventory, a world or the objects of a scene (the game writes the values it wants; the inventory content stays out of scope `OQ-207` point 8); a settings file defined by the engine for the display (`REQ-DISPLAY-009`, `OQ-207` point 7); writing a `lionengine.bindings` file (the counterpart of `BindingsLoader`: a game keeps its bindings in its own save file, a new question when a game needs the engine format); writing on a worker thread (`OQ-207` point 6); quotas, disk-space checks before a write, and a list of the save slots by date.
+Cloud save and synchronization between devices; encryption, signing or obfuscation of a save; migration between save formats beyond the `version` field a game reads (the engine converts nothing); serialization of a world or the objects of a scene (the game writes the values it wants; the content of an inventory is written by `InventoryWriter` of `inventory` since [ADR-0477](../decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md)); a settings file defined by the engine for the display (`REQ-DISPLAY-009`, `OQ-207` point 7); writing a `lionengine.bindings` file (the counterpart of `BindingsLoader`: a game keeps its bindings in its own save file, a new question when a game needs the engine format); writing on a worker thread (`OQ-207` point 6); quotas, disk-space checks before a write, and a list of the save slots by date.
 
 ## Expected behavior
 

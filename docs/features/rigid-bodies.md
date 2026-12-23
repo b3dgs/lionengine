@@ -16,9 +16,9 @@ Kinematic collision (ADR-0210) stops, carries and pushes objects, but nothing ha
 ## Out of scope
 
 - Soft bodies, cloth, fluids, particles driven by the solver (the particles of `graphics` stay visual only), 3D.
-- Concave shapes as one body (a game composes them from convex ones), shapes with several fixtures in one body (a later decision), tile slopes (floor slopes of the kinematic collision only, [`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229; a slope can be a static polygon body).
-- Bit-exact results between the JVM and Android (`REQ-DET-002`), rollback network play (a codec of the state is given, not a lockstep).
-- Continuous collision between two dynamic bodies; only a fast dynamic body flagged as a bullet against static and kinematic bodies (batch 3).
+- Concave shapes as one body (a game composes them from convex ones), shapes with several fixtures in one body (a later decision), tile slopes (floor slopes of the kinematic collision only, [`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229; a slope can be a static polygon body). The one-way platforms, the slopes and the sided cells of a tile map are not supported for the rigid bodies: `DynamicsSystem.setTiles` reads the solid shapes only, so a body falls through them; a platform a body must rest on is an object of role `PLATFORM` ([ADR-0476](../decisions/0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md) decision 3).
+- Rollback network play (a codec of the state is given, not a lockstep).
+- Continuous collision between two dynamic bodies; only a fast dynamic body made swept against static and kinematic bodies (batch 3).
 - An editor of bodies and joints; bodies are made in code or in definition files.
 
 ## Expected behavior
@@ -35,8 +35,8 @@ All values below are decided by ADR-0221 (the recommended options of `OQ-222`, p
   - angle: degrees, counter-clockwise from `+X` (ADR-0013, ADR-0014), normalized to `[0, 360)` (ADR-0016) at each step (owner answer to `OQ-223`, [ADR-0227](../decisions/0227-rigid-bodies-batch-2-dynamic-bodies-and-solver-details.md)); radians only inside the module;
   - linear velocity (m/s), angular velocity (degrees/s), linear and angular damping (1/s, default `0`), gravity scale (default `1`), a flag to keep the rotation fixed (a character-like body);
   - friction, default `0.6`, combined as the square root of the product of the two; restitution, default `0`, combined as the maximum of the two;
-  - layer and mask with the rule of `Collidable` (each one's mask includes the other one's layer, ADR-0082); a sensor flag (contacts reported, no response);
-  - a bullet flag (batch 3) and the sleep state.
+  - layer and mask with the rule of `Collidable` (each one's mask includes the other one's layer, ADR-0082); a trigger flag (contacts reported, no response);
+  - a swept flag (batch 3) and the sleep state.
 - **Gravity.** One vector per dynamics system, m/s², default `(0, -9.81)`; the `Gravity` trait of `traits` is not used by rigid bodies.
 - **Forces and impulses.** The game applies a force (N) or an impulse (N·s) at the center or at a world point, and a torque; forces are cleared after each step.
 
@@ -51,8 +51,13 @@ All values below are decided by ADR-0221 (the recommended options of `OQ-222`, p
   5. integrate the positions and angles;
   6. position iterations, default `3`: split position correction of the penetration beyond a slop of `0.005 m`, factor `0.2`, never changing the velocities;
   7. sleeping: a body whose linear speed stays under `0.01 m/s` and angular speed under `2 degrees/s` for `0.5 s`, with all the bodies of its island (bodies linked by contacts and joints), sleeps; a contact with an awake body, a force, an impulse or a change of its velocity wakes it.
-- **Determinism.** The same world and inputs give the same results on one machine (`REQ-DET-001`); no hash order, no clock, no global random source. Bit-exact results between the JVM and Android are not promised (`REQ-DET-002`): `Math.sin`, `Math.cos` and `Math.atan2` may differ in the last bits.
+- **Determinism.** The same world and inputs give the same bits on every platform (`REQ-DET-001`, [ADR-0476](../decisions/0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md) decision 4): the sine and the cosine are those of `Angles` of `core`; no hash order, no clock, no global random source. `REQ-DET-002` still promises nothing for a whole game.
 - **Allocation.** None per step once the arrays and the broad phase fit the busiest step (`REQ-RT-006`).
+
+### Rays (ADR-0476)
+
+- `DynamicsSystem.castRay(x, y, dx, dy, mask, hit)` returns the ID of the nearest body the ray meets, by its real shape where the last step left it, or `World.NO_OBJECT`; never a trigger, only a body whose layer is in the mask, the lower ID on a tie. The hit is the one of `Ray` of `physics` ([`collision.md`](collision.md), "Ray casts").
+- Neither the tiles nor the objects of an attached collision system are met: the game casts the same ray by `RayCaster` and `CollisionSystem.castRay`, and keeps the lowest fraction (example `PlankCoverExample`).
 
 ### Joints (point 4)
 
@@ -78,7 +83,7 @@ Each one a pull request:
 
 1. **Shapes and manifolds** (`REQ-PHYS-003`). In `physics`: oriented box, convex polygon, mass properties, the contact manifolds of every pair of circle, box and polygon. Depends on: none. Read: this page; ADR-0221; `Box`, `Circle` and their tests. Acceptance: manifolds against brute-force references on seeded random shapes; mass properties against closed forms; allocation test. Model Opus, effort `high`.
 2. **Dynamic bodies** (`REQ-DYN-001`, `REQ-DYN-002`). Module `dynamics`, `RigidBody`, `DynamicsSystem` with integration, broad and narrow phase, sequential impulses with friction and restitution, warm starting, position correction, the solid tiles as static boxes; example `BoxStackExample` (a stack of ten boxes, a bouncing ball, a ramp). Depends on: batch 1. Acceptance: a ten-box stack at rest after 10 s within `0.01 m` of its initial positions at 30, 60 and 120 steps per second; a ball of restitution `0.5` bouncing to a quarter of its height within 5 %; a box on a ramp of 30° sliding only when the friction is under `tan 30°`; allocation and determinism tests. Model Opus, effort `high`.
-3. **Sleeping, sensors, bullets and contacts** (`REQ-DYN-001`, `REQ-DYN-003`). Islands and sleeping, sensors, the bullet flag against static and kinematic bodies, `RigidContactListener`; a benchmark of 1,000 bodies. Depends on: batch 2. Model Opus, effort `medium`.
+3. **Sleeping, triggers, swept bodies and contacts** (`REQ-DYN-001`, `REQ-DYN-003`). Islands and sleeping, triggers, the swept flag against static and kinematic bodies, `RigidContactListener`; a benchmark of 1,000 bodies. Depends on: batch 2. Model Opus, effort `medium`.
 4. **Joints** (`REQ-DYN-004`). Distance, revolute (limits, motor) and weld joints; example `RopeBridgeExample`. Depends on: batch 2. Acceptance: a pendulum's period within 2 % of `2π·sqrt(L/g)` for small angles; a revolute motor reaching its speed; a rope bridge holding a box. Model Opus, effort `high`.
 5. **Coexistence with kinematic collision** (`REQ-DYN-005`). Tiles, solid and platform objects as bodies; dynamic bodies as solid objects for the movers; the push of a mover; the codec of `RigidBody` in `multiplayer`; the Android device test. Depends on: batches 2 and 3; [`collision.md`](collision.md) batches 4 and 5. Model Opus, effort `high`.
 6. **The showcase** (optional): a physics puzzle level or crates that topple in a showcase game. Depends on: batches 2 to 5. Model Sonnet, effort `medium`.
@@ -88,7 +93,7 @@ Requirements (all Should, created on 2026-12-07 with these identifiers; their fu
 - R1, `REQ-PHYS-003`: `physics` provides oriented boxes, convex polygons of 3 to 8 vertices, mass properties and contact manifolds of at most two points for every pair of circle, box and polygon, without allocation.
 - R2, `REQ-DYN-001`: the optional module `dynamics` steps static, kinematic and dynamic rigid bodies with mass, inertia, rotation, gravity, damping, forces and impulses, deterministically on one machine and without allocation per step.
 - R3, `REQ-DYN-002`: contacts are solved by sequential impulses with Coulomb friction, restitution above a threshold, warm starting and split position correction; a stack of boxes comes to rest.
-- R4, `REQ-DYN-003`: bodies sleep by islands; sensors report without response; a bullet does not cross static and kinematic bodies; contacts are reported to listeners.
+- R4, `REQ-DYN-003`: bodies sleep by islands; triggers report without response; a swept body does not cross static and kinematic bodies; contacts are reported to listeners.
 - R5, `REQ-DYN-004`: distance, revolute (limits, motor) and weld joints.
 - R6, `REQ-DYN-005`: rigid bodies coexist with kinematic collision: tiles and solid or platform objects are bodies for them, dynamic bodies are solid objects for the movers, and a mover pushes a dynamic body with a bounded impulse.
 
@@ -98,7 +103,7 @@ The bodies are traits of the world, created and removed through its structural c
 
 ## Units and Android/DEX compatibility
 
-Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, degrees/s, N, N·s, N·m, kg/m². `double` arithmetic and `Math` functions of API 1 (`sin`, `cos`, `atan2`, `sqrt`, `abs`, `min`, `max`); no new JDK API is planned; each batch checks its APIs against [`../android-compatibility.md`](../android-compatibility.md) and batch 5 adds the device test (`DynamicsTest`). The module is project code (point 1, A): no external library is added.
+Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, degrees/s, N, N·s, N·m, kg/m². `double` arithmetic, `Angles` of `core` for the sine and the cosine (ADR-0476) and `Math` functions of API 1 (`sqrt`, `abs`, `min`, `max`, `signum`); no new JDK API is planned; each batch checks its APIs against [`../android-compatibility.md`](../android-compatibility.md) and batch 5 adds the device test (`DynamicsTest`). The module is project code (point 1, A): no external library is added.
 
 ## Dependencies
 
@@ -106,7 +111,7 @@ Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, deg
 
 ## Tests
 
-- Unit tests: shapes, mass properties and manifolds against references; the solver scenes (stack, bounce, ramp and friction, pendulum, motor, weld); sleeping and waking; sensors; bullets; joints removed with their bodies.
+- Unit tests: shapes, mass properties and manifolds against references; the solver scenes (stack, bounce, ramp and friction, pendulum, motor, weld); sleeping and waking; triggers; swept bodies; joints removed with their bodies.
 - Contract tests: the `ShapeQuery` suite for the tiles seen as static bodies.
 - Integration tests: `CollisionSystem` with `DynamicsSystem` (a character standing on a box that topples, pushing a crate, riding a kinematic platform with bodies on it).
 - Platform/performance tests: allocation and determinism tests, a benchmark of 1,000 bodies (budget to measure, ADR-0079), the Android device test.
@@ -122,6 +127,7 @@ Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, deg
 - Batch 6 done on 2026-12-08 (`REQ-DYN-005`, `REQ-DOC-001`), the showcase: an optional toppling stretch of Fox Hop (owner's answer), a column of three light crates the fox knocks over and pushes into a pit, and a heavy post leaning at the edge of a new pit, which the fox topples across it and crosses on; the pushable crate of the game stays kinematic (owner's answer). The level places its bodies with objects of type `body` naming definition files read through `RigidBody.FACTORY`; the dynamics of each life runs at `3500` with the gravity of the game and the solid tiles, attached to the collision as in `PushCratesExample`; no engine change and no open question. Details, the owner's answers and the measured values in [ADR-0266](../decisions/0266-rigid-bodies-batch-6-the-toppling-stretch-of-fox-hop.md) (the reserved `ADR-0257` and `OQ-242` having been taken meanwhile). Every batch is done.
 - Changed on 2026-12-10 (`REQ-DYN-005`, owner's answer to `OQ-256`, option A): the movers meet the real shapes of the bodies instead of their bounding boxes (`SolidBodies.getSolidOutline`), a body blocks a mover only from the side it was on at the start of the step, and a mover that starts a step inside a body is left free of it; limit (a) of `OQ-241` is lifted and the Fox Hop probe of the column of crates goes from 70 lifts to none. Details and the measured values in [ADR-0307](../decisions/0307-movers-meet-the-real-shapes-of-the-rigid-bodies.md).
 - 2026-12-22, review ([ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `new DynamicsSystem(world)`, `(world, excluded)` or `(world, cellSize, excluded)`, the excluded trait types of `REQ-STD-011` included; `setTiles(shapes)` replaces `setShapeQuery`, the solid shapes only; `attach(collision)` reads its storages from the world, which must have `Collidable` and `Movable`; `RigidBody.ID`. Rays that meet bodies and the other tiles are `OQ-291`, portable trigonometry `OQ-292`, the words `sensor` and `bullet` `OQ-295`.
+- 2026-12-23, follow-up of the review ([ADR-0476](../decisions/0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md)): `DynamicsSystem.castRay` and `Ray.shape` (example `PlankCoverExample`); the same bits on every platform (`Angles`), a pile of 1,000 awake bodies 14 % slower for it, 2 % when it sleeps; `setTrigger`, `isTrigger`, `setSwept` and `isSwept` replace `setSensor`, `isSensor`, `setBullet` and `isBullet`, `RigidContact.isTrigger` replaces `isSensor`, and the parameters `trigger` and `swept` replace `sensor` and `bullet` in the definition files (the entries above keep the words of their day); `setDensity` leaves the shape at its place. The one-way platforms, the slopes and the sided cells of a map are written as not supported. Editor impact: the two parameters of `lionengine:rigid-body` are renamed in the schema the editor reads, nothing else. Closes `OQ-291`, `OQ-292` and `OQ-295`; open: `OQ-327`.
 
 ## Acceptance criteria
 

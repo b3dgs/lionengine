@@ -1,1 +1,0 @@
-open: | `OQ-299` | `ResourceKey` in the inventory modules | Open, recommendation in its row | Before the release of `inventory` |
