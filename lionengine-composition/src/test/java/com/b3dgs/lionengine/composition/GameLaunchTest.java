@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -348,16 +349,16 @@ final class GameLaunchTest
     {
         final MemoryProvider folder = new MemoryProvider();
         final GameLaunch unnamed = launch();
-        unnamed.openStorage(name -> folder);
+        unnamed.openStorage((name, log) -> new SaveStore(folder));
         unnamed.getContext().getSaves().write(SAVE, new byte[1]);
         assertFalse(folder.has(SAVE));
 
         options = options.withStorage("my-game");
         final GameLaunch named = launch();
-        named.openStorage(name ->
+        named.openStorage((name, log) ->
         {
             events.add(name);
-            return folder;
+            return new SaveStore(folder);
         });
         final byte[] data =
         {
@@ -371,20 +372,18 @@ final class GameLaunchTest
     }
 
     /**
-     * A folder that is not available is logged, and the saves stay in memory.
+     * A folder that cannot be used is logged once, the saves are off and kept in memory, and the launch goes on.
      */
     @Test
-    void testStorageRefused()
+    void testStorageOff()
     {
         options = options.withStorage("my-game");
         final GameLaunch launch = launch();
         lines.clear();
-        launch.openStorage(name ->
-        {
-            throw new IllegalArgumentException("read only");
-        });
+        launch.openStorage((name, log) -> SaveStore.openOrOff((File) null, log));
         launch.getContext().getSaves().write(SAVE, new byte[1]);
 
+        assertTrue(launch.getContext().getSaves().isOff());
         assertEquals(1, lines.size());
         assertTrue(lines.get(0).startsWith("WARNING No folder"), lines::toString);
     }

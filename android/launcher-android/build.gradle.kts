@@ -43,7 +43,8 @@ dependencies {
     // What the options and the context of a game name, which an application compiles against.
     api("com.b3dgs.lionengine:lionengine-composition:$engineVersion")
     implementation(project(":platform-android"))
-    implementation(project(":resources-android"))
+    // The save store, opened on the files folder of the application.
+    implementation("com.b3dgs.lionengine:lionengine-resources:$engineVersion")
     implementation(project(":input-android"))
     implementation(project(":audio-android"))
     implementation("com.b3dgs.lionengine:lionengine-render-opengl:$engineVersion")

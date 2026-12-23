@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.input.android.AndroidInput;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.android.ApplicationStorage;
+import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
  * The activity of a game launched on Android (ADR-0487): the game extends it, gives its options and creates its first
@@ -69,7 +69,8 @@ import com.b3dgs.lionengine.resources.android.ApplicationStorage;
  * The options here: the title and the icon are not used, Android taking both from the manifest of the application; the
  * logical size, the loop and the log apply as they are; the display request is best effort, a window being the surface
  * inside the system bars; the saves are kept in the private files folder of the application, which is already that of
- * the game, whatever their name is, and in memory without a name.
+ * the game, whatever their name is, in memory without a name, and off ({@code SaveStore.isOff()}) when the system
+ * gives no folder.
  * </p>
  *
  * <p>
@@ -123,7 +124,7 @@ public abstract class GameActivity extends Activity implements GameFactory
         final AndroidInput input = new AndroidInput(platform, inbox);
         launch.setDevice(input);
         launch.setGamepads(input);
-        launch.openStorage(name -> ApplicationStorage.forFilesFolder(this));
+        launch.openStorage((name, sink) -> SaveStore.openOrOff(getFilesDir(), sink));
         audio = AndroidAudioBackend.openOrSilent(this, inbox, log);
         launch.setAudioBackend(audio);
         launch.start(this);

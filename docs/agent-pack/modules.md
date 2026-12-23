@@ -34,6 +34,8 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-input-sdl` | Desktop gamepad adapter on SDL3 through LWJGL | `lionengine-input-api`, `lionengine-platform-api` | compile |
 | `lionengine-inventory` | Headless grid inventory: item catalog, items, stacks, placement and descriptions | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-inventory-ui` | Inventory interface: panel layouts, panels drawn as commands, pick and place, tooltip | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-inventory`, `lionengine-ui` | compile |
+| `lionengine-launcher-awt` | Launcher of a game on the AWT desktop | `lionengine-composition`, `lionengine-platform-awt`, `lionengine-render-awt`, `lionengine-input-awt`, `lionengine-input-sdl`, `lionengine-audio-javasound`, `lionengine-resources` | compile |
+| `lionengine-launcher-lwjgl` | Launcher of a game on the LWJGL desktop, drawn with OpenGL | `lionengine-composition`, `lionengine-platform-lwjgl`, `lionengine-render-opengl`, `lionengine-input-glfw`, `lionengine-input-sdl`, `lionengine-audio-javasound`, `lionengine-resources` | compile |
 | `lionengine-level` | The engine-native level format: its model, reader and writer | `lionengine-core`, `lionengine-resources`, `lionengine-tilemap`, `lionengine-physics` | compile |
 | `lionengine-multiplayer` | Multiplayer: server-authoritative replication of an ECS world over the network sessions | `lionengine-network`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics` (optional), `lionengine-input-api`, `lionengine-core`, `lionengine-platform-api` | compile |
 | `lionengine-network` | Network: wire encoding, packets, transports and sessions | `lionengine-core` | compile |
@@ -62,5 +64,6 @@ Source modules of the engine's Gradle build (`android/<module>` of the engine re
 | `audio-android` | `lionengine-audio-api`, `lionengine-audio-mixer` |
 | `graphics-android` | `lionengine-graphics` |
 | `input-android` | `lionengine-input-api` |
+| `launcher-android` | `lionengine-composition`, `lionengine-render-opengl`, `lionengine-resources` |
 | `platform-android` | `lionengine-platform-api`, `lionengine-render-opengl` |
 | `resources-android` | `lionengine-resources` |

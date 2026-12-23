@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.input.awt.AwtInput;
 import com.b3dgs.lionengine.input.sdl.SdlGamepads;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
-import com.b3dgs.lionengine.resources.FileStorageProvider;
+import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
  * Launches a game in an AWT window drawn by Java 2D (ADR-0487): the whole {@code main} of a desktop game.
@@ -50,7 +50,7 @@ import com.b3dgs.lionengine.resources.FileStorageProvider;
  * The options here: the title and the icon are those of the window (the icon is ignored where the system has none per
  * window, macOS and Wayland); the logical size, the loop and the log apply as they are; the display request is best
  * effort, an output filter that has no implementation for the CPU being skipped and reported in the effective result;
- * the name of the saves is the folder of {@link FileStorageProvider#forUserData(String)}.
+ * the name of the saves is the folder of {@link SaveStore#openOrOff(String, Log)}, off when it cannot be used.
  * </p>
  *
  * <p>
@@ -87,7 +87,7 @@ public final class AwtLauncher
         final GameLaunch launch = new GameLaunch(options, platform, new AwtRenderBackend(platform), System::nanoTime);
         final Inbox inbox = launch.getInbox();
         launch.setDevice(new AwtInput(platform, inbox));
-        launch.openStorage(FileStorageProvider::forUserData);
+        launch.openStorage(SaveStore::openOrOff);
         try (SdlGamepads gamepads = SdlGamepads.openOrNone(platform, inbox, log);
              AudioBackend audio = JavaSoundBackend.openOrSilent(inbox, log);
              launch)

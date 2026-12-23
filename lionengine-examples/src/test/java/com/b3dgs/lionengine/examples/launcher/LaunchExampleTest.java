@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.resources.MemoryProvider;
+import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -99,7 +100,7 @@ final class LaunchExampleTest
     void testPlay()
     {
         launch.setDevice(keyboard);
-        launch.openStorage(name -> folder);
+        launch.openStorage((name, log) -> new SaveStore(folder));
         launch.start(LaunchExample::create);
         step();
         step();

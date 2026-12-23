@@ -26,7 +26,6 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -54,8 +53,6 @@ public final class GameLaunch implements AutoCloseable
 {
     /** Message logged where the platform has no window for the title and the icon. */
     private static final String NO_WINDOW = "No window here: the title and the icon of the game are not shown";
-    /** Message logged when the folder of the saves is not available. */
-    private static final String NO_FOLDER = "No folder for the saves, the game keeps them in memory:";
 
     /**
      * Gives the window its title and its icon, or logs that there is none.
@@ -205,9 +202,10 @@ public final class GameLaunch implements AutoCloseable
 
     /**
      * Opens the saves under the name of the options. Without a name the opener is not called, and the saves stay in
-     * memory; they do too, with a warning, when the folder is not available.
+     * memory. With one, a folder that cannot be used gives saves that are off ({@link SaveStore#isOff()}), which the
+     * opener logs: the launch goes on (ADR-0481).
      *
-     * @param opener The opener of the folder of the saves on this front-end (never {@code null}).
+     * @param opener The opener of the saves on this front-end (never {@code null}).
      * @throws IllegalArgumentException If {@code opener} is {@code null}.
      */
     public void openStorage(StorageOpener opener)
@@ -217,15 +215,7 @@ public final class GameLaunch implements AutoCloseable
         final String name = options.storage();
         if (name != null)
         {
-            try
-            {
-                context.setSaves(new SaveStore(opener.open(name)));
-            }
-            catch (final IllegalArgumentException exception)
-            {
-                final Log log = options.log();
-                log.log(LogLevel.WARNING, NO_FOLDER, exception);
-            }
+            context.setSaves(opener.open(name, options.log()));
         }
     }
 
@@ -275,7 +265,8 @@ public final class GameLaunch implements AutoCloseable
     }
 
     /**
-     * Opens the folder of the saves of a game on a front-end.
+     * Opens the saves of a game on a front-end: {@code SaveStore::openOrOff} on the desktop, the files folder of the
+     * application on Android.
      *
      * @since 11.0.0
      */
@@ -283,12 +274,13 @@ public final class GameLaunch implements AutoCloseable
     public interface StorageOpener
     {
         /**
-         * Opens the folder.
+         * Opens the saves.
          *
          * @param name The name of the saves, valid ({@link LaunchOptions#storage()}).
-         * @return The writable provider of the folder (never {@code null}).
-         * @throws IllegalArgumentException If the folder is not available.
+         * @param log The log of the game, for the warning of saves that are off (never {@code null}).
+         * @return The saves (never {@code null}): off, and not an exception, when their folder cannot be used
+         *         ({@link SaveStore#openOrOff(String, Log)}).
          */
-        ResourceProvider open(String name);
+        SaveStore open(String name, Log log);
     }
 }

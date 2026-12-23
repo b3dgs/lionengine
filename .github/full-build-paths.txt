@@ -27,6 +27,9 @@ lionengine-runtime/*
 # Windows, displays, OpenGL contexts and the natives of LWJGL.
 lionengine-platform-*
 
+# The launchers of a game: a window, an OpenGL context, the natives and the sound device of the system (ADR-0487).
+lionengine-launcher-*
+
 # Renderers and their contracts: Java2D, OpenGL drivers, shaders.
 lionengine-render-*
 

@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.input.glfw.GlfwInput;
 import com.b3dgs.lionengine.input.sdl.SdlGamepads;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.FileStorageProvider;
+import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
  * Launches a game in a GLFW window drawn with OpenGL (ADR-0487): the whole {@code main} of a desktop game.
@@ -50,7 +50,7 @@ import com.b3dgs.lionengine.resources.FileStorageProvider;
  * The options here: the title and the icon are those of the window (the icon is ignored where the system has none per
  * window, macOS and Wayland); the logical size, the loop and the log apply as they are; the display request is best
  * effort, a standard output filter always being drawn; the name of the saves is the folder of
- * {@link FileStorageProvider#forUserData(String)}.
+ * {@link SaveStore#openOrOff(String, Log)}, off when it cannot be used.
  * </p>
  *
  * <p>
@@ -88,7 +88,7 @@ public final class LwjglLauncher
         final GameLaunch launch = new GameLaunch(options, platform, new GlRenderBackend(platform), System::nanoTime);
         final Inbox inbox = launch.getInbox();
         launch.setDevice(new GlfwInput(platform, inbox));
-        launch.openStorage(FileStorageProvider::forUserData);
+        launch.openStorage(SaveStore::openOrOff);
         try (SdlGamepads gamepads = SdlGamepads.openOrNone(platform, inbox, log);
              AudioBackend audio = JavaSoundBackend.openOrSilent(inbox, log);
              launch)
