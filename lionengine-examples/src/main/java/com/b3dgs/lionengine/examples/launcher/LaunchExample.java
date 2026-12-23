@@ -95,9 +95,7 @@ public final class LaunchExample
         context.getAudio().setMasterGain(VOLUME);
         countLaunch(context.getSaves());
 
-        final Shapes shapes = new Shapes(context.getRenderer().getTextureStore());
-        context.onClose(shapes::close);
-
+        final Shapes shapes = createShapes(context);
         final SceneFlow<GameContext> flow = new SceneFlowBuilder<GameContext>()
             .scene(TITLE, game -> new ColorScene(shapes, TITLE_COLOR, game.getWiring().getCommands(), controls))
             .scene(LEVEL, game -> new ColorScene(shapes, LEVEL_COLOR, game.getWiring().getCommands(), controls))
@@ -109,6 +107,19 @@ public final class LaunchExample
         controls.setFlow(flow);
         flow.start(context, context.getWiring().getScenes(), context.getWiring().getLoop());
         return null;
+    }
+
+    /**
+     * Creates the shapes the scenes share, released with the game.
+     *
+     * @param context What the launcher gives the game.
+     * @return The shapes, closed at the end of the game.
+     */
+    private static Shapes createShapes(GameContext context)
+    {
+        final Shapes shapes = new Shapes(context.getRenderer().getTextureStore());
+        context.onClose(shapes::close);
+        return shapes;
     }
     // #endregion launch-create
 

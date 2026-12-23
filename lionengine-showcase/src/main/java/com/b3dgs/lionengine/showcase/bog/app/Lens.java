@@ -52,7 +52,7 @@ final class Lens
     static final double VIEW = (double) WIDTH / SCALE;
 
     /** The reader of the camera. */
-    private final CameraView view = new CameraView();
+    private final CameraView reader = new CameraView();
     /** Left edge of the view in map pixels. */
     private int pixelX;
     /** Bottom edge of the view in map pixels, Y up. */
@@ -74,9 +74,9 @@ final class Lens
      */
     void aim(Camera camera, double alpha)
     {
-        view.sample(camera, alpha);
-        pixelX = view.getPixelX();
-        pixelY = view.getPixelY();
+        reader.sample(camera, alpha);
+        pixelX = reader.getPixelX();
+        pixelY = reader.getPixelY();
     }
 
     /**

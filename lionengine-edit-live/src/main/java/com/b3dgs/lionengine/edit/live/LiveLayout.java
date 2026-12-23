@@ -83,9 +83,11 @@ final class LiveLayout
         columns = (buttons + lines - 1) / lines;
         header = lines + 1;
         final int room = (width + LiveEditor.SPACING) / columns - LiveEditor.SPACING;
-        buttonWidth = Math.max(1, Math.min(LiveEditor.BUTTON_WIDTH, room));
+        final int widest = Math.min(LiveEditor.BUTTON_WIDTH, room);
+        buttonWidth = Math.max(1, widest);
         final int highest = height / (header + MIN_ROWS) - LiveEditor.SPACING;
-        row = Math.max(1, Math.min(touch ? LiveEditor.TOUCH_ROW : LiveEditor.MOUSE_ROW, highest));
+        final int tallest = Math.min(touch ? LiveEditor.TOUCH_ROW : LiveEditor.MOUSE_ROW, highest);
+        row = Math.max(1, tallest);
         capacity = Math.max(MIN_ROWS, height / getPitch() - header);
     }
 

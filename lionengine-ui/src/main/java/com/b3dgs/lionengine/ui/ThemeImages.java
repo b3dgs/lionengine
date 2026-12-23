@@ -73,7 +73,7 @@ final class ThemeImages implements AutoCloseable
         {
             if (!loaded)
             {
-                close();
+                release();
             }
         }
     }
@@ -181,6 +181,14 @@ final class ThemeImages implements AutoCloseable
      */
     @Override
     public void close()
+    {
+        release();
+    }
+
+    /**
+     * Releases the images acquired so far, all of them or those before a failure.
+     */
+    private void release()
     {
         for (int i = 0; i < images.length; i++)
         {

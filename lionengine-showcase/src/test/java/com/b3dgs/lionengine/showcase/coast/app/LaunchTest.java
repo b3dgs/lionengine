@@ -328,11 +328,13 @@ final class LaunchTest
     @Test
     void testUnknownArgument()
     {
-        assertThrows(IllegalArgumentException.class,
-                     () -> DesktopLauncher.launch(new String[]
-                     {
-                         "--vulkan"
-                     }, options(), this::create));
+        final String[] args =
+        {
+            "--vulkan"
+        };
+        final LaunchOptions options = options();
+
+        assertThrows(IllegalArgumentException.class, () -> DesktopLauncher.launch(args, options, this::create));
 
         assertNull(game.get());
         assertNull(platform.get());

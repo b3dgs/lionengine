@@ -129,7 +129,7 @@ public final class InputDesktop
             final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
             final AwtInput input = new AwtInput(platform, wiring.getInbox());
             input.attach(state);
-            return new Game(platform, wiring, input, hero, new Reporter(hero, log));
+            return new Game(platform, wiring, input, hero, new HeroReporter(hero, log));
         }
 
         /**
@@ -139,83 +139,6 @@ public final class InputDesktop
         {
             wiring.start(scene);
             wiring.close();
-        }
-    }
-
-    /**
-     * Scene that runs the hero, which advances its input state, then logs what changed; shared with
-     * {@link InputLwjgl}. It draws nothing.
-     */
-    static final class Reporter implements Scene
-    {
-        /** Centimeters per meter, for the log. */
-        private static final double CENTIMETERS_PER_METER = 100.0;
-
-        /** The hero. */
-        private final Hero hero;
-        /** The log. */
-        private final Log log;
-        /** Jumps at the last step. */
-        private int jumps;
-        /** Shots at the last step. */
-        private int shots;
-        /** Position at the last step, in meters. */
-        private double x;
-        /** Whether the hero moved at the last step. */
-        private boolean walking;
-
-        /**
-         * Creates the reporter.
-         *
-         * @param hero The hero.
-         * @param log The log.
-         */
-        Reporter(Hero hero, Log log)
-        {
-            this.hero = hero;
-            this.log = log;
-        }
-
-        @Override
-        public void enter()
-        {
-            // Nothing to load.
-        }
-
-        @Override
-        public void render(double alpha, double unscaledDeltaSeconds)
-        {
-            // Nothing drawn: the example logs the hero.
-        }
-
-        @Override
-        public void exit()
-        {
-            // Nothing to release.
-        }
-
-        @Override
-        public void update(double stepSeconds)
-        {
-            hero.update(stepSeconds);
-            if (hero.getJumps() != jumps)
-            {
-                jumps = hero.getJumps();
-                log.log(LogLevel.INFO, "Hero jumps:", jumps);
-            }
-            if (hero.getShots() != shots)
-            {
-                shots = hero.getShots();
-                log.log(LogLevel.INFO, "Hero shots:", shots);
-                log.log(LogLevel.INFO, "Hero aim in pixels:", Math.round(hero.getAimX()), Math.round(hero.getAimY()));
-            }
-            final boolean moved = Double.compare(x, hero.getX()) != 0;
-            x = hero.getX();
-            if (walking && !moved)
-            {
-                log.log(LogLevel.INFO, "Hero x in centimeters:", Math.round(x * CENTIMETERS_PER_METER));
-            }
-            walking = moved;
         }
     }
 }

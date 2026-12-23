@@ -104,7 +104,7 @@ public final class CameraShake
     /** {@code true} while a shake runs. */
     private boolean running;
     /** Amplitude of the running shake at its start, in meters. */
-    private double amplitude;
+    private double startAmplitude;
     /** Frequency of the running shake, in Hz. */
     private double frequency;
     /** Duration of the running shake, in seconds. */
@@ -112,7 +112,7 @@ public final class CameraShake
     /** Update steps elapsed since the running shake started. */
     private long steps;
     /** Amplitude of the running shake after its decay at the last step, in meters; {@code 0} when none runs. */
-    private double currentAmplitude;
+    private double amplitude;
     /** Horizontal offset of the current step, in meters. */
     private double offsetX;
     /** Vertical offset of the current step, in meters, Y up. */
@@ -199,13 +199,13 @@ public final class CameraShake
         Checks.positive(amplitudeMeters, "Shake amplitude");
         Checks.positive(frequencyHz, "Shake frequency");
         Checks.positive(durationSeconds, "Shake duration");
-        if (!running || amplitudeMeters >= currentAmplitude)
+        if (!running || amplitudeMeters >= amplitude)
         {
-            amplitude = amplitudeMeters;
+            startAmplitude = amplitudeMeters;
             frequency = frequencyHz;
             duration = durationSeconds;
             steps = 0L;
-            currentAmplitude = amplitudeMeters;
+            amplitude = amplitudeMeters;
             shakeSeed = seed;
             running = true;
         }
@@ -228,7 +228,7 @@ public final class CameraShake
      */
     public double getAmplitude()
     {
-        return currentAmplitude;
+        return amplitude;
     }
 
     /**
@@ -276,7 +276,7 @@ public final class CameraShake
             if (time >= duration - TIME_MARGIN)
             {
                 running = false;
-                currentAmplitude = 0.0;
+                amplitude = 0.0;
                 offsetX = 0.0;
                 offsetY = 0.0;
             }
@@ -284,9 +284,9 @@ public final class CameraShake
             {
                 final double decay = 1.0 - time / duration;
                 final long coordinate = (long) (time * frequency * FIXED_ONE);
-                offsetX = amplitude * (noise(shakeSeed, AXIS_X, coordinate) * NOISE_UNIT) * decay;
-                offsetY = amplitude * (noise(shakeSeed, AXIS_Y, coordinate) * NOISE_UNIT) * decay;
-                currentAmplitude = amplitude * decay;
+                offsetX = startAmplitude * (noise(shakeSeed, AXIS_X, coordinate) * NOISE_UNIT) * decay;
+                offsetY = startAmplitude * (noise(shakeSeed, AXIS_Y, coordinate) * NOISE_UNIT) * decay;
+                amplitude = startAmplitude * decay;
             }
         }
     }

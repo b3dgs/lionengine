@@ -92,21 +92,6 @@ import com.b3dgs.lionengine.traits.Collidable;
  */
 public final class RigidBody
 {
-    /**
-     * Checks that a dynamic body has a positive density.
-     *
-     * @param type The type.
-     * @param density The density.
-     * @throws IllegalArgumentException If the type is dynamic and the density {@code 0}.
-     */
-    private static void checkDensity(BodyType type, double density)
-    {
-        if (type == BodyType.DYNAMIC && density <= 0.0)
-        {
-            throw new IllegalArgumentException("Dynamic body of zero density");
-        }
-    }
-
     /** Default density, in kilograms per square meter. */
     public static final double DEFAULT_DENSITY = 1.0;
     /** Default friction. */
@@ -242,7 +227,7 @@ public final class RigidBody
     public void setType(BodyType type)
     {
         Checks.notNull(type, "Body type");
-        checkDensity(type, density);
+        BodyShape.checkDensity(type, density);
         bodyType = type;
         wake();
     }
@@ -343,7 +328,7 @@ public final class RigidBody
     public void setDensity(double density)
     {
         Checks.notNegative(density, "Density");
-        checkDensity(bodyType, density);
+        BodyShape.checkDensity(bodyType, density);
         this.density = density;
         geometry.compute(density);
     }

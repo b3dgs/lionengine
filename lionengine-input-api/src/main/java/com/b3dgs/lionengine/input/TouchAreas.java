@@ -187,7 +187,7 @@ public final class TouchAreas
     public boolean isEnabled(int area)
     {
         checkArea(area);
-        return enabled && shown[area];
+        return isUsable(area);
     }
 
     /**
@@ -218,7 +218,7 @@ public final class TouchAreas
             final double[] rectangle = bounds[area];
             final boolean column = x >= rectangle[0] && x < rectangle[0] + rectangle[2];
             final boolean row = y >= rectangle[1] && y < rectangle[1] + rectangle[HEIGHT];
-            if (isEnabled(area) && column && row)
+            if (isUsable(area) && column && row)
             {
                 found = area;
             }
@@ -299,7 +299,7 @@ public final class TouchAreas
         for (int area = 0; area < count; area++)
         {
             final double[] rectangle = bounds[area];
-            final boolean usable = isEnabled(area) && state.getBindings().contains(actions[area]);
+            final boolean usable = isUsable(area) && state.getBindings().contains(actions[area]);
             final boolean now = usable && positions.isTouched(rectangle[0],
                                                               rectangle[1],
                                                               rectangle[0] + rectangle[2],
@@ -414,6 +414,17 @@ public final class TouchAreas
         shown = Arrays.copyOf(shown, length);
         pending = Arrays.copyOf(pending, length);
         held = Arrays.copyOf(held, length);
+    }
+
+    /**
+     * Tells whether an area can be held.
+     *
+     * @param area The index of an area added.
+     * @return {@code true} if the areas are on, and this one is.
+     */
+    private boolean isUsable(int area)
+    {
+        return enabled && shown[area];
     }
 
     /**

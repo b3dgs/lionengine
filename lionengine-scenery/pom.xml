@@ -11,7 +11,8 @@
     <artifactId>lionengine-scenery</artifactId>
     <packaging>jar</packaging>
     <name>LionEngine Scenery</name>
-    <description>Scenery of a level: backgrounds, parallax, perspective floors, depth layers, waters and themes</description>
+    <description>Scenery of a level: backgrounds, parallax, perspective floors, depth layers, waters and
+        themes</description>
     <properties>
         <radial.base-package>com.b3dgs.lionengine.scenery</radial.base-package>
     </properties>

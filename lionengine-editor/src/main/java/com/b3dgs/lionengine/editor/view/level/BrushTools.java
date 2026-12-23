@@ -67,7 +67,7 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
     /** The cells of the gesture. */
     private final CellStroke stroke = new CellStroke();
     /** The cells reported by the last fill. */
-    private final List<TileCell> reported = new ArrayList<>();
+    private final List<TileCell> reportedCells = new ArrayList<>();
     /** The brush, created at its first use, {@code null} before. */
     private LevelBrush brush;
     /** {@code true} while the pairs learnt follow the files. */
@@ -156,7 +156,7 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
     public boolean press(LevelPress press)
     {
         cancel();
-        reported.clear();
+        reportedCells.clear();
         palette.setReport("");
         final TileLayer tiles = getTiles(preview.getLevel(), press.layer());
         final TileCell cell = press.cell();
@@ -254,7 +254,7 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
      */
     public List<TileCell> getReported()
     {
-        return List.copyOf(reported);
+        return List.copyOf(reportedCells);
     }
 
     /**
@@ -332,7 +332,7 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
      */
     private void report(TileFillResult result)
     {
-        reported.clear();
+        reportedCells.clear();
         final StringBuilder text = new StringBuilder();
         if (result != null && result.getReported() > 0)
         {
@@ -340,7 +340,7 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
             for (int i = 0; i < result.getReported(); i++)
             {
                 final TileCell cell = new TileCell(result.getReportedX(i), result.getReportedY(i));
-                reported.add(cell);
+                reportedCells.add(cell);
                 text.append(SEPARATOR).append('(').append(cell.tx()).append(", ").append(cell.ty()).append(')');
             }
         }

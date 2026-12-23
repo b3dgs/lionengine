@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.multiplayer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -104,7 +104,7 @@ final class ClientStepBenchmarkTest
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);
         log.log(LogLevel.INFO, text);
-        assertTrue(sink != 0);
+        assertNotEquals(0, sink);
     }
 
     /**

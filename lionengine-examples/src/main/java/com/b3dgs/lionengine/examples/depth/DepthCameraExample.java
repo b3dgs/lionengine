@@ -149,7 +149,7 @@ public final class DepthCameraExample
         final double center = previousX + (x - previousX) * alpha;
         final float scale = (float) (view.getScale() / getProjection().getPixelsPerUnit());
         image.draw(commands, 0, 0, HERO_WIDTH, HERO_HEIGHT)
-             .pivot(HERO_WIDTH / 2.0F, HERO_HEIGHT)
+             .pivot((float) (HERO_WIDTH / 2.0), HERO_HEIGHT)
              .position((float) view.toScreenX(center), (float) view.toScreenY(0.0))
              .scale(scale, scale)
              .tint(HERO_COLOR)

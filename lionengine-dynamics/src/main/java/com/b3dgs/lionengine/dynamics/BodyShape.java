@@ -35,6 +35,21 @@ import com.b3dgs.lionengine.physics.OrientedBox;
  */
 final class BodyShape
 {
+    /**
+     * Checks that a dynamic body has a positive density, which gives its shape a mass.
+     *
+     * @param type The type of the body.
+     * @param density The density, in kilograms per square meter.
+     * @throws IllegalArgumentException If the type is dynamic and the density {@code 0}.
+     */
+    static void checkDensity(BodyType type, double density)
+    {
+        if (type == BodyType.DYNAMIC && density <= 0.0)
+        {
+            throw new IllegalArgumentException("Dynamic body of zero density");
+        }
+    }
+
     /** The circle, placed at the pose of the body. */
     private final Circle circle = new Circle();
     /** The box, placed at the pose of the body. */

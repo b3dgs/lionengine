@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.view.level;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -167,7 +168,7 @@ final class LevelToolsTest
         assertEquals(List.of(new TileCell(5, 0)), brush.getStroke());
         assertNull(brush.getRectangle());
         assertTrue(bench.getTools().release(at(LevelTool.BRUSH, 5.5, 0.5)), bench::getRefused);
-        assertTrue(bench.getGround().getTile(5, 0) != TileMap.EMPTY);
+        assertNotEquals(TileMap.EMPTY, bench.getGround().getTile(5, 0));
         assertEquals(List.of(new TileCell(5, 0)), brush.getReported(), "no pair learnt fits its neighbors");
         assertEquals(BrushTools.REPORTED + "1 (5, 0)", bench.getClasses().report);
         bench.getTools().press(at(LevelTool.BRUSH, -0.5, 0.5));

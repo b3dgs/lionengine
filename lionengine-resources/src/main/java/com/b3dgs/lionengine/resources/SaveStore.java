@@ -85,7 +85,7 @@ public final class SaveStore
     /** Parent segment, never the name of a save. */
     private static final String PARENT = "..";
     /** Warning of a store whose folder cannot be used. */
-    private static final String OFF = "No folder to save in: saving is off, the saves are lost when the game ends";
+    private static final String SAVE_OFF = "No folder to save in: saving is off, the saves are lost when the game ends";
 
     /**
      * Opens the store of the per-user data folder of a game id on the desktop, created when missing
@@ -131,7 +131,7 @@ public final class SaveStore
         }
         catch (final IllegalArgumentException | IOException exception)
         {
-            log.log(LogLevel.WARNING, OFF, exception);
+            log.log(LogLevel.WARNING, SAVE_OFF, exception);
             store = new SaveStore(new MemoryProvider(), DEFAULT_READ_LIMIT, true);
         }
         return store;

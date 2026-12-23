@@ -86,7 +86,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     /** The drawings of the game. */
     private final transient GameDrawings game;
     /** The cell under the pointer, {@code null} if none. */
-    private TileCell hover;
+    private transient TileCell hover;
 
     /**
      * Creates the overlay of a view.

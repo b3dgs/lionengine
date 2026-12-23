@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.composition.GameWiring;
-import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -122,17 +121,7 @@ public final class DebugOverlayDesktop
             example.getOverlay().setAllocationCounter(new JdkAllocationCounter());
             final InputState input = DebugKeys.createInput();
             wiring.addInput(input);
-            wiring.setLoopHook(new LoopHook()
-            {
-                @Override
-                public void afterStep()
-                {
-                    if (input.wasPressed(TOGGLE))
-                    {
-                        example.getOverlay().setVisible(!example.getOverlay().isVisible());
-                    }
-                }
-            });
+            wiring.setLoopHook(DebugKeys.createToggle(input, example.getOverlay()));
             DebugKeys.attach(platform, wiring.getInbox(), input);
             return new Game(platform, wiring, example, font, input);
         }

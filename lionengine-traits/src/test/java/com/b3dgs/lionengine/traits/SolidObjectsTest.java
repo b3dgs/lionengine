@@ -112,8 +112,8 @@ final class SolidObjectsTest
         @Override
         public void getSolidBoxes(int index, Box previous, Box end)
         {
-            previous.set(getSolidId(index), 0.0, 1.0, 1.0);
-            end.set(getSolidId(index), 1.0, 1.0, 1.0);
+            previous.set((double) getSolidId(index), 0.0, 1.0, 1.0);
+            end.set((double) getSolidId(index), 1.0, 1.0, 1.0);
         }
 
         @Override
@@ -145,8 +145,8 @@ final class SolidObjectsTest
             else
             {
                 final Transformable transformable = transformables.add(id);
-                transformable.place(id, 0.0);
-                transformable.setPosition(id, 1.0 + kind);
+                transformable.place((double) id, 0.0);
+                transformable.setPosition((double) id, 1.0 + kind);
                 movables.add(id);
                 final Collidable collidable = collidables.add(id);
                 collidable.setSize(1.0, 1.0);
@@ -209,7 +209,7 @@ final class SolidObjectsTest
             assertEquals(id, objects.getId(entry));
             assertEquals(kind == PLATFORM, objects.isPlatform(entry));
             assertEquals(kind == PUSHABLE, objects.isPushable(entry));
-            assertEquals(id, objects.getPrevious(entry).getX());
+            assertEquals((double) id, objects.getPrevious(entry).getX());
             assertEquals(kind == BODY ? 1.0 : 1.0 + kind, objects.getDisplacementY(entry));
             assertEquals(objects.getDisplacementY(entry), objects.getEnd(entry).getY());
             if (kind == PUSHABLE)

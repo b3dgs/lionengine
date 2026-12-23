@@ -80,7 +80,7 @@ final class SaveStoreFolderTest
         final ResourceException missing = assertThrows(ResourceException.class, () -> store.read(SLOT, BYTES));
         assertEquals(ResourceException.Reason.MISSING, missing.getReason());
 
-        final byte[] data = new byte[]
+        final byte[] data =
         {
             1, 2
         };

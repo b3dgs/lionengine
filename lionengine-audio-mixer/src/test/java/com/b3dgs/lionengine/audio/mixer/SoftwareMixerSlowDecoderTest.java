@@ -166,13 +166,15 @@ final class SoftwareMixerSlowDecoderTest
         mixer.play(new PcmBuffer(new PcmFormat(RATE, PcmFormat.MONO), effect), 1.0, true);
         final int both = mix();
         assertTrue(alone > 0);
-        assertEquals(3 * alone, both, 2);
+        final int three = 3 * alone;
+        final int without = both - alone;
+        assertEquals((float) three, (float) both, 2.0F);
         int last = both;
         for (int frames = 0; frames <= CHUNKS * CHUNK_FRAMES; frames += FRAMES)
         {
             last = mix();
         }
-        assertEquals(both - alone, last, 1);
+        assertEquals((float) without, (float) last, 1.0F);
         assertTrue(music.isPlaying());
         assertTrue(mixer.isPlaying(1));
 
@@ -183,7 +185,7 @@ final class SoftwareMixerSlowDecoderTest
         }
         music.release();
         assertFalse(mixer.isPlaying(1));
-        assertEquals(both - alone, mix(), 1);
+        assertEquals((float) without, (float) mix(), 1.0F);
         mixer.close();
     }
 }

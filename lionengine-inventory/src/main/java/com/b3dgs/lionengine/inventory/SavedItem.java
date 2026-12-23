@@ -51,13 +51,24 @@ record SavedItem(Configuration entry, Item item)
      */
     void place(Inventory inventory)
     {
-        final ItemDefinition definition = item.getDefinition();
         if (InventorySchema.PLACE.read(entry) != InventorySchema.CELL)
         {
             throw entry.createError(InventorySchema.SLOT.getName(), ERROR_CELL);
         }
-        final int column = InventorySchema.COLUMN.readInt(entry);
-        final int row = InventorySchema.ROW.readInt(entry);
+        placeAt(inventory, InventorySchema.COLUMN.readInt(entry), InventorySchema.ROW.readInt(entry));
+    }
+
+    /**
+     * Places the item at a cell.
+     *
+     * @param inventory The inventory.
+     * @param column The column of the cell.
+     * @param row The row of the cell.
+     * @throws DefinitionException If the inventory refuses the item.
+     */
+    private void placeAt(Inventory inventory, int column, int row)
+    {
+        final ItemDefinition definition = item.getDefinition();
         if (!inventory.accepts(definition))
         {
             throw entry.createError(InventorySchema.ITEM_ID.getName(), ERROR_REFUSED + definition.getId());

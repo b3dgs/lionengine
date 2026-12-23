@@ -130,7 +130,7 @@ public final class InputLwjgl
                                                      log);
             final GlfwInput input = new GlfwInput(platform, wiring.getInbox());
             input.attach(state);
-            return new Game(platform, wiring, input, hero, new InputDesktop.Reporter(hero, log));
+            return new Game(platform, wiring, input, hero, new HeroReporter(hero, log));
         }
 
         /**

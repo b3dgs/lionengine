@@ -46,9 +46,9 @@ import com.b3dgs.lionengine.Checks;
 public final class MapLayers
 {
     /** The name of the layer of each map. */
-    private final List<String> names;
+    private final List<String> layerNames;
     /** The maps, from the bottom one. */
-    private final List<TileMap> maps;
+    private final List<TileMap> tileMaps;
 
     /**
      * Gathers tile maps with their names, for a loader or for a game that builds its maps itself.
@@ -77,8 +77,8 @@ public final class MapLayers
             Checks.notNull(names.get(i), "Name of the layer " + i);
             Checks.notNull(maps.get(i), "Map of the layer " + i);
         }
-        this.names = Collections.unmodifiableList(new ArrayList<>(names));
-        this.maps = Collections.unmodifiableList(new ArrayList<>(maps));
+        layerNames = Collections.unmodifiableList(new ArrayList<>(names));
+        tileMaps = Collections.unmodifiableList(new ArrayList<>(maps));
     }
 
     /**
@@ -88,7 +88,7 @@ public final class MapLayers
      */
     public List<String> getNames()
     {
-        return names;
+        return layerNames;
     }
 
     /**
@@ -98,7 +98,7 @@ public final class MapLayers
      */
     public List<TileMap> getMaps()
     {
-        return maps;
+        return tileMaps;
     }
 
     /**
@@ -126,7 +126,7 @@ public final class MapLayers
         {
             throw new IllegalArgumentException("No tile layer: " + name);
         }
-        return maps.get(index);
+        return tileMaps.get(index);
     }
 
     /**
@@ -141,10 +141,10 @@ public final class MapLayers
     public void update(double stepSeconds)
     {
         TileAnimations.checkStep(stepSeconds);
-        final int count = maps.size();
+        final int count = tileMaps.size();
         for (int i = 0; i < count; i++)
         {
-            maps.get(i).update(stepSeconds);
+            tileMaps.get(i).update(stepSeconds);
         }
     }
 
@@ -157,10 +157,10 @@ public final class MapLayers
      */
     public void close()
     {
-        final int count = maps.size();
+        final int count = tileMaps.size();
         for (int i = 0; i < count; i++)
         {
-            maps.get(i).close();
+            tileMaps.get(i).close();
         }
     }
 
@@ -173,10 +173,10 @@ public final class MapLayers
     private int indexOf(String name)
     {
         int index = -1;
-        final int count = names.size();
+        final int count = layerNames.size();
         for (int i = 0; i < count && index < 0; i++)
         {
-            if (names.get(i).equals(name))
+            if (layerNames.get(i).equals(name))
             {
                 index = i;
             }

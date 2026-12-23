@@ -22,6 +22,7 @@ import static com.b3dgs.lionengine.edit.level.LevelFiles.level;
 import static com.b3dgs.lionengine.edit.level.LevelFiles.roundTrip;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -351,7 +352,7 @@ final class LevelPlaceEditsTest
         final String text = LevelFiles.MARKED_FILE.replace("{\"name\": \"door\", \"point\": [3.0, 1.0]}",
                                                            "{\"point\": [3, 1], \"name\": \"door\"}")
                                                   .replace("\"restart\": [1.5, 1.0]", "\"restart\": [1.5, 1]");
-        assertFalse(text.equals(LevelFiles.MARKED_FILE));
+        assertNotEquals(LevelFiles.MARKED_FILE, text);
         final EditDocument document = LevelFiles.open(text);
         final ObjectLayer things = objects(document, THINGS);
         final OperationGroup entry = edits(document).setEntry(THINGS, 1, things.entries().get(1));

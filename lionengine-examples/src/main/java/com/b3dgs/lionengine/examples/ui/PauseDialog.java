@@ -55,9 +55,9 @@ final class PauseDialog implements UiListener
     static final int SPACING = 4;
 
     /** The action of the resume button and of {@code back}. */
-    private final ButtonAction resume;
+    private final ButtonAction resumeAction;
     /** The action of the button back to the title menu. */
-    private final ButtonAction title;
+    private final ButtonAction titleAction;
 
     /**
      * Creates the listener of the dialog.
@@ -69,8 +69,8 @@ final class PauseDialog implements UiListener
     {
         super();
 
-        this.resume = resume;
-        this.title = title;
+        resumeAction = resume;
+        titleAction = title;
     }
 
     /**
@@ -84,10 +84,10 @@ final class PauseDialog implements UiListener
         final Page page = new Page(screen);
         page.setFrame(X, Y, WIDTH, HEIGHT);
         final Button resumeButton = new Button(RESUME, "Resume");
-        resumeButton.setAction(resume);
+        resumeButton.setAction(resumeAction);
         page.add(resumeButton);
         final Button titleButton = new Button(TITLE_MENU, "Title menu");
-        titleButton.setAction(title);
+        titleButton.setAction(titleAction);
         page.add(titleButton);
         resumeButton.setBounds(BUTTON_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT);
         titleButton.setBounds(BUTTON_X, BUTTON_Y + BUTTON_HEIGHT + SPACING, BUTTON_WIDTH, BUTTON_HEIGHT);
@@ -97,6 +97,6 @@ final class PauseDialog implements UiListener
     @Override
     public void onBack(Page page)
     {
-        resume.run();
+        resumeAction.run();
     }
 }
