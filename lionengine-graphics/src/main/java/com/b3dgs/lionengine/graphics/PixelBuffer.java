@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Modifiable image pixels, owned by the code that holds the buffer (ADR-0026, ADR-0033, REQ-SPRITE-009,
  * REQ-SPR-001).
@@ -52,21 +54,6 @@ public final class PixelBuffer
     /** Separator of a width and a height in messages. */
     private static final String TIMES = " x ";
 
-    /**
-     * Checks that a size is positive.
-     *
-     * @param value The size.
-     * @param name The name of the size, for the message.
-     * @throws IllegalArgumentException If the size is not positive.
-     */
-    private static void checkPositive(int value, String name)
-    {
-        if (value <= 0)
-        {
-            throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
-
     /** Width in pixels. */
     private final int width;
     /** Height in pixels. */
@@ -86,8 +73,8 @@ public final class PixelBuffer
     {
         super();
 
-        checkPositive(width, "Width");
-        checkPositive(height, "Height");
+        Checks.positive(width, "Width");
+        Checks.positive(height, "Height");
         if ((long) width * height > MAX_PIXELS)
         {
             throw new IllegalArgumentException("Too many pixels: " + width + TIMES + height);

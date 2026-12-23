@@ -95,18 +95,6 @@ final class TiledObjects
     }
 
     /**
-     * Creates a level.
-     *
-     * @param map The tile map.
-     * @param objects The objects.
-     * @return The level.
-     */
-    static TiledLevel level(TileMap map, List<TiledObject> objects)
-    {
-        return new TiledLevel(map, objects);
-    }
-
-    /**
      * Creates the layers of a map.
      *
      * @param layers The tile layers, in their order, for their names.
@@ -121,7 +109,7 @@ final class TiledObjects
         {
             names.add(layer.getString(NAME, NONE));
         }
-        return new TiledLayers(Collections.unmodifiableList(names), Collections.unmodifiableList(maps), objects);
+        return new TiledLayers(new MapLayers(names, maps), objects);
     }
 
     /**

@@ -71,16 +71,21 @@ final class ShapesTest
     private static int[] rasterize(CommandBuffer commands, Shapes shapes)
     {
         final int[] grid = new int[GRID * GRID];
+        final RenderCommand command = new RenderCommand();
         for (int entry = 0; entry < commands.size(); entry++)
         {
-            assertEquals(shapes.getTexture(), commands.getTexture(entry));
-            assertEquals(0.0F, commands.getRotation(entry));
-            assertEquals(0.0F, commands.getPivotX(entry));
-            assertEquals(0.0F, commands.getPivotY(entry));
-            final int x = whole(commands.getX(entry));
-            final int y = whole(commands.getY(entry));
-            final int width = whole(commands.getScaleX(entry));
-            final int height = whole(commands.getScaleY(entry));
+            commands.readEntry(entry, command);
+            assertEquals(shapes.getTexture(), command.getTexture());
+            assertEquals(0.0F, command.getRotation());
+            assertEquals(0.0F, command.getPivotX());
+            assertEquals(0.0F, command.getPivotY());
+            final int x = whole(command.getX());
+            commands.readEntry(entry, command);
+            final int y = whole(command.getY());
+            commands.readEntry(entry, command);
+            final int width = whole(command.getScaleX());
+            commands.readEntry(entry, command);
+            final int height = whole(command.getScaleY());
             assertTrue(width > 0 && height > 0);
             for (int j = y; j < y + height; j++)
             {
@@ -355,7 +360,9 @@ final class ShapesTest
             shapes.line(commands, 3.0F, 3.0F, 3.0F, 3.0F);
             shapes.line(commands, -0.0F, 2.0F, 0.0F, 9.0F);
             assertEquals(1, commands.size());
-            assertEquals(-1.0F, commands.getX(0));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(-1.0F, command.getX());
         }
     }
 
@@ -373,18 +380,21 @@ final class ShapesTest
             shapes.line(commands, 4.0F, 20.0F, 1.0F, 24.0F);
 
             assertEquals(2, commands.size());
-            assertEquals(shapes.getTexture(), commands.getTexture(0));
-            assertEquals(1, commands.getSourceWidth(0));
-            assertEquals(1, commands.getSourceHeight(0));
-            assertEquals(4.0F, commands.getX(0));
-            assertEquals(20.0F, commands.getY(0));
-            assertEquals(0.0F, commands.getPivotX(0));
-            assertEquals(0.5F, commands.getPivotY(0));
-            assertEquals(5.0F, commands.getScaleX(0));
-            assertEquals(2.0F, commands.getScaleY(0));
-            assertEquals((float) Math.toDegrees(Math.atan2(4.0, 3.0)), commands.getRotation(0));
-            assertEquals((float) Math.toDegrees(Math.atan2(-4.0, -3.0)), commands.getRotation(1));
-            assertEquals(5.0F, commands.getScaleX(1));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(shapes.getTexture(), command.getTexture());
+            assertEquals(1, command.getSourceWidth());
+            assertEquals(1, command.getSourceHeight());
+            assertEquals(4.0F, command.getX());
+            assertEquals(20.0F, command.getY());
+            assertEquals(0.0F, command.getPivotX());
+            assertEquals(0.5F, command.getPivotY());
+            assertEquals(5.0F, command.getScaleX());
+            assertEquals(2.0F, command.getScaleY());
+            assertEquals((float) Math.toDegrees(Math.atan2(4.0, 3.0)), command.getRotation());
+            commands.readEntry(1, command);
+            assertEquals((float) Math.toDegrees(Math.atan2(-4.0, -3.0)), command.getRotation());
+            assertEquals(5.0F, command.getScaleX());
         }
     }
 
@@ -404,9 +414,11 @@ final class ShapesTest
 
             final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
             shapes.fillRectangle(commands, 0.0F, 0.0F, 2.0F, 2.0F);
-            assertEquals(Shapes.WHITE, commands.getTint(0));
-            assertEquals(0, commands.getLayer(0));
-            assertSame(BlendMode.NORMAL, commands.getBlend(0));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(Shapes.WHITE, command.getTint());
+            assertEquals(0, command.getLayer());
+            assertSame(BlendMode.NORMAL, command.getBlend());
 
             commands.setViewport(new Viewport(10, 20, 30, 40));
             assertSame(shapes, shapes.color(0x80FF0000).width(2.0F).layer(4).blend(BlendMode.ADDITIVE));
@@ -415,16 +427,43 @@ final class ShapesTest
             shapes.rectangle(commands, 0.0F, 0.0F, 9.0F, 9.0F);
             for (int entry = 1; entry < commands.size(); entry++)
             {
-                assertEquals(0x80FF0000, commands.getTint(entry));
-                assertEquals(4, commands.getLayer(entry));
-                assertSame(BlendMode.ADDITIVE, commands.getBlend(entry));
-                assertEquals(10, commands.getViewportX(entry));
-                assertEquals(20, commands.getViewportY(entry));
+                commands.readEntry(entry, command);
+                assertEquals(0x80FF0000, command.getTint());
+                assertEquals(4, command.getLayer());
+                assertSame(BlendMode.ADDITIVE, command.getBlend());
+                assertEquals(10, command.getViewportX());
+                assertEquals(20, command.getViewportY());
             }
             assertEquals(0x80FF0000, shapes.getColor());
             assertEquals(2.0F, shapes.getWidth());
             assertEquals(4, shapes.getLayer());
             assertSame(BlendMode.ADDITIVE, shapes.getBlend());
+        }
+    }
+
+    /**
+     * A filled rectangle returns the commands, which set the other fields of its entry, the color and the entries before
+     * it kept; an empty one adds no entry and returns them too.
+     */
+    @Test
+    void testFillRectangleChained()
+    {
+        try (Shapes shapes = new Shapes(new FakeTextures()))
+        {
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+            shapes.color(0xFF102030).fillRectangle(commands, 0.0F, 0.0F, 2.0F, 2.0F);
+
+            assertSame(commands, shapes.fillRectangle(commands, 4.0F, 0.0F, 2.0F, 2.0F).alpha(0.25F));
+            assertEquals(2, commands.size());
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(1.0F, command.getAlpha());
+            commands.readEntry(1, command);
+            assertEquals(0.25F, command.getAlpha());
+            assertEquals(0xFF102030, command.getTint());
+
+            assertSame(commands, shapes.fillRectangle(commands, 4.0F, 0.0F, 0.0F, 2.0F));
+            assertEquals(2, commands.size());
         }
     }
 
@@ -528,7 +567,7 @@ final class ShapesTest
             shapes.color(0xFF00FF00).width(1.5F);
             shapes.line(commands, offset, 2.0F, 40.0F, 30.0F + offset);
             shapes.line(commands, 0.0F, 3.0F + offset, 40.0F, 3.0F + offset);
-            shapes.fillRectangle(commands, offset, 10.0F, 20.0F, 12.0F);
+            shapes.fillRectangle(commands, offset, 10.0F, 20.0F, 12.0F).alpha(0.5F);
             shapes.rectangle(commands, 30.0F + offset, 10.0F, 20.0F, 12.0F);
             shapes.fillCircle(commands, 60.0F + offset, 40.0F, 12.0F);
             shapes.circle(commands, 100.0F, 40.0F + offset, 15.0F);

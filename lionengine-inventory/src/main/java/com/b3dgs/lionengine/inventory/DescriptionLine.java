@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.inventory;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * One line of the description of an item, given by an {@link ItemDescriber}: a text and its color (REQ-INV-009,
  * ADR-0170).
@@ -39,9 +41,6 @@ public record DescriptionLine(String text, int color)
      */
     public DescriptionLine
     {
-        if (text == null)
-        {
-            throw new IllegalArgumentException("Text of a description line must not be null");
-        }
+        Checks.notNull(text, "Text of a description line");
     }
 }

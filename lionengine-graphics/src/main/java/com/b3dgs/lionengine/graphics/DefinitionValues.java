@@ -16,13 +16,11 @@
  */
 package com.b3dgs.lionengine.graphics;
 
-import com.b3dgs.lionengine.Configuration;
-import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * What the readers of the definition files of the module share: the file named beside another one, the members of an
- * optional group and the names of an enumeration.
+ * What the readers of the definition files of the module share: the file named beside another one and the names of an
+ * enumeration.
  */
 final class DefinitionValues
 {
@@ -40,42 +38,6 @@ final class DefinitionValues
     {
         final int folder = key.path().lastIndexOf(SLASH);
         return folder < 0 ? name : key.path().substring(0, folder + 1) + name;
-    }
-
-    /**
-     * Reads an integer member of a group, the default of its parameter when the group is absent.
-     *
-     * @param group The configuration of the group, {@code null} if absent.
-     * @param parameter The parameter of the member.
-     * @return The value.
-     */
-    static int readInt(Configuration group, Parameter<Integer> parameter)
-    {
-        return group == null ? parameter.getDefault().intValue() : parameter.readInt(group);
-    }
-
-    /**
-     * Reads a real member of a group, the default of its parameter when the group is absent.
-     *
-     * @param group The configuration of the group, {@code null} if absent.
-     * @param parameter The parameter of the member.
-     * @return The value.
-     */
-    static double readDouble(Configuration group, Parameter<Double> parameter)
-    {
-        return group == null ? parameter.getDefault().doubleValue() : parameter.readDouble(group);
-    }
-
-    /**
-     * Reads a boolean member of a group, the default of its parameter when the group is absent.
-     *
-     * @param group The configuration of the group, {@code null} if absent.
-     * @param parameter The parameter of the member.
-     * @return The value.
-     */
-    static boolean readBoolean(Configuration group, Parameter<Boolean> parameter)
-    {
-        return group == null ? parameter.getDefault().booleanValue() : parameter.readBoolean(group);
     }
 
     /**

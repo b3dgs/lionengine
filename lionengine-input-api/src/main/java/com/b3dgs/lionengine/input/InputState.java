@@ -16,10 +16,12 @@
  */
 package com.b3dgs.lionengine.input;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Action state seen by the update steps, with per-step edges, analog values, pointer positions and device connections
  * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-006, REQ-IN-008, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046,
- * ADR-0096, ADR-0098, ADR-0099, ADR-0111, ADR-0205, ADR-0465).
+ * ADR-0096, ADR-0098, ADR-0099, ADR-0111, ADR-0205, ADR-0465, ADR-0472).
  *
  * <p>
  * Raw input reaches it on the runtime thread: an adapter posts {@link com.b3dgs.lionengine.InboxEvent}s to the loop's
@@ -50,6 +52,14 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
+ * Axes on digital actions (ADR-0472): a stick or a trigger bound to a digital action counts as one held code while it
+ * is pushed to the half of its binding as far as its threshold, on its raw value without dead zone, and until it falls
+ * under {@code 0.8} times the threshold; of several devices, the one that pushes it the furthest counts. The edges
+ * follow the same rules as those of a button. The values an adapter merges between two deliveries are lost: a stick
+ * pushed and let go within one of them gives no edge.
+ * </p>
+ *
+ * <p>
  * Several devices (ADR-0465): the {@link InputDevice}s attached to one state, such as every gamepad slot of a single
  * player, are told apart by their index ({@link InputDevice#getIndex()}). A code is held while at least one of them
  * holds it: a press of a code another device already holds gives no edge, and its release gives one only when no
@@ -62,7 +72,8 @@ package com.b3dgs.lionengine.input;
  * Controls of the game itself (ADR-0465), such as the buttons it draws on a touch screen: {@link #setHeld(Action,
  * boolean)} holds a digital action and {@link #setValue(Action, double)} gives the value of an analog one, beside its
  * bindings. They count as one more held code and one more binding, with the same edges and the same rule of the largest
- * magnitude, so that the game reads the action once, whatever the player uses.
+ * magnitude, so that the game reads the action once, whatever the player uses. The rectangles a finger holds are given
+ * to {@link #getTouchAreas()}, which holds their actions in the step of the touch (ADR-0472).
  * </p>
  *
  * <p>
@@ -87,7 +98,8 @@ package com.b3dgs.lionengine.input;
  *
  * <p>
  * Key capture (ADR-0111): {@link #getPressedCode()} gives the code of the first button pressed in the current step,
- * bound to an action or not, so that a settings menu binds the key the player presses next.
+ * bound to an action or not, so that a settings menu binds the key the player presses next; {@link #getPushedAxis()}
+ * and {@link #getPushedSign()} give the stick or the trigger pushed in the step (ADR-0472).
  * </p>
  *
  * <p>
@@ -140,22 +152,8 @@ public final class InputState
     private static final int PENDING_RELEASED = 1 << 4;
     /** Source of the codes and axes set without a device, after the device indices. */
     private static final int DIRECT = DEVICES;
-
-    /**
-     * Checks bindings.
-     *
-     * @param bindings The bindings.
-     * @return The bindings.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    private static Bindings check(Bindings bindings)
-    {
-        if (bindings == null)
-        {
-            throw new IllegalArgumentException("Bindings must not be null");
-        }
-        return bindings;
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String BINDINGS_NAME = "Bindings";
 
     /** Sources that hold each code, by code, one bit per source: a device index or {@link #DIRECT} (pending state). */
     private final int[] heldBy = new int[InputCodes.LIMIT];
@@ -173,8 +171,12 @@ public final class InputState
     private double[] values;
     /** Raw values of the axes, by source: a device index or {@link #DIRECT} (pending state). */
     private final AxisValues axes = new AxisValues(DIRECT + 1);
+    /** Half axes held as codes of the digital actions. */
+    private final AxisHolds axisHolds;
     /** Positions of the pointers, pending and of the current step. */
     private final PointerPositions positions = new PointerPositions();
+    /** Areas of the touch screen that hold actions, {@code null} until the game asks for them. */
+    private TouchAreas areas;
     /** Device indices connected since the last step, one bit per index. */
     private int pendingConnected;
     /** Device indices disconnected since the last step, one bit per index. */
@@ -198,12 +200,13 @@ public final class InputState
      */
     public InputState(Bindings bindings)
     {
-        this.bindings = check(bindings);
+        this.bindings = Checks.notNull(bindings, BINDINGS_NAME);
         heldCount = new int[bindings.getIdLimit()];
         flags = new int[bindings.getIdLimit()];
         values = new double[bindings.getIdLimit()];
         gameHeld = new boolean[bindings.getIdLimit()];
         gameValues = new double[bindings.getIdLimit()];
+        axisHolds = new AxisHolds(axes, bindings);
     }
 
     /**
@@ -234,8 +237,13 @@ public final class InputState
      */
     public void setBindings(Bindings bindings)
     {
-        final Bindings next = check(bindings);
+        final Bindings next = Checks.notNull(bindings, BINDINGS_NAME);
         final int[] counts = countHeld(next);
+        axisHolds.rebind(this.bindings, next, counts);
+        if (areas != null)
+        {
+            areas.rebind(next, counts);
+        }
         final int[] nextFlags = new int[counts.length];
         final double[] nextValues = new double[counts.length];
         final boolean[] nextGameHeld = new boolean[counts.length];
@@ -272,11 +280,25 @@ public final class InputState
     }
 
     /**
-     * Holds or releases a digital action from the game itself, such as a button drawn on a touch screen, beside the
-     * codes bound to it. Applied to the pending state, taken by the next {@link #advance()} with its pressed or
-     * released edge: a control computed from the pointers of a step acts at the next step. The action stays held until
-     * the call that releases it; the same call again does nothing. It is no code: {@link #getPressedCode()} does not
-     * see it. Runtime thread.
+     * Returns the areas of the touch screen that hold actions while a finger is on them, created at the first call.
+     *
+     * @return The areas, the same at each call, none and off at the first one.
+     */
+    public TouchAreas getTouchAreas()
+    {
+        if (areas == null)
+        {
+            areas = new TouchAreas(this);
+        }
+        return areas;
+    }
+
+    /**
+     * Holds or releases a digital action from the game itself, such as a control that {@link #getTouchAreas()} cannot
+     * describe, beside the codes bound to it. Applied to the pending state, taken by the next {@link #advance()} with
+     * its pressed or released edge: a control computed from the pointers of a step acts at the next step. The action
+     * stays held until the call that releases it; the same call again does nothing. It is no code: {@link
+     * #getPressedCode()} does not see it. Runtime thread.
      *
      * @param action A digital action of the bindings.
      * @param down {@code true} to hold the action, {@code false} to release it.
@@ -395,7 +417,7 @@ public final class InputState
      *
      * @param id The action id.
      */
-    private void hold(int id)
+    void hold(int id)
     {
         if (heldCount[id] == 0)
         {
@@ -409,7 +431,7 @@ public final class InputState
      *
      * @param id The action id.
      */
-    private void free(int id)
+    void free(int id)
     {
         heldCount[id]--;
         if (heldCount[id] == 0)
@@ -457,6 +479,7 @@ public final class InputState
     void setAxis(int source, int axis, double value)
     {
         axes.set(source, axis, value);
+        axisHolds.update(this, axis);
     }
 
     /**
@@ -472,6 +495,18 @@ public final class InputState
     public void setPointer(int pointer, double x, double y, boolean inside)
     {
         positions.set(pointer, x, y, inside);
+        updateAreas();
+    }
+
+    /**
+     * Holds and releases the actions of the touch areas from the pending positions of the pointers.
+     */
+    private void updateAreas()
+    {
+        if (areas != null)
+        {
+            areas.update(positions);
+        }
     }
 
     /**
@@ -506,6 +541,7 @@ public final class InputState
      */
     public void advance()
     {
+        updateAreas();
         for (int id = 0; id < flags.length; id++)
         {
             final int pending = flags[id];
@@ -542,6 +578,7 @@ public final class InputState
     public void advance(ActionFrame frame)
     {
         checkFrame(frame);
+        updateAreas();
         for (int id = 0; id < flags.length; id++)
         {
             flags[id] = frame.getStates()[id];
@@ -617,6 +654,30 @@ public final class InputState
     public int getPressedCode()
     {
         return pressedCode;
+    }
+
+    /**
+     * Returns the first gamepad axis pushed in the current step, whether or not an action is bound to it: a stick or a
+     * trigger whose raw value reached {@link Bindings#DEFAULT_THRESHOLD}. A menu reads it with {@link
+     * #getPressedCode()} to bind what a player moves (key capture), and {@link #getPushedSign()} tells the half. Like a
+     * press, a push belongs to the first step after it arrived, and an axis held there is not pushed again before it
+     * was let go.
+     *
+     * @return The axis code, such as {@link GamepadAxis#RIGHT_TRIGGER}, or {@link #NO_CODE} if no axis was pushed.
+     */
+    public int getPushedAxis()
+    {
+        return axisHolds.getAxis();
+    }
+
+    /**
+     * Returns the half of the axis pushed in the current step ({@link #getPushedAxis()}).
+     *
+     * @return {@code 1} for right, down and a trigger, {@code -1} for left and up, {@code 0} if no axis was pushed.
+     */
+    public int getPushedSign()
+    {
+        return axisHolds.getSign();
     }
 
     /**
@@ -719,6 +780,11 @@ public final class InputState
         pendingDisconnected = 0;
         pressedCode = pendingPressedCode;
         pendingPressedCode = NO_CODE;
+        axisHolds.advance();
+        if (areas != null)
+        {
+            areas.advance();
+        }
     }
 
     /**
@@ -751,8 +817,8 @@ public final class InputState
     }
 
     /**
-     * Computes the value of an analog action: of the value the game gives and its bindings, the one of largest
-     * magnitude, the first on a tie.
+     * Computes the value of an analog action: of the value the game gives, the one of the touch areas and its bindings,
+     * the one of largest magnitude, the first on a tie.
      *
      * @param id The action id.
      * @return The value in {@code [-1, 1]}.
@@ -761,15 +827,16 @@ public final class InputState
     {
         final int[] codes = bindings.codesOf(id);
         final int[] signs = bindings.signsOf(id);
-        final double[] deadZones = bindings.deadZonesOf(id);
-        double best = gameValues[id];
+        final double[] limits = bindings.limitsOf(id);
+        final double touched = areas == null ? 0.0 : areas.getValue(id);
+        double best = Math.abs(touched) > Math.abs(gameValues[id]) ? touched : gameValues[id];
         for (int i = 0; i < codes.length; i++)
         {
             final int code = codes[i];
             double value = 0.0;
             if (InputCodes.isAxis(code))
             {
-                value = signs[i] * axes.get(code, deadZones[i]);
+                value = signs[i] * axes.get(code, limits[i]);
             }
             else if (heldBy[code] != 0)
             {
@@ -840,7 +907,7 @@ public final class InputState
      * @param action The action.
      * @throws IllegalArgumentException If the action is {@code null} or not declared in the bindings.
      */
-    private void checkDeclared(Action action)
+    void checkDeclared(Action action)
     {
         if (!bindings.contains(action))
         {
@@ -855,7 +922,7 @@ public final class InputState
      * @return The action id.
      * @throws IllegalArgumentException If the action is {@code null}, not declared in the bindings, or not analog.
      */
-    private int checkAnalog(Action action)
+    int checkAnalog(Action action)
     {
         checkDeclared(action);
         if (action.kind() != ActionKind.ANALOG)

@@ -19,7 +19,9 @@ package com.b3dgs.lionengine.examples.input;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.sdl.SdlGamepads;
@@ -27,12 +29,9 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.SceneManager;
+import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * Plays {@link GamepadSquare} with gamepads in a window drawn with OpenGL: the SDL gamepads beside the LWJGL platform
@@ -72,7 +71,7 @@ public final class GamepadLwjgl
      *
      * @param log The log of the game, which tells the gamepads plugged in and out at the information level.
      * @return The game, to close once it ran.
-     * @throws IllegalStateException If GLFW or SDL cannot start.
+     * @throws IllegalStateException If GLFW cannot start.
      */
     public static Game create(Log log)
     {
@@ -81,7 +80,6 @@ public final class GamepadLwjgl
                                                          DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
 
@@ -122,16 +120,14 @@ public final class GamepadLwjgl
      * The game of the example, ready to run.
      *
      * @param platform The platform, with the renderer attached.
-     * @param loop The game loop.
+     * @param wiring The loop wiring, which runs the scene.
      * @param gamepads The gamepads, their slots attached to the input state.
-     * @param scenes The scenes, the square being active.
      * @param square The scene of the square.
      * @since 11.0.0
      */
     public record Game(Platform platform,
-                       GameLoop loop,
+                       GameWiring wiring,
                        SdlGamepads gamepads,
-                       SceneManager scenes,
                        GamepadSquare square)
         implements AutoCloseable
     {
@@ -144,24 +140,21 @@ public final class GamepadLwjgl
          * @param clock The clock of the loop.
          * @param log The log of the game.
          * @return The game.
-         * @throws IllegalStateException If SDL cannot start.
          */
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log)
         {
             final InputState state = new InputState(GamepadSquare.BINDINGS);
-            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
-            final SceneManager scenes = new SceneManager();
-            final GameLoop loop = GamepadDesktop.createLoop(clock, log, state, scenes, commands, backend);
-            final SdlGamepads gamepads = new SdlGamepads(platform, loop.getInbox());
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
+            wiring.addInput(state);
+            final SdlGamepads gamepads = SdlGamepads.openOrNone(platform, wiring.getInbox(), log);
             final GamepadSquare square = new GamepadSquare(backend.getTextureStore(),
-                                                           commands,
+                                                           wiring.getCommands(),
                                                            state,
                                                            attach(state, gamepads),
                                                            log,
                                                            WIDTH,
                                                            HEIGHT);
-            scenes.switchTo(square);
-            return new Game(platform, loop, gamepads, scenes, square);
+            return new Game(platform, wiring, gamepads, square);
         }
 
         /**
@@ -169,8 +162,8 @@ public final class GamepadLwjgl
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
+            wiring.start(square);
+            wiring.close();
         }
 
         /**

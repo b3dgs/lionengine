@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
@@ -99,10 +100,7 @@ public final class GamepadSeats
         for (int seat = 0; seat < Math.min(SEATS, devices.size()); seat++)
         {
             final InputDevice device = devices.get(seat);
-            if (device == null)
-            {
-                throw new IllegalArgumentException("Gamepad slot must not be null");
-            }
+            Checks.notNull(device, "Gamepad slot");
             slots[seat] = device;
             device.attach(states[seat]);
         }

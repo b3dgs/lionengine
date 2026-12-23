@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
@@ -111,8 +112,8 @@ public final class TileBlocksLoader
     {
         super();
 
-        LevelChecks.checkNotNull(resources, "Resources");
-        LevelChecks.checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
         tilesets = new TilesetLoader(resources, reader);
@@ -130,7 +131,7 @@ public final class TileBlocksLoader
      */
     public TileBlocks load(ResourceKey key)
     {
-        LevelChecks.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         return TileBlocksReader.read(new Configuration(resources.readJson(key, reader).asObject()), tilesets);
     }
 }

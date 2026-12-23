@@ -53,6 +53,7 @@ import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -74,7 +75,6 @@ import com.b3dgs.lionengine.tilemap.TileMapOverview;
 import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.tilemap.Tileset;
@@ -350,29 +350,34 @@ public final class TileMapTest
         map.render(commands, 0, 0, WIDTH * 16, HEIGHT * 16);
 
         assertEquals(WIDTH * HEIGHT - 1, commands.size());
-        assertEquals(0.0F, commands.getX(0), 0.0F);
-        assertEquals(0.0F, commands.getY(0), 0.0F);
-        assertEquals(16, commands.getSourceX(0));
-        assertEquals(16, commands.getSourceY(0));
-        assertEquals(2, commands.getLayer(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getX(), 0.0F);
+        assertEquals(0.0F, command.getY(), 0.0F);
+        assertEquals(16, command.getSourceX());
+        assertEquals(16, command.getSourceY());
+        assertEquals(2, command.getLayer());
         final int last = commands.size() - 1;
-        assertEquals((WIDTH - 1) * 16.0F, commands.getX(last), 0.0F);
-        assertEquals((HEIGHT - 1) * 16.0F, commands.getY(last), 0.0F);
-        assertEquals(16, commands.getSourceX(last));
-        assertEquals(16, commands.getSourceY(last));
+        commands.readEntry(last, command);
+        assertEquals((WIDTH - 1) * 16.0F, command.getX(), 0.0F);
+        assertEquals((HEIGHT - 1) * 16.0F, command.getY(), 0.0F);
+        assertEquals(16, command.getSourceX());
+        assertEquals(16, command.getSourceY());
 
         commands.clear();
         map.render(commands, 8, 4, 32, 16);
         assertEquals(5, commands.size());
-        assertEquals(-8.0F, commands.getX(2), 0.0F);
-        assertEquals(4.0F, commands.getY(2), 0.0F);
+        commands.readEntry(2, command);
+        assertEquals(-8.0F, command.getX(), 0.0F);
+        assertEquals(4.0F, command.getY(), 0.0F);
 
         commands.clear();
         map.setRenderMargin(1);
         map.render(commands, 16, 16, 16, 16);
         assertEquals(8, commands.size());
-        assertEquals(-16.0F, commands.getX(0), 0.0F);
-        assertEquals(-16.0F, commands.getY(0), 0.0F);
+        commands.readEntry(0, command);
+        assertEquals(-16.0F, command.getX(), 0.0F);
+        assertEquals(-16.0F, command.getY(), 0.0F);
 
         commands.clear();
         map.setRenderMargin(0);
@@ -509,9 +514,11 @@ public final class TileMapTest
         map.setRenderMargin(0);
         map.render(commands, 0, 0, TileOrientation.COUNT * 16, 16);
         assertEquals(TileOrientation.COUNT, commands.size());
-        assertEquals(0.0F, commands.getX(0), 0.0F);
-        assertEquals(0.0F, commands.getPivotX(0), 0.0F);
-        assertEquals(1.0F, commands.getScaleX(0), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getX(), 0.0F);
+        assertEquals(0.0F, command.getPivotX(), 0.0F);
+        assertEquals(1.0F, command.getScaleX(), 0.0F);
         final float[] scaleX =
         {
             1.0F, -1.0F, 1.0F, -1.0F, -1.0F, 1.0F, 1.0F, -1.0F
@@ -526,13 +533,14 @@ public final class TileMapTest
         };
         for (int orientation = 1; orientation < TileOrientation.COUNT; orientation++)
         {
-            assertEquals(orientation * 16.0F + 8.0F, commands.getX(orientation), 0.0F);
-            assertEquals(8.0F, commands.getY(orientation), 0.0F);
-            assertEquals(8.0F, commands.getPivotX(orientation), 0.0F);
-            assertEquals(8.0F, commands.getPivotY(orientation), 0.0F);
-            assertEquals(scaleX[orientation], commands.getScaleX(orientation), 0.0F);
-            assertEquals(scaleY[orientation], commands.getScaleY(orientation), 0.0F);
-            assertEquals(rotation[orientation], commands.getRotation(orientation), 0.0F);
+            commands.readEntry(orientation, command);
+            assertEquals(orientation * 16.0F + 8.0F, command.getX(), 0.0F);
+            assertEquals(8.0F, command.getY(), 0.0F);
+            assertEquals(8.0F, command.getPivotX(), 0.0F);
+            assertEquals(8.0F, command.getPivotY(), 0.0F);
+            assertEquals(scaleX[orientation], command.getScaleX(), 0.0F);
+            assertEquals(scaleY[orientation], command.getScaleY(), 0.0F);
+            assertEquals(rotation[orientation], command.getRotation(), 0.0F);
         }
         map.close();
         group.release();
@@ -592,7 +600,9 @@ public final class TileMapTest
         final CommandBuffer commands = new CommandBuffer(48, 16, 1);
         map.setRenderMargin(0);
         map.render(commands, 0, 0, 48, 16);
-        assertEquals(sheet.getCellX(3), commands.getSourceX(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(sheet.getCellX(3), command.getSourceX());
         // 0.5 s at 60 steps per second: frames 3, 4 and 5 of 0.2 s each, the third shown from 0.4 s to 0.6 s.
         for (int step = 0; step < 30; step++)
         {
@@ -603,27 +613,33 @@ public final class TileMapTest
         map.render(commands, 0, 0, 48, 16);
         for (int tx = 0; tx < 3; tx++)
         {
-            assertEquals(sheet.getCellX(5), commands.getSourceX(tx));
-            assertEquals(sheet.getCellY(5), commands.getSourceY(tx));
+            commands.readEntry(tx, command);
+            assertEquals(sheet.getCellX(5), command.getSourceX());
+            assertEquals(sheet.getCellY(5), command.getSourceY());
             assertEquals(0, map.get(tx, 0));
         }
-        assertEquals(-1.0F, commands.getScaleX(1), 0.0F);
-        assertEquals(90.0F, commands.getRotation(2), 0.0F);
+        commands.readEntry(1, command);
+        assertEquals(-1.0F, command.getScaleX(), 0.0F);
+        commands.readEntry(2, command);
+        assertEquals(90.0F, command.getRotation(), 0.0F);
         assertEquals(0, changes[0]);
         assertSame(animation, tileset.getAnimation(0));
 
         final TileMapChunks chunks = TileMapChunks.create(map, textures, 4, 1);
         commands.clear();
         chunks.render(commands, 0, 0, 48, 16);
-        final int baked = commands.getTexture(0);
+        commands.readEntry(0, command);
+        final int baked = command.getTexture();
         assertEquals(4, commands.size());
         map.update(0.2);
         commands.clear();
         chunks.render(commands, 0, 0, 48, 16);
-        assertEquals(baked, commands.getTexture(0));
+        commands.readEntry(0, command);
+        assertEquals(baked, command.getTexture());
         // 0.7 s: back to the second frame, ping-pong.
-        assertEquals(sheet.getCellX(4), commands.getSourceX(1));
-        assertEquals(sheet.getCellY(4), commands.getSourceY(1));
+        commands.readEntry(1, command);
+        assertEquals(sheet.getCellX(4), command.getSourceX());
+        assertEquals(sheet.getCellY(4), command.getSourceY());
         map.close();
         group.release();
 
@@ -701,8 +717,11 @@ public final class TileMapTest
         map.setRenderMargin(0);
         map.render(commands, 0, 0, 48, 48);
         assertEquals(8, commands.size());
-        assertEquals(16, commands.getSourceX(1));
-        assertEquals(16, commands.getSourceY(3));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(16, command.getSourceX());
+        commands.readEntry(3, command);
+        assertEquals(16, command.getSourceY());
 
         map.close();
         group.release();
@@ -1000,10 +1019,12 @@ public final class TileMapTest
         final CommandBuffer commands = new CommandBuffer(320, 240, 1);
         overview.render(commands, 0, 12, 2);
         assertEquals(1, commands.size());
-        assertEquals(second, commands.getTexture(0));
-        assertEquals(3, commands.getSourceWidth(0));
-        assertEquals(2.0F, commands.getScaleX(0), 0.0F);
-        assertEquals(12.0F, commands.getY(0), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(second, command.getTexture());
+        assertEquals(3, command.getSourceWidth());
+        assertEquals(2.0F, command.getScaleX(), 0.0F);
+        assertEquals(12.0F, command.getY(), 0.0F);
         assertEquals(2, overview.getCellX(5, 0, 2));
         assertEquals(-1, overview.getCellX(6, 0, 2));
         assertEquals(-1, overview.getCellX(-1, 0, 2));
@@ -1339,7 +1360,7 @@ public final class TileMapTest
 
     /**
      * A Tiled map with an object layer loads its objects in tiles from the bottom-left, Y up, with their types and
-     * properties as text; a polygon is refused (REQ-MAP-010, ADR-0136, TiledLevelTest).
+     * properties as text; a polygon is refused (REQ-MAP-010, ADR-0136, TiledObjectsTest).
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -1355,7 +1376,7 @@ public final class TileMapTest
         final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
         final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
 
-        final TiledLevel level = loader.loadLevel(group, LEVEL);
+        final TiledLayers level = loader.loadLayers(group, LEVEL);
 
         assertEquals(2, level.objects().size());
         final TiledObject player = level.getObjects("player").get(0);
@@ -1366,12 +1387,12 @@ public final class TileMapTest
         assertEquals(1.0, enemy.y(), 0.0);
         assertEquals(2.0, enemy.width(), 0.0);
         assertEquals("2.5", enemy.getProperty("speed", null));
-        level.map().close();
+        level.layers().close();
 
         write(memory, LEVEL, TILED.replace("DATA}]", "\"data\": [1, 2, 0, 0, 3, 6]}, {\"type\": \"objectgroup\", "
                                                      + "\"objects\": [{\"x\": 0, \"y\": 0, \"polygon\": []}]}]"));
         final DefinitionException exception = assertThrows(DefinitionException.class,
-                                                           () -> loader.loadLevel(group, LEVEL));
+                                                           () -> loader.loadLayers(group, LEVEL));
         assertTrue(exception.getMessage(), exception.getMessage().startsWith("Object shape not supported: polygon"));
         group.release();
     }
@@ -1401,12 +1422,12 @@ public final class TileMapTest
 
         final TiledLayers loaded = loader.loadLayers(group, LEVEL);
 
-        assertEquals(2, loaded.maps().size());
-        assertEquals("ground", loaded.names().get(0));
-        assertEquals("tops", loaded.names().get(1));
-        assertTrue(loaded.hasMap("tops"));
-        final TileMap ground = loaded.getMap("ground");
-        final TileMap tops = loaded.getMap("tops");
+        assertEquals(2, loaded.layers().getMaps().size());
+        assertEquals("ground", loaded.layers().getNames().get(0));
+        assertEquals("tops", loaded.layers().getNames().get(1));
+        assertTrue(loaded.layers().hasMap("tops"));
+        final TileMap ground = loaded.layers().getMap("ground");
+        final TileMap tops = loaded.layers().getMap("tops");
         assertEquals(0, ground.get(0, 1));
         assertEquals(5, ground.get(2, 0));
         assertTrue(ground.isEmpty(2, 1));
@@ -1421,7 +1442,7 @@ public final class TileMapTest
 
         final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
         assertTrue(exception.getMessage(), exception.getMessage().startsWith("Several tile layers are not supported"));
-        loaded.close();
+        loaded.layers().close();
         assertTrue(ground.isClosed());
         assertTrue(tops.isClosed());
         group.release();
@@ -1454,8 +1475,8 @@ public final class TileMapTest
 
         final TiledLayers loaded = loader.loadLayers(group, LEVEL);
 
-        final TileMap ground = loaded.getMap("ground");
-        final TileMap forest = loaded.getMap("trees");
+        final TileMap ground = loaded.layers().getMap("ground");
+        final TileMap forest = loaded.layers().getMap("trees");
         assertEquals(2, group.size());
         assertEquals(LEVEL, ground.getTileset().getId());
         assertEquals(trees, forest.getTileset().getId());
@@ -1464,7 +1485,7 @@ public final class TileMapTest
         assertEquals(5, forest.get(2, 0));
         assertEquals(TileCollision.SOLID, forest.getTileset().getCollision(1));
         assertEquals(TileCollision.EMPTY, ground.getTileset().getCollision(1));
-        loaded.close();
+        loaded.layers().close();
         group.release();
 
         write(memory, LEVEL, twoTilesets.replace("DATA", "\"name\": \"mixed\", \"data\": [1, 8, 0, 0, 0, 0]"));
@@ -1494,14 +1515,14 @@ public final class TileMapTest
 
         final LdtkLevel level = new LdtkMapLoader(new Resources(memory)).load(group, PROJECT, "Level_0");
 
-        assertEquals(3, level.maps().size());
-        assertEquals("Ground", level.names().get(0));
-        assertEquals("Ground#2", level.names().get(1));
-        assertEquals("Top", level.names().get(2));
+        assertEquals(3, level.layers().getMaps().size());
+        assertEquals("Ground", level.layers().getNames().get(0));
+        assertEquals("Ground#2", level.layers().getNames().get(1));
+        assertEquals("Top", level.layers().getNames().get(2));
         assertTrue(level.objects().isEmpty());
-        final TileMap ground = level.getMap("Ground");
-        final TileMap stacked = level.getMap("Ground#2");
-        final TileMap top = level.getMap("Top");
+        final TileMap ground = level.layers().getMap("Ground");
+        final TileMap stacked = level.layers().getMap("Ground#2");
+        final TileMap top = level.layers().getMap("Top");
         assertEquals(0, ground.get(0, 0));
         assertEquals(1, ground.get(2, 1));
         assertEquals(4, stacked.get(0, 0));
@@ -1514,7 +1535,7 @@ public final class TileMapTest
         assertEquals(1, group.size());
         assertSame(group.get(new ResourceKey("tiles/ground.raw")), top.getTileset().getSheet());
         assertSame(ground.getTileset().getSheet(), stacked.getTileset().getSheet());
-        level.close();
+        level.layers().close();
         assertTrue(ground.isClosed());
         assertTrue(top.isClosed());
         group.release();
@@ -1568,12 +1589,12 @@ public final class TileMapTest
         assertEquals("2.5,1.5", door.arrays().get("path").get(0));
         assertEquals("4", door.getProperty("icon", ""));
         assertEquals(2.0, level.getObject("lever").x(), 0.0);
-        final Tileset tileset = level.getMap("Ground").getTileset();
+        final Tileset tileset = level.layers().getMap("Ground").getTileset();
         assertEquals(TileCollision.SLOPE, tileset.getCollision(3));
         assertEquals(0.25, tileset.getSlopeLeft(3), 0.0);
         assertEquals(0.75, tileset.getSlopeRight(3), 0.0);
         assertEquals(TileCollision.ONE_WAY, tileset.getCollision(1));
-        level.close();
+        level.layers().close();
         group.release();
     }
 

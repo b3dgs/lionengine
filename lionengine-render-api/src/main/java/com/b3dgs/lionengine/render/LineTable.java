@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Table of lines: for each line drawn, the row of a source it shows, the position it starts from and the step from a
  * pixel to the next (ADR-0256, REQ-FLOOR-002, REQ-RASTER-002).
@@ -69,10 +71,7 @@ public final class LineTable
      */
     public LineTable(int lines)
     {
-        if (lines <= 0)
-        {
-            throw new IllegalArgumentException("Lines not positive: " + lines);
-        }
+        Checks.positive(lines, "Lines");
         rows = new int[lines];
         starts = new int[lines];
         steps = new int[lines];

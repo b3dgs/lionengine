@@ -104,23 +104,23 @@ final class PinchZoomExampleTest
         fingers(20.0);
         step();
         assertTrue(example.getPinch().isActive());
-        assertEquals(1.0, example.getCamera().getZoom());
+        assertEquals(1.0, example.getCamera().getZoom().getValue());
 
         fingers(30.0);
         step();
-        assertEquals(1.5, example.getCamera().getZoom(), EPSILON);
+        assertEquals(1.5, example.getCamera().getZoom().getValue(), EPSILON);
         fingers(40.0);
         step();
-        assertEquals(2.0, example.getCamera().getZoom(), EPSILON);
+        assertEquals(2.0, example.getCamera().getZoom().getValue(), EPSILON);
 
         fingers(25.0);
         step();
-        assertEquals(1.25, example.getCamera().getZoom(), EPSILON);
+        assertEquals(1.25, example.getCamera().getZoom().getValue(), EPSILON);
 
         up(1);
         step();
         assertFalse(example.getPinch().isActive());
-        assertEquals(1.25, example.getCamera().getZoom(), EPSILON);
+        assertEquals(1.25, example.getCamera().getZoom().getValue(), EPSILON);
     }
 
     /**
@@ -133,14 +133,14 @@ final class PinchZoomExampleTest
         step();
         fingers(150.0);
         step();
-        assertEquals(PinchZoomExample.ZOOM_MAX, example.getCamera().getZoom(), EPSILON);
+        assertEquals(PinchZoomExample.ZOOM_MAX, example.getCamera().getZoom().getValue(), EPSILON);
 
         fingers(100.0);
         step();
-        assertEquals(PinchZoomExample.ZOOM_MAX * 100.0 / 150.0, example.getCamera().getZoom(), EPSILON);
+        assertEquals(PinchZoomExample.ZOOM_MAX * 100.0 / 150.0, example.getCamera().getZoom().getValue(), EPSILON);
         fingers(1.0);
         step();
-        assertEquals(PinchZoomExample.ZOOM_MIN, example.getCamera().getZoom(), EPSILON);
+        assertEquals(PinchZoomExample.ZOOM_MIN, example.getCamera().getZoom().getValue(), EPSILON);
     }
 
     /**
@@ -157,7 +157,7 @@ final class PinchZoomExampleTest
         step();
 
         assertFalse(example.getPinch().isActive());
-        assertEquals(1.0, example.getCamera().getZoom());
+        assertEquals(1.0, example.getCamera().getZoom().getValue());
     }
 
     /**

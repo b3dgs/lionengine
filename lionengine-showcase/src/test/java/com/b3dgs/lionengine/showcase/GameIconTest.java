@@ -29,6 +29,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameLaunch;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.FakeWindowAppearance;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -45,6 +47,7 @@ import com.b3dgs.lionengine.showcase.nebula.app.StarMoth;
 import com.b3dgs.lionengine.showcase.rally.app.NeonRally;
 import com.b3dgs.lionengine.showcase.reef.app.PearlPuff;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link GameIcon} and of the title and the icon set by {@link DesktopLauncher}: each game has its own 64 by
@@ -122,7 +125,7 @@ final class GameIconTest
     }
 
     /**
-     * The launcher sets the title and the icon on a platform with a window, and leaves a platform without one alone.
+     * The launch sets the title and the icon of the options on a platform with a window, and leaves a platform without one alone.
      */
     @Test
     void testSetIcon()
@@ -132,10 +135,16 @@ final class GameIconTest
         platform.setCapability(WindowAppearance.class, appearance);
         final WindowIcon icon = GameIcon.load(GAMES.get(0));
 
-        DesktopLauncher.setAppearance(platform, NeonRally.TITLE, icon);
+        final LaunchOptions options = DesktopLauncher.createOptions(NeonRally.TITLE,
+                                                                    platform.getLogicalWidth(),
+                                                                    platform.getLogicalHeight(),
+                                                                    icon);
+        final RecordingBackend renderer = new RecordingBackend();
+        new GameLaunch(options, platform, renderer, System::nanoTime);
 
         assertEquals("Neon Rally", appearance.getTitle());
         assertSame(icon, appearance.getIcon());
-        assertDoesNotThrow(() -> DesktopLauncher.setAppearance(create(), NeonRally.TITLE, icon));
+        final HeadlessPlatform bare = create();
+        assertDoesNotThrow(() -> new GameLaunch(options, bare, renderer, System::nanoTime));
     }
 }

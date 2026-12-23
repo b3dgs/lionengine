@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.input.glfw;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.awt.AWTException;
@@ -175,6 +176,9 @@ final class GlfwInputWindowTest
         player.join();
 
         assertNull(failure.get(), () -> String.valueOf(failure.get()));
+        // The letter depends on the layout of the system: W on a US one, Z on a French one
+        assertNotNull(game.character);
+        assertEquals(1, game.character.length());
         assertEquals(LoopState.STOPPED, game.loop.getState());
         assertEquals(0L, game.input.getDroppedCount());
     }
@@ -272,6 +276,8 @@ final class GlfwInputWindowTest
         private volatile double logicalPerUnitX;
         /** Logical-frame pixels per vertical screen coordinate, measured at the first step. */
         private volatile double logicalPerUnitY;
+        /** What the W key prints under the layout of the system, read at the first step. */
+        private volatile String character;
         /** Steps published to the robot thread. */
         private final AtomicInteger steps = new AtomicInteger();
 
@@ -300,6 +306,7 @@ final class GlfwInputWindowTest
             if (!measured)
             {
                 measure();
+                character = input.getKeyCharacter(Key.W);
                 measured = true;
             }
             state.advance();

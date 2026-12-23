@@ -1,7 +1,7 @@
 ---
 title: Ce que Fox Hop ajoute
 description: Ce que le jeu complet de la vitrine ajoute au jeu du tutoriel, et où le lire.
-source: 6b5ff3660add
+source: 48da36d64c4d
 ---
 
 # Ce que Fox Hop ajoute
@@ -39,7 +39,7 @@ Lisez son code dans les [sources de la vitrine](https://github.com/b3dgs/lioneng
 Regardez comment le grand jeu est organisé, pas sa longueur. Les idées sont celles que vous avez utilisées ici :
 
 - le renard et les monstres sont des objets d'un monde avec des systèmes standard ;
-- le niveau est une donnée, chargée depuis une carte Tiled ;
+- le niveau est une donnée, chargée depuis un fichier : le format de niveau du moteur, là où le jeu du tutoriel lit une carte Tiled ;
 - les règles, le dessin et les sons sont séparés ;
 - la plateforme, le moteur de rendu et l'audio viennent de l'extérieur du jeu, si bien que le même code tourne sur le bureau et sur Android.
 

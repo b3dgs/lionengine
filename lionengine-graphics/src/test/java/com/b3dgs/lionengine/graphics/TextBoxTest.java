@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -405,17 +406,21 @@ final class TextBoxTest
         box.draw(commands, "AB\nA", 0, 10.0, 20.0);
 
         assertEquals(3, commands.size());
-        assertEquals(10.0F, commands.getX(0));
-        assertEquals(21.0F, commands.getY(0));
-        assertEquals(0, commands.getSourceX(0));
-        assertEquals(14.0F, commands.getX(1));
-        assertEquals(3, commands.getSourceX(1));
-        assertEquals(10.0F, commands.getX(2));
-        assertEquals(27.0F, commands.getY(2));
-        assertEquals(1.0F, commands.getScaleX(2));
-        assertEquals(TINT, commands.getTint(2));
-        assertEquals(3, commands.getLayer(2));
-        assertEquals(font.getSheet().getImage().getTexture(), commands.getTexture(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(10.0F, command.getX());
+        assertEquals(21.0F, command.getY());
+        assertEquals(0, command.getSourceX());
+        commands.readEntry(1, command);
+        assertEquals(14.0F, command.getX());
+        assertEquals(3, command.getSourceX());
+        commands.readEntry(2, command);
+        assertEquals(10.0F, command.getX());
+        assertEquals(27.0F, command.getY());
+        assertEquals(1.0F, command.getScaleX());
+        assertEquals(TINT, command.getTint());
+        assertEquals(3, command.getLayer());
+        assertEquals(font.getSheet().getImage().getTexture(), command.getTexture());
         assertEquals(8, box.getTextWidth());
         assertEquals(12, box.getTextHeight());
         assertEquals(4, box.getEnd());
@@ -440,8 +445,11 @@ final class TextBoxTest
 
         box.draw(commands, "AB\nA", 0, 10.0, 20.0);
 
-        assertEquals(first, commands.getX(0));
-        assertEquals(second, commands.getX(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(first, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(second, command.getX());
     }
 
     /**
@@ -462,8 +470,11 @@ final class TextBoxTest
 
         box.draw(commands, "AB\nA", 0, 10.0, 20.0);
 
-        assertEquals(top + 1.0F, commands.getY(0));
-        assertEquals(top + LINE_HEIGHT + 1.0F, commands.getY(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(top + 1.0F, command.getY());
+        commands.readEntry(2, command);
+        assertEquals(top + LINE_HEIGHT + 1.0F, command.getY());
     }
 
     /**
@@ -479,8 +490,10 @@ final class TextBoxTest
 
         box.draw(commands, "W", 0, 0.0, 0.0);
 
-        assertEquals(-1.0F, commands.getX(0));
-        assertEquals(-1.0F, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(-1.0F, command.getX());
+        assertEquals(-1.0F, command.getY());
     }
 
     /**
@@ -499,11 +512,15 @@ final class TextBoxTest
         assertEquals(16, box.getTextWidth());
         assertEquals(26, box.getTextHeight());
         assertEquals(4, commands.size());
-        assertEquals(10.0F, commands.getX(0));
-        assertEquals(22.0F, commands.getY(0));
-        assertEquals(18.0F, commands.getX(1));
-        assertEquals(2.0F, commands.getScaleX(1));
-        assertEquals(36.0F, commands.getY(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(10.0F, command.getX());
+        assertEquals(22.0F, command.getY());
+        commands.readEntry(1, command);
+        assertEquals(18.0F, command.getX());
+        assertEquals(2.0F, command.getScaleX());
+        commands.readEntry(2, command);
+        assertEquals(36.0F, command.getY());
 
         box.setScale(1);
         assertEquals(16, box.getTextWidth());
@@ -526,8 +543,11 @@ final class TextBoxTest
         commands.clear();
         box.draw(commands, "AVA", 0, 0.0, 0.0);
         assertLines(box, line(0, 2, 7), line(2, 3, 4));
-        assertEquals(3.0F, commands.getX(1));
-        assertEquals(0.0F, commands.getX(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(3.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(0.0F, command.getX());
 
         box.measure("A VA", 0);
         assertLines(box, line(0, 1, 4), line(2, 4, 7));
@@ -592,8 +612,11 @@ final class TextBoxTest
         box.draw(commands, "AB AB", 0, 0.0, 0.0);
 
         assertLines(box, line(0, 2, 8), line(3, 5, 8));
-        assertEquals(0.0F, commands.getX(0));
-        assertEquals(6.0F, commands.getY(2) - 1.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(6.0F, command.getY() - 1.0F);
     }
 
     /**

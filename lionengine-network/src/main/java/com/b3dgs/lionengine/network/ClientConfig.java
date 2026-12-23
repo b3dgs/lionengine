@@ -132,7 +132,8 @@ public final class ClientConfig
     }
 
     /**
-     * Returns a copy with another extra content hash.
+     * Returns a copy with another extra content hash, such as a {@link ContentHash} of the level that the server and
+     * its clients must share.
      *
      * @param value The extra content hash ({@code 0} by default).
      * @return The copy.

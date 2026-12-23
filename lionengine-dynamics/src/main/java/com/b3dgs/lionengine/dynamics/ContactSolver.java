@@ -32,8 +32,8 @@ package com.b3dgs.lionengine.dynamics;
  * position correction: each point measures its depth again from the surface points moved with their bodies, along the
  * normal of the step, and the bodies move apart by the correction factor times the depth beyond the slop, the two
  * points of a contact together, without changing their velocities. Only the contacts marked solved are prepared and
- * solved (no sensor, an awake dynamic body, ADR-0233); every contact keeps the impulses of its previous step, so that a
- * sleeping contact is warm started when it wakes. Allocates nothing.
+ * solved (no trigger, an awake dynamic body, ADR-0233); every contact keeps the impulses of its previous step, so that
+ * a sleeping contact is warm started when it wakes. Allocates nothing.
  * </p>
  */
 final class ContactSolver
@@ -680,8 +680,10 @@ final class ContactSolver
         }
         else
         {
-            final double cos = Math.cos(bodies.angle[body]);
-            final double sin = Math.sin(bodies.angle[body]);
+            final Rotations rotations = bodies.rotations;
+            rotations.turn(body, bodies.angle[body]);
+            final double cos = rotations.cos[body];
+            final double sin = rotations.sin[body];
             worldX = bodies.x[body] + cos * localX - sin * localY;
             worldY = bodies.y[body] + sin * localX + cos * localY;
         }

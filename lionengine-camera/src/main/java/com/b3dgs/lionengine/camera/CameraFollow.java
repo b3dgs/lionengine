@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The follow of a {@link Camera}: the object or the point it follows, the smoothing, the snap distance, the dead zone
  * and the follow offset (REQ-CAM-004, REQ-CAM-005, REQ-CAM-010, ADR-0029, ADR-0034, ADR-0092, ADR-0095).
@@ -54,7 +56,7 @@ package com.b3dgs.lionengine.camera;
  * sweep, and a point farther than the snap distance ({@link #setSnapDistance(double)}, off by default) is snapped to
  * instead of smoothed; a snap centers on the point, ignoring the dead zone. A target the lookup reports absent, for
  * example a removed object, stops the follow and the camera keeps its last position, never an exception. The bounds of
- * the camera ({@link Camera#setBounds(double, double, double, double)}) apply after the follow and the smoothing.
+ * the camera ({@link CameraBounds#set(double, double, double, double)}) apply after the follow and the smoothing.
  * </p>
  *
  * <p>
@@ -168,10 +170,7 @@ public final class CameraFollow
      */
     public void setLookup(FollowLookup lookup)
     {
-        if (lookup == null)
-        {
-            throw new IllegalArgumentException("Follow lookup null");
-        }
+        Checks.notNull(lookup, "Follow lookup");
         this.lookup = lookup;
     }
 
@@ -210,10 +209,7 @@ public final class CameraFollow
      */
     public void setTarget(double x, double y)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException(ERROR_TARGET + x + CameraMath.SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Follow target");
         target[0] = x;
         target[1] = y;
         key = NO_TARGET;
@@ -260,10 +256,7 @@ public final class CameraFollow
      */
     public void setTimeConstant(double seconds)
     {
-        if (!(seconds >= 0.0 && Double.isFinite(seconds)))
-        {
-            throw new IllegalArgumentException("Time constant not zero or positive and finite: " + seconds);
-        }
+        Checks.notNegative(seconds, "Time constant");
         timeConstant = seconds;
     }
 
@@ -354,10 +347,7 @@ public final class CameraFollow
      */
     public void setOffset(double x, double y)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Follow offset not finite: " + x + CameraMath.SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Follow offset");
         offsetX = x;
         offsetY = y;
     }

@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.hollow.Bag;
 import com.b3dgs.lionengine.showcase.hollow.Events;
 import com.b3dgs.lionengine.showcase.hollow.Stage;
+import com.b3dgs.lionengine.ui.UiInput;
 
 /**
  * The inventory screen of the soldier, played with the mouse or by touch: the backpack with the things worn, the belt
@@ -66,6 +67,8 @@ final class BagScreen
 
     /** The screen of the engine. */
     private final InventoryUi ui;
+    /** The input of the screen, filled at each step. */
+    private final UiInput input = new UiInput();
     /** What the screen asks of the game. */
     private final BagActions actions = new BagActions();
     /** The finger that aims, when played by touch. */
@@ -106,7 +109,7 @@ final class BagScreen
         belt.setPosition(BELT_X, BELT_Y);
         button.setPosition(BAG_X, BAG_Y);
         backpack.setVisible(false);
-        ui = new InventoryUi(wares.getStyle(), wares.getCatalog(), actions);
+        ui = wares.createScreen(actions);
         ui.add(backpack);
         ui.add(belt);
         ui.add(button);
@@ -158,12 +161,10 @@ final class BagScreen
         }
         else
         {
-            over = ui.update(controls.getPointerX(),
-                             controls.getPointerY(),
-                             controls.isPointerInside(),
-                             controls.wasPointerPressed(),
-                             controls.wasUse(),
-                             controls.isSplit());
+            input.setPointer(controls.getPointerX(), controls.getPointerY(), controls.isPointerInside(), true);
+            input.setPrimary(controls.wasPointerPressed(), controls.isPointerDown(), false);
+            input.setSecondaryPressed(controls.wasUse());
+            over = ui.update(input, controls.isSplit());
         }
         final int taken = actions.take();
         if (controls.wasBag() || (taken & BagActions.TOGGLE) != 0)
@@ -191,12 +192,10 @@ final class BagScreen
     private boolean updateTouch(Controls controls, double seconds)
     {
         gesture.step(controls, ui.getHeld() != null, seconds);
-        final boolean over = ui.update(gesture.getX(),
-                                       gesture.getY(),
-                                       gesture.isInside(),
-                                       gesture.isPrimary(),
-                                       gesture.isSecondary(),
-                                       split);
+        input.setPointer(gesture.getX(), gesture.getY(), gesture.isInside(), false);
+        input.setPrimary(gesture.isPrimary(), controls.isPointerDown(), false);
+        input.setSecondaryPressed(gesture.isSecondary());
+        final boolean over = ui.update(input, split);
         gesture.settle(over, ui.getHeld() != null);
         return over || gesture.isScreen();
     }

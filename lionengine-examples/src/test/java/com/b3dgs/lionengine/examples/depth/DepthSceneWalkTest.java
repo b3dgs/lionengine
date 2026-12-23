@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -152,8 +153,10 @@ final class DepthSceneWalkTest
         assertEquals(DepthSceneWalk.START_HEIGHT, walk.getY());
         assertEquals(0.0, walk.getZ());
         assertEquals(2 + DepthSceneExample.PILLARS, render(1.0));
-        assertEquals(112.0F, commands.getX(9));
-        assertEquals(1.0F, commands.getScaleX(9));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(9, command);
+        assertEquals(112.0F, command.getX());
+        assertEquals(1.0F, command.getScaleX());
         assertEquals(1.5, walk.getScene().getProjection().getCameraY());
     }
 
@@ -178,7 +181,9 @@ final class DepthSceneWalkTest
         render(1.0);
 
         assertEquals(10.0, walk.getZ(), TOLERANCE);
-        assertEquals(2.0F, commands.getScaleX(9), 1.0e-5F);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(9, command);
+        assertEquals(2.0F, command.getScaleX(), 1.0e-5F);
 
         input.press(Key.S);
         input.press(Key.D);

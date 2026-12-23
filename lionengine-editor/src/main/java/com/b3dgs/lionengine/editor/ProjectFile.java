@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.editor;
 
 import java.io.File;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A data file of a project, as the command {@code validate} finds it (REQ-EDIT-010, ADR-0341 decision 3, ADR-0361):
  * its format and, when its engine reader refuses it, its problem.
@@ -51,10 +53,7 @@ public record ProjectFile(File file, String format, Problem problem)
      */
     public ProjectFile
     {
-        if (file == null)
-        {
-            throw new IllegalArgumentException("Project file must not be null");
-        }
+        Checks.notNull(file, "Project file");
     }
 
     /**

@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -320,7 +321,9 @@ final class TileMapAnimationRenderTest
         chunks.render(commands, 0, 0, CHUNK * TILE, CHUNK * TILE);
 
         assertEquals(1 + CHUNK * CHUNK, commands.size());
-        final int chunk = commands.getTexture(0);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        final int chunk = command.getTexture();
         for (final int pixel : backend.getPixels(chunk))
         {
             assertEquals(0, pixel);
@@ -332,10 +335,11 @@ final class TileMapAnimationRenderTest
             final int column = (i - 1) % CHUNK;
             // An upright cell is placed by its top-left corner, an oriented one by its center.
             final float center = column == 0 ? 0.0f : TILE / 2.0f;
-            assertEquals(LAYER, commands.getLayer(i));
-            assertEquals(frame, commands.getSourceX(i));
-            assertEquals((CHUNK - 1 - row) * TILE + center, commands.getY(i), 0.0f);
-            assertEquals(column * TILE + center, commands.getX(i), 0.0f);
+            commands.readEntry(i, command);
+            assertEquals(LAYER, command.getLayer());
+            assertEquals(frame, command.getSourceX());
+            assertEquals((CHUNK - 1 - row) * TILE + center, command.getY(), 0.0f);
+            assertEquals(column * TILE + center, command.getX(), 0.0f);
         }
         final int[] expected = drawExpected(0, 0);
         assertArrayEquals(expected, drawChunks(chunks, 0, 0, false));

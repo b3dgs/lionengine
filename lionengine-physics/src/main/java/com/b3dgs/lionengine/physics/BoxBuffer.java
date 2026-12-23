@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The boxes found by a {@link ShapeQuery} over an area, in a buffer that grows until they all fit (REQ-PHYS-001,
  * ADR-0083, ADR-0463).
@@ -63,10 +65,8 @@ public final class BoxBuffer
      */
     public int query(ShapeQuery query, Box area)
     {
-        if (query == null || area == null)
-        {
-            throw new IllegalArgumentException("Shape query or area is null");
-        }
+        Checks.notNull(query, "Shape query");
+        Checks.notNull(area, "Area");
         int found = query.query(area, boxes);
         if (found > boxes.length)
         {

@@ -20,6 +20,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
@@ -105,6 +106,8 @@ public final class EditDocument
     private static final int DIGIT_MASK = 0xF;
     /** Radix of the hexadecimal digits. */
     private static final int HEX_RADIX = 16;
+    /** Name of the argument in the message of a check. */
+    private static final String RESOURCES_NAME = "Resources";
 
     /**
      * Opens a document.
@@ -123,10 +126,10 @@ public final class EditDocument
      */
     public static EditDocument open(byte[] bytes, ResourceKey key, EditFormat format, Resources resources)
     {
-        if (bytes == null || key == null || format == null || resources == null)
-        {
-            throw new IllegalArgumentException("Bytes, key, format and resources must not be null");
-        }
+        Checks.notNull(bytes, "Bytes");
+        Checks.notNull(key, "Key");
+        Checks.notNull(format, "Format");
+        Checks.notNull(resources, RESOURCES_NAME);
         final JsonObject root = Content.read(bytes, key.path());
         Content.checkHeader(root, format.name());
         final EditDocument document = new EditDocument(key, format, resources);
@@ -295,10 +298,7 @@ public final class EditDocument
      */
     public Resources over(Resources game)
     {
-        if (game == null)
-        {
-            throw new IllegalArgumentException("Resources must not be null");
-        }
+        Checks.notNull(game, RESOURCES_NAME);
         return EditedResources.over(game, key, bytes);
     }
 
@@ -343,10 +343,7 @@ public final class EditDocument
      */
     public OperationGroup apply(OperationGroup group, boolean merge)
     {
-        if (group == null)
-        {
-            throw new IllegalArgumentException("Group must not be null");
-        }
+        Checks.notNull(group, "Group");
         final Patch patch = change(group);
         final OperationGroup recorded = patch.getRecorded(group.getLabel());
         history.applied(recorded, patch.getInverse(group.getLabel()), merge);
@@ -426,10 +423,7 @@ public final class EditDocument
      */
     public void setHistoryLimit(int limit)
     {
-        if (limit < 1)
-        {
-            throw new IllegalArgumentException("History limit must be at least 1: " + limit);
-        }
+        Checks.positive(limit, "History limit");
         history.setLimit(limit);
     }
 

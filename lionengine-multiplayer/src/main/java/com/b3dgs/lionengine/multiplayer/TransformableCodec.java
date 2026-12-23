@@ -56,7 +56,7 @@ final class TransformableCodec implements TraitCodec<Transformable>
         final double width = reader.readDouble();
         final double height = reader.readDouble();
         final boolean positions = Double.isFinite(x + y + previousX + previousY);
-        final boolean size = StandardCodecs.isFinitePositive(width) && StandardCodecs.isFinitePositive(height);
+        final boolean size = StandardCodecs.isFiniteNotNegative(width) && StandardCodecs.isFiniteNotNegative(height);
         if (positions && size)
         {
             trait.setPosition(x, y);

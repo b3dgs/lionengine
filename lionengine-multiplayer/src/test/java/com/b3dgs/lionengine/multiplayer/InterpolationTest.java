@@ -317,7 +317,7 @@ final class InterpolationTest
     {
         start(ServerConfig.DEFAULT_SNAPSHOT_INTERVAL, null);
         final long proxy = proxy();
-        server.gravities.add(first).setAcceleration(-1.0);
+        server.gravities.add(first).setAcceleration(-server.replica.getTick());
         server.world.flush();
         while (!ann.gravities.has(proxy))
         {

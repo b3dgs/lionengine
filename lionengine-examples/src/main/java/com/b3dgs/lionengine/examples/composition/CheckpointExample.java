@@ -21,8 +21,8 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.composition.LevelOffset;
-import com.b3dgs.lionengine.composition.LevelProgress;
+import com.b3dgs.lionengine.composition.level.LevelOffset;
+import com.b3dgs.lionengine.composition.level.LevelProgress;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelExit;
 import com.b3dgs.lionengine.level.LevelLoader;

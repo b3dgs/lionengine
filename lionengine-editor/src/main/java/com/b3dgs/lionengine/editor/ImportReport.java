@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.editor;
 import java.io.File;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * What an import of a level did (level-format.md decision 18, {@link LevelImporter}): the level file, the files it
  * wrote and the lines left to review.
@@ -44,10 +46,9 @@ public record ImportReport(File level, List<File> written, List<String> review)
      */
     public ImportReport
     {
-        if (level == null || written == null || review == null)
-        {
-            throw new IllegalArgumentException("Report level, files and review must not be null");
-        }
+        Checks.notNull(level, "Report level");
+        Checks.notNull(written, "Files");
+        Checks.notNull(review, "Review");
         written = List.copyOf(written);
         review = List.copyOf(review);
     }

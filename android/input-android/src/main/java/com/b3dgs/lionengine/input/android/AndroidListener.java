@@ -25,18 +25,19 @@ import com.b3dgs.lionengine.platform.android.AndroidInputListener;
 
 /**
  * Input listener of the surface: reads the Android key, touch and joystick events and the window focus, and gives them
- * to the routing (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122).
+ * to the routing (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122, ADR-0472).
  *
  * <p>
  * Keys: a key down or up, with its source (gamepad class or not), device id and repeat count; other key actions are
  * passed on. A key down of a source that is not a gamepad also gives its character, if it has one, as typed text (the
- * hardware keyboard; the on-screen keyboard is not read). Touches: a pointer going down starts a touch at its position, a move posts the position of every
- * pointer, a pointer going up ends its touch, a cancel ends them all; positions are those of the event, in pixels of
- * the surface. Joystick: a move event of a source with the joystick class sets the axes of its gamepad, the left stick
- * from {@link MotionEvent#AXIS_X} and {@link MotionEvent#AXIS_Y}, the right stick from {@link MotionEvent#AXIS_Z} and
- * {@link MotionEvent#AXIS_RZ} (the standard layout of Android), each trigger from the larger of its trigger axis and
- * its brake or gas axis (some gamepads report one, some the other), and the D-pad from the hat; other generic motions
- * (a hovering mouse) are passed on. Focus loss releases everything held. Main thread.
+ * hardware keyboard; the on-screen keyboard is not read). Touches: a pointer going down starts a touch at its position,
+ * a move posts the position of every pointer, a pointer going up ends its touch, a cancel ends them all; positions are
+ * those of the event, in pixels of the surface. Joystick: a move event of a source with the joystick class sets the
+ * axes of its gamepad, the left stick from {@link MotionEvent#AXIS_X} and {@link MotionEvent#AXIS_Y}, the right stick
+ * from {@link MotionEvent#AXIS_Z} and {@link MotionEvent#AXIS_RZ} (the standard layout of Android), each trigger from
+ * the larger of its trigger axis and its brake or gas axis (some gamepads report one, some the other), and the D-pad
+ * from the hat; other generic motions (a hovering mouse) are passed on. Focus loss releases everything held. Every
+ * event first posts again what the gamepad slots could not post ({@link AndroidGamepads#recover()}). Main thread.
  * </p>
  */
 final class AndroidListener implements AndroidInputListener
@@ -66,9 +67,37 @@ final class AndroidListener implements AndroidInputListener
         return (source & type) == type;
     }
 
+    /**
+     * Tells whether a gamepad has an axis for its triggers: one of the four this listener reads.
+     *
+     * @param id The Android device id.
+     * @return {@code true} if it has one, or if it is gone.
+     */
+    static boolean hasTriggerAxes(int id)
+    {
+        final InputDevice device = InputDevice.getDevice(id);
+        return device == null
+               || device.getMotionRange(MotionEvent.AXIS_LTRIGGER) != null
+               || device.getMotionRange(MotionEvent.AXIS_BRAKE) != null
+               || hasRightTriggerAxis(device);
+    }
+
+    /**
+     * Tells whether a gamepad has an axis for its right trigger.
+     *
+     * @param device The gamepad.
+     * @return {@code true} if it has one.
+     */
+    private static boolean hasRightTriggerAxis(InputDevice device)
+    {
+        return device.getMotionRange(MotionEvent.AXIS_RTRIGGER) != null
+               || device.getMotionRange(MotionEvent.AXIS_GAS) != null;
+    }
+
     @Override
     public boolean onKey(KeyEvent event)
     {
+        router.getGamepads().recover();
         final int action = event.getAction();
         boolean consumed = false;
         if (action == KeyEvent.ACTION_DOWN && !isFrom(event.getSource(), InputDevice.SOURCE_GAMEPAD))
@@ -90,6 +119,7 @@ final class AndroidListener implements AndroidInputListener
     @Override
     public boolean onTouch(MotionEvent event)
     {
+        router.getGamepads().recover();
         final AndroidTouches touches = router.getTouches();
         switch (event.getActionMasked())
         {
@@ -122,6 +152,7 @@ final class AndroidListener implements AndroidInputListener
     @Override
     public boolean onGenericMotion(MotionEvent event)
     {
+        router.getGamepads().recover();
         final boolean joystick = isFrom(event.getSource(), InputDevice.SOURCE_JOYSTICK)
                                  && event.getActionMasked() == MotionEvent.ACTION_MOVE;
         if (joystick)
@@ -132,12 +163,12 @@ final class AndroidListener implements AndroidInputListener
             gamepads.axis(id, GamepadAxis.LEFT_Y, event.getAxisValue(MotionEvent.AXIS_Y));
             gamepads.axis(id, GamepadAxis.RIGHT_X, event.getAxisValue(MotionEvent.AXIS_Z));
             gamepads.axis(id, GamepadAxis.RIGHT_Y, event.getAxisValue(MotionEvent.AXIS_RZ));
-            gamepads.axis(id,
-                          GamepadAxis.LEFT_TRIGGER,
-                          trigger(event, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE));
-            gamepads.axis(id,
-                          GamepadAxis.RIGHT_TRIGGER,
-                          trigger(event, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS));
+            gamepads.trigger(id,
+                             GamepadAxis.LEFT_TRIGGER,
+                             trigger(event, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE));
+            gamepads.trigger(id,
+                             GamepadAxis.RIGHT_TRIGGER,
+                             trigger(event, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS));
             gamepads.hat(id, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y));
         }
         return joystick;
@@ -146,6 +177,7 @@ final class AndroidListener implements AndroidInputListener
     @Override
     public void onFocusChanged(boolean focused)
     {
+        router.getGamepads().recover();
         if (focused)
         {
             router.focusGained();

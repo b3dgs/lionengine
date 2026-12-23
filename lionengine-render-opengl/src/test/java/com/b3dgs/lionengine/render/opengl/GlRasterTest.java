@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -344,6 +345,58 @@ final class GlRasterTest
         store.update(linePalette);
         backend.present(commands);
         assertEquals(before + 4, gl.getUploads());
+    }
+
+    /**
+     * The preparation of an index map or of a line palette the context cannot hold, whose entries would be drawn
+     * without their raster, tells it with the maximum size and the size asked for; it stays alive and is released as
+     * any other. An index map that only passes the maximum size is prepared for the texels below it, and nothing is
+     * told without a current context (ADR-0479).
+     */
+    @Test
+    void testPrepareTooLarge()
+    {
+        gl.setMaxTextureSize(4);
+        final TextureStore store = backend.getTextureStore();
+        final int right = store.createIndexMap(4, 0, 3, 2, 3, SLOTS);
+        final int below = store.createIndexMap(0, 4, 3, 2, 3, SLOTS);
+        final int partial = store.createIndexMap(2, 0, 3, 2, 3, SLOTS);
+        final int lines = store.createLinePalette(3, 5, COLORS.clone());
+        final int colors = store.createLinePalette(4, 3, COLORS.clone());
+        context.setCurrent(false);
+        store.prepare(right);
+        store.prepare(lines);
+        context.setCurrent(true);
+
+        assertRefused(store, right, "4: 3x2 at 4,0");
+        assertRefused(store, below, "4: 3x2 at 0,4");
+        assertRefused(store, lines, "4: 3 colors, 5 lines");
+        assertRefused(store, colors, "4: 4 colors, 3 lines");
+        assertEquals(0, gl.getUploads());
+        store.prepare(partial);
+        assertEquals(1, gl.getUploads());
+        store.update(lines);
+        gl.setMaxTextureSize(8);
+        context.lose();
+        store.prepare(lines);
+        store.prepare(right);
+        assertEquals(3, gl.getUploads());
+        store.release(lines);
+        assertThrows(IllegalArgumentException.class, () -> store.prepare(lines));
+    }
+
+    /**
+     * Checks that the preparation of a raster resource is refused.
+     *
+     * @param store The store.
+     * @param handle The handle.
+     * @param end The end of the message: the maximum size, then the size asked for.
+     */
+    private static void assertRefused(TextureStore store, int handle, String end)
+    {
+        final IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                                                              () -> store.prepare(handle));
+        assertTrue(refused.getMessage().endsWith(end), refused.getMessage());
     }
 
     /**

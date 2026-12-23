@@ -18,9 +18,9 @@ package com.b3dgs.lionengine.showcase.colonnade;
 
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 
 /**
  * What lies behind the walk: the sky and the ground, which are infinitely far and never move, and two lines of

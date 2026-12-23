@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.physics.ContactManifold;
  * A contact joins a body {@code A} to a body {@code B} of greater ID, or to a solid tile; its key is the ID of
  * {@code A}, then its tiles before its bodies, the tiles by their center (vertical, then horizontal coordinate), the
  * bodies by ID. It holds the normal of its manifold, from {@code A} toward {@code B}, the middle of its points, the
- * combined friction and restitution, its state ({@link #SOLVED}, {@link #RESTING} or {@link #SENSOR}), and at most
+ * combined friction and restitution, its state ({@link #SOLVED}, {@link #RESTING} or {@link #TRIGGER}), and at most
  * {@link ContactManifold#MAX_POINTS} points. Per point: the feature key, the accumulated
  * normal and tangent impulses (newton seconds, kept from the previous step for warm starting), the arms from the
  * centers of mass, the effective masses, the restitution speed and the surface points of {@code A} and {@code B} in
@@ -43,12 +43,12 @@ final class ContactSet
     static final int TILE = -1;
     /** The values of the block matrix of a contact: its two diagonal terms and its off-diagonal term. */
     static final int BLOCK_VALUES = 3;
-    /** State of a contact the step solves: no sensor in it and an awake dynamic body. */
+    /** State of a contact the step solves: no trigger in it and an awake dynamic body. */
     static final byte SOLVED = 0;
     /** State of a contact the step does not solve: its dynamic bodies all sleep. */
     static final byte RESTING = 1;
-    /** State of a contact with a sensor in it: reported, never solved. */
-    static final byte SENSOR = 2;
+    /** State of a contact with a trigger in it: reported, never solved. */
+    static final byte TRIGGER = 2;
     /** Half of a value. */
     private static final double HALF = 0.5;
 
@@ -72,7 +72,7 @@ final class ContactSet
     double[] restitution;
     /** Middle of the points at the poses of the manifold, horizontal then vertical, two per contact, in meters. */
     double[] middle;
-    /** State: {@link #SOLVED}, {@link #RESTING} or {@link #SENSOR}. */
+    /** State: {@link #SOLVED}, {@link #RESTING} or {@link #TRIGGER}. */
     byte[] state;
     /** Point count. */
     int[] pointCount;
@@ -215,8 +215,10 @@ final class ContactSet
         double localY = worldY;
         if (body != TILE)
         {
-            final double cos = Math.cos(bodies.angle[body]);
-            final double sin = Math.sin(bodies.angle[body]);
+            final Rotations rotations = bodies.rotations;
+            rotations.turn(body, bodies.angle[body]);
+            final double cos = rotations.cos[body];
+            final double sin = rotations.sin[body];
             final double dx = worldX - bodies.x[body];
             final double dy = worldY - bodies.y[body];
             localX = cos * dx + sin * dy;
@@ -353,21 +355,21 @@ final class ContactSet
     }
 
     /**
-     * Tells whether a sensor is in a contact.
+     * Tells whether a trigger is in a contact.
      *
      * @param c The contact.
-     * @return {@code true} for a sensor contact: reported, never solved.
+     * @return {@code true} for a trigger contact: reported, never solved.
      */
-    boolean isSensor(int c)
+    boolean isTrigger(int c)
     {
-        return state[c] == SENSOR;
+        return state[c] == TRIGGER;
     }
 
     /**
      * Tells whether the step solves a contact.
      *
      * @param c The contact.
-     * @return {@code true} when no sensor is in it and one of its dynamic bodies is awake.
+     * @return {@code true} when no trigger is in it and one of its dynamic bodies is awake.
      */
     boolean isSolved(int c)
     {

@@ -27,8 +27,8 @@ package com.b3dgs.lionengine.physics;
  * in meters, X right and Y up; the local origin of a box is its center. The angle is kept as given, any finite value
  * (ADR-0016). The world vertices ({@link #getVertexX(int)}, {@link #getVertexY(int)}) are in counter-clockwise order;
  * the bounds {@link #getMinX()} to {@link #getMaxY()} are those of the axis-aligned box around them, for a broad phase.
- * They are computed when the shape is set or moved ({@link #setPose(double, double, double)}), with
- * {@link Math#cos(double)} and {@link Math#sin(double)}.
+ * They are computed when the shape is set or moved ({@link #setPose(double, double, double)}), with the cosine and the
+ * sine of {@link com.b3dgs.lionengine.Angles}, so they have the same bits on every platform (ADR-0476).
  * </p>
  *
  * <p>

@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.PcmStream;
+import com.b3dgs.lionengine.audio.StreamPump;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -102,7 +103,7 @@ final class AdPlugAudioTest
         int done = 0;
         while (done < frames)
         {
-            final int read = stream.read(samples, done * 2, Math.min(PIECE, frames - done));
+            final int read = StreamPump.read(stream, samples, done * 2, Math.min(PIECE, frames - done));
             if (read == 0)
             {
                 break;

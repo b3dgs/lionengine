@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The mass, the center of mass and the moment of inertia of a shape of uniform area density (REQ-PHYS-003, ADR-0221,
  * ADR-0224).
@@ -212,13 +214,7 @@ public final class MassData
      */
     private static void checkDensity(Object shape, double density)
     {
-        if (shape == null)
-        {
-            throw new IllegalArgumentException("Shape is null");
-        }
-        if (density < 0.0 || density >= Double.POSITIVE_INFINITY || Double.isNaN(density))
-        {
-            throw new IllegalArgumentException("Density is negative or not finite: " + density);
-        }
+        Checks.notNull(shape, "Shape");
+        Checks.notNegative(density, "Density");
     }
 }

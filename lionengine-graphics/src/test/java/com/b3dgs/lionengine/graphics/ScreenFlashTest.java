@@ -31,6 +31,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -117,14 +118,16 @@ final class ScreenFlashTest
 
         assertEquals(0.6, flash.getOpacity(), 1e-12);
         assertEquals(1, commands.size());
-        assertEquals(TEXTURE, commands.getTexture(0));
-        assertEquals((float) WIDTH, commands.getScaleX(0));
-        assertEquals((float) HEIGHT, commands.getScaleY(0));
-        assertEquals(0xFFFF0000, commands.getTint(0));
-        assertEquals(0.6F, commands.getAlpha(0), 1e-6F);
-        assertEquals(11, commands.getLayer(0));
-        assertEquals(0.0F, commands.getX(0));
-        assertEquals(0.0F, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(TEXTURE, command.getTexture());
+        assertEquals((float) WIDTH, command.getScaleX());
+        assertEquals((float) HEIGHT, command.getScaleY());
+        assertEquals(0xFFFF0000, command.getTint());
+        assertEquals(0.6F, command.getAlpha(), 1e-6F);
+        assertEquals(11, command.getLayer());
+        assertEquals(0.0F, command.getX());
+        assertEquals(0.0F, command.getY());
     }
 
     /**
@@ -136,7 +139,9 @@ final class ScreenFlashTest
         flash.start(0x80123456, 1.0, 1.0, 1.0, Easing.LINEAR);
         flash.render(commands, WIDTH, HEIGHT, 0);
 
-        assertEquals(0xFF123456, commands.getTint(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0xFF123456, command.getTint());
     }
 
     /**
@@ -217,8 +222,10 @@ final class ScreenFlashTest
         assertFalse(flash.isActive());
         assertEquals(1.0, flash.getOpacity());
         assertEquals(1, commands.size());
-        assertEquals(1.0F, commands.getAlpha(0));
-        assertEquals(0xFF000000, commands.getTint(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(1.0F, command.getAlpha());
+        assertEquals(0xFF000000, command.getTint());
     }
 
     /**

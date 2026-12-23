@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.LoopControl;
 
 /**
@@ -119,8 +120,8 @@ public final class SceneFlow<C>
      */
     public void start(C gameContext, SceneManager scenes, LoopControl loopControl)
     {
-        SceneFlowBuilder.checkNotNull(scenes, "Scenes");
-        SceneFlowBuilder.checkNotNull(loopControl, "Loop");
+        Checks.notNull(scenes, "Scenes");
+        Checks.notNull(loopControl, "Loop");
         if (manager != null)
         {
             throw new IllegalStateException("Scene flow already started");

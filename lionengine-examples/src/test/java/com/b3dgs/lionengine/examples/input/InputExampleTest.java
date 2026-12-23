@@ -71,7 +71,8 @@ final class InputExampleTest
     }
 
     /**
-     * The example file binds three codes to each digital action, and keys with signs and the stick to "move".
+     * The example file binds buttons to each digital action and the right trigger to "fire", and keys with signs and
+     * the stick to "move".
      */
     @Test
     void testLoad()
@@ -85,7 +86,7 @@ final class InputExampleTest
         }, bindings.getCodes(InputExample.JUMP));
         assertArrayEquals(new int[]
         {
-            Key.CONTROL_LEFT, PointerButton.LEFT, GamepadButton.X
+            Key.CONTROL_LEFT, PointerButton.LEFT, GamepadButton.X, GamepadAxis.RIGHT_TRIGGER
         }, bindings.getCodes(InputExample.FIRE));
         assertArrayEquals(new int[]
         {
@@ -117,7 +118,7 @@ final class InputExampleTest
         final String json = InputExample.BINDINGS.replace("\"-KEY_A\"", "\"-KEY_Q_\"");
         final DefinitionException error = assertThrows(DefinitionException.class, () -> load(json));
 
-        assertEquals("Unknown input code name: KEY_Q_ (bindings.json:7:27, $.actions.move[1], move)",
+        assertEquals("Unknown input code name: KEY_Q_ (bindings.json:8:27, $.actions.move[1], move)",
                      error.getMessage());
     }
 

@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: before Phase 6 (tuning the showcase games and the texture atlas of rank 8 need the numbers; [`../roadmap.md`](../roadmap.md))
-- Affected modules: `debug` (new), `render-api` (`RenderBackend.getDrawCalls`), `render-awt`, `render-opengl`, `test-support` (its contract binding), `examples`
+- Affected modules: `debug` (new), `render-api` (`RenderBackend.getDrawCalls`), `render-awt`, `render-opengl`, `test-support` (its contract binding), `examples`, `showcase` (batch 2)
 - Requirements: `REQ-DEBUG-001` to `REQ-DEBUG-004`, `REQ-PERF-001`, `REQ-SPRITE-015`, `REQ-CORE-006`
 - Applicable ADRs: [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (no `java.util.function` in shared public APIs), [`ADR-0195`](../decisions/0195-proportional-text-bmfont-files-and-text-boxes.md) (bitmap fonts), [`ADR-0197`](../decisions/0197-drawn-primitives-shapes-of-a-white-pixel.md) (shapes), [`ADR-0199`](../decisions/0199-frame-capture-and-png-encoder.md) (the previous default method of `RenderBackend`), [`ADR-0215`](../decisions/0215-debug-overlay-module.md)
 - Open questions involved: `OQ-219` (resolved by ADR-0215)
@@ -15,7 +15,7 @@ Let a developer see, while the game runs, how long its frames take, how many dra
 
 ## Out of scope
 
-A profiler (no busy time of the update and the render, no call tree); an engine key to show the overlay (the game binds one); localized overlay texts (developer text, English); drawing after the output filters (the overlay is part of the logical frame); tile shapes of the tile map; an allocation counter on Android; a stack trace in the console.
+A profiler (no busy time of the update and the render, no call tree); an engine key to show the overlay (the game binds one); localized overlay texts (developer text, English); drawing after the output filters (the overlay is part of the logical frame); tile shapes of the tile map (drawn since by [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md)); an allocation counter on Android; a stack trace in the console.
 
 ## Expected behavior
 
@@ -24,12 +24,12 @@ The rules, defaults and limits are those of [ADR-0215](../decisions/0215-debug-o
 - `FrameStats` keeps the last frames (60 by default) and counts the steps: mean and longest frame time, frames and steps per second (`REQ-DEBUG-001`).
 - `RenderBackend.getDrawCalls()` tells the draw calls of the last present, `-1` when the backend does not count; the overlay shows them with the heap in use and, with an `AllocationCounter`, the bytes allocated per frame (`REQ-DEBUG-002`).
 - `LogConsole`, a `LogSink` in front of the log's sink, keeps the last lines (8 of 96 characters by default) and forwards every message, outside its lock (`REQ-DEBUG-003`, ADR-0467).
-- `CollisionBoxes` outlines the box of every object with a `Transformable` and a `Collidable` through the camera's view, a circle as a circle, solid and trigger shapes in two colors; `BodyOutlines` outlines the shape of every `RigidBody` of `dynamics` around its center of mass at its angle, sensors in the second color (`REQ-DEBUG-004`, [ADR-0377](../decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)).
+- `CollisionBoxes` outlines the box of every object with a `Transformable` and a `Collidable` through the camera's view, a circle as a circle, solid and trigger shapes in two colors; `BodyOutlines` outlines the shape of every `RigidBody` of `dynamics` around its center of mass at its angle, triggers in the second color; both are `WorldDrawing`s with the families `SOLIDS` and `TRIGGERS` (ADR-0477) (`REQ-DEBUG-004`, [ADR-0377](../decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)).
 - `DebugOverlay` draws the panel, the four lines, the lines of the game (`addLine(DebugLine)`, ADR-0467), the frame graph against the budget and the console on the layer `Integer.MAX_VALUE` of the logical frame, with the game's `BitmapFont` and `Shapes`; the game shows and hides it.
 
 ## Envisaged APIs / contracts
 
-Package `com.b3dgs.lionengine.debug`: `FrameStats`, `LogConsole`, `AllocationCounter`, `CollisionBoxes`, `BodyOutlines` (ADR-0377), `DebugOverlay`, `DebugLine` (ADR-0467); the default method `int RenderBackend.getDrawCalls()` in `render-api`, checked by `RenderBackendContract.testDrawCalls` (hook `isCounted()`). No AWT, OpenGL or Android type in the module.
+Package `com.b3dgs.lionengine.debug`: `FrameStats`, `LogConsole`, `AllocationCounter`, `DebugOverlay`, `DebugLine` (ADR-0467); package `debug.drawing` (ADR-0477): `WorldDrawing`, implemented by `CollisionBoxes`, `BodyOutlines` (ADR-0377), `TileCollisionDrawing` and `LevelMarkersDrawing` ([`debug-tiles-and-markers.md`](debug-tiles-and-markers.md)); the default method `int RenderBackend.getDrawCalls()` in `render-api`, checked by `RenderBackendContract.testDrawCalls` (hook `isCounted()`). No AWT, OpenGL or Android type in the module.
 
 ## Batches (order)
 
@@ -46,7 +46,7 @@ Seconds for frame times (shown in milliseconds), logical pixels for positions, b
 
 ## Dependencies
 
-`debug` depends on `core`, `render-api`, `graphics`, `ecs`, `traits` and `camera`; no engine module depends on it. No third-party library.
+`debug` depends on `core`, `render-api`, `graphics`, `ecs`, `traits` and `camera`, on `dynamics` since ADR-0377, on `tilemap` and `level` since ADR-0431, and on `physics`; no module that a game ships depends on it (the desktop `editor`, `examples` and the desktop `showcase` do). No third-party library.
 
 ## Tests
 
@@ -66,6 +66,9 @@ Proposal written on 2026-12-06 and decided the same day (`OQ-219`, [ADR-0215](..
 - Nothing remains.
 - 2026-12-22, review ([ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `CollisionBoxes` and `BodyOutlines` draw at the interpolated positions of `Transformable.getX(alpha)` and `getY(alpha)`; nothing changes for a game.
 - 2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `DebugOverlay.addLine(DebugLine)` draws a line of the game under the statistics, above the graph; `STAT_LINES` is private. `LogConsole` calls the next sink after its lock is released, so a slow sink of a worker no longer holds the frame, and a sink shared by threads must accept concurrent calls. Open: one shape of API for the four drawings of the world (`OQ-302`).
+- 2026-12-23, follow-up of the review ([ADR-0477](../decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md)): the four drawings of the world share `WorldDrawing`, in the package `debug.drawing`: the shapes and the font given at the creation, one `draw(commands, view, frameWidth, frameHeight, alpha)` returning the commands added, `setFamilies` and one `setColor(family, argb)` in place of `setColors`. The overlay and its helpers do not move. Editor impact: the level and object views follow, their pictures unchanged. Closes `OQ-302`.
+- 2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md)): `DebugOverlayExample` is a `Scene` given to a `GameWiring`, which clears and presents the frame; `new DebugOverlayExample(backend, commands, font, log)`, released by `exit()`. No type of `debug` changes. Editor impact: none.
+- 2026-12-23, follow-up of the review ([ADR-0484](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md)): the `view` of `WorldDrawing.draw(commands, view, frameWidth, frameHeight, alpha)` is a `CameraView`, sampled by the game once for the frame; the `alpha` still interpolates the bodies. A scene without scrolling samples a camera that does not move, once (`StillView` of the examples). Tests: `CollisionBoxesTest`, `BodyOutlinesTest`, `TileCollisionDrawingTest`, `LevelMarkersDrawingTest`. Editor impact: none.
 
 ## Acceptance criteria
 
@@ -80,7 +83,7 @@ Proposal written on 2026-12-06 and decided the same day (`OQ-219`, [ADR-0215](..
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 365
 phase: 5–6
-modules: `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`
+modules: `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples`, `showcase`
 requirements: REQ-DEBUG-001 to REQ-DEBUG-004
 batches: 2
 done: 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215)

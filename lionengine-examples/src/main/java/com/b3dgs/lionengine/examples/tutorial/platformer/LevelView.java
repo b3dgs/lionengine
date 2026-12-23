@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.tutorial.platformer;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.composition.ViewFrame;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Sprite;
@@ -33,10 +33,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * The view reads the level but never changes it. The scene calls {@link #render(CommandBuffer, ViewFrame)} once per
  * displayed frame, after it has drawn the background and the tile map. The world is in meters, Y up, and the frame in
- * pixels, Y down: the transform of the view converts ({@code toScreenX}, {@code toScreenY}). The fox and the hedgehogs
- * are drawn between their positions of the last two steps ({@link ViewFrame#getAlpha()}), so they move smoothly at any
- * frame rate. Each sprite has its pivot at the feet of what it shows, so it is drawn at the bottom of the object, and a
- * negative horizontal scale mirrors it: the fox and the hedgehog face their walk.
+ * pixels, Y down: the camera view of the frame converts ({@code toScreenX}, {@code toScreenY}). The fox and the
+ * hedgehogs are drawn between their positions of the last two steps ({@link ViewFrame#getAlpha()}), so they move
+ * smoothly at any frame rate. Each sprite has its pivot at the feet of what it shows, so it is drawn at the bottom of
+ * the object, and a negative horizontal scale mirrors it: the fox and the hedgehog face their walk.
  * </p>
  *
  * @since 11.0.0
@@ -157,18 +157,18 @@ public final class LevelView
      * Draws the objects of the level in a view, in drawing order: each command covers the ones before.
      *
      * @param commands The render commands of the frame.
-     * @param frame The frame of the view: its transform and the interpolation factor.
+     * @param frame The frame of the view: its camera view and the interpolation factor.
      */
     public void render(CommandBuffer commands, ViewFrame frame)
     {
-        final ViewTransform transform = frame.getTransform();
+        final CameraView view = frame.getCameraView();
         final double alpha = frame.getAlpha();
-        renderGoal(commands, transform);
-        renderCoins(commands, transform);
-        renderHedgehogs(commands, transform, alpha);
+        renderGoal(commands, view);
+        renderCoins(commands, view);
+        renderHedgehogs(commands, view, alpha);
         if (!level.isCleared())
         {
-            renderFox(commands, transform, alpha);
+            renderFox(commands, view, alpha);
         }
         renderCounter(commands, frame);
     }
@@ -179,15 +179,15 @@ public final class LevelView
      * Draws the den, the fox inside once the level is cleared.
      *
      * @param commands The render commands of the frame.
-     * @param transform The transform of the view.
+     * @param view The camera view of the frame.
      */
-    private void renderGoal(CommandBuffer commands, ViewTransform transform)
+    private void renderGoal(CommandBuffer commands, CameraView view)
     {
         final Area goal = level.getGoal();
         den.setFrame(level.isCleared() ? DEN_CLEARED : 0);
         den.render(commands,
-                   transform.toScreenX(goal.left() + goal.width() / 2.0),
-                   transform.toScreenY(goal.bottom()));
+                   view.toScreenX(goal.left() + goal.width() / 2.0),
+                   view.toScreenY(goal.bottom()));
     }
     // #endregion view-goal
 
@@ -196,9 +196,9 @@ public final class LevelView
      * Draws the coins not taken, spinning.
      *
      * @param commands The render commands of the frame.
-     * @param transform The transform of the view.
+     * @param view The camera view of the frame.
      */
-    private void renderCoins(CommandBuffer commands, ViewTransform transform)
+    private void renderCoins(CommandBuffer commands, CameraView view)
     {
         final Coins coins = level.getCoins();
         coin.setFrame((int) (level.getTime() * SPIN_RATE) % FRAMES);
@@ -208,8 +208,8 @@ public final class LevelView
             {
                 final Area area = coins.get(i);
                 coin.render(commands,
-                            transform.toScreenX(area.left() + area.width() / 2.0),
-                            transform.toScreenY(area.bottom() + area.height() / 2.0));
+                            view.toScreenX(area.left() + area.width() / 2.0),
+                            view.toScreenY(area.bottom() + area.height() / 2.0));
             }
         }
     }
@@ -220,10 +220,10 @@ public final class LevelView
      * Draws the hedgehogs walking, facing their walk: the image faces left, so walking right mirrors it.
      *
      * @param commands The render commands of the frame.
-     * @param transform The transform of the view.
+     * @param view The camera view of the frame.
      * @param alpha The part of the step elapsed.
      */
-    private void renderHedgehogs(CommandBuffer commands, ViewTransform transform, double alpha)
+    private void renderHedgehogs(CommandBuffer commands, CameraView view, double alpha)
     {
         final Hedgehogs hedgehogs = level.getHedgehogs();
         hedgehog.setFrame((int) (level.getTime() * WALK_RATE) % FRAMES);
@@ -234,8 +234,8 @@ public final class LevelView
             final double y = position.getY(alpha);
             hedgehog.setScale(-hedgehogs.getFacing(i), 1.0);
             hedgehog.render(commands,
-                            transform.toScreenX(x),
-                            transform.toScreenY(y - Hedgehogs.HEIGHT / 2.0));
+                            view.toScreenX(x),
+                            view.toScreenY(y - Hedgehogs.HEIGHT / 2.0));
         }
     }
     // #endregion view-hedgehogs
@@ -245,10 +245,10 @@ public final class LevelView
      * Draws the fox, facing its run.
      *
      * @param commands The render commands of the frame.
-     * @param transform The transform of the view.
+     * @param view The camera view of the frame.
      * @param alpha The part of the step elapsed.
      */
-    private void renderFox(CommandBuffer commands, ViewTransform transform, double alpha)
+    private void renderFox(CommandBuffer commands, CameraView view, double alpha)
     {
         final Fox hero = level.getFox();
         final Transformable position = hero.getTransformable();
@@ -261,7 +261,7 @@ public final class LevelView
                                  position.getX(),
                                  level.getTime()));
         fox.setScale(hero.getFacing(), 1.0);
-        fox.render(commands, transform.toScreenX(x), transform.toScreenY(y - Fox.HEIGHT / 2.0));
+        fox.render(commands, view.toScreenX(x), view.toScreenY(y - Fox.HEIGHT / 2.0));
     }
     // #endregion view-fox
 

@@ -110,7 +110,7 @@ final class Sparkles
      */
     void render(CommandBuffer commands, CameraView view, double alpha)
     {
-        emitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
+        emitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
     }
 
     /**

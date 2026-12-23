@@ -34,16 +34,18 @@ public interface EditorPictures
     /**
      * Tells whether a format has a picture.
      *
+     * @param registry The registry of the editor, which gives the views of the formats of the game (never
+     *            {@code null}).
      * @param format The format, {@code null} for none.
      * @return {@code true} if {@link #draw} draws a document of this format.
      */
-    boolean isDrawn(String format);
+    boolean isDrawn(EditorRegistry registry, String format);
 
     /**
      * Draws the picture of a document, its current state, after a number of fixed steps of its view, on the calling
      * thread, which needs no display; everything the view loads is released before it returns.
      *
-     * @param document The document, of a format drawn ({@link #isDrawn(String)}, never {@code null}).
+     * @param document The document, of a format drawn ({@link #isDrawn}, never {@code null}).
      * @param registry The registry of the editor (never {@code null}).
      * @param resources The resources the file is read with (never {@code null}).
      * @param width The width in pixels (positive).

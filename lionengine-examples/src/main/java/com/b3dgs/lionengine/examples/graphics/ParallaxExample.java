@@ -18,11 +18,11 @@ package com.b3dgs.lionengine.examples.graphics;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 
 /**
  * A background in parallax: far mountains at a tenth of the scroll, drifting clouds and near hills at half of it
@@ -105,9 +105,10 @@ public final class ParallaxExample
         clouds.setDrift(DRIFT, 0.0);
         clouds.setLayer(1);
         final ParallaxLayer hills = new ParallaxLayer(hillImage);
-        hills.setFactor(NEAR, 0.0);
+        // The hills follow the scroll as the clouds do, on the layer above them.
+        hills.setFactor(clouds.getFactorX(), clouds.getFactorY());
         hills.setOffset(0.0, HILLS_TOP);
-        hills.setLayer(2);
+        hills.setLayer(clouds.getLayer() + 1);
 
         clouds.update(SECONDS);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);

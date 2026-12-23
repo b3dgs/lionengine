@@ -27,6 +27,16 @@ package com.b3dgs.lionengine.render.opengl;
 interface GlPassProgram
 {
     /**
+     * Makes the program in the current context, unless it is made (ADR-0479). The state of the context is kept.
+     *
+     * @param gl The binding.
+     * @param current The generation of the current context (positive).
+     * @return {@link GlPrograms#BUILT}, or the error with the log of the driver if a shader does not compile or the
+     *         program does not link; it is tried again at the next call then.
+     */
+    String make(Gl gl, int current);
+
+    /**
      * Installs the program, made first in a new context, and sets its uniforms from the values of the pass: the source
      * on texture unit {@code 0}, the original frame on texture unit {@code 1}, their sizes, the output size, the clock
      * and the parameters of the filter.

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Entries of a frame whose normals its lighting stages read, for a render backend that draws normal maps (ADR-0209,
  * ADR-0460, REQ-SPRITE-017).
@@ -58,21 +60,18 @@ public final class LitEntries
      */
     public void read(CommandBuffer commands)
     {
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands must not be null");
-        }
+        Checks.notNull(commands, "Commands");
         lit = false;
         if (readLast(commands))
         {
-            for (int rank = 0; !lit && rank < commands.size(); rank++)
+            boolean reached = true;
+            for (int rank = 0; !lit && reached && rank < commands.size(); rank++)
             {
-                final int entry = commands.getEntry(rank);
-                if (commands.getNormalMap(entry) != CommandBuffer.NO_NORMAL_MAP && commands.getLayer(entry) <= last)
-                {
-                    commands.read(rank, command);
-                    lit = command.getLineTable() == null;
-                }
+                commands.read(rank, command);
+                reached = command.getLayer() <= last;
+                lit = reached
+                      && command.getNormalMap() != CommandBuffer.NO_NORMAL_MAP
+                      && command.getLineTable() == null;
             }
         }
     }

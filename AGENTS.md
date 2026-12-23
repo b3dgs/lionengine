@@ -55,7 +55,7 @@ For each task:
 3. check the applicable decisions and open questions;
 4. list ambiguities and dependencies;
 5. propose a limited, testable plan;
-6. wait for human validation if the task involves a `TO BE DEFINED` decision, an architecture change, or a public API that no `VALIDATED` contract describes (or a change to an existing public API). New Java signatures that implement a `VALIDATED` contract of a feature file are proposed in the batch and reviewed in its pull request.
+6. wait for human validation if the task involves a `TO BE DEFINED` decision, an architecture change, or a public API that no `VALIDATED` contract describes (or a change to an existing public API). New Java signatures that implement a `VALIDATED` contract of a feature file are proposed in the batch and reviewed in its pull request when a review is requested ([ADR-0486](docs/decisions/0486-an-agent-pull-request-is-reviewed-on-request.md)).
 
 For an already scoped task, implement only the requested scope. Use the default values stated in the ADRs and feature files; never choose a value that a document leaves unstated: report it as a gap.
 
@@ -114,7 +114,7 @@ Never claim a test was run if it was not. Report each command run and its result
 | With the platform tests (they need a display: `xvfb-run -a` on Linux) | `mvn -B verify -Pplatform-tests` |
 | With the tests that need a sound device (a desktop only, never CI, ADR-0070) | `mvn -B verify -Paudio-device-tests` |
 | With the tests that need a physical gamepad (a desktop only, never CI, ADR-0121) | `mvn -B verify -Pgamepad-device-tests` |
-| Only the benchmarks, with their time budgets (the non-blocking trend job, ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark` |
+| Only the benchmarks, with their time budgets (the non-blocking trend job, ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer,lionengine-scenery -am verify -Pbenchmark` |
 | Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py`, `python3 -I scripts/check-website.py` |
 | Build the tutorial website (Node.js 22; only for a website change, never for an engine change) | `npm ci` then `npm run build` in `website/` |
 | Regenerate the generated regions of the shared documents from their sources (ADR-0218) and the agent pack `docs/agent-pack/` from the API index, the guide and the public signatures (ADR-0405); `check-docs.py` fails while one is stale, so run it after any change of a public signature too | `python3 -I scripts/generate-docs.py` |

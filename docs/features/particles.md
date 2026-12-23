@@ -11,11 +11,11 @@
 
 ## Objective
 
-Let a game draw many short-lived images that move by themselves: the sparks of a hit, the smoke of a fire, dust under a foot, rain, embers, magic. Today each showcase game writes its own fixed pool of effects (`hollow.Effects`, `meadow.Effects`, the drops of `hollow.app.Weather`).
+Let a game draw many short-lived images that move by themselves: the sparks of a hit, the smoke of a fire, dust under a foot, rain, embers, magic. Before this page, each showcase game wrote its own fixed pool of effects (`hollow.Effects`, `meadow.Effects`, the drops of `hollow.app.Weather`).
 
 ## Out of scope
 
-Particles that collide with the world or with each other; particles as ECS objects or replicated over the network (client-only effects, ADR-0038); sub-emitters (a particle that emits); trails and ribbons; particles drawn on the GPU by a shader; an editor; attractors and forces beyond one constant acceleration and a drag; a particle reading a curve of more than two keys (one `Easing` between a start and an end value).
+Particles that collide with the world or with each other; particles as ECS objects or replicated over the network (client-only effects, ADR-0038); sub-emitters (a particle that emits); trails and ribbons; particles drawn on the GPU by a shader; an editor (the particle tab of the desktop editor came later, [`desktop-editor.md`](desktop-editor.md)); attractors and forces beyond one constant acceleration and a drag; a particle reading a curve of more than two keys (one `Easing` between a start and an end value).
 
 ## Expected behavior
 
@@ -23,14 +23,14 @@ Particles that collide with the world or with each other; particles as ECS objec
 - **Pool** (`REQ-PART-001`, decision 3). A capacity fixed at creation, parallel arrays of primitives, no allocation after the constructor. A particle asked for while the pool is full is dropped and counted (`getDropped()`). The particles alive keep their order, the oldest first, which is the drawing order (decision 8).
 - **Emission** (`REQ-PART-002`). `burst(n)` adds `n` particles at once; between `start()` and `stop()` each update adds the whole particles of the rate times its seconds and carries the fraction (`stop()` drops it). A new particle appears in the area around the emitter position (point, rectangle or ellipse of the width and height, uniform), leaves at the direction within the spread, and draws its values from the ranges of the definition with the `RandomSource` of the game, in the order of decision 6: the same seed, calls and steps give the same particles on every platform.
 - **Motion** (`REQ-PART-002`, decision 7). Meters, Y up. `update(seconds)` with the seconds of the update step times the time scale: the age grows and the particle is removed once it reaches its life; otherwise the gravity is added to the velocity, the drag divides it by `1 + drag * seconds`, the position and the rotation advance. Moving the emitter moves the next particles only.
-- **Appearance and drawing** (`REQ-PART-003`, decision 9). `render(commands, scale, offsetX, offsetY, alpha)` adds one entry per particle at `x * scale + offsetX`, `offsetY - y * scale` (the values of `camera.ViewTransform`), the position and the rotation interpolated with the alpha of the loop; the size (the width in meters), the color and the opacity go from their start to their end along the `Easing` of the definition over `age / life`, clamped; a particle of size or opacity `0` adds nothing; the blend mode of the definition and the layer of the emitter.
+- **Appearance and drawing** (`REQ-PART-003`, decision 9). `render(commands, scale, offsetX, offsetY, alpha)` adds one entry per particle at `x * scale + offsetX`, `offsetY - y * scale` (`getScale()`, `getOffsetX()` and `getOffsetY()` of the `CameraView` of the frame, ADR-0484; `graphics` does not depend on `camera`, so it takes the numbers and not the reader), the position and the rotation interpolated with the alpha of the loop; the size (the width in meters), the color and the opacity go from their start to their end along the `Easing` of the definition over `age / life`, clamped; a particle of size or opacity `0` adds nothing; the blend mode of the definition and the layer of the emitter.
 - **Image** (decision 11). A white pixel owned by the emitter (squares of their color) or the cells of a `SpriteSheet` from the first to the last frame of the definition, one drawn at random and kept (`RANDOM`) or in order over the life (`LIFE`).
 - **Defaults** (decision 12): no rate, a point, every direction, `1` m/s, `1` s, no gravity or drag, `0.25` m, white and opaque, `LINEAR`, no rotation, frame `0`, `NORMAL`, layer `0`.
 - **Definition files** (`REQ-PART-004`, batch 2). `"format": "lionengine.particles"`, one definition per file, every field of the builder optional with its default, each mistake reported with the file, the line and the field (`DefinitionException`, ADR-0032); the field names and the loader are those of [ADR-0214](../decisions/0214-particle-definition-files.md) (batch 2).
 
 ## Envisaged APIs / contracts
 
-Batch 1 (delivered): `new ParticleDefinitionBuilder()` with `rate`, `area`, `direction`, `speed`, `life`, `gravity`, `drag`, `size`, `color`, `opacity`, `easing`, `rotation`, `frames`, `blend`, then `build()`; `ParticleRange(min, max)` and `ParticleRange.of(value)`; `new ParticleEmitter(definition, capacity, random, textures | sheet)` with `setPosition`, `setLayer`, `start`, `stop`, `burst`, `update`, `clear`, `render`, `getCount`, `getCapacity`, `getDropped`, `close`. Batch 2 (delivered): `new ParticleLoader(resources).load(key)`, or `new ParticleLoader(resources, reader)`, in `graphics`, returning a `ParticleDefinition` ([ADR-0214](../decisions/0214-particle-definition-files.md)).
+Batch 1 (delivered): `new ParticleDefinitionBuilder()` with `rate`, `area`, `direction`, `speed`, `life`, `gravity`, `drag`, `size`, `color`, `opacity`, `easing`, `rotation`, `frames`, `blend`, then `build()`; `ParticleRange(min, max)` and `ParticleRange.of(value)`; `new ParticleEmitter(definition, capacity, random, textures | sheet)` with `setPosition`, `setLayer`, `setDefinition` (since the in-game editor), `start`, `stop`, `burst`, `update`, `clear`, `render`, `getCount`, `getCapacity`, `getDropped`, `close`. Batch 2 (delivered): `new ParticleLoader(resources).load(key)`, or `new ParticleLoader(resources, reader)`, in `graphics`, returning a `ParticleDefinition` ([ADR-0214](../decisions/0214-particle-definition-files.md)).
 
 ## Batches (order)
 
@@ -44,7 +44,7 @@ The game owns each emitter: it creates it, moves it, updates it in its update st
 
 ## Units and Android/DEX compatibility
 
-Meters, seconds, degrees counter-clockwise, Y up; pixels only in the view transform values. `double` for the state, `float` at the render boundary (ADR-0014). Only arrays, `java.lang.Math` (`sqrt`, `floor`, `round`, `clamp`, `min`, `max`) and `EighthTurn` of `core` (`sin`, `cos` on `[0, pi / 4]`, the bits of `StrictMath` without its array, [ADR-0292](../decisions/0292-a-sine-and-a-cosine-of-an-eighth-of-a-turn-that-never-allocate.md)): nothing new to verify on Android.
+Meters, seconds, degrees counter-clockwise, Y up; pixels only in the view transform values. `double` for the state, `float` at the render boundary (ADR-0014). Only arrays, `java.lang.Math` (`sqrt`, `floor`, `round`, `clamp`, `min`, `max`) and `Angles` of `core` (the sine and the cosine of an angle in degrees over `EighthTurn`, without the array of `StrictMath`, [ADR-0292](../decisions/0292-a-sine-and-a-cosine-of-an-eighth-of-a-turn-that-never-allocate.md)): nothing new to verify on Android.
 
 ## Dependencies
 

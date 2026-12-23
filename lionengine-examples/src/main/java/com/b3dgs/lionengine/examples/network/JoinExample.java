@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.network;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.ConditionedTransport;
@@ -26,7 +27,6 @@ import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkConditions;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.RejectReason;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * {@link RejectReason#NAME_TAKEN}; the guest plays a while (only keepalives flow), reads its
  * {@code ConnectionStats}, then leaves; finally the server stops and the host's client is told
  * {@link DisconnectReason#SERVER_SHUTDOWN}. Each step of {@value #STEPS_PER_SECOND} per second updates every session
- * once, and the time is a {@link NetworkTime} the run advances itself, so that a run gives the same result for the
+ * once, and the time is a {@link Clock} the run advances itself, so that a run gives the same result for the
  * same conditions.
  * </p>
  *
@@ -85,7 +85,7 @@ public final class JoinExample
     public static JoinResult run(NetworkConditions lan)
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork local = new LoopbackNetwork();
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverLocal = local.open(UdpTransport.DEFAULT_PORT);
@@ -136,7 +136,7 @@ public final class JoinExample
                                    NetAddress address,
                                    NetworkConditions lan)
     {
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final EndListener refusal = new EndListener();
         try (NetworkClient guest = new NetworkClient(JoinConfigs.client(address, "Guest"),
                                                      new ConditionedTransport(network.open(0), lan, time),

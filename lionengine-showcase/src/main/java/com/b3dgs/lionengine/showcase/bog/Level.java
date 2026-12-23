@@ -93,21 +93,21 @@ public final class Level
     /**
      * Reads a map drawn in Tiled.
      *
-     * @param layers The layers and the objects of the map.
+     * @param loaded The layers and the objects of the map.
      * @return The level.
      * @throws IllegalArgumentException If a layer is missing, a map is not {@value #SIZE} by {@value #SIZE} cells or
      *             the map has not one start for each side.
      */
-    static Level of(TiledLayers layers)
+    static Level of(TiledLayers loaded)
     {
         final List<TileMap> maps = new ArrayList<>();
         for (final String name : NAMES)
         {
-            maps.add(layers.getMap(name));
+            maps.add(loaded.layers().getMap(name));
         }
         final int[] starts = new int[START_COUNT * 2];
         int found = 0;
-        for (final TiledObject start : layers.getObjects(TYPE_START))
+        for (final TiledObject start : loaded.getObjects(TYPE_START))
         {
             final int side = start.getInt(SIDE, 0);
             if (side < 1 || side > START_COUNT)
@@ -123,7 +123,7 @@ public final class Level
             throw new IllegalArgumentException("Not one start a side");
         }
         final List<MineSpot> mines = new ArrayList<>();
-        for (final TiledObject mine : layers.getObjects(TYPE_MINE))
+        for (final TiledObject mine : loaded.getObjects(TYPE_MINE))
         {
             mines.add(new MineSpot((int) Math.floor(mine.getCenterX()),
                                    (int) Math.floor(mine.getCenterY()),

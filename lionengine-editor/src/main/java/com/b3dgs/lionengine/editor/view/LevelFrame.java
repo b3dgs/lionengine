@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.editor.view;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
@@ -26,12 +26,12 @@ import com.b3dgs.lionengine.render.Viewport;
  *
  * <p>
  * A frame is drawn as a game draws a view of its camera ({@code com.b3dgs.lionengine.composition.View}): the tile maps
- * and the backgrounds draw the whole-pixel rectangle of the camera ({@link Camera#getPixelX(double)},
- * {@link Camera#getPixelY(double)}, {@link #getWidth()} by {@link #getHeight()} pixels), the sprites, the emitters and
- * the debug drawing go through its view transform ({@link Camera#getViewTransform(double)}). The zoom is a
- * {@link Viewport} of the whole logical frame zoomed by a whole factor (ADR-0351): the camera keeps the scale of the
- * game over a frame of the logical frame divided by the zoom, rounded up, which the viewport enlarges; at the zoom
- * {@value LevelPreview#MIN_ZOOM} the camera is the one of a game scene of the logical frame at that scale.
+ * and the backgrounds draw the whole-pixel rectangle of the camera ({@link CameraView#getPixelX()},
+ * {@link CameraView#getPixelY()}, {@link #getWidth()} by {@link #getHeight()} pixels), the sprites, the emitters and
+ * the debug drawing go through the conversions of its {@link CameraView}. The zoom is a {@link Viewport} of the whole
+ * logical frame zoomed by a whole factor (ADR-0351): the camera keeps the scale of the game over a frame of the logical
+ * frame divided by the zoom, rounded up, which the viewport enlarges; at the zoom {@value LevelPreview#MIN_ZOOM} the
+ * camera is the one of a game scene of the logical frame at that scale.
  * </p>
  */
 final class LevelFrame
@@ -49,12 +49,8 @@ final class LevelFrame
     private final double pixelsPerMeter;
     /** Viewport of the frame, at the zoom. */
     private Viewport viewport;
-    /** Transform of the world into the plane of the viewport. */
-    private ViewTransform transform;
-    /** Left edge of the whole-pixel rectangle of the camera. */
-    private int left;
-    /** Bottom edge of the whole-pixel rectangle of the camera, Y up. */
-    private int bottom;
+    /** Reader of the camera, from the world into the plane of the viewport. */
+    private final CameraView view = new CameraView();
     /** Width of the frame of the camera: the plane of the viewport, in pixels. */
     private int width;
     /** Height of the frame of the camera: the plane of the viewport, in pixels. */
@@ -161,13 +157,13 @@ final class LevelFrame
     }
 
     /**
-     * Returns the transform of the world into the plane of the viewport.
+     * Returns the reader of the camera, from the world into the plane of the viewport.
      *
-     * @return The view transform of the camera.
+     * @return The view of the camera.
      */
-    ViewTransform getTransform()
+    CameraView getCameraView()
     {
-        return transform;
+        return view;
     }
 
     /**
@@ -177,7 +173,7 @@ final class LevelFrame
      */
     int getLeft()
     {
-        return left;
+        return view.getPixelX();
     }
 
     /**
@@ -187,7 +183,7 @@ final class LevelFrame
      */
     int getBottom()
     {
-        return bottom;
+        return view.getPixelY();
     }
 
     /**
@@ -218,7 +214,7 @@ final class LevelFrame
      */
     double toMetersX(double frameX)
     {
-        return transform.toWorldX(frameX / zoom);
+        return view.toWorldX(frameX / zoom);
     }
 
     /**
@@ -229,7 +225,7 @@ final class LevelFrame
      */
     double toMetersY(double frameY)
     {
-        return transform.toWorldY(frameY / zoom);
+        return view.toWorldY(frameY / zoom);
     }
 
     /**
@@ -240,7 +236,7 @@ final class LevelFrame
      */
     double toFrameX(double metersX)
     {
-        return transform.toScreenX(metersX) * zoom;
+        return view.toScreenX(metersX) * zoom;
     }
 
     /**
@@ -251,12 +247,12 @@ final class LevelFrame
      */
     double toFrameY(double metersY)
     {
-        return transform.toScreenY(metersY) * zoom;
+        return view.toScreenY(metersY) * zoom;
     }
 
     /**
      * Computes what a frame derives from the camera: its frame the logical frame divided by the zoom at the scale of
-     * the game, its whole-pixel rectangle, its view transform, the viewport at the zoom.
+     * the game, its view, the viewport at the zoom.
      */
     private void compute()
     {
@@ -264,9 +260,7 @@ final class LevelFrame
         height = (int) Math.ceil(logicalHeight / (double) zoom);
         camera.setFrameSize(width, height);
         camera.setViewWidth(width / pixelsPerMeter);
-        left = camera.getPixelX(0.0);
-        bottom = camera.getPixelY(0.0);
-        transform = camera.getViewTransform(0.0);
+        view.sample(camera, 0.0);
         viewport = new Viewport(0, 0, logicalWidth, logicalHeight, (float) zoom);
     }
 

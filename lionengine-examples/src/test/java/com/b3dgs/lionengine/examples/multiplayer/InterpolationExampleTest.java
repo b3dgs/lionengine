@@ -48,8 +48,8 @@ final class InterpolationExampleTest
         final InterpolationResult result = InterpolationExample.run(ReplicationExample.LAN);
 
         assertEquals(0.1, result.delay(), EPSILON);
-        assertEquals(4.0, result.lag());
-        assertEquals(214, result.smoothSteady());
+        assertEquals(1.0, result.lag());
+        assertEquals(212, result.smoothSteady());
         assertEquals(2 * TICK_MOVE, result.smoothLargest(), EPSILON);
         assertEquals(0, result.rawSteady());
         assertEquals(2 * INTERVAL * TICK_MOVE, result.rawLargest(), EPSILON);

@@ -91,7 +91,7 @@ final class GamepadLwjglTest
         while (!holds && System.nanoTime() < end)
         {
             clock.advance(STEP_NANOS);
-            game.loop().iterate();
+            game.wiring().getLoop().iterate();
             holds = condition.getAsBoolean();
             LockSupport.parkNanos(PAUSE_NANOS);
         }
@@ -121,7 +121,7 @@ final class GamepadLwjglTest
         final ControllableClock clock = new ControllableClock();
         try (GamepadLwjgl.Game game = GamepadLwjgl.Game.wire(platform, backend, clock, log))
         {
-            platform.start(game.loop(), game.loop().getInbox());
+            game.wiring().start(game.square());
             assertEquals(4, game.gamepads().getGamepadCount());
             final GamepadSquare square = game.square();
             try (VirtualGamepad pad = new VirtualGamepad(NAME))
@@ -173,7 +173,7 @@ final class GamepadLwjglTest
             game.run();
             watcher.join();
         }
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(lines.contains(CONNECTED), lines::toString);
         assertTrue(moved.get() != null && moved.get().doubleValue() > 1.0, String.valueOf(moved.get()));
     }
@@ -205,7 +205,7 @@ final class GamepadLwjglTest
         }
         finally
         {
-            game.loop().stop();
+            game.wiring().getLoop().stop();
         }
     }
 }

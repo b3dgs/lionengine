@@ -85,6 +85,22 @@ public final class GridPathExample
     }
 
     /**
+     * Finds the cheapest path from the start to the cell a player chose, with four moves. A click on the water needs no
+     * test before the search: it is a goal that cannot be reached, as is a cell no way leads to.
+     *
+     * @param goalX The column chosen, in the map.
+     * @param goalY The row chosen, in the map.
+     * @param path The path to fill, of at least {@value #WIDTH} times {@value #HEIGHT} cells; emptied when there is
+     *            none.
+     * @return {@code true} if a path was found, {@code false} if the unit stays where it is.
+     */
+    public static boolean moveTo(int goalX, int goalY, GridPath path)
+    {
+        final GridPathFinder finder = new GridPathFinder(WIDTH, HEIGHT, GridMoves.FOUR);
+        return finder.find(new TextMap(), START_X, START_Y, goalX, goalY, path);
+    }
+
+    /**
      * Returns the character of a cell of the map.
      *
      * @param x The column.

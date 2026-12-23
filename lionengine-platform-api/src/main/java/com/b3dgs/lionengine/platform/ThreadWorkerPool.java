@@ -22,6 +22,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.WorkerTask;
 
@@ -73,10 +74,7 @@ public final class ThreadWorkerPool implements WorkerPool
      */
     public ThreadWorkerPool(int workers)
     {
-        if (workers <= 0)
-        {
-            throw new IllegalArgumentException("Workers must be positive: " + workers);
-        }
+        Checks.positive(workers, "Workers");
         this.workers = workers;
         final AtomicInteger threads = new AtomicInteger();
         executor = new ThreadPoolExecutor(workers,
@@ -104,10 +102,7 @@ public final class ThreadWorkerPool implements WorkerPool
     @Override
     public void submit(WorkerTask task)
     {
-        if (task == null)
-        {
-            throw new IllegalArgumentException("Task must not be null");
-        }
+        Checks.notNull(task, "Task");
         try
         {
             executor.execute(task::execute);

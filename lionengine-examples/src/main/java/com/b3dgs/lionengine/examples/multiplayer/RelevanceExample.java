@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.multiplayer.OversizedSnapshotListener;
@@ -25,7 +26,6 @@ import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.Delivery;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -102,7 +102,7 @@ public final class RelevanceExample
         {
             0L
         };
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverTransport = new ConditionedTransport(network.open(UdpTransport.DEFAULT_PORT), lan, time);
         final Field field = new Field(serverTransport, time);

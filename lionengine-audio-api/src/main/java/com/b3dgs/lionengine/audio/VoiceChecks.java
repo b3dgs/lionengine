@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.audio;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Checks of the parameters of a voice that every {@link AudioBackend} refuses the same way, for the implementations of
  * the SPI and the handles of the sounds (ADR-0069, ADR-0071, ADR-0213, ADR-0464). Thread-safe, stateless; a check that
@@ -37,7 +39,7 @@ public final class VoiceChecks
      */
     public static void checkPlay(Object sound, double gain, double pan, double pitch, double lowPass)
     {
-        AudioChecks.checkNotNull(sound, "Sound");
+        Checks.notNull(sound, "Sound");
         checkGain(gain);
         checkPan(pan);
         checkPitch(pitch);
@@ -66,10 +68,7 @@ public final class VoiceChecks
      */
     public static void checkSeconds(double seconds)
     {
-        if (!(seconds >= 0.0 && seconds < Double.POSITIVE_INFINITY))
-        {
-            throw new IllegalArgumentException("Fade duration not finite and not negative: " + seconds);
-        }
+        Checks.notNegative(seconds, "Fade duration");
     }
 
     /**

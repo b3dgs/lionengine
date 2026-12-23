@@ -20,6 +20,8 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Toolkit;
 import java.awt.event.InputEvent;
 
+import com.b3dgs.lionengine.editor.view.level.LevelPress;
+
 /**
  * The menu shortcut key of the system held with the pointer (Ctrl, Command on macOS): a click on a sheet then removes a
  * frame, a gesture on a level is free ({@link LevelPress#free()}).

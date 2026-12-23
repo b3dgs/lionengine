@@ -24,9 +24,8 @@ import com.b3dgs.lionengine.JsonWriter;
 
 /**
  * The messages of the agent server (editor-agents.md decision 2, ADR-0415): JSON-RPC 2.0 answers written by the
- * {@link JsonWriter} of {@code core}, then put on one line, since the stdio transport of the Model Context Protocol
- * carries one message per line: the whitespace the writer puts between the tokens is removed, the strings, which
- * escape their line ends, are kept as written.
+ * compact {@link JsonWriter} of {@code core} on one line, since the stdio transport of the Model Context Protocol
+ * carries one message per line.
  */
 final class AgentMessage
 {
@@ -86,38 +85,14 @@ final class AgentMessage
     }
 
     /**
-     * Puts a document of the writer on one line.
+     * Gives a document as text.
      *
-     * @param bytes The document in UTF-8.
-     * @return The document without whitespace between its tokens.
+     * @param writer The writer of the document, finished.
+     * @return The document, on one line for a writer of {@link JsonWriter#compact()}.
      */
-    static String compact(byte[] bytes)
+    static String text(JsonWriter writer)
     {
-        final String text = new String(bytes, StandardCharsets.UTF_8);
-        final StringBuilder line = new StringBuilder(text.length());
-        boolean string = false;
-        boolean escaped = false;
-        final int length = text.length();
-        for (int i = 0; i < length; i++)
-        {
-            final char c = text.charAt(i);
-            if (string)
-            {
-                line.append(c);
-                string = escaped || c != '"';
-                escaped = !escaped && c == '\\';
-            }
-            else if (c == '"')
-            {
-                line.append(c);
-                string = true;
-            }
-            else if (!Character.isWhitespace(c))
-            {
-                line.append(c);
-            }
-        }
-        return line.toString();
+        return new String(writer.toBytes(), StandardCharsets.UTF_8);
     }
 
     /**
@@ -128,7 +103,7 @@ final class AgentMessage
      */
     private static JsonWriter start(JsonValue id)
     {
-        final JsonWriter writer = new JsonWriter();
+        final JsonWriter writer = JsonWriter.compact();
         writer.beginObject().name(JSONRPC).value(VERSION).name(ID);
         if (id == null)
         {
@@ -150,7 +125,7 @@ final class AgentMessage
     private static String finish(JsonWriter writer)
     {
         writer.endObject();
-        return compact(writer.toBytes());
+        return text(writer);
     }
 
     /**

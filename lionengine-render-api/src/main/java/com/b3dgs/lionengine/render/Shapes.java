@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Drawn primitives: lines, rectangles and circles written into a {@link CommandBuffer} as entries of a texture of one
  * white pixel, tinted with a color (ADR-0197, REQ-SPRITE-015).
@@ -51,9 +53,8 @@ package com.b3dgs.lionengine.render;
  * <p>
  * The style applies to the shapes drawn after it is set: the color ({@code 0xAARRGGBB}, opaque white by default, its
  * alpha the opacity), the line width of lines and outlines ({@code 1} by default), the layer ({@code 0}) and the blend
- * mode ({@link BlendMode#NORMAL}) of the entries. The color is applied as the tint of each entry: a backend that does
- * not support {@link ColorEffect#TINT} draws the shapes white (every backend of the engine supports it). A shape of no
- * area (a size, a radius or a length not positive) adds no entry.
+ * mode ({@link BlendMode#NORMAL}) of the entries. The color is applied as the tint of each entry. A shape of no area (a
+ * size, a radius or a length not positive) adds no entry.
  * </p>
  *
  * <p>
@@ -151,10 +152,7 @@ public final class Shapes implements AutoCloseable
     {
         super();
 
-        if (textures == null)
-        {
-            throw new IllegalArgumentException("Texture store is null");
-        }
+        Checks.notNull(textures, "Texture store");
         this.textures = textures;
         texture = textures.create(1, 1, new int[]
         {
@@ -183,10 +181,7 @@ public final class Shapes implements AutoCloseable
      */
     public Shapes width(float pixels)
     {
-        if (!(pixels > 0.0F && Float.isFinite(pixels)))
-        {
-            throw new IllegalArgumentException("Width not finite and positive: " + pixels);
-        }
+        Checks.positive(pixels, "Width");
         width = pixels;
         return this;
     }
@@ -212,10 +207,7 @@ public final class Shapes implements AutoCloseable
      */
     public Shapes blend(BlendMode mode)
     {
-        if (mode == null)
-        {
-            throw new IllegalArgumentException("Blend mode must not be null");
-        }
+        Checks.notNull(mode, "Blend mode");
         blend = mode;
         return this;
     }
@@ -315,17 +307,29 @@ public final class Shapes implements AutoCloseable
     }
 
     /**
-     * Draws a filled rectangle: one entry.
+     * Draws a filled rectangle: one entry, whose other fields are set on the buffer returned, such as an opacity apart
+     * from the color: {@code shapes.fillRectangle(commands, x, y, width, height).alpha(0.5F)}.
+     *
+     * <p>
+     * A rectangle that covers no pixel (a size not positive, or too small to hold the center of a pixel) adds no entry:
+     * a field set on the buffer returned then changes the entry before it, if any. Set no field on a rectangle that may
+     * be empty, such as a gauge at zero.
+     * </p>
      *
      * @param commands The render commands (never {@code null}).
      * @param x The left edge.
      * @param y The top edge.
      * @param rectangleWidth The width.
      * @param rectangleHeight The height.
+     * @return The commands given, to set the other fields of the entry added.
      * @throws IllegalArgumentException If the commands are {@code null} or a value is not finite.
      * @throws IllegalStateException If the shapes are closed.
      */
-    public void fillRectangle(CommandBuffer commands, float x, float y, float rectangleWidth, float rectangleHeight)
+    public CommandBuffer fillRectangle(CommandBuffer commands,
+                                       float x,
+                                       float y,
+                                       float rectangleWidth,
+                                       float rectangleHeight)
     {
         check(commands);
         checkFinite(x, y, rectangleWidth, rectangleHeight);
@@ -334,6 +338,7 @@ public final class Shapes implements AutoCloseable
              covered(y),
              covered((double) x + rectangleWidth),
              covered((double) y + rectangleHeight));
+        return commands;
     }
 
     /**
@@ -502,9 +507,6 @@ public final class Shapes implements AutoCloseable
         {
             throw new IllegalStateException(ERROR_CLOSED);
         }
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands are null");
-        }
+        Checks.notNull(commands, "Commands");
     }
 }

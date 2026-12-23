@@ -29,8 +29,14 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
+import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.view.level.LevelEdit;
+import com.b3dgs.lionengine.editor.view.level.LevelLinks;
+import com.b3dgs.lionengine.editor.view.level.PlaceChanges;
+import com.b3dgs.lionengine.editor.view.level.PlaceItem;
+import com.b3dgs.lionengine.editor.view.level.PlaceTools;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
@@ -435,7 +441,7 @@ final class PlaceInspector
         }
         catch (final IllegalArgumentException exception)
         {
-            refused = Refusals.describe(exception);
+            refused = Problem.describe(exception);
         }
         refusal.setText(refused == null || refused.isEmpty() ? "" : REFUSED + field + SEPARATOR + refused);
     }

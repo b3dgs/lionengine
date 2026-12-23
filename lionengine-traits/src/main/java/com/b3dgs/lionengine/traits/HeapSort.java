@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.traits;
 
 /**
- * The heapsort of the identifiers of the movers of {@link SolidPass} with their positions, in place and without
- * allocating.
+ * The heapsort of the identifiers of the movers of {@link SolidPass} and of the entries of {@link SolidObjects} with
+ * their positions, in place and without allocating.
  */
 final class HeapSort
 {

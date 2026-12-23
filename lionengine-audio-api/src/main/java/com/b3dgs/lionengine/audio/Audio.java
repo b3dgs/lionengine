@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.audio;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Audio system of the game: plays short sounds and variant sets on a bounded number of voices of an
  * {@link AudioBackend}, with priorities and an overflow policy, and long sounds, with their gain, looping, pause,
@@ -94,8 +96,9 @@ import java.util.Arrays;
  * <p>
  * Threads: runtime thread only (ADR-0018), not thread-safe; the backend calls the listener at the inbox delivery, on
  * the runtime thread. Playing a sound or a variant set, stopping, the controls and the end of a voice allocate nothing,
- * except the first play of a lazy short sound, which decodes it (ADR-0019), and the play of a long sound that is not
- * prepared.
+ * except the first play of a lazy short sound, which decodes it (ADR-0019), the play of a long sound that is not
+ * prepared, and the play of a streamed sound while no other plays, which starts the decoder thread of its loader
+ * (ADR-0473).
  * </p>
  *
  * @since 11.0.0
@@ -139,6 +142,8 @@ public final class Audio
     private static final String ERROR_GROUP = "Mixer group not defined: ";
     /** Initial capacity of the mixer groups, the default ones and one of the game. */
     private static final int INITIAL_GROUPS = 4;
+    /** Name of the argument in the message of a check. */
+    private static final String COORDINATE_NAME = "Coordinate";
 
     /** The backend. */
     private final AudioBackend backend;
@@ -184,7 +189,7 @@ public final class Audio
         super();
 
         final int backendVoices = maxVoices(backend);
-        AudioChecks.checkNotNull(policy, "Policy");
+        Checks.notNull(policy, "Policy");
         if (maxVoices < 1 || maxVoices > backendVoices)
         {
             throw new IllegalArgumentException("Voice limit outside 1 to " + backendVoices + ": " + maxVoices);
@@ -210,7 +215,7 @@ public final class Audio
      */
     private static int maxVoices(AudioBackend backend)
     {
-        AudioChecks.checkNotNull(backend, "Backend");
+        Checks.notNull(backend, "Backend");
         return backend.getMaxVoices();
     }
 
@@ -285,7 +290,7 @@ public final class Audio
      */
     public int play(ShortSound sound, int priority, SoundEmitter emitter)
     {
-        AudioChecks.checkNotNull(sound, "Sound");
+        Checks.notNull(sound, "Sound");
         AudioChecks.checkPriority(priority);
         return table.start(this, sound, priority, table.getCount(), emitter);
     }
@@ -342,7 +347,7 @@ public final class Audio
      */
     public int play(VariantSet set, int priority, SoundEmitter emitter)
     {
-        AudioChecks.checkNotNull(set, NAME_SET);
+        Checks.notNull(set, NAME_SET);
         if (set.isComposed())
         {
             throw new IllegalArgumentException("Composed variant set: play it with playAll");
@@ -406,8 +411,8 @@ public final class Audio
      */
     public int playAll(VariantSet set, int priority, SoundEmitter emitter, int[] voices)
     {
-        AudioChecks.checkNotNull(set, NAME_SET);
-        AudioChecks.checkNotNull(voices, "Voices");
+        Checks.notNull(set, NAME_SET);
+        Checks.notNull(voices, "Voices");
         AudioChecks.checkPriority(priority);
         final int needed = set.getVoicesPerPlay();
         if (voices.length < needed)
@@ -468,7 +473,7 @@ public final class Audio
      */
     public int play(LongSound sound, SoundEmitter emitter)
     {
-        AudioChecks.checkNotNull(sound, "Long sound");
+        Checks.notNull(sound, "Long sound");
         return table.play(this, sound, emitter, null, false);
     }
 
@@ -606,8 +611,8 @@ public final class Audio
      */
     public void setListener(double x, double y)
     {
-        AudioChecks.checkCoordinate(x);
-        AudioChecks.checkCoordinate(y);
+        Checks.finite(x, COORDINATE_NAME);
+        Checks.finite(y, COORDINATE_NAME);
         table.setListener(x, y);
     }
 

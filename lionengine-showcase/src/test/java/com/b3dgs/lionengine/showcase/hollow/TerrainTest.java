@@ -246,21 +246,21 @@ final class TerrainTest
         try
         {
             assertEquals(DRAWN,
-                         hash(loaded.getMap(Level.GROUND_LAYER),
-                              loaded.getMap(Level.THINGS_LAYER),
-                              loaded.getMap(Level.TOPS_LAYER)));
+                         hash(loaded.layers().getMap(Level.GROUND_LAYER),
+                              loaded.layers().getMap(Level.THINGS_LAYER),
+                              loaded.layers().getMap(Level.TOPS_LAYER)));
 
-            loaded.getMap(Level.GROUND_LAYER).autoTile();
-            loaded.getMap(Level.THINGS_LAYER).autoTile();
+            loaded.layers().getMap(Level.GROUND_LAYER).autoTile();
+            loaded.layers().getMap(Level.THINGS_LAYER).autoTile();
 
             assertEquals(DRAWN,
-                         hash(loaded.getMap(Level.GROUND_LAYER),
-                              loaded.getMap(Level.THINGS_LAYER),
-                              loaded.getMap(Level.TOPS_LAYER)));
+                         hash(loaded.layers().getMap(Level.GROUND_LAYER),
+                              loaded.layers().getMap(Level.THINGS_LAYER),
+                              loaded.layers().getMap(Level.TOPS_LAYER)));
         }
         finally
         {
-            loaded.close();
+            loaded.layers().close();
             group.release();
         }
     }

@@ -240,7 +240,7 @@ final class ParameterTest
         final Parameter<String> target = new Schema().registryId("target").description(DESCRIPTION).required();
         final DefinitionException error = refused(target, "{\"target\": \"" + id + "\"}");
 
-        assertEquals(Parameter.ERROR_REGISTRY_ID + id + " (parameters.json:1:12, $.target, target)",
+        assertEquals(ValueChecks.ERROR_REGISTRY_ID + id + " (parameters.json:1:12, $.target, target)",
                      error.getMessage());
     }
 
@@ -296,7 +296,7 @@ final class ParameterTest
         final DefinitionException error = assertThrows(DefinitionException.class,
                                                        () -> tint.readInt(configuration));
 
-        assertEquals(Parameter.ERROR_COLOR + color + " (parameters.json:1:10, $.tint, tint)", error.getMessage());
+        assertEquals(ValueChecks.ERROR_COLOR + color + " (parameters.json:1:10, $.tint, tint)", error.getMessage());
     }
 
     /**

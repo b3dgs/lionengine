@@ -21,6 +21,7 @@ import java.io.UncheckedIOException;
 
 import com.b3dgs.lionengine.audio.AudioDecoder;
 import com.b3dgs.lionengine.audio.AudioDecoderContract;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 
 /**
@@ -64,8 +65,7 @@ final class AdlMidiDecoderContractTest extends AudioDecoderContract
         return new AdlMidiDecoder("mid",
                                   AdlMidiDecoder.DEFAULT_BANK,
                                   AdlMidiEmulator.NUKED,
-                                  AdlMidiDecoder.DEFAULT_SAMPLE_RATE,
-                                  maxFrames);
+                                  new DecoderSettings(DecoderSettings.DEFAULT_SAMPLE_RATE, maxFrames));
     }
 
     @Override

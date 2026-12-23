@@ -17,22 +17,23 @@
 package com.b3dgs.lionengine.examples.camera;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraShake;
+import com.b3dgs.lionengine.camera.CameraView;
 
 /**
  * A camera shaken by an explosion, a weaker shake ignored meanwhile, and a tap picked without the shake (REQ-CAM-006,
  * REQ-CAM-007, ADR-0017, ADR-0029, ADR-0034, ADR-0094).
  *
  * <p>
- * The camera shows a logical frame of 320 x 240 pixels for a view of 20 m, centered on {@code (10, 5)}; the hero
- * stands at {@code (12, 1.5)}, drawn at the pixel {@code (192, 176)}. An explosion shakes the view by
- * {@link #AMPLITUDE} m at {@link #FREQUENCY} Hz for {@link #DURATION} s; on step {@link #WEAK_STEP} a weaker shake of
- * {@link #WEAK_AMPLITUDE} m is asked and ignored, the explosion being stronger. Each update step is
- * {@link Camera#capture()} then {@link Camera#update(double)}; each frame draws with the view transform at the
- * {@code alpha} of the loop, which includes the shake, and converts a tap at the center of the frame with the picking
- * transform, which ignores it: the tap lands on {@code (10, 5)} in every frame while the hero moves on the screen by
- * up to {@code 0.5 * 16 = 8} pixels. The shake ends on step {@code 0.5 * 60 = 30}, the hero back on its pixel; the
- * camera position never moved. Headless.
+ * The camera shows a logical frame of 320 x 240 pixels for a view of 20 m, centered on {@code (10, 5)}; the hero stands
+ * at {@code (12, 1.5)}, drawn at the pixel {@code (192, 176)}. An explosion shakes the view by {@link #AMPLITUDE} m at
+ * {@link #FREQUENCY} Hz for {@link #DURATION} s; on step {@link #WEAK_STEP} a weaker shake of {@link #WEAK_AMPLITUDE} m
+ * is asked and ignored, the explosion being stronger. Each update step is {@link Camera#capture()} then
+ * {@link Camera#update(double)}; each frame samples the camera at the {@code alpha} of the loop with one
+ * {@link CameraView}, draws with its conversions, which include the shake, and converts a tap at the center of the
+ * frame with those of picking, which ignore it: the tap lands on {@code (10, 5)} in every frame while the hero moves on
+ * the screen by up to {@code 0.5 * 16 = 8} pixels. The shake ends on step {@code 0.5 * 60 = 30}, the hero back on its
+ * pixel; the camera position never moved. Headless.
  * </p>
  *
  * @since 11.0.0
@@ -91,33 +92,36 @@ public final class CameraShakeExample
         final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH);
         camera.setPosition(CENTER_X, CENTER_Y);
         camera.capture();
-        final ViewTransform still = camera.getViewTransform(ALPHA);
+        final CameraView view = new CameraView();
+        view.sample(camera, ALPHA);
+        final double stillX = view.toScreenX(HERO_X);
+        final double stillY = view.toScreenY(HERO_Y);
 
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
+        final CameraShake shake = camera.getShake();
+        shake.start(AMPLITUDE, FREQUENCY, DURATION);
         int steps = 0;
         double weakAmplitude = 0.0;
         double heroMove = 0.0;
         double tapJitter = 0.0;
-        while (camera.isShaking())
+        while (shake.isRunning())
         {
             camera.capture();
             camera.update(STEP_SECONDS);
             steps++;
             if (steps == WEAK_STEP)
             {
-                camera.shake(WEAK_AMPLITUDE, FREQUENCY, DURATION);
-                weakAmplitude = camera.getShakeAmplitude();
+                shake.start(WEAK_AMPLITUDE, FREQUENCY, DURATION);
+                weakAmplitude = shake.getAmplitude();
             }
             // The frame draws with the shake and picks the tap without it.
-            final ViewTransform frame = camera.getViewTransform(ALPHA);
-            final ViewTransform picking = camera.getViewTransform(ALPHA, false);
-            heroMove = Math.max(heroMove, Math.abs(frame.toScreenX(HERO_X) - still.toScreenX(HERO_X)));
-            heroMove = Math.max(heroMove, Math.abs(frame.toScreenY(HERO_Y) - still.toScreenY(HERO_Y)));
-            tapJitter = Math.max(tapJitter, Math.abs(picking.toWorldX(TAP_X) - CENTER_X));
-            tapJitter = Math.max(tapJitter, Math.abs(picking.toWorldY(TAP_Y) - CENTER_Y));
+            view.sample(camera, ALPHA);
+            heroMove = Math.max(heroMove, Math.abs(view.toScreenX(HERO_X) - stillX));
+            heroMove = Math.max(heroMove, Math.abs(view.toScreenY(HERO_Y) - stillY));
+            tapJitter = Math.max(tapJitter, Math.abs(view.toPickingX(TAP_X) - CENTER_X));
+            tapJitter = Math.max(tapJitter, Math.abs(view.toPickingY(TAP_Y) - CENTER_Y));
         }
         camera.capture();
-        final ViewTransform after = camera.getViewTransform(ALPHA);
+        view.sample(camera, ALPHA);
 
         return new Result(steps,
                           weakAmplitude,
@@ -125,8 +129,8 @@ public final class CameraShakeExample
                           tapJitter,
                           camera.getX(),
                           camera.getY(),
-                          after.toScreenX(HERO_X),
-                          after.toScreenY(HERO_Y));
+                          view.toScreenX(HERO_X),
+                          view.toScreenY(HERO_Y));
     }
 
     /**

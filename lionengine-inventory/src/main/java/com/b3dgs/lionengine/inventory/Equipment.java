@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Named slots holding one item each, whatever its size in cells (REQ-INV-008, ADR-0170 decision 11, ADR-0176).
  *
@@ -39,6 +41,10 @@ import java.util.List;
  * </p>
  *
  * <p>
+ * Its items are saved with an {@link InventoryWriter} and restored with an {@link InventoryReader} (ADR-0477).
+ * </p>
+ *
+ * <p>
  * Plain data owned by the game, used on one thread at a time (the runtime thread in a game). The queries
  * ({@link #canEquip(String, Item)}, {@link #getItem(String)}, walking {@link #getSlots()}) allocate nothing.
  * </p>
@@ -47,20 +53,6 @@ import java.util.List;
  */
 public final class Equipment
 {
-    /**
-     * Checks that an item is given.
-     *
-     * @param item The item.
-     * @throws IllegalArgumentException If the item is {@code null}.
-     */
-    private static void checkItem(Item item)
-    {
-        if (item == null)
-        {
-            throw new IllegalArgumentException("Item must not be null");
-        }
-    }
-
     /** Names of the slots, in declaration order. */
     private final List<String> names = new ArrayList<>();
     /** Unmodifiable view of the names. */
@@ -248,6 +240,49 @@ public final class Equipment
     }
 
     /**
+     * Creates an equipment with the slots of this one, empty and without listener (ADR-0477).
+     *
+     * @return The equipment.
+     * @throws IllegalArgumentException If a slot of this equipment is not empty.
+     */
+    Equipment createEmpty()
+    {
+        final Equipment empty = new Equipment();
+        final int count = names.size();
+        for (int i = 0; i < count; i++)
+        {
+            if (items.get(i) != null)
+            {
+                throw new IllegalArgumentException("Slot is not empty: " + names.get(i));
+            }
+            empty.addSlot(names.get(i), accepts.get(i));
+        }
+        return empty;
+    }
+
+    /**
+     * Takes every item of an equipment made by {@link #createEmpty()}, each in its slot, as one change told to the
+     * listeners once it is complete (ADR-0477).
+     *
+     * @param source The other equipment; this one is empty.
+     */
+    void adopt(Equipment source)
+    {
+        final int count = names.size();
+        for (int i = 0; i < count; i++)
+        {
+            final Item item = source.items.get(i);
+            if (item != null)
+            {
+                items.set(i, item);
+                item.setSlot(this, names.get(i));
+                events.added(i, item);
+            }
+        }
+        events.flush(this);
+    }
+
+    /**
      * Returns the index of a declared slot.
      *
      * @param slot The name of the slot.
@@ -256,10 +291,7 @@ public final class Equipment
      */
     private int indexOf(String slot)
     {
-        if (slot == null)
-        {
-            throw new IllegalArgumentException("Slot must not be null");
-        }
+        Checks.notNull(slot, "Slot");
         final int index = names.indexOf(slot);
         if (index < 0)
         {
@@ -278,7 +310,7 @@ public final class Equipment
      */
     private boolean isEquippable(int index, Item item)
     {
-        checkItem(item);
+        Checks.notNull(item, "Item");
         return item.isNowhere()
                && item.getCount() > 0
                && accepts.get(index).contains(item.getDefinition().getCategory());

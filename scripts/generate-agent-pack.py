@@ -37,7 +37,8 @@ STATUS = f"**Status: VALIDATED \u2014 {NOTICE[0].lower()}{NOTICE[1:-1]} with `py
 NOT_FOR_GAMES = ("lionengine-examples", "lionengine-showcase", "lionengine-showcase-editor")
 # Desktop tools: only the editor launcher of a game depends on them (ADR-0423).
 EDITOR_MODULES = ("lionengine-editor", "lionengine-editor-swing")
-ANDROID_MODULES = ("audio-android", "graphics-android", "input-android", "platform-android", "resources-android")
+ANDROID_MODULES = ("audio-android", "graphics-android", "input-android", "launcher-android", "platform-android",
+                   "resources-android")
 PART_FILE = re.compile(r"^(\d{3}[a-z]?)-([a-z0-9-]+)\.txt$")
 RELATIVE_LINK = re.compile(r"\[([^\]]+)\]\((?![a-z]+:)[^)\s]+\)")
 

@@ -18,11 +18,11 @@ package com.b3dgs.lionengine.showcase.bog.app;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -42,7 +42,7 @@ final class Loopback implements Lan
     /** The conditions. */
     private final NetworkConditions conditions;
     /** The time. */
-    private final NetworkTime time;
+    private final Clock time;
     /** The address of the server, {@code null} until opened. */
     private NetAddress server;
     /** The transports opened. */
@@ -54,7 +54,7 @@ final class Loopback implements Lan
      * @param conditions The conditions of each transport.
      * @param time The time.
      */
-    Loopback(NetworkConditions conditions, NetworkTime time)
+    Loopback(NetworkConditions conditions, Clock time)
     {
         this.conditions = conditions;
         this.time = time;

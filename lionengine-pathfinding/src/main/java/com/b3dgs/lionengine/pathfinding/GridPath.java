@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.pathfinding;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A path of cells found by {@link GridPathFinder}, from the start to the goal, or to the closest reachable cell of a
  * search toward an area, both included, with its total cost (REQ-PATH-002, REQ-PATH-003, ADR-0230, ADR-0274).
@@ -49,10 +51,7 @@ public final class GridPath
     {
         super();
 
-        if (capacity <= 0)
-        {
-            throw new IllegalArgumentException("Invalid capacity: " + capacity);
-        }
+        Checks.positive(capacity, "Capacity");
         columns = new int[capacity];
         rows = new int[capacity];
     }

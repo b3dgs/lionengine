@@ -45,10 +45,12 @@ import com.b3dgs.lionengine.audio.android.AndroidAudioBackend;
  * Runs the {@code AndroidAudioBackend} of {@code audio-android} on Android API 26 over a real {@code AudioTrack}
  * (ADR-0045, ADR-0126, REQ-AUDIO-002, REQ-AUDIO-009): the cases of the {@code AudioBackendContract} suite of the
  * {@code audio-api} test JAR, replicated in JUnit 4 with their expected values, and the positions reported by the
- * track. No sound device is needed: the track consumes its frames at the pace of the platform mixer, and the time of
- * the suite is the position of the mixing thread: letting frames play waits until the backend has mixed them, or until
- * their time and a timeout have passed while the output is held. The track takes its frames in periods of the platform
- * mixer, so the mixing runs ahead by up to one period; the timeline of the test does not follow it, so that the excess
+ * track. The suite itself is in JUnit Jupiter, which the Android runner does not run (ADR-0050): {@code
+ * AndroidAudioBackendContractTest} of {@code audio-android} runs it on the JVM, over a fake device. No sound device is
+ * needed: the track consumes its frames at the pace of the platform mixer, and the time of the suite is the position of
+ * the mixing thread: letting frames play waits until the backend has mixed them, or until their time and a timeout have
+ * passed while the output is held. The track takes its frames in periods of the platform mixer, so the mixing runs
+ * ahead by up to one period; the timeline of the test does not follow it, so that the excess
  * never adds up, and the margin of the fade checks of the suite covers one period: checked on the JVM against a track
  * emulated at the pace of a device, with periods of 240, 1,024 and 2,048 frames.
  */
@@ -243,6 +245,22 @@ public final class AndroidAudioTest
         assertFalse(backend.isPlaying(voice));
         assertFalse(backend.isPlaying(Integer.MAX_VALUE));
         assertTrue(ended.isEmpty());
+        backend.close();
+    }
+
+    /**
+     * A play refused for its arguments takes no voice: the next one plays, on a new voice.
+     */
+    @Test
+    public void testPlayAfterRefusal()
+    {
+        final AudioBackend backend = createBackend(new SyncInbox());
+        final PcmBuffer buffer = sound(FRAMES);
+        final int voice = backend.play(buffer, 1.0, false);
+
+        assertThrows(IllegalArgumentException.class, () -> backend.play(buffer, Double.NaN, false));
+
+        assertTrue(backend.play(buffer, 1.0, false) > voice);
         backend.close();
     }
 
@@ -751,6 +769,31 @@ public final class AndroidAudioTest
         inbox.deliverAll();
         assertTrue(faded.isEmpty());
         advance(backend, 2 * MARGIN);
+        inbox.deliverAll();
+
+        assertEquals(List.of(Integer.valueOf(voice)), faded);
+        backend.close();
+    }
+
+    /**
+     * A new fade started once the previous one ended, but before its completion is delivered, drops that completion:
+     * only the new one completes, at its own time (ADR-0464).
+     */
+    @Test
+    public void testFadeReplacedBeforeDelivery()
+    {
+        final SyncInbox inbox = new SyncInbox();
+        final AudioBackend backend = createBackend(inbox);
+        final List<Integer> faded = new ArrayList<>();
+        backend.setFadeListener(faded::add);
+        final int voice = backend.play(sound(40 * FRAMES), 1.0, false);
+        backend.fade(voice, 0.0, 0.0);
+        advance(backend, 2 * MARGIN);
+
+        backend.fade(voice, 1.0, FADE_SECONDS);
+        inbox.deliverAll();
+        assertTrue(faded.isEmpty());
+        advance(backend, FADE_FRAMES + MARGIN);
         inbox.deliverAll();
 
         assertEquals(List.of(Integer.valueOf(voice)), faded);

@@ -25,7 +25,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
@@ -75,8 +75,6 @@ final class ViewTest
     private ViewFrame last;
     /** Rank of the last frame. */
     private int lastIndex = -1;
-    /** Transform of the last frame. */
-    private ViewTransform lastTransform;
 
     /**
      * Renderer adding a marker at the camera position and keeping the values of the frame.
@@ -88,10 +86,9 @@ final class ViewTest
     {
         last = frame;
         lastIndex = frame.getIndex();
-        lastTransform = frame.getTransform();
         buffer.add(texture, 0, 0, 1, 1)
-              .position((float) frame.getTransform().toScreenX(CAMERA_X),
-                        (float) frame.getTransform().toScreenY(CAMERA_Y));
+              .position((float) frame.getCameraView().toScreenX(CAMERA_X),
+                        (float) frame.getCameraView().toScreenY(CAMERA_Y));
     }
 
     /**
@@ -149,8 +146,8 @@ final class ViewTest
     }
 
     /**
-     * The frame holds the rank, the alpha, the viewport, the interpolated transform and the pixel rectangle of the
-     * camera.
+     * The frame holds the rank, the alpha, the viewport, the camera interpolated and its pixel rectangle; the camera
+     * view is the same instance at each frame.
      */
     @Test
     void testFrameValues()
@@ -168,11 +165,21 @@ final class ViewTest
         assertEquals(RIGHT, last.getViewport());
         assertEquals(RIGHT.width(), last.getWidth());
         assertEquals(RIGHT.height(), last.getHeight());
-        assertEquals(camera.getViewTransform(HALF), lastTransform);
-        assertEquals(camera.getPixelX(HALF), last.getPixelX());
-        assertEquals(camera.getPixelY(HALF), last.getPixelY());
-        assertEquals(16.0, lastTransform.scale(), EPSILON);
-        assertEquals(80.0 - MOVE * HALF * 16.0, lastTransform.toScreenX(CAMERA_X), EPSILON);
+        final CameraView expected = new CameraView();
+        expected.sample(camera, HALF);
+        final CameraView shown = last.getCameraView();
+        assertEquals(expected.getScale(), shown.getScale());
+        assertEquals(expected.getOffsetX(), shown.getOffsetX());
+        assertEquals(expected.getOffsetY(), shown.getOffsetY());
+        assertEquals(expected.getPixelX(), last.getPixelX());
+        assertEquals(expected.getPixelY(), last.getPixelY());
+        assertEquals(16.0, shown.getScale(), EPSILON);
+        assertEquals(80.0 - MOVE * HALF * 16.0, shown.toScreenX(CAMERA_X), EPSILON);
+
+        view.render(commands, 1.0, this::marker);
+
+        assertSame(shown, last.getCameraView());
+        assertEquals(80.0 - MOVE * 16.0, shown.toScreenX(CAMERA_X), EPSILON);
     }
 
     /**
@@ -193,7 +200,7 @@ final class ViewTest
         assertEquals(SMALL, frame.get(0).getViewport());
         assertEquals(40.0F, frame.get(0).getX());
         assertEquals(30.0F, frame.get(0).getY());
-        assertEquals(8.0, lastTransform.scale(), EPSILON);
+        assertEquals(8.0, last.getCameraView().getScale(), EPSILON);
         assertEquals(0, last.getPixelX());
         assertEquals(2, last.getPixelY());
     }

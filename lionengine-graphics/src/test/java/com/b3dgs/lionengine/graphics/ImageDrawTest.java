@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -117,9 +118,11 @@ final class ImageDrawTest
     private void assertEntry(int texture, int base, int x, int y, int width, int height)
     {
         final int entry = commands.size() - 1;
-        assertEquals(texture, commands.getTexture(entry));
-        assertEquals(width, commands.getSourceWidth(entry));
-        assertEquals(height, commands.getSourceHeight(entry));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(entry, command);
+        assertEquals(texture, command.getTexture());
+        assertEquals(width, command.getSourceWidth());
+        assertEquals(height, command.getSourceHeight());
         final int[] texels = backend.getPixels(texture);
         final int stride = backend.getTextureWidth(texture);
         final int[] expected = new int[width * height];
@@ -129,12 +132,14 @@ final class ImageDrawTest
             final int column = i % width;
             final int row = i / width;
             expected[i] = base + (y + row) * WIDTH + x + column;
-            read[i] = texels[(commands.getSourceY(entry) + row) * stride + commands.getSourceX(entry) + column];
+            commands.readEntry(entry, command);
+            read[i] = texels[(command.getSourceY() + row) * stride + command.getSourceX() + column];
         }
         assertArrayEquals(expected, read);
-        assertEquals(0.0F, commands.getX(entry));
-        assertEquals(1.0F, commands.getScaleX(entry));
-        assertEquals(0, commands.getLayer(entry));
+        commands.readEntry(entry, command);
+        assertEquals(0.0F, command.getX());
+        assertEquals(1.0F, command.getScaleX());
+        assertEquals(0, command.getLayer());
     }
 
     /**
@@ -150,7 +155,9 @@ final class ImageDrawTest
         assertSame(commands, image.draw(commands, 5, 1, 3, 6));
         assertEntry(image.getTexture(), BASE, 5, 1, 3, 6);
         commands.layer(2);
-        assertEquals(2, commands.getLayer(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(2, command.getLayer());
         image.release();
     }
 

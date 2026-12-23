@@ -288,9 +288,9 @@ public final class ColorMapping
             {
                 text.append(',');
             }
-            text.append(Argb.toText(keys[i], Argb.ARGB_DIGITS));
+            text.append(Argb.toArgbText(keys[i]));
             text.append('=');
-            text.append(Argb.toText(targets[i], Argb.ARGB_DIGITS));
+            text.append(Argb.toArgbText(targets[i]));
         }
         return text.append(')').toString();
     }

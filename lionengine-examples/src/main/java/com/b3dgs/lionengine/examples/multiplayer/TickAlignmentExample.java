@@ -16,13 +16,13 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.multiplayer.ClientWorld;
+import com.b3dgs.lionengine.multiplayer.ClientWorldStats;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -35,12 +35,12 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * The server of {@link ReplicationExample} runs over a "LAN" with latency, jitter and loss. The guest sets
  * {@code setTargetInputLead(10)} before it joins: its client tick starts 10 ticks ahead of where its frames would
  * arrive just in time, and the server reports with each snapshot a lead of about that much
- * ({@link ClientWorld#getInputLead()}, the smallest number of ticks by which its frames arrived early since the
+ * ({@link ClientWorldStats#getInputLead()}, the smallest number of ticks by which its frames arrived early since the
  * previous snapshot). Two seconds later the guest sets the target to {@code 0}: the lead is now above the target plus
- * 3, so an update runs no world tick every 10 updates ({@link ClientWorld#getSkippedUpdates()}) until the lead is back
- * between 1 and 3; the guest's presses then reach the server one to three ticks before their tick instead of ten. A
- * frame coming late would make an update run two ticks instead ({@link ClientWorld#getDoubleUpdates()}), and a client
- * more than 60 ticks off would jump ({@link ClientWorld#getJumps()}); neither happens on this LAN.
+ * 3, so an update runs no world tick every 10 updates ({@link ClientWorldStats#getSkippedUpdates()}) until the lead is
+ * back between 1 and 3; the guest's presses then reach the server one to three ticks before their tick instead of ten.
+ * A frame coming late would make an update run two ticks instead ({@link ClientWorldStats#getDoubleUpdates()}), and a
+ * client more than 60 ticks off would jump ({@link ClientWorldStats#getJumps()}); neither happens on this LAN.
  * </p>
  *
  * <p>
@@ -80,7 +80,7 @@ public final class TickAlignmentExample
         {
             0L
         };
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverTransport = new ConditionedTransport(network.open(UdpTransport.DEFAULT_PORT), lan, time);
         final Arena arena = new Arena(serverTransport, time);

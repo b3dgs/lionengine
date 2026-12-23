@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 
 /**
@@ -94,7 +95,7 @@ public final class RasterPalette
      */
     public static RasterPalette of(PixelBuffer pixels)
     {
-        ImageCache.checkNotNull(pixels, NAME_PIXELS);
+        Checks.notNull(pixels, NAME_PIXELS);
         return read(pixels, null);
     }
 
@@ -312,7 +313,7 @@ public final class RasterPalette
      */
     public byte[] index(PixelBuffer pixels)
     {
-        ImageCache.checkNotNull(pixels, NAME_PIXELS);
+        Checks.notNull(pixels, NAME_PIXELS);
         final int[] argb = pixels.array();
         final byte[] result = new byte[argb.length];
         int previous = 0;

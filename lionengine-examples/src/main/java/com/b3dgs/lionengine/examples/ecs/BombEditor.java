@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
-import com.b3dgs.lionengine.composition.LevelObjectKind;
+import com.b3dgs.lionengine.composition.level.LevelObjectKind;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;

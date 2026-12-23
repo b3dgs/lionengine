@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.StringJoiner;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -108,6 +109,10 @@ public final class DisplayState
     {
         ScreenMode.WINDOWED, ScreenMode.FULL_SCREEN
     };
+    /** Name of the argument in the message of a check. */
+    private static final String LOGICAL_SIZE_NAME = "Logical size";
+    /** Name of the argument in the message of a check. */
+    private static final String CURRENT_DISPLAY_MODE_NAME = "Current display mode";
 
     /**
      * Formats a window size for a reason: {@code "1920x1040"}.
@@ -174,14 +179,9 @@ public final class DisplayState
      */
     public DisplayState(int logicalWidth, int logicalHeight, DisplayModePolicy policy, DisplayMode current)
     {
-        if (logicalWidth <= 0 || logicalHeight <= 0)
-        {
-            throw new IllegalArgumentException("Invalid logical frame: " + logicalWidth + 'x' + logicalHeight);
-        }
-        if (policy == null || current == null)
-        {
-            throw new IllegalArgumentException("Display mode policy and current display mode must not be null");
-        }
+        Checks.positive(logicalWidth, logicalHeight, LOGICAL_SIZE_NAME);
+        Checks.notNull(policy, "Display mode policy");
+        Checks.notNull(current, CURRENT_DISPLAY_MODE_NAME);
         initialWidth = logicalWidth;
         initialHeight = logicalHeight;
         this.policy = policy;
@@ -233,10 +233,7 @@ public final class DisplayState
      */
     public void apply(DisplayRequest request)
     {
-        if (request == null)
-        {
-            throw new IllegalArgumentException("Display request must not be null");
-        }
+        Checks.notNull(request, "Display request");
         this.request = request;
         realized = false;
         if (policy == DisplayModePolicy.VIRTUAL)
@@ -261,10 +258,7 @@ public final class DisplayState
      */
     public boolean setCurrent(DisplayMode mode)
     {
-        if (mode == null)
-        {
-            throw new IllegalArgumentException("Current display mode must not be null");
-        }
+        Checks.notNull(mode, CURRENT_DISPLAY_MODE_NAME);
         current = mode;
         realized = true;
         return resolve();
@@ -303,10 +297,7 @@ public final class DisplayState
      */
     public LogicalSize setLogicalSize(LogicalSize size)
     {
-        if (size == null)
-        {
-            throw new IllegalArgumentException("Logical size must not be null");
-        }
+        Checks.notNull(size, LOGICAL_SIZE_NAME);
         final boolean fitsWidth = size.width() <= Math.max(surfaceWidth, initialWidth);
         if (fitsWidth && size.height() <= Math.max(surfaceHeight, initialHeight))
         {
@@ -330,10 +321,7 @@ public final class DisplayState
      */
     public boolean setWindowBounds(int width, int height)
     {
-        if (width <= 0 || height <= 0)
-        {
-            throw new IllegalArgumentException("Invalid window bounds: " + width + 'x' + height);
-        }
+        Checks.positive(width, height, "Window size");
         final EffectiveResult previous = result;
         maxWindowWidth = width;
         maxWindowHeight = height;
@@ -355,10 +343,7 @@ public final class DisplayState
      */
     public boolean setFixedWindowSize(int width, int height)
     {
-        if (width <= 0 || height <= 0)
-        {
-            throw new IllegalArgumentException("Invalid fixed window size: " + width + 'x' + height);
-        }
+        Checks.positive(width, height, "Fixed window size");
         fixedWindowSize = new WindowSize(width, height);
         return resolve();
     }
@@ -382,10 +367,7 @@ public final class DisplayState
      */
     public void addListener(DisplayListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Display listener must not be null");
-        }
+        Checks.notNull(listener, "Display listener");
         listeners = PlatformListeners.added(listeners, listener);
     }
 
@@ -431,10 +413,7 @@ public final class DisplayState
      */
     public boolean isSupported(ScreenMode mode)
     {
-        if (mode == null)
-        {
-            throw new IllegalArgumentException("Screen mode must not be null");
-        }
+        Checks.notNull(mode, "Screen mode");
         return supported.contains(mode);
     }
 

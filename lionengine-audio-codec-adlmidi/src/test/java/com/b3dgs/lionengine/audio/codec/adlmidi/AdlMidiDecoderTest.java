@@ -30,8 +30,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.adlmidi.AdlMidi;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
 
@@ -69,7 +72,7 @@ final class AdlMidiDecoderTest
      */
     private static AdlMidiDecoder mid(int bank, AdlMidiEmulator emulator, int rate)
     {
-        return new AdlMidiDecoder(MID, bank, emulator, rate, AdlMidiDecoder.DEFAULT_MAX_FRAMES);
+        return new AdlMidiDecoder(MID, bank, emulator, new DecoderSettings(rate, PcmDecoding.DEFAULT_MAX_FRAMES));
     }
 
     /**
@@ -83,8 +86,7 @@ final class AdlMidiDecoderTest
         return new AdlMidiDecoder(MID,
                                   bankFile,
                                   AdlMidiEmulator.NUKED,
-                                  AdlMidiDecoder.DEFAULT_SAMPLE_RATE,
-                                  AdlMidiDecoder.DEFAULT_MAX_FRAMES);
+                                  DecoderSettings.DEFAULT);
     }
 
     /**
@@ -112,8 +114,8 @@ final class AdlMidiDecoderTest
         assertEquals(MID, decoder.getExtension());
         assertEquals(AdlMidiEmulator.NUKED, decoder.getEmulator());
         assertEquals(AdlMidiDecoder.DEFAULT_BANK, decoder.getBank());
-        assertEquals(AdlMidiDecoder.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
-        assertEquals(AdlMidiDecoder.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
+        assertEquals(DecoderSettings.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
+        assertEquals(PcmDecoding.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
 
         final PcmBuffer buffer = decoder.decode(AdlMidiTestMusic.input(AdlMidiTestMusic.tone()));
         final short[] again = tone(decoder);
@@ -308,11 +310,7 @@ final class AdlMidiDecoderTest
     @Test
     void testLongestPlay() throws IOException
     {
-        final AdlMidiDecoder decoder = new AdlMidiDecoder(MID,
-                                                          AdlMidiDecoder.DEFAULT_BANK,
-                                                          AdlMidiEmulator.DOSBOX,
-                                                          LOW_RATE,
-                                                          AdlMidiDecoder.DEFAULT_MAX_FRAMES);
+        final AdlMidiDecoder decoder = mid(AdlMidiDecoder.DEFAULT_BANK, AdlMidiEmulator.DOSBOX, LOW_RATE);
         final short[] target = new short[PIECE * 2];
         long frames = 0;
         try (PcmSource source = decoder.open(AdlMidiTestMusic.input(AdlMidiTestMusic.held(LONGEST + 60))))
@@ -383,14 +381,13 @@ final class AdlMidiDecoderTest
     }
 
     /**
-     * An extension libADLMIDI does not play, a rate outside 8,000 to 96,000 Hz, a frame limit that is not positive and
-     * a {@code null} emulator are refused.
+     * An extension libADLMIDI does not play, a {@code null} emulator and {@code null} settings are refused; the rates of
+     * the settings are those libADLMIDI plays.
      */
     @Test
     void testRefusedSettings()
     {
-        final int rate = AdlMidiTestMusic.RATE;
-        final int limit = AdlMidiDecoder.DEFAULT_MAX_FRAMES;
+        final DecoderSettings settings = DecoderSettings.DEFAULT;
         final int bank = AdlMidiDecoder.DEFAULT_BANK;
         final AdlMidiEmulator nuked = AdlMidiEmulator.NUKED;
         final byte[] file = AdlMidiTestMusic.bank();
@@ -398,14 +395,15 @@ final class AdlMidiDecoderTest
         assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder("ogg"));
         assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(".mid"));
         assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(null));
-        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, bank, nuked, 7_999, limit));
-        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, bank, nuked, 96_001, limit));
-        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, bank, nuked, rate, 0));
-        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, bank, null, rate, limit));
-        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, file, null, rate, limit));
-        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder("ogg", file, nuked, rate, limit));
-        assertEquals(LOW_RATE, new AdlMidiDecoder(MID, bank, nuked, LOW_RATE, 1).getSampleRate());
-        assertEquals(96_000, new AdlMidiDecoder(MID, file, nuked, 96_000, 1).getSampleRate());
+        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, bank, null, settings));
+        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, file, null, settings));
+        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder("ogg", file, nuked, settings));
+        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, bank, nuked, null));
+        assertThrows(IllegalArgumentException.class, () -> new AdlMidiDecoder(MID, file, nuked, null));
+        assertEquals(AdlMidi.RATE_MIN, DecoderSettings.MIN_SAMPLE_RATE);
+        assertEquals(AdlMidi.RATE_MAX, DecoderSettings.MAX_SAMPLE_RATE);
+        assertEquals(LOW_RATE, mid(bank, nuked, LOW_RATE).getSampleRate());
+        assertEquals(96_000, mid(bank, nuked, 96_000).getSampleRate());
     }
 
     /**

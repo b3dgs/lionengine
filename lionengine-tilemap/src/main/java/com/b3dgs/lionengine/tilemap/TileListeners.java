@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The listeners of the changes of the cells of a {@link TileMap}: those of the game and those of the engine, the chunks
  * and the overviews of the map, in one list (REQ-MAP-007, ADR-0018, ADR-0155, ADR-0462).
@@ -75,10 +77,7 @@ final class TileListeners
      */
     private void add(TileChangedListener listener, int index)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Tile changed listener is null");
-        }
+        Checks.notNull(listener, "Tile changed listener");
         if (indexOf(listener) >= 0)
         {
             throw new IllegalArgumentException("Tile changed listener already added");

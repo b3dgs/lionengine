@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
@@ -89,10 +90,8 @@ final class TileQueries
      */
     private static void checkArguments(Box area, Object[] results)
     {
-        if (area == null || results == null)
-        {
-            throw new IllegalArgumentException("Area or results are null");
-        }
+        Checks.notNull(area, "Area");
+        Checks.notNull(results, "Results");
     }
 
     /**
@@ -106,14 +105,8 @@ final class TileQueries
      */
     void setPlacement(double originX, double originY, double tileSize)
     {
-        if (!Double.isFinite(originX) || !Double.isFinite(originY))
-        {
-            throw new IllegalArgumentException("Origin is not finite: " + originX + SEPARATOR + originY);
-        }
-        if (!Double.isFinite(tileSize) || tileSize <= 0.0)
-        {
-            throw new IllegalArgumentException("Tile size is not positive and finite: " + tileSize);
-        }
+        Checks.finite(originX, originY, "Origin");
+        Checks.positive(tileSize, "Tile size");
         if (!Double.isFinite(originX + width * tileSize) || !Double.isFinite(originY + height * tileSize))
         {
             throw new IllegalArgumentException("Map edge is not finite: origin "

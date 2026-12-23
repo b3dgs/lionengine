@@ -117,7 +117,8 @@ final class LongSoundControlsTest
 
     /**
      * A streamed sound that loops never ends and posts no end: its frames are pulled without gap across the passes,
-     * each pass opens the resource again and closes the previous one, and the stop closes the last.
+     * each pass opens the resource again and closes the previous one, the next pass is open ahead (ADR-0473), and the
+     * stop closes both.
      */
     @Test
     void testStreamedLoop()
@@ -135,8 +136,8 @@ final class LongSoundControlsTest
         assertTrue(audio.isPlaying(voice));
         assertEquals(3L * MUSIC_FRAMES + 123L, backend.getPulledFrames(voice));
         assertTrue(inbox.getPosted().isEmpty());
-        assertEquals(4, provider.getOpened());
-        assertEquals(1, provider.getUnclosed());
+        assertEquals(5, provider.getOpened());
+        assertEquals(2, provider.getUnclosed());
 
         audio.stop(voice);
         assertEquals(0, provider.getUnclosed());
@@ -300,7 +301,7 @@ final class LongSoundControlsTest
         assertTrue(audio.isPlaying(voice));
         assertEquals((passes + 1L) * MUSIC_FRAMES, backend.getPulledFrames(voice));
         assertTrue(allocated < passes * 16_384L, () -> "Allocated bytes: " + allocated);
-        assertEquals(1, provider.getUnclosed());
+        assertEquals(2, provider.getUnclosed());
         music.release();
         assertEquals(0, provider.getUnclosed());
     }

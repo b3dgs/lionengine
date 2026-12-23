@@ -42,7 +42,6 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -161,8 +160,9 @@ final class GameWiringTest
     }
 
     /**
-     * A scene flow drives the scenes of the wiring (ADR-0458): started on its scene manager and its loop, with the
-     * platform started by the game, it enters its scenes in the frames of the wiring and stops the loop.
+     * A scene flow drives the scenes of the wiring (ADR-0458, ADR-0487): started on its scene manager and its loop, then
+     * the wiring started without a scene, it enters its scenes in the frames of the wiring and stops the loop. A start
+     * without any scene, with a second one, or twice, is refused.
      */
     @Test
     void testSceneFlow()
@@ -173,8 +173,11 @@ final class GameWiringTest
                                                                .start("game:level")
                                                                .exit("game:level", "quit")
                                                                .build();
+        assertThrows(IllegalStateException.class, wiring::start);
         flow.start(null, wiring.getScenes(), wiring.getLoop());
-        platform.start(wiring.getLoop(), wiring.getInbox());
+        assertThrows(IllegalStateException.class, () -> wiring.start(scene));
+        wiring.start();
+        assertThrows(IllegalStateException.class, wiring::start);
         frame();
         assertSame(scene, wiring.getScenes().getActive());
         assertEquals(1, backend.getLastFrame().size());
@@ -398,9 +401,9 @@ final class GameWiringTest
         }
 
         @Override
-        public boolean isSupported(ColorEffect effect)
+        public boolean prepare(OutputFilter filter)
         {
-            return backend.isSupported(effect);
+            return backend.prepare(filter);
         }
 
         @Override

@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.nebula.Kind;
@@ -102,7 +103,9 @@ final class RumbleTest
         platform.setDisplayModes(List.of(MODE));
         final RecordingBackend renderer = new RecordingBackend(OutputFilter.CRT);
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], saves.getLog(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()),
+                           Assets.createResources(),
+                           SEED);
         game.keepSettings(saves.getStore());
         game.enableCrt();
         game.attach(new FakeAudioBackend(game.getInbox()));
@@ -292,15 +295,15 @@ final class RumbleTest
         assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         choose(Options.RUMBLE);
         assertEquals("ON", Options.RUMBLE.getValue(game));
-        assertTrue(game.getRumbles().isEnabled());
-        game.getRumbles().rumble(0.5, 0.5, 1.0);
+        assertTrue(game.getPlayer().isRumbleEnabled());
+        game.getPlayer().rumble(0.5, 0.5, 1.0);
         assertEquals(1, builtIn.getRumbleCount());
         assertEquals(0.5, builtIn.getRumbleLow());
 
         tap(Key.RIGHT);
 
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
         assertEquals("OFF", Options.RUMBLE.getValue(game));
         assertEquals(0.0, builtIn.getRumbleLow());
         assertEquals(0.0, pad.getRumbleLow());
@@ -321,9 +324,9 @@ final class RumbleTest
     {
         choose(Options.RUMBLE);
         tap(Key.ENTER);
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
         tap(Key.ENTER);
-        assertTrue(game.getRumbles().isEnabled());
+        assertTrue(game.getPlayer().isRumbleEnabled());
 
         choose(Options.PLAY);
         hit(play());
@@ -346,6 +349,6 @@ final class RumbleTest
 
         start();
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
     }
 }

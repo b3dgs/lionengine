@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -58,22 +59,24 @@ final class ParticleExampleTest
 
         int smoke = 0;
         int sparks = 0;
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            if (commands.getLayer(i) == ParticleExample.SMOKE_LAYER)
+            commands.readEntry(i, command);
+            if (command.getLayer() == ParticleExample.SMOKE_LAYER)
             {
                 assertEquals(0, sparks);
-                assertEquals(BlendMode.NORMAL, commands.getBlend(i));
+                assertEquals(BlendMode.NORMAL, command.getBlend());
                 smoke++;
             }
             else
             {
-                assertEquals(ParticleExample.SPARK_LAYER, commands.getLayer(i));
-                assertEquals(BlendMode.ADDITIVE, commands.getBlend(i));
+                assertEquals(ParticleExample.SPARK_LAYER, command.getLayer());
+                assertEquals(BlendMode.ADDITIVE, command.getBlend());
                 sparks++;
             }
-            assertTrue(commands.getX(i) >= 0.0F && commands.getX(i) < ParticleExample.WIDTH);
-            assertTrue(commands.getY(i) >= 0.0F && commands.getY(i) < ParticleExample.HEIGHT);
+            assertTrue(command.getX() >= 0.0F && command.getX() < ParticleExample.WIDTH);
+            assertTrue(command.getY() >= 0.0F && command.getY() < ParticleExample.HEIGHT);
         }
         assertEquals(SMOKE, smoke);
         assertEquals(SPARKS, sparks);

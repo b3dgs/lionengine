@@ -28,6 +28,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Test the liveness of the sessions on a controllable time: keepalives, timeouts on both sides, graceful leaves,
  * the shutdown of the server, the order of the changes reported to listeners, the state checks, and a host's server on
@@ -68,7 +70,7 @@ final class NetworkLivenessTest
                                                                     rig.getTime());
         final NetworkClient client = rig.client(rig.clientConfig("Ann"), transport);
         client.connect();
-        rig.step();
+        rig.run(SessionRig.JOIN_STEPS);
         assertEquals(ConnectionState.CONNECTED, client.getState());
         transport.clear();
 
@@ -126,7 +128,7 @@ final class NetworkLivenessTest
         final NetworkClient client = rig.client(rig.clientConfig("Ann"), transport);
         client.addConnectionListener(log);
         client.connect();
-        rig.step();
+        rig.run(SessionRig.JOIN_STEPS);
         rig.setServerRunning(false);
         rig.run(SECOND * 10);
 
@@ -185,7 +187,7 @@ final class NetworkLivenessTest
             final NetworkClient other = quick.client(quick.clientConfig("Bob").withTimeout(2.0));
             other.addConnectionListener(log);
             other.connect();
-            quick.step();
+            quick.run(SessionRig.JOIN_STEPS);
             quick.setServerRunning(false);
             quick.run(SECOND * 2 - 1);
 
@@ -296,7 +298,7 @@ final class NetworkLivenessTest
         client.addConnectionListener(closer);
         client.addConnectionListener(second);
         client.connect();
-        rig.step();
+        rig.run(SessionRig.JOIN_STEPS);
 
         assertEquals(List.of("first CONNECTING",
                              "second CONNECTING",
@@ -330,8 +332,7 @@ final class NetworkLivenessTest
         client.addConnectionListener(log);
         client.addConnectionListener(retry);
         client.connect();
-        rig.step();
-        rig.step();
+        rig.run(2 * SessionRig.JOIN_STEPS);
 
         assertEquals(List.of("CONNECTING", "DISCONNECTED NOT_JOINABLE", "CONNECTING", "CONNECTED"), log.getEvents());
         assertEquals(1, client.getPlayerId());
@@ -373,7 +374,7 @@ final class NetworkLivenessTest
         assertEquals(ConnectionState.CONNECTING, client.getState());
 
         client.removeConnectionListener(failing);
-        rig.step();
+        rig.run(SessionRig.JOIN_STEPS);
 
         assertEquals(List.of("CONNECTED"), log.getEvents());
     }
@@ -385,7 +386,7 @@ final class NetworkLivenessTest
     @Test
     void testHostOnUdpAndLoopback()
     {
-        final NetworkTime time = System::nanoTime;
+        final Clock time = System::nanoTime;
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport loopback = network.open(UdpTransport.DEFAULT_PORT);
         final Transport udp = UdpTransport.open(NetAddress.parse(LOCAL_HOST, 0), UdpTransport.DEFAULT_MAX_PAYLOAD);
@@ -399,8 +400,11 @@ final class NetworkLivenessTest
         {
             server.addTransport(loopback);
             local.connect();
-            server.update();
-            local.update();
+            for (int i = 0; i < SessionRig.JOIN_STEPS; i++)
+            {
+                server.update();
+                local.update();
+            }
 
             assertEquals(ConnectionState.CONNECTED, local.getState());
             assertEquals(1, local.getPlayerId());
@@ -447,7 +451,7 @@ final class NetworkLivenessTest
                                                                  SessionRig.VERSION),
                                                 other.open(UdpTransport.EPHEMERAL_PORT));
         second.connect();
-        rig.run(2);
+        rig.run(SessionRig.JOIN_STEPS + 1);
 
         assertEquals(ConnectionState.CONNECTED, second.getState());
         assertEquals(2, second.getPlayerId());
@@ -467,7 +471,7 @@ final class NetworkLivenessTest
     @Test
     void testArguments()
     {
-        final NetworkTime time = rig.getTime();
+        final Clock time = rig.getTime();
         final ServerConfig config = SessionRig.serverConfig();
         final ClientConfig client = rig.clientConfig("Ann");
         try (Transport transport = rig.open(UdpTransport.EPHEMERAL_PORT))

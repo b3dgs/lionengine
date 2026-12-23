@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
 
@@ -131,15 +132,12 @@ public final class NeighbourGrid
     {
         super();
 
-        checkFinite(x, NAME_CORNER);
-        checkFinite(y, NAME_CORNER);
-        checkPositive(width, "Width");
-        checkPositive(height, "Height");
-        checkPositive(cellSize, "Cell size");
-        if (capacity < 1)
-        {
-            throw new IllegalArgumentException("Capacity is not positive: " + capacity);
-        }
+        Checks.finite(x, NAME_CORNER);
+        Checks.finite(y, NAME_CORNER);
+        Checks.positive(width, "Width");
+        Checks.positive(height, "Height");
+        Checks.positive(cellSize, "Cell size");
+        Checks.positive(capacity, "Capacity");
         final double cellsX = Math.ceil(width / cellSize);
         final double cellsY = Math.ceil(height / cellSize);
         if (cellsX * cellsY > Integer.MAX_VALUE - 1)
@@ -159,36 +157,6 @@ public final class NeighbourGrid
         positionsY = new double[capacity];
         marks = new long[((capacity - 1) >> WORD_SHIFT) + 1];
         lastWord = NONE;
-    }
-
-    /**
-     * Checks that a value is finite.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is infinite or not a number.
-     */
-    private static void checkFinite(double value, String name)
-    {
-        if (!Double.isFinite(value))
-        {
-            throw new IllegalArgumentException(name + " is not finite: " + value);
-        }
-    }
-
-    /**
-     * Checks that a size is positive and finite.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is not positive and finite.
-     */
-    private static void checkPositive(double value, String name)
-    {
-        if (!Double.isFinite(value) || value <= 0.0)
-        {
-            throw new IllegalArgumentException(name + " is not positive and finite: " + value);
-        }
     }
 
     /**
@@ -221,10 +189,7 @@ public final class NeighbourGrid
      */
     public void build(TraitReader<Transformable> flock)
     {
-        if (flock == null)
-        {
-            throw new IllegalArgumentException("Flock must not be null");
-        }
+        Checks.notNull(flock, "Flock");
         final Query read = flock.getQuery();
         final int objects = read.getCount();
         if (objects > entries.length)

@@ -18,34 +18,40 @@ package com.b3dgs.lionengine.examples.resources;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.platform.LifecycleListener;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.composition.SavedDocument;
 import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.SaveCodec;
 import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
- * Saves a game when the application goes to the background, as the showcase games do for their settings (REQ-SAVE-006,
- * REQ-SAVE-007, ADR-0147, ADR-0193).
+ * Saves a game when the application goes to the background, as the showcase games do for their settings, through a
+ * {@link SavedDocument} (REQ-SAVE-006, REQ-SAVE-007, ADR-0147, ADR-0193, ADR-0481).
  *
  * <p>
- * The game reads its progress once at the start, through a {@link SaveStore}: a missing, unreadable or newer file
- * gives the defaults with a warning, and the game never stops on it. It registers itself as a {@link
- * LifecycleListener} of the {@link Platform} in a static factory ({@link #attach(Platform, SaveStore, Log)}), so that
- * nothing leaks {@code this} from a constructor. When the platform tells, on the runtime thread, that the application
- * went to the background, the game saves its progress if it changed since the last save: on Android the platform waits
- * at most 200 ms for that delivery before it parks the loop, and a save of a few kilobytes takes a few milliseconds. A
- * save that fails is logged and tried again at the next background. Nothing is saved during play, where the progress
- * is only changed in memory, and nothing when it did not change. Runtime thread only; headless.
+ * The document reads the progress once at the start, through a {@link SaveStore}: a missing, unreadable or newer file
+ * gives the defaults with a warning, and the game never stops on it. The game changes the progress in memory during
+ * play; the document writes it when the platform tells that the application went to the background, or when the game
+ * asks at a checkpoint, only if it changed. Each member of the file is declared once, as a {@link Parameter}, which
+ * reads it ({@link Parameter#readOr}: a bad member gives its default with a warning and does not lose the others) and
+ * writes it. Runtime thread only; headless.
+ * </p>
+ *
+ * <p>
+ * The store comes from {@link SaveStore#openOrOff(String, Log)} on the desktop, or from
+ * {@code SaveStore.openOrOff(context.getFilesDir(), log)} on Android: on a machine without a folder to write, the game
+ * runs the same way and shows {@link #isSavingOff()} to its player.
  * </p>
  *
  * @since 11.0.0
  */
-public final class SaveOnBackgroundExample implements LifecycleListener
+public final class SaveOnBackgroundExample
 {
     /** Key of the progress. */
     public static final ResourceKey PROGRESS_KEY = new ResourceKey("progress.json");
@@ -54,13 +60,8 @@ public final class SaveOnBackgroundExample implements LifecycleListener
     /** Newest version of the document. */
     public static final int VERSION = 1;
 
-    /** Message of a file that could not be read. */
-    private static final String NOT_READ = "Progress not read, defaults used:";
-    /** Message of a file that could not be written. */
-    private static final String NOT_SAVED = "Progress not saved:";
-
     /**
-     * Creates the game, reads its progress and registers it for the lifecycle events of the platform.
+     * Creates the game, reads its progress and saves it from now on when the application goes to the background.
      *
      * @param platform The platform of the game.
      * @param store The store of the saves, read and written by the game alone.
@@ -69,49 +70,37 @@ public final class SaveOnBackgroundExample implements LifecycleListener
      */
     public static SaveOnBackgroundExample attach(Platform platform, SaveStore store, Log log)
     {
-        final SaveOnBackgroundExample game = new SaveOnBackgroundExample(platform, store, log);
-        game.load();
-        platform.addLifecycleListener(game);
+        final SaveOnBackgroundExample game = new SaveOnBackgroundExample(store, log);
+        game.progress.attach(platform);
         return game;
     }
 
-    /** The platform of the game. */
-    private final Platform platform;
     /** The store of the saves. */
     private final SaveStore store;
-    /** The log of the game. */
-    private final Log log;
-    /** The writer of the document, reused. */
-    private final JsonWriter writer = new JsonWriter();
-    /** The progress. */
-    private Progress progress = Progress.DEFAULTS;
-    /** Whether the progress changed since it was read or saved. */
-    private boolean changed;
+    /** The progress, kept in its file. */
+    private final SavedDocument<Progress> progress;
 
     /**
-     * Creates the game; {@link #attach(Platform, SaveStore, Log)} reads and registers it.
+     * Creates the game and reads its progress.
      *
-     * @param platform The platform of the game.
      * @param store The store of the saves.
      * @param log The log of the game.
      */
-    private SaveOnBackgroundExample(Platform platform, SaveStore store, Log log)
+    private SaveOnBackgroundExample(SaveStore store, Log log)
     {
-        this.platform = platform;
         this.store = store;
-        this.log = log;
+        progress = new SavedDocument<>(store, PROGRESS_KEY, new ProgressCodec(log), Progress.DEFAULTS, log);
     }
 
     /**
      * Records a new progress, as the game does during play: nothing is written.
      *
-     * @param level The level reached.
+     * @param level The level reached, from 1.
      * @param score The score.
      */
     public void reach(int level, int score)
     {
-        progress = new Progress(level, score);
-        changed = true;
+        progress.set(new Progress(level, score));
     }
 
     /**
@@ -121,27 +110,27 @@ public final class SaveOnBackgroundExample implements LifecycleListener
      */
     public Progress getProgress()
     {
-        return progress;
+        return progress.get();
     }
 
     /**
-     * Saves the progress if it changed since it was read or saved; nothing otherwise. A failure is logged and the next
-     * call tries again.
+     * Saves the progress at a checkpoint if it changed since it was read or saved; nothing otherwise.
+     *
+     * @return {@code false} if it could not be written: the next save tries again.
      */
-    public void save()
+    public boolean save()
     {
-        if (changed)
-        {
-            try
-            {
-                store.write(PROGRESS_KEY, progress.encode(writer));
-                changed = false;
-            }
-            catch (final ResourceException exception)
-            {
-                log.log(LogLevel.WARNING, NOT_SAVED, exception);
-            }
-        }
+        return progress.save();
+    }
+
+    /**
+     * Tells whether the progress is lost when the game ends, for the menu of the game.
+     *
+     * @return {@code true} if there is no folder to save in.
+     */
+    public boolean isSavingOff()
+    {
+        return store.isOff();
     }
 
     /**
@@ -149,36 +138,7 @@ public final class SaveOnBackgroundExample implements LifecycleListener
      */
     public void detach()
     {
-        platform.removeLifecycleListener(this);
-    }
-
-    /**
-     * Saves the progress when the application goes to the background.
-     *
-     * @param foreground {@code false} when the application went to the background, {@code true} when it came back.
-     */
-    @Override
-    public void onForegroundChanged(boolean foreground)
-    {
-        if (!foreground)
-        {
-            save();
-        }
-    }
-
-    /**
-     * Reads the progress, once; the defaults stay when it cannot be read.
-     */
-    private void load()
-    {
-        try
-        {
-            progress = store.read(PROGRESS_KEY, Progress::decode);
-        }
-        catch (final ResourceException | DefinitionException exception)
-        {
-            log.log(LogLevel.WARNING, NOT_READ, exception);
-        }
+        progress.detach();
     }
 
     /**
@@ -192,49 +152,70 @@ public final class SaveOnBackgroundExample implements LifecycleListener
     {
         /** Progress of a first start. */
         public static final Progress DEFAULTS = new Progress(1, 0);
+    }
 
-        /** Member: the level reached. */
-        private static final String MEMBER_LEVEL = "level";
-        /** Member: the score. */
-        private static final String MEMBER_SCORE = "score";
+    /**
+     * Reads and writes the progress, each member through its parameter.
+     *
+     * @since 11.0.0
+     */
+    private static final class ProgressCodec implements SaveCodec<Progress>
+    {
+        /** The members of the file. */
+        private static final Schema SCHEMA = new Schema();
+        /** The kind and the version of the file. */
+        private static final FormatHeader HEADER = SCHEMA.header(FORMAT, VERSION);
+        /** The level reached. */
+        private static final Parameter<Integer> LEVEL = SCHEMA.integer("level")
+                                                              .description("Level reached.")
+                                                              .min(1)
+                                                              .required();
+        /** The score. */
+        private static final Parameter<Integer> SCORE = SCHEMA.integer("score")
+                                                              .description("Score.")
+                                                              .min(0)
+                                                              .required();
+
+        /** The log of the game. */
+        private final Log log;
+        /** The writer of the document, reused. */
+        private final JsonWriter writer = new JsonWriter();
 
         /**
-         * Decodes the progress: the decoder given to the store.
+         * Creates the codec.
          *
-         * @param key The key read, named in an error.
-         * @param data The document, in UTF-8.
-         * @return The progress.
-         * @throws DefinitionException If the document is not a valid progress of a supported version.
+         * @param log The log of the game.
          */
-        public static Progress decode(ResourceKey key, byte[] data)
+        ProgressCodec(Log log)
         {
-            final Configuration document = new Configuration(new JsonReader().read(data, key.path()).asObject());
-            document.checkFormat(FORMAT, VERSION);
-            final Progress decoded = new Progress(document.getInt(MEMBER_LEVEL), document.getInt(MEMBER_SCORE));
-            document.checkAllRead();
-            return decoded;
+            this.log = log;
         }
 
         /**
-         * Encodes the progress as a whole document.
+         * Decodes the progress.
          *
-         * @param writer The writer of the game, reset before use.
-         * @return The document in UTF-8, a new array.
+         * @param key The key read, named in an error.
+         * @param data The document, in UTF-8.
+         * @return The progress, a bad member replaced by its default.
+         * @throws DefinitionException If the document is corrupt, of another kind or of a newer version.
          */
-        public byte[] encode(JsonWriter writer)
+        @Override
+        public Progress decode(ResourceKey key, byte[] data)
+        {
+            final Configuration file = new Configuration(new JsonReader().read(data, key.path()).asObject());
+            HEADER.read(file);
+            return new Progress(LEVEL.readOr(file, Progress.DEFAULTS.level(), log),
+                                SCORE.readOr(file, Progress.DEFAULTS.score(), log));
+        }
+
+        @Override
+        public byte[] encode(Progress value)
         {
             writer.reset();
-            return writer.beginObject()
-                         .name(Configuration.FORMAT)
-                         .value(FORMAT)
-                         .name(Configuration.VERSION)
-                         .value(VERSION)
-                         .name(MEMBER_LEVEL)
-                         .value(level)
-                         .name(MEMBER_SCORE)
-                         .value(score)
-                         .endObject()
-                         .toBytes();
+            writer.beginObject().name(Configuration.FORMAT).value(FORMAT).name(Configuration.VERSION).value(VERSION);
+            LEVEL.write(writer, value.level());
+            SCORE.write(writer, value.score());
+            return writer.endObject().toBytes();
         }
     }
 }

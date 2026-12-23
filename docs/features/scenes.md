@@ -39,7 +39,7 @@ A scene knows nothing of world, camera, graphics or audio types; it composes the
   - scenes: id `namespace:name` → `SceneFactory<C>` (`create(context)` returns a new scene instance);
   - start id;
   - transitions, one builder method per kind (ADR-0458): `switchTo(from, trigger, to)` (replace the whole stack), `push(from, trigger, to)` (overlay), `pop(from, trigger)` (close the top overlay), `exit(from, trigger)` (leave everything, request the loop stop); `from` is a scene id or any scene, and an optional `TransitionCondition<C>` (`test(context)`) is the last argument.
-- Running: `start(context, scenes, loop)` gives the flow the `SceneManager` that the game gives to its loop; a scene the game enters itself has no id, and only the transitions of any scene apply while it is on top (ADR-0458).
+- Running: `start(context, scenes, loop)` gives the flow the `SceneManager` that the game gives to its loop; a scene the game enters itself has no id, and only the transitions of any scene apply while it is on top (ADR-0458). A game wired by `GameWiring` starts the flow on `getScenes()`, then calls `GameWiring.start()` without a scene ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md) decision 6).
 - `trigger(name)` on the runtime thread: tries the top scene's transitions, then the any-scene transitions, each in declaration order; the first with that trigger and a true condition is selected and `true` is returned; otherwise `false` and nothing happens; a name that no transition declares is an `IllegalArgumentException` (ADR-0458).
 - The selected transition applies at the next frame boundary; until then other triggers return `false`.
 - Every entry creates a new instance from the factory; data travels between scenes through the context object.
@@ -119,6 +119,8 @@ Batch 4 (2026-11-26), `PUSH` and `POP` in the scene flow, within this page, ADR-
 - Tests: `SceneFlowOverlayTest` (push and pop at the frame boundary, resolution against the overlay, switch and exit from an overlay, a pop without overlay, a failed push, the shapes of `PUSH` and `POP`); `SceneFlowExampleTest` (the level paused by a pushed menu and resumed by a pop, never exited meanwhile); device test `RuntimeTest.testSceneFlowOverlay` on API 21.
 
 2026-12-22, review ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)), which changes the batches above on these points: `Scene.dispose()` is removed, `exit()` being called once for each `enter()`, a failed one included; `isSwitchPending()` and `hasActive()` leave `SceneManager` (`isChangePending()`, `getActive() != null`); `SceneFlow` drives the manager of the game, given to `start(context, scenes, loop)`, and has no `update`, `render` nor `clear` of its own; `transition(...)` and `TransitionKind` give way to `switchTo`, `push`, `pop` and `exit`; an unknown trigger is refused. Tests: `SceneManagerTest.testEnterFailure` and `testEnterAgain`, `SceneFlowTest.testSceneOfTheGame`, `testStartWhileChangePending` and `testUnknownTrigger`, `GameWiringTest.testSceneFlow`.
+
+2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md)): `GameWiring.start()` starts a game whose first scene is given by a flow started on its scene manager; a `GameFactory` that uses a flow returns `null`; `GameWiring.start(Scene)` refuses to replace a first scene already waiting.
 
 ## Acceptance criteria
 

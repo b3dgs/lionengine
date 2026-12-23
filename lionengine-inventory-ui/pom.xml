@@ -16,7 +16,8 @@
         <radial.base-package>com.b3dgs.lionengine.inventory.ui</radial.base-package>
     </properties>
     <dependencies>
-        <!-- ADR-0171 decision 1: inventory, graphics, render-api, resources and core; no input-api. -->
+        <!-- ADR-0171 decision 1 and ADR-0477: inventory, ui (its input, tooltip box and theme), graphics, render-api,
+             resources and core; no input-api of its own. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
@@ -40,6 +41,11 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-inventory</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-ui</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- Steady-state allocation measure (AllocationMeasure) of the core test JAR (ADR-0045). -->

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.SavedDocument;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -95,7 +96,7 @@ final class SettingsFileTest
      * @param content The options of the game.
      * @return The settings file.
      */
-    private SettingsFile keep(SaveStore store, SettingsContent content)
+    private SavedDocument<SettingsContent> keep(SaveStore store, SettingsContent content)
     {
         return SettingsFile.keep(platform,
                                  store,
@@ -124,7 +125,7 @@ final class SettingsFileTest
     @Test
     void testFirstStart()
     {
-        final SettingsFile file = keep(saves.getStore(), options);
+        final SavedDocument<SettingsContent> file = keep(saves.getStore(), options);
 
         assertEquals(1, saves.getWarnings());
         assertEquals(3, options.level);
@@ -153,13 +154,13 @@ final class SettingsFileTest
     @Test
     void testSavedThenRead()
     {
-        final SettingsFile file = keep(saves.getStore(), options);
+        final SavedDocument<SettingsContent> file = keep(saves.getStore(), options);
         options.level = 7;
         file.save();
         file.detach();
 
         final Options next = new Options();
-        final SettingsFile again = keep(saves.getStore(), next);
+        final SavedDocument<SettingsContent> again = keep(saves.getStore(), next);
         assertEquals(7, next.level);
         assertEquals(1, saves.getWarnings());
         again.save();
@@ -178,7 +179,7 @@ final class SettingsFileTest
     @Test
     void testBackground()
     {
-        final SettingsFile file = keep(saves.getStore(), options);
+        final SavedDocument<SettingsContent> file = keep(saves.getStore(), options);
         options.level = 4;
 
         deliver(PlatformEvent.Kind.BACKGROUND);
@@ -201,7 +202,7 @@ final class SettingsFileTest
     @Test
     void testDamagedFile()
     {
-        final SettingsFile file = keep(saves.getStore(), options);
+        final SavedDocument<SettingsContent> file = keep(saves.getStore(), options);
         options.level = 2;
         file.save();
         options.level = 9;
@@ -231,7 +232,7 @@ final class SettingsFileTest
     void testFailingWrite()
     {
         final FailingProvider provider = new FailingProvider();
-        final SettingsFile file = keep(new SaveStore(provider), options);
+        final SavedDocument<SettingsContent> file = keep(new SaveStore(provider), options);
         assertEquals(1, saves.getWarnings());
 
         options.level = 5;

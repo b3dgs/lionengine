@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
@@ -70,10 +71,8 @@ public final class Ground implements ShapeQuery
     @Override
     public int query(Box area, Box[] results)
     {
-        if (area == null || results == null)
-        {
-            throw new IllegalArgumentException("Area or results are null");
-        }
+        Checks.notNull(area, "Area");
+        Checks.notNull(results, "Results");
         int count = 0;
         for (final Box tile : tiles)
         {

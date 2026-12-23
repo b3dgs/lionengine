@@ -95,7 +95,7 @@ final class DepthLwjglTest
      */
     private static void hold(DepthLwjgl.Game game, int code, Predicate<DepthPlay> reached)
     {
-        final Inbox inbox = game.loop().getInbox();
+        final Inbox inbox = game.wiring().getLoop().getInbox();
         final InputState input = game.input();
         inbox.post(() -> input.press(code));
         try
@@ -143,7 +143,7 @@ final class DepthLwjglTest
             }
             finally
             {
-                game.loop().stop();
+                game.wiring().getLoop().stop();
             }
         }, "watcher");
         watcher.start();
@@ -152,7 +152,7 @@ final class DepthLwjglTest
         watcher.join();
 
         assertNull(failure.get(), () -> String.valueOf(failure.get()));
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(reached.test(game.play()));
         assertEquals(0, context.getGeneration());
     }

@@ -23,6 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Server session: accepts or refuses the clients that join it, keeps their connections alive, keeps the player list
  * of every client identical to its own, relays their chat, exchanges game messages with them, ends them, and tells its
@@ -35,21 +38,24 @@ import java.util.Set;
  * {@link UdpTransport#DEFAULT_PORT}), those added with {@link #addTransport(Transport)} (another socket) and those
  * added with {@link #addHostTransport(Transport)} (a host adds the loopback transport its own client joins through,
  * whose players have the host flag); it answers each client through the transport its request came from. Time comes
- * from the {@link NetworkTime} given at construction.
+ * from the {@link Clock} given at construction.
  * </p>
  *
  * <ul>
- * <li>Joining: a connect request is checked in the order of {@link RejectReason}; the first failure is answered by
+ * <li>Joining: a connect request without the cookie of this server for its address and nonce is answered by
+ * {@code CONNECT_CHALLENGE} with this cookie, and nothing is kept of it, since its address may be spoofed; the cookie
+ * is computed from the address, the nonce, a secret of the server and the time, and lasts 5 s to 10 s. The request sent
+ * again with its cookie is checked in the order of {@link RejectReason}; the first failure is answered by
  * {@code CONNECT_REJECT} with its reason, the last 256 refusals being kept for the timeout so that the same request
  * (same address and nonce) receives the same answer; an accepted request is answered by {@code CONNECT_ACCEPT} with the
  * player id (from {@code 1}, never reused), a random session token, the server tick, the step rate, the snapshot
  * interval and the server name, and a repeated request receives the same acceptance. The player joins when its client
  * answers the acceptance with a packet carrying the token, which a {@link NetworkClient} sends at once: until then
- * nothing else is sent to the address of the request, which may be spoofed, and without answer for 2 s (or the timeout
- * if shorter) its player slot is free again. One connection per address of a transport: another request from the
- * address of a connection is dropped ({@link DropCause#TOKEN}) until that connection ends; the same address on two
- * transports (two loopback networks) is two peers. A request of another protocol version is refused with
- * {@link RejectReason#PROTOCOL_MISMATCH}; a request shorter than 512 bytes (not padded) is dropped.</li>
+ * nothing else is sent to it, and without answer for 2 s (or the timeout if shorter) its player slot is free again. One
+ * connection per address of a transport: another request from the address of a connection is dropped
+ * ({@link DropCause#TOKEN}) until that connection ends; the same address on two transports (two loopback networks) is
+ * two peers. A request of another protocol version is refused with {@link RejectReason#PROTOCOL_MISMATCH}; a request
+ * shorter than 512 bytes (not padded) is dropped.</li>
  * <li>Liveness: an empty {@code DATA} packet is sent to a connection when nothing was sent to it for 0.1 s; a
  * connection without any valid packet for the timeout ({@link ServerConfig#getTimeout()}) ends with
  * {@link DisconnectReason#TIMEOUT}, sent three times; a {@code DISCONNECT} of a client ends its connection.</li>
@@ -98,8 +104,6 @@ import java.util.Set;
  */
 public final class NetworkServer implements AutoCloseable
 {
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing argument";
     /** Error message of a closed session. */
     private static final String ERROR_CLOSED = "Server closed";
     /** No text. */
@@ -122,7 +126,7 @@ public final class NetworkServer implements AutoCloseable
     /** Configuration. */
     private final ServerConfig config;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
     /** Players. */
     private final ServerPlayers players;
     /** Joins. */
@@ -140,12 +144,11 @@ public final class NetworkServer implements AutoCloseable
      * @param time The time source (never {@code null}), for example {@code System::nanoTime}.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public NetworkServer(ServerConfig config, Transport transport, NetworkTime time)
+    public NetworkServer(ServerConfig config, Transport transport, Clock time)
     {
-        if (config == null || transport == null || time == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(config, "Configuration");
+        Checks.notNull(transport, "Transport");
+        Checks.notNull(time, "Time");
         this.config = config;
         this.time = time;
         connections = new Connections(config.getMaxPlayers());
@@ -574,10 +577,7 @@ public final class NetworkServer implements AutoCloseable
      */
     public int getDrops(DropCause cause)
     {
-        if (cause == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(cause, "Drop cause");
         return drops[cause.ordinal()];
     }
 

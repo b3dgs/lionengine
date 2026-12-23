@@ -20,19 +20,19 @@ import java.io.File;
 import java.util.List;
 
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JSplitPane;
 
-import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.editor.view.level.LevelEdit;
+import com.b3dgs.lionengine.editor.view.level.LevelLinks;
+import com.b3dgs.lionengine.editor.view.level.ObjectTools;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
@@ -103,8 +103,6 @@ final class LevelTab implements PreviewTab
         return TabContents.getTab(content) instanceof final LevelTab level ? level : null;
     }
 
-    /** The inspector. */
-    private final JComponent inspector;
     /** The view. */
     private final ViewPanel view;
     /** The scene of the view. */
@@ -122,9 +120,9 @@ final class LevelTab implements PreviewTab
     /** The view with its overlay, its scroll bars and its tools. */
     private final LevelCanvas canvas;
     /** The line of the refusal. */
-    private final RefusalLine refusal = new RefusalLine(RefusalLine.NAME);
-    /** The content: the layers and the inspector, the view and the palette. */
-    private final JSplitPane split;
+    private final RefusalLine refusal;
+    /** The content of the tab. */
+    private final PreviewPane pane;
 
     /**
      * Creates the tab.
@@ -137,7 +135,6 @@ final class LevelTab implements PreviewTab
      */
     private LevelTab(JComponent inspector, ViewPanel view, Workspace workspace, File file, InspectorDialogs dialogs)
     {
-        this.inspector = inspector;
         this.view = view;
         this.workspace = workspace;
         this.file = file;
@@ -146,16 +143,12 @@ final class LevelTab implements PreviewTab
         layers = new LayerList(preview, dialogs, this::getTilesets, this::post, this::showPalette);
         controls = new LevelControls(view.getView(), dialogs, this::setZoom);
         canvas = new LevelCanvas(view, sides, controls, layers::getLayer);
-        view.setName(ParticleTab.NAME_VIEW);
         final JSplitPane left = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
                                                layers.getComponent(),
                                                sides.getInspectors());
-        split = TabContents.createSplit(left,
-                                        controls.getComponent(),
-                                        null,
-                                        canvas.createCenter(sides.getPalettes()),
-                                        refusal.getLabel());
-        split.setName(NAME_LEVEL);
+        final JComponent center = canvas.createCenter(sides.getPalettes());
+        pane = new PreviewPane(NAME_LEVEL, left, inspector, view, center).withControls(controls.getComponent());
+        refusal = pane.getRefusal();
     }
 
     /**
@@ -193,20 +186,9 @@ final class LevelTab implements PreviewTab
      */
     String apply(LevelEdit edit)
     {
-        final EditDocument document = workspace.getDocument(file);
-        String refused = "";
-        try
+        final String refused = edit.apply(workspace, file);
+        if (refused != null && !refused.isEmpty())
         {
-            final OperationGroup group = document == null ? null : edit.create(new LevelEdits(document.getRoot()));
-            if (group != null)
-            {
-                workspace.apply(file, group);
-                refused = null;
-            }
-        }
-        catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
-        {
-            refused = Refusals.describe(exception);
             refusal.show(NOT_APPLIED + refused);
         }
         return refused;
@@ -235,13 +217,23 @@ final class LevelTab implements PreviewTab
     @Override
     public boolean reload(EditDocument document)
     {
-        final boolean reloaded = preview.reload(document);
-        refusal.showPreview(reloaded ? null : preview.getRefusal());
-        layers.show();
-        canvas.update();
-        showSelection();
-        sides.getMarkers().getAssistant().refresh();
-        return reloaded;
+        return show(preview.reload(document));
+    }
+
+    /**
+     * Follows a change of a file the level may name, such as its tileset or an object file: every file is read again,
+     * as edited (ADR-0480). Another level is not read by the view.
+     *
+     * @param changed The file changed, opened again or closed.
+     * @param document Its document, {@code null} once closed.
+     * @return {@code true} if the files were read again and accepted.
+     */
+    @Override
+    public boolean follow(File changed, EditDocument document)
+    {
+        final EditDocument own = workspace.getDocument(file);
+        final boolean read = document == null || !LevelReader.FORMAT.equals(document.getFormat());
+        return own != null && read && show(preview.refresh(own));
     }
 
     /**
@@ -254,37 +246,10 @@ final class LevelTab implements PreviewTab
         view.close();
     }
 
-    /**
-     * Returns the content of the tab.
-     *
-     * @return The split of the layers and the inspector, and of the view and the palette, named {@link #NAME_LEVEL}.
-     */
     @Override
-    public JComponent getComponent()
+    public PreviewPane getPane()
     {
-        return split;
-    }
-
-    /**
-     * Returns the inspector.
-     *
-     * @return The inspector of the document.
-     */
-    @Override
-    public JComponent getInspector()
-    {
-        return inspector;
-    }
-
-    /**
-     * Returns the view.
-     *
-     * @return The view of the preview.
-     */
-    @Override
-    public ViewPanel getView()
-    {
-        return view;
+        return pane;
     }
 
     /**
@@ -314,7 +279,7 @@ final class LevelTab implements PreviewTab
      */
     TilePalette getPalette()
     {
-        return sides.getTiles();
+        return sides.getChoices().getTiles();
     }
 
     /**
@@ -345,16 +310,6 @@ final class LevelTab implements PreviewTab
     LevelCanvas getCanvas()
     {
         return canvas;
-    }
-
-    /**
-     * Returns the label of the refusal.
-     *
-     * @return The label, shown while the last reload or the last gesture is refused.
-     */
-    JLabel getRefusal()
-    {
-        return refusal.getLabel();
     }
 
     /**
@@ -396,12 +351,29 @@ final class LevelTab implements PreviewTab
      */
     private void bind()
     {
-        sides.getTiles().bind();
+        sides.getChoices().getTiles().bind();
         layers.bind();
         controls.bind(this::resize, canvas::repaint, this::changeTool);
         canvas.bind();
         refusal.showPreview(preview.getRefusal());
         layers.show();
+    }
+
+    /**
+     * Shows the layers, the palette and the scroll bars again after the view read the level; shows the refusal, or
+     * hides the last one.
+     *
+     * @param reloaded {@code true} if the view follows the level.
+     * @return The value given.
+     */
+    private boolean show(boolean reloaded)
+    {
+        refusal.showPreview(reloaded ? null : preview.getRefusal());
+        layers.show();
+        canvas.update();
+        showSelection();
+        sides.getAssistant().refresh();
+        return reloaded;
     }
 
     /**

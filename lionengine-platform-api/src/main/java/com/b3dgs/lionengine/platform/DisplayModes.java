@@ -21,6 +21,8 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Display modes a platform offers, and the search of the one nearest to a request (ADR-0006, ADR-0061,
  * REQ-DISPLAY-003), for {@link DisplayState}. Runtime thread only.
@@ -124,10 +126,7 @@ final class DisplayModes
         }
         for (final DisplayMode mode : modes)
         {
-            if (mode == null)
-            {
-                throw new IllegalArgumentException("Display mode must not be null");
-            }
+            Checks.notNull(mode, "Display mode");
         }
         offered = Collections.unmodifiableList(new ArrayList<>(new LinkedHashSet<>(modes)));
     }

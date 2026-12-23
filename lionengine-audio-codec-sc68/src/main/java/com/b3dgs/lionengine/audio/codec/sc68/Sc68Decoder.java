@@ -21,6 +21,7 @@ import java.io.InputStream;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.AudioStreamDecoder;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
@@ -71,47 +72,35 @@ import com.b3dgs.lionengine.audio.PcmSource;
  */
 public final class Sc68Decoder implements AudioStreamDecoder
 {
-    /** Default sample rate of the decoded frames: 44,100 Hz; the mixer resamples to its own rate. */
-    public static final int DEFAULT_SAMPLE_RATE = 44_100;
-    /**
-     * Default frame limit of {@link #decode(InputStream)}: 1,920,000 frames, the limit of {@code WavDecoder} and
-     * {@code OggVorbisDecoder} (43.5 s at 44.1 kHz).
-     */
-    public static final int DEFAULT_MAX_FRAMES = PcmDecoding.DEFAULT_MAX_FRAMES;
     /** Largest file accepted: 4,194,304 bytes (4 MiB), above the memory of the emulated machines. */
     public static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
 
-    /** The sample rate in Hz. */
-    private final int sampleRate;
-    /** The frame limit of {@link #decode(InputStream)}. */
-    private final int maxFrames;
+    /** The sample rate and the frame limit of {@link #decode(InputStream)}. */
+    private final DecoderSettings settings;
 
     /**
-     * Creates a decoder at {@link #DEFAULT_SAMPLE_RATE}, with the {@link #DEFAULT_MAX_FRAMES} limit.
+     * Creates a decoder with the {@link DecoderSettings#DEFAULT} settings.
      *
      * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
      */
     public Sc68Decoder()
     {
-        this(DEFAULT_SAMPLE_RATE, DEFAULT_MAX_FRAMES);
+        this(DecoderSettings.DEFAULT);
     }
 
     /**
      * Creates a decoder.
      *
-     * @param sampleRate The sample rate of the decoded frames in Hz, from 8,000 to 96,000.
-     * @param maxFrames The frame limit of {@link #decode(InputStream)} (positive).
-     * @throws IllegalArgumentException If the rate is out of range or the limit not positive.
+     * @param settings The sample rate of the decoded frames, and the frame limit of {@link #decode(InputStream)}.
+     * @throws IllegalArgumentException If the settings are {@code null}.
      * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
      */
-    public Sc68Decoder(int sampleRate, int maxFrames)
+    public Sc68Decoder(DecoderSettings settings)
     {
         super();
 
-        Sc68Decoding.checkSettings(sampleRate, maxFrames);
+        this.settings = PcmDecoding.checkSettings(settings);
         com.b3dgs.sc68.Sc68.load();
-        this.sampleRate = sampleRate;
-        this.maxFrames = maxFrames;
     }
 
     /**
@@ -121,7 +110,7 @@ public final class Sc68Decoder implements AudioStreamDecoder
      */
     public int getSampleRate()
     {
-        return sampleRate;
+        return settings.sampleRate();
     }
 
     /**
@@ -131,7 +120,7 @@ public final class Sc68Decoder implements AudioStreamDecoder
      */
     public int getMaxFrames()
     {
-        return maxFrames;
+        return settings.maxFrames();
     }
 
     /**
@@ -159,7 +148,7 @@ public final class Sc68Decoder implements AudioStreamDecoder
     @Override
     public PcmBuffer decode(InputStream input, int track) throws IOException
     {
-        return PcmDecoding.readAll(openSource(input, track), maxFrames, Sc68Decoding.MUSIC);
+        return PcmDecoding.readAll(openSource(input, track), settings.maxFrames(), Sc68Decoding.MUSIC);
     }
 
     /**
@@ -205,6 +194,6 @@ public final class Sc68Decoder implements AudioStreamDecoder
         PcmDecoding.checkTrack(track);
         final byte[] data = PcmDecoding.readFile(input, MAX_FILE_BYTES, "SC68");
         Sc68File.checkComplete(data);
-        return Sc68Source.open(data, track, sampleRate);
+        return Sc68Source.open(data, track, settings.sampleRate());
     }
 }

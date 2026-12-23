@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.network;
 
 import java.util.zip.CRC32;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Writes and checks packet headers and their salted checksum (REQ-NET-003, REQ-NET-005, REQ-NET-013, ADR-0039
  * section 2, ADR-0100, ADR-0103, ADR-0110).
@@ -38,14 +40,18 @@ final class PacketCodec
     /** Protocol id, {@code "LION"} in ASCII, part of every checksum. */
     static final int PROTOCOL_ID = 0x4C494F4E;
     /** Protocol version, part of every checksum. */
-    static final int PROTOCOL_VERSION = 1;
+    static final int PROTOCOL_VERSION = 2;
 
     /** Bytes of the salt: the protocol id and version. */
     private static final int SALT_BYTES = 2 * NetWriter.INT_BYTES;
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing argument";
     /** Error message of a packet shorter than its header. */
     private static final String ERROR_SHORT = "Packet shorter than its header: ";
+    /** Name of the argument in the message of a check. */
+    private static final String WRITER_NAME = "Writer";
+    /** Name of the argument in the message of a check. */
+    private static final String HEADER_NAME = "Header";
+    /** Name of the argument in the message of a check. */
+    private static final String READER_NAME = "Reader";
 
     /**
      * Stores an {@code int} on 4 big-endian bytes.
@@ -106,10 +112,8 @@ final class PacketCodec
      */
     static void begin(NetWriter writer, PacketHeader header)
     {
-        if (writer == null || header == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(writer, WRITER_NAME);
+        Checks.notNull(header, HEADER_NAME);
         writer.clear();
         writer.writeInt(0);
         writer.writeByte((byte) header.getType().getCode());
@@ -129,10 +133,7 @@ final class PacketCodec
      */
     static DropCause close(NetReader reader)
     {
-        if (reader == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(reader, READER_NAME);
         DropCause cause = null;
         if (reader.hasFailed())
         {
@@ -196,10 +197,7 @@ final class PacketCodec
      */
     void seal(NetWriter writer, int version)
     {
-        if (writer == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(writer, WRITER_NAME);
         if (writer.getSize() < PacketHeader.SIZE)
         {
             throw new IllegalArgumentException(ERROR_SHORT + writer.getSize());
@@ -218,10 +216,8 @@ final class PacketCodec
      */
     DropCause open(NetReader reader, PacketHeader header)
     {
-        if (reader == null || header == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(reader, READER_NAME);
+        Checks.notNull(header, HEADER_NAME);
         final DropCause cause = check(reader);
         if (cause == null)
         {

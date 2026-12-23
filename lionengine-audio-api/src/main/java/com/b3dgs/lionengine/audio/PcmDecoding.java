@@ -22,10 +22,12 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
- * Steps shared by the decoders of the codec modules, for the authors of an {@link AudioStreamDecoder}: the check of a
- * track, the reading of a whole file within a byte limit, and the decoding of a {@link PcmSource} entirely within a
- * frame limit (ADR-0066, ADR-0073, ADR-0358, ADR-0359, ADR-0464).
+ * Steps shared by the decoders of the codec modules, for the authors of an {@link AudioStreamDecoder}: the checks of a
+ * track and of the settings, the reading of a whole file within a byte limit, and the decoding of a {@link PcmSource}
+ * entirely within a frame limit (ADR-0066, ADR-0073, ADR-0358, ADR-0359, ADR-0464).
  *
  * <p>
  * With them, a decoder that streams decodes entirely in one line:
@@ -65,6 +67,19 @@ public final class PcmDecoding
     }
 
     /**
+     * Checks that a decoder is given settings.
+     *
+     * @param settings The settings.
+     * @return The settings.
+     * @throws IllegalArgumentException If the settings are {@code null}.
+     */
+    public static DecoderSettings checkSettings(DecoderSettings settings)
+    {
+        Checks.notNull(settings, "Settings");
+        return settings;
+    }
+
+    /**
      * Reads a whole file, refusing it above a size before holding more.
      *
      * @param input The stream, read to its end and not closed (never {@code null}).
@@ -77,7 +92,7 @@ public final class PcmDecoding
      */
     public static byte[] readFile(InputStream input, int maxBytes, String kind) throws IOException
     {
-        AudioChecks.checkNotNull(input, "Input");
+        Checks.notNull(input, "Input");
         final ByteArrayOutputStream output = new ByteArrayOutputStream();
         final byte[] buffer = new byte[READ_BUFFER];
         int read = input.read(buffer);

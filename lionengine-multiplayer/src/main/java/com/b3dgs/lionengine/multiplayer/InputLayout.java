@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.multiplayer;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
@@ -68,10 +69,7 @@ final class InputLayout
      */
     static void check(List<Action> actions)
     {
-        if (actions == null)
-        {
-            throw new IllegalArgumentException("Action list is null");
-        }
+        Checks.notNull(actions, "Action list");
         int digital = 0;
         int analog = 0;
         for (int i = 0; i < actions.size(); i++)

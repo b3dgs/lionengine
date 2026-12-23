@@ -21,6 +21,7 @@ import java.io.UncheckedIOException;
 
 import com.b3dgs.lionengine.audio.AudioDecoder;
 import com.b3dgs.lionengine.audio.AudioDecoderContract;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 
 /**
@@ -61,7 +62,8 @@ final class SonicArrangerDecoderContractTest extends AudioDecoderContract
     @Override
     protected AudioDecoder createDecoder(int maxFrames)
     {
-        return new SonicArrangerDecoder(new byte[0], Sc68Decoder.DEFAULT_SAMPLE_RATE, maxFrames);
+        final DecoderSettings settings = new DecoderSettings(DecoderSettings.DEFAULT_SAMPLE_RATE, maxFrames);
+        return new SonicArrangerDecoder(new byte[0], settings);
     }
 
     @Override

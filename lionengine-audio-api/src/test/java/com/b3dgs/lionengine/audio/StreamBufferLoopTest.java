@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -188,7 +189,8 @@ final class StreamBufferLoopTest
         StreamBuffer buffer() throws IOException
         {
             final LongSoundLoader.Opened first = open();
-            final StreamBuffer stream = new StreamBuffer(first.input(), first.source(), CHUNKS, CHUNK_FRAMES, this);
+            final StreamFeeder feeder = new StreamFeeder();
+            final StreamBuffer stream = new StreamBuffer(feeder, first, CHUNKS, CHUNK_FRAMES, this);
             stream.fill();
             return stream;
         }
@@ -218,7 +220,7 @@ final class StreamBufferLoopTest
         while (done < frames)
         {
             final int asked = (int) Math.min(PIECE, frames - done);
-            assertEquals(asked, stream.read(target, 0, asked));
+            assertEquals(asked, StreamPump.read(stream, target, 0, asked));
             for (int i = 0; i < asked * PcmFormat.STEREO; i++)
             {
                 final long frame = (done + i / PcmFormat.STEREO) % soundFrames;
@@ -230,7 +232,8 @@ final class StreamBufferLoopTest
 
     /**
      * A sound longer than the buffer loops without gap: the first frame of a pass follows the last frame of the
-     * previous one in the same read, and the stream never returns fewer frames; each pass closes the previous file.
+     * previous one in the same read, and the stream never returns fewer frames; each pass closes the previous file. The
+     * next pass is open ahead of the one decoded.
      *
      * @throws IOException If reading fails.
      */
@@ -245,17 +248,84 @@ final class StreamBufferLoopTest
 
         assertNull(stream.getFailure());
         final int opened = files.opened.size();
-        assertTrue(opened >= 6, () -> "Opened: " + opened);
-        for (int i = 0; i < opened - 1; i++)
+        assertTrue(opened >= 7, () -> "Opened: " + opened);
+        for (int i = 0; i < opened; i++)
+        {
+            final boolean past = i < opened - 2;
+            assertEquals(past, files.opened.get(i).isClosed());
+            assertEquals(past, files.sources.get(i).closed);
+        }
+        assertNull(stream.close());
+        for (int i = 0; i < opened; i++)
         {
             assertTrue(files.opened.get(i).isClosed());
             assertTrue(files.sources.get(i).closed);
         }
-        assertFalse(files.opened.get(opened - 1).isClosed());
-        assertFalse(files.sources.get(opened - 1).closed);
-        assertNull(stream.close());
-        assertTrue(files.opened.get(opened - 1).isClosed());
-        assertTrue(files.sources.get(opened - 1).closed);
+    }
+
+    /**
+     * The first pass of a loop is opened at the end of the source, which tells that it has no loop start of its own;
+     * the later ones are opened ahead, as soon as the ring is full.
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testNextPassOpenedAhead() throws IOException
+    {
+        final Files files = new Files(1_500L);
+        final StreamBuffer stream = files.buffer();
+        stream.setLooping(true);
+        final short[] target = new short[2 * CHUNK_FRAMES * PcmFormat.STEREO];
+        assertEquals(1, files.opened.size());
+
+        assertEquals(CHUNK_FRAMES, stream.read(target, 0, CHUNK_FRAMES));
+        stream.fill();
+        assertEquals(1, files.opened.size());
+        assertEquals(CHUNK_FRAMES, stream.read(target, 0, CHUNK_FRAMES));
+        assertTrue(stream.decodeAhead());
+        assertEquals(2, files.opened.size());
+        assertTrue(files.sources.get(0).closed);
+        assertFalse(stream.decodeAhead());
+
+        assertEquals(3, files.opened.size());
+        assertFalse(files.sources.get(1).closed);
+        assertFalse(files.sources.get(2).closed);
+        assertFalse(stream.decodeAhead());
+        assertEquals(3, files.opened.size());
+        stream.close();
+    }
+
+    /**
+     * A failure to open a pass ahead ends the stream at the end of the current pass only, every frame of it played.
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testAheadFailure() throws IOException
+    {
+        final Files files = new Files(1_500L);
+        final LongSoundLoader.Opened first = files.open();
+        final IOException failure = new IOException("Disk removed");
+        final StreamFeeder feeder = new StreamFeeder();
+        final StreamBuffer stream = new StreamBuffer(feeder, first, CHUNKS, CHUNK_FRAMES, () ->
+        {
+            if (files.opened.size() == 2)
+            {
+                throw failure;
+            }
+            return files.open();
+        });
+        stream.fill();
+        stream.setLooping(true);
+
+        readLooping(stream, 1_600L, 1_500L);
+        assertNull(stream.getFailure());
+        assertEquals(1_400L, read(stream));
+
+        assertSame(failure, stream.getFailure());
+        stream.close();
+        assertTrue(files.sources.get(1).closed);
+        assertTrue(files.opened.get(1).isClosed());
     }
 
     /**
@@ -268,8 +338,10 @@ final class StreamBufferLoopTest
     void testLoopAtSourceLoopStart() throws IOException
     {
         final OwnLoop source = new OwnLoop(1_500, 1_000);
+        final LongSoundLoader.Opened first = new LongSoundLoader.Opened(null, source);
         final List<LongSoundLoader.Opened> opened = new ArrayList<>();
-        final StreamBuffer stream = new StreamBuffer(null, source, CHUNKS, CHUNK_FRAMES, () ->
+        final StreamFeeder feeder = new StreamFeeder();
+        final StreamBuffer stream = new StreamBuffer(feeder, first, CHUNKS, CHUNK_FRAMES, () ->
         {
             opened.add(null);
             throw new IOException("Not opened again");
@@ -280,7 +352,7 @@ final class StreamBufferLoopTest
         long done = 0L;
         while (done < 4_000L)
         {
-            assertEquals(PIECE, stream.read(target, 0, PIECE));
+            assertEquals(PIECE, StreamPump.read(stream, target, 0, PIECE));
             for (int i = 0; i < PIECE * PcmFormat.STEREO; i++)
             {
                 final long frame = done + i / PcmFormat.STEREO;
@@ -350,8 +422,8 @@ final class StreamBufferLoopTest
         stream.setLooping(false);
         final short[] target = new short[PIECE * PcmFormat.STEREO];
 
-        assertEquals(PIECE, stream.read(target, 0, PIECE));
-        assertEquals(500, stream.read(target, 0, PIECE));
+        assertEquals(PIECE, StreamPump.read(stream, target, 0, PIECE));
+        assertEquals(500, StreamPump.read(stream, target, 0, PIECE));
         assertEquals(1, files.opened.size());
 
         final StreamBuffer single = new StreamBuffer(new WavDecoder().open(new GeneratedWav(RATE, 10L)), 1, 16);
@@ -369,8 +441,9 @@ final class StreamBufferLoopTest
     void testPassFailures() throws IOException
     {
         final Files files = new Files(1_500L);
+        final StreamFeeder feeder = new StreamFeeder();
         final LongSoundLoader.Opened first = files.open();
-        final StreamBuffer missing = new StreamBuffer(first.input(), first.source(), CHUNKS, CHUNK_FRAMES, () ->
+        final StreamBuffer missing = new StreamBuffer(feeder, first, CHUNKS, CHUNK_FRAMES, () ->
         {
             throw new ResourceException(new ResourceKey("music/gone.wav"), ResourceException.Reason.MISSING, null);
         });
@@ -382,7 +455,7 @@ final class StreamBufferLoopTest
 
         final LongSoundLoader.Opened second = files.open();
         final List<Closing> others = new ArrayList<>();
-        final StreamBuffer changed = new StreamBuffer(second.input(), second.source(), CHUNKS, CHUNK_FRAMES, () ->
+        final StreamBuffer changed = new StreamBuffer(feeder, second, CHUNKS, CHUNK_FRAMES, () ->
         {
             final GeneratedWav other = new GeneratedWav(RATE / 2, 1_500L);
             final Closing source = new Closing(new WavDecoder().open(other));
@@ -421,7 +494,7 @@ final class StreamBufferLoopTest
         final long before = bean.getCurrentThreadAllocatedBytes();
         for (long done = 0L; done < passes * soundFrames; done += PIECE)
         {
-            assertEquals(PIECE, stream.read(target, 0, PIECE));
+            assertEquals(PIECE, StreamPump.read(stream, target, 0, PIECE));
         }
         final long allocated = bean.getCurrentThreadAllocatedBytes() - before;
 
@@ -448,7 +521,7 @@ final class StreamBufferLoopTest
         {
             for (int i = 0; i < 200; i++)
             {
-                stream.read(target, 0, PIECE);
+                StreamPump.read(stream, target, 0, PIECE);
             }
         };
 
@@ -472,7 +545,7 @@ final class StreamBufferLoopTest
         int count;
         do
         {
-            count = stream.read(target, 0, PIECE);
+            count = StreamPump.read(stream, target, 0, PIECE);
             frames += count;
         }
         while (count == PIECE);

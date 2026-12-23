@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RegistryIds;
 
 /**
@@ -53,10 +54,8 @@ public record MessageType<T>(String id, Delivery delivery, MessageCodec<T> codec
         {
             throw new IllegalArgumentException("Message type id not a registry id namespace:name: " + id);
         }
-        if (delivery == null || codec == null)
-        {
-            throw new IllegalArgumentException("Missing delivery or codec");
-        }
+        Checks.notNull(delivery, "Delivery");
+        Checks.notNull(codec, "Codec");
     }
 
     @Override

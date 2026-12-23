@@ -1,1 +1,0 @@
-open: | `OQ-290` | One type for a loaded level | Open, recommendation in its row | Before the release of `tilemap` |

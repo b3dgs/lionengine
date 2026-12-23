@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 2 (after the first rendering backend), see `roadmap.md`
 - Affected modules: `platform-api`, `platform-awt`, `platform-lwjgl`, `render-api`, `render-awt`, `render-opengl`, `platform-android`, `test-support`, `examples`
 - Requirements: `REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`, `REQ-DISPLAY-012`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`
-- Applicable ADRs: [`ADR-0451`](../decisions/0451-logical-frame-size-switched-between-scenes.md) (logical frame switched between scenes), [`ADR-0144`](../decisions/0144-android-screen-modes-display-modes-and-gpu-scale2x.md) (Android), [`ADR-0002`](../decisions/0002-display-modes-resolution-and-output-filtering.md), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0008`](../decisions/0008-awt-desktop-implementer-of-platform-api.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0025`](../decisions/0025-filter-implementation-shaders-and-display-settings.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0049`](../decisions/0049-interface-catalog-and-contract-skeleton.md), [`ADR-0060`](../decisions/0060-screen-mode-capability-fallback-display-listener-awt-modes.md), [`ADR-0061`](../decisions/0061-display-mode-list-nearest-selection-awt-full-screen-only.md), [`ADR-0165`](../decisions/0165-gdi-pipeline-of-java2d-on-windows-for-the-awt-platform.md) (Java2D pipeline on Windows)
+- Applicable ADRs: [`ADR-0451`](../decisions/0451-logical-frame-size-switched-between-scenes.md) (logical frame switched between scenes), [`ADR-0144`](../decisions/0144-android-screen-modes-display-modes-and-gpu-scale2x.md) (Android), [`ADR-0002`](../decisions/0002-display-modes-resolution-and-output-filtering.md), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0008`](../decisions/0008-awt-desktop-implementer-of-platform-api.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0025`](../decisions/0025-filter-implementation-shaders-and-display-settings.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0049`](../decisions/0049-interface-catalog-and-contract-skeleton.md), [`ADR-0060`](../decisions/0060-screen-mode-capability-fallback-display-listener-awt-modes.md), [`ADR-0061`](../decisions/0061-display-mode-list-nearest-selection-awt-full-screen-only.md), [`ADR-0165`](../decisions/0165-gdi-pipeline-of-java2d-on-windows-for-the-awt-platform.md) (Java2D pipeline on Windows), [`ADR-0459`](../decisions/0459-the-display-state-owns-the-request.md) (the display state owns the request)
 - Open questions involved: none (multi-monitor and HiDPI scope of version 11: [`ADR-0043`](../decisions/0043-display-v11-scope-default-monitor-device-pixels.md))
 
 ## Objective
@@ -24,13 +24,13 @@ Output filtering (see [`output-filtering.md`](output-filtering.md)); monitor sel
 - Enumerate and select display modes (width, height in pixels; refresh rate in Hz; color depth in bits). An unknown or multiple rate or depth is `0`; `isRefreshRateKnown()` and `isBitDepthKnown()` tell it; `platform-awt` maps AWT's `0` and `-1` to `0`. Selection falls back to the exact mode, then the nearest size, then rate, then depth.
 - Logical resolution independent of the display mode; scaling policy `FIT` (default), `INTEGER` (opt-in, falls back to `FIT` when the surface is smaller than the logical frame) or `STRETCH`.
 - The platform owns these settings (ADR-0046): its configuration and `DisplayRequest` carry the screen mode, display mode, scaling policy and filter chain, and `EffectiveResult` reports them all. The presentation geometry (the surface rectangle, in device pixels, where the logical frame is presented, and the scale on each axis) is recomputed at the frame boundary of every change and read by render backends and input adapters.
-- Apply returns the accepted request without blocking; the effective result (requested vs effective per field, `degraded` flag, reason) is delivered through the inbox at the frame boundary where it is applied, and stays readable as the current state.
+- Apply never blocks and returns nothing, `Platform.getDisplayRequest()` giving the last request (ADR-0459); the effective result (requested vs effective per field, `degraded` flag, reason) is delivered through the inbox at the frame boundary where it is applied, and stays readable as the current state.
 - A surface resize is a platform event: the logical frame never changes, the scaling is recomputed at the next frame boundary (ADR-0031). The game alone switches the logical frame, between two scenes (ADR-0451).
 - Simulation state is never touched.
 
 ## Envisaged APIs / contracts
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Display modes); Canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); Java signatures are written by the batch under `conventions.md`: screen-mode enum, display-mode value type, capability query, request and effective-result value types, scaling-policy enum (in `render-api`). Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)): `ScreenMode`, `DisplayMode`, `DisplayRequest`, `EffectiveResult`, the presentation geometry and `ScalingPolicy`; the batches below implement the behavior, including the scaling function of `render-api` (batch 3).
+Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Display modes); Canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); Java signatures are written by the batch under `conventions.md`: screen-mode enum, display-mode value type, capability query, request and effective-result value types, scaling-policy enum (in `render-api`). Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)): `ScreenMode`, `DisplayMode`, `DisplayRequest`, `EffectiveResult`, the presentation geometry and `ScalingPolicy`; the batches below implement the behavior, including the scaling function `PresentationGeometry.of` of `platform-api` (batch 3, ADR-0459).
 
 ## Batches (order)
 
@@ -41,7 +41,9 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 5. Window size of the windowed screen mode (`REQ-DISPLAY-011`, [ADR-0102](../decisions/0102-window-size-of-the-windowed-screen-mode.md)), asked by the owner before the first showcase game.
 6. Logical frame size switched between two scenes (`REQ-DISPLAY-012`, [ADR-0451](../decisions/0451-logical-frame-size-switched-between-scenes.md)), the engine change request #1399 of Lionheart Remake.
 
-## State (2026-12-20)
+## State (2026-12-23)
+
+**Names since 2026-12-22**: the notes of the batches below keep the test names of their date; `DisplayState` resolves by itself at each change ([ADR-0459](../decisions/0459-the-display-state-owns-the-request.md)).
 
 Batch 1 (2026-11-26), screen modes and the display event, with the example `ScreenModeExample` and its API-index row. The details this page leaves open follow ADR-0060 (owner delegation), within this page, ADR-0006 and ADR-0046:
 - Capability query: `Platform.isSupported(ScreenMode)`, fixed while the platform lives, at least one mode supported, `null` refused.
@@ -90,6 +92,8 @@ Android platform (2026-12-01, [`android-frontend.md`](android-frontend.md) batch
 
 LWJGL platform (2026-12-01, [`platform-lwjgl.md`](platform-lwjgl.md) batches 1 and 2, ADR-0124 and ADR-0127): every screen mode is supported; `FULL_SCREEN` is exclusive, through `glfwSetWindowMonitor` on the primary monitor at the selected mode, GLFW giving the desktop mode back when the window leaves full screen, is iconified or closes; the display modes are the video modes GLFW lists for the primary monitor, in its order (sizes in the screen coordinates of GLFW, `OQ-174` on a scaled macOS screen); the mode changes only in `FULL_SCREEN`, is read back after each realization and is reported with the reasons of ADR-0061, as on `platform-awt`. `ScreenModeExample`, `DisplayModeExample` and `WindowSizeExample` run on it unchanged (`DisplayExamplesLwjglTest`).
 
+2026-12-22, review ([ADR-0459](../decisions/0459-the-display-state-owns-the-request.md)): the surface of the opened window is known before the first iteration on AWT and LWJGL, in every screen mode, so a first scene that calls `Platform.setLogicalSize` gets the answer of the real window ([issue 1408](https://github.com/b3dgs/lionengine/issues/1408)); the display listeners are also told a change of the surface size or of the geometry with an equal result; `DisplayRequest.of(mode)` and its `with` methods, `Platform.getDisplayRequest()` for a menu that changes one setting. Tests: `PlatformContract.testSurfaceOfFirstIteration`, `testLogicalSizeInFirstUpdate`, `testTwoRequestsInOneFrame`; `DisplayStateTest`; `AwtPlatformWindowTest.testLogicalSizeInFirstUpdateOfFullWindow`.
+
 ## Lifecycle and concurrency
 
 Requests may come from the runtime thread at any time; they apply at the next frame boundary. The platform posts the effective result to the inbox; it is delivered on the runtime thread (ADR-0018). Native windows belong to the platform implementation.
@@ -100,7 +104,7 @@ Pixels, Hz, bits; world units unchanged. Own value types with `int` fields only.
 
 ## Dependencies
 
-`platform-api` on `core` and `render-api` (ADR-0046); scaling policy and scaling function in `render-api`. Forbidden: AWT, OpenGL or Android types in `core`, `platform-api` or `render-api`.
+`platform-api` on `core` and `render-api` (ADR-0046); the scaling policy is in `render-api`, the scaling function in `platform-api` (ADR-0459). Forbidden: AWT, OpenGL or Android types in `core`, `platform-api` or `render-api`.
 
 ## Tests
 
@@ -109,11 +113,9 @@ Pixels, Hz, bits; world units unchanged. Own value types with `int` fields only.
 - Integration tests: headless, fake capabilities.
 - Platform tests: real window per frontend, identified separately.
 
-2026-12-22, review ([ADR-0459](../decisions/0459-the-display-state-owns-the-request.md)): the surface of the opened window is known before the first iteration on AWT and LWJGL, in every screen mode, so a first scene that calls `Platform.setLogicalSize` gets the answer of the real window ([issue 1408](https://github.com/b3dgs/lionengine/issues/1408)); the display listeners are also told a change of the surface size or of the geometry with an equal result; `DisplayRequest.of(mode)` and its `with` methods, `Platform.getDisplayRequest()` for a menu that changes one setting. Tests: `PlatformContract.testSurfaceOfFirstIteration`, `testLogicalSizeInFirstUpdate`, `testTwoRequestsInOneFrame`; `DisplayStateTest`; `AwtPlatformWindowTest.testLogicalSizeInFirstUpdateOfFullWindow`.
-
 ## Acceptance criteria
 
-- [x] Requirements covered (`REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`, `REQ-DISPLAY-012`; `REQ-PLATFORM-002` partial until a backend can lose its context).
+- [x] Requirements covered (`REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`, `REQ-DISPLAY-012`; `REQ-PLATFORM-002`, its context loss with `render-opengl`, ADR-0114; not run: the hardware tests of `REQ-DISPLAY-010` and `OQ-174`).
 - [x] API proposed in the pull requests of the batches (#938, #939) and merged under the owner's delegation (ADR-0060, ADR-0061); window size approved by the owner (ADR-0102); logical frame switch shaped by ADR-0451 under the change request #1399.
 - [x] Automated tests added and passing.
 - [x] Complete Javadoc.

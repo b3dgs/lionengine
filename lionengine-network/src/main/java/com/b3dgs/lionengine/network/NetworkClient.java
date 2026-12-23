@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Client session: joins a server, keeps the connection alive, holds the player list of the server, chats, exchanges
  * game messages with the server and leaves it (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006,
@@ -24,13 +27,15 @@ package com.b3dgs.lionengine.network;
  *
  * <p>
  * The client owns its transport (usually a {@link UdpTransport} on an ephemeral port, or a loopback transport for a
- * host's own client) and reads time from the {@link NetworkTime} given at construction.
+ * host's own client) and reads time from the {@link Clock} given at construction.
  * </p>
  *
  * <ul>
  * <li>Joining: {@link #connect()} moves from {@link ConnectionState#DISCONNECTED} to {@link ConnectionState#CONNECTING}
  * and sends a connect request padded to the maximum payload of the transport, with a new random nonce; it is resent
- * every 0.5 s until the server answers with this nonce: {@code CONNECT_ACCEPT} moves to
+ * every 0.5 s until the server answers with this nonce: {@code CONNECT_CHALLENGE} gives a cookie, with which the
+ * request is sent again at once and from then on, the proof that this client receives what is sent to its address;
+ * {@code CONNECT_ACCEPT} moves to
  * {@link ConnectionState#CONNECTED} and is answered at once, which makes the client a player of the server,
  * {@code CONNECT_REJECT} back to {@link ConnectionState#DISCONNECTED} with its {@link RejectReason}; without answer for
  * the timeout ({@link ClientConfig#getTimeout()}) the attempt ends with {@link DisconnectReason#TIMEOUT}.</li>
@@ -75,8 +80,6 @@ public final class NetworkClient implements AutoCloseable
 {
     /** Interval between two connect requests, in nanoseconds. */
     private static final long RESEND = Protocol.nanos(Protocol.RESEND_INTERVAL);
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing argument";
     /** No text. */
     private static final String NO_TEXT = "";
     /** Player id of the server, sender of every message a client receives. */
@@ -97,7 +100,7 @@ public final class NetworkClient implements AutoCloseable
     /** Transport. */
     private final Transport transport;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
     /** Source of the nonces. */
     private final TokenSource tokens;
     /** Timeout, in nanoseconds. */
@@ -106,6 +109,8 @@ public final class NetworkClient implements AutoCloseable
     private ConnectionState state = ConnectionState.DISCONNECTED;
     /** Time of the start of the join attempt, in nanoseconds. */
     private long connectStart;
+    /** Cookie of the last challenge of the join attempt, {@code 0} before. */
+    private long cookie;
     /** Step rate given at the acceptance, in Hz. */
     private int stepRate;
     /** Snapshot interval given at the acceptance, in ticks. */
@@ -123,7 +128,7 @@ public final class NetworkClient implements AutoCloseable
      *             payload of the transport (authentication data too large) or holds an unpaired surrogate; the
      *             transport is then not taken.
      */
-    public NetworkClient(ClientConfig config, Transport transport, NetworkTime time)
+    public NetworkClient(ClientConfig config, Transport transport, Clock time)
     {
         this(config, transport, time, TokenSource.secure());
     }
@@ -138,12 +143,12 @@ public final class NetworkClient implements AutoCloseable
      * @throws IllegalArgumentException If an argument is {@code null}, or the connect request does not fit the maximum
      *             payload of the transport or holds an unpaired surrogate.
      */
-    NetworkClient(ClientConfig config, Transport transport, NetworkTime time, TokenSource tokens)
+    NetworkClient(ClientConfig config, Transport transport, Clock time, TokenSource tokens)
     {
-        if (config == null || transport == null || time == null || tokens == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(config, "Configuration");
+        Checks.notNull(transport, "Transport");
+        Checks.notNull(time, "Time");
+        Checks.notNull(tokens, "Tokens");
         this.config = config;
         this.transport = transport;
         this.time = time;
@@ -152,7 +157,7 @@ public final class NetworkClient implements AutoCloseable
         players = new ClientPlayers(connection, config.getMessageTypes());
         link = new SessionLink(players);
         buffers = link.getBuffers();
-        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, 0L, transport.getMaxPayload());
+        JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST), config, 0L, 0L, transport.getMaxPayload());
     }
 
     /**
@@ -352,6 +357,7 @@ public final class NetworkClient implements AutoCloseable
         final long now = time.nanoTime();
         connection.start(transport, config.getServer(), now);
         connection.setNonce(drawNonce());
+        cookie = 0L;
         stepRate = 0;
         snapshotInterval = 0;
         players.setServerName(NO_TEXT);
@@ -418,10 +424,7 @@ public final class NetworkClient implements AutoCloseable
     public void disconnect(DisconnectReason reason)
     {
         checkOpen();
-        if (reason == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(reason, "Reason");
         if (state == ConnectionState.CONNECTED)
         {
             leave(reason, time.nanoTime());
@@ -612,11 +615,38 @@ public final class NetworkClient implements AutoCloseable
         final DropCause cause;
         switch (link.getType())
         {
+            case CONNECT_CHALLENGE -> cause = challenged(now);
             case CONNECT_ACCEPT -> cause = accepted(now);
             case CONNECT_REJECT -> cause = rejected();
             case DATA -> cause = data(now);
             case DISCONNECT -> cause = disconnected(now);
             default -> cause = DropCause.UNEXPECTED;
+        }
+        return cause;
+    }
+
+    /**
+     * Processes a {@code CONNECT_CHALLENGE} while connecting: sends the request again at once with its cookie; a
+     * repeated challenge, of the cookie already sent, changes nothing.
+     *
+     * @param now The current time, in nanoseconds.
+     * @return {@code null} if processed, otherwise the cause of its drop.
+     */
+    private DropCause challenged(long now)
+    {
+        DropCause cause = DropCause.UNEXPECTED;
+        if (state == ConnectionState.CONNECTING)
+        {
+            cause = checkJoinPacket();
+            if (cause == null)
+            {
+                cause = checkNonce(packet.readChallenge(buffers.getReader()));
+            }
+        }
+        if (cause == null && packet.getCookie() != cookie)
+        {
+            cookie = packet.getCookie();
+            sendRequest(now);
         }
         return cause;
     }
@@ -770,7 +800,7 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Sends a connect request.
+     * Sends a connect request, with the cookie of the last challenge.
      *
      * @param now The current time, in nanoseconds.
      */
@@ -779,6 +809,7 @@ public final class NetworkClient implements AutoCloseable
         JoinRequest.write(buffers.beginJoin(PacketType.CONNECT_REQUEST),
                           config,
                           connection.getNonce(),
+                          cookie,
                           transport.getMaxPayload());
         buffers.seal();
         connection.send(buffers.getWriter(), now);

@@ -50,7 +50,7 @@ final class Scroll
     Scroll()
     {
         camera = new Camera(Lens.WIDTH, Lens.HEIGHT, Lens.VIEW);
-        camera.setBounds(0.0, 0.0, Level.SIZE, Level.SIZE);
+        camera.getBounds().set(0.0, 0.0, Level.SIZE, Level.SIZE);
     }
 
     /**

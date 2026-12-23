@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.android;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.showcase.meadow.app.EditorAttach;
 
 /**
@@ -34,7 +34,7 @@ final class EditorSessions
      * @param log The log of the game.
      * @return {@code null}.
      */
-    static EditorAttach create(NetworkTime time, Log log)
+    static EditorAttach create(Clock time, Log log)
     {
         return null;
     }

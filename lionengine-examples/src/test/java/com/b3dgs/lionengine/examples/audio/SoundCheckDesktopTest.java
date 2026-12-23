@@ -156,9 +156,9 @@ final class SoundCheckDesktopTest
             closer.join();
         }
 
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(game.scene().getChimes() >= CHIMES);
-        assertNull(game.scenes().getActive());
+        assertNull(game.wiring().getScenes().getActive());
         assertTrue(game.scene().getMusic().isReleased());
         assertTrue(((FakeAudioBackend) game.audio()).isClosed());
         EventQueue.invokeAndWait(() -> assertFalse(canvas.isDisplayable()));

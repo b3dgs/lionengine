@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.RandomSource;
 
 /**
@@ -68,8 +70,6 @@ public final class ConditionedTransport implements Transport
 {
     /** Nanoseconds per second. */
     private static final double NANOS_PER_SECOND = 1e9;
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing transport, conditions or time";
 
     /**
      * Returns the later of two times, compared by difference so that they may wrap.
@@ -101,7 +101,7 @@ public final class ConditionedTransport implements Transport
     /** Conditions applied. */
     private final NetworkConditions conditions;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
     /** Random source of the conditions. */
     private final RandomSource random;
     /** Reader receiving the datagrams of the wrapped transport. */
@@ -123,12 +123,11 @@ public final class ConditionedTransport implements Transport
      * @param time The time source (never {@code null}), read once at creation and once per poll.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public ConditionedTransport(Transport transport, NetworkConditions conditions, NetworkTime time)
+    public ConditionedTransport(Transport transport, NetworkConditions conditions, Clock time)
     {
-        if (transport == null || conditions == null || time == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(transport, "Transport");
+        Checks.notNull(conditions, "Conditions");
+        Checks.notNull(time, "Time");
         this.transport = transport;
         this.conditions = conditions;
         this.time = time;

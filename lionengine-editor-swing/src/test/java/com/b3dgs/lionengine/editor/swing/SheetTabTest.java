@@ -51,6 +51,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.Operation;
@@ -61,7 +62,6 @@ import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.SheetPreview;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * Test the tab of a sprite sheet file without display (object-editors.md "The sprite sheet editor", decisions 7, 11
@@ -221,7 +221,7 @@ final class SheetTabTest
         assertEquals(SheetTab.NAME_SHEET, content.getName());
         assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
         assertNotNull(TabContents.getInspector(content));
-        assertInstanceOf(JLayer.class, KindsFile.find(content, SheetTab.NAME_VIEW).getParent());
+        assertInstanceOf(JLayer.class, KindsFile.find(content, PreviewPane.NAME_VIEW).getParent());
         assertNotNull(KindsFile.find(content, SheetTab.NAME_CONTROLS));
         assertEquals(1, shell.getViews().size());
         assertTrue(shell.getViews().isRunning());

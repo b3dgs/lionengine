@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
-- Affected modules: `tilemap`, `examples`
+- Affected modules: `tilemap`, `level` (the blocks file, since [ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md)), `examples`
 - Requirements: `REQ-MAP-024` (the tiling learnt), `REQ-MAP-025` (blocks); kept: `REQ-MAP-002`, `REQ-MAP-007`, `REQ-MAP-012`, `REQ-MAP-021` to `REQ-MAP-023`, `REQ-DET-001`
 - Applicable ADRs: [ADR-0089](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md) and [ADR-0275](../decisions/0275-tile-map-extensions-batch-8-auto-tiling-of-an-area-and-placement.md) (the change path of a cell, the listener, the order of the visits), [ADR-0229](../decisions/0229-tile-map-orientations-animated-tiles-slopes-and-ldtk.md) (orientations), [ADR-0078](../decisions/0078-ecs-world-random-source-seed-and-reseeding.md) (a seeded random source), [ADR-0380](../decisions/0380-level-module-and-the-level-file.md) (the encoding of rows of cells), [ADR-0024](../decisions/0024-determinism-performance-budgets-and-desktop-support.md) (determinism)
 - Open questions involved: none
@@ -41,7 +41,7 @@ Pairs seen along a diagonal, or patterns larger than two cells (a pattern of 3 b
 
 - **A block** (a starting point: `TileBlock`) is a rectangle of values cut from a map (a name, its width and height, its values row by row from the bottom, empty values included) with its own marks per cell when cut with marks, and a name per side (`left`, `right`, `top`, `bottom`, each optional): two blocks meet on two sides of the same name.
 - **Cut and put.** A block is cut from a map (and its marks) at a rectangle, and put into a map at a cell: every cell of the rectangle takes the value of the block, empty included, and the own marks of the block when the map has marks; through the path of `set` (one notification per real change, in the order of the visit); a rectangle outside the map refused.
-- **A blocks file** `"format": "lionengine.blocks"`, version `1`, read and written by `tilemap` with the errors of `REQ-DEF-002`: the key of its tileset file (`tileset`), and `blocks`, a list of blocks, each `name` (unique, `1` to `64` characters), `rows` in the encoding of the level file (`.` empty, the tile then the letters `d`, `h`, `v` of its orientation, [ADR-0380](../decisions/0380-level-module-and-the-level-file.md)), `marks` rows (optional, as the marks of a tile layer) and `sides` (optional, a member per named side). A tile outside the tileset, rows of unequal lengths, a duplicate name: refused at their place. The encoding of a row is the one of `TileRows` of `level`, which `tilemap` cannot use (`level` depends on `tilemap`): the batch writes it in `tilemap`, `level` unchanged (its declared modules); sharing one encoder is left to a later change.
+- **A blocks file** `"format": "lionengine.blocks"`, version `1`, read and written by `level` (by `tilemap` until [ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md)) with the errors of `REQ-DEF-002`: the key of its tileset file (`tileset`), and `blocks`, a list of blocks, each `name` (unique, `1` to `64` characters), `rows` in the encoding of the level file (`.` empty, the tile then the letters `d`, `h`, `v` of its orientation, [ADR-0380](../decisions/0380-level-module-and-the-level-file.md)), `marks` rows (optional, as the marks of a tile layer) and `sides` (optional, a member per named side). A tile outside the tileset, rows of unequal lengths, a duplicate name: refused at their place. The encoding of a row is the one of the level file, by the one encoder of `level` (`TileRows`).
 
 ## Envisaged APIs / contracts
 
@@ -61,7 +61,7 @@ Cells. No new Java API or dependency; `tilemap` is built and tested by the Andro
 
 ## Dependencies
 
-`tilemap` on `core` (the random source), as today; no new module.
+`tilemap` on `core` (the random source); `level` on `tilemap`, and on `physics` for the names of the sides of a blocks file (ADR-0462); no new module.
 
 ## Tests
 
@@ -94,7 +94,7 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-043
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 525
 phase: 6
-modules: `tilemap`, `examples`
+modules: `tilemap`, `level`, `examples`
 requirements: REQ-MAP-024, REQ-MAP-025
 batches: 1
 done: 1 (2026-12-17, ADR-0434)

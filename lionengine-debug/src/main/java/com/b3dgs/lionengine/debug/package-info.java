@@ -20,10 +20,9 @@
  * {@link com.b3dgs.lionengine.debug.LogConsole} is a log sink keeping the last messages; the
  * {@link com.b3dgs.lionengine.debug.DebugOverlay} draws them in a panel with a graph of the frame times, the entries
  * and draw calls of the frame, the heap in use and, when the game gives an
- * {@link com.b3dgs.lionengine.debug.AllocationCounter}, the bytes allocated per frame;
- * {@link com.b3dgs.lionengine.debug.CollisionBoxes} outlines the collision boxes and circles of the objects of a world
- * through the view of a camera, and {@link com.b3dgs.lionengine.debug.BodyOutlines} the shapes of their rigid bodies
- * (ADR-0377). Optional: a game includes it in its development builds, and no engine module depends on it. Runtime
+ * {@link com.b3dgs.lionengine.debug.AllocationCounter}, the bytes allocated per frame.
+ * The drawings over the world, seen through the view of a camera, are in the package {@code debug.drawing} (ADR-0477).
+ * Optional: a game includes it in its development builds, and no engine module depends on it. Runtime
  * thread, except the log console, which any thread may log to; drawing allocates nothing.
  */
 package com.b3dgs.lionengine.debug;

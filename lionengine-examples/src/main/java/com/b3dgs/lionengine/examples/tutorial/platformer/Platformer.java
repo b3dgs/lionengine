@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.tutorial.platformer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
@@ -26,7 +27,6 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -162,7 +162,7 @@ public final class Platformer
         final WorldScene scene = WorldScene.builder(wiring.getCommands(),
                                                     level.getWorld().getWorld(),
                                                     level.getCamera().getViews())
-                                           .tileMap(assets.getLevel().map(), level.getWorld().getCollision())
+                                           .tileMap(assets.getTiles(), level.getWorld().getCollision())
                                            .background(assets.createSky())
                                            .background(assets.createHills())
                                            .onStep(level::update)

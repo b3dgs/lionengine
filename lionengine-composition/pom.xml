@@ -48,7 +48,18 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-scenery</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-tilemap</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0481: the saved documents over the save store. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- ADR-0383: the builder of the objects of a level. -->
@@ -103,6 +114,21 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0487: the fake device and the fake window appearance, for the tests of the launch of a game. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-input-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-api</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>

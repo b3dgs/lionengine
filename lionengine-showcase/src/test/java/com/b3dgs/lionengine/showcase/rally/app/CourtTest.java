@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.showcase.rally.Settings;
 import com.b3dgs.lionengine.showcase.rally.Tuning;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -155,24 +156,28 @@ final class CourtTest
         court.drawNeon(sheet, 10.0, 20.0, 2.0, TINT, LAYER);
 
         assertEquals(2, commands.size());
-        final int horizontal = commands.getEntry(0);
-        final int vertical = commands.getEntry(1);
-        assertEquals(sheet.getCellWidth() / 2.0F, commands.getPivotX(horizontal), 0.0F);
-        assertEquals(sheet.getCellHeight() / 2.0F, commands.getPivotY(horizontal), 0.0F);
-        assertEquals(0.0F, commands.getRotation(horizontal), 0.0F);
-        assertEquals(90.0F, commands.getRotation(vertical), 0.0F);
-        assertEquals(1.0F, commands.getScaleX(horizontal), 0.0F);
-        assertEquals(2.0F, commands.getScaleY(horizontal), 0.0F);
-        assertEquals(TINT, commands.getTint(horizontal));
-        assertEquals(LAYER, commands.getLayer(horizontal));
-        assertEquals(sheet.getCellWidth(), commands.getSourceWidth(horizontal));
-        assertEquals(sheet.getCellHeight(), commands.getSourceHeight(horizontal));
-        assertEquals(sheet.getCellX(0), commands.getSourceX(horizontal));
-        assertEquals(sheet.getCellY(0), commands.getSourceY(horizontal));
-        assertEquals(170.0F, commands.getX(horizontal), 0.0F);
-        assertEquals(80.0F, commands.getY(horizontal), 0.0F);
-        assertEquals(court.toFrameX(10.0, 20.0), commands.getX(vertical), 0.0F);
-        assertEquals(court.toFrameY(10.0, 20.0), commands.getY(vertical), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(sheet.getCellWidth() / 2.0F, command.getPivotX(), 0.0F);
+        assertEquals(sheet.getCellHeight() / 2.0F, command.getPivotY(), 0.0F);
+        assertEquals(0.0F, command.getRotation(), 0.0F);
+        commands.read(1, command);
+        assertEquals(90.0F, command.getRotation(), 0.0F);
+        commands.read(0, command);
+        assertEquals(1.0F, command.getScaleX(), 0.0F);
+        assertEquals(2.0F, command.getScaleY(), 0.0F);
+        assertEquals(TINT, command.getTint());
+        assertEquals(LAYER, command.getLayer());
+        assertEquals(sheet.getCellWidth(), command.getSourceWidth());
+        assertEquals(sheet.getCellHeight(), command.getSourceHeight());
+        assertEquals(sheet.getCellX(0), command.getSourceX());
+        assertEquals(sheet.getCellY(0), command.getSourceY());
+        assertEquals(170.0F, command.getX(), 0.0F);
+        assertEquals(80.0F, command.getY(), 0.0F);
+        commands.read(1, command);
+        assertEquals(court.toFrameX(10.0, 20.0), command.getX(), 0.0F);
+        commands.read(1, command);
+        assertEquals(court.toFrameY(10.0, 20.0), command.getY(), 0.0F);
     }
 
     /**
@@ -184,12 +189,13 @@ final class CourtTest
         court.drawCourt(LAYER);
 
         assertEquals(1, commands.size());
-        final int entry = commands.getEntry(0);
-        assertEquals(LAYER, commands.getLayer(entry));
-        assertEquals(assets.getCourt().getWidth(), commands.getSourceWidth(entry));
-        assertEquals(assets.getCourt().getHeight(), commands.getSourceHeight(entry));
-        assertEquals(Game.WIDTH / 2.0F, commands.getX(entry), 0.0F);
-        assertEquals(Game.HEIGHT / 2.0F, commands.getY(entry), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(LAYER, command.getLayer());
+        assertEquals(assets.getCourt().getWidth(), command.getSourceWidth());
+        assertEquals(assets.getCourt().getHeight(), command.getSourceHeight());
+        assertEquals(Game.WIDTH / 2.0F, command.getX(), 0.0F);
+        assertEquals(Game.HEIGHT / 2.0F, command.getY(), 0.0F);
     }
 
     /**
@@ -203,10 +209,12 @@ final class CourtTest
         court.update(0.25);
         court.drawNeon(sheet, 0.0, 0.0, 1.0, TINT, LAYER);
 
-        final int first = commands.getEntry(0);
-        final int second = commands.getEntry(1);
-        assertTrue(commands.getSourceX(first) != commands.getSourceX(second)
-                   || commands.getSourceY(first) != commands.getSourceY(second));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        final RenderCommand other = new RenderCommand();
+        commands.read(1, other);
+        assertTrue(command.getSourceX() != other.getSourceX()
+                   || command.getSourceY() != other.getSourceY());
     }
 
     /**
@@ -220,14 +228,16 @@ final class CourtTest
         court.drawBackground(1.0);
 
         assertEquals(4, commands.size());
-        final int sky = commands.getEntry(0);
-        final int first = commands.getEntry(1);
-        final int second = commands.getEntry(3);
-        assertEquals(assets.getBackground().getWidth(), commands.getSourceWidth(sky));
-        assertEquals(assets.getGrid().getCellWidth(), commands.getSourceWidth(first));
-        assertEquals(assets.getGrid().getCellHeight(), commands.getSourceHeight(first));
-        assertEquals(assets.getGrid().getCellY(0), commands.getSourceY(first));
-        assertNotEquals(commands.getSourceY(first), commands.getSourceY(second));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(assets.getBackground().getWidth(), command.getSourceWidth());
+        commands.read(1, command);
+        assertEquals(assets.getGrid().getCellWidth(), command.getSourceWidth());
+        assertEquals(assets.getGrid().getCellHeight(), command.getSourceHeight());
+        assertEquals(assets.getGrid().getCellY(0), command.getSourceY());
+        final RenderCommand other = new RenderCommand();
+        commands.read(3, other);
+        assertNotEquals(command.getSourceY(), other.getSourceY());
     }
 
     /**
@@ -242,14 +252,17 @@ final class CourtTest
         court.impact(Court.SHAKE, DURATION, FLASH);
         court.drawFlash(0.0);
         assertEquals(1, commands.size());
-        final float start = commands.getAlpha(commands.getEntry(0));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        final float start = command.getAlpha();
         assertTrue(start > 0.0F);
-        assertEquals(FLASH, commands.getTint(commands.getEntry(0)));
+        assertEquals(FLASH, command.getTint());
 
         commands.clear();
         court.drawFlash(DURATION / 2.0);
         assertEquals(1, commands.size());
-        final float half = commands.getAlpha(commands.getEntry(0));
+        commands.read(0, command);
+        final float half = command.getAlpha();
         assertTrue(half > 0.0F);
         assertTrue(half < start);
 

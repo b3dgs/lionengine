@@ -42,7 +42,9 @@ import com.b3dgs.lionengine.Inbox;
  * posted to the inbox (ADR-0071). The pan, the pitch and the low-pass cutoff of each voice are recorded; the frames
  * given to {@link #advance(int)} are time, so that a voice of pitch {@code p} moves {@code p} times as many frames of
  * its sound (rounded down, the remainder kept for the next advance), while its fade counts the frames of time
- * (ADR-0213). Not thread-safe: the test drives it from its runtime thread, which also pulls the streams.
+ * (ADR-0213). The stream of a long sound is decoded in time whatever the speed of the test, so it is never silent for a
+ * late decoding ({@link StreamPump}, ADR-0473). Not thread-safe: the test drives it from its runtime thread, which also
+ * pulls the streams.
  * </p>
  *
  * @since 11.0.0
@@ -583,7 +585,7 @@ public final class FakeAudioBackend implements AudioBackend
             int read;
             try
             {
-                read = voice.stream.read(scratch, 0, asked);
+                read = StreamPump.read(voice.stream, scratch, 0, asked);
             }
             // CHECKSTYLE IGNORE LINE: IllegalCatch
             catch (final RuntimeException exception)

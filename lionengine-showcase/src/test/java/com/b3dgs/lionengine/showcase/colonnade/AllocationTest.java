@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -64,7 +65,7 @@ final class AllocationTest
                                                                DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
                                                                new Log().getSink());
         final RecordingBackend renderer = new RecordingBackend();
-        final Game game = Game.create(platform, renderer, () -> now[0], new Log());
+        final Game game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()));
         try
         {
             game.start();

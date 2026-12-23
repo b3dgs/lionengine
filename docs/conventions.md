@@ -18,7 +18,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 - Small public surface: package-private or module-private by default; `public` only for contracts.
 - Interfaces for contracts that have several plausible implementations; no interface for a single internal class.
 - Document nullability on every public parameter and return value (`@param`, `@return`). Non-null by default; `null` only when the Javadoc says so.
-- Validate arguments at the public boundary and fail fast with a documented exception (`@throws`): `IllegalArgumentException` for an invalid argument, `IllegalStateException` for a call in the wrong state.
+- Validate arguments at the public boundary and fail fast with a documented exception (`@throws`): `IllegalArgumentException` for an invalid argument, `IllegalStateException` for a call in the wrong state. The checks for `null`, a finite value, a positive one, one that is not negative and one in `[0, 1]` are those of `Checks` (`core`), given the name of the argument as a constant ([ADR-0482](decisions/0482-one-public-class-of-argument-checks.md)).
 - Prefer immutable value types for results and configurations; mutable state has a documented owner and lifecycle. In hot paths, primitives and preallocated mutable objects replace value objects (ADR-0019).
 - Do not expose collections for mutation; return unmodifiable views or copy into a caller-provided buffer, documented.
 - Configuration has documented defaults; every default value of ADR-0031 to ADR-0039 and of the feature pages is a named constant in the code and stated in the Javadoc.
@@ -60,7 +60,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 
 ## Concurrency
 
-- One runtime thread owns the loop, the update phase, the world, the caches and by default the render phase; the platform runs the loop on the thread it requires (ADR-0018). Every public type documents its thread; the default is "not thread-safe, owned by the runtime thread". A shared module starts no thread on its own; a platform, an audio backend or an input adapter starts only the threads its Javadoc documents, named `lionengine-...` (ADR-0155). Platform events reach the runtime thread through the inbox at the start of an iteration. Caches check it: the thread of their first operation owns them, and another thread is refused with `IllegalStateException` (`ThreadConfinement`, ADR-0055).
+- One runtime thread owns the loop, the update phase, the world, the caches and by default the render phase; the platform runs the loop on the thread it requires (ADR-0018). Every public type documents its thread; the default is "not thread-safe, owned by the runtime thread". A shared module starts no thread on its own, but `audio-api`, whose `LongSoundLoader` decodes the streamed sounds on one while one plays (ADR-0473); a platform, an audio backend or an input adapter starts only the threads its Javadoc documents, named `lionengine-...` (ADR-0155). Platform events reach the runtime thread through the inbox at the start of an iteration. Caches check it: the thread of their first operation owns them, and another thread is refused with `IllegalStateException` (`ThreadConfinement`, ADR-0055).
 
 ## Data files
 

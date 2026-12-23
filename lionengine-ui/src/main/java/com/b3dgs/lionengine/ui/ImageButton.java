@@ -16,15 +16,18 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * A button drawn with an icon and a key hint, the command of a panel (REQ-UI-007, ADR-0272 decision 10, ADR-0276).
+ * A button drawn with an icon and a key hint, the command of a panel (REQ-UI-007, ADR-0272 decision 10, ADR-0276,
+ * ADR-0477).
  *
  * <p>
  * Activation, focus and pointer: as a {@link Button}; a button given a page opens it on top of the stack of its screen,
- * unless the page is already in the stack, then the listener hears {@link UiListener#onActivated(Widget)}.
+ * unless the page is already in the stack, then its {@link ButtonAction}, if any, is run
+ * ({@link #setAction(ButtonAction)}), then the listener hears {@link UiListener#onActivated(Widget)}.
  * </p>
  *
  * <p>
@@ -50,6 +53,8 @@ public final class ImageButton extends Widget
 
     /** The page the button opens, {@code null} for none. */
     private final Page targetPage;
+    /** The action run at each activation, {@code null} for none. */
+    private ButtonAction action;
     /** The icon, {@code null} for none. */
     private Icon icon;
     /** The key hint, read at each frame. */
@@ -84,7 +89,7 @@ public final class ImageButton extends Widget
     {
         super(id, label);
 
-        checkNotNull(page, "Page");
+        Checks.notNull(page, "Page");
         targetPage = page;
     }
 
@@ -146,8 +151,29 @@ public final class ImageButton extends Widget
      */
     public void setHint(CharSequence hint)
     {
-        checkNotNull(hint, "Hint");
+        Checks.notNull(hint, "Hint");
         this.hint = hint;
+    }
+
+    /**
+     * Returns the action of the button.
+     *
+     * @return The action, {@code null} for none (the default).
+     */
+    public ButtonAction getAction()
+    {
+        return action;
+    }
+
+    /**
+     * Sets the action run at each activation of the button, after its page, if any, was opened and before the listener
+     * of the screen is told. It replaces the previous one.
+     *
+     * @param action The action, {@code null} for none.
+     */
+    public void setAction(ButtonAction action)
+    {
+        this.action = action;
     }
 
     @Override
@@ -165,7 +191,7 @@ public final class ImageButton extends Widget
     @Override
     void activate(UiScreen screen)
     {
-        screen.activate(this);
+        ButtonActivation.activate(screen, this, action);
     }
 
     @Override

@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
@@ -42,7 +43,6 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.FileStorageProvider;
@@ -114,7 +114,7 @@ final class AttachmentFixture implements AutoCloseable
     /** The clock. */
     final long[] now = new long[1];
     /** The time of the network. */
-    final NetworkTime time = () -> now[0];
+    final Clock time = () -> now[0];
     /** The inbox of the game. */
     final Queue inbox = new Queue();
     /** The drags reloaded by the game. */

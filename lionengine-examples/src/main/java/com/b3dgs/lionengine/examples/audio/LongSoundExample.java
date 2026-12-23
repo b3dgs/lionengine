@@ -19,6 +19,9 @@ package com.b3dgs.lionengine.examples.audio;
 import java.util.Collection;
 import java.util.List;
 
+import com.b3dgs.lionengine.AsyncHandle;
+import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
@@ -27,13 +30,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Streams the music of a menu, and plays the music of the levels as a two-track playlist (REQ-AUDIO-006,
- * REQ-AUDIO-007, REQ-AUDIO-008, ADR-0068).
+ * REQ-AUDIO-007, REQ-AUDIO-008, ADR-0068, ADR-0473).
  *
  * <p>
  * The game creates one {@link LongSoundLoader} with its resources. A long sound is streamed by default: it holds only a
  * buffer of 4 chunks of 4,096 frames, whatever its length, so music is not limited to the 10 s of the short sounds. The
  * menu prepares its theme on entry, which opens the file and decodes the buffer ahead, so that {@link
  * Audio#play(LongSound)} starts it at once; {@link LongSound#stop()} stops it, so the game keeps the handle only. A
+ * game that must not wait for the file prepares it on a loading worker instead, behind its loading screen. A
  * {@link Playlist} plays its tracks one after the other: the next track is prepared while the current one plays, and
  * starts when the end of the current one is delivered through the inbox, on the runtime thread. After its last track
  * the playlist stops, unless it loops. A track that fails, for example a missing file, is reported to the listener with
@@ -74,6 +78,21 @@ public final class LongSoundExample
         return theme;
     }
     // #endregion long-sound-theme
+
+    /**
+     * Prepares the menu theme on a loading worker, so that no frame waits for its file, for example in the {@code
+     * LoadGroup} of a loading screen: once the handle is ready, {@link Audio#play(LongSound)} of its value starts at
+     * once. A request no longer needed is cancelled, which closes what the worker opened (ADR-0473).
+     *
+     * @param loader The long-sound loader over the game data holding {@link #THEME}.
+     * @param workers The loading workers of the platform.
+     * @param inbox The inbox of the game loop.
+     * @return The handle of the theme, ready at an inbox delivery; release the theme on exit.
+     */
+    public static AsyncHandle<LongSound> prepareTheme(LongSoundLoader loader, WorkerPool workers, Inbox inbox)
+    {
+        return loader.stream(THEME).prepareAsync(workers, inbox);
+    }
 
     // #region long-sound-playlist
     /**

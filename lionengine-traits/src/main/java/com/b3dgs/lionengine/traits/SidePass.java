@@ -35,7 +35,9 @@ import com.b3dgs.lionengine.physics.TileSides;
  * </p>
  *
  * <p>
- * Allocates nothing per step once its {@link SideBuffer} fits (a warm-up cost). Runtime thread only.
+ * The cells that stop the mover are given as {@link FoundBoxes}, like the solid shapes and the objects, so that the
+ * bound and the shape to report are asked the same way of each (ADR-0476). Allocates nothing per step once its buffers
+ * fit (a warm-up cost). Runtime thread only.
  * </p>
  */
 final class SidePass
@@ -45,12 +47,10 @@ final class SidePass
 
     /** The cells found. */
     private final SideBuffer cells = new SideBuffer();
+    /** The boxes of the cells that stop the mover. */
+    private final FoundBoxes blocking = new FoundBoxes();
     /** The sided cells, {@code null} for none. */
     private SideQuery query;
-    /** The cell of the last limit found, {@code -1} if none. */
-    private int found = -1;
-    /** The last limit found, in meters. */
-    private double last;
 
     /**
      * Creates the pass, without sided cells.
@@ -91,110 +91,62 @@ final class SidePass
     }
 
     /**
-     * Returns the side a mover meets on X: for a mover moving right, the lowest left edge of the cells whose left side
-     * is solid and that its previous box was left of; for a mover moving left, the highest right edge of the cells
-     * whose right side is solid and that its previous box was right of.
+     * Finds the cells whose solid side stops a mover: those that overlap its box, whose side is solid and that it was
+     * beyond at its previous position.
      *
-     * @param end The box of the mover at its end X and its vertical reference.
-     * @param previousMin The left edge of the box at its previous X, in meters.
-     * @param previousMax The right edge of the box at its previous X, in meters.
-     * @param right {@code true} for a mover moving right, {@code false} left.
-     * @return The edge, in meters, {@link Double#POSITIVE_INFINITY} moving right or {@link Double#NEGATIVE_INFINITY}
-     *         moving left if none.
+     * @param end The box of the mover at its end position: its rows on X ({@link TilePushOut#toRows(Box, Box)}),
+     *            extended down by its snap reach for a floor.
+     * @param side The side met, one of the sides of {@link TileSides}.
+     * @param previous The bound of the box that meets this side, at its previous X or at its vertical reference, in
+     *            meters: its right for {@link TileSides#LEFT}, its left for {@link TileSides#RIGHT}, its top for {@link
+     *            TileSides#BOTTOM}, its bottom for {@link TileSides#TOP}.
+     * @return The boxes of the cells, owned by the pass, in the order of the query: the bound and the cell to report
+     *         are asked of them as of the solid shapes.
      */
-    double wall(Box end, double previousMin, double previousMax, boolean right)
+    FoundBoxes block(Box end, int side, double previous)
     {
         final int count = find(end);
-        double limit = right ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
-        found = -1;
+        blocking.clear();
+        blocking.reserve(count);
         for (int i = 0; i < count; i++)
         {
             final SidedBox cell = cells.get(i);
-            final double edge = right ? cell.getMinX() : cell.getMaxX();
-            final boolean beyond = right ? previousMax <= edge + TOLERANCE : previousMin >= edge - TOLERANCE;
-            final boolean nearer = right ? edge < limit : edge > limit;
-            if (cell.has(right ? TileSides.LEFT : TileSides.RIGHT) && beyond && nearer)
+            if (cell.has(side) && isBeyond(cell, side, previous))
             {
-                limit = edge;
-                found = i;
+                cell.toBox(blocking.getFree());
+                blocking.add();
             }
         }
-        last = limit;
-        return limit;
+        return blocking;
     }
 
     /**
-     * Returns the lowest bottom edge of the cells whose bottom side is solid and that the previous box of a mover
-     * moving up was under.
+     * Returns the cells of the last {@link #block(Box, int, double)}.
      *
-     * @param end The box of the mover at its end position.
-     * @param previousTop The top of the box at its vertical reference, in meters.
-     * @return The bottom edge, in meters, {@link Double#POSITIVE_INFINITY} if none.
+     * @return The boxes of the cells, owned by the pass.
      */
-    double ceiling(Box end, double previousTop)
+    FoundBoxes getBlocking()
     {
-        final int count = find(end);
-        double limit = Double.POSITIVE_INFINITY;
-        found = -1;
-        for (int i = 0; i < count; i++)
-        {
-            final SidedBox cell = cells.get(i);
-            final double edge = cell.getMinY();
-            if (cell.has(TileSides.BOTTOM) && previousTop <= edge + TOLERANCE && edge < limit)
-            {
-                limit = edge;
-                found = i;
-            }
-        }
-        last = limit;
-        return limit;
+        return blocking;
     }
 
     /**
-     * Returns the highest top edge of the cells whose top side is solid and whose top is at or under the previous
-     * bottom of a mover moving down, by the rule of the one-way platforms.
+     * Tells whether a mover was beyond a side of a cell.
      *
-     * @param end The box of the mover at its end position, extended down by its snap reach.
-     * @param previousBottom The bottom of the box at its vertical reference, in meters.
-     * @return The top edge, in meters, {@link Double#NEGATIVE_INFINITY} if none.
+     * @param cell The cell.
+     * @param side The side, one of the sides of {@link TileSides}.
+     * @param previous The bound of the mover that meets this side, in meters.
+     * @return {@code true} if the mover comes from outside, within {@value #TOLERANCE} m but for the top.
      */
-    double floor(Box end, double previousBottom)
+    private static boolean isBeyond(SidedBox cell, int side, double previous)
     {
-        final int count = find(end);
-        double limit = Double.NEGATIVE_INFINITY;
-        found = -1;
-        for (int i = 0; i < count; i++)
+        return switch (side)
         {
-            final SidedBox cell = cells.get(i);
-            final double edge = cell.getMaxY();
-            if (cell.has(TileSides.TOP) && edge <= previousBottom && edge > limit)
-            {
-                limit = edge;
-                found = i;
-            }
-        }
-        last = limit;
-        return limit;
-    }
-
-    /**
-     * Returns the shape a mover was put against: a solid shape when one was found, else the box of the cell of the last
-     * limit found when that limit is the bound.
-     *
-     * @param shape The solid shape found, {@code null} for none.
-     * @param box The box written with the cell.
-     * @param limit The bound the mover was put against, in meters.
-     * @return The shape, the box, or {@code null} if neither holds the bound.
-     */
-    Box or(Box shape, Box box, double limit)
-    {
-        Box written = shape;
-        if (shape == null && found >= 0 && Double.compare(last, limit) == 0)
-        {
-            cells.get(found).toBox(box);
-            written = box;
-        }
-        return written;
+            case TileSides.LEFT -> previous <= cell.getMinX() + TOLERANCE;
+            case TileSides.RIGHT -> previous >= cell.getMaxX() - TOLERANCE;
+            case TileSides.BOTTOM -> previous <= cell.getMinY() + TOLERANCE;
+            default -> cell.getMaxY() <= previous;
+        };
     }
 
     /**

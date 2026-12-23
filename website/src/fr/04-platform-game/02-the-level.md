@@ -1,7 +1,7 @@
 ---
 title: Le niveau
 description: Charger un niveau Tiled et ses images, et créer le monde où vivent les objets.
-source: cbba416b55a4
+source: de4cad81c423
 examples:
   - PlatformerAssets
   - LevelWorld
@@ -22,7 +22,7 @@ Le fichier du niveau, son jeu de tuiles et toutes les images sont dans les resso
 
 ## Charger le niveau
 
-`PlatformerAssets` charge tout une fois, à la création du jeu. Le `TiledMapLoader` lit la carte et ses objets dans un `TiledLevel`, et la carte est placée à l'origine, une tuile valant un mètre.
+`PlatformerAssets` charge tout une fois, à la création du jeu. Le `TiledMapLoader` lit la carte et ses objets dans un `TiledLayers`, qui donne chaque couche de tuiles par son nom, et la carte est placée à l'origine, une tuile valant un mètre.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/tutorial/platformer/PlatformerAssets.java#assets-level{java}
 

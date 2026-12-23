@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Compares a frame with a reference picture (reference-checks.md, REQ-FE-005, ADR-0432): a game remade from an older
  * one checks that a screen looks like the original, ignoring the pixels a mask hides, allowing a difference per color
@@ -50,21 +52,6 @@ public final class FrameComparison
     private static final String TIMES = " x ";
 
     /**
-     * Checks a picture or an array is given.
-     *
-     * @param value The value.
-     * @param name The name, for the message.
-     * @throws IllegalArgumentException If the value is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " is null");
-        }
-    }
-
-    /**
      * Checks a tolerance.
      *
      * @param value The tolerance.
@@ -91,12 +78,9 @@ public final class FrameComparison
      */
     private static void check(int[] actual, FrameDifference.Size size, PixelBuffer reference, PixelBuffer mask)
     {
-        checkNotNull(actual, FRAME);
-        checkNotNull(reference, "Reference");
-        if (size.width() <= 0 || size.height() <= 0)
-        {
-            throw new IllegalArgumentException("Size not positive: " + size.width() + TIMES + size.height());
-        }
+        Checks.notNull(actual, FRAME);
+        Checks.notNull(reference, "Reference");
+        Checks.positive(size.width(), size.height(), "Size");
         if (actual.length < (long) size.width() * size.height())
         {
             throw new IllegalArgumentException(FRAME + " shorter than " + size.width() + TIMES + size.height() + ": "
@@ -175,10 +159,7 @@ public final class FrameComparison
         checkTolerance(green, "green");
         checkTolerance(blue, "blue");
         checkTolerance(alpha, "alpha");
-        if (!(maxShare >= 0.0 && maxShare <= 1.0))
-        {
-            throw new IllegalArgumentException("Share out of [0, 1]: " + maxShare);
-        }
+        Checks.unit(maxShare, "Share");
         this.red = red;
         this.green = green;
         this.blue = blue;
@@ -235,7 +216,7 @@ public final class FrameComparison
      */
     public FrameDifference compare(PixelBuffer actual, PixelBuffer reference, PixelBuffer mask)
     {
-        checkNotNull(actual, FRAME);
+        Checks.notNull(actual, FRAME);
         return compare(actual.array(), actual.getWidth(), actual.getHeight(), reference, mask);
     }
 

@@ -205,11 +205,11 @@ final class ApplyDocuments
         }
         catch (final DefinitionException | ResourceException exception)
         {
-            failures.put(key, Diagnostics.describe(exception));
+            failures.put(key, Problem.describe(exception));
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + file.getPath() + ": " + Diagnostics.describe(exception));
+            err.println("Cannot read " + file.getPath() + ": " + Problem.describe(exception));
             failures.put(key, "the file cannot be read: " + file.getPath());
             unreadable = true;
         }

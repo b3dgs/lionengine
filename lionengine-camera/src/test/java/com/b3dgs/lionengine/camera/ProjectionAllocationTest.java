@@ -55,7 +55,7 @@ final class ProjectionAllocationTest
     {
         final Projection projection = new Projection(320, 180, 20.0);
         final Camera camera = new Camera(320, 180, 20.0);
-        camera.shake(0.25, 10.0, 3600.0);
+        camera.getShake().start(0.25, 10.0, 3600.0);
         final int[] frame = new int[1];
 
         final long allocated = AllocationMeasure.steadyState(() ->

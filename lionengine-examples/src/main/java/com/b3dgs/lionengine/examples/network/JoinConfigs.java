@@ -16,17 +16,18 @@
  */
 package com.b3dgs.lionengine.examples.network;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConditionedTransport;
+import com.b3dgs.lionengine.network.ContentHash;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
 
 /**
- * Session configurations of the {@link JoinExample}: the game id and version a server and its clients must share, and
- * the conditions of its LAN.
+ * Session configurations of the {@link JoinExample}: the game id, the version and the hash of the arena that a server
+ * and its clients must share, and the conditions of its LAN.
  */
 final class JoinConfigs
 {
@@ -37,6 +38,10 @@ final class JoinConfigs
 
     /** Game version of the example. */
     private static final int GAME_VERSION = 1;
+    /** Name of the arena every side plays. */
+    private static final String ARENA = "example:courtyard";
+    /** Revision of the arena, raised when it changes. */
+    private static final int ARENA_REVISION = 3;
     /** Maximum players of the example. */
     private static final int MAX_PLAYERS = 4;
 
@@ -47,7 +52,8 @@ final class JoinConfigs
      */
     static ServerConfig server()
     {
-        return new ServerConfig("Example host", GAME, GAME_VERSION).withMaxPlayers(MAX_PLAYERS);
+        return new ServerConfig("Example host", GAME, GAME_VERSION).withMaxPlayers(MAX_PLAYERS)
+                                                                   .withExtraContentHash(arenaHash());
     }
 
     /**
@@ -59,7 +65,20 @@ final class JoinConfigs
      */
     static ClientConfig client(NetAddress server, String name)
     {
-        return new ClientConfig(server, name, GAME, GAME_VERSION);
+        return new ClientConfig(server, name, GAME, GAME_VERSION).withExtraContentHash(arenaHash());
+    }
+
+    /**
+     * Computes the hash of the arena: a client that holds another arena, or another revision, is refused at the join.
+     *
+     * @return The hash.
+     */
+    private static int arenaHash()
+    {
+        final ContentHash hash = new ContentHash();
+        hash.addText(ARENA);
+        hash.addInt(ARENA_REVISION);
+        return hash.get();
     }
 
     /**
@@ -70,7 +89,7 @@ final class JoinConfigs
      * @param time The time source.
      * @return The conditioned transport.
      */
-    static Transport conditioned(Transport transport, NetworkConditions lan, NetworkTime time)
+    static Transport conditioned(Transport transport, NetworkConditions lan, Clock time)
     {
         return new ConditionedTransport(transport, lan, time);
     }

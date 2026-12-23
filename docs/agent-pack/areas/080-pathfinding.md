@@ -18,7 +18,7 @@ implement `PathGrid` over your data (`getWidth`, `getHeight`, `isPassable(x, y)`
 - Example: `GridPathExample`
 - Since: 11.0.0
 
-implement `CostGrid` over your data (`getWidth`, `getHeight`, `isPassable(x, y)`, and `getCost(x, y)`, at least `1`, `1` by default); `new GridPathFinder(width, height, GridMoves.EIGHT)` and `new GridPath(width * height)` once, `setWrap(wrapX, wrapY)` for tunnels, then `find(grid, startX, startY, goalX, goalY, path)`: `true` with the cells from start to goal (`getLength`, `getX(i)`, `getY(i)`) and `getCost()`, `false` and an empty path when the goal cannot be reached; a diagonal costs `GridPathFinder.DIAGONAL` times the cell and never cuts a corner; no allocation per call; runtime thread (REQ-PATH-002, ADR-0230, ADR-0232)
+implement `CostGrid` over your data (`getWidth`, `getHeight`, `isPassable(x, y)`, and `getCost(x, y)`, at least `1`, `1` by default); `new GridPathFinder(width, height, GridMoves.EIGHT)` and `new GridPath(width * height)` once, `setWrap(wrapX, wrapY)` for tunnels, then `find(grid, startX, startY, goalX, goalY, path)`: `true` with the cells from start to goal (`getLength`, `getX(i)`, `getY(i)`) and `getCost()`, `false` and an empty path when the goal cannot be reached or is impassable, such as a click on a wall (a goal out of the grid is refused; `GridPathExample.moveTo`, ADR-0475); a diagonal costs `GridPathFinder.DIAGONAL` times the cell and never cuts a corner; no allocation per call; runtime thread (REQ-PATH-002, ADR-0230, ADR-0232)
 
 ## Send a unit beside a building, a tree or any area of a grid, to the closest reachable cell when the area is walled in, a search spread over several steps by a budget of cells a call
 

@@ -32,9 +32,11 @@ import java.util.Arrays;
  * <p>
  * The output is standard JSON (RFC 8259) in UTF-8 without a byte-order mark, which the strict reader reads back to
  * equal values: a {@code long} as {@link JsonValue.Kind#LONG}, a {@code double} as {@link JsonValue.Kind#DOUBLE}
- * with the same value ({@code -0.0} included), members in the order written. One layout: two spaces of indentation
- * per level, one member or element per line, {@code ": "} after a member name, {@code \n} line ends and a final
- * {@code \n}; an empty object is {@code {}} and an empty array {@code []}. Strings escape {@code "} and {@code \},
+ * with the same value ({@code -0.0} included), members in the order written. The layout is made for a file read by
+ * people: two spaces of indentation per level, one member or element per line, {@code ": "} after a member name,
+ * {@code \n} line ends and a final {@code \n}; an empty object is {@code {}} and an empty array {@code []}. A writer of
+ * {@link #compact()} puts the same document on one line, without any space or line end between its tokens or after it
+ * (ADR-0480), for a message of a protocol that carries one message per line. Strings escape {@code "} and {@code \},
  * write {@code \b}, {@code \f}, {@code \n}, {@code \r} and {@code \t} for those controls and
  * {@code \}{@code u00XX} with lower-case hexadecimal digits for the other characters below {@code U+0020}; every
  * other character, {@code /} included, is written as is. A {@code long} is written in decimal, a {@code double}
@@ -144,12 +146,26 @@ public final class JsonWriter
     private static final String UNICODE_ESCAPE = "\\u00";
     /** Separator after a member name. */
     private static final String NAME_SEPARATOR = ": ";
+    /** Separator after a member name in a compact document. */
+    private static final String NAME_SEPARATOR_COMPACT = ":";
     /** Decimal radix. */
     private static final int DECIMAL_RADIX = 10;
     /** Spaces of indentation per level. */
     private static final int INDENT = 2;
     /** Shift of the hash spreading. */
     private static final int HASH_SPREAD = 16;
+
+    /**
+     * Creates an empty writer that puts its document on one line: no space nor line end between the tokens, none after
+     * the document. The document holds the same values as one of {@link #JsonWriter()}, and no line end at all, since a
+     * string escapes its own.
+     *
+     * @return The writer, compact for all its documents ({@link #reset()} keeps the layout).
+     */
+    public static JsonWriter compact()
+    {
+        return new JsonWriter(false);
+    }
 
     /**
      * Returns the UTF-8 length of a string with its escapes, without its quotes, and checks it.
@@ -269,6 +285,8 @@ public final class JsonWriter
         return h ^ h >>> HASH_SPREAD;
     }
 
+    /** {@code true} for one member or element per line, {@code false} for a document on one line. */
+    private final boolean indented;
     /** Written bytes, from 0 to {@link #size}. */
     private byte[] buffer = new byte[INITIAL_CAPACITY];
     /** Number of written bytes. */
@@ -295,11 +313,23 @@ public final class JsonWriter
     private boolean complete;
 
     /**
-     * Creates an empty writer.
+     * Creates an empty writer that puts one member or element per line.
      */
     public JsonWriter()
     {
+        this(true);
+    }
+
+    /**
+     * Creates an empty writer.
+     *
+     * @param indented {@code true} for one member or element per line, {@code false} for a document on one line.
+     */
+    private JsonWriter(boolean indented)
+    {
         super();
+
+        this.indented = indented;
     }
 
     /**
@@ -392,10 +422,11 @@ public final class JsonWriter
         final int encoded = encodedLength(name);
         final int hash = hash(name);
         checkUnique(name, hash);
-        reserve(separatorLength() + encoded + 2 + NAME_SEPARATOR.length());
+        final String separator = indented ? NAME_SEPARATOR : NAME_SEPARATOR_COMPACT;
+        reserve(separatorLength() + encoded + 2 + separator.length());
         writeSeparator();
         writeString(name);
-        writeAscii(NAME_SEPARATOR);
+        writeAscii(separator);
         addName(name, hash);
         counts[depth]++;
         pendingName = true;
@@ -532,7 +563,7 @@ public final class JsonWriter
      * Returns the finished document.
      *
      * @return A new array owned by the caller: the document in UTF-8 without a byte-order mark, ending with
-     *         {@code \n}.
+     *         {@code \n} unless compact.
      * @throws IllegalStateException If the root value is not complete.
      */
     public byte[] toBytes()
@@ -662,17 +693,16 @@ public final class JsonWriter
         int length = 1;
         if (!empty)
         {
-            length += 1 + (depth - 1) * INDENT;
+            length += lineLength(depth - 1);
         }
         if (depth == 1)
         {
-            length++;
+            length += lineLength(0);
         }
         reserve(length);
         if (!empty)
         {
-            writeByte('\n');
-            writeIndent(depth - 1);
+            writeLine(depth - 1);
         }
         writeByte(close);
         while (nameCount > nameStarts[depth])
@@ -682,7 +712,7 @@ public final class JsonWriter
         depth--;
         if (depth == 0)
         {
-            writeByte('\n');
+            writeLine(0);
             complete = true;
         }
     }
@@ -732,7 +762,7 @@ public final class JsonWriter
         int total = valuePrefixLength() + length;
         if (depth == 0)
         {
-            total++;
+            total += lineLength(0);
         }
         reserve(total);
     }
@@ -783,7 +813,7 @@ public final class JsonWriter
      */
     private int separatorLength()
     {
-        int length = 1 + depth * INDENT;
+        int length = lineLength(depth);
         if (counts[depth] > 0)
         {
             length++;
@@ -811,8 +841,32 @@ public final class JsonWriter
         {
             writeByte(',');
         }
-        writeByte('\n');
-        writeIndent(depth);
+        writeLine(depth);
+    }
+
+    /**
+     * Returns the bytes of a line end and of the indentation of the next line.
+     *
+     * @param level The level of the next line.
+     * @return The number of bytes, {@code 0} in a compact document.
+     */
+    private int lineLength(int level)
+    {
+        return indented ? 1 + level * INDENT : 0;
+    }
+
+    /**
+     * Writes a line end and the indentation of the next line, nothing in a compact document.
+     *
+     * @param level The level of the next line.
+     */
+    private void writeLine(int level)
+    {
+        if (indented)
+        {
+            writeByte('\n');
+            writeIndent(level);
+        }
     }
 
     /**
@@ -822,7 +876,7 @@ public final class JsonWriter
     {
         if (depth == 0)
         {
-            writeByte('\n');
+            writeLine(0);
             complete = true;
         }
         else if (objects[depth])

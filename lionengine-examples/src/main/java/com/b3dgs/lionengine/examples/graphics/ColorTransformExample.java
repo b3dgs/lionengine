@@ -21,7 +21,6 @@ import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.Sprite;
-import com.b3dgs.lionengine.render.ColorCapability;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -29,15 +28,15 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Draws one image four ways with color transforms: as is, as a tinted and faded ghost, as a white hit flash, and
- * turned to gray stone (REQ-SPRITE-004, ADR-0056).
+ * turned to gray stone (REQ-SPRITE-004, ADR-0056, ADR-0479).
  *
  * <p>
  * A {@link ColorTransform} describes the colors independently of the backend. Its static part, the mask of the hit
  * flash and the grading of the stone, is baked once on the CPU into a variant of the image cached by the
- * {@link ImageCache}, and drawn by a sprite like any image. Its per-frame part, the tint and the alpha of the ghost, is
- * written into the render commands when the backend applies them per frame, as every current backend does; on a
- * backend that does not, {@link ColorTransform#getBakedPart(ColorCapability)} moves them into the baked variant
- * instead, so the same code draws the same colors everywhere. The scene releases its images, variants included.
+ * {@link ImageCache}, and drawn by a sprite like any image: {@link ColorTransform#getBakedPart()} gives it. Its
+ * per-frame part, the tint and the alpha of the ghost, is given by {@link ColorTransform#getFramePart()} and written
+ * into the render commands, which every backend applies: it costs no image, and a game may change it at each frame. The
+ * scene releases its images, variants included.
  * </p>
  *
  * @since 11.0.0
@@ -80,7 +79,7 @@ public final class ColorTransformExample
      * Draws a frame of the four sprites and releases the images.
      *
      * @param resources The resources holding {@link #HERO}.
-     * @param backend The render backend, which presents the frame and tells which effects it applies per frame.
+     * @param backend The render backend, which presents the frame.
      * @return The number of cached images during the frame and at the end.
      */
     public static Result run(Resources resources, RenderBackend backend)
@@ -91,9 +90,9 @@ public final class ColorTransformExample
         final Image[] images =
         {
             cache.bake(hero, ColorTransform.NONE),
-            cache.bake(hero, GHOST.getBakedPart(backend)),
-            cache.bake(hero, FLASH.getBakedPart(backend)),
-            cache.bake(hero, STONE.getBakedPart(backend))
+            cache.bake(hero, GHOST.getBakedPart()),
+            cache.bake(hero, FLASH.getBakedPart()),
+            cache.bake(hero, STONE.getBakedPart())
         };
         final ColorTransform[] transforms =
         {
@@ -103,7 +102,7 @@ public final class ColorTransformExample
         for (int i = 0; i < images.length; i++)
         {
             final Sprite sprite = new Sprite(images[i]);
-            final ColorTransform frame = transforms[i].getFramePart(backend);
+            final ColorTransform frame = transforms[i].getFramePart();
             sprite.setTint(frame.getTint());
             sprite.setAlpha(frame.getAlpha());
             sprite.setPosition(STEP * (i + 1), ROW);

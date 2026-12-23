@@ -91,16 +91,16 @@ public final class TiledLayersExample
     public static Result run(Resources resources, TextureStore textures)
     {
         final SheetGroup scene = new SheetGroup(new ImageCache(resources, textures));
-        final TiledLayers layers = new TiledMapLoader(resources).loadLayers(scene, MAP);
-        final TileMap ground = layers.getMap("ground");
-        final TileMap things = layers.getMap("things");
-        final TileMap tops = layers.getMap("tops");
+        final TiledLayers level = new TiledMapLoader(resources).loadLayers(scene, MAP);
+        final TileMap ground = level.layers().getMap("ground");
+        final TileMap things = level.layers().getMap("things");
+        final TileMap tops = level.layers().getMap("tops");
         ground.setLayer(GROUND_LAYER);
         things.setLayer(THINGS_LAYER);
         tops.setLayer(TOPS_LAYER);
 
         final CommandBuffer commands = new CommandBuffer(VIEW_WIDTH, VIEW_HEIGHT, COMMANDS);
-        for (final TileMap map : layers.maps())
+        for (final TileMap map : level.layers().getMaps())
         {
             map.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         }
@@ -111,12 +111,12 @@ public final class TiledLayersExample
         };
         final int trunk = things.query(new Box(TRUNK_X, TRUNK_Y, SIDE, SIDE), found);
         final int under = things.query(new Box(TRUNK_X, TOP_Y, SIDE, SIDE), found);
-        final Result result = new Result(layers.names().size(),
+        final Result result = new Result(level.layers().getNames().size(),
                                          scene.size(),
                                          commands.size(),
                                          trunk > 0,
                                          under > 0);
-        layers.close();
+        level.layers().close();
         scene.release();
         return result;
     }

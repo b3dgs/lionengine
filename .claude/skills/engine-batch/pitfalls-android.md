@@ -4,9 +4,22 @@ Read only for a batch that touches `android/`, a device test or the Android audi
 ([`SKILL.md`](SKILL.md)); the commands of the Android verification are in
 [`docs/android-compatibility.md`](../../../docs/android-compatibility.md), section "Android verification job".
 
-- Device tests under `android/` need an emulator, which the container cannot start (no `/dev/kvm`). Check their logic
-  on the JVM with a temporary JUnit copy in the module's test sources, run it, delete it, and say so in the pull
-  request. The rest of the Android build runs locally (network batch 7, 2026-12-01). The cloud image may already have
+- Device tests under `android/` need an emulator. A container without `/dev/kvm` can still run one by software
+  emulation when its image holds an AVD (2026-12-23: the device `api26`, `-accel off -gpu swiftshader_indirect`,
+  started with `-wipe-data`): slow, but it runs the 355 tests of `:verification` in a few minutes when nothing else
+  loads the machine. Four traps met there:
+  - a device task that finds the application already installed fails its install and still ends green with ZERO
+    tests (`INSTALL_FAILED_ALREADY_EXISTS`): start from a wiped device and read the count of tests in
+    `<module>/build/outputs/androidTest-results/connected/`, not the exit code alone;
+  - under load the Gradle device task gives up ("No compatible devices connected", the property fetch of the device
+    timed out): run the device tests when no other build runs;
+  - the tests that follow real time (`AndroidAudioTest`, `AndroidPlatformTest.testLifecycleOrder`, at times
+    `AndroidInputTest.testPinch`) fail at random on the software emulator and pass on the accelerated one of the CI:
+    run a failing one again, and compare with `main` on the same emulator before calling it a regression;
+  - a failed device task names no test: `python3 -I ../scripts/android-test-failures.py <module>` prints them.
+
+  Without any emulator, check the logic of a device test on the JVM with a temporary JUnit copy in the module's test
+  sources, run it, delete it, and say so in the pull request. The rest of the Android build runs locally (network batch 7, 2026-12-01). The cloud image may already have
   the SDK with `platforms;android-37.2` in `/opt/android-sdk` (2026-12-13): set `ANDROID_HOME` to it and skip the
   download. Otherwise unzip the latest
   `commandlinetools-linux-*_latest.zip` of `dl.google.com/android/repository` into

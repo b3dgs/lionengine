@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of the animated tiles of a map: the animations of the tileset ({@link Tileset#setAnimation(int, Animation)}),
- * their clock ({@link TileMap#update(double)}, {@link TiledLayers#update(double)}), the frame drawn by every cell of a
+ * their clock ({@link TileMap#update(double)}, {@link MapLayers#update(double)}), the frame drawn by every cell of a
  * tile with its own orientation, and the map left unchanged by a frame change (REQ-MAP-013, REQ-ANIM-003, ADR-0229,
  * ADR-0236).
  */
@@ -149,8 +149,10 @@ final class TileMapAnimationTest
         commands.clear();
         drawn.render(commands, 0, 0, TILE, TILE);
         final SpriteSheet sheet = drawn.getTileset().getSheet();
-        final int x = commands.getSourceX(0);
-        final int y = commands.getSourceY(0);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        final int x = command.getSourceX();
+        final int y = command.getSourceY();
         for (int tile = 0; tile < TILE_COUNT; tile++)
         {
             if (sheet.getCellX(tile) == x && sheet.getCellY(tile) == y)
@@ -240,8 +242,8 @@ final class TileMapAnimationTest
         {
             4, 5
         }, FRAME, AnimationLoop.LOOP));
-        final TiledLayers layers = new TiledLayers(List.of(""), List.of(map), List.of());
-        final TiledLayers none = new TiledLayers(List.of(), List.of(), List.of());
+        final MapLayers layers = new MapLayers(List.of(""), List.of(map));
+        final MapLayers none = new MapLayers(List.of(), List.of());
 
         final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> map.update(step));
         assertEquals(TileAnimations.ERROR_STEP + step, exception.getMessage());
@@ -449,7 +451,7 @@ final class TileMapAnimationTest
         }, FRAME, AnimationLoop.ONCE);
         map.getTileset().setAnimation(0, animation);
         other.getTileset().setAnimation(0, animation);
-        final TiledLayers layers = new TiledLayers(List.of("a", "b"), List.of(map, other), List.of());
+        final MapLayers layers = new MapLayers(List.of("a", "b"), List.of(map, other));
 
         layers.update(FRAME);
 
@@ -480,14 +482,17 @@ final class TileMapAnimationTest
             4, 5
         }, FRAME, AnimationLoop.LOOP));
         final long[] total = new long[1];
+        final MapLayers layers = new MapLayers(List.of("a"), List.of(map));
+        final RenderCommand command = new RenderCommand();
         final Runnable round = () ->
         {
             for (int frame = 0; frame < 1000; frame++)
             {
-                map.update(1.0 / 60.0);
+                layers.update(1.0 / 60.0);
                 commands.clear();
                 map.render(commands, 0, 0, VIEW, VIEW);
-                total[0] += commands.getSourceX(0);
+                commands.readEntry(0, command);
+                total[0] += command.getSourceX();
             }
         };
         round.run();

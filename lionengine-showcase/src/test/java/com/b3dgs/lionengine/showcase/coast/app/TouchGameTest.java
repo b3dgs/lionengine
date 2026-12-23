@@ -38,7 +38,9 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -104,7 +106,7 @@ final class TouchGameTest
                                         new Log().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()), Assets.createResources());
         game.attach(new FakeAudioBackend(game.getInbox()));
         pad = new FakeDevice(game.getInbox(), new InputState(new BindingsBuilder().build()), 1, false);
         game.attachGamepads(List.<InputDevice>of(pad));
@@ -198,9 +200,11 @@ final class TouchGameTest
         commands.clear();
         game.getControls().renderTouch(game);
         long count = 0L;
+        final RenderCommand drawn = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            if (commands.getLayer(i) == Controls.TOUCH_LAYER)
+            commands.readEntry(i, drawn);
+            if (drawn.getLayer() == Controls.TOUCH_LAYER)
             {
                 count++;
             }

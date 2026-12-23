@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.resources;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The argument checks and the folder rules shared by the providers and the types that read them (ADR-0007, ADR-0457).
  */
@@ -23,20 +25,6 @@ final class KeySpace
 {
     /** Separator of the segments of a path. */
     static final String SEPARATOR = "/";
-
-    /**
-     * Checks that a key is not {@code null}.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If the key is {@code null}.
-     */
-    static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
 
     /**
      * Returns the start of the paths of the keys under a folder of the key space.
@@ -47,10 +35,7 @@ final class KeySpace
      */
     static String toPrefix(String folder)
     {
-        if (folder == null)
-        {
-            throw new IllegalArgumentException("Folder must not be null");
-        }
+        Checks.notNull(folder, "Folder");
         if (folder.isEmpty())
         {
             return "";

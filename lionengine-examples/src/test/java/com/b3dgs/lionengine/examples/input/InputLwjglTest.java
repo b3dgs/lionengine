@@ -128,7 +128,7 @@ final class InputLwjglTest
             }
             finally
             {
-                game.loop().stop();
+                game.wiring().getLoop().stop();
             }
         }, "robot");
         player.start();
@@ -136,7 +136,7 @@ final class InputLwjglTest
         player.join();
 
         assertNull(failure.get(), () -> failure.get() + " " + lines);
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertEquals(List.of(JUMP, SHOT, "Hero aim in pixels: 160 120"), lines);
         assertTrue(game.input().isAttached());
     }

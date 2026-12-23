@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -48,9 +49,8 @@ public record LevelShown(ResourceKey key, Resources resources, Level level, Leve
      */
     public LevelShown
     {
-        if (key == null || resources == null || level == null)
-        {
-            throw new IllegalArgumentException("Key, resources and level must not be null");
-        }
+        Checks.notNull(key, "Key");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(level, "Level");
     }
 }

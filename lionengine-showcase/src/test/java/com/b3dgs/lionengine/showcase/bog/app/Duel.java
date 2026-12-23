@@ -21,10 +21,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.bog.Board;
 import com.b3dgs.lionengine.showcase.bog.Fixtures;
@@ -88,7 +88,7 @@ final class Duel implements AutoCloseable
      */
     Duel(NetworkConditions conditions)
     {
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         lan = new Loopback(conditions, time);
         guestSettings.toggleFaction();
     }
@@ -98,7 +98,7 @@ final class Duel implements AutoCloseable
      *
      * @return The time.
      */
-    NetworkTime getTime()
+    Clock getTime()
     {
         return () -> now[0];
     }

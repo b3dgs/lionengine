@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A box turned by an angle in world coordinates: a center, a half width, a half height and an angle (REQ-PHYS-003,
  * ADR-0013, ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0227).
@@ -33,10 +35,9 @@ package com.b3dgs.lionengine.physics;
  * <p>
  * Its four vertices ({@link #getVertexX(int)}, {@link #getVertexY(int)}) are in counter-clockwise order from the corner
  * at {@code (-halfWidth, -halfHeight)} along its axes; the bounds {@link #getMinX()} to {@link #getMaxY()} are those of
- * the axis-aligned box around it, for a broad phase. The vertices are computed when the box is set, with
- * {@link Math#cos(double)} and {@link Math#sin(double)}: a box at {@code 90} degrees is turned within the last bits of
- * a {@code double}, not exactly. The mass properties are given by {@link MassData}, the contacts by
- * {@link ContactManifold}.
+ * the axis-aligned box around it, for a broad phase. The vertices are computed when the box is set, with the same bits
+ * on every platform; a quarter turn is exact. The mass properties are given by {@link MassData}, the contacts by
+ * {@link ContactManifold}, the rays by {@link Ray}.
  * </p>
  *
  * <p>
@@ -106,10 +107,7 @@ public final class OrientedBox extends ConvexShape
      */
     public void set(OrientedBox other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException("Oriented box is null");
-        }
+        Checks.notNull(other, "Oriented box");
         halfWidth = other.halfWidth;
         halfHeight = other.halfHeight;
         copy(other);

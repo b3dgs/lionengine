@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
@@ -129,8 +130,8 @@ public final class TilesetLoader
     {
         super();
 
-        TiledMapLoader.checkNotNull(resources, "Resources");
-        TiledMapLoader.checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
         rulesLoader = new AutoTileRulesLoader(resources, reader);
@@ -149,7 +150,7 @@ public final class TilesetLoader
      */
     public TilesetDefinition read(ResourceKey key)
     {
-        TiledMapLoader.checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         return readDefinition(readRoot(key));
     }
 
@@ -200,7 +201,7 @@ public final class TilesetLoader
     public static void load(SheetGroup group, ResourceKey key, TilesetDefinition definition)
     {
         checkUsable(group, key);
-        TiledMapLoader.checkNotNull(definition, "Definition");
+        Checks.notNull(definition, "Definition");
         final TilesetSheet sheet = new TilesetSheet(key,
                                                     definition,
                                                     true,
@@ -227,8 +228,8 @@ public final class TilesetLoader
      */
     private static void checkUsable(SheetGroup group, ResourceKey key)
     {
-        TiledMapLoader.checkNotNull(group, "Group");
-        TiledMapLoader.checkNotNull(key, NAME_KEY);
+        Checks.notNull(group, "Group");
+        Checks.notNull(key, NAME_KEY);
         TiledMapLoader.checkUsable(group);
     }
 

@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: before Phase 6 (every game rewrites its timers; [`../roadmap.md`](../roadmap.md))
-- Affected modules: `core` (proposed), `camera` (`ZoomCurve`), `examples`
+- Affected modules: `core`, `camera` (`ZoomCurve`, replaced by `Easing` in batch 3), `examples`
 - Requirements: `REQ-TWEEN-001` to `REQ-TWEEN-003`, `REQ-LOOP-004`, `REQ-DET-003`, `REQ-PERF-001`
 - Applicable ADRs: [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md) (fixed step, seconds), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md) and [`ADR-0093`](../decisions/0093-camera-zoom-animation.md) (the only easing today), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md) (names and callbacks); [`ADR-0194`](../decisions/0194-tweens-timers-and-easing-in-core.md) (ACCEPTED)
 - Open questions involved: none open; `OQ-208` (points 1 to 5) resolved on 2026-12-05, option A of each point
@@ -20,9 +20,9 @@ A scripting or timeline editor; sequences of tweens with branching (a game chain
 ## Expected behavior
 
 - **Time source.** A tween or a timer advances only by the seconds the game gives it, in the update step (`LoopConfig.stepSeconds()` times the time scale, ADR-0017): the same inputs give the same values on every machine (`REQ-LOOP-004`), a paused loop advances nothing, and none reads a clock.
-- **Easing.** `Easing`, an enum of curves `apply(t)` with `t` in [0, 1], `0` giving `0` and `1` giving `1` for every curve; `t` outside [0, 1] or `NaN` throws `IllegalArgumentException` (the rule of `ZoomCurve.apply`). Catalogue (ADR-0194 decision 3): `LINEAR`, `SMOOTHSTEP`, `QUAD_IN`, `QUAD_OUT`, `QUAD_IN_OUT`, `CUBIC_IN`, `CUBIC_OUT`, `CUBIC_IN_OUT`, `SINE_IN_OUT`, `BACK_OUT` (overshoots above 1), `BOUNCE_OUT`. The monotone curves stay in [0, 1]; `BACK_OUT` and `BOUNCE_OUT` are documented as leaving the range of their endpoints.
+- **Easing.** `Easing`, an enum of curves `apply(t)` with `t` in [0, 1], `0` giving `0` and `1` giving `1` for every curve; `t` outside [0, 1] or `NaN` throws `IllegalArgumentException`. Catalogue (ADR-0194 decision 3): `LINEAR`, `SMOOTHSTEP`, `QUAD_IN`, `QUAD_OUT`, `QUAD_IN_OUT`, `CUBIC_IN`, `CUBIC_OUT`, `CUBIC_IN_OUT`, `SINE_IN_OUT`, `BACK_OUT` (overshoots above 1), `BOUNCE_OUT`. The monotone curves stay in [0, 1]; `BACK_OUT` and `BOUNCE_OUT` are documented as leaving the range of their endpoints.
 - **Tween.** `Tween`: a reusable object over a `double` (`from`, `to`, `durationSeconds`, `Easing`). `update(seconds)` advances it; `getValue()` returns `from + (to - from) * easing(elapsed / duration)`; at the end it returns exactly `to` and `isFinished()` is `true`. A duration of `0` finishes at the first update. `restart(...)` reuses the object without allocation. `update` on a finished tween changes nothing. Invalid arguments (`NaN`, infinite, negative duration, `null` easing) throw `IllegalArgumentException`. The time left over after the end is not carried (a game that needs it reads `getOverflow()`, a signature proposed by the batch).
-- **Timer.** `Timer`: `start(periodSeconds, repeating)`; `update(seconds)` returns the number of times it fired during the step (a long step of a repeating timer fires several times, never loses one: the same catch-up rule as the loop, ADR-0017); `getRemaining()`, `isRunning()`, `stop()`. A one-shot timer fires once, then stops. A cooldown is a one-shot timer read with `isRunning()`.
+- **Timer.** `Timer`: `start(seconds)` for a delay, `startRepeating(periodSeconds)` for a period (ADR-0458); `update(seconds)` returns the number of times it fired during the step (a long step of a repeating timer fires several times, never loses one: the same catch-up rule as the loop, ADR-0017); `getRemaining()`, `isRunning()`, `stop()`. A one-shot timer fires once, then stops. A cooldown is a one-shot timer read with `isRunning()`.
 - **No callbacks** (ADR-0194 decision 2): the game reads the value and the fired count in its own update; nothing is called back, so nothing captures, allocates or runs outside the update order.
 - **Allocation.** After construction, no call allocates (`REQ-PERF-001`, checked with `AllocationMeasure.steadyState`).
 
@@ -43,11 +43,11 @@ Plain objects owned by the game; the runtime thread only (`ThreadConfinement`, A
 
 ## Units and Android/DEX compatibility
 
-Seconds and unitless fractions, `double`. Only `java.lang.Math` (`sin`, `cos`, `pow`, `sqrt`), available on every API level: nothing new to verify beyond the check of [`../android-compatibility.md`](../android-compatibility.md) in each batch.
+Seconds and unitless fractions, `double`. Only `double` arithmetic and `EighthTurn` of `core` for the sine (ADR-0292), available on every API level: nothing new to verify beyond the check of [`../android-compatibility.md`](../android-compatibility.md) in each batch.
 
 ## Dependencies
 
-`core` depends on nothing new. `camera` would depend on `core` for batch 3 (to verify against `modules.md` before the batch; a dependency of `camera` on `core` is a boundary change to confirm in that batch).
+`core` depends on nothing new. `camera` depends on `core` (batch 3).
 
 ## Tests
 
@@ -68,6 +68,7 @@ Specified and decided on 2026-12-05 (`OQ-208`, ADR-0194); each batch records her
 - **Details of batch 2 left to the batch**: a new timer is stopped; `start` refuses a `NaN`, infinite, zero or negative period with `IllegalArgumentException` (a zero period would fire without end) and leaves the timer unchanged, and starting a running timer restarts it; `update` refuses a negative, `NaN` or infinite step, also when the timer is stopped; `update(0)` fires nothing, which is what a paused game gives; the fires of a repeating step are `floor(overshoot / period) + 1`, computed without a loop, capped to `Integer.MAX_VALUE`; `getRemaining()` is above `0` while running and `0` once stopped or finished. A period that is not exact in binary (such as `0.1`) can lose a fire to rounding at an exact multiple, as a sum of floating-point steps does anywhere in the engine: the tests and the example use exact steps.
 
 - **2026-12-22, review** ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)): `Timer.start(seconds)` and `Timer.startRepeating(periodSeconds)` replace `start(seconds, repeating)`, whose boolean told nothing at the call.
+- **2026-12-22 and 2026-12-23, review** ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md), [ADR-0484](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md)): `ScreenFlash` takes an `Easing` too, and `Camera.zoomTo` is `camera.getZoom().animate(...)`, with the same arguments.
 
 ## Acceptance criteria
 
@@ -86,7 +87,7 @@ Per batch; batches 1 (`REQ-TWEEN-001`, `REQ-TWEEN-002`), 2 (`REQ-TWEEN-003`), 3 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 280
 phase: 5–6
-modules: `core` (proposed), `camera`
+modules: `core`, `camera`
 requirements: REQ-TWEEN-001 to REQ-TWEEN-003
 batches: 4
 done: 1, 2, 3, 4 (2026-12-05 and 2026-12-06, ADR-0194)

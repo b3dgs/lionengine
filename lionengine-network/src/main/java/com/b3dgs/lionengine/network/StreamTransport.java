@@ -25,6 +25,8 @@ import java.nio.channels.UnsupportedAddressTypeException;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Transport whose datagrams travel over TCP connections, for the links that carry TCP only, such as a device reached
  * through {@code adb forward} (REQ-NET-018, ADR-0400).
@@ -39,6 +41,15 @@ import java.util.List;
  * (big-endian) and its bytes, at most {@link #getMaxPayload()} bytes as over UDP ({@code [512, 1472]}), so that
  * {@link NetworkServer} and {@link NetworkClient} run over it unchanged: their packets, acknowledgements and resends
  * stay as they are, a resend being a duplicate that the receiver drops.
+ * </p>
+ *
+ * <p>
+ * An address has one connection: a second one that announces the address of a live connection is closed, and the
+ * datagrams it carried are lost, so that no peer takes the datagrams meant for another peer of the same host
+ * (ADR-0474). A peer whose connection ended announces its address again without being refused, as soon as the system
+ * tells this side of that end: a link cut without a word holds the address until a datagram sent through it fails. Two
+ * transports that open a connection to each other at the same instant may both lose their first datagrams, which a
+ * session sends again, and a transport receives nothing it sends to its own address.
  * </p>
  *
  * <p>
@@ -68,8 +79,6 @@ public final class StreamTransport implements Transport
     /** Connections open at once at most, accepted and opened. */
     public static final int MAX_CONNECTIONS = 64;
 
-    /** Error message of a missing local address. */
-    private static final String ERROR_LOCAL = "Missing local address";
     /** Error message of a socket that cannot be opened. */
     private static final String ERROR_OPEN = "Cannot open a TCP socket";
     /** Error message of a socket that cannot be bound. */
@@ -111,10 +120,7 @@ public final class StreamTransport implements Transport
      */
     public static StreamTransport open(NetAddress local, int maxPayload)
     {
-        if (local == null)
-        {
-            throw new IllegalArgumentException(ERROR_LOCAL);
-        }
+        Checks.notNull(local, "Local address");
         TransportChecks.checkPort(local.getPort());
         TransportChecks.checkMaxPayload(maxPayload);
         return bind(local.getSocketAddress(), local.toString(), maxPayload);
@@ -198,6 +204,8 @@ public final class StreamTransport implements Transport
     private int oversizedDrops;
     /** Datagrams not sent. */
     private int sendFailures;
+    /** Connections closed for announcing the address of another one. */
+    private int refusedConnections;
     /** Last failure of a connection accepted, kept for diagnosis, {@code null} if none. */
     private IOException acceptFailure;
     /** Closed flag. */
@@ -238,6 +246,40 @@ public final class StreamTransport implements Transport
     int getConnectionCount()
     {
         return connections.size();
+    }
+
+    /**
+     * Returns the number of connections refused because they announced the address of a live one, for the tests of the
+     * package.
+     *
+     * @return The number of connections.
+     */
+    int getRefusedConnections()
+    {
+        return refusedConnections;
+    }
+
+    /**
+     * Tells whether the address an accepted connection announced is the one of another live connection, whichever side
+     * opened it. The other one is flushed and read first, so that the end of a peer that comes back is seen.
+     *
+     * @param announced The connection whose opening was just read.
+     * @return {@code true} if another live connection has this address.
+     */
+    private boolean isHeld(StreamConnection announced)
+    {
+        boolean held = false;
+        for (int i = 0; i < connections.size() && !held; i++)
+        {
+            final StreamConnection other = connections.get(i);
+            if (other != announced && announced.getPeer().equals(other.getPeer()))
+            {
+                other.flush();
+                other.receive();
+                held = !other.isClosed();
+            }
+        }
+        return held;
     }
 
     /**
@@ -439,7 +481,12 @@ public final class StreamTransport implements Transport
         {
             final int index = (next + i) % count;
             final StreamConnection connection = connections.get(index);
-            if (connection.read(into))
+            if (connection.readOpening() && isHeld(connection))
+            {
+                connection.close();
+                refusedConnections++;
+            }
+            else if (connection.read(into))
             {
                 sender = connection.getPeer();
                 next = index + 1;

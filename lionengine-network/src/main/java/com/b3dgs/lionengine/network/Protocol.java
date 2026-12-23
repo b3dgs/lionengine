@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.network;
 /**
  * Fixed values and time conversions of the sessions and channels of protocol version
  * {@value PacketCodec#PROTOCOL_VERSION} (REQ-NET-004, REQ-NET-005, REQ-NET-006, REQ-NET-007, REQ-NET-012, REQ-NET-014,
- * ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0110, ADR-0466).
+ * ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0110, ADR-0466, ADR-0474).
  */
 final class Protocol
 {
@@ -32,6 +32,12 @@ final class Protocol
      * shorter: its player slot is then free again. A round trip and two repeated requests fit in it (ADR-0466).
      */
     static final double ANSWER_TIMEOUT = 2.0;
+    /**
+     * Period over which the cookies of the challenges change, in seconds: a cookie is accepted during its period and
+     * the next one, so from this time to twice this time after its challenge. Longer than any round trip a game is
+     * played with, short enough that a cookie noted down is soon worth nothing (ADR-0474).
+     */
+    static final double COOKIE_PERIOD = 5.0;
     /**
      * Datagrams an update polls from one transport at most, the others waiting for the next update: the reliable
      * packets that the largest number of players may each send in one update (ADR-0466).

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * An entry of a level: where a character starts, or arrives from an exit of another level or of the same one
  * (REQ-EDIT-014, ADR-0428).
@@ -47,8 +49,8 @@ public record LevelEntry(String name, double x, double y)
     public LevelEntry
     {
         checkEntryName(name, "Name");
-        LevelChecks.checkFinite(x, "X");
-        LevelChecks.checkFinite(y, "Y");
+        Checks.finite(x, "X");
+        Checks.finite(y, "Y");
     }
 
     /**

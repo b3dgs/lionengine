@@ -27,8 +27,8 @@ import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.network.NetAddress;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 
 /**
@@ -45,7 +45,7 @@ final class SessionSocketTest
     /** The game, its session started by the tests. */
     private final SessionFixture fixture = new SessionFixture();
     /** The real time. */
-    private final NetworkTime time = System::nanoTime;
+    private final Clock time = System::nanoTime;
     /** The session on the real time. */
     private final GameSession session = new GameSession(fixture.editor, SessionFixture.CONFIG, time, fixture.log);
 

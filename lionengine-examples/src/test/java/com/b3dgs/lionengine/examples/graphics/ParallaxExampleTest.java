@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -75,13 +76,18 @@ final class ParallaxExampleTest
         final CommandBuffer commands = ParallaxExample.run(new Resources(memory), new RecordingBackend());
 
         assertEquals(9, commands.size());
-        assertEquals(-30.0F, commands.getX(0));
-        assertEquals(60.0F, commands.getY(0));
-        assertEquals(-110.0F, commands.getX(3));
-        assertEquals(1, commands.getLayer(3));
-        assertEquals(-150.0F, commands.getX(6));
-        assertEquals(170.0F, commands.getX(8));
-        assertEquals(2, commands.getLayer(8));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(-30.0F, command.getX());
+        assertEquals(60.0F, command.getY());
+        commands.readEntry(3, command);
+        assertEquals(-110.0F, command.getX());
+        assertEquals(1, command.getLayer());
+        commands.readEntry(6, command);
+        assertEquals(-150.0F, command.getX());
+        commands.readEntry(8, command);
+        assertEquals(170.0F, command.getX());
+        assertEquals(2, command.getLayer());
     }
 
     /**
@@ -99,11 +105,15 @@ final class ParallaxExampleTest
         final CommandBuffer commands = ParallaxExample.runBands(new Resources(memory), new RecordingBackend());
 
         assertEquals(9, commands.size());
-        assertEquals(-30.0F, commands.getX(0));
-        assertEquals(120.0F, commands.getY(0));
-        assertEquals(-75.0F, commands.getX(3));
-        assertEquals(136.0F, commands.getY(3));
-        assertEquals(-150.0F, commands.getX(6));
-        assertEquals(152.0F, commands.getY(6));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(-30.0F, command.getX());
+        assertEquals(120.0F, command.getY());
+        commands.readEntry(3, command);
+        assertEquals(-75.0F, command.getX());
+        assertEquals(136.0F, command.getY());
+        commands.readEntry(6, command);
+        assertEquals(-150.0F, command.getX());
+        assertEquals(152.0F, command.getY());
     }
 }

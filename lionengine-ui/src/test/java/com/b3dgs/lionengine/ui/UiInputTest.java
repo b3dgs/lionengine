@@ -98,6 +98,8 @@ final class UiInputTest
         input.setConfirmPressed(true);
         input.setBackPressed(true);
         assertTrue(input.addShortcut('M'));
+        input.setSecondaryPressed(true);
+        assertTrue(input.isSecondaryPressed());
 
         input.clear();
 
@@ -106,6 +108,7 @@ final class UiInputTest
         assertFalse(input.isPrimaryPressed() || input.isPrimaryHeld() || input.isPrimaryReleased());
         assertFalse(input.isHeld(Direction.LEFT));
         assertFalse(input.isConfirmPressed() || input.isBackPressed());
+        assertFalse(input.isSecondaryPressed());
         assertEquals(0, input.getShortcutCount());
     }
 

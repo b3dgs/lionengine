@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A floor slope in world coordinates: an axis-aligned box, solid under a straight surface that goes from a height at
  * its left edge to a height at its right edge, in meters (REQ-MAP-014, ADR-0229, ADR-0240).
@@ -127,10 +129,7 @@ public final class Slope
      */
     public void set(double x, double y, double width, double height, double left, double right)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Slope center is not finite: " + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Slope center");
         if (!isSize(width) || !isSize(height))
         {
             throw new IllegalArgumentException("Slope size is negative or not finite: " + width + SEPARATOR + height);
@@ -155,10 +154,7 @@ public final class Slope
      */
     public void set(Slope other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException("Slope is null");
-        }
+        Checks.notNull(other, "Slope");
         x = other.x;
         y = other.y;
         width = other.width;
@@ -177,10 +173,7 @@ public final class Slope
      */
     public boolean overlaps(Box area)
     {
-        if (area == null)
-        {
-            throw new IllegalArgumentException("Area is null");
-        }
+        Checks.notNull(area, "Area");
         return Box.overlaps(getMinX(), getMaxX(), area.getMinX(), area.getMaxX())
                && Box.overlaps(getMinY(), getMaxY(), area.getMinY(), area.getMaxY());
     }

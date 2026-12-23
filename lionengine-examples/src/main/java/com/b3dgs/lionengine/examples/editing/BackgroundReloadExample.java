@@ -22,7 +22,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.live.BackgroundReloader;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
@@ -30,6 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
 
 /**
  * A background file changed between two steps of a running game by its in-game editor, the background following at its

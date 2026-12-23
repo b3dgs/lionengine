@@ -195,7 +195,7 @@ final class LevelEditGame implements UpdateCallback, RenderCallback, LevelGame, 
      */
     int getTile(int tx, int ty)
     {
-        return maps.getMap(LevelEditExample.GROUND).get(tx, ty);
+        return maps.getLayers().getMap(LevelEditExample.GROUND).get(tx, ty);
     }
 
     /**
@@ -213,7 +213,7 @@ final class LevelEditGame implements UpdateCallback, RenderCallback, LevelGame, 
     @Override
     public void setCell(String layer, int tx, int ty, int tile, int orientation)
     {
-        maps.getMap(layer).set(tx, ty, tile, orientation);
+        maps.getLayers().getMap(layer).set(tx, ty, tile, orientation);
     }
 
     @Override
@@ -262,7 +262,7 @@ final class LevelEditGame implements UpdateCallback, RenderCallback, LevelGame, 
     @Override
     public void close()
     {
-        maps.close();
+        maps.getLayers().close();
         sheets.release();
     }
 }

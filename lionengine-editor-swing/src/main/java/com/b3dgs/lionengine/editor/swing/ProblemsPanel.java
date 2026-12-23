@@ -31,6 +31,7 @@ import javax.swing.table.DefaultTableModel;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.editor.Problem;
+import com.b3dgs.lionengine.editor.ProjectPaths;
 
 /**
  * The problems panel of the window (desktop-editor.md, "Problems"): one row per problem that {@code validate} reports,

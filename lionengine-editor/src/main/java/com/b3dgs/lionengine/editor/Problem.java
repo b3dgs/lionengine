@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor;
 
 import java.io.File;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 
 /**
@@ -61,10 +62,8 @@ public record Problem(File file, int line, int column, String path, String id, S
      */
     public Problem
     {
-        if (file == null || message == null)
-        {
-            throw new IllegalArgumentException("Problem file and message must not be null");
-        }
+        Checks.notNull(file, "Problem file");
+        Checks.notNull(message, "Message");
         if (line < 0 || column < 0)
         {
             throw new IllegalArgumentException("Problem line and column must not be negative: " + line + ':' + column);
@@ -99,5 +98,17 @@ public record Problem(File file, int line, int column, String path, String id, S
     static Problem unlocated(File file, String message)
     {
         return new Problem(file, DefinitionException.UNKNOWN, DefinitionException.UNKNOWN, null, null, null, message);
+    }
+
+    /**
+     * Describes an exception to the user.
+     *
+     * @param exception The exception (never {@code null}).
+     * @return Its message, the name of its class if it has none.
+     */
+    public static String describe(Exception exception)
+    {
+        final String message = exception.getMessage();
+        return message == null ? exception.getClass().getName() : message;
     }
 }

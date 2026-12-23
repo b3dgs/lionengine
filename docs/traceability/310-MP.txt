@@ -21,3 +21,5 @@
 + REQ-MP-004 | Tests | `ServerWorldTest.testStepRate` (ADR-0466)
 + REQ-MP-006 | Tests | `ClientWorldTest.testInvalidSnapshot` and `testInvalidDelta` (the client leaves, its world kept), `DeltaReplicationTest.testKickFromListener` (ADR-0466)
 + REQ-MP-014 | Tests | `HostTest.testHostName` (ADR-0466)
++ REQ-MP-010 | ADR | ADR-0474
++ REQ-MP-010 | Tests | `StepRateTest`, `StepRateExampleTest` (another step rate than the server, ADR-0474)

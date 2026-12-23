@@ -1,0 +1,2 @@
+index: - [`ADR-0486`](0486-an-agent-pull-request-is-reviewed-on-request.md) — An agent pull request is merged on green checks and reviewed on request (owner answer to `OQ-316`): no review step during the tuning phase, the integrated review before a phase, the cloud review of `local/*` kept; documents only (ACCEPTED, 2026-12-23).
+resolution: | [ADR-0486](decisions/0486-an-agent-pull-request-is-reviewed-on-request.md) reviewed on request | OQ-316 | — | owner answer of 2026-12-22 ("Apply all recommended"): option A |

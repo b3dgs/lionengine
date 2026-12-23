@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.composition;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -36,7 +37,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * <p>
  * The group is fixed: its views are given at creation; a view's viewport may still change
  * ({@link View#setViewport(com.b3dgs.lionengine.render.Viewport)}). Runtime thread only (REQ-RT-001); a frame
- * allocates nothing but the one view transform per view the cameras create (ADR-0091 decision 2, REQ-RT-006).
+ * allocates nothing (REQ-RT-006, ADR-0484).
  * </p>
  *
  * @since 11.0.0
@@ -59,10 +60,8 @@ public final class Views
      */
     public static Views split(SplitLayout layout, int frameWidth, int frameHeight, List<Camera> cameras)
     {
-        if (layout == null || cameras == null)
-        {
-            throw new IllegalArgumentException("Layout and cameras must not be null");
-        }
+        Checks.notNull(layout, "Layout");
+        Checks.notNull(cameras, "Cameras");
         if (cameras.size() != layout.getViewCount())
         {
             throw new IllegalArgumentException("Expected " + layout.getViewCount() + " cameras: " + cameras.size());

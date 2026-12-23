@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -61,10 +62,10 @@ public record PlaytestContext(ResourceKey level,
      */
     public PlaytestContext
     {
-        final boolean files = level == null || resources == null;
-        if (files || platform == null || backend == null || log == null)
-        {
-            throw new IllegalArgumentException("Level, resources, platform, backend and log must not be null");
-        }
+        Checks.notNull(level, "Level");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(platform, "Platform");
+        Checks.notNull(backend, "Backend");
+        Checks.notNull(log, "Log");
     }
 }

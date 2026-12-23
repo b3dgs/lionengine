@@ -20,10 +20,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.TextAlign;
-import com.b3dgs.lionengine.graphics.TextStyle;
+import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
@@ -31,26 +30,30 @@ import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.inventory.ItemDescriber;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.ui.UiInput;
 
 /**
  * The screen of the inventory interface: panels in drawing order, the item held by the pointer, pick and place
  * driven by the pointer and the presses the game hands it, the tooltip, and the drawing of the panels, the highlight,
  * the held item and the tooltip (REQ-INV-013, REQ-INV-014, REQ-INV-015, ADR-0171 decisions 5 to 9, ADR-0178,
- * ADR-0179).
+ * ADR-0179, ADR-0477).
  *
  * <p>
  * Panels: {@link #add(InventoryPanel)} puts a panel above those added before; {@link #remove(InventoryPanel)} takes it
  * out. One screen serves a backpack, a chest and an open pocket together, so that an item is carried from one to
- * another. The screen owns nothing but its list of panels: the game creates, binds, shows, hides and closes them.
+ * another. The game creates, binds, shows, hides and closes its panels: the screen owns none.
  * </p>
  *
  * <p>
- * Update: {@link #update(double, double, boolean, boolean, boolean, boolean)} once per update step, with the pointer
- * position in pixels of the logical frame (origin top-left, Y down; pointer {@code 0} of the game's input: the mouse,
- * or the first finger), whether it is inside the frame, and three flags the game reads from its own actions: primary
- * pressed in this step, secondary pressed in this step, split held. The topmost visible panel under the pointer takes
- * the press; its areas are searched in the order slots (with an equipment bound), grids (over the cells of their
- * inventory), buttons. A primary press, with nothing held:
+ * Update: {@link #update(UiInput, boolean)} once per update step, with the {@link UiInput} the game fills from its own
+ * actions, as for a menu ({@link com.b3dgs.lionengine.ui.UiActions} does it): the pointer (pointer {@code 0} of the
+ * game's input: the mouse, or the first finger) and whether it is inside the frame, the primary button pressed in this
+ * step ({@link UiInput#setPrimary(boolean, boolean, boolean)}) and the secondary one ({@link
+ * UiInput#setSecondaryPressed(boolean)}); and whether the split action is held. The directions, the keys and the codes
+ * of the input are not read. The topmost visible panel under the pointer takes the press; its areas are searched in the
+ * order slots (with an equipment bound), grids (over the cells of their inventory), buttons. A primary press, with
+ * nothing held:
  * </p>
  * <ul>
  * <li>on an item of a grid, picks it: it leaves its cells and follows the pointer; with the split flag on a stack of
@@ -100,79 +103,56 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * </p>
  *
  * <p>
- * Drawing ({@link #render(CommandBuffer, int, int, int)}): each panel in order, the panel {@code i} on the layer
- * {@code layer + i}; then, on the layer {@code layer + n} where {@code n} is the number of panels and while an item is
- * held: the highlight of the aimed rectangle, over a grid or a slot area of a visible panel, in the accept color of the
- * style when a primary press would change something there and in the refuse color otherwise; then, while the pointer
- * is inside the frame, the held item at the size of its icon centered on the pointer, and the count of a held stack of
- * more than one at its bottom-right, as in a grid; then the tooltip: a box of the background color of the style,
- * as wide as the widest line plus the padding on each side and as tall as the lines plus the padding, its left edge
- * {@value #TOOLTIP_GAP} pixels right of the pointer and its top edge on the pointer, put left of the pointer when it
- * would cross the right edge of the frame and moved inside the frame, and the lines in their colors, left-aligned
- * inside the padding, one per line height of the font times the scale. The highlight is the white-pixel texture of the
- * panel aimed at,
- * scaled to the rectangle and tinted with the color made opaque, the opacity of the color given as the alpha of the
- * command; the background of the tooltip is the white-pixel texture of the panel of its item, drawn the same way.
- * The held icon is the image of the first panel that acquired it. Updating without a press and drawing a frame
+ * Drawing ({@link #render(CommandBuffer, int, int, int)}): each panel in order, the panel {@code i} on the layer {@code
+ * layer + i}; then, on the layer {@code layer + n} where {@code n} is the number of panels and while an item is held:
+ * the highlight of the aimed rectangle, over a grid or a slot area of a visible panel, in the accept color of the style
+ * when a primary press would change something there and in the refuse color otherwise; then, while the pointer is
+ * inside the frame, the held item at the size of its icon centered on the pointer, and the count of a held stack of
+ * more than one at its bottom-right, as in a grid; then the tooltip: the {@link com.b3dgs.lionengine.ui.TooltipBox} of
+ * the theme of the style, its box and its lines on that layer, its left edge {@value #TOOLTIP_GAP} pixels right of the
+ * pointer and its top edge on the pointer, put left of the pointer when it would cross the right edge of the frame and
+ * moved inside the frame. The highlight is a filled rectangle of the {@link com.b3dgs.lionengine.render.Shapes} of the
+ * screen. The held icon is the image of the first panel that acquired it. Updating without a press and drawing a frame
  * allocate nothing (ADR-0019); describing an item allocates what the describer allocates.
  * </p>
  *
  * <p>
- * Runtime thread only; the listener is called inside {@link #update(double, double, boolean, boolean, boolean,
- * boolean)}.
+ * Resources: the screen creates its {@link com.b3dgs.lionengine.render.Shapes} in the {@link TextureStore} given at its
+ * creation, the store of the render backend, and acquires the tooltip image of the theme, if any, from the {@link
+ * ImageCache} given; it closes the shapes and releases the image at {@link #close()}, called by the scene that created
+ * the screen (twice is harmless).
+ * </p>
+ *
+ * <p>
+ * Runtime thread only; the listener is called inside {@link #update(UiInput, boolean)}.
  * </p>
  *
  * @since 11.0.0
  */
-public final class InventoryUi
+public final class InventoryUi implements AutoCloseable
 {
     /** Horizontal gap between the pointer and the tooltip, in pixels. */
     public static final int TOOLTIP_GAP = Tooltip.GAP;
 
-    /** Capacity of the text of a count: the digits of the largest {@code int}. */
-    private static final int COUNT_CAPACITY = 10;
-    /** Opaque bits of a color. */
-    private static final int OPAQUE = 0xFF000000;
-    /** Shift of the alpha of a packed color. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Largest alpha of a packed color. */
-    private static final double ALPHA_MAX = 255.0;
-    /** End of the message of a {@code null} argument. */
-    private static final String ERROR_NULL = " must not be null";
+    /** Message of a use after the close. */
+    private static final String ERROR_CLOSED = "Inventory screen is closed";
     /** Name of a panel, for the messages. */
     private static final String NAME_PANEL = "Panel";
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
-    }
 
     /** The panels, in drawing order. */
     private final List<InventoryPanel> ordered = new ArrayList<>();
     /** Unmodifiable view of the panels. */
     private final List<InventoryPanel> panels = Collections.unmodifiableList(ordered);
     /** The style of the highlight, of the held item and of the tooltip. */
-    private final UiStyle style;
+    private final InventoryStyle style;
     /** The listener. */
     private final InventoryUiListener listener;
+    /** What is drawn above the panels, closed at the close. */
+    private final InventoryCanvas canvas;
     /** The item held and its origin. */
     private final HeldItem held = new HeldItem();
     /** What lies under the pointer. */
     private final PointerTarget target = new PointerTarget();
-    /** The text of a count, reused. */
-    private final StringBuilder count = new StringBuilder(COUNT_CAPACITY);
-    /** The style of a count: right-aligned, in the colors of the glyphs. */
-    private final TextStyle countStyle = new TextStyle().align(TextAlign.RIGHT);
     /** The tooltip. */
     private final Tooltip tooltip = new Tooltip();
     /** The describer of the tooltip. */
@@ -191,26 +171,44 @@ public final class InventoryUi
     private double pointerY;
     /** {@code true} if the pointer was inside the frame at the last update. */
     private boolean pointerInside;
+    /** {@code true} once closed. */
+    private boolean closed;
 
     /**
-     * Creates a screen without panels, holding nothing, the inspect mode off.
+     * Creates a screen without panels, holding nothing, the inspect mode off, creates its shapes and acquires the
+     * tooltip image of the theme.
      *
      * @param style The style of the highlight, of the count of a held stack and of the tooltip (never {@code null}).
      * @param catalog The catalog of the items, whose default describer gives the tooltip lines
      *            ({@link ItemDescriber#createDefault(ItemCatalog)}) until the game gives its own (never {@code null}).
      * @param listener The listener of the buttons, the used items and the items offered outside (never {@code null}).
-     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @param cache The image cache of the game, from which the tooltip image is acquired (never {@code null}).
+     * @param textures The texture store of the render backend (never {@code null}), in which the shapes create their
+     *            texture: the store of the cache.
+     * @throws IllegalArgumentException If an argument is {@code null}, or if the borders of the tooltip image leave no
+     *             center pixel.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the tooltip image is missing or cannot be read.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the tooltip image cannot be decoded.
+     * @throws IllegalStateException If the tooltip image would exceed the limit of the cache, or if called on another
+     *             thread than the owner of the cache. On any of these failures, the shapes are closed.
      */
-    public InventoryUi(UiStyle style, ItemCatalog catalog, InventoryUiListener listener)
+    public InventoryUi(InventoryStyle style,
+                       ItemCatalog catalog,
+                       InventoryUiListener listener,
+                       ImageCache cache,
+                       TextureStore textures)
     {
         super();
 
-        checkNotNull(style, "Style");
-        checkNotNull(catalog, "Catalog");
-        checkNotNull(listener, "Listener");
+        Checks.notNull(style, "Style");
+        Checks.notNull(catalog, "Catalog");
+        Checks.notNull(listener, "Listener");
+        Checks.notNull(cache, "Cache");
+        Checks.notNull(textures, "Textures");
         this.style = style;
         this.listener = listener;
         describer = ItemDescriber.createDefault(catalog);
+        canvas = new InventoryCanvas(style, cache, textures);
     }
 
     /**
@@ -221,7 +219,7 @@ public final class InventoryUi
      */
     public void add(InventoryPanel panel)
     {
-        checkNotNull(panel, NAME_PANEL);
+        Checks.notNull(panel, NAME_PANEL);
         if (indexOf(panel) >= 0)
         {
             throw new IllegalArgumentException("Panel already added");
@@ -237,7 +235,7 @@ public final class InventoryUi
      */
     public void remove(InventoryPanel panel)
     {
-        checkNotNull(panel, NAME_PANEL);
+        Checks.notNull(panel, NAME_PANEL);
         final int index = indexOf(panel);
         if (index < 0)
         {
@@ -266,7 +264,7 @@ public final class InventoryUi
      *
      * @return The style of the highlight and of the count of a held stack.
      */
-    public UiStyle getStyle()
+    public InventoryStyle getStyle()
     {
         return style;
     }
@@ -286,12 +284,12 @@ public final class InventoryUi
      * described again at the next update.
      *
      * @param describer The describer (never {@code null}); called on the runtime thread, during
-     *            {@link #update(double, double, boolean, boolean, boolean, boolean)}.
+     *            {@link #update(UiInput, boolean)}.
      * @throws IllegalArgumentException If the describer is {@code null}.
      */
     public void setDescriber(ItemDescriber describer)
     {
-        checkNotNull(describer, "Describer");
+        Checks.notNull(describer, "Describer");
         this.describer = describer;
     }
 
@@ -344,27 +342,21 @@ public final class InventoryUi
      * the class documentation. Allocates nothing without a press, unless the item of the tooltip or its content
      * changed.
      *
-     * @param x The horizontal position of the pointer, in pixels of the logical frame relative to the viewport.
-     * @param y The vertical position of the pointer, in pixels of the logical frame relative to the viewport, Y down.
-     * @param inside {@code true} if the pointer is inside the frame.
-     * @param primaryPressed {@code true} if the primary action was pressed in this step.
-     * @param secondaryPressed {@code true} if the secondary action was pressed in this step.
+     * @param input The input of the step, filled by the game (never {@code null}); read, not kept.
      * @param splitHeld {@code true} while the split action is held: a primary press on a stack picks half of it.
      * @return {@code true} if the pointer was over a visible panel when the step began, or an item is held afterwards,
      *         so that the game ignores the press for its world.
-     * @throws IllegalArgumentException If the describer cannot describe the item of the tooltip; no description is
-     *             shown then.
+     * @throws IllegalArgumentException If the input is {@code null}, or if the describer cannot describe the item of
+     *             the tooltip; no description is shown then.
+     * @throws IllegalStateException If the screen is closed.
      */
-    public boolean update(double x,
-                          double y,
-                          boolean inside,
-                          boolean primaryPressed,
-                          boolean secondaryPressed,
-                          boolean splitHeld)
+    public boolean update(UiInput input, boolean splitHeld)
     {
-        pointerX = x;
-        pointerY = y;
-        pointerInside = inside;
+        checkOpen();
+        Checks.notNull(input, "Input");
+        pointerX = input.getPointerX();
+        pointerY = input.getPointerY();
+        pointerInside = input.isPointerInside();
         boolean over = false;
         if (held.get() != null && !hasVisiblePanel())
         {
@@ -372,18 +364,18 @@ public final class InventoryUi
         }
         else
         {
-            target.locate(ordered, x, y, inside, held.get());
+            target.locate(ordered, pointerX, pointerY, pointerInside, held.get());
             over = target.getPanel() != null;
-            if (primaryPressed)
+            if (input.isPrimaryPressed())
             {
                 pressPrimary(splitHeld);
             }
-            else if (secondaryPressed)
+            else if (input.isSecondaryPressed())
             {
                 pressSecondary();
             }
         }
-        target.locate(ordered, x, y, inside, held.get());
+        target.locate(ordered, pointerX, pointerY, pointerInside, held.get());
         updateTooltip();
         return over || held.get() != null;
     }
@@ -410,16 +402,14 @@ public final class InventoryUi
      * @param height The height of the frame the screen is drawn in, in pixels (positive).
      * @param layer The layer of the first panel; a game draws the screen on layers above its own.
      * @throws IllegalArgumentException If the buffer is {@code null} or a size is not positive.
-     * @throws IllegalStateException If a panel is closed, the font of a style is released, or an item to draw has an
-     *             icon no panel acquired; the held item is checked before anything is added.
+     * @throws IllegalStateException If the screen or a panel is closed, the font of a style is released, or an item to
+     *             draw has an icon no panel acquired; the held item is checked before anything is added.
      */
     public void render(CommandBuffer commands, int width, int height, int layer)
     {
-        checkNotNull(commands, "Commands");
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + " x " + height);
-        }
+        checkOpen();
+        Checks.notNull(commands, "Commands");
+        Checks.positive(width, height, "Frame size");
         final Item item = held.get();
         Image icon = null;
         if (item != null && pointerInside)
@@ -434,13 +424,41 @@ public final class InventoryUi
         final int top = layer + panelCount;
         if (item != null)
         {
-            renderHighlight(commands, top);
+            canvas.drawHighlight(commands, target, top);
             if (icon != null)
             {
-                renderHeld(commands, item, icon, top);
+                canvas.drawHeld(commands, item, icon, pointerX, pointerY, top);
             }
         }
-        tooltip.render(commands, style, width, height, top);
+        canvas.drawTooltip(commands, tooltip, width, height, top);
+    }
+
+    /**
+     * Closes the shapes, releasing their texture, and releases the tooltip image. Idempotent; the screen cannot be
+     * updated or drawn afterwards. The panels stay as they are, and an item held stays held: {@link #cancel()} puts it
+     * back.
+     */
+    @Override
+    public void close()
+    {
+        if (!closed)
+        {
+            canvas.close();
+            closed = true;
+        }
+    }
+
+    /**
+     * Checks that the screen is not closed.
+     *
+     * @throws IllegalStateException If the screen is closed.
+     */
+    private void checkOpen()
+    {
+        if (closed)
+        {
+            throw new IllegalStateException(ERROR_CLOSED);
+        }
     }
 
     /**
@@ -708,74 +726,15 @@ public final class InventoryUi
         final int panelCount = ordered.size();
         for (int i = 0; i < panelCount && icon == null; i++)
         {
-            icon = ordered.get(i).getImage(definition.getIcon());
+            icon = ordered.get(i).getImage(definition);
         }
         if (icon == null)
         {
             throw new IllegalStateException("Icon not acquired by a panel: "
-                                            + definition.getIcon()
+                                            + definition.getIcon().key()
                                             + " of item "
                                             + definition.getId());
         }
         return icon;
-    }
-
-    /**
-     * Adds the highlight of the aimed rectangle, over a visible panel.
-     *
-     * @param commands The command buffer.
-     * @param layer The layer.
-     */
-    private void renderHighlight(CommandBuffer commands, int layer)
-    {
-        final InventoryPanel panel = target.getPanel();
-        if (target.isAimed() && panel.isVisible())
-        {
-            final int color;
-            if (target.getAction() == PointerTarget.REFUSE)
-            {
-                color = style.getRefuseColor();
-            }
-            else
-            {
-                color = style.getAcceptColor();
-            }
-            final double alpha = (color >>> ALPHA_SHIFT) / ALPHA_MAX;
-            commands.add(panel.getWhiteTexture(), 0, 0, 1, 1)
-                    .position((float) target.getLeft(), (float) target.getTop())
-                    .scale((float) target.getWidth(), (float) target.getHeight())
-                    .tint(color | OPAQUE)
-                    .alpha((float) alpha)
-                    .layer(layer);
-        }
-    }
-
-    /**
-     * Adds the held item at the size of its icon centered on the pointer, and the count of a stack of more than one.
-     *
-     * @param commands The command buffer.
-     * @param item The item held.
-     * @param icon The icon image.
-     * @param layer The layer.
-     */
-    private void renderHeld(CommandBuffer commands, Item item, Image icon, int layer)
-    {
-        final ItemDefinition definition = item.getDefinition();
-        final int width = InventoryPanel.sourceWidth(definition, icon);
-        final int height = InventoryPanel.sourceHeight(definition, icon);
-        final int left = (int) Math.floor(pointerX) - Math.floorDiv(width, 2);
-        final int top = (int) Math.floor(pointerY) - Math.floorDiv(height, 2);
-        InventoryPanel.addIcon(commands, definition, icon).position((float) left, (float) top).layer(layer);
-        if (item.getCount() > 1)
-        {
-            final BitmapFont font = style.getFont();
-            final int scale = style.getScale();
-            countStyle.scale(scale).layer(layer);
-            count.setLength(0);
-            count.append(item.getCount());
-            final int right = left + width;
-            final int countTop = top + height - font.getLineHeight() * scale;
-            font.draw(commands, count, right, countTop, countStyle);
-        }
     }
 }

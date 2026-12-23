@@ -16,14 +16,15 @@
  */
 package com.b3dgs.lionengine.examples.depth;
 
+import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.Projection;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.scenery.DepthLayer;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 
 /**
  * A scene with depth made of ordinary 2D images: pillars standing on a floor on both sides of the way, drawn smaller
@@ -134,6 +135,32 @@ public final class DepthSceneExample
     public void render(CommandBuffer commands, double cameraX, double cameraY, double cameraZ)
     {
         projection.setCamera(cameraX, cameraY, cameraZ);
+        draw(commands);
+    }
+
+    /**
+     * Draws a frame seen from the 2D camera of a game, with its shake and its zoom, as {@link DepthCameraExample} does.
+     *
+     * @param commands The command buffer of the frame (never {@code null}).
+     * @param camera The 2D camera, of a frame of {@value #WIDTH} by {@value #HEIGHT} pixels (never {@code null}).
+     * @param alpha The presentation factor of the frame, in [0, 1].
+     * @param cameraZ The depth of the camera in meters (finite), which a 2D camera does not have.
+     * @throws IllegalArgumentException If the buffer or the camera is {@code null}, the camera is of another frame, the
+     *             factor is outside [0, 1], or the depth is not finite.
+     */
+    public void render(CommandBuffer commands, Camera camera, double alpha, double cameraZ)
+    {
+        projection.setCamera(camera, alpha, cameraZ);
+        draw(commands);
+    }
+
+    /**
+     * Draws the mountains, then the pillars, the camera of the projection being set.
+     *
+     * @param commands The command buffer of the frame.
+     */
+    private void draw(CommandBuffer commands)
+    {
         background.render(commands, projection, MOUNTAINS_DEPTH);
         scene.render(commands);
     }

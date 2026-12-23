@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.pathfinding;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Cheapest path from a cell to a goal cell or to a goal area of a grid, by an A* search over the costs of a
  * {@link CostGrid} (REQ-PATH-002, REQ-PATH-003, ADR-0230, ADR-0272).
@@ -72,9 +74,6 @@ public final class GridPathFinder
     /** The budget with no limit: a call closes cells until the search ends. */
     public static final int UNLIMITED = Integer.MAX_VALUE;
 
-    /** Name of the start cell in a message. */
-    private static final String START = "Start";
-
     /**
      * Checks the cost of a cell.
      *
@@ -107,20 +106,6 @@ public final class GridPathFinder
     static boolean isOpenCorner(CostGrid grid, int x, int y, int nextX, int nextY)
     {
         return grid.isPassable(nextX, y) && grid.isPassable(x, nextY);
-    }
-
-    /**
-     * Checks a budget.
-     *
-     * @param budget The budget.
-     * @throws IllegalArgumentException If the budget is under {@code 1}.
-     */
-    static void checkBudget(int budget)
-    {
-        if (budget < 1)
-        {
-            throw new IllegalArgumentException("Invalid budget: " + budget + ", expected at least 1");
-        }
     }
 
     /** Number of columns. */
@@ -182,10 +167,7 @@ public final class GridPathFinder
         super();
 
         GridCells.checkSize(width, height);
-        if (moves == null)
-        {
-            throw new IllegalArgumentException("Moves must not be null");
-        }
+        Checks.notNull(moves, "Moves");
         this.width = width;
         this.height = height;
         this.moves = moves;
@@ -229,6 +211,12 @@ public final class GridPathFinder
      * Finds a cheapest path from a start cell to a goal cell, in one call. A search toward an area in progress is
      * abandoned, unless the call is refused.
      *
+     * <p>
+     * An impassable goal is a goal that cannot be reached, not an error, as for
+     * {@link #search(CostGrid, int, int, GoalArea, int, GridPath)} (ADR-0475): the path is emptied without closing any
+     * cell. An impassable start is refused by both.
+     * </p>
+     *
      * @param grid The grid, of the size of this search (never {@code null}).
      * @param startX The column of the start.
      * @param startY The row of the start.
@@ -236,19 +224,35 @@ public final class GridPathFinder
      * @param goalY The row of the goal.
      * @param path The path receiving the cells from the start to the goal, both included, with the total cost; its
      *            capacity is at least {@code width * height}. It is emptied when no path exists.
-     * @return {@code true} if a path was found, {@code false} if the goal cannot be reached.
+     * @return {@code true} if a path was found, {@code false} if the goal is impassable or cannot be reached.
      * @throws IllegalArgumentException If an argument is {@code null}, the grid has another size, the path capacity is
-     *             under {@code width * height}, the start or the goal is out of the grid or impassable, or a cost read
-     *             is under {@link #MIN_COST} or not finite; the path is unchanged.
+     *             under {@code width * height}, the start is out of the grid or impassable, the goal is out of the
+     *             grid, or a cost read is under {@link #MIN_COST} or not finite; the path is unchanged.
      */
     public boolean find(CostGrid grid, int startX, int startY, int goalX, int goalY, GridPath path)
     {
         check(grid, path);
-        checkCell(grid, startX, startY, START);
-        checkCell(grid, goalX, goalY, "Goal");
-        goal.set(goalX, goalY, 1, 1, GoalReach.INSIDE, wrapX, wrapY);
-        begin(grid, path, startY * width + startX, UNLIMITED, false);
-        return proceed() == SearchResult.FOUND;
+        checkStart(grid, startX, startY);
+        if (!isInside(goalX, goalY))
+        {
+            throw new IllegalArgumentException("Goal is out of the grid: " + goalX + GridCells.SEPARATOR + goalY);
+        }
+
+        final boolean found;
+        if (grid.isPassable(goalX, goalY))
+        {
+            goal.set(goalX, goalY, 1, 1, GoalReach.INSIDE, wrapX, wrapY);
+            begin(grid, path, startY * width + startX, UNLIMITED, false);
+            found = proceed() == SearchResult.FOUND;
+        }
+        else
+        {
+            abandon();
+            closed = 0;
+            path.clear();
+            found = false;
+        }
+        return found;
     }
 
     /**
@@ -274,9 +278,9 @@ public final class GridPathFinder
     public SearchResult search(CostGrid grid, int startX, int startY, GoalArea area, int budget, GridPath path)
     {
         check(grid, path);
-        checkCell(grid, startX, startY, START);
+        checkStart(grid, startX, startY);
         checkArea(area, width, height);
-        checkBudget(budget);
+        Checks.positive(budget, "Budget");
         goal.set(area.x(), area.y(), area.width(), area.height(), area.reach(), wrapX, wrapY);
         begin(grid, path, startY * width + startX, budget, closest);
         return proceed();
@@ -404,10 +408,7 @@ public final class GridPathFinder
     private void check(CostGrid grid, GridPath path)
     {
         GridCells.checkGrid(grid, width, height);
-        if (path == null)
-        {
-            throw new IllegalArgumentException("Path must not be null");
-        }
+        Checks.notNull(path, "Path");
         if (path.getCapacity() < width * height)
         {
             throw new IllegalArgumentException("Path holds " + path.getCapacity() + " cells, expected "
@@ -416,20 +417,30 @@ public final class GridPathFinder
     }
 
     /**
-     * Checks that a cell is in the grid and passable.
+     * Tells whether a cell is in the grid.
+     *
+     * @param x The column.
+     * @param y The row.
+     * @return {@code true} if the cell is in the grid.
+     */
+    private boolean isInside(int x, int y)
+    {
+        return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
+    /**
+     * Checks that the start is in the grid and passable.
      *
      * @param grid The grid.
      * @param x The column.
      * @param y The row.
-     * @param name The name of the cell in the message.
-     * @throws IllegalArgumentException If the cell is out of the grid or impassable.
+     * @throws IllegalArgumentException If the start is out of the grid or impassable.
      */
-    private void checkCell(CostGrid grid, int x, int y, String name)
+    private void checkStart(CostGrid grid, int x, int y)
     {
-        final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
-        if (!inside || !grid.isPassable(x, y))
+        if (!isInside(x, y) || !grid.isPassable(x, y))
         {
-            throw new IllegalArgumentException(name + " is out of the grid or impassable: "
+            throw new IllegalArgumentException("Start is out of the grid or impassable: "
                                                + x
                                                + GridCells.SEPARATOR
                                                + y);
@@ -446,10 +457,7 @@ public final class GridPathFinder
      */
     static void checkArea(GoalArea area, int width, int height)
     {
-        if (area == null)
-        {
-            throw new IllegalArgumentException("Area must not be null");
-        }
+        Checks.notNull(area, "Area");
         final boolean corner = area.x() >= 0 && area.y() >= 0;
         if (!corner || area.x() > width - area.width() || area.y() > height - area.height())
         {
@@ -502,10 +510,19 @@ public final class GridPathFinder
         {
             if (!searching)
             {
-                searchGrid = null;
-                searchPath = null;
+                abandon();
             }
         }
+    }
+
+    /**
+     * Forgets the current search, with its grid and its path.
+     */
+    private void abandon()
+    {
+        searching = false;
+        searchGrid = null;
+        searchPath = null;
     }
 
     /**

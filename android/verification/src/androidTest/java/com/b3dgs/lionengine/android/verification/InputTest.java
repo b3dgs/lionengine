@@ -208,9 +208,10 @@ public final class InputTest
                      error.getMessage());
         final String negative = FILE.replace("\"KEY_W\"", "\"-KEY_W\"");
         final DefinitionException sign = assertThrows(DefinitionException.class, () -> read(negative));
-        assertEquals("A digital action takes the sign 1 only: jump (bindings.json:5:27, $.actions.jump[1], jump)",
+        assertEquals("A button of a digital action takes the sign 1 only: jump"
+                     + " (bindings.json:5:27, $.actions.jump[1], jump)",
                      sign.getMessage());
-        final String axis = FILE.replace("\"KEY_W\"", "\"GAMEPAD_AXIS_LEFT_X\"");
+        final String axis = FILE.replace("\"KEY_W\"", "\"-GAMEPAD_AXIS_LEFT_TRIGGER\"");
         assertThrows(DefinitionException.class, () -> read(axis));
         final String twice = FILE.replace("\"KEY_W\"", "\"KEY_SPACE\"");
         assertThrows(DefinitionException.class, () -> read(twice));

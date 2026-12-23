@@ -21,7 +21,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelMaps;
@@ -77,10 +78,7 @@ public final class LevelBrush implements AutoCloseable
     {
         super();
 
-        if (resources == null)
-        {
-            throw new IllegalArgumentException("Resources must not be null");
-        }
+        Checks.notNull(resources, "Resources");
         this.resources = resources;
         group = SheetReader.group(resources);
     }
@@ -103,13 +101,13 @@ public final class LevelBrush implements AutoCloseable
         {
             for (final TileLayer tiles : level.getTileLayers())
             {
-                final TileMap map = maps.getMap(tiles.name());
+                final TileMap map = maps.getLayers().getMap(tiles.name());
                 getOrCreate(tiles.tileset(), map).learn(map);
             }
         }
         finally
         {
-            maps.close();
+            maps.getLayers().close();
         }
     }
 
@@ -168,7 +166,7 @@ public final class LevelBrush implements AutoCloseable
             final LevelMaps maps = create(level);
             try
             {
-                final TileMap map = maps.getMap(tiles.name());
+                final TileMap map = maps.getLayers().getMap(tiles.name());
                 final TileAdjacency adjacency = getOrCreate(tiles.tileset(), map);
                 final int width = bounds.right() - bounds.left() + 1;
                 final int height = bounds.top() - bounds.bottom() + 1;
@@ -192,7 +190,7 @@ public final class LevelBrush implements AutoCloseable
             }
             finally
             {
-                maps.close();
+                maps.getLayers().close();
             }
         }
         return painted;
@@ -307,10 +305,7 @@ public final class LevelBrush implements AutoCloseable
      */
     private LevelMaps create(Level level)
     {
-        if (level == null)
-        {
-            throw new IllegalArgumentException("Level must not be null");
-        }
+        Checks.notNull(level, "Level");
         return LevelMaps.create(level, group, resources);
     }
 

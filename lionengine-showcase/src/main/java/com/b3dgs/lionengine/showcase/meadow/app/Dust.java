@@ -176,8 +176,8 @@ final class Dust
      */
     void render(CommandBuffer commands, CameraView view, double alpha)
     {
-        run.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
-        landingEmitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
+        run.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        landingEmitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
     }
 
     /**

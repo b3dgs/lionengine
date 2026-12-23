@@ -1,1 +1,0 @@
-open: | `OQ-314` | Tools shipped in the runtime module `graphics` | Open, recommendation in its row | With `OQ-287` |

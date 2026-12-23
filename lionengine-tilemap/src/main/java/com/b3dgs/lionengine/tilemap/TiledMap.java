@@ -31,10 +31,9 @@ import com.b3dgs.lionengine.JsonArray;
  * refused), {@code width} and {@code height} in tiles (positive, at most {@link TileMap#MAX_CELLS} cells) and
  * {@code tilewidth} and {@code tileheight} in pixels (positive), {@code layers} (exactly one {@code tilelayer} at the
  * top level, or one and more for {@link TiledMapLoader#loadLayers} (ADR-0182); the {@code objectgroup} layers at the
- * top level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} and {@link
- * TiledMapLoader#loadLayers} only (ADR-0136); {@code imagelayer} and {@code group} layers ignored with their content;
- * any other type refused) and {@code tilesets} (one or more, in the order of the file, ADR-0291). Other fields,
- * properties included, are ignored.
+ * top level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLayers} only (ADR-0136);
+ * {@code imagelayer} and {@code group} layers ignored with their content; any other type refused) and
+ * {@code tilesets} (one or more, in the order of the file, ADR-0291). Other fields, properties included, are ignored.
  * </p>
  */
 final class TiledMap

@@ -22,6 +22,7 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Reading of one item of a catalog definition file into an {@link ItemDefinition}, its quality and attributes checked
@@ -85,22 +86,22 @@ final class DefinitionReader
      *
      * @param item The configuration of the item.
      * @param builder The builder receiving the icon.
-     * @throws DefinitionException If the icon is missing or not valid.
+     * @throws DefinitionException If the icon is missing or not valid, or its key is not a valid resource key.
      */
     private static void readIcon(Configuration item, ItemDefinitionBuilder builder)
     {
         final Object icon = CatalogSchema.ICON.read(item);
         if (icon instanceof final Configuration area)
         {
-            builder.icon(CatalogSchema.ICON_IMAGE.read(area),
-                         CatalogSchema.ICON_X.readInt(area),
-                         CatalogSchema.ICON_Y.readInt(area),
-                         CatalogSchema.ICON_WIDTH.readInt(area),
-                         CatalogSchema.ICON_HEIGHT.readInt(area));
+            builder.icon(new ItemIcon(ResourceKey.read(area, CatalogSchema.ICON_IMAGE),
+                                      CatalogSchema.ICON_X.readInt(area),
+                                      CatalogSchema.ICON_Y.readInt(area),
+                                      CatalogSchema.ICON_WIDTH.readInt(area),
+                                      CatalogSchema.ICON_HEIGHT.readInt(area)));
         }
         else
         {
-            builder.icon((String) icon);
+            builder.icon(ResourceKey.read(item, CatalogSchema.ICON_KEY));
         }
     }
 

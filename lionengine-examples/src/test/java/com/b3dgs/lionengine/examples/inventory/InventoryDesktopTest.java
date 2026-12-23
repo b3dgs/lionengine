@@ -162,7 +162,7 @@ final class InventoryDesktopTest
     private void step()
     {
         clock.advance(STEP_NANOS);
-        game.loop().iterate();
+        game.wiring().getLoop().iterate();
     }
 
     /**
@@ -276,7 +276,8 @@ final class InventoryDesktopTest
         platform.attach(backend);
         game = InventoryDesktop.Game.wire(platform, backend, clock, log);
         assertTrue(game.input().isAttached());
-        game.loop().iterate();
+        game.wiring().start(game.screen());
+        game.wiring().getLoop().iterate();
 
         final InventoryScene screen = game.screen();
         final Inventory backpack = screen.getBackpack();
@@ -320,7 +321,7 @@ final class InventoryDesktopTest
         assertEquals(1, screen.getThrown());
 
         final int texture = backend.getLastFrame().get(0).getTexture();
-        game.scenes().clear();
+        game.wiring().getScenes().clear();
         assertFalse(backend.isAlive(texture));
     }
 
@@ -368,8 +369,8 @@ final class InventoryDesktopTest
         }
 
         assertFalse(thread.isAlive());
-        assertEquals(LoopState.STOPPED, window.loop().getState());
-        assertNull(window.scenes().getActive());
+        assertEquals(LoopState.STOPPED, window.wiring().getLoop().getState());
+        assertNull(window.wiring().getScenes().getActive());
     }
 
     /**

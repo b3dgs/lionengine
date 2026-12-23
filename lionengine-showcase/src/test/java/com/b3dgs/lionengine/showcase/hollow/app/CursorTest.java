@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.platform.FakeSystemCursor;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.hollow.Level;
 import com.b3dgs.lionengine.showcase.hollow.Realm;
 import com.b3dgs.lionengine.showcase.hollow.Tuning;
@@ -95,7 +96,9 @@ final class CursorTest
             platform.setCapability(SystemCursor.class, system);
         }
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         if (touch)
         {
             game.enableTouch();

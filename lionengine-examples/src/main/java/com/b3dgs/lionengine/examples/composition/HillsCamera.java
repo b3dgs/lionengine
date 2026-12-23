@@ -55,7 +55,7 @@ final class HillsCamera
         super();
 
         camera = new Camera(PlatformGameExample.WIDTH, PlatformGameExample.HEIGHT, PlatformGameExample.VIEW_WIDTH);
-        camera.setBounds(0.0, 0.0, map.getWidth(), map.getHeight());
+        camera.getBounds().set(0.0, 0.0, map.getWidth(), map.getHeight());
         final CameraFollow follow = camera.getFollow();
         follow.setLookup(new WorldFollowLookup(hero.getWorld(), hero.getTransformables()));
         follow.setDeadZone(DEAD_WIDTH, DEAD_HEIGHT);

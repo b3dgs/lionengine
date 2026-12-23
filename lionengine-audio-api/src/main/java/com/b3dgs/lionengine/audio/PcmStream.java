@@ -23,16 +23,19 @@ package com.b3dgs.lionengine.audio;
  * <p>
  * The engine gives a stream to {@link AudioBackend#play(PcmStream, double)}; the backend calls
  * {@link #read(short[], int, int)} from its own thread whenever it needs frames, until the stream returns fewer frames
- * than asked, which is the end of the sound. A looping stream starts its sound again inside the engine, at its first
- * frame or at the loop start of its source (ADR-0453), so it never returns fewer frames than asked (ADR-0069). The
+ * than asked, which is the end of the sound. Reading never waits: frames not decoded in time are given as silence, and
+ * the sound goes on from where it was once they are (ADR-0473). A looping stream starts its sound again inside the
+ * engine, at its first frame or at the loop start of its source (ADR-0453), so it never returns fewer frames than asked
+ * (ADR-0069). The
  * stream decodes ahead into a bounded buffer of chunks, so its memory stays bounded. It never throws for a failure of
  * its data: a failure ends the stream, and the engine reports it on the runtime thread at the end of the voice.
  * </p>
  *
  * <p>
  * Threads: the backend reads a stream from one thread at a time, only after {@code play} returned and until the voice
- * ends, is stopped or the backend is closed. Reading touches nothing but the stream's own buffer and decoder, never
- * simulation state, allocates nothing, and posts nothing: the end is posted by the backend.
+ * ends, is stopped or the backend is closed. Reading touches nothing but the stream's own buffer, filled by the
+ * decoder thread of the {@link LongSoundLoader}, takes no lock, allocates nothing, and posts nothing: the end is posted
+ * by the backend.
  * </p>
  *
  * @since 11.0.0
@@ -52,8 +55,8 @@ public interface PcmStream
      * @param target The array receiving the interleaved samples (never {@code null}).
      * @param offset The index in {@code target} of the first sample written.
      * @param frames The number of frames wanted (not negative).
-     * @return The number of frames written: {@code frames} until the end of the sound, fewer at its end, then
-     *         {@code 0}.
+     * @return The number of frames written: {@code frames} until the end of the sound, silent ones included, fewer at
+     *         its end, then {@code 0}.
      * @throws IllegalArgumentException If {@code target} is {@code null}, a value is negative, or the range goes past
      *             the target.
      */

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.traits;
 
 import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.World;
@@ -105,6 +106,8 @@ public final class Steering
     private static final String MESSAGE_VELOCITIES = "Velocities must read the query of the grid";
     /** Ulps of the coordinates of the object added around its box before the start of the ray of the avoidance. */
     private static final double MARGIN_ULPS = 4.0;
+    /** Name of the argument in the message of a check. */
+    private static final String NEIGHBOUR_GRID_NAME = "Neighbour grid";
 
     /** The hit of the solid shapes met by the ray of the avoidance. */
     private final RayHit shapeHit = new RayHit();
@@ -152,36 +155,6 @@ public final class Steering
     }
 
     /**
-     * Checks that a value is finite.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is infinite or not a number.
-     */
-    private static void checkFinite(double value, String name)
-    {
-        if (!Double.isFinite(value))
-        {
-            throw new IllegalArgumentException(name + " is not finite: " + value);
-        }
-    }
-
-    /**
-     * Checks that a length, a time or a weight is finite and positive or zero.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is negative, infinite or not a number.
-     */
-    private static void checkPositive(double value, String name)
-    {
-        if (!Double.isFinite(value) || value < 0.0)
-        {
-            throw new IllegalArgumentException(name + " is not finite and positive or zero: " + value);
-        }
-    }
-
-    /**
      * Starts the steering of an object: the sum of the changes of velocity is cleared.
      *
      * @param transformable The transformable of the object, not {@code null}.
@@ -193,14 +166,10 @@ public final class Steering
      */
     public void start(Transformable transformable, Movable movable, Steerer steerer, double stepSeconds)
     {
-        if (transformable == null || movable == null || steerer == null)
-        {
-            throw new IllegalArgumentException("Traits must not be null");
-        }
-        if (!Double.isFinite(stepSeconds) || stepSeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Step is not positive and finite: " + stepSeconds);
-        }
+        Checks.notNull(transformable, "Transformable");
+        Checks.notNull(movable, "Movable");
+        Checks.notNull(steerer, "Steerer");
+        Checks.positive(stepSeconds, "Step");
         this.transformable = transformable;
         this.movable = movable;
         this.steerer = steerer;
@@ -221,9 +190,9 @@ public final class Steering
     public void seek(double x, double y, double weight)
     {
         final double speed = getSpeed();
-        checkFinite(x, NAME_POINT);
-        checkFinite(y, NAME_POINT);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.finite(x, NAME_POINT);
+        Checks.finite(y, NAME_POINT);
+        Checks.notNegative(weight, NAME_WEIGHT);
         addSeek(x, y, speed, weight);
     }
 
@@ -242,10 +211,10 @@ public final class Steering
     public void flee(double x, double y, double radius, double weight)
     {
         final double speed = getSpeed();
-        checkFinite(x, NAME_POINT);
-        checkFinite(y, NAME_POINT);
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.finite(x, NAME_POINT);
+        Checks.finite(y, NAME_POINT);
+        Checks.notNegative(radius, NAME_RADIUS);
+        Checks.notNegative(weight, NAME_WEIGHT);
         addFlee(x, y, radius, speed, weight);
     }
 
@@ -264,10 +233,10 @@ public final class Steering
     public void arrive(double x, double y, double slowingRadius, double weight)
     {
         final double speed = getSpeed();
-        checkFinite(x, NAME_POINT);
-        checkFinite(y, NAME_POINT);
-        checkPositive(slowingRadius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.finite(x, NAME_POINT);
+        Checks.finite(y, NAME_POINT);
+        Checks.notNegative(slowingRadius, NAME_RADIUS);
+        Checks.notNegative(weight, NAME_WEIGHT);
         addArrive(x, y, slowingRadius, speed, weight);
     }
 
@@ -286,8 +255,8 @@ public final class Steering
     {
         final double speed = getSpeed();
         checkTarget(target, targetMovable);
-        checkPositive(maxPrediction, NAME_PREDICTION);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.notNegative(maxPrediction, NAME_PREDICTION);
+        Checks.notNegative(weight, NAME_WEIGHT);
         final double x = target.getX();
         final double y = target.getY();
         final double time = predict(x, y, speed, maxPrediction);
@@ -310,9 +279,9 @@ public final class Steering
     {
         final double speed = getSpeed();
         checkTarget(target, targetMovable);
-        checkPositive(maxPrediction, NAME_PREDICTION);
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.notNegative(maxPrediction, NAME_PREDICTION);
+        Checks.notNegative(radius, NAME_RADIUS);
+        Checks.notNegative(weight, NAME_WEIGHT);
         final double x = target.getX();
         final double y = target.getY();
         final double time = predict(x, y, speed, maxPrediction);
@@ -338,14 +307,11 @@ public final class Steering
      */
     public void wander(double distance, double radius, double jitter, RandomSource random, double weight)
     {
-        checkPositive(distance, "Distance");
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(jitter, "Jitter");
-        if (random == null)
-        {
-            throw new IllegalArgumentException("Random source must not be null");
-        }
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.notNegative(distance, "Distance");
+        Checks.notNegative(radius, NAME_RADIUS);
+        Checks.notNegative(jitter, "Jitter");
+        Checks.notNull(random, "Random source");
+        Checks.notNegative(weight, NAME_WEIGHT);
         final double speed = getSpeed();
 
         final double turn = (2.0 * random.nextDouble() - 1.0) * jitter * step;
@@ -383,9 +349,9 @@ public final class Steering
         {
             throw new IllegalArgumentException("Path of " + count + " points out of its array");
         }
-        checkPositive(reachRadius, NAME_RADIUS);
-        checkPositive(slowingRadius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.notNegative(reachRadius, NAME_RADIUS);
+        Checks.notNegative(slowingRadius, NAME_RADIUS);
+        Checks.notNegative(weight, NAME_WEIGHT);
         final double speed = getSpeed();
         final int last = count - 1;
         final int index = moveOn(points, last, reachRadius);
@@ -427,9 +393,9 @@ public final class Steering
      */
     public void separate(NeighbourGrid grid, double radius, double weight)
     {
-        checkGrid(grid);
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.notNull(grid, NEIGHBOUR_GRID_NAME);
+        Checks.notNegative(radius, NAME_RADIUS);
+        Checks.notNegative(weight, NAME_WEIGHT);
         final double speed = getSpeed();
         grid.checkBuilt();
         final double square = radius * radius;
@@ -466,13 +432,10 @@ public final class Steering
      */
     public void align(NeighbourGrid grid, TraitReader<Movable> velocities, double radius, double weight)
     {
-        checkGrid(grid);
-        if (velocities == null)
-        {
-            throw new IllegalArgumentException(MESSAGE_VELOCITIES);
-        }
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.notNull(grid, NEIGHBOUR_GRID_NAME);
+        Checks.notNull(velocities, "Velocities");
+        Checks.notNegative(radius, NAME_RADIUS);
+        Checks.notNegative(weight, NAME_WEIGHT);
         checkSpeed();
         grid.checkBuilt();
         if (velocities.getQuery() != grid.getQuery())
@@ -512,9 +475,9 @@ public final class Steering
      */
     public void cohere(NeighbourGrid grid, double radius, double weight)
     {
-        checkGrid(grid);
-        checkPositive(radius, NAME_RADIUS);
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.notNull(grid, NEIGHBOUR_GRID_NAME);
+        Checks.notNegative(radius, NAME_RADIUS);
+        Checks.notNegative(weight, NAME_WEIGHT);
         final double speed = getSpeed();
         grid.checkBuilt();
         final double square = radius * radius;
@@ -564,13 +527,12 @@ public final class Steering
                       double minimum,
                       double weight)
     {
-        if (caster == null || shapes == null || objects == null)
-        {
-            throw new IllegalArgumentException("Caster, shapes or objects must not be null");
-        }
-        checkPositive(lookAhead, "Look-ahead time");
-        checkPositive(minimum, "Minimum length");
-        checkPositive(weight, NAME_WEIGHT);
+        Checks.notNull(caster, "Caster");
+        Checks.notNull(shapes, "Shapes");
+        Checks.notNull(objects, "Objects");
+        Checks.notNegative(lookAhead, "Look-ahead time");
+        Checks.notNegative(minimum, "Minimum length");
+        Checks.notNegative(weight, NAME_WEIGHT);
         final double speed = getSpeed();
         final double velocityX = movable.getVelocityX();
         final double velocityY = movable.getVelocityY();
@@ -662,10 +624,8 @@ public final class Steering
      */
     private static void checkTarget(Transformable target, Movable targetMovable)
     {
-        if (target == null || targetMovable == null)
-        {
-            throw new IllegalArgumentException("Traits of the target must not be null");
-        }
+        Checks.notNull(target, "Transformable of the target");
+        Checks.notNull(targetMovable, "Movable of the target");
     }
 
     /**
@@ -725,8 +685,8 @@ public final class Steering
         }
         for (int i = index; i <= last; i++)
         {
-            checkFinite(points[i * 2], NAME_POINT);
-            checkFinite(points[i * 2 + 1], NAME_POINT);
+            Checks.finite(points[i * 2], NAME_POINT);
+            Checks.finite(points[i * 2 + 1], NAME_POINT);
         }
         while (index < last && getDistance(points[index * 2], points[index * 2 + 1]) <= reachRadius)
         {
@@ -747,20 +707,6 @@ public final class Steering
         if (Double.isInfinite(movable.getMaxSpeed()))
         {
             throw new IllegalStateException("Maximum speed of a steered object must be finite");
-        }
-    }
-
-    /**
-     * Checks a neighbour grid.
-     *
-     * @param grid The grid.
-     * @throws IllegalArgumentException If the grid is {@code null}.
-     */
-    private static void checkGrid(NeighbourGrid grid)
-    {
-        if (grid == null)
-        {
-            throw new IllegalArgumentException("Neighbour grid must not be null");
         }
     }
 

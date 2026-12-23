@@ -187,6 +187,8 @@ public final class InspectorModel
     private final Workspace workspace;
     /** The file of the document. */
     private final File file;
+    /** What the rows show and change. */
+    private final RowSource source;
     /** The document the rows were built from. */
     private EditDocument document;
     /** The revision of the document the rows were built at. */
@@ -208,13 +210,59 @@ public final class InspectorModel
      */
     public InspectorModel(Workspace workspace, File file)
     {
+        this(workspace, file, new DocumentRows(workspace, file));
+    }
+
+    /**
+     * Creates an inspector, its rows built at the current revision of the document.
+     *
+     * @param workspace The workspace.
+     * @param file The file of the document.
+     * @param source What the rows show and change.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the file is not opened.
+     */
+    private InspectorModel(Workspace workspace, File file, RowSource source)
+    {
         if (workspace == null || file == null || workspace.getDocument(file) == null)
         {
             throw new IllegalArgumentException("Workspace and an opened file are required: " + file);
         }
         this.workspace = workspace;
         this.file = file;
+        this.source = source;
         build();
+    }
+
+    /**
+     * Creates the inspector of the values of an object placed in a level (level-format.md decision 8, ADR-0480): for an
+     * object file, a row per trait of the file ({@link RowKind#REGISTERED}) over the rows of its parameters; for an
+     * object of a registry id, the rows of the schema of its kind. A value the object does not write is the one of its
+     * definition, as edited in the workspace, and is told as a default ({@link InspectorRow#isDefault()}).
+     *
+     * <p>
+     * The pointers of the rows start at the object: {@code /values/<trait>/<parameter>}, or
+     * {@code /values/<kind>/<parameter>}. A change writes in the level the values that differ, no other; a reset gives
+     * the object the value of its definition again. A change that leaves the values shown as they are posts nothing and
+     * returns {@code null}.
+     * </p>
+     *
+     * @param workspace The workspace (never {@code null}).
+     * @param file The level file, opened in the workspace (never {@code null}).
+     * @param layer The index of the object layer in the level.
+     * @param object The index of the object in its layer, which stays the one shown: the model of another object is
+     *            another model.
+     * @return The inspector.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the file is not opened.
+     * @throws IllegalStateException If the level has no such object, here or when the rows are built again.
+     * @throws com.b3dgs.lionengine.DefinitionException If the object file is not a JSON object, here or when the rows
+     *             are built again.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the object file cannot be read, here or when the rows
+     *             are built again.
+     * @since 11.0.0
+     */
+    public static InspectorModel ofObject(Workspace workspace, File file, int layer, int object)
+    {
+        return new InspectorModel(workspace, file, new ObjectRows(workspace, file, layer, object));
     }
 
     /**
@@ -243,7 +291,7 @@ public final class InspectorModel
      * Returns the rows of the document.
      *
      * @return The rows of the members of the object of the file, in the order of the schema of its format; empty for
-     *         a format without schema; unmodifiable.
+     *         a format without schema; those of {@link #ofObject} for an object of a level; unmodifiable.
      * @since 11.0.0
      */
     public List<InspectorRow> getRows()
@@ -259,7 +307,7 @@ public final class InspectorModel
      */
     public String getInspector()
     {
-        return workspace.getRegistry().getInspector(document.getSchema());
+        return source.getInspector(document);
     }
 
     /**
@@ -394,7 +442,7 @@ public final class InspectorModel
         else
         {
             final JsonValue created = values.createList(list.getParameter(), list.getPointer());
-            operations = created == null ? null : Edits.write(list.getPath(), require().getRoot(), created);
+            operations = created == null ? null : Edits.write(list.getPath(), source.getRoot(require()), created);
         }
         return operations == null ? null : post(list.getName(), operations);
     }
@@ -469,7 +517,7 @@ public final class InspectorModel
         final FieldPath entry = map.getPath().entry(key);
         final Values values = new Values(workspace.getRegistry(), prompt);
         final JsonValue value = values.create(map.getParameter().getElement(), entry.getPointer(), key);
-        return value == null ? null : post(map.getName(), Edits.write(entry, require().getRoot(), value));
+        return value == null ? null : post(map.getName(), Edits.write(entry, source.getRoot(require()), value));
     }
 
     /**
@@ -519,7 +567,9 @@ public final class InspectorModel
         checkIndex(form, forms.size());
         final Values values = new Values(workspace.getRegistry(), prompt);
         final JsonValue value = values.create(forms.get(form), union.getPointer(), null);
-        return value == null ? null : post(union.getName(), Edits.write(union.getPath(), require().getRoot(), value));
+        return value == null ? null
+                             : post(union.getName(),
+                                    Edits.write(union.getPath(), source.getRoot(require()), value));
     }
 
     /**
@@ -545,7 +595,7 @@ public final class InspectorModel
         OperationGroup recorded = null;
         if (alternative != row.getForm())
         {
-            final JsonObject root = require().getRoot();
+            final JsonObject root = source.getRoot(require());
             final List<Operation> operations = new ArrayList<>();
             for (int i = 0; i < group.getCount(); i++)
             {
@@ -603,7 +653,7 @@ public final class InspectorModel
             {
                 written = array ? value.asArray().get(0) : value;
             }
-            recorded = post(range.getName(), Edits.write(range.getPath(), require().getRoot(), written));
+            recorded = post(range.getName(), Edits.write(range.getPath(), source.getRoot(require()), written));
         }
         return recorded;
     }
@@ -636,7 +686,7 @@ public final class InspectorModel
         {
             throw new IllegalStateException("Row not changed by a value: " + row.getName());
         }
-        final List<Operation> operations = Edits.write(row.getPath(), require().getRoot(), round(row, value));
+        final List<Operation> operations = Edits.write(row.getPath(), source.getRoot(require()), round(row, value));
         return post(row.getName(), operations, merge);
     }
 
@@ -663,7 +713,7 @@ public final class InspectorModel
      */
     private OperationGroup post(String label, List<Operation> operations, boolean merge)
     {
-        final OperationGroup recorded = workspace.apply(file, new OperationGroup(operations, label), merge);
+        final OperationGroup recorded = source.apply(require(), new OperationGroup(operations, label), merge);
         build();
         return recorded;
     }
@@ -675,8 +725,7 @@ public final class InspectorModel
     {
         document = require();
         revision = document.getRevision();
-        final RowBuilder builder = new RowBuilder(workspace.getRegistry(), document.getRoot(), basicOnly);
-        rows = List.copyOf(builder.build(document.getSchema()));
+        rows = List.copyOf(source.build(document, basicOnly));
     }
 
     /**

@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Animation: the cells of a sprite sheet shown one after the other, each for a duration in seconds, and a loop mode
  * (ADR-0003, ADR-0026, ADR-0033, REQ-ANIM-001, REQ-SPR-002).
@@ -50,6 +52,8 @@ public final class Animation
 {
     /** Name of the frames argument, for the messages. */
     private static final String NAME_FRAMES = "Frames";
+    /** Name of the argument in the message of a check. */
+    private static final String LOOP_NAME = "Loop";
 
     /**
      * Tells whether a value is a valid frame duration.
@@ -88,17 +92,14 @@ public final class Animation
      */
     private static int[] copyFrames(int[] frames)
     {
-        ImageCache.checkNotNull(frames, NAME_FRAMES);
+        Checks.notNull(frames, NAME_FRAMES);
         if (frames.length == 0)
         {
             throw new IllegalArgumentException("No frame");
         }
         for (final int frame : frames)
         {
-            if (frame < 0)
-            {
-                throw new IllegalArgumentException("Frame negative: " + frame);
-            }
+            Checks.notNegative(frame, "Frame");
         }
         return frames.clone();
     }
@@ -129,7 +130,7 @@ public final class Animation
      */
     private static double[] copyDurations(int count, double[] durations)
     {
-        ImageCache.checkNotNull(durations, "Frame durations");
+        Checks.notNull(durations, "Frame durations");
         if (durations.length != count)
         {
             throw new IllegalArgumentException("One duration per frame expected, frames: "
@@ -142,19 +143,6 @@ public final class Animation
             checkDuration(duration);
         }
         return durations.clone();
-    }
-
-    /**
-     * Checks the loop mode.
-     *
-     * @param mode The loop mode.
-     * @return The loop mode.
-     * @throws IllegalArgumentException If the loop mode is {@code null}.
-     */
-    private static AnimationLoop checkLoop(AnimationLoop mode)
-    {
-        ImageCache.checkNotNull(mode, "Loop");
-        return mode;
     }
 
     /**
@@ -224,7 +212,7 @@ public final class Animation
 
         this.frames = copyFrames(frames);
         durations = fill(this.frames.length, frameDuration);
-        this.loop = checkLoop(loop);
+        this.loop = Checks.notNull(loop, LOOP_NAME);
         even = true;
         pass = createPass(this.frames.length, this.loop);
         duration = sumDurations();
@@ -247,7 +235,7 @@ public final class Animation
 
         this.frames = copyFrames(frames);
         durations = copyDurations(this.frames.length, frameDurations);
-        this.loop = checkLoop(loop);
+        this.loop = Checks.notNull(loop, LOOP_NAME);
         even = isEven(durations);
         pass = createPass(this.frames.length, this.loop);
         duration = sumDurations();
@@ -321,10 +309,7 @@ public final class Animation
      */
     public int getFrameAt(double seconds)
     {
-        if (!Double.isFinite(seconds))
-        {
-            throw new IllegalArgumentException("Time not finite: " + seconds);
-        }
+        Checks.finite(seconds, "Time");
         final double time = Math.max(0.0, seconds);
         final int rank;
         if (loop == AnimationLoop.ONCE)

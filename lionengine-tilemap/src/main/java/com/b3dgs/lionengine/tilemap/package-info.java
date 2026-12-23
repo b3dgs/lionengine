@@ -31,8 +31,9 @@
  * Loading: {@link com.b3dgs.lionengine.tilemap.TiledMapLoader} reads the maps of the Tiled editor, {@link
  * com.b3dgs.lionengine.tilemap.LdtkMapLoader} the levels of LDtk, and {@link
  * com.b3dgs.lionengine.tilemap.TilesetLoader} the tileset file of the engine, {@code lionengine.tileset}, which serves
- * any map; the levels of the engine are in {@code level}. An invalid file is refused with its location before anything
- * enters the sheet group.
+ * any map; the levels of the engine are in {@code level}. What a loader gives holds its maps and their names in a
+ * {@link com.b3dgs.lionengine.tilemap.MapLayers}, whatever the file (ADR-0475). An invalid file is refused with its
+ * location before anything enters the sheet group.
  * </p>
  *
  * <p>

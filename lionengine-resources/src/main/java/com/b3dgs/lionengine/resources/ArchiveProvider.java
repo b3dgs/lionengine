@@ -23,6 +23,8 @@ import java.io.UncheckedIOException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Read-only provider of the entries of a ZIP archive under a root folder of the archive, read through
  * {@link ZipFile} (ADR-0007, ADR-0037, ADR-0212, REQ-RES-002, REQ-RES-006).
@@ -58,6 +60,9 @@ import java.util.zip.ZipFile;
  */
 public final class ArchiveProvider implements ResourceProvider, AutoCloseable
 {
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
+
     /**
      * Opens an archive.
      *
@@ -157,7 +162,7 @@ public final class ArchiveProvider implements ResourceProvider, AutoCloseable
     @Override
     public boolean has(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return find(key) != null;
     }
 
@@ -174,7 +179,7 @@ public final class ArchiveProvider implements ResourceProvider, AutoCloseable
     @Override
     public InputStream open(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         final ZipEntry entry = find(key);
         if (entry == null)
         {

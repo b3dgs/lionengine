@@ -40,7 +40,7 @@ LionEngine is a library (an optional editor edits its data files): you write a g
 - **Same game everywhere.** The game talks to engine contracts only; windows, renderers, input devices and audio outputs are plug-in modules. The examples run one scene unchanged on AWT, LWJGL and Android.
 - **Deterministic by design.** A fixed-step simulation (60 updates per second by default) drawn with interpolation, a seeded random generator, and the same results at 30, 60 or 120 updates per second.
 - **Testable without hardware.** A headless platform, a recording renderer, a fake audio backend and a controllable clock: a whole game runs in a unit test.
-- **Predictable cost.** No reflection, no hidden thread, no allocation on the per-frame paths; 1,000 objects with four behaviors step in about 30 µs on the CI runner.
+- **Predictable cost.** No reflection, no hidden thread (the one documented thread of the shared modules decodes the streamed music while it plays), no allocation on the per-frame paths; 1,000 objects with four behaviors step in about 30 µs on the CI runner.
 - **Documented for people and for AI agents.** Every public type has Javadoc, every capability has a compiled example, and the API index tells which type solves which task.
 
 ## 🧩 Features
@@ -101,16 +101,29 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 
 ### 🛠️ Your own game
 
-A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
+A game in a desktop window is its options and the factory of its first scene, given to the launcher of a front-end, which opens the window, runs the loop and releases everything (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
 ```java
-final AwtPlatform platform = new AwtPlatform(WIDTH,
-                                             HEIGHT,
-                                             DisplayRequest.of(ScreenMode.WINDOWED),
-                                             log.getSink());
-final AwtRenderBackend backend = new AwtRenderBackend(platform);
-platform.attach(backend);
+public static void main(String[] args)
+{
+    AwtLauncher.launch(createOptions(), MovingRectangleDesktop::createScene);
+}
+
+public static LaunchOptions createOptions()
+{
+    return LaunchOptions.of(ExampleWindow.TITLE, WIDTH, HEIGHT).withIcon(ExampleWindow.createIcon());
+}
+
+public static Scene createScene(GameContext context)
+{
+    return new MovingRectangle(context.getRenderer().getTextureStore(),
+                               context.getWiring().getCommands(),
+                               WIDTH,
+                               HEIGHT);
+}
 ```
+
+`LwjglLauncher.launch` runs the same options and scene with OpenGL, and `GameActivity` on Android; [`LaunchExample`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/launcher/LaunchExample.java) adds input, sounds, saves and a scene flow. `ExampleWindow` is a helper of the examples.
 
 Where to go next:
 
@@ -128,14 +141,14 @@ Maven modules (`lionengine-<name>`), plus the Android library modules built by G
 |---|---|---|
 | Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key (folders, ZIP archives, memory, packaged files), saves |
 | Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
-| Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `audio-codec-adlmidi`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); MIDI music on an emulated OPL3 chip (libADLMIDI); libretro shader files |
+| Media | `graphics`, `scenery` (optional), `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `audio-codec-adlmidi`, `render-libretro` | Images, sprites, animations, text; backgrounds, parallax, water, themes and depth layers of a level; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); MIDI music on an emulated OPL3 chip (libADLMIDI); libretro shader files |
 | World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (optional), `level`, `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
-| Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
-| Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
+| Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`, `launcher-awt`, `launcher-lwjgl` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound; the launch of a game in one call on each of the two |
+| Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack`; the activity that launches a game |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
-| Editor | `edit`, `edit-live`, `edit-session`, `editor` (desktop), `editor-swing` (desktop), `showcase-editor` (desktop) | Edit documents changed by groups of JSON Patch operations; the editor command line (`schema`, `validate`); the desktop editor window (`SwingLauncher`: file tree, inspectors built from the schemas, particle preview); the editor launchers of the showcase games, which open it |
+| Editor | `edit`, `edit-live`, `edit-session`, `editor` (desktop), `editor-swing` (desktop), `showcase-editor` (desktop) | Edit documents changed by groups of JSON Patch operations; the in-game editor and its session with the desktop one; the editor command line (`schema`, `validate`, `apply`, `import`, `render`, `playtest`) with the agent server (`serve`); the desktop editor window (`SwingLauncher`: file tree, inspectors built from the schemas, tabs of levels, themes, objects, sprite sheets and particles); the editor launchers of the showcase games, which open it |
 | Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; seven small games |
 
 Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/architecture/modules.md), checked by `scripts/check-modules.py`.
@@ -147,8 +160,8 @@ Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/archi
 | Build, checkstyle, tests, Javadoc | `mvn -B verify` |
 | One module and what it needs | `mvn -B -pl lionengine-<module> -am verify` |
 | With the tests that open windows | `mvn -B verify -Pplatform-tests` (Linux without a display: `xvfb-run -a mvn -B verify -Pplatform-tests`) |
-| Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark` |
-| Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py` (after the build), `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
+| Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer,lionengine-scenery -am verify -Pbenchmark` |
+| Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py` (after the build), `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py`, `python3 -I scripts/check-website.py` |
 | Android/DEX verification | [`docs/android-compatibility.md`](docs/android-compatibility.md), section "Android verification job" |
 
 Every command and quality gate: [`docs/implementation-guide.md`](docs/implementation-guide.md).

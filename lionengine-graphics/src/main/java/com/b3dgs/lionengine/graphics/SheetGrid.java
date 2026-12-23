@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Grid of a sprite sheet: the size of its cells, their number, and the free space around and between them, all in
  * pixels of the image (ADR-0003, ADR-0033, REQ-SHEET-001).
@@ -45,39 +47,6 @@ public record SheetGrid(int cellWidth, int cellHeight, int columns, int rows, in
     /** Number of columns or rows derived from the size of the image. */
     public static final int DERIVED = 0;
 
-    /** Error message of an invalid value: separator. */
-    private static final String ERROR_SEPARATOR = ": ";
-
-    /**
-     * Checks that a value is positive.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is not positive.
-     */
-    private static void checkPositive(int value, String name)
-    {
-        if (value <= 0)
-        {
-            throw new IllegalArgumentException(name + " not positive" + ERROR_SEPARATOR + value);
-        }
-    }
-
-    /**
-     * Checks that a value is not negative.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is negative.
-     */
-    private static void checkNotNegative(int value, String name)
-    {
-        if (value < 0)
-        {
-            throw new IllegalArgumentException(name + " negative" + ERROR_SEPARATOR + value);
-        }
-    }
-
     /**
      * Creates a grid.
      *
@@ -91,12 +60,12 @@ public record SheetGrid(int cellWidth, int cellHeight, int columns, int rows, in
      */
     public SheetGrid
     {
-        checkPositive(cellWidth, "Cell width");
-        checkPositive(cellHeight, "Cell height");
-        checkNotNegative(columns, "Columns");
-        checkNotNegative(rows, "Rows");
-        checkNotNegative(margin, "Margin");
-        checkNotNegative(spacing, "Spacing");
+        Checks.positive(cellWidth, "Cell width");
+        Checks.positive(cellHeight, "Cell height");
+        Checks.notNegative(columns, "Columns");
+        Checks.notNegative(rows, "Rows");
+        Checks.notNegative(margin, "Margin");
+        Checks.notNegative(spacing, "Spacing");
     }
 
     /**

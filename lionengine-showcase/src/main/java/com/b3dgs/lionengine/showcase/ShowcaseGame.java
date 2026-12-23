@@ -20,8 +20,10 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.composition.LoopHook;
+import com.b3dgs.lionengine.composition.SavedDocument;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.SystemCursor;
@@ -31,9 +33,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.runtime.SceneManager;
 
@@ -72,39 +72,31 @@ public abstract class ShowcaseGame implements Showcase
     /** Text drawer, once the font is set. */
     private GameText text;
     /** The settings file, once the game keeps its settings. */
-    private SettingsFile settings;
+    private SavedDocument<SettingsContent> settings;
     /** The menu, once open. */
     private Scene menu;
     /** The game scene, once open. */
     private Scene match;
 
     /**
-     * Creates the frame of a game: attaches the render backend to the platform, creates the loop, its scenes and the
-     * render commands of the logical frame of the platform, and reads the texts of the game in every language.
+     * Creates the frame of a game over the loop wiring of its launcher, and reads the texts of the game in every
+     * language.
      *
-     * @param platform The platform, its logical frame the frame of the game, not started.
-     * @param renderer The render backend of the platform.
+     * @param context What the launcher gives the game, its wiring not started, the logical frame of its platform the
+     *            frame of the game.
      * @param resources The resources of the game, serving its strings files then the common ones ({@link GameStrings}).
-     * @param capacity The initial capacity of the render commands, above the busiest frame.
-     * @param clock The clock of the loop and of the frame times.
-     * @param log The log of the game.
      * @throws ResourceException If a strings file is missing or cannot be read.
      * @throws DefinitionException If a strings file is invalid.
      */
-    protected ShowcaseGame(Platform platform,
-                           RenderBackend renderer,
-                           Resources resources,
-                           int capacity,
-                           Clock clock,
-                           Log log)
+    protected ShowcaseGame(GameContext context, Resources resources)
     {
-        wiring = new GameWiring(platform, renderer, capacity, LoopConfig.DEFAULT, clock, log);
-        this.platform = platform;
-        this.log = log;
+        wiring = context.getWiring();
+        platform = context.getPlatform();
+        log = context.getOptions().log();
         display = new DisplayOptions(platform, platform.getLogicalWidth(), platform.getLogicalHeight());
         strings = new GameStrings(resources);
-        this.renderer = renderer;
-        frames = new FrameTimes(clock, FrameTimes.DEFAULT_CAPACITY);
+        renderer = context.getRenderer();
+        frames = new FrameTimes(context.getClock(), FrameTimes.DEFAULT_CAPACITY);
     }
 
     /**
@@ -304,6 +296,12 @@ public abstract class ShowcaseGame implements Showcase
     public final void enableCrt()
     {
         display.enableCrt(renderer);
+    }
+
+    @Override
+    public final Scene getFirstScene()
+    {
+        return menu;
     }
 
     @Override

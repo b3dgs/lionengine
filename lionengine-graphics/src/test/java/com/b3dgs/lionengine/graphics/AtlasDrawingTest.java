@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -108,16 +109,19 @@ final class AtlasDrawingTest
      */
     private static int[] source(RecordingBackend backend, CommandBuffer commands, int entry)
     {
-        final int texture = commands.getTexture(entry);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(entry, command);
+        final int texture = command.getTexture();
         final int textureWidth = backend.getTextureWidth(texture);
         final int[] texels = backend.getPixels(texture);
-        final int width = commands.getSourceWidth(entry);
-        final int height = commands.getSourceHeight(entry);
+        final int width = command.getSourceWidth();
+        final int height = command.getSourceHeight();
         final int[] pixels = new int[width * height];
         for (int y = 0; y < height; y++)
         {
+            commands.readEntry(entry, command);
             System.arraycopy(texels,
-                             (commands.getSourceY(entry) + y) * textureWidth + commands.getSourceX(entry),
+                             (command.getSourceY() + y) * textureWidth + command.getSourceX(),
                              pixels,
                              y * width,
                              width);
@@ -137,17 +141,21 @@ final class AtlasDrawingTest
         final CommandBuffer actual = packed.commands;
         assertTrue(expected.size() > 0);
         assertEquals(expected.size(), actual.size());
+        final RenderCommand command = new RenderCommand();
+        final RenderCommand other = new RenderCommand();
         for (int i = 0; i < expected.size(); i++)
         {
-            assertEquals(expected.getX(i), actual.getX(i));
-            assertEquals(expected.getY(i), actual.getY(i));
-            assertEquals(expected.getScaleX(i), actual.getScaleX(i));
-            assertEquals(expected.getScaleY(i), actual.getScaleY(i));
-            assertEquals(expected.getPivotX(i), actual.getPivotX(i));
-            assertEquals(expected.getPivotY(i), actual.getPivotY(i));
-            assertEquals(expected.getSourceWidth(i), actual.getSourceWidth(i));
-            assertEquals(expected.getSourceHeight(i), actual.getSourceHeight(i));
-            assertNotEquals(expected.getSourceX(i), actual.getSourceX(i));
+            expected.readEntry(i, command);
+            actual.readEntry(i, other);
+            assertEquals(command.getX(), other.getX());
+            assertEquals(command.getY(), other.getY());
+            assertEquals(command.getScaleX(), other.getScaleX());
+            assertEquals(command.getScaleY(), other.getScaleY());
+            assertEquals(command.getPivotX(), other.getPivotX());
+            assertEquals(command.getPivotY(), other.getPivotY());
+            assertEquals(command.getSourceWidth(), other.getSourceWidth());
+            assertEquals(command.getSourceHeight(), other.getSourceHeight());
+            assertNotEquals(command.getSourceX(), other.getSourceX());
             assertArrayEquals(source(plain.backend, expected, i), source(packed.backend, actual, i));
         }
     }
@@ -176,7 +184,9 @@ final class AtlasDrawingTest
         }
 
         assertSameDrawing(plain, packed);
-        assertEquals(packed.page, packed.commands.getTexture(1));
+        final RenderCommand command = new RenderCommand();
+        packed.commands.readEntry(1, command);
+        assertEquals(packed.page, command.getTexture());
     }
 
     /**
@@ -199,11 +209,18 @@ final class AtlasDrawingTest
             baked.render(drawing.commands, 0.0, 0.0);
         }
 
-        assertEquals(packed.page, packed.commands.getTexture(0));
-        assertEquals(plain.commands.getSourceX(1), packed.commands.getSourceX(1));
+        final RenderCommand command = new RenderCommand();
+        packed.commands.readEntry(0, command);
+        assertEquals(packed.page, command.getTexture());
+        plain.commands.readEntry(1, command);
+        final RenderCommand other = new RenderCommand();
+        packed.commands.readEntry(1, other);
+        assertEquals(command.getSourceX(), other.getSourceX());
         assertArrayEquals(source(plain.backend, plain.commands, 0), source(packed.backend, packed.commands, 0));
         assertArrayEquals(source(plain.backend, plain.commands, 1), source(packed.backend, packed.commands, 1));
-        assertNotEquals(plain.commands.getSourceX(0), packed.commands.getSourceX(0));
+        plain.commands.readEntry(0, command);
+        packed.commands.readEntry(0, other);
+        assertNotEquals(command.getSourceX(), other.getSourceX());
     }
 
     /**
@@ -223,24 +240,6 @@ final class AtlasDrawingTest
         }
 
         assertSameDrawing(plain, packed);
-    }
-
-    /**
-     * The copies of a parallax layer read the image in the page.
-     */
-    @Test
-    void testParallax()
-    {
-        final Drawing plain = new Drawing(false);
-        final Drawing packed = new Drawing(true);
-        for (final Drawing drawing : List.of(plain, packed))
-        {
-            final ParallaxLayer layer = new ParallaxLayer(drawing.cache.load(PROP));
-            layer.render(drawing.commands, 3.0, 0.0, WIDTH, HEIGHT);
-        }
-
-        assertSameDrawing(plain, packed);
-        assertEquals(5, packed.commands.getSourceWidth(0));
     }
 
     /**

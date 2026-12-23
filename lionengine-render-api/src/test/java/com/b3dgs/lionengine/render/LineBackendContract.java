@@ -1674,7 +1674,7 @@ public abstract class LineBackendContract
         {
             argb[i] = OPAQUE | guardScene(i % wide - GUARD, i / wide);
         }
-        commands.getGuardBand().setColumns(GUARD);
+        commands.setGuard(GUARD);
         commands.setViewport(new Viewport(-GUARD, 0, wide, HEIGHT));
         commands.add(texture(wide, argb), 0, 0, wide, HEIGHT);
     }
@@ -1786,7 +1786,7 @@ public abstract class LineBackendContract
         for (int drawing = 0; drawing < frames.length; drawing++)
         {
             commands.clear();
-            commands.getGuardBand().setColumns(guards[drawing]);
+            commands.setGuard(guards[drawing]);
             background();
             plane(walks(), 3 * IMAGE_WIDTH, WrapMode.REPEAT).position(3.0F, 2.0F);
             commands.setViewport(new Viewport(8, 14, 40, 30, 2.0F));

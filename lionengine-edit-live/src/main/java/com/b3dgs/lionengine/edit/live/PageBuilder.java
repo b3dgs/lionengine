@@ -68,9 +68,9 @@ import com.b3dgs.lionengine.ui.Widget;
  * </p>
  *
  * <p>
- * A page holds at most {@link #getCapacity()} rows, from the top of the panel to the bottom of a frame of
- * {@value #FRAME_HEIGHT} pixels: when the rows of a page are more, its last row is a {@value #MORE} button opening the
- * page of the next rows, which starts with a back button, as the page of a trait.
+ * A page holds at most {@link LiveLayout#getCapacity()} rows, from the top of the panel to the bottom of the frame:
+ * when the rows of a page are more, its last row is a {@value #MORE} button opening the page of the next rows, which
+ * starts with a back button, as the page of a trait.
  * </p>
  */
 final class PageBuilder
@@ -83,12 +83,6 @@ final class PageBuilder
     static final String NAME = "name";
     /** Separator of a trait in the ids of the widgets. */
     static final String TRAIT_SEPARATOR = "#";
-    /** Height of the frame the pages fit in, in pixels (a frame of 640 by 360). */
-    static final int FRAME_HEIGHT = 360;
-    /** Width of the frame the interface is drawn in, in pixels: the width of the background of the bar. */
-    static final int FRAME_WIDTH = 640;
-    /** The fewest rows of a page: its first row, a row and the button of the next rows. */
-    private static final int MIN_ROWS = 3;
     /** Suffix of the id of a back button. */
     private static final String BACK_ID = "#back";
     /** Suffix of the id of a button opening the next rows. */
@@ -211,10 +205,8 @@ final class PageBuilder
     private final UiScreen screen;
     /** The registry of the traits, {@code null} if none. */
     private final TraitFactoryRegistry traits;
-    /** {@code true} on touch: the {@code basic} parameters only. */
-    private final boolean touch;
-    /** The height of a row. */
-    private final int row;
+    /** The places of the interface: the {@code basic} parameters only on touch, the rows of a page. */
+    private final LiveLayout layout;
 
     /**
      * Creates the builder.
@@ -222,27 +214,14 @@ final class PageBuilder
      * @param editor The editor.
      * @param screen The screen of the pages.
      * @param traits The registry of the traits, {@code null} if none.
-     * @param touch {@code true} on touch.
-     * @param row The height of a row.
+     * @param layout The places of the interface.
      */
-    PageBuilder(LiveEditor editor, UiScreen screen, TraitFactoryRegistry traits, boolean touch, int row)
+    PageBuilder(LiveEditor editor, UiScreen screen, TraitFactoryRegistry traits, LiveLayout layout)
     {
         this.editor = editor;
         this.screen = screen;
         this.traits = traits;
-        this.touch = touch;
-        this.row = row;
-    }
-
-    /**
-     * Returns the number of rows of a page.
-     *
-     * @return The rows from the top of the panel to the bottom of the frame, at least {@code 3}.
-     */
-    int getCapacity()
-    {
-        final int pitch = row + LiveEditor.SPACING;
-        return Math.max(MIN_ROWS, (FRAME_HEIGHT - 2 * pitch) / pitch);
+        this.layout = layout;
     }
 
     /**
@@ -325,7 +304,7 @@ final class PageBuilder
         for (int i = 0; i < schema.getCount(); i++)
         {
             final Parameter<?> member = schema.get(i);
-            if (!touch || member.isBasic())
+            if (!layout.isTouch() || member.isBasic())
             {
                 expand(paths, element.member(member));
             }
@@ -479,7 +458,7 @@ final class PageBuilder
      */
     void fill(FilePage file, Page page, List<Widget> rows, String id)
     {
-        final int room = getCapacity() - 1;
+        final int room = layout.getCapacity() - 1;
         Page current = page;
         int index = 0;
         int count = 0;
@@ -495,14 +474,14 @@ final class PageBuilder
             next.add(back);
             file.addBack(back);
             current.add(new Button(id + MORE_ID + count, MORE, next));
-            place(current);
+            layout.placePanel(current);
             current = next;
         }
         for (; index < rows.size(); index++)
         {
             current.add(rows.get(index));
         }
-        place(current);
+        layout.placePanel(current);
     }
 
     /**
@@ -517,7 +496,7 @@ final class PageBuilder
         final String name = parameter.getName();
         final boolean header = trait == null
                                && (Configuration.FORMAT.equals(name) || Configuration.VERSION.equals(name));
-        return !header && (!touch || parameter.isBasic());
+        return !header && (!layout.isTouch() || parameter.isBasic());
     }
 
     /**
@@ -542,15 +521,5 @@ final class PageBuilder
             }
         }
         return schema;
-    }
-
-    /**
-     * Places the widgets of a page in the column of the panel.
-     *
-     * @param page The page.
-     */
-    private void place(Page page)
-    {
-        page.column(0, 2 * (row + LiveEditor.SPACING), LiveEditor.PANEL_WIDTH, row, LiveEditor.SPACING);
     }
 }

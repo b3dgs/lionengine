@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RegistryIds;
 
 /**
@@ -97,6 +98,8 @@ public final class FileStorageProvider implements ResourceProvider
     private static final String ABSOLUTE = "/";
     /** Character refused in a listed name: it is not a key character. */
     private static final char BACKSLASH = '\\';
+    /** Start of the name of the file written to check the root. */
+    private static final String CHECK = "check";
     /** Error message of an invalid game id. */
     private static final String ERROR_GAME_ID = "Invalid game id: ";
 
@@ -121,10 +124,22 @@ public final class FileStorageProvider implements ResourceProvider
      */
     public static FileStorageProvider forUserData(String gameId)
     {
-        return new FileStorageProvider(getUserDataFolder(gameId,
-                                                         System.getProperty("os.name"),
-                                                         System.getenv(),
-                                                         System.getProperty("user.home")));
+        return new FileStorageProvider(getUserDataFolder(gameId));
+    }
+
+    /**
+     * Returns the per-user data folder of a game id on this system, as {@link #forUserData(String)} chooses it.
+     *
+     * @param gameId The game id.
+     * @return The folder, existing or not.
+     * @throws IllegalArgumentException If {@code gameId} is {@code null} or not a valid game id.
+     */
+    static File getUserDataFolder(String gameId)
+    {
+        return getUserDataFolder(gameId,
+                                 System.getProperty("os.name"),
+                                 System.getenv(),
+                                 System.getProperty("user.home"));
     }
 
     /**
@@ -204,7 +219,7 @@ public final class FileStorageProvider implements ResourceProvider
      */
     private static void checkKey(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, "Key");
         if (key.path().endsWith(TEMPORARY_SUFFIX))
         {
             throw new IllegalArgumentException("Key of a temporary file: " + key.path());
@@ -237,10 +252,7 @@ public final class FileStorageProvider implements ResourceProvider
      */
     public FileStorageProvider(File root)
     {
-        if (root == null)
-        {
-            throw new IllegalArgumentException("Root must not be null");
-        }
+        Checks.notNull(root, "Root");
         try
         {
             Files.createDirectories(root.toPath());
@@ -250,6 +262,18 @@ public final class FileStorageProvider implements ResourceProvider
             throw new IllegalArgumentException("Not a folder: " + root, exception);
         }
         files = new FileRoot(root);
+    }
+
+    /**
+     * Checks that a file can be written in the root folder: a temporary file, never listed, is created and deleted.
+     * The permissions alone do not tell it on every system (a read-only volume, an administrator).
+     *
+     * @throws IOException If the root folder accepts no file.
+     */
+    void checkWritable() throws IOException
+    {
+        final File file = File.createTempFile(CHECK, TEMPORARY_SUFFIX, files.getRoot());
+        Files.delete(file.toPath());
     }
 
     /**

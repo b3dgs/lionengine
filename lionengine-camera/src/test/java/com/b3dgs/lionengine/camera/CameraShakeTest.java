@@ -26,6 +26,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.camera.CameraSamples.Area;
+import com.b3dgs.lionengine.camera.CameraSamples.Transform;
+
 /**
  * Test the shake of {@link Camera} and its noise: the hash, lattice and noise reference values of the default seed
  * (bit-exact), the offsets of a reference shake, the linear decay to zero at the duration at several step rates, the
@@ -116,16 +119,16 @@ final class CameraShakeTest
      */
     private static void assertRefused(Camera camera, Runnable call, String message)
     {
-        final boolean shaking = camera.isShaking();
-        final double amplitude = camera.getShakeAmplitude();
-        final ViewTransform transform = camera.getViewTransform(0.5);
+        final boolean shaking = camera.getShake().isRunning();
+        final double amplitude = camera.getShake().getAmplitude();
+        final Transform transform = CameraSamples.transform(camera, 0.5);
 
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class, call::run);
 
         assertEquals(message, error.getMessage());
-        assertEquals(shaking, camera.isShaking());
-        assertEquals(amplitude, camera.getShakeAmplitude());
-        assertEquals(transform, camera.getViewTransform(0.5));
+        assertEquals(shaking, camera.getShake().isRunning());
+        assertEquals(amplitude, camera.getShake().getAmplitude());
+        assertEquals(transform, CameraSamples.transform(camera, 0.5));
     }
 
     /**
@@ -137,7 +140,7 @@ final class CameraShakeTest
     {
         assertEquals(0, CameraShake.fmix32(0));
         assertEquals(0x514E28B7, CameraShake.fmix32(1));
-        assertEquals(0x31AD192A, CameraShake.fmix32(Camera.DEFAULT_SHAKE_SEED));
+        assertEquals(0x31AD192A, CameraShake.fmix32(CameraShake.DEFAULT_SEED));
     }
 
     /**
@@ -146,7 +149,7 @@ final class CameraShakeTest
     @Test
     void testLatticeReference()
     {
-        final int seed = Camera.DEFAULT_SHAKE_SEED;
+        final int seed = CameraShake.DEFAULT_SEED;
         final int[] x =
         {
             3_255_577, 8_124_922, 8_155_408, -5_007_021
@@ -170,7 +173,7 @@ final class CameraShakeTest
     @Test
     void testNoiseReference()
     {
-        final int seed = Camera.DEFAULT_SHAKE_SEED;
+        final int seed = CameraShake.DEFAULT_SEED;
 
         assertEquals(3_255_577, CameraShake.noise(seed, CameraShake.AXIS_X, 0L));
         assertEquals(6_525_536, CameraShake.noise(seed, CameraShake.AXIS_Y, 0L));
@@ -194,7 +197,7 @@ final class CameraShakeTest
     @Test
     void testNoiseRange()
     {
-        final int seed = Camera.DEFAULT_SHAKE_SEED;
+        final int seed = CameraShake.DEFAULT_SEED;
         for (long coordinate = 0L; coordinate < 0x40_0000L; coordinate += 0x123L)
         {
             for (int axis = CameraShake.AXIS_X; axis <= CameraShake.AXIS_Y; axis++)
@@ -221,29 +224,29 @@ final class CameraShakeTest
     void testReferenceOffsets()
     {
         final Camera camera = create();
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
+        camera.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
 
-        assertTrue(camera.isShaking());
-        assertEquals(AMPLITUDE, camera.getShakeAmplitude());
-        assertEquals(new ViewTransform(SCALE, 160.0, 120.0), camera.getViewTransform(1.0));
+        assertTrue(camera.getShake().isRunning());
+        assertEquals(AMPLITUDE, camera.getShake().getAmplitude());
+        assertEquals(new Transform(SCALE, 160.0, 120.0), CameraSamples.transform(camera, 1.0));
 
         for (int step = 1; step < 30; step++)
         {
             // Without capture the step start keeps no offset, so the frame at alpha 1 is the offset of the step.
             camera.update(STEP);
-            final ViewTransform transform = camera.getViewTransform(1.0);
+            final Transform transform = CameraSamples.transform(camera, 1.0);
             final int index = step - 1;
 
             assertEquals(160.0 - REFERENCE_X[index] * SCALE, transform.offsetX(), () -> "Step " + index);
             assertEquals(120.0 + REFERENCE_Y[index] * SCALE, transform.offsetY(), () -> "Step " + index);
-            assertEquals(AMPLITUDE * (1.0 - step * STEP / DURATION), camera.getShakeAmplitude());
-            assertTrue(camera.isShaking());
+            assertEquals(AMPLITUDE * (1.0 - step * STEP / DURATION), camera.getShake().getAmplitude());
+            assertTrue(camera.getShake().isRunning());
         }
         camera.update(STEP);
 
-        assertFalse(camera.isShaking());
-        assertEquals(0.0, camera.getShakeAmplitude());
-        assertEquals(new ViewTransform(SCALE, 160.0, 120.0), camera.getViewTransform(1.0));
+        assertFalse(camera.getShake().isRunning());
+        assertEquals(0.0, camera.getShake().getAmplitude());
+        assertEquals(new Transform(SCALE, 160.0, 120.0), CameraSamples.transform(camera, 1.0));
     }
 
     /**
@@ -281,27 +284,27 @@ final class CameraShakeTest
         final Camera still = create();
         still.setPosition(3.0, -2.0);
         still.capture();
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
+        camera.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
         final int steps = rate / 2;
 
         run(camera, steps - 1, 1.0 / rate);
 
-        assertTrue(camera.isShaking());
-        assertEquals(AMPLITUDE / steps, camera.getShakeAmplitude(), 1.0E-12);
-        assertNotEquals(still.getViewTransform(1.0), camera.getViewTransform(1.0));
+        assertTrue(camera.getShake().isRunning());
+        assertEquals(AMPLITUDE / steps, camera.getShake().getAmplitude(), 1.0E-12);
+        assertNotEquals(CameraSamples.transform(still, 1.0), CameraSamples.transform(camera, 1.0));
 
         run(camera, 1, 1.0 / rate);
 
-        assertFalse(camera.isShaking());
-        assertEquals(0.0, camera.getShakeAmplitude());
-        assertEquals(still.getViewTransform(1.0), camera.getViewTransform(1.0));
-        assertEquals(still.getViewRectangle(1.0), camera.getViewRectangle(1.0));
-        assertEquals(still.getPixelX(1.0), camera.getPixelX(1.0));
-        assertEquals(still.getPixelY(1.0), camera.getPixelY(1.0));
+        assertFalse(camera.getShake().isRunning());
+        assertEquals(0.0, camera.getShake().getAmplitude());
+        assertEquals(CameraSamples.transform(still, 1.0), CameraSamples.transform(camera, 1.0));
+        assertEquals(CameraSamples.area(still, 1.0), CameraSamples.area(camera, 1.0));
+        assertEquals(CameraSamples.view(still, 1.0).getPixelX(), CameraSamples.view(camera, 1.0).getPixelX());
+        assertEquals(CameraSamples.view(still, 1.0).getPixelY(), CameraSamples.view(camera, 1.0).getPixelY());
 
         run(camera, 1, 1.0 / rate);
 
-        assertEquals(still.getViewTransform(0.0), camera.getViewTransform(0.0));
+        assertEquals(CameraSamples.transform(still, 0.0), CameraSamples.transform(camera, 0.0));
     }
 
     /**
@@ -314,36 +317,36 @@ final class CameraShakeTest
     {
         final Camera camera = create();
         final Camera reference = create();
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
-        reference.shake(AMPLITUDE, FREQUENCY, DURATION);
+        camera.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
+        reference.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
         run(camera, 15, STEP);
         run(reference, 15, STEP);
 
-        assertEquals(0.25, camera.getShakeAmplitude(), 1.0E-15);
+        assertEquals(0.25, camera.getShake().getAmplitude(), 1.0E-15);
 
-        camera.shake(0.2, 30.0, 2.0);
+        camera.getShake().start(0.2, 30.0, 2.0);
         run(camera, 5, STEP);
         run(reference, 5, STEP);
 
-        assertEquals(reference.getViewTransform(0.5), camera.getViewTransform(0.5));
-        assertEquals(reference.getShakeAmplitude(), camera.getShakeAmplitude());
+        assertEquals(CameraSamples.transform(reference, 0.5), CameraSamples.transform(camera, 0.5));
+        assertEquals(reference.getShake().getAmplitude(), camera.getShake().getAmplitude());
 
-        final double current = camera.getShakeAmplitude();
-        camera.shake(current, FREQUENCY, DURATION);
+        final double current = camera.getShake().getAmplitude();
+        camera.getShake().start(current, FREQUENCY, DURATION);
 
-        assertEquals(current, camera.getShakeAmplitude());
+        assertEquals(current, camera.getShake().getAmplitude());
 
         run(camera, 29, STEP);
 
-        assertTrue(camera.isShaking());
+        assertTrue(camera.getShake().isRunning());
 
-        camera.shake(1.0, FREQUENCY, DURATION);
+        camera.getShake().start(1.0, FREQUENCY, DURATION);
 
-        assertEquals(1.0, camera.getShakeAmplitude());
+        assertEquals(1.0, camera.getShake().getAmplitude());
 
         run(camera, 30, STEP);
 
-        assertFalse(camera.isShaking());
+        assertFalse(camera.getShake().isRunning());
     }
 
     /**
@@ -356,39 +359,39 @@ final class CameraShakeTest
         final Camera camera = create();
         final Camera reference = create();
 
-        assertEquals(Camera.DEFAULT_SHAKE_SEED, camera.getShakeSeed());
+        assertEquals(CameraShake.DEFAULT_SEED, camera.getShake().getSeed());
 
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
-        reference.shake(AMPLITUDE, FREQUENCY, DURATION);
+        camera.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
+        reference.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
         run(camera, 3, STEP);
         run(reference, 3, STEP);
-        camera.reseed(7);
+        camera.getShake().reseed(7);
         run(camera, 3, STEP);
         run(reference, 3, STEP);
 
-        assertEquals(7, camera.getShakeSeed());
-        assertEquals(reference.getViewTransform(0.5), camera.getViewTransform(0.5));
+        assertEquals(7, camera.getShake().getSeed());
+        assertEquals(CameraSamples.transform(reference, 0.5), CameraSamples.transform(camera, 0.5));
 
         run(camera, 30, STEP);
         run(reference, 30, STEP);
         final Camera seven = create();
-        seven.reseed(7);
-        camera.shake(1.0, 3.0, 1.0);
-        seven.shake(1.0, 3.0, 1.0);
-        reference.shake(1.0, 3.0, 1.0);
+        seven.getShake().reseed(7);
+        camera.getShake().start(1.0, 3.0, 1.0);
+        seven.getShake().start(1.0, 3.0, 1.0);
+        reference.getShake().start(1.0, 3.0, 1.0);
         for (int i = 0; i < 10; i++)
         {
             camera.update(STEP);
             seven.update(STEP);
             reference.update(STEP);
         }
-        final ViewTransform transform = camera.getViewTransform(1.0);
+        final Transform transform = CameraSamples.transform(camera, 1.0);
 
         // Coordinate 10 / 60 * 3 * 2^16 = 0x8000, decay 5 / 6: offsets of seed 7 (bit-exact).
         assertEquals(160.0 - 0.19490957260131836 * SCALE, transform.offsetX());
         assertEquals(120.0 + -0.6471805771191915 * SCALE, transform.offsetY());
-        assertEquals(seven.getViewTransform(1.0), transform);
-        assertNotEquals(reference.getViewTransform(1.0), transform);
+        assertEquals(CameraSamples.transform(seven, 1.0), transform);
+        assertNotEquals(CameraSamples.transform(reference, 1.0), transform);
     }
 
     /**
@@ -405,9 +408,9 @@ final class CameraShakeTest
         still.getFollow().setLookup(lookup);
         camera.getFollow().start(1L);
         still.getFollow().start(1L);
-        camera.zoomTo(2.0, 0.25);
-        still.zoomTo(2.0, 0.25);
-        camera.shake(1.0, 20.0, 0.5);
+        camera.getZoom().animate(2.0, 0.25);
+        still.getZoom().animate(2.0, 0.25);
+        camera.getShake().start(1.0, 20.0, 0.5);
         for (int i = 0; i < 40; i++)
         {
             lookup.place(1L, 4.0 + i / 8.0, 2.0 - i / 16.0);
@@ -416,20 +419,20 @@ final class CameraShakeTest
 
             assertEquals(still.getX(), camera.getX());
             assertEquals(still.getY(), camera.getY());
-            assertEquals(still.getZoom(), camera.getZoom());
+            assertEquals(still.getZoom().getValue(), camera.getZoom().getValue());
             assertEquals(still.getPixelsPerMeter(), camera.getPixelsPerMeter());
         }
     }
 
     /**
      * The frames show the offset interpolated with {@code alpha} between the step start and the current step, and
-     * {@link Camera#getViewTransform(double)} is the transform with the shake.
+     * the offsets of picking are those of the center without it.
      */
     @Test
     void testOffsetInterpolated()
     {
         final Camera camera = create();
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
+        camera.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
         run(camera, 5, STEP);
 
         for (final double alpha : new double[]
@@ -439,11 +442,11 @@ final class CameraShakeTest
         {
             final double x = REFERENCE_X[3] + (REFERENCE_X[4] - REFERENCE_X[3]) * alpha;
             final double y = REFERENCE_Y[3] + (REFERENCE_Y[4] - REFERENCE_Y[3]) * alpha;
-            final ViewTransform transform = camera.getViewTransform(alpha);
+            final Transform transform = CameraSamples.transform(camera, alpha);
 
             assertEquals(160.0 - x * SCALE, transform.offsetX(), PIXEL_TOLERANCE);
             assertEquals(120.0 + y * SCALE, transform.offsetY(), PIXEL_TOLERANCE);
-            assertEquals(camera.getViewTransform(alpha, true), transform);
+            assertEquals(new Transform(SCALE, 160.0, 120.0), CameraSamples.picking(camera, alpha));
         }
     }
 
@@ -456,29 +459,29 @@ final class CameraShakeTest
         final Camera camera = create();
         camera.setPosition(10.0, 5.0);
         camera.capture();
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
+        camera.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
         run(camera, 5, STEP);
         final double x = 10.0 + REFERENCE_X[4];
         final double y = 5.0 + REFERENCE_Y[4];
 
-        final ViewRectangle rectangle = camera.getViewRectangle(1.0);
+        final Area rectangle = CameraSamples.area(camera, 1.0);
 
         assertEquals(x - 10.0, rectangle.x(), 1.0E-12);
         assertEquals(y - 7.5, rectangle.y(), 1.0E-12);
         assertEquals(20.0, rectangle.width());
         assertEquals(15.0, rectangle.height());
-        assertEquals((int) Math.floor(x * SCALE - 160.0), camera.getPixelX(1.0));
-        assertEquals((int) Math.floor(y * SCALE - 120.0), camera.getPixelY(1.0));
+        assertEquals((int) Math.floor(x * SCALE - 160.0), CameraSamples.view(camera, 1.0).getPixelX());
+        assertEquals((int) Math.floor(y * SCALE - 120.0), CameraSamples.view(camera, 1.0).getPixelY());
         // Unshaken, the pixel rectangle starts at (0, -40); the shake moves it by (6.46, 6.54) pixels.
-        assertEquals(6, camera.getPixelX(1.0));
-        assertEquals(-34, camera.getPixelY(1.0));
-        assertEquals(0, camera.getPixelX(1.0) - (int) Math.floor(REFERENCE_X[4] * SCALE));
+        assertEquals(6, CameraSamples.view(camera, 1.0).getPixelX());
+        assertEquals(-34, CameraSamples.view(camera, 1.0).getPixelY());
+        assertEquals(0, CameraSamples.view(camera, 1.0).getPixelX() - (int) Math.floor(REFERENCE_X[4] * SCALE));
     }
 
     /**
-     * Picking ignores the shake by default: the transform without the shake is the one of the same camera unshaken, so
-     * the screen point of a world point drawn with the shake picks back the world point moved by the shake offset,
-     * while the transform with the shake picks it back exactly ({@code includeShake}).
+     * Picking ignores the shake: its offsets are those of the same camera unshaken, so the screen point of a world
+     * point drawn with the shake picks back the world point moved by the shake offset, while the conversion that
+     * includes the shake gives it back exactly.
      */
     @Test
     void testPickingWithAndWithoutShake()
@@ -487,27 +490,26 @@ final class CameraShakeTest
         final Camera still = create();
         camera.setPosition(10.0, 5.0);
         still.setPosition(10.0, 5.0);
-        camera.zoomTo(2.0, 0.0);
-        still.zoomTo(2.0, 0.0);
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
+        camera.getZoom().animate(2.0, 0.0);
+        still.getZoom().animate(2.0, 0.0);
+        camera.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
         run(camera, 5, STEP);
         run(still, 5, STEP);
 
-        final ViewTransform render = camera.getViewTransform(1.0);
-        final ViewTransform picking = camera.getViewTransform(1.0, false);
-        final double screenX = render.toScreenX(12.0);
-        final double screenY = render.toScreenY(1.5);
+        final CameraView view = CameraSamples.view(camera, 1.0);
+        final double screenX = view.toScreenX(12.0);
+        final double screenY = view.toScreenY(1.5);
 
-        assertEquals(still.getViewTransform(1.0), picking);
-        assertNotEquals(render, picking);
-        assertEquals(12.0, render.toWorldX(screenX), 1.0E-12);
-        assertEquals(1.5, render.toWorldY(screenY), 1.0E-12);
-        assertEquals(12.0 - REFERENCE_X[4], picking.toWorldX(screenX), 1.0E-12);
-        assertEquals(1.5 - REFERENCE_Y[4], picking.toWorldY(screenY), 1.0E-12);
+        assertEquals(CameraSamples.transform(still, 1.0), CameraSamples.picking(camera, 1.0));
+        assertNotEquals(CameraSamples.transform(camera, 1.0), CameraSamples.picking(camera, 1.0));
+        assertEquals(12.0, view.toWorldX(screenX), 1.0E-12);
+        assertEquals(1.5, view.toWorldY(screenY), 1.0E-12);
+        assertEquals(12.0 - REFERENCE_X[4], view.toPickingX(screenX), 1.0E-12);
+        assertEquals(1.5 - REFERENCE_Y[4], view.toPickingY(screenY), 1.0E-12);
     }
 
     /**
-     * Without a shake, the transforms with and without the shake are the same, at every {@code alpha}.
+     * Without a shake, the offsets with and without the shake are the same, at every {@code alpha}.
      */
     @Test
     void testNoShakeSameTransforms()
@@ -517,44 +519,52 @@ final class CameraShakeTest
         camera.capture();
         camera.translate(1.0, -1.0);
 
-        assertFalse(camera.isShaking());
-        assertEquals(0.0, camera.getShakeAmplitude());
+        assertFalse(camera.getShake().isRunning());
+        assertEquals(0.0, camera.getShake().getAmplitude());
         for (final double alpha : new double[]
         {
             0.0, 0.5, 1.0
         })
         {
-            assertEquals(camera.getViewTransform(alpha, false), camera.getViewTransform(alpha));
+            assertEquals(CameraSamples.picking(camera, alpha), CameraSamples.transform(camera, alpha));
         }
     }
 
     /**
      * Every invalid shake is refused with a message, the camera and its running shake unchanged; an invalid
-     * {@code alpha} is refused with or without the shake.
+     * {@code alpha} is refused.
      */
     @Test
     void testRefusals()
     {
         final Camera camera = create();
-        camera.shake(AMPLITUDE, FREQUENCY, DURATION);
+        camera.getShake().start(AMPLITUDE, FREQUENCY, DURATION);
         run(camera, 2, STEP);
 
-        assertRefused(camera, () -> camera.shake(0.0, 1.0, 1.0), "Shake amplitude not positive and finite: 0.0");
-        assertRefused(camera, () -> camera.shake(-1.0, 1.0, 1.0), "Shake amplitude not positive and finite: -1.0");
         assertRefused(camera,
-                      () -> camera.shake(Double.NaN, 1.0, 1.0),
-                      "Shake amplitude not positive and finite: NaN");
+                      () -> camera.getShake().start(0.0, 1.0, 1.0),
+                      "Shake amplitude must be finite and positive: 0.0");
         assertRefused(camera,
-                      () -> camera.shake(Double.POSITIVE_INFINITY, 1.0, 1.0),
-                      "Shake amplitude not positive and finite: Infinity");
-        assertRefused(camera, () -> camera.shake(1.0, 0.0, 1.0), "Shake frequency not positive and finite: 0.0");
+                      () -> camera.getShake().start(-1.0, 1.0, 1.0),
+                      "Shake amplitude must be finite and positive: -1.0");
         assertRefused(camera,
-                      () -> camera.shake(1.0, Double.NaN, 1.0),
-                      "Shake frequency not positive and finite: NaN");
-        assertRefused(camera, () -> camera.shake(1.0, 1.0, 0.0), "Shake duration not positive and finite: 0.0");
+                      () -> camera.getShake().start(Double.NaN, 1.0, 1.0),
+                      "Shake amplitude must be finite and positive: NaN");
         assertRefused(camera,
-                      () -> camera.shake(1.0, 1.0, Double.POSITIVE_INFINITY),
-                      "Shake duration not positive and finite: Infinity");
-        assertRefused(camera, () -> camera.getViewTransform(1.5, false), "Alpha outside [0, 1]: 1.5");
+                      () -> camera.getShake().start(Double.POSITIVE_INFINITY, 1.0, 1.0),
+                      "Shake amplitude must be finite and positive: Infinity");
+        assertRefused(camera,
+                      () -> camera.getShake().start(1.0, 0.0, 1.0),
+                      "Shake frequency must be finite and positive: 0.0");
+        assertRefused(camera,
+                      () -> camera.getShake().start(1.0, Double.NaN, 1.0),
+                      "Shake frequency must be finite and positive: NaN");
+        assertRefused(camera,
+                      () -> camera.getShake().start(1.0, 1.0, 0.0),
+                      "Shake duration must be finite and positive: 0.0");
+        assertRefused(camera,
+                      () -> camera.getShake().start(1.0, 1.0, Double.POSITIVE_INFINITY),
+                      "Shake duration must be finite and positive: Infinity");
+        assertRefused(camera, () -> CameraSamples.picking(camera, 1.5), "Alpha must be in [0, 1]: 1.5");
     }
 }

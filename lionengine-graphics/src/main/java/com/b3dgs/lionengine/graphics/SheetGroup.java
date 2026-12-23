@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -68,7 +69,7 @@ public final class SheetGroup
     {
         super();
 
-        ImageCache.checkNotNull(cache, "Cache");
+        Checks.notNull(cache, "Cache");
         entry = new SheetGroupEntry(cache);
     }
 
@@ -101,7 +102,7 @@ public final class SheetGroup
     public SpriteSheet add(ResourceKey id, ResourceKey image, SheetGrid grid)
     {
         checkUsable();
-        ImageCache.checkNotNull(grid, NAME_GRID);
+        Checks.notNull(grid, NAME_GRID);
         return add(id, image, grid, grid.cellWidth() / 2.0, grid.cellHeight() / 2.0, SheetCode.INSTANCE);
     }
 
@@ -146,7 +147,7 @@ public final class SheetGroup
     public SpriteSheet add(ResourceKey id, ResourceKey image, SheetFrames frames)
     {
         checkUsable();
-        ImageCache.checkNotNull(frames, NAME_FRAMES);
+        Checks.notNull(frames, NAME_FRAMES);
         return add(id, image, frames, frames.frameWidth() / 2.0, frames.frameHeight() / 2.0, SheetCode.INSTANCE);
     }
 
@@ -194,7 +195,7 @@ public final class SheetGroup
                     SheetContent definition)
     {
         checkUsable();
-        ImageCache.checkNotNull(grid, NAME_GRID);
+        Checks.notNull(grid, NAME_GRID);
         return entry.add(id, image, (key, handle) -> SheetCells.of(key, handle, grid), pivotX, pivotY, definition);
     }
 
@@ -218,7 +219,7 @@ public final class SheetGroup
                     SheetContent definition)
     {
         checkUsable();
-        ImageCache.checkNotNull(frames, NAME_FRAMES);
+        Checks.notNull(frames, NAME_FRAMES);
         return entry.add(id, image, (key, handle) -> SheetCells.of(key, handle, frames), pivotX, pivotY, definition);
     }
 

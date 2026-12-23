@@ -16,8 +16,12 @@
  */
 package com.b3dgs.lionengine.inventory.ui;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.resources.ResourceKey;
+
 /**
- * A grid area of a {@link PanelLayout}: where the cells of an inventory are drawn (REQ-INV-011, ADR-0171 decision 3).
+ * A grid area of a {@link PanelLayout}: where the cells of an inventory are drawn (REQ-INV-011, ADR-0171 decision 3,
+ * ADR-0477).
  *
  * <p>
  * The area has an id, unique in its layout, the top-left corner of its first cell relative to the top-left of the
@@ -37,10 +41,10 @@ package com.b3dgs.lionengine.inventory.ui;
  * @param cellWidth The width of a cell, in pixels (at least {@code 1}).
  * @param cellHeight The height of a cell, in pixels (at least {@code 1}).
  * @param cell The resource key of the image drawn in every cell, scaled to the cell; {@code null} for none (see
- *            {@link #hasCell()}), never empty.
+ *            {@link #hasCell()}).
  * @since 11.0.0
  */
-public record GridArea(String id, int x, int y, int cellWidth, int cellHeight, String cell)
+public record GridArea(String id, int x, int y, int cellWidth, int cellHeight, ResourceKey cell)
 {
     /**
      * Creates a grid area.
@@ -50,20 +54,14 @@ public record GridArea(String id, int x, int y, int cellWidth, int cellHeight, S
      * @param y The top edge of the first cell, in pixels from the top edge of the panel, Y down.
      * @param cellWidth The width of a cell, in pixels (at least {@code 1}).
      * @param cellHeight The height of a cell, in pixels (at least {@code 1}).
-     * @param cell The resource key of the image drawn in every cell, scaled to the cell; {@code null} for none, never
-     *            empty.
-     * @throws IllegalArgumentException If the id is {@code null} or empty, a size is below {@code 1}, or the cell key
-     *             is empty.
+     * @param cell The resource key of the image drawn in every cell, scaled to the cell; {@code null} for none.
+     * @throws IllegalArgumentException If the id is {@code null} or empty, or a size is below {@code 1}.
      */
     public GridArea
     {
         PanelLayout.checkText(id, PanelLayout.NAME_ID);
-        PanelLayout.checkSize(cellWidth, "Cell width");
-        PanelLayout.checkSize(cellHeight, "Cell height");
-        if (cell != null)
-        {
-            PanelLayout.checkText(cell, "Cell");
-        }
+        Checks.positive(cellWidth, "Cell width");
+        Checks.positive(cellHeight, "Cell height");
     }
 
     /**

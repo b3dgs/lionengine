@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.TextAlign;
 
 /**
@@ -70,38 +71,6 @@ public abstract class Widget
     private static final String MARKER_AFTER = ">";
     /** Distance between a value text and its markers, in pixels at scale {@code 1}. */
     private static final int MARKER_GAP = 5;
-    /** End of the message of a {@code null} argument. */
-    private static final String ERROR_NULL = " must not be null";
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
-    }
-
-    /**
-     * Checks a size.
-     *
-     * @param width The width.
-     * @param height The height.
-     * @throws IllegalArgumentException If a size is below {@code 1}.
-     */
-    static void checkSize(int width, int height)
-    {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Size below 1: " + width + " x " + height);
-        }
-    }
 
     /**
      * Tells whether a text is empty, without {@code CharSequence.isEmpty()}, which Android has only from API 35
@@ -157,12 +126,12 @@ public abstract class Widget
     {
         super();
 
-        checkNotNull(id, "Id");
+        Checks.notNull(id, "Id");
         if (id.isEmpty())
         {
             throw new IllegalArgumentException("Id must not be empty");
         }
-        checkNotNull(label, NAME_LABEL);
+        Checks.notNull(label, NAME_LABEL);
         this.id = id;
         this.label = label;
     }
@@ -229,7 +198,7 @@ public abstract class Widget
      */
     public final void setBounds(int x, int y, int width, int height)
     {
-        checkSize(width, height);
+        Checks.positive(width, height, "Size");
         checkWidth(page, width);
         this.x = x;
         this.y = y;
@@ -258,10 +227,7 @@ public abstract class Widget
      */
     public final void setGapBefore(int pixels)
     {
-        if (pixels < 0)
-        {
-            throw new IllegalArgumentException("Gap negative: " + pixels);
-        }
+        Checks.notNegative(pixels, "Gap");
         gapBefore = pixels;
     }
 
@@ -283,7 +249,7 @@ public abstract class Widget
      */
     public final void setLabel(CharSequence label)
     {
-        checkNotNull(label, NAME_LABEL);
+        Checks.notNull(label, NAME_LABEL);
         this.label = label;
     }
 
@@ -307,7 +273,7 @@ public abstract class Widget
      */
     public final void setValueText(CharSequence text)
     {
-        checkNotNull(text, "Value text");
+        Checks.notNull(text, "Value text");
         valueText = text;
     }
 
@@ -373,7 +339,7 @@ public abstract class Widget
      */
     public final void setTooltip(CharSequence text)
     {
-        checkNotNull(text, "Tooltip");
+        Checks.notNull(text, "Tooltip");
         tooltip = text;
     }
 

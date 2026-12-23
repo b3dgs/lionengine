@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -66,37 +67,48 @@ final class TextBoxExampleTest
         // title 13, dialogue 30 + 15 + 35 + 36 glyphs, label 7
         assertEquals(136, commands.size());
         // The Lighthouse: 134 pixels at scale 2, centered in 320; 20 pixels high, centered in 30
-        assertEquals(93.0F, commands.getX(0));
-        assertEquals(23.0F, commands.getY(0));
-        assertEquals(2.0F, commands.getScaleX(0));
-        assertEquals(0xFFFFD34D, commands.getTint(0));
-        assertEquals(TextBoxExample.LAYER, commands.getLayer(0));
-        assertEquals(TextBoxExample.BOX_X, commands.getX(13));
-        assertEquals(FIRST_LINE_Y, commands.getY(13));
-        assertEquals(1.0F, commands.getScaleX(13));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(93.0F, command.getX());
+        assertEquals(23.0F, command.getY());
+        assertEquals(2.0F, command.getScaleX());
+        assertEquals(0xFFFFD34D, command.getTint());
+        assertEquals(TextBoxExample.LAYER, command.getLayer());
+        commands.readEntry(13, command);
+        assertEquals(TextBoxExample.BOX_X, command.getX());
+        assertEquals(FIRST_LINE_Y, command.getY());
+        assertEquals(1.0F, command.getScaleX());
         // Every: the second line starts after the line feed
-        assertEquals(TextBoxExample.BOX_X, commands.getX(43));
-        assertEquals(FIRST_LINE_Y + PITCH, commands.getY(43));
-        assertEquals(FIRST_LINE_Y + 3 * PITCH, commands.getY(93));
+        commands.readEntry(43, command);
+        assertEquals(TextBoxExample.BOX_X, command.getX());
+        assertEquals(FIRST_LINE_Y + PITCH, command.getY());
+        commands.readEntry(93, command);
+        assertEquals(FIRST_LINE_Y + 3 * PITCH, command.getY());
         // More...: its last dot, 1 pixel wide and advancing by 2, ends 1 pixel before the right edge of the box
-        assertEquals(TextBoxExample.BOX_X + TextBoxExample.BOX_WIDTH - 2.0F, commands.getX(135));
-        assertEquals(TextBoxExample.LABEL_Y + 1.0F, commands.getY(135));
-        assertEquals(0xFF9AD0FF, commands.getTint(135));
+        commands.readEntry(135, command);
+        assertEquals(TextBoxExample.BOX_X + TextBoxExample.BOX_WIDTH - 2.0F, command.getX());
+        assertEquals(TextBoxExample.LABEL_Y + 1.0F, command.getY());
+        assertEquals(0xFF9AD0FF, command.getTint());
 
         final int third = page(resources, commands, second);
 
         assertEquals(246, third);
         assertEquals(13 + 35 + 33 + 14 + 7, commands.size());
-        assertEquals(FIRST_LINE_Y, commands.getY(13));
-        assertEquals(FIRST_LINE_Y + 2 * PITCH, commands.getY(94));
-        assertEquals(TextBoxExample.LABEL_Y + 1.0F, commands.getY(95));
+        commands.readEntry(13, command);
+        assertEquals(FIRST_LINE_Y, command.getY());
+        commands.readEntry(94, command);
+        assertEquals(FIRST_LINE_Y + 2 * PITCH, command.getY());
+        commands.readEntry(95, command);
+        assertEquals(TextBoxExample.LABEL_Y + 1.0F, command.getY());
 
         final int end = page(resources, commands, third);
 
         assertEquals(TextBoxExample.DIALOGUE.length(), end);
         // title 13, question 22, End 3
         assertEquals(38, commands.size());
-        assertEquals(TextBoxExample.BOX_X, commands.getX(13));
-        assertEquals(TextBoxExample.BOX_X + TextBoxExample.BOX_WIDTH - 5.0F, commands.getX(37));
+        commands.readEntry(13, command);
+        assertEquals(TextBoxExample.BOX_X, command.getX());
+        commands.readEntry(37, command);
+        assertEquals(TextBoxExample.BOX_X + TextBoxExample.BOX_WIDTH - 5.0F, command.getX());
     }
 }

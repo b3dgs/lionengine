@@ -159,13 +159,13 @@ final class HostAllocationTest
                 step();
             }
 
-            final int foreign = stale.client.getForeignSnapshots();
+            final int foreign = stale.client.getStats().getForeignSnapshots();
             final int applied = guest.client.getSnapshotTick();
             final long allocated = AllocationMeasure.steadyState(this::round, ALLOCATION_TOLERANCE);
 
             assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
             assertTrue(guest.client.getSnapshotTick() > applied + STEPS / 2);
-            assertTrue(stale.client.getForeignSnapshots() > foreign + STEPS / 6);
+            assertTrue(stale.client.getStats().getForeignSnapshots() > foreign + STEPS / 6);
             assertEquals(ClientWorld.NO_SNAPSHOT, stale.client.getSnapshotTick());
             assertEquals(0, host.getServerWorld().getOversizedSnapshots());
         }

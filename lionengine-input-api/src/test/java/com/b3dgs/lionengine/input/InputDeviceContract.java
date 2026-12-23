@@ -1079,6 +1079,27 @@ public abstract class InputDeviceContract
     }
 
     /**
+     * The character of a key is one printable character or none; a code that is no key, a key of the keypad and a key
+     * that types nothing have none; an unknown code is refused.
+     */
+    @Test
+    void testKeyCharacter()
+    {
+        final InputDevice device = createDevice(new InboxSpy());
+
+        for (int i = 0; i < Key.NAMES.length; i++)
+        {
+            final String character = device.getKeyCharacter(Key.FIRST + i);
+            assertTrue(character == null || !character.isBlank(), InputCodes.getName(Key.FIRST + i));
+        }
+        assertNull(device.getKeyCharacter(Key.LEFT));
+        assertNull(device.getKeyCharacter(Key.NUMPAD_1));
+        assertNull(device.getKeyCharacter(PointerButton.LEFT));
+        assertNull(device.getKeyCharacter(GamepadAxis.LEFT_X));
+        assertThrows(IllegalArgumentException.class, () -> device.getKeyCharacter(InputState.NO_CODE));
+    }
+
+    /**
      * Every device refuses intensities outside {@code [0, 1]} and durations outside {@code (0, 10]}, and accepts the
      * bounds and a stop, whether it can rumble or not.
      */

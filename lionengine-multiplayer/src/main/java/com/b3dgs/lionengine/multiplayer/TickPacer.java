@@ -55,19 +55,17 @@ final class TickPacer
     private int sinceAdjustment = SPACING;
     /** The updates left during which the leads are ignored, after a jump. */
     private int ignored;
-    /** The updates that ran two ticks. */
-    private int doubles;
-    /** The updates that ran no tick. */
-    private int skipped;
-    /** The jumps. */
-    private int jumps;
+    /** The measurements, where the adjustments and the jumps are counted. */
+    private final ClientWorldStats stats;
 
     /**
      * Creates the alignment of a client world, at the default target.
+     *
+     * @param stats The measurements of the client world.
      */
-    TickPacer()
+    TickPacer(ClientWorldStats stats)
     {
-        super();
+        this.stats = stats;
     }
 
     /**
@@ -133,7 +131,7 @@ final class TickPacer
         final boolean far = Math.abs((long) destination - tick) > JUMP_DISTANCE;
         if (far)
         {
-            jumps++;
+            stats.jump();
             sinceAdjustment = 1;
             ignored = roundTripTicks + 2 * snapshotInterval;
         }
@@ -169,36 +167,6 @@ final class TickPacer
     }
 
     /**
-     * Returns the updates that ran two ticks.
-     *
-     * @return The count.
-     */
-    int getDoubles()
-    {
-        return doubles;
-    }
-
-    /**
-     * Returns the updates that ran no tick.
-     *
-     * @return The count.
-     */
-    int getSkipped()
-    {
-        return skipped;
-    }
-
-    /**
-     * Returns the jumps.
-     *
-     * @return The count.
-     */
-    int getJumps()
-    {
-        return jumps;
-    }
-
-    /**
      * Decides the ticks of an update from a lead.
      *
      * @param lead The lead.
@@ -211,12 +179,12 @@ final class TickPacer
         if (lead < LOW_LEAD)
         {
             ticks = 2;
-            doubles++;
+            stats.updateTwice();
         }
         else if (lead > target + HIGH_MARGIN)
         {
             ticks = 0;
-            skipped++;
+            stats.skipUpdate();
         }
         return ticks;
     }

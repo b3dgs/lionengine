@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.audio;
 
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioDecoders;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.codec.adlmidi.AdlMidiDecoder;
@@ -87,8 +88,7 @@ public final class AdlMidiExample
                        new AdlMidiDecoder(XMI,
                                           bank,
                                           AdlMidiEmulator.DOSBOX,
-                                          AdlMidiDecoder.DEFAULT_SAMPLE_RATE,
-                                          AdlMidiDecoder.DEFAULT_MAX_FRAMES));
+                                          DecoderSettings.DEFAULT));
         return decoders;
     }
 

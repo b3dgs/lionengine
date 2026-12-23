@@ -90,10 +90,7 @@ public final class DefinitionException extends RuntimeException
      */
     private static String format(String message, JsonValue value, String id, String parameter)
     {
-        if (value == null)
-        {
-            throw new IllegalArgumentException("Value must not be null");
-        }
+        Checks.notNull(value, "Value");
         final StringBuilder text = location(message, value.getSource(), value.getLine(), value.getColumn(),
                                             value.getPath());
         appendPart(text, id);

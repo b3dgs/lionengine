@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.b3dgs.lionengine</groupId>
+        <artifactId>lionengine</artifactId>
+        <version>11.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>lionengine-launcher-awt</artifactId>
+    <packaging>jar</packaging>
+    <name>LionEngine Launcher AWT</name>
+    <description>Launcher of a game on the AWT desktop</description>
+    <properties>
+        <!-- Desktop-only module (ADR-0044), Java 21 class files (ADR-0393); excluded from Android builds, where
+             launcher-android launches a game (ADR-0487). -->
+        <desktop.only>true</desktop.only>
+        <radial.base-package>com.b3dgs.lionengine.launcher.awt</radial.base-package>
+    </properties>
+    <dependencies>
+        <!-- ADR-0487: the options, the context and the launch every front-end shares. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-composition</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-awt</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-render-awt</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-input-awt</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The gamepads: SDL works beside any window and brings LWJGL with its natives. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-input-sdl</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-javasound</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The folder of the saves of the user. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0045: PlatformRequirement of the core test JAR, for the tests in a window. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- ADR-0393: LWJGL, which reads the gamepads, needs no option on JDK 21 and some on a later one
+                         (profile lwjgl-later-jdk of the aggregator). -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs}</argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

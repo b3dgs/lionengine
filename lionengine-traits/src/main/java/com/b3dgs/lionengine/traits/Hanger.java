@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -159,21 +160,6 @@ public final class Hanger
     }
 
     /**
-     * Checks a value positive or zero and finite.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is negative, infinite or not a number.
-     */
-    private static void checkPositive(double value, String name)
-    {
-        if (!Double.isFinite(value) || value < 0.0)
-        {
-            throw new IllegalArgumentException(name + " is not finite and positive or zero: " + value);
-        }
-    }
-
-    /**
      * Returns the horizontal place of the hands.
      *
      * @return The place, in meters from the middle of the top of the box, positive to the right.
@@ -203,10 +189,7 @@ public final class Hanger
      */
     public void setHands(double handsX, double handsY)
     {
-        if (!Double.isFinite(handsX) || !Double.isFinite(handsY))
-        {
-            throw new IllegalArgumentException("Hands are not finite: " + handsX + ", " + handsY);
-        }
+        Checks.finite(handsX, handsY, "Hands");
         this.handsX = handsX;
         this.handsY = handsY;
     }
@@ -230,7 +213,7 @@ public final class Hanger
      */
     public void setCatchDistance(double catchDistance)
     {
-        checkPositive(catchDistance, "Catch distance");
+        Checks.notNegative(catchDistance, "Catch distance");
         this.catchDistance = catchDistance;
     }
 
@@ -252,7 +235,7 @@ public final class Hanger
      */
     public void setDelay(double delay)
     {
-        checkPositive(delay, "Hang delay");
+        Checks.notNegative(delay, "Hang delay");
         this.delay = delay;
     }
 
@@ -275,7 +258,7 @@ public final class Hanger
      */
     public void setClimbDuration(double climbDuration)
     {
-        checkPositive(climbDuration, "Climb duration");
+        Checks.notNegative(climbDuration, "Climb duration");
         this.climbDuration = climbDuration;
     }
 

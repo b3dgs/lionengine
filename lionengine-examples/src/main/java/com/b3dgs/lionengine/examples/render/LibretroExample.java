@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * A filter of two passes loaded from a libretro {@code .glslp} preset and its GLSL files, with a parameter the game
- * tunes (REQ-FILTER-007, REQ-FILTER-008, REQ-DOC-001, ADR-0135).
+ * tunes (REQ-FILTER-003, REQ-FILTER-007, REQ-FILTER-008, REQ-DOC-001, ADR-0135, ADR-0479).
  *
  * <p>
  * The preset {@link #PRESET}, written for the project and packaged with the classes as its two shader files, makes a
@@ -38,7 +38,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * output, weighted by the parameter {@link #GLOW_PARAMETER}, whose default the preset sets. The game loads it with
  * {@link LibretroShaders#loadPreset(Resources, ResourceKey, OutputFilter)} as the scaling filter {@link #GLOW},
  * registers it on its render backend, and asks for the chain {@link #CHAIN}. A GPU backend runs the passes; a CPU
- * backend has no version of them, so the platform replaces the filter with {@code NONE} and reports it. A game that
+ * backend has no version of them, so the platform replaces the filter with {@code NONE} and reports it. A settings menu
+ * that offers a preset asks the backend first whether it can run on the graphics card of the player
+ * ({@link #choose(RenderBackend, Platform)}), since a driver may refuse a shader that others compile. A game that
  * uses a libretro file it did not write records its license as an asset (ADR-0023); the files of this example are the
  * project's own.
  * </p>
@@ -102,6 +104,26 @@ public final class LibretroExample
         register(backend, resources);
         platform.addDisplayListener(listener);
         platform.apply(platform.getDisplayRequest().withFilters(CHAIN));
+    }
+
+    /**
+     * Chooses the glow in a settings menu, once it is registered: requests {@link #CHAIN}, keeping the other settings,
+     * only if the backend can run it. A driver that refuses a shader is then an option the menu shows as not available,
+     * where requesting it would end the game at its next frame.
+     *
+     * @param backend The render backend the glow is registered on.
+     * @param platform The started platform, with the backend attached.
+     * @return {@code true} if the glow is requested; {@code false} if the backend cannot run it, the filters of the
+     *         player being kept.
+     */
+    public static boolean choose(RenderBackend backend, Platform platform)
+    {
+        final boolean ready = backend.prepare(GLOW);
+        if (ready)
+        {
+            platform.apply(platform.getDisplayRequest().withFilters(CHAIN));
+        }
+        return ready;
     }
 
     /**

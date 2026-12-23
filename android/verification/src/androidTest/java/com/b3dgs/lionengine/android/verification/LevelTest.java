@@ -35,7 +35,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.composition.LevelProgress;
+import com.b3dgs.lionengine.composition.level.LevelProgress;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -222,10 +222,12 @@ public final class LevelTest
         final ObjectLayer more = (ObjectLayer) level.layers().get(1);
         assertEquals(0, more.checkpoints().get(0).order());
         assertEquals(Transition.SEAMLESS, more.exits().get(0).transition());
-        final byte[] written = LevelWriter.write(level);
+        final byte[] written = new LevelWriter().write(level);
         assertEquals(level, LevelReader.read(new JsonReader().read(written, SOURCE), null, null));
         assertEquals(new String(written, StandardCharsets.UTF_8),
-                     new String(LevelWriter.write(LevelReader.read(new JsonReader().read(written, SOURCE), null, null)),
+                     new String(new LevelWriter().write(LevelReader.read(new JsonReader().read(written, SOURCE),
+                                                                         null,
+                                                                         null)),
                                 StandardCharsets.UTF_8));
 
         final Resources linked = resources(FULL, OTHER);

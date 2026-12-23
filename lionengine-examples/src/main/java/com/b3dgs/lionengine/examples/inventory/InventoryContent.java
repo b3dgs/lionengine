@@ -21,17 +21,22 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
-import com.b3dgs.lionengine.inventory.ui.UiStyle;
+import com.b3dgs.lionengine.inventory.ui.InventoryStyle;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
- * The font and the backpack of {@link InventoryScene} (REQ-INV-014, REQ-DOC-001, ADR-0179).
+ * The font, the layouts and the backpack of {@link InventoryScene} (REQ-INV-014, REQ-DOC-001, ADR-0179).
  */
 final class InventoryContent
 {
     /** Key of the font file, a proportional BMFont (ADR-0195), also the id of its sheet. */
     static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
+    /** Key of the layout of the heads-up panel. */
+    static final ResourceKey HUD_LAYOUT = new ResourceKey("inventory/hud_panel.json");
+    /** Key of the layout of the pouch panel. */
+    static final ResourceKey POUCH_LAYOUT = new ResourceKey("inventory/pouch_panel.json");
     /** Columns of the backpack. */
     static final int COLUMNS = 10;
     /** Rows of the backpack. */
@@ -73,11 +78,11 @@ final class InventoryContent
      *
      * @param resources The resources serving the font file and its page image.
      * @param sheets The sheets acquiring the font image, released by the scene.
-     * @return The style: the font at scale 1 and the default colors.
+     * @return The style: the default theme over the font, at scale 1, and the default highlight colors.
      */
-    static UiStyle createStyle(Resources resources, SheetGroup sheets)
+    static InventoryStyle createStyle(Resources resources, SheetGroup sheets)
     {
-        return new UiStyle(new FontLoader(resources).load(sheets, FONT));
+        return new InventoryStyle(new UiTheme(new FontLoader(resources).load(sheets, FONT)));
     }
 
     /**

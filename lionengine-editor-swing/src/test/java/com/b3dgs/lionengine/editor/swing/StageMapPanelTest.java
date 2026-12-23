@@ -41,9 +41,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.StageMap;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
+import com.b3dgs.lionengine.editor.view.level.PlaceItem;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -190,7 +192,7 @@ final class StageMapPanelTest
         assertTrue(view.click(x, y, 2));
         final LevelTab tab = LevelTab.of(shell.getTabs().getContent(meadow));
         assertNotNull(tab);
-        assertEquals(new PlaceItem(LevelTool.EXIT, THINGS, 0), tab.getSides().getPlaces().getSelection());
+        assertEquals(new PlaceItem(LevelTool.EXIT, THINGS, 0), tab.getSides().getTools().getPlaces().getSelection());
 
         shell.getTabs().select(panel.getKey());
         final LevelEdits edits = new LevelEdits(shell.getWorkspace().getDocument(meadow).getRoot());

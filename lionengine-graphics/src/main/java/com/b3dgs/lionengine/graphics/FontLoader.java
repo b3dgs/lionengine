@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import java.nio.charset.StandardCharsets;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -89,7 +90,7 @@ public final class FontLoader
     {
         super();
 
-        ImageCache.checkNotNull(resources, "Resources");
+        Checks.notNull(resources, "Resources");
         this.resources = resources;
     }
 
@@ -111,8 +112,8 @@ public final class FontLoader
      */
     public BitmapFont load(SheetGroup group, ResourceKey key)
     {
-        ImageCache.checkNotNull(group, "Group");
-        ImageCache.checkNotNull(key, "Key");
+        Checks.notNull(group, "Group");
+        Checks.notNull(key, "Key");
         group.checkUsable();
         final byte[] bytes = resources.readBytes(key, MAX_SIZE);
         if (bytes.length > MAX_SIZE)

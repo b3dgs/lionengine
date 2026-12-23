@@ -18,11 +18,13 @@ package com.b3dgs.lionengine.editor.view;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.live.SheetReloader;
 import com.b3dgs.lionengine.editor.EditorImages;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -145,14 +147,10 @@ public final class SheetPreview implements ViewScene
                         int logicalWidth,
                         int logicalHeight)
     {
-        if (document == null || resources == null || textures == null)
-        {
-            throw new IllegalArgumentException("Document, resources and textures must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         if (!SheetLoader.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not a sheet file: " + document.getFormat());
@@ -276,10 +274,7 @@ public final class SheetPreview implements ViewScene
      */
     public void setMode(Mode value)
     {
-        if (value == null)
-        {
-            throw new IllegalArgumentException("Mode must not be null");
-        }
+        Checks.notNull(value, "Mode");
         mode = value;
     }
 

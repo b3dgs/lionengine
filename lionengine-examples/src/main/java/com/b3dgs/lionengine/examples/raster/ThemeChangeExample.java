@@ -17,13 +17,13 @@
 package com.b3dgs.lionengine.examples.raster;
 
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.Theme;
-import com.b3dgs.lionengine.graphics.ThemeFade;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
-import com.b3dgs.lionengine.graphics.ThemeView;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Theme;
+import com.b3dgs.lionengine.scenery.ThemeFade;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.scenery.ThemeView;
 
 /**
  * A level whose theme changes once, when the evening falls, in {@value #SECONDS} seconds (REQ-RASTER-006, REQ-DOC-001,

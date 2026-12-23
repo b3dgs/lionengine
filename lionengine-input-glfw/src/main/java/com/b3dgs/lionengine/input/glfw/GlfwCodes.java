@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 
 /**
  * Tables from GLFW key tokens and mouse buttons to engine input codes (REQ-IN-002, REQ-IN-010, ADR-0035, ADR-0096,
- * ADR-0129, ADR-0351, ADR-0465).
+ * ADR-0129, ADR-0351, ADR-0465), and back for the keys (ADR-0472).
  *
  * <p>
  * A GLFW key token names a key by its position on a US keyboard, as the engine keys do, so each engine key has one
@@ -149,6 +149,25 @@ final class GlfwCodes
             return KEYS[key];
         }
         return NONE;
+    }
+
+    /**
+     * Returns the GLFW key of an engine code.
+     *
+     * @param code The engine code.
+     * @return The GLFW key token, {@link #NONE} if the code is no key or no GLFW key has it.
+     */
+    static int token(int code)
+    {
+        int token = NONE;
+        for (int key = 0; key < KEYS.length && token == NONE; key++)
+        {
+            if (code != NONE && KEYS[key] == code)
+            {
+                token = key;
+            }
+        }
+        return token;
     }
 
     /**

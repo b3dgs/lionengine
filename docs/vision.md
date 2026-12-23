@@ -15,7 +15,7 @@ LionEngine is a 2D game engine written in Java. It provides a reusable foundatio
 5. **Composition**: object behaviors are composable through traits and systems.
 6. **Implementation choice where constraints differ**: several implementations of one contract may coexist (game loops, renderers, audio backends, resource providers); the object model is deliberately one (ADR-0021).
 7. **No premature over-architecture**: ECS, networking and GPU rendering are not imposed on every project: a game that uses no objects links neither `ecs` nor `traits`, `network` and `multiplayer` are optional, and the AWT renderer needs no GPU.
-8. **Predictability**: fixed-step deterministic simulation, explicit lifetimes, no reflection, no hidden threads: the shared modules start none, and a platform or a backend starts only those it documents (ADR-0017 to ADR-0020, ADR-0155).
+8. **Predictability**: fixed-step deterministic simulation, explicit lifetimes, no reflection, no hidden threads: the shared modules start none but the decoder of the streamed sounds, while one plays, and a platform or a backend starts only those it documents (ADR-0017 to ADR-0020, ADR-0155, ADR-0473).
 
 ## Functional scope
 

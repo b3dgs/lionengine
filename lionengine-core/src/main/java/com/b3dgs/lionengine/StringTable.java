@@ -119,26 +119,8 @@ public final class StringTable
      */
     public static StringTable read(JsonValue root, PluralRule rule)
     {
-        if (rule == null)
-        {
-            throw new IllegalArgumentException("Plural rule must not be null");
-        }
+        Checks.notNull(rule, "Plural rule");
         return StringTableReader.read(root, rule);
-    }
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
     }
 
     /** The language tag, as given. */
@@ -221,7 +203,7 @@ public final class StringTable
      */
     public StringTable withFallback(StringTable fallback)
     {
-        checkNotNull(fallback, "Fallback");
+        Checks.notNull(fallback, "Fallback");
         return new StringTable(language, rule, texts, plurals, keys, fallback);
     }
 
@@ -234,7 +216,7 @@ public final class StringTable
      */
     public boolean has(String key)
     {
-        checkNotNull(key, KEY);
+        Checks.notNull(key, KEY);
         return find(key) != null;
     }
 
@@ -306,8 +288,8 @@ public final class StringTable
      */
     public StringBuilder append(StringBuilder target, String key, CharSequence... arguments)
     {
-        checkNotNull(target, TARGET);
-        checkNotNull(arguments, ARGUMENTS);
+        Checks.notNull(target, TARGET);
+        Checks.notNull(arguments, ARGUMENTS);
         return StringPattern.append(target, get(key), 0L, arguments);
     }
 
@@ -325,8 +307,8 @@ public final class StringTable
      */
     public StringBuilder appendPlural(StringBuilder target, String key, long count, CharSequence... arguments)
     {
-        checkNotNull(target, TARGET);
-        checkNotNull(arguments, ARGUMENTS);
+        Checks.notNull(target, TARGET);
+        Checks.notNull(arguments, ARGUMENTS);
         return StringPattern.append(target, getPlural(key, count), count, arguments);
     }
 
@@ -389,7 +371,7 @@ public final class StringTable
      */
     public List<String> findProblems(StringTable reference)
     {
-        checkNotNull(reference, "Reference");
+        Checks.notNull(reference, "Reference");
         final List<String> problems = new ArrayList<>();
         final int count = reference.keys.size();
         for (int i = 0; i < count; i++)
@@ -492,7 +474,7 @@ public final class StringTable
      */
     private StringTable require(String key)
     {
-        checkNotNull(key, KEY);
+        Checks.notNull(key, KEY);
         final StringTable owner = find(key);
         if (owner == null)
         {

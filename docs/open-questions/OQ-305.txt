@@ -1,1 +1,0 @@
-open: | `OQ-305` | The logic of the level tab out of the Swing module | Open, recommendation in its row | Before another front end or an agent needs a gesture of the level tab |

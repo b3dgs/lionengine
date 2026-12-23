@@ -24,7 +24,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Runs {@link RenderCommandExample} (REQ-DOC-001, ADR-0156).
+ * Runs {@link RenderCommandExample} (REQ-DOC-001, ADR-0156, ADR-0485).
  */
 final class RenderCommandExampleTest
 {
@@ -38,6 +38,15 @@ final class RenderCommandExampleTest
                              "layer 0 texture 3 at 4.0,4.0 in 8,8 64x48",
                              "layer 1 texture 2 at 160.0,120.0 in 0,0 320x240"),
                      RenderCommandExample.readFrame());
+    }
+
+    /**
+     * The first entry added is read whatever its layer, its viewport moved right by the guard.
+     */
+    @Test
+    void testReadFirst()
+    {
+        assertEquals("320x240 texture 2 from 16 guard 16", RenderCommandExample.readFirst());
     }
 
     /**

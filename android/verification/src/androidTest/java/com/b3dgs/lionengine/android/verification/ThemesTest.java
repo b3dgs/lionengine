@@ -16,10 +16,8 @@
  */
 package com.b3dgs.lionengine.android.verification;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -44,26 +42,25 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.RasterPalette;
-import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
-import com.b3dgs.lionengine.graphics.Theme;
-import com.b3dgs.lionengine.graphics.ThemeDefinition;
-import com.b3dgs.lionengine.graphics.ThemeFade;
-import com.b3dgs.lionengine.graphics.ThemeGenerator;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Theme;
+import com.b3dgs.lionengine.scenery.ThemeColors;
+import com.b3dgs.lionengine.scenery.ThemeDefinition;
+import com.b3dgs.lionengine.scenery.ThemeFade;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
- * Runs the themes of {@code graphics} on Android API 26: a theme file read with its members, defaults and refusals
+ * Runs the themes of {@code scenery} on Android API 26: a theme file read with its members, defaults and refusals
  * ({@code ThemeLoader}); the sky in bands of lines and the gradation of the colors of a palette through the line
  * palette ({@code Theme}); the fade between two themes by weight, by time and by position, its sky, its colors, its
- * backgrounds, its water and its tints ({@code ThemeFade}); a theme generated from four key colors, deterministic and
- * read back by the loader ({@code ThemeGenerator}). Expected values are the ones of the JVM tests of
- * {@code lionengine-graphics} (ThemeLoaderTest, ThemeTest, ThemeFadeTest, ThemeGeneratorTest; REQ-RASTER-006,
- * REQ-RASTER-007, ADR-0439, ADR-0441).
+ * backgrounds, its water and its tints ({@code ThemeFade}); the arithmetic of the colors ({@code ThemeColors}).
+ * Expected values are the ones of the JVM tests of {@code lionengine-scenery} (ThemeLoaderTest, ThemeTest,
+ * ThemeFadeTest, ThemeColorsTest; REQ-RASTER-006, REQ-RASTER-007, ADR-0439, ADR-0441).
  */
 @RunWith(AndroidJUnit4.class)
 public final class ThemesTest
@@ -255,13 +252,13 @@ public final class ThemesTest
     }
 
     /**
-     * Draws a frame of the theme or of the fade and returns the entries in presentation order.
+     * Draws a frame of the theme or of the fade, whose entries are then read in presentation order.
      *
      * @param theme The theme, {@code null} for the fade.
      * @param fade The fade.
-     * @return The entries, in presentation order.
+     * @return The number of entries.
      */
-    private List<Integer> present(Theme theme, ThemeFade fade)
+    private int present(Theme theme, ThemeFade fade)
     {
         commands.clear();
         if (theme == null)
@@ -272,30 +269,27 @@ public final class ThemesTest
         {
             theme.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
         }
-        final List<Integer> frame = new ArrayList<>();
-        for (int rank = 0; rank < commands.size(); rank++)
-        {
-            frame.add(Integer.valueOf(commands.getEntry(rank)));
-        }
-        return frame;
+        return commands.size();
     }
 
     /**
      * Checks a band of the sky.
      *
-     * @param entry The entry of the band.
+     * @param rank The rank of the band in presentation order.
      * @param top The top line.
      * @param height The height.
      * @param argb The color.
      */
-    private void assertBand(int entry, int top, int height, int argb)
+    private void assertBand(int rank, int top, int height, int argb)
     {
-        assertEquals(Theme.SKY_LAYER, commands.getLayer(entry));
-        assertEquals(0.0F, commands.getX(entry), 0.0F);
-        assertEquals(top, commands.getY(entry), 0.0F);
-        assertEquals(WIDTH, commands.getScaleX(entry), 0.0F);
-        assertEquals(height, commands.getScaleY(entry), 0.0F);
-        assertEquals(Integer.toHexString(commands.getTint(entry)), argb, commands.getTint(entry));
+        final RenderCommand command = new RenderCommand();
+        commands.read(rank, command);
+        assertEquals(Theme.SKY_LAYER, command.getLayer());
+        assertEquals(0.0F, command.getX(), 0.0F);
+        assertEquals(top, command.getY(), 0.0F);
+        assertEquals(WIDTH, command.getScaleX(), 0.0F);
+        assertEquals(height, command.getScaleY(), 0.0F);
+        assertEquals(Integer.toHexString(command.getTint()), argb, command.getTint());
     }
 
     /**
@@ -363,13 +357,15 @@ public final class ThemesTest
         final Theme sky = create(FIRST,
                                  "\"sky\": {\"band\": 20, \"stops\": [{\"line\": 0, \"color\": \"#000000\"},"
                                       + " {\"line\": 40, \"color\": \"#204080\"}]}, \"background\": \"theme/hills.json\"");
-        final List<Integer> frame = present(sky, null);
-        assertEquals(5, frame.size());
-        assertBand(frame.get(0).intValue(), 0, 20, OPAQUE);
-        assertBand(frame.get(1).intValue(), 20, 20, OPAQUE | 0x102040);
-        assertBand(frame.get(2).intValue(), 40, 8, OPAQUE | 0x204080);
-        assertEquals(1, commands.getLayer(frame.get(3).intValue()));
-        assertEquals(1.0F, commands.getAlpha(frame.get(3).intValue()), 0.0F);
+        final int size = present(sky, null);
+        assertEquals(5, size);
+        assertBand(0, 0, 20, OPAQUE);
+        assertBand(1, 20, 20, OPAQUE | 0x102040);
+        assertBand(2, 40, 8, OPAQUE | 0x204080);
+        final RenderCommand command = new RenderCommand();
+        commands.read(3, command);
+        assertEquals(1, command.getLayer());
+        assertEquals(1.0F, command.getAlpha(), 0.0F);
 
         final Theme gradation = create(FIRST,
                                        "\"gradation\": {\"palette\": \"theme/palette.png\", \"band\": 8, \"colors\":"
@@ -428,43 +424,47 @@ public final class ThemesTest
         opened.add(fade);
 
         fade.follow(0.0, 100.0, 0.0);
-        List<Integer> frame = present(null, fade);
+        int size = present(null, fade);
         assertEquals(0.0, fade.getWeight(), 0.0);
-        assertEquals(5, frame.size());
-        assertBand(frame.get(0).intValue(), 0, 16, OPAQUE);
-        assertBand(frame.get(2).intValue(), 32, 16, OPAQUE);
-        assertEquals(1, commands.getLayer(frame.get(3).intValue()));
-        assertEquals(1.0F, commands.getAlpha(frame.get(3).intValue()), 0.0F);
+        assertEquals(5, size);
+        assertBand(0, 0, 16, OPAQUE);
+        assertBand(2, 32, 16, OPAQUE);
+        final RenderCommand command = new RenderCommand();
+        commands.read(3, command);
+        assertEquals(1, command.getLayer());
+        assertEquals(1.0F, command.getAlpha(), 0.0F);
         LinePalette palette = resolve(fade);
         assertEquals(0x000000, palette.getColor(0, 1));
         assertEquals(DARK, palette.getColor(0, 0));
         assertEquals(LIGHT, palette.getColor(HEIGHT - 1, 2));
 
         fade.follow(0.0, 100.0, 50.0);
-        frame = present(null, fade);
+        size = present(null, fade);
         assertEquals(2, fade.getStep());
         assertEquals(0.5, fade.getWeight(), 0.0);
-        assertEquals(6, frame.size());
-        assertBand(frame.get(0).intValue(), 0, 16, OPAQUE | 0x808080);
-        assertBand(frame.get(2).intValue(), 32, 16, OPAQUE | 0x808080);
-        final int clouds = frame.get(3).intValue();
-        assertEquals(0, commands.getLayer(clouds));
-        assertEquals(8, commands.getSourceHeight(clouds));
-        assertEquals(0.5F, commands.getAlpha(clouds), 0.0F);
-        assertEquals(1, commands.getLayer(frame.get(4).intValue()));
-        assertEquals(16, commands.getSourceHeight(frame.get(4).intValue()));
-        assertEquals(0.5F, commands.getAlpha(frame.get(4).intValue()), 0.0F);
+        assertEquals(6, size);
+        assertBand(0, 0, 16, OPAQUE | 0x808080);
+        assertBand(2, 32, 16, OPAQUE | 0x808080);
+        commands.read(3, command);
+        assertEquals(0, command.getLayer());
+        assertEquals(8, command.getSourceHeight());
+        assertEquals(0.5F, command.getAlpha(), 0.0F);
+        commands.read(4, command);
+        assertEquals(1, command.getLayer());
+        assertEquals(16, command.getSourceHeight());
+        assertEquals(0.5F, command.getAlpha(), 0.0F);
         palette = resolve(fade);
         assertEquals(0x808080, palette.getColor(0, 1));
         assertEquals(0x889098, palette.getColor(0, 0));
         assertEquals(LIGHT, palette.getColor(0, 2));
 
         fade.follow(0.0, 100.0, 100.0);
-        frame = present(null, fade);
+        size = present(null, fade);
         assertEquals(1.0, fade.getWeight(), 0.0);
-        assertEquals(4, frame.size());
-        assertBand(frame.get(0).intValue(), 0, 16, OPAQUE | 0xFFFFFF);
-        assertEquals(0, commands.getLayer(frame.get(3).intValue()));
+        assertEquals(4, size);
+        assertBand(0, 0, 16, OPAQUE | 0xFFFFFF);
+        commands.read(3, command);
+        assertEquals(0, command.getLayer());
         palette = resolve(fade);
         assertEquals(0xFFFFFF, palette.getColor(0, 1));
         assertEquals(0xFFFFFF, palette.getColor(0, 0));
@@ -538,55 +538,32 @@ public final class ThemesTest
     }
 
     /**
-     * The same key colors give the same file, other key colors another one, the defaults are the explicit ones, and
-     * the file is a theme the loader reads and a theme draws with the first band of the sky of the top color
-     * (ThemeGeneratorTest.testDeterministic, testDefaults, testLoads).
+     * The arithmetic of the colors is the one of the JVM (ThemeColorsTest), and a theme of the members the generator of
+     * the editor writes, which is not on a device, is read and draws with the first band of the sky of the top color.
      *
      * @throws IOException If a file cannot be written.
      */
     @Test
-    public void testGenerator() throws IOException
+    public void testGenerated() throws IOException
     {
-        final int top = 0x1C3C8C;
-        final int horizon = 0xC8E0F0;
-        final int bright = 0xFFF0C0;
-        final int darkness = 0x101040;
-        final RasterPalette palette = new RasterPaletteLoader(resources).load(PALETTE);
-        final byte[] first = new ThemeGenerator(top, horizon, bright, darkness, 0.75, 8).generate(PALETTE,
-                                                                                                     palette,
-                                                                                                     120,
-                                                                                                     320);
-        final byte[] second = new ThemeGenerator(top, horizon, bright, darkness, 0.75, 8).generate(PALETTE,
-                                                                                                      palette,
-                                                                                                      120,
-                                                                                                      320);
-        assertArrayEquals(first, second);
-        assertTrue(new String(first, StandardCharsets.UTF_8)
-                                                           .startsWith("{\n  \"format\": \"lionengine.theme\",\n  \"version\": 1,"));
-        final byte[] other = new ThemeGenerator(top, horizon, bright, 0x000000, 0.75, 8).generate(PALETTE,
-                                                                                                     palette,
-                                                                                                     120,
-                                                                                                     320);
-        assertNotEquals(new String(first, StandardCharsets.UTF_8), new String(other, StandardCharsets.UTF_8));
-        assertArrayEquals(new ThemeGenerator(top, horizon, bright, darkness, ThemeGenerator.DEFAULT_CONTRAST, 8)
-                                                                                                                .generate(PALETTE,
-                                                                                                                          palette,
-                                                                                                                          120,
-                                                                                                                          320),
-                          new ThemeGenerator(top, horizon, bright, darkness).generate(PALETTE, palette, 120, 320));
+        assertEquals(0x778899, ThemeColors.quantize(0x7F8091, ThemeColors.DEPTH_LOW));
+        assertEquals(0x081A2A, ThemeColors.quantize(0xFF081A2A, ThemeColors.DEPTH_FULL));
+        assertEquals(0x01FF80, ThemeColors.mix(0x00FF00, 0x01FFFF, 1L, 2L));
 
-        write(FIRST, new ThemeGenerator(top, horizon, bright, darkness, 1.0, 8).generate(PALETTE, palette, 120, 320));
-        final ThemeDefinition definition = new ThemeLoader(resources).load(FIRST);
-        assertEquals(8, definition.getColorDepth());
-        assertEquals(PALETTE, definition.getPaletteKey());
-        final Theme theme = new Theme(definition, cache, textures, HEIGHT);
-        opened.add(theme);
+        final Theme theme = create(FIRST, """
+            "colorDepth": 8,
+            "sky": {"stops": [{"line": 0, "color": "#1C3C8C"}, {"line": 120, "color": "#C8E0F0"}]},
+            "gradation": {"palette": "theme/palette.png"},
+            "tints": []
+            """);
         commands.clear();
         theme.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
         assertTrue(commands.size() > 0);
-        assertEquals(Integer.toHexString(commands.getTint(commands.getEntry(0))),
-                     OPAQUE | top,
-                     commands.getTint(commands.getEntry(0)));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(Integer.toHexString(command.getTint()),
+                     OPAQUE | 0x1C3C8C,
+                     command.getTint());
         assertEquals(3, theme.getLinePalette().getPalette().getColorCount());
         assertSame(ColorTransform.NONE, theme.getTint("enemies"));
     }

@@ -21,6 +21,7 @@ import java.util.List;
 
 import javax.swing.Timer;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -57,10 +58,7 @@ final class ViewTimer
      */
     void add(ViewPanel view)
     {
-        if (view == null)
-        {
-            throw new IllegalArgumentException("View must not be null");
-        }
+        Checks.notNull(view, "View");
         if (indexOf(view) < 0)
         {
             views.add(view);

@@ -20,16 +20,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Builds {@link Bindings} in code: declares the actions and binds input codes to them (REQ-IN-001, REQ-IN-004,
- * ADR-0035, ADR-0096, ADR-0098, ADR-0465).
+ * ADR-0035, ADR-0096, ADR-0098, ADR-0465, ADR-0472).
  *
  * <p>
  * An action may have several codes and a code may serve several actions. Binding a code declares its action. A digital
- * action takes buttons; an analog action takes buttons, each with a sign ({@code -1} or {@code 1}, the value it gives
- * while held), and axes ({@link GamepadAxis}), each with a sign that inverts it when {@code -1} and a dead zone
- * (default {@link Bindings#DEFAULT_DEAD_ZONE}). Errors are reported at the call that makes them. Not thread-safe; one
- * builder per bindings, usually at startup.
+ * action takes buttons, and axes ({@link GamepadAxis}), each with a sign that chooses its half and a threshold from
+ * which it is held (default {@link Bindings#DEFAULT_THRESHOLD}); an analog action takes buttons, each with a sign
+ * ({@code -1} or {@code 1}, the value it gives while held), and axes, each with a sign that inverts it when {@code -1}
+ * and a dead zone (default {@link Bindings#DEFAULT_DEAD_ZONE}). Errors are reported at the call that makes them. Not
+ * thread-safe; one builder per bindings, usually at startup.
  * </p>
  *
  * <p>
@@ -54,8 +57,11 @@ public final class BindingsBuilder
     private final int[][] codes = new int[Action.MAX_ID + 1][];
     /** Sign of each code of each declared action, by id, parallel to {@link #codes}. */
     private final int[][] signs = new int[Action.MAX_ID + 1][];
-    /** Dead zone of each code of each declared action, by id, parallel to {@link #codes}. */
-    private final double[][] deadZones = new double[Action.MAX_ID + 1][];
+    /**
+     * Limit of each code of each declared action, by id, parallel to {@link #codes}: the dead zone of an axis for an
+     * analog action, its threshold for a digital one.
+     */
+    private final double[][] limits = new double[Action.MAX_ID + 1][];
     /** Number of codes of each declared action, by id. */
     private final int[] counts = new int[Action.MAX_ID + 1];
     /** Declared actions, in declaration order. */
@@ -71,17 +77,14 @@ public final class BindingsBuilder
 
     /**
      * Creates a builder that starts from a table: the same actions in the same order, bound to the same codes with
-     * their signs and dead zones. The table does not change.
+     * their signs, dead zones and thresholds. The table does not change.
      *
      * @param source The bindings to start from (never {@code null}).
      * @throws IllegalArgumentException If {@code source} is {@code null}.
      */
     public BindingsBuilder(Bindings source)
     {
-        if (source == null)
-        {
-            throw new IllegalArgumentException("Source must not be null");
-        }
+        Checks.notNull(source, "Source");
         final List<Action> declared = source.getActions();
         for (int i = 0; i < declared.size(); i++)
         {
@@ -100,10 +103,7 @@ public final class BindingsBuilder
      */
     public BindingsBuilder declare(Action action)
     {
-        if (action == null)
-        {
-            throw new IllegalArgumentException("Action must not be null");
-        }
+        Checks.notNull(action, "Action");
         final int id = action.id();
         final Action declared = actions[id];
         if (declared == null)
@@ -112,7 +112,7 @@ public final class BindingsBuilder
             actions[id] = action;
             codes[id] = new int[CODES_CAPACITY];
             signs[id] = new int[CODES_CAPACITY];
-            deadZones[id] = new double[CODES_CAPACITY];
+            limits[id] = new double[CODES_CAPACITY];
             order.add(action);
         }
         else if (!declared.equals(action))
@@ -123,17 +123,17 @@ public final class BindingsBuilder
     }
 
     /**
-     * Binds codes to an action with the sign {@code 1}, declaring the action if needed: buttons to a digital action,
-     * buttons or axes to an analog action (a button gives {@code 1} while held, an axis its value with
-     * {@link Bindings#DEFAULT_DEAD_ZONE}).
+     * Binds codes to an action with the sign {@code 1}, declaring the action if needed: a button holds a digital
+     * action, an axis too while it is pushed to its positive half as far as {@link Bindings#DEFAULT_THRESHOLD}; a
+     * button gives {@code 1} to an analog action while held, an axis its value with {@link Bindings#DEFAULT_DEAD_ZONE}.
      *
      * @param action The action (never {@code null}).
      * @param codes The input codes, such as {@link Key#SPACE} and {@link GamepadButton#A}, bound in this order; none
      *            only declares the action.
      * @return This builder.
      * @throws IllegalArgumentException If the action cannot be declared ({@link #declare(Action)}), the codes are
-     *             {@code null}, or a code is not defined, is an axis and the action digital, or is already bound to
-     *             this action; the codes before it are bound.
+     *             {@code null}, or a code is not defined or is already bound to this action; the codes before it are
+     *             bound.
      */
     public BindingsBuilder bind(Action action, int... codes)
     {
@@ -141,17 +141,18 @@ public final class BindingsBuilder
     }
 
     /**
-     * Binds codes to an analog action with the sign {@code -1}, the {@code -} of a bindings file, declaring the action
-     * if needed: a button gives {@code -1} while held, an axis its value inverted, with
-     * {@link Bindings#DEFAULT_DEAD_ZONE}.
+     * Binds codes to an action with the sign {@code -1}, the {@code -} of a bindings file, declaring the action if
+     * needed: a button gives {@code -1} to an analog action while held, an axis its value inverted, with
+     * {@link Bindings#DEFAULT_DEAD_ZONE}; a stick axis holds a digital action while it is pushed to its negative half,
+     * left or up, as far as {@link Bindings#DEFAULT_THRESHOLD}.
      *
-     * @param action The action, analog (never {@code null}).
+     * @param action The action (never {@code null}); a digital one takes stick axes only.
      * @param codes The input codes, such as {@link Key#LEFT} and {@link GamepadButton#DPAD_LEFT}, bound in this order;
      *            none only declares the action.
      * @return This builder.
      * @throws IllegalArgumentException If the action cannot be declared ({@link #declare(Action)}), the codes are
-     *             {@code null}, the action is digital, or a code is not defined or is already bound to this action; the
-     *             codes before it are bound.
+     *             {@code null}, or a code is not defined, is already bound to this action, or is a button or a trigger
+     *             and the action digital; the codes before it are bound.
      */
     public BindingsBuilder bindNegative(Action action, int... codes)
     {
@@ -179,15 +180,44 @@ public final class BindingsBuilder
     {
         declare(action);
         InputCodes.checkCode(axis);
-        throwIfError(checkDeadZone(axis, deadZone));
+        throwIfError(checkDeadZone(action, axis, deadZone));
         throwIfError(checkBinding(action, axis, sign));
         add(action.id(), axis, sign, deadZone);
         return this;
     }
 
     /**
-     * Removes the binding of a code to an action, its sign and dead zone included. Nothing when the code is not bound
-     * to the action. The action stays declared.
+     * Binds a half of an axis to a digital action with a threshold, declaring the action if needed: "fire with the
+     * right trigger", "menu up with the left stick".
+     *
+     * <p>
+     * The action is held, as by a button, from the step the raw value of the axis, without dead zone, reaches the
+     * threshold on this half, until it falls under {@code 0.8} times the threshold: a stick kept at the threshold does
+     * not flicker.
+     * </p>
+     *
+     * @param action The action, digital (never {@code null}).
+     * @param axis The axis code, such as {@link GamepadAxis#RIGHT_TRIGGER}.
+     * @param sign The half: {@code 1} for right, down and a trigger, {@code -1} for left and up.
+     * @param threshold The threshold, in {@code (0, 1]}.
+     * @return This builder.
+     * @throws IllegalArgumentException If the action cannot be declared ({@link #declare(Action)}), is analog, the code
+     *             is not an axis or is already bound to this action, the sign is not {@code -1} or {@code 1} or is
+     *             {@code -1} for a trigger, or the threshold is outside {@code (0, 1]}.
+     */
+    public BindingsBuilder bindThreshold(Action action, int axis, int sign, double threshold)
+    {
+        declare(action);
+        InputCodes.checkCode(axis);
+        throwIfError(checkThreshold(action, axis, threshold));
+        throwIfError(checkBinding(action, axis, sign));
+        add(action.id(), axis, sign, threshold);
+        return this;
+    }
+
+    /**
+     * Removes the binding of a code to an action, its sign, dead zone and threshold included. Nothing when the code is
+     * not bound to the action. The action stays declared.
      *
      * @param action The declared action.
      * @param code The input code.
@@ -205,7 +235,7 @@ public final class BindingsBuilder
             final int moved = counts[id] - index - 1;
             System.arraycopy(codes[id], index + 1, codes[id], index, moved);
             System.arraycopy(signs[id], index + 1, signs[id], index, moved);
-            System.arraycopy(deadZones[id], index + 1, deadZones[id], index, moved);
+            System.arraycopy(limits[id], index + 1, limits[id], index, moved);
             counts[id]--;
         }
         return this;
@@ -235,16 +265,16 @@ public final class BindingsBuilder
         final Action[] byId = new Action[maxId() + 1];
         final int[][] codesById = new int[byId.length][];
         final int[][] signsById = new int[byId.length][];
-        final double[][] deadZonesById = new double[byId.length][];
+        final double[][] limitsById = new double[byId.length][];
         for (int i = 0; i < order.size(); i++)
         {
             final int id = order.get(i).id();
             byId[id] = actions[id];
             codesById[id] = Arrays.copyOf(codes[id], counts[id]);
             signsById[id] = Arrays.copyOf(signs[id], counts[id]);
-            deadZonesById[id] = Arrays.copyOf(deadZones[id], counts[id]);
+            limitsById[id] = Arrays.copyOf(limits[id], counts[id]);
         }
-        return new Bindings(List.copyOf(order), byId, codesById, signsById, deadZonesById);
+        return new Bindings(List.copyOf(order), byId, codesById, signsById, limitsById);
     }
 
     /**
@@ -271,7 +301,7 @@ public final class BindingsBuilder
         final int[] bound = source.codesOf(id);
         for (int i = 0; i < bound.length; i++)
         {
-            add(id, bound[i], source.signsOf(id)[i], source.deadZonesOf(id)[i]);
+            add(id, bound[i], source.signsOf(id)[i], source.limitsOf(id)[i]);
         }
     }
 
@@ -289,7 +319,7 @@ public final class BindingsBuilder
         declare(action);
         InputCodes.checkCode(code);
         throwIfError(checkBinding(action, code, sign));
-        add(action.id(), code, sign, Bindings.DEFAULT_DEAD_ZONE);
+        add(action.id(), code, sign, Bindings.getDefaultLimit(action));
     }
 
     /**
@@ -303,10 +333,7 @@ public final class BindingsBuilder
      */
     private BindingsBuilder bindAll(Action action, int sign, int[] list)
     {
-        if (list == null)
-        {
-            throw new IllegalArgumentException("Codes must not be null");
-        }
+        Checks.notNull(list, "Codes");
         declare(action);
         for (int i = 0; i < list.length; i++)
         {
@@ -350,16 +377,49 @@ public final class BindingsBuilder
     }
 
     /**
-     * Checks the dead zone of a binding.
+     * Checks the threshold of a binding.
      *
+     * @param action The action.
      * @param code A defined code.
-     * @param deadZone The dead zone.
-     * @return The error message, {@code null} if the code is an axis and the dead zone in {@code [0, 1)}.
+     * @param threshold The threshold.
+     * @return The error message, {@code null} if the action is digital, the code an axis and the threshold in
+     *         {@code (0, 1]}.
      */
-    static String checkDeadZone(int code, double deadZone)
+    static String checkThreshold(Action action, int code, double threshold)
     {
         String error = null;
-        if (!InputCodes.isAxis(code))
+        if (action.kind() != ActionKind.DIGITAL)
+        {
+            error = Bindings.ERROR_THRESHOLD_ANALOG + action.name();
+        }
+        else if (!InputCodes.isAxis(code))
+        {
+            error = Bindings.ERROR_THRESHOLD_BUTTON + InputCodes.getName(code);
+        }
+        else if (Double.isNaN(threshold) || threshold <= 0.0 || threshold > 1.0)
+        {
+            error = Bindings.ERROR_THRESHOLD + threshold;
+        }
+        return error;
+    }
+
+    /**
+     * Checks the dead zone of a binding.
+     *
+     * @param action The action.
+     * @param code A defined code.
+     * @param deadZone The dead zone.
+     * @return The error message, {@code null} if the action is analog, the code an axis and the dead zone in
+     *         {@code [0, 1)}.
+     */
+    static String checkDeadZone(Action action, int code, double deadZone)
+    {
+        String error = null;
+        if (action.kind() != ActionKind.ANALOG)
+        {
+            error = Bindings.ERROR_DEAD_ZONE_DIGITAL + action.name();
+        }
+        else if (!InputCodes.isAxis(code))
         {
             error = Bindings.ERROR_DEAD_ZONE_BUTTON + InputCodes.getName(code);
         }
@@ -376,8 +436,8 @@ public final class BindingsBuilder
      * @param action The declared action.
      * @param code A defined code.
      * @param sign The sign.
-     * @return The error message, {@code null} if the binding is valid: the sign is {@code -1} or {@code 1}, an axis or
-     *         the sign {@code -1} only on an analog action, and the code not yet bound to the action.
+     * @return The error message, {@code null} if the binding is valid: the sign is {@code -1} or {@code 1}, {@code -1}
+     *         for a digital action only on a stick axis, and the code not yet bound to the action.
      */
     String checkBinding(Action action, int code, int sign)
     {
@@ -386,13 +446,13 @@ public final class BindingsBuilder
         {
             error = Bindings.ERROR_SIGN + sign;
         }
-        else if (action.kind() == ActionKind.DIGITAL && InputCodes.isAxis(code))
-        {
-            error = Bindings.ERROR_AXIS_DIGITAL + action.name();
-        }
-        else if (action.kind() == ActionKind.DIGITAL && sign != 1)
+        else if (action.kind() == ActionKind.DIGITAL && sign < 0 && !InputCodes.isAxis(code))
         {
             error = Bindings.ERROR_SIGN_DIGITAL + action.name();
+        }
+        else if (action.kind() == ActionKind.DIGITAL && sign < 0 && !InputCodes.isStick(code))
+        {
+            error = Bindings.ERROR_SIGN_TRIGGER + InputCodes.getName(code);
         }
         else if (isBound(action, code))
         {
@@ -421,20 +481,20 @@ public final class BindingsBuilder
      * @param id The action id.
      * @param code The code.
      * @param sign The sign.
-     * @param deadZone The dead zone.
+     * @param limit The dead zone or the threshold.
      */
-    private void add(int id, int code, int sign, double deadZone)
+    private void add(int id, int code, int sign, double limit)
     {
         if (counts[id] == codes[id].length)
         {
             final int length = counts[id] * 2;
             codes[id] = Arrays.copyOf(codes[id], length);
             signs[id] = Arrays.copyOf(signs[id], length);
-            deadZones[id] = Arrays.copyOf(deadZones[id], length);
+            limits[id] = Arrays.copyOf(limits[id], length);
         }
         codes[id][counts[id]] = code;
         signs[id][counts[id]] = sign;
-        deadZones[id][counts[id]] = deadZone;
+        limits[id][counts[id]] = limit;
         counts[id]++;
     }
 

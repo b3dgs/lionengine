@@ -36,7 +36,6 @@ import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FrameSource;
@@ -206,7 +205,7 @@ final class AwtRenderBackendTest
         assertTrue(backend.isSupported(OutputFilter.HQ3X));
         assertTrue(backend.isSupported(OutputFilter.CRT));
         assertFalse(backend.isSupported(new OutputFilter("game:sharp", FilterKind.SCALING)));
-        assertThrows(IllegalArgumentException.class, () -> backend.isSupported((OutputFilter) null));
+        assertThrows(IllegalArgumentException.class, () -> backend.isSupported(null));
         assertThrows(IllegalArgumentException.class, () -> backend.present(null));
     }
 
@@ -430,9 +429,6 @@ final class AwtRenderBackendTest
 
         backend.present(commands);
 
-        assertTrue(backend.isSupported(ColorEffect.TINT));
-        assertTrue(backend.isSupported(ColorEffect.ALPHA));
-        assertThrows(IllegalArgumentException.class, () -> backend.isSupported((ColorEffect) null));
         for (int i = 0; i < colors.length; i++)
         {
             assertNear(pixel(i, 1), i, 0);

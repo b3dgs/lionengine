@@ -40,8 +40,8 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  *
  * <p>
  * The folder is walked at each search, as a project is; a file is read again only when its date or its size changed. A
- * tileset that cannot be read names no rules here: its own check tells why. A tileset embedded in a Tiled map is not
- * looked for.
+ * file that cannot be read names no rules, and is told with its reason by {@link #describeUnread(File)}. A tileset
+ * embedded in a Tiled map is not looked for.
  * </p>
  */
 final class RulesTilesets
@@ -49,14 +49,16 @@ final class RulesTilesets
     /** Extension of a Tiled tileset. */
     private static final String TILED = ".tsj";
     /** Nothing named. */
-    private static final Named NONE = new Named(null, 0);
+    private static final Named NONE = new Named(null, 0, null);
+    /** Separator of the files not read. */
+    private static final String SEPARATOR = "; ";
 
     /**
      * Reads the rules a tileset file names, and its tile count.
      *
      * @param folder The folder of the resources of the file.
      * @param file The file.
-     * @return The rules named, {@link #NONE} if none or if the file is not a tileset or cannot be read.
+     * @return The rules named, {@link #NONE} if none or if the file is not a tileset, the reason if it cannot be read.
      */
     private static Named read(File folder, File file)
     {
@@ -77,12 +79,27 @@ final class RulesTilesets
                 named = NONE;
             }
         }
-        catch (final IOException | DefinitionException exception)
+        catch (final DefinitionException exception)
         {
-            // The check of the tileset itself reports it
-            named = NONE;
+            named = new Named(null, 0, Diagnostics.line(relativize(folder, file), exception));
+        }
+        catch (final IOException exception)
+        {
+            named = new Named(null, 0, relativize(folder, file) + ": " + Problem.describe(exception));
         }
         return named;
+    }
+
+    /**
+     * Gives the path of a file in its folder.
+     *
+     * @param folder The folder.
+     * @param file The file, found in the folder.
+     * @return The path, with {@code /} separators.
+     */
+    private static String relativize(File folder, File file)
+    {
+        return folder.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/');
     }
 
     /**
@@ -159,7 +176,7 @@ final class RulesTilesets
      */
     private static Named name(File rules, long count)
     {
-        return count < 1L || count > TileMap.MAX_TILES ? NONE : new Named(normalize(rules), (int) count);
+        return count < 1L || count > TileMap.MAX_TILES ? NONE : new Named(normalize(rules), (int) count, null);
     }
 
     /**
@@ -204,6 +221,35 @@ final class RulesTilesets
             count = findTileCount(folder, tiled, normalize(new File(folder, rules)));
         }
         return count;
+    }
+
+    /**
+     * Describes the files of the folder that may be tilesets and cannot be read: a file that is not JSON, or a tileset
+     * with a member of a wrong type.
+     *
+     * @param folder The folder of the resources, which holds the tilesets.
+     * @return The report line of each file, its path in the folder then the reason, the {@code *.json} files first;
+     *         empty if every file is read.
+     */
+    String describeUnread(File folder)
+    {
+        final List<File> files = new ArrayList<>();
+        DataFiles.collect(folder, files);
+        DataFiles.collect(folder, files, TILED);
+        final StringBuilder text = new StringBuilder();
+        for (final File file : files)
+        {
+            final String reason = get(folder, file).unread();
+            if (reason != null)
+            {
+                if (!text.isEmpty())
+                {
+                    text.append(SEPARATOR);
+                }
+                text.append(reason);
+            }
+        }
+        return text.toString();
     }
 
     /**
@@ -253,8 +299,9 @@ final class RulesTilesets
      *
      * @param rules The rules file, absolute and normalized, {@code null} if none.
      * @param tileCount The tile count of the tileset.
+     * @param unread The path of the file and why it cannot be read, {@code null} if it was read.
      */
-    private record Named(File rules, int tileCount)
+    private record Named(File rules, int tileCount, String unread)
     {
         // Data only.
     }

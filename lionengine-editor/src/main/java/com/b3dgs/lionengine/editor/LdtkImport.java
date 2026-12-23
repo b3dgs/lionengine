@@ -73,7 +73,9 @@ final class LdtkImport
                                       entity.arrays(),
                                       references(loaded, entity)));
         }
-        return new SourceLevel(loaded.names(), loaded.maps(), Collections.unmodifiableList(read));
+        return new SourceLevel(loaded.layers().getNames(),
+                               loaded.layers().getMaps(),
+                               Collections.unmodifiableList(read));
     }
 
     /**

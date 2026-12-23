@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.ObjectSprite;
+import com.b3dgs.lionengine.editor.ProjectPaths;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.ObjectPreview;
 import com.b3dgs.lionengine.graphics.SheetLoader;

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.edit.session.SessionProtocol;
 import com.b3dgs.lionengine.edit.session.SessionWay;
 
@@ -44,10 +45,9 @@ record GameAddress(String host, int port, SessionWay way, String code)
      */
     GameAddress
     {
-        if (host == null || way == null || code == null)
-        {
-            throw new IllegalArgumentException("Host, way and code must not be null");
-        }
+        Checks.notNull(host, "Host");
+        Checks.notNull(way, "Way");
+        Checks.notNull(code, "Code");
         if (port < 1 || port > MAX_PORT)
         {
             throw new IllegalArgumentException("Port out of range: " + port);

@@ -43,13 +43,12 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
-import com.b3dgs.lionengine.graphics.ThemeDefinition;
-import com.b3dgs.lionengine.graphics.ThemeGenerator;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
+import com.b3dgs.lionengine.scenery.ThemeDefinition;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
  * Round trip of every data file of the module {@code lionengine-examples} of a registered format: opened as an edit

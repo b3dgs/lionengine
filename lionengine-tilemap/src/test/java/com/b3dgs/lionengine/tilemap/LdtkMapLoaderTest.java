@@ -233,10 +233,10 @@ final class LdtkMapLoaderTest
     {
         final LdtkLevel level = load(LdtkJson.project());
 
-        assertEquals(List.of(GROUND), level.names());
-        assertEquals(1, level.maps().size());
+        assertEquals(List.of(GROUND), level.layers().getNames());
+        assertEquals(1, level.layers().getMaps().size());
         assertTrue(level.objects().isEmpty());
-        final TileMap map = level.getMap(GROUND);
+        final TileMap map = level.layers().getMap(GROUND);
         assertEquals(3, map.getWidth());
         assertEquals(2, map.getHeight());
         assertEquals(TILE, map.getTileWidth());
@@ -258,7 +258,7 @@ final class LdtkMapLoaderTest
         assertEquals(TileCollision.EMPTY, map.getTileset().getCollision(3));
         assertEquals(0, provider.getUnclosed());
 
-        level.close();
+        level.layers().close();
 
         assertTrue(map.isClosed());
     }
@@ -281,14 +281,14 @@ final class LdtkMapLoaderTest
 
         final LdtkLevel level = load(LdtkJson.project(layers));
 
-        assertEquals(List.of("Empty", "Cave", "Walls", "Top"), level.names());
-        assertTrue(level.hasMap("Cave"));
-        assertFalse(level.hasMap("Values"));
-        assertFalse(level.hasMap("Things"));
-        assertEquals(5, level.getMap("Cave").get(2, 0));
-        assertEquals(4, level.getMap("Walls").get(1, 1));
-        assertEquals(2, level.getMap("Top").get(0, 1));
-        final TileMap empty = level.getMap("Empty");
+        assertEquals(List.of("Empty", "Cave", "Walls", "Top"), level.layers().getNames());
+        assertTrue(level.layers().hasMap("Cave"));
+        assertFalse(level.layers().hasMap("Values"));
+        assertFalse(level.layers().hasMap("Things"));
+        assertEquals(5, level.layers().getMap("Cave").get(2, 0));
+        assertEquals(4, level.layers().getMap("Walls").get(1, 1));
+        assertEquals(2, level.layers().getMap("Top").get(0, 1));
+        final TileMap empty = level.layers().getMap("Empty");
         for (int ty = 0; ty < empty.getHeight(); ty++)
         {
             for (int tx = 0; tx < empty.getWidth(); tx++)
@@ -297,7 +297,7 @@ final class LdtkMapLoaderTest
             }
         }
         assertEquals(1, group.size());
-        level.close();
+        level.layers().close();
     }
 
     /**
@@ -308,8 +308,8 @@ final class LdtkMapLoaderTest
     {
         final LdtkLevel level = load(LdtkJson.project(LdtkJson.layer("Things", "Entities", -1, "")));
 
-        assertTrue(level.names().isEmpty());
-        assertTrue(level.maps().isEmpty());
+        assertTrue(level.layers().getNames().isEmpty());
+        assertTrue(level.layers().getMaps().isEmpty());
         assertEquals(0, group.size());
     }
 
@@ -328,10 +328,10 @@ final class LdtkMapLoaderTest
     {
         final LdtkLevel level = load(withTile(LdtkJson.tile(32, 0, 4, flips)));
 
-        final TileMap map = level.getMap(GROUND);
+        final TileMap map = level.layers().getMap(GROUND);
         assertEquals(4, map.get(2, 1));
         assertEquals(orientation, map.getOrientation(2, 1));
-        level.close();
+        level.layers().close();
     }
 
     /**
@@ -353,10 +353,10 @@ final class LdtkMapLoaderTest
 
         final LdtkLevel level = load(LdtkJson.project(layers));
 
-        assertEquals(List.of(GROUND, "Ground#2", "Ground#3", "Over"), level.names());
-        final TileMap first = level.getMap(GROUND);
-        final TileMap second = level.getMap("Ground#2");
-        final TileMap third = level.getMap("Ground#3");
+        assertEquals(List.of(GROUND, "Ground#2", "Ground#3", "Over"), level.layers().getNames());
+        final TileMap first = level.layers().getMap(GROUND);
+        final TileMap second = level.layers().getMap("Ground#2");
+        final TileMap third = level.layers().getMap("Ground#3");
         assertEquals(0, first.get(0, 0));
         assertEquals(2, first.get(1, 0));
         assertEquals(1, second.get(0, 0));
@@ -368,7 +368,7 @@ final class LdtkMapLoaderTest
         assertEquals(TileCollision.SOLID, third.getTileset().getCollision(0));
         assertSame(first.getTileset().getSheet(), third.getTileset().getSheet());
         assertEquals(1, group.size());
-        level.close();
+        level.layers().close();
     }
 
     /**
@@ -392,10 +392,10 @@ final class LdtkMapLoaderTest
 
         final LdtkLevel level = load(project);
 
-        assertEquals(List.of(GROUND), level.names());
-        assertEquals(5, level.getMap(GROUND).get(2, 0));
+        assertEquals(List.of(GROUND), level.layers().getNames());
+        assertEquals(5, level.layers().getMap(GROUND).get(2, 0));
         assertTrue(group.has(IMAGE));
-        level.close();
+        level.layers().close();
 
         group.release();
         group = new SheetGroup(cache);
@@ -443,11 +443,11 @@ final class LdtkMapLoaderTest
         final LdtkLevel intro = loader.load(group, PROJECT, "Intro");
         final LdtkLevel level = loader.load(group, PROJECT, LdtkJson.LEVEL);
 
-        assertEquals(List.of("Sky"), intro.names());
-        assertEquals(List.of(GROUND), level.names());
+        assertEquals(List.of("Sky"), intro.layers().getNames());
+        assertEquals(List.of(GROUND), level.layers().getNames());
         assertEquals(1, group.size());
-        intro.close();
-        level.close();
+        intro.layers().close();
+        level.layers().close();
 
         final DefinitionException exception = assertThrows(DefinitionException.class,
                                                            () -> loader.load(group, PROJECT, "Outro"));
@@ -475,17 +475,17 @@ final class LdtkMapLoaderTest
 
         final LdtkLevel level = load(project);
 
-        assertEquals(List.of(GROUND, "Front", "Props", "Twin"), level.names());
+        assertEquals(List.of(GROUND, "Front", "Props", "Twin"), level.layers().getNames());
         assertEquals(2, group.size());
         final SpriteSheet tiles = group.get(IMAGE);
-        assertSame(tiles, level.getMap(GROUND).getTileset().getSheet());
-        assertSame(tiles, level.getMap("Front").getTileset().getSheet());
-        assertSame(tiles, level.getMap("Twin").getTileset().getSheet());
-        assertSame(group.get(PROPS), level.getMap("Props").getTileset().getSheet());
-        assertEquals(TileCollision.SOLID, level.getMap(GROUND).getTileset().getCollision(0));
-        assertEquals(TileCollision.EMPTY, level.getMap("Twin").getTileset().getCollision(0));
-        assertEquals(1, level.getMap("Props").get(1, 1));
-        level.close();
+        assertSame(tiles, level.layers().getMap(GROUND).getTileset().getSheet());
+        assertSame(tiles, level.layers().getMap("Front").getTileset().getSheet());
+        assertSame(tiles, level.layers().getMap("Twin").getTileset().getSheet());
+        assertSame(group.get(PROPS), level.layers().getMap("Props").getTileset().getSheet());
+        assertEquals(TileCollision.SOLID, level.layers().getMap(GROUND).getTileset().getCollision(0));
+        assertEquals(TileCollision.EMPTY, level.layers().getMap("Twin").getTileset().getCollision(0));
+        assertEquals(1, level.layers().getMap("Props").get(1, 1));
+        level.layers().close();
     }
 
     /**
@@ -516,9 +516,9 @@ final class LdtkMapLoaderTest
 
         final LdtkLevel level = load(LdtkJson.project());
 
-        assertSame(sheet, level.getMap(GROUND).getTileset().getSheet());
+        assertSame(sheet, level.layers().getMap(GROUND).getTileset().getSheet());
         assertEquals(1, group.size());
-        level.close();
+        level.layers().close();
 
         for (int i = 0; i < 3; i++)
         {
@@ -576,18 +576,18 @@ final class LdtkMapLoaderTest
 
         final LdtkLevel level = load(tagged);
 
-        final Tileset tileset = level.getMap(GROUND).getTileset();
+        final Tileset tileset = level.layers().getMap(GROUND).getTileset();
         assertEquals(TileCollision.SOLID, tileset.getCollision(0));
         assertEquals(TileCollision.ONE_WAY, tileset.getCollision(1));
         assertEquals(TileCollision.EMPTY, tileset.getCollision(2));
         assertEquals(TileCollision.SOLID, tileset.getCollision(3));
         assertEquals(TileCollision.ONE_WAY, tileset.getCollision(4));
         assertEquals(TileCollision.EMPTY, tileset.getCollision(5));
-        level.close();
+        level.layers().close();
 
         final LdtkLevel untagged = load(withTileset("\"tagsSourceEnumUid\": 5", "\"tagsSourceEnumUid\": null"));
-        assertEquals(TileCollision.EMPTY, untagged.getMap(GROUND).getTileset().getCollision(0));
-        untagged.close();
+        assertEquals(TileCollision.EMPTY, untagged.layers().getMap(GROUND).getTileset().getCollision(0));
+        untagged.layers().close();
     }
 
     /**
@@ -631,7 +631,7 @@ final class LdtkMapLoaderTest
 
         final LdtkLevel level = load(withSlopes(tags, entries));
 
-        final Tileset tileset = level.getMap(GROUND).getTileset();
+        final Tileset tileset = level.layers().getMap(GROUND).getTileset();
         assertEquals(TileCollision.SOLID, tileset.getCollision(0));
         assertEquals(TileCollision.ONE_WAY, tileset.getCollision(1));
         assertEquals(TileCollision.EMPTY, tileset.getCollision(2));
@@ -642,11 +642,11 @@ final class LdtkMapLoaderTest
         assertEquals(0.5, tileset.getSlopeLeft(4));
         assertEquals(0.0, tileset.getSlopeRight(4));
         assertEquals(TileCollision.EMPTY, tileset.getCollision(5));
-        level.close();
+        level.layers().close();
 
         final LdtkLevel flat = load(withSlopes("{\"enumValueId\": \"Water\", \"tileIds\": [2]}", "3"));
-        assertEquals(TileCollision.EMPTY, flat.getMap(GROUND).getTileset().getCollision(3));
-        flat.close();
+        assertEquals(TileCollision.EMPTY, flat.layers().getMap(GROUND).getTileset().getCollision(3));
+        flat.layers().close();
     }
 
     /**
@@ -713,8 +713,8 @@ final class LdtkMapLoaderTest
 
         final LdtkLevel level = load(project.replace("\"jsonVersion\": \"1.5.3\"", "\"jsonVersion\": \"1\"")
                                             .replace("  \"worlds\": [],\n", ""));
-        assertEquals(1, level.maps().size());
-        level.close();
+        assertEquals(1, level.layers().getMaps().size());
+        level.layers().close();
     }
 
     /**
@@ -777,9 +777,9 @@ final class LdtkMapLoaderTest
         assertRefused(withTile("1"), "Expected an object", TILES);
 
         final LdtkLevel level = load(withTile("{\"px\": [16, 16], \"t\": 2}"));
-        assertEquals(TileOrientation.NONE, level.getMap(GROUND).getOrientation(1, 0));
-        assertEquals(2, level.getMap(GROUND).get(1, 0));
-        level.close();
+        assertEquals(TileOrientation.NONE, level.layers().getMap(GROUND).getOrientation(1, 0));
+        assertEquals(2, level.layers().getMap(GROUND).get(1, 0));
+        level.layers().close();
     }
 
     /**
@@ -808,8 +808,8 @@ final class LdtkMapLoaderTest
         assertRefused(withTileset("\"spacing\": 0", "\"spacing\": -1"), "Negative: -1", TILESET + ".spacing");
 
         final LdtkLevel level = load(withTileset("\"padding\": 0, ", "").replace("\"spacing\": 0, ", ""));
-        assertEquals(1, level.maps().size());
-        level.close();
+        assertEquals(1, level.layers().getMaps().size());
+        level.layers().close();
     }
 
     /**
@@ -917,9 +917,9 @@ final class LdtkMapLoaderTest
         final IllegalArgumentException noLevel = assertThrows(IllegalArgumentException.class,
                                                               () -> loader.load(group, PROJECT, null));
 
-        assertEquals("Group is null", noGroup.getMessage());
-        assertEquals("Key is null", noKey.getMessage());
-        assertEquals("Level is null", noLevel.getMessage());
+        assertEquals("Group must not be null", noGroup.getMessage());
+        assertEquals("Key must not be null", noKey.getMessage());
+        assertEquals("Level must not be null", noLevel.getMessage());
         group.release();
         assertThrows(IllegalStateException.class, () -> loader.load(group, PROJECT, LdtkJson.LEVEL));
         assertEquals(0, provider.getOpened());

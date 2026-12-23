@@ -49,13 +49,13 @@ final class TileCounts
         final SheetGroup group = new SheetGroup(new ImageCache(resources, textures));
         try
         {
-            final TiledLayers layers = new TiledMapLoader(resources).loadLayers(group, Maps.CROSSING_KEY);
+            final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(group, Maps.CROSSING_KEY);
             for (int layer = 0; layer < Maps.RULES.size(); layer++)
             {
-                final int tiles = layers.getMap(Level.NAMES.get(layer)).getTileset().getTileCount();
+                final int tiles = loaded.layers().getMap(Level.NAMES.get(layer)).getTileset().getTileCount();
                 counts.put(new ResourceKey(Maps.RULES.get(layer)), Integer.valueOf(tiles));
             }
-            layers.close();
+            loaded.layers().close();
         }
         finally
         {

@@ -171,7 +171,7 @@ final class LevelTiles
      */
     void follow(Level next)
     {
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         final List<TileLayer> before = level.getTileLayers();
         final List<TileLayer> after = next.getTileLayers();
         final int count = after.size();
@@ -205,7 +205,7 @@ final class LevelTiles
      */
     void update(double stepSeconds)
     {
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         final int count = all.size();
         for (int i = 0; i < count; i++)
         {
@@ -230,7 +230,7 @@ final class LevelTiles
      */
     void close()
     {
-        maps.close();
+        maps.getLayers().close();
         group.release();
     }
 
@@ -241,7 +241,7 @@ final class LevelTiles
      */
     private void index(Level next)
     {
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         final List<LevelLayer> layers = next.layers();
         final TileMap[] indexed = new TileMap[layers.size()];
         int k = 0;

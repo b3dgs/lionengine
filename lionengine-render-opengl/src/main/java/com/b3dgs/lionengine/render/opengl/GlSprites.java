@@ -219,7 +219,7 @@ final class GlSprites implements GlStrips, GlScroller
         drawable = false;
         scissor.forget();
         drawCalls = 0;
-        guard = commands.getGuardBand().getColumns();
+        guard = commands.getGuard();
         stages.begin(commands, textures, current);
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)

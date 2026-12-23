@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -111,12 +112,16 @@ final class TextStyleTest
         box.draw(commands, "B", 0, 0.0, 0.0);
         font.draw(commands, "A", 0.0, 0.0, new TextStyle());
 
-        assertEquals(7, commands.getLayer(0));
-        assertEquals(TINT, commands.getTint(0));
-        assertEquals(4, commands.getLayer(1));
-        assertEquals(1.0F, commands.getScaleX(1));
-        assertEquals(CommandBuffer.NO_TINT, commands.getTint(1));
-        assertEquals(0, commands.getLayer(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(7, command.getLayer());
+        assertEquals(TINT, command.getTint());
+        commands.readEntry(1, command);
+        assertEquals(4, command.getLayer());
+        assertEquals(1.0F, command.getScaleX());
+        assertEquals(CommandBuffer.NO_TINT, command.getTint());
+        commands.readEntry(2, command);
+        assertEquals(0, command.getLayer());
         group.release();
     }
 }

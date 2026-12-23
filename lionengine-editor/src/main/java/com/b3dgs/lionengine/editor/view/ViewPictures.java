@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorExtension;
@@ -98,9 +99,9 @@ public final class ViewPictures implements EditorPictures, EditorExtension
     }
 
     @Override
-    public boolean isDrawn(String format)
+    public boolean isDrawn(EditorRegistry registry, String format)
     {
-        return PreviewScenes.has(format);
+        return PreviewScenes.has(registry, format);
     }
 
     @Override
@@ -111,14 +112,10 @@ public final class ViewPictures implements EditorPictures, EditorExtension
                             int height,
                             int steps)
     {
-        if (document == null || registry == null || resources == null)
-        {
-            throw new IllegalArgumentException("Document, registry and resources must not be null");
-        }
-        if (steps < 0)
-        {
-            throw new IllegalArgumentException("Steps negative: " + steps);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(resources, "Resources");
+        Checks.notNegative(steps, "Steps");
         final Log log = new Log();
         final ViewPlatform platform = new ViewPlatform(width, height, log.getSink());
         try

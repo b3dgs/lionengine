@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.IndexMap;
 import com.b3dgs.lionengine.graphics.LineProgram;
@@ -42,6 +43,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Effects;
 import com.b3dgs.lionengine.showcase.meadow.Level;
@@ -127,7 +129,7 @@ final class RasterTest
                                         new Log().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()));
         game.start();
         frames(2);
     }
@@ -487,7 +489,7 @@ final class RasterTest
         final int tiles = checkRaster(frame);
         final RecordedCommand tint = frame.get(last - 1);
         final RecordedCommand top = frame.get(last);
-        assertEquals(0, scene.getCamera().getPixelY(1.0));
+        assertEquals(0, view(scene).getPixelY());
         assertEquals(surface(game.getBackdrop().getTime()) - BOTTOM, line);
         assertEquals(View.EFFECT_LAYER, Raster.LAYER);
         assertTrue(tiles > 40, "Tiles: " + tiles);
@@ -738,7 +740,7 @@ final class RasterTest
         {
             frame(scene, 40.0, y);
 
-            final int camera = LEVEL - scene.getCamera().getPixelY(1.0) - Game.HEIGHT;
+            final int camera = LEVEL - view(scene).getPixelY() - Game.HEIGHT;
             final int surface = surface(game.getBackdrop().getTime());
             final int bottom = (int) Math.floor(y * Assets.CELL - Game.HEIGHT / 2.0);
             assertEquals(LEVEL - bottom - Game.HEIGHT, camera);
@@ -905,7 +907,7 @@ final class RasterTest
         final int start = game.getBackdrop().getBackground().getPerspective("plain").getRowStart(rows - 1);
         final List<RecordedCommand> frame = frame(scene, 41.25, 5.625);
 
-        assertEquals(1000, scene.getCamera().getPixelX(1.0));
+        assertEquals(1000, view(scene).getPixelX());
         final float[] lefts =
         {
             -60.0F, -120.0F, -200.0F
@@ -937,7 +939,7 @@ final class RasterTest
         for (int place = 0; place < places; place++)
         {
             final List<RecordedCommand> frame = frame(scene, PlayScene.VIEW_WIDTH / 2.0 + place * 0.7, 7.5);
-            final int left = scene.getCamera().getPixelX(1.0);
+            final int left = view(scene).getPixelX();
             int expected = 0;
             for (int column = left / Assets.CELL; column <= (left + Game.WIDTH - 1) / Assets.CELL; column++)
             {
@@ -961,8 +963,8 @@ final class RasterTest
     }
 
     /**
-     * A frame of a game allocates no more than before the effects: the view transform of its camera, 40 bytes, and
-     * nothing for the columns in view, the background, the colors of the lines or the water.
+     * A frame of a game allocates nothing: neither for the view of its camera nor for the columns in view, the
+     * background, the colors of the lines or the water.
      */
     @Test
     void testFrameAllocation()
@@ -976,7 +978,7 @@ final class RasterTest
 
         final long bytes = AllocationMeasure.steadyState(round, 1L);
 
-        assertTrue(bytes <= 40L, "Bytes per frame: " + bytes);
+        assertEquals(0L, bytes);
     }
 
     /**
@@ -1189,5 +1191,18 @@ final class RasterTest
         assertTrue(raster.getFox().getIndexMap().isReleased());
         assertTrue(raster.getMonsters().getPalette().isClosed());
         assertTrue(raster.getMonsters().getIndexMap().isReleased());
+    }
+
+    /**
+     * Samples the camera of a scene at the end of its last step.
+     *
+     * @param scene The scene.
+     * @return The view of the camera.
+     */
+    private static CameraView view(PlayScene scene)
+    {
+        final CameraView view = new CameraView();
+        view.sample(scene.getCamera(), 1.0);
+        return view;
     }
 }

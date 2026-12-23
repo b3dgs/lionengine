@@ -22,6 +22,8 @@ import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Built-in pure-Java PNG encoder, the counterpart of {@link PngDecoder}, identical on every platform and in headless
  * tests (ADR-0199, REQ-FE-004).
@@ -93,10 +95,6 @@ public final class PngEncoder
     {
         'I', 'E', 'N', 'D'
     };
-    /** Error message of a {@code null} argument. */
-    private static final String ERROR_NULL = "Argument must not be null";
-    /** Error message of an invalid pixel limit. */
-    private static final String ERROR_LIMIT = "Pixel limit not positive: ";
     /** Error message of an image above the limits. */
     private static final String ERROR_SIZE = "Image above the PNG size limits: ";
 
@@ -267,10 +265,7 @@ public final class PngEncoder
     {
         super();
 
-        if (maxPixels <= 0)
-        {
-            throw new IllegalArgumentException(ERROR_LIMIT + maxPixels);
-        }
+        Checks.positive(maxPixels, "Pixel limit");
         this.maxPixels = maxPixels;
     }
 
@@ -285,10 +280,8 @@ public final class PngEncoder
      */
     public void encode(PixelBuffer pixels, OutputStream output) throws IOException
     {
-        if (pixels == null || output == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(pixels, "Pixels");
+        Checks.notNull(output, "Output");
         final int width = pixels.getWidth();
         final int height = pixels.getHeight();
         if (width > PngDecoder.MAX_DIMENSION || height > PngDecoder.MAX_DIMENSION

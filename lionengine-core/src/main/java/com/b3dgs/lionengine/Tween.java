@@ -79,18 +79,9 @@ public final class Tween
      */
     public void restart(double from, double to, double durationSeconds, Easing easing)
     {
-        if (!Double.isFinite(from) || !Double.isFinite(to))
-        {
-            throw new IllegalArgumentException("Tween values must be finite: " + from + ", " + to);
-        }
-        if (!Double.isFinite(durationSeconds) || durationSeconds < 0.0)
-        {
-            throw new IllegalArgumentException("Tween duration must be finite and not negative: " + durationSeconds);
-        }
-        if (easing == null)
-        {
-            throw new IllegalArgumentException("Tween easing must not be null");
-        }
+        Checks.finite(from, to, "Tween values");
+        Checks.notNegative(durationSeconds, "Tween duration");
+        Checks.notNull(easing, "Tween easing");
         this.from = from;
         this.to = to;
         this.duration = durationSeconds;
@@ -109,10 +100,7 @@ public final class Tween
      */
     public void update(double seconds)
     {
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Tween step must be finite and not negative: " + seconds);
-        }
+        Checks.notNegative(seconds, "Tween step");
         if (finished)
         {
             return;

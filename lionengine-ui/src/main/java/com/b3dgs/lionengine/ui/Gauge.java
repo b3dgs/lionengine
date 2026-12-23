@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.TextAlign;
 
 /**
@@ -75,10 +76,7 @@ public final class Gauge extends Widget
      */
     public void setFraction(double fraction)
     {
-        if (!Double.isFinite(fraction))
-        {
-            throw new IllegalArgumentException("Fraction not finite: " + fraction);
-        }
+        Checks.finite(fraction, "Fraction");
         this.fraction = Math.clamp(fraction, 0.0, 1.0);
     }
 

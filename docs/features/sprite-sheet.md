@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: Phase 2, see `roadmap.md` (batch order: sprite sheet, sprite, animated sprite)
-- Affected modules: `graphics`, `resources`, `core` (JSON reader), `test-support`, `examples`
+- Affected modules: `graphics`, `graphics-imageio` (batch 5), `graphics-android`, `resources`, `core` (JSON reader), `test-support`, `examples`
 - Requirements: `REQ-SHEET-001` to `REQ-SHEET-003`, `REQ-SPRITE-009`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-DEF-002`
 - Applicable ADRs: [`ADR-0003`](../decisions/0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0047`](../decisions/0047-render-api-texture-pixel-data-and-shader-resource-keys.md), [`ADR-0054`](../decisions/0054-decoded-image-size-limits.md), [`ADR-0055`](../decisions/0055-cache-thread-check-opt-in-limit-and-development-reload.md)
 - Open questions involved: none
@@ -84,7 +84,7 @@ Batch 4 (2026-11-25), the sheet definition loader. Names and details chosen by t
 
 ## Lifecycle and concurrency
 
-Cache and group operations on the runtime thread only (ADR-0018), checked by the cache (ADR-0055). Synchronous loading first; asynchronous decoding on workers in a later batch (ADR-0019). GPU upload happens at first render or at an explicit prepare call, never on a worker: the cache hands the immutable `int[]` of a source to the `render-api` texture contract and releases the texture with the source (ADR-0047).
+Cache and group operations on the runtime thread only (ADR-0018), checked by the cache (ADR-0055). Loading is synchronous, or decoded on a loading worker with `ImageCache.loadAsync` (ADR-0019, [`game-loop.md`](game-loop.md) batch 4). GPU upload happens at first render or at an explicit prepare call, never on a worker: the cache hands the immutable `int[]` of a source to the `render-api` texture contract and releases the texture with the source (ADR-0047).
 
 ## Units and Android/DEX compatibility
 
@@ -113,7 +113,7 @@ Pixels. The PNG decoder uses `java.util.zip.Inflater` (verified on the Android m
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 80
 phase: 2
-modules: `graphics`
+modules: `graphics`, `graphics-imageio`, `graphics-android`
 requirements: REQ-SHEET-*, REQ-SPRITE-009
 batches: 5
 done: 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105), `graphics-android` (2026-12-01, ADR-0116), `GifDecoder` (2026-12-01, ADR-0120), in-game editor batch 8 (2026-12-11, the live reload of a sheet)

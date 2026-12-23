@@ -16,15 +16,12 @@
  */
 package com.b3dgs.lionengine.showcase.meadow.app;
 
-import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveFrontEnd;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
-import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * Fox Hop as a development build on Android (REQ-EDIT-004, REQ-EDIT-005, in-game-editor.md, batch 7): the decision of
@@ -64,16 +61,13 @@ public final class DevelopmentBuild
      * Creates the game on a platform with its files read from given resources, without an in-game editor: a game that
      * is not a development build.
      *
-     * @param platform The platform, not started; the game attaches the render backend to it.
-     * @param renderer The render backend.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources serving the game files under their keys.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
      * @return The game.
      */
-    public static Game create(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    public static Game create(GameContext context, Resources resources)
     {
-        return Game.create(platform, renderer, resources, clock, log);
+        return Game.create(context, resources);
     }
 
     /**
@@ -81,24 +75,16 @@ public final class DevelopmentBuild
      * front-end, for a development build ({@link #isDevelopment(Object)}): two fingers held on the frame open it, a
      * tap selects, the back key closes it.
      *
-     * @param platform The platform, not started; the game attaches the render backend to it.
-     * @param renderer The render backend.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources serving the game files under their keys.
-     * @param clock The clock of the loop.
-     * @param log The log of the game; the editor logs the changes it refuses there.
      * @param attach The session of the desktop editor, started with the in-game editor, {@code null} for none
      *            (editor-attachment.md batch 7, ADR-0407).
      * @return The game.
      */
-    public static Game createEditing(Platform platform,
-                                     RenderBackend renderer,
-                                     Resources resources,
-                                     Clock clock,
-                                     Log log,
-                                     EditorAttach attach)
+    public static Game createEditing(GameContext context, Resources resources, EditorAttach attach)
     {
-        final Game game = Game.create(platform, renderer, resources, clock, log);
-        game.setEditing(new LiveEditing(game, log, LiveFrontEnd.TOUCH, attach));
+        final Game game = Game.create(context, resources);
+        game.setEditing(new LiveEditing(game, context.getOptions().log(), LiveFrontEnd.TOUCH, attach));
         return game;
     }
 

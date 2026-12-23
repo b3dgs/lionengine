@@ -25,8 +25,8 @@ package com.b3dgs.lionengine.dynamics;
  * thread at the end of each step of the system, once the bodies are written back: first every end, then every begin,
  * each in ascending contact key (the lower ID {@code A}, then its tiles by center, then the higher ID {@code B}), at
  * most one event per pair and step; the listeners in registration order for each event. A pair is in contact while its
- * manifold has a point, a resting contact being kept up to a gap of the slop (ADR-0227). Sensor contacts are reported
- * too ({@link RigidContact#isSensor()}). The contacts between sleeping bodies neither begin nor end while they sleep.
+ * manifold has a point, a resting contact being kept up to a gap of the slop (ADR-0227). Trigger contacts are reported
+ * too ({@link RigidContact#isTrigger()}). The contacts between sleeping bodies neither begin nor end while they sleep.
  * </p>
  *
  * <p>

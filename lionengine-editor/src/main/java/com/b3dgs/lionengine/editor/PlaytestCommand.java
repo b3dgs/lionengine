@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PngEncoder;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -161,7 +162,7 @@ final class PlaytestCommand
         }
         catch (final IllegalArgumentException exception)
         {
-            err.println(Diagnostics.describe(exception));
+            err.println(Problem.describe(exception));
         }
         return code;
     }
@@ -184,7 +185,7 @@ final class PlaytestCommand
             final PlaytestRunner runner = new PlaytestRunner(registry, registry.getPlaytest());
             final PlaytestResult result = runner.run(script, workspace.getResources(file), folder != null);
             final List<String> files = writeFrames(folder, file.getName(), result);
-            final byte[] bytes = PlaytestReport.write(source, script, result, files);
+            final byte[] bytes = PlaytestReport.write(new JsonWriter(), source, script, result, files).toBytes();
             if (report == null)
             {
                 out.write(bytes);
@@ -206,11 +207,11 @@ final class PlaytestCommand
         catch (final ResourceException | ImageDecodingException | IllegalArgumentException
                      | IllegalStateException exception)
         {
-            err.println(source + COLON + Diagnostics.describe(exception));
+            err.println(source + COLON + Problem.describe(exception));
         }
         catch (final IOException exception)
         {
-            err.println("Cannot write the report of " + source + COLON + Diagnostics.describe(exception));
+            err.println("Cannot write the report of " + source + COLON + Problem.describe(exception));
         }
         return code;
     }

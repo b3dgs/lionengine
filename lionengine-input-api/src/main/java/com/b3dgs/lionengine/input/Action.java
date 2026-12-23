@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.input;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * An input action declared by the game, such as "jump" or "fire": game logic reads actions, never devices
  * (REQ-IN-001, ADR-0035, ADR-0096).
@@ -80,9 +82,6 @@ public record Action(int id, String name, ActionKind kind)
         {
             throw new IllegalArgumentException("Action name must not be null nor blank: " + name);
         }
-        if (kind == null)
-        {
-            throw new IllegalArgumentException("Action kind must not be null");
-        }
+        Checks.notNull(kind, "Action kind");
     }
 }

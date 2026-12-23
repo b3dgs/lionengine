@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * An input device as the game wires it: a source of presses and releases of engine codes that reach the
- * {@link InputState} it is attached to (REQ-IN-002, REQ-IN-003, REQ-IN-005, ADR-0035, ADR-0040, ADR-0097, ADR-0099).
+ * An input device as the game wires it: a source of presses and releases of engine codes that reach the {@link
+ * InputState} it is attached to (REQ-IN-002, REQ-IN-003, REQ-IN-005, ADR-0035, ADR-0040, ADR-0097, ADR-0099, ADR-0472).
  *
  * <p>
  * An adapter ({@code input-awt}, {@code input-android}), usually an {@link AdapterDevice}, maps its platform events to
@@ -48,9 +48,15 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
- * Threads: {@link #attach(InputState)}, {@link #detach()} and {@link #isAttached()} on the runtime thread, or on the
- * application thread before the loop starts; {@link #canRumble()}, {@link #rumble(double, double, double)} and
- * {@link #stopRumble()} on the runtime thread; the platform events on the platform thread.
+ * Character of a key (ADR-0472): a key code names a position on a US layout, so a key menu asks the keyboard what the
+ * key prints for its player with {@link #getKeyCharacter(int)}, and shows the name of the code where the device does
+ * not know.
+ * </p>
+ *
+ * <p>
+ * Threads: {@link #getKeyCharacter(int)}, {@link #attach(InputState)}, {@link #detach()} and {@link #isAttached()} on
+ * the runtime thread, or on the application thread before the loop starts; {@link #canRumble()}, {@link #rumble(double,
+ * double, double)} and {@link #stopRumble()} on the runtime thread; the platform events on the platform thread.
  * </p>
  *
  * @since 11.0.0
@@ -115,6 +121,29 @@ public interface InputDevice
     boolean isConnected();
 
     /**
+     * Returns the character a key types under the keyboard layout of the player, without modifier, to print it in a key
+     * menu: {@code Z} for {@link Key#W} on a French keyboard where codes are positions. A menu falls back on the name
+     * of the code ({@link InputCodes#getShortName(int)}).
+     *
+     * <p>
+     * The default implementation, for a device that is no keyboard or whose system does not tell it, returns
+     * {@code null}. The layout may change while the game runs, and a call may allocate: ask again when the menu writes
+     * its labels, not at each frame.
+     * </p>
+     *
+     * @param code The input code of a key, such as {@link Key#W}.
+     * @return The character, a letter in upper case, or {@code null} if the code is no key, the key types no character,
+     *         as the arrows, belongs to the numeric keypad, where the character would hide which key it is, or if the
+     *         device does not know.
+     * @throws IllegalArgumentException If the code is not defined.
+     */
+    default String getKeyCharacter(int code)
+    {
+        InputCodes.checkCode(code);
+        return null;
+    }
+
+    /**
      * Tells whether the device can rumble now: it has at least one motor the adapter can drive, and it is connected.
      *
      * <p>
@@ -147,12 +176,7 @@ public interface InputDevice
      */
     default void rumble(double low, double high, double seconds)
     {
-        checkIntensity(low, "Low");
-        checkIntensity(high, "High");
-        if (!(seconds > 0.0 && seconds <= MAX_RUMBLE_SECONDS))
-        {
-            throw new IllegalArgumentException("Rumble seconds must be in (0, " + MAX_RUMBLE_SECONDS + "]: " + seconds);
-        }
+        RumbleChecks.check(low, high, seconds);
     }
 
     /**
@@ -166,20 +190,5 @@ public interface InputDevice
     default void stopRumble()
     {
         // No motor.
-    }
-
-    /**
-     * Checks a rumble intensity.
-     *
-     * @param intensity The intensity.
-     * @param motor The name of the motor, for the message.
-     * @throws IllegalArgumentException If the intensity is outside {@code [0, 1]} (NaN included).
-     */
-    private static void checkIntensity(double intensity, String motor)
-    {
-        if (!(intensity >= 0.0 && intensity <= 1.0))
-        {
-            throw new IllegalArgumentException(motor + " rumble intensity must be in [0, 1]: " + intensity);
-        }
     }
 }

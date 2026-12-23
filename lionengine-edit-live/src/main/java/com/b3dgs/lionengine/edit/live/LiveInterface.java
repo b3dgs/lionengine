@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -73,6 +73,8 @@ final class LiveInterface implements AutoCloseable
     private final Bar bar;
     /** The color of the backgrounds, {@link UiTheme#NO_FILL} for none. */
     private final int back;
+    /** The width of the frame, in pixels: the one of the background of the bar. */
+    private final int width;
     /** The input of the bar: the pointer only. */
     private final UiInput pointer = new UiInput();
     /** {@code true} once closed. */
@@ -86,7 +88,7 @@ final class LiveInterface implements AutoCloseable
      * @param cache The image cache of the game.
      * @param textures The texture store of the render backend.
      * @param objects What the game exposes to the selection.
-     * @param frontEnd The front-end of the device.
+     * @param layout The places of the interface.
      * @throws ResourceException If an image of the theme cannot be read.
      */
     LiveInterface(LiveEditor editor,
@@ -94,18 +96,17 @@ final class LiveInterface implements AutoCloseable
                   ImageCache cache,
                   TextureStore textures,
                   LiveObjects objects,
-                  LiveFrontEnd frontEnd)
+                  LiveLayout layout)
     {
-        final boolean touch = frontEnd == LiveFrontEnd.TOUCH;
-        final int row = touch ? LiveEditor.TOUCH_ROW : LiveEditor.MOUSE_ROW;
+        width = layout.getWidth();
         controls = new UiScreen(theme, cache, textures);
         panel = new UiScreen(theme, cache, textures);
         shapes = new Shapes(textures);
         picker = new ObjectPicker(objects);
         level = new LevelMode(editor, objects, picker, panel);
         back = theme.getTooltipColor();
-        inspector = new Inspector(editor, panel, objects.getTraits(), touch, row, level);
-        bar = PlayerBar.create(editor, inspector, controls, row);
+        inspector = new Inspector(editor, panel, objects.getTraits(), layout, level);
+        bar = PlayerBar.create(editor, inspector, controls, layout);
         controls.setListener(bar);
         panel.setListener(inspector);
     }
@@ -118,7 +119,7 @@ final class LiveInterface implements AutoCloseable
      * @param seconds The duration of the step, in seconds.
      * @return {@code true} if a screen took the pointer, or the pointer is pressed, held or released inside the frame.
      */
-    boolean update(UiInput input, ViewTransform view, double seconds)
+    boolean update(UiInput input, CameraView view, double seconds)
     {
         pointer.setPointer(input.getPointerX(), input.getPointerY(), input.isPointerInside(), input.isPointerHover());
         pointer.setPrimary(input.isPrimaryPressed(), input.isPrimaryHeld(), input.isPrimaryReleased());
@@ -154,7 +155,7 @@ final class LiveInterface implements AutoCloseable
      * @param view The view of the camera.
      * @param taken {@code true} if a screen took the pointer.
      */
-    private void select(UiInput input, ViewTransform view, boolean taken)
+    private void select(UiInput input, CameraView view, boolean taken)
     {
         if (!taken && input.isPrimaryPressed() && isRead(input))
         {
@@ -177,12 +178,12 @@ final class LiveInterface implements AutoCloseable
      * @param view The view of the camera.
      * @param layer The layer of the backgrounds and the outline; the widgets from the layer above.
      */
-    void render(CommandBuffer commands, ViewTransform view, int layer)
+    void render(CommandBuffer commands, CameraView view, int layer)
     {
         shapes.layer(layer);
         if (back != UiTheme.NO_FILL)
         {
-            background(commands, controls, PageBuilder.FRAME_WIDTH);
+            background(commands, controls, width);
             background(commands, panel, 0);
         }
         picker.draw(commands, shapes, view);
@@ -221,9 +222,9 @@ final class LiveInterface implements AutoCloseable
         {
             final int y = Math.max(0, top - LiveEditor.SPACING);
             shapes.color(minWidth > 0 ? back | OPAQUE : back);
-            final int width = Math.max(minWidth, right + LiveEditor.SPACING);
+            final int across = Math.max(minWidth, right + LiveEditor.SPACING);
             final int height = bottom + LiveEditor.SPACING - y;
-            shapes.fillRectangle(commands, 0.0F, (float) y, (float) width, (float) height);
+            shapes.fillRectangle(commands, 0.0F, (float) y, (float) across, (float) height);
         }
     }
 

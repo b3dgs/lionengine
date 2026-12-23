@@ -45,7 +45,7 @@ final class LifetimeCodec implements TraitCodec<Lifetime>
     public void read(NetReader reader, Lifetime trait)
     {
         final double duration = reader.readDouble();
-        if (StandardCodecs.isPositive(duration))
+        if (StandardCodecs.isNotNegative(duration))
         {
             trait.setDuration(duration);
         }

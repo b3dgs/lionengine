@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -55,9 +56,11 @@ final class CommandPanelExampleTest
     private static int count(CommandBuffer commands, int layer)
     {
         int count = 0;
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            if (commands.getLayer(i) == layer)
+            commands.readEntry(i, command);
+            if (command.getLayer() == layer)
             {
                 count++;
             }
@@ -75,9 +78,11 @@ final class CommandPanelExampleTest
     private static int first(CommandBuffer commands, int layer)
     {
         int index = -1;
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size() && index < 0; i++)
         {
-            if (commands.getLayer(i) == layer)
+            commands.readEntry(i, command);
+            if (command.getLayer() == layer)
             {
                 index = i;
             }
@@ -95,9 +100,11 @@ final class CommandPanelExampleTest
     private static int tinted(CommandBuffer commands, int tint)
     {
         int index = -1;
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size() && index < 0; i++)
         {
-            if (commands.getTint(i) == tint)
+            commands.readEntry(i, command);
+            if (command.getTint() == tint)
             {
                 index = i;
             }
@@ -114,14 +121,17 @@ final class CommandPanelExampleTest
     private static void assertGauge(CommandBuffer commands)
     {
         final int back = tinted(commands, UiTheme.DEFAULT_GAUGE_BACK_COLOR);
-        assertEquals(202.0F, commands.getX(back));
-        assertEquals(46.0F, commands.getY(back));
-        assertEquals(104.0F, commands.getScaleX(back));
-        assertEquals(8.0F, commands.getScaleY(back));
-        assertEquals(UiTheme.DEFAULT_GAUGE_COLOR, commands.getTint(back + 1));
-        assertEquals(202.0F, commands.getX(back + 1));
-        assertEquals(78.0F, commands.getScaleX(back + 1));
-        assertEquals(CommandPanelExample.LAYER, commands.getLayer(back + 1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(back, command);
+        assertEquals(202.0F, command.getX());
+        assertEquals(46.0F, command.getY());
+        assertEquals(104.0F, command.getScaleX());
+        assertEquals(8.0F, command.getScaleY());
+        commands.readEntry(back + 1, command);
+        assertEquals(UiTheme.DEFAULT_GAUGE_COLOR, command.getTint());
+        assertEquals(202.0F, command.getX());
+        assertEquals(78.0F, command.getScaleX());
+        assertEquals(CommandPanelExample.LAYER, command.getLayer());
     }
 
     /**
@@ -175,26 +185,31 @@ final class CommandPanelExampleTest
         assertEquals("RETURNNOTHINGTOCARRY".length(), count(commands, layer + 3));
 
         final int returnIcon = 8;
-        assertEquals(238.0F + 8.0F, commands.getX(returnIcon));
-        assertEquals(98.0F + 8.0F, commands.getY(returnIcon));
-        assertEquals(UiTheme.DEFAULT_DISABLED_ICON_TINT, commands.getTint(returnIcon));
-        assertEquals(0, commands.getSourceX(returnIcon));
-        assertEquals(32, commands.getSourceY(returnIcon));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(returnIcon, command);
+        assertEquals(238.0F + 8.0F, command.getX());
+        assertEquals(98.0F + 8.0F, command.getY());
+        assertEquals(UiTheme.DEFAULT_DISABLED_ICON_TINT, command.getTint());
+        assertEquals(0, command.getSourceX());
+        assertEquals(32, command.getSourceY());
 
         assertGauge(commands);
 
         final int box = first(commands, layer + 2);
-        assertEquals(CommandPanelExample.WIDTH - 100.0F, commands.getX(box));
-        assertEquals(98.0F - 20.0F, commands.getY(box));
-        assertEquals(100.0F, commands.getScaleX(box));
-        assertEquals(20.0F, commands.getScaleY(box));
-        assertEquals(UiTheme.DEFAULT_TOOLTIP_COLOR, commands.getTint(box));
+        commands.readEntry(box, command);
+        assertEquals(CommandPanelExample.WIDTH - 100.0F, command.getX());
+        assertEquals(98.0F - 20.0F, command.getY());
+        assertEquals(100.0F, command.getScaleX());
+        assertEquals(20.0F, command.getScaleY());
+        assertEquals(UiTheme.DEFAULT_TOOLTIP_COLOR, command.getTint());
         final int text = first(commands, layer + 3);
-        assertEquals(CommandPanelExample.WIDTH - 98.0F, commands.getX(text));
-        assertEquals(80.0F, commands.getY(text));
+        commands.readEntry(text, command);
+        assertEquals(CommandPanelExample.WIDTH - 98.0F, command.getX());
+        assertEquals(80.0F, command.getY());
         for (int i = 0; i < commands.size(); i++)
         {
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            commands.readEntry(i, command);
+            assertFalse(backend.isAlive(command.getTexture()));
         }
     }
 }

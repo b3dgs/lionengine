@@ -16,8 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.composition.LoopHook;
-import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The time of the last frames of a game, for the frame-time measurement of REQ-PERF-002 (ADR-0117, ADR-0145).
@@ -58,10 +59,7 @@ public final class FrameTimes implements LoopHook
      */
     public FrameTimes(Clock clock, int capacity)
     {
-        if (capacity < 1)
-        {
-            throw new IllegalArgumentException("Capacity below 1: " + capacity);
-        }
+        Checks.positive(capacity, "Capacity");
         this.clock = clock;
         durations = new long[capacity];
     }

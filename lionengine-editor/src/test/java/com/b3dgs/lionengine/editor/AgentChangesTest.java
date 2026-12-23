@@ -255,6 +255,38 @@ final class AgentChangesTest
     }
 
     /**
+     * Test the picture of a level whose tileset has an edit not saved: the tileset is read as edited, its picture and
+     * its size (OQ-315, ADR-0480).
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testRenderEditedTileset(@TempDir Path folder) throws IOException
+    {
+        AgentProject.copy(folder);
+        final AgentServer server = server(folder, new ByteArrayOutputStream());
+        final PixelBuffer before = picture(server.answer(call(1, AgentTools.RENDER, level(""))));
+        final String animation = "{\"frames\": [5, 6], \"frameDuration\": 0.5, \"loop\": \"ping-pong\"}";
+        final String edit = "{\"path\": \"" + AgentProject.TILESET + "\", \"operations\": [{\"op\": \"add\", "
+                            + "\"path\": \"/tiles/0/animation\", \"value\": " + animation + "}]}";
+        final String applied = server.answer(call(2, AgentTools.APPLY, edit));
+        assertFalse(isError(applied), applied);
+
+        final PixelBuffer after = picture(server.answer(call(3, AgentTools.RENDER, level(""))));
+
+        boolean differs = false;
+        for (int x = 0; x < before.getWidth(); x++)
+        {
+            for (int y = 0; y < before.getHeight(); y++)
+            {
+                differs = differs || before.getPixel(x, y) != after.getPixel(x, y);
+            }
+        }
+        assertTrue(differs, "the tile 0 of the ground shows its first frame, the tile 5");
+    }
+
+    /**
      * Test a picture whose width or height is given alone: the other side keeps its default, the whole level or the
      * size of the other formats; more steps than an hour are out of range (ADR-0469).
      *

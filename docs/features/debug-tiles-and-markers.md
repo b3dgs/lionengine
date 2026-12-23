@@ -12,7 +12,7 @@
 
 ## Objective
 
-A developer tuning a level sees, over the game, what the collision sees: the solid sides of each tile in view, the one-way tops and the slope surfaces, the cells that carry marks, and the markers of the level (the rectangles and paths of its shapes, its entries, checkpoints with their order and restart point, exits with their target), each with its name. Each family is switched on or off apart, on a key, and a family switched off costs nothing. Today `debug` outlines the boxes of the objects only.
+A developer tuning a level sees, over the game, what the collision sees: the solid sides of each tile in view, the one-way tops and the slope surfaces, the cells that carry marks, and the markers of the level (the rectangles and paths of its shapes, its entries, checkpoints with their order and restart point, exits with their target), each with its name. Each family is switched on or off apart, on a key, and a family switched off costs nothing. Before this page `debug` outlined the shapes of the objects only.
 
 ## Out of scope
 
@@ -23,7 +23,8 @@ Editing anything (the editor's tools do it); drawing the objects' sprites or the
 - **Two drawings** (starting points: `TileCollisionDrawing` and `LevelMarkersDrawing`), each built over its source and the debug font and shapes of the overlay ([ADR-0215](../decisions/0215-debug-overlay-module.md)), drawn through the view of a camera as `CollisionBoxes` is ([ADR-0377](../decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)), on the debug layer, with colors the game sets (defaults chosen by the batch, documented, each family its own color).
 - **The tile collision of one map**, the cells in view only (one cell of margin), for a map of any source (code, Tiled, LDtk, the level file):
   - `SIDES`: a line on each solid side of a cell, after its orientation: the four sides of a full tile, the top of a one-way tile, each side of a sided tile ([`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md));
-  - `FLOORS`: the floor of each slope cell (its clipped surface, as the collision reads it) and the one-way tops in a second color;
+  - `FLOORS`: the floor of each slope cell (its clipped surface, as the collision reads it);
+  - `PLATFORMS`: the tops of the one-way cells, in their own color (inside `FLOORS` until ADR-0477);
   - `MARKS`: each cell with marks filled with a translucent color per mark (the lowest mark of the cell's set when several, the batch proposing how a cell of several marks is told apart), with the mark's name when the game gives names and `NAMES` is on.
 - **The markers of one level model** (its object layers):
   - `AREAS`: the rectangles and polygons of the shapes, outlined;
@@ -35,7 +36,7 @@ Editing anything (the editor's tools do it); drawing the objects' sprites or the
 
 ## Envisaged APIs / contracts
 
-Starting points: `TileCollisionDrawing(map, marks, shapes, font)` with `setFamilies`, `setColors`, `setMarkNames(String[])` and `draw(commands, view, alpha)`; `LevelMarkersDrawing(level, shapes, font)` with the same, or `(level, offsetX, offsetY, shapes, font)` for a level placed elsewhere than the origin (ADR-0467), in `debug`. `debug` depends on `tilemap` and `level` (decision 1).
+Starting points: `TileCollisionDrawing(map, marks, shapes, font)` with `setFamilies`, `setColor(family, argb)`, `setMarkNames(String[])` and `draw(commands, view, frameWidth, frameHeight, alpha)`, the shape of `WorldDrawing` (ADR-0477); `LevelMarkersDrawing(level, shapes, font)` with the same, or `(level, offsetX, offsetY, shapes, font)` for a level placed elsewhere than the origin (ADR-0467), in the package `debug.drawing`. `debug` depends on `tilemap` and `level` (decision 1).
 
 ## Batches (order)
 
@@ -69,6 +70,8 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0431](../decisions/0431-debug-drawing-of-the-tile-collision-and-the-level-markers.md)): `TileCollisionDrawing`, `LevelMarkersDrawing`, the example `DebugTilesExample`. Nothing remains.
 
 2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LevelMarkersDrawing` takes the offset of a level in the world, two `double` in meters, since `debug` does not depend on `composition`, where `LevelOffset` lives.
+
+2026-12-23, follow-up of the review ([ADR-0477](../decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md)): **a change of behavior**: the tops of the one-way cells are a family of their own, `PLATFORMS`, so a game that draws `FLOORS` alone no longer sees them; all the families are still on by default. Both drawings implement `WorldDrawing`, in the package `debug.drawing`, with one color per family.
 
 ## Acceptance criteria
 

@@ -98,6 +98,8 @@ sequenceDiagram
   R->>R: run steps, then draw
 ```
 
+The shared modules start one thread by themselves: it decodes the streamed music while some plays, and never touches the game state.
+
 ## 6. Loading and releasing files
 
 Every file has a key such as `sprites/hero.png`. The engine looks for it in an ordered list of places (folder, archive, Android assets), decodes it once and counts who uses it.

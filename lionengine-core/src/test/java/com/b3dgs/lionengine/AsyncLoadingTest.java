@@ -24,9 +24,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -401,6 +404,73 @@ final class AsyncLoadingTest
     }
 
     /**
+     * The result of a request goes once to its completion or to its discard: to the discard at the delivery of a
+     * request cancelled before or after its work ran, never for a request completed, even if its completion fails, nor
+     * for a work that failed (ADR-0473).
+     */
+    @Test
+    void testDiscard()
+    {
+        final List<String> discarded = new ArrayList<>();
+        final AsyncHandle<String> before = AsyncLoading.submit(workers, inbox, () -> "hero", r -> r, discarded::add);
+        final AsyncHandle<String> after = AsyncLoading.submit(workers, inbox, () -> "slime", r -> r, discarded::add);
+        final AsyncHandle<String> ready = AsyncLoading.submit(workers, inbox, () -> "tiles", r -> r, discarded::add);
+        final AsyncHandle<String> refused = AsyncLoading.submit(workers,
+                                                                inbox,
+                                                                () -> "door",
+                                                                result -> null,
+                                                                discarded::add);
+        final AsyncHandle<String> failed = AsyncLoading.<String, String>submit(workers,
+                                                                               inbox,
+                                                                               () -> null,
+                                                                               result -> result,
+                                                                               discarded::add);
+
+        before.cancel();
+        workers.runAll();
+        after.cancel();
+        failed.cancel();
+        assertTrue(discarded.isEmpty());
+        inbox.deliverAll();
+
+        assertEquals(List.of("hero", "slime"), discarded);
+        assertEquals("tiles", ready.get());
+        assertEquals(AsyncState.FAILED, refused.getState());
+        assertEquals(AsyncState.CANCELLED, failed.getState());
+    }
+
+    /**
+     * A result the inbox never accepted is discarded: at once without worker, on the worker interrupted while it
+     * waited for the inbox (ADR-0473).
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testDiscardNotDelivered() throws InterruptedException
+    {
+        final AtomicReference<String> discarded = new AtomicReference<>();
+        final FullInbox synchronous = new FullInbox();
+        final AsyncHandle<String> failed = AsyncLoading.submit(new FakeWorkerPool(0),
+                                                               synchronous,
+                                                               () -> "hero",
+                                                               result -> result,
+                                                               discarded::set);
+        assertEquals(AsyncState.FAILED, failed.getState());
+        assertEquals("hero", discarded.get());
+
+        final FullInbox full = new FullInbox();
+        final ThreadPool pool = new ThreadPool();
+        AsyncLoading.submit(pool, full, () -> "slime", result -> result, discarded::set);
+        full.awaitRefused();
+        assertEquals("hero", discarded.get());
+        pool.thread.interrupt();
+        pool.thread.join(TIMEOUT_MILLIS);
+
+        assertFalse(pool.thread.isAlive());
+        assertEquals("slime", discarded.get());
+    }
+
+    /**
      * The final handles are ready or failed at once, with a progress of 1.
      */
     @Test
@@ -434,6 +504,8 @@ final class AsyncLoadingTest
         assertThrows(IllegalArgumentException.class, () -> AsyncLoading.submit(workers, null, work, completion));
         assertThrows(IllegalArgumentException.class, () -> AsyncLoading.submit(workers, inbox, null, completion));
         assertThrows(IllegalArgumentException.class, () -> AsyncLoading.submit(workers, inbox, work, null));
+        assertThrows(IllegalArgumentException.class,
+                     () -> AsyncLoading.submit(workers, inbox, work, completion, null));
         assertThrows(IllegalStateException.class, () -> AsyncLoading.submit(closed, inbox, work, completion));
         assertThrows(IllegalArgumentException.class, () -> AsyncLoading.ready(null));
         assertThrows(IllegalArgumentException.class, () -> AsyncLoading.failed(null));

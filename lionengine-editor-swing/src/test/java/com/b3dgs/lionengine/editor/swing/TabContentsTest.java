@@ -38,6 +38,7 @@ import javax.swing.JTextArea;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.PreviewScenes;
 import com.formdev.flatlaf.FlatClientProperties;
@@ -97,10 +98,11 @@ final class TabContentsTest
         final File dust = Projects.copyExamples(temp);
         final Workspace workspace = new Workspace(Projects.engine(), List.of(temp.toFile()));
 
-        assertTrue(TabContents.hasPreview(workspace.open(dust)));
-        assertTrue(TabContents.hasPreview(workspace.open(Projects.getFile(temp, "hero.json"))));
-        assertTrue(TabContents.hasPreview(workspace.open(Projects.getFile(temp, "objects/hero.json"))));
-        assertFalse(TabContents.hasPreview(null));
+        final EditorRegistry registry = workspace.getRegistry();
+        assertTrue(TabContents.hasPreview(registry, workspace.open(dust)));
+        assertTrue(TabContents.hasPreview(registry, workspace.open(Projects.getFile(temp, "hero.json"))));
+        assertTrue(TabContents.hasPreview(registry, workspace.open(Projects.getFile(temp, "objects/hero.json"))));
+        assertFalse(TabContents.hasPreview(registry, null));
         assertNull(TabContents.getTab(new JTextArea()));
         assertTrue(TabContents.reload(new JTextArea(), workspace.getDocument(dust)));
         final File ball = Projects.getFile(temp, "objects/ball.json");
@@ -164,7 +166,11 @@ final class TabContentsTest
     @Test
     void testTabOfEachView()
     {
-        final List<String> viewed = Projects.engine().getFormats().stream().filter(PreviewScenes::has).toList();
+        final EditorRegistry registry = Projects.engine();
+        final List<String> viewed = registry.getFormats()
+                                            .stream()
+                                            .filter(format -> PreviewScenes.has(registry, format))
+                                            .toList();
 
         assertEquals(Set.copyOf(viewed), TabContents.getFormats());
     }

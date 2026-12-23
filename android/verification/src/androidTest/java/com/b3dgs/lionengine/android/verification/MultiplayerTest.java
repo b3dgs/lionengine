@@ -28,6 +28,7 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.input.Action;
@@ -45,7 +46,6 @@ import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
@@ -128,7 +128,7 @@ public final class MultiplayerTest
         {
             0L
         };
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverTransport = network.open(UdpTransport.DEFAULT_PORT);
         final ReplicationSchema serverSchema = schema();

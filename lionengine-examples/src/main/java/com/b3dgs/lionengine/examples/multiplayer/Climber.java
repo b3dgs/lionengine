@@ -16,13 +16,13 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.multiplayer.ClientWorld;
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -49,7 +49,7 @@ final class Climber implements AutoCloseable
      * @param transport The transport.
      * @param time The time.
      */
-    Climber(NetAddress server, int epoch, Transport transport, NetworkTime time)
+    Climber(NetAddress server, int epoch, Transport transport, Clock time)
     {
         final ClientConfig config = new ClientConfig(server,
                                                      "Guest",
@@ -103,7 +103,7 @@ final class Climber implements AutoCloseable
      */
     int getCorrections()
     {
-        return replica.getCorrections();
+        return replica.getStats().getCorrections();
     }
 
     @Override

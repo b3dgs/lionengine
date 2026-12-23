@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
@@ -26,17 +25,18 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.editor.ThemeGenerator;
 import com.b3dgs.lionengine.editor.view.LevelThemePreview;
+import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
-import com.b3dgs.lionengine.graphics.ThemeGenerator;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The generator dialog of the level theme tab (REQ-RASTER-007, ADR-0441, features/themes.md "The generator"): the
  * palette image of the tileset, the four key colors, the contrast, the color depth, the line of the horizon of the sky
- * and the last level line of the gradation asked in turn, then the {@link ThemeGenerator} of {@code graphics} gives the
+ * and the last level line of the gradation asked in turn, then the {@link ThemeGenerator} of {@code editor} gives the
  * file, merged into the document as one group: the members {@code colorDepth}, {@code sky}, {@code gradation} and
  * {@code tints} it generates replace those of the document (added when it has none), the others ({@code steps},
  * {@code background}, {@code water}, the comment) stay. One group is one undo. A question cancelled changes nothing.
@@ -107,12 +107,8 @@ final class LevelThemeGeneration
     private static final String FULL = "8";
     /** The bits per component asked, the second. */
     private static final String LOW = "4";
-    /** The length of the digits of a color. */
-    private static final int DIGITS = 6;
-    /** The radix of a color. */
-    private static final int HEX = 16;
-    /** The format of a color. */
-    private static final String COLOR_FORMAT = "#%06X";
+    /** The length of the text of a color: {@code #} and six digits. */
+    private static final int COLOR_LENGTH = 7;
 
     /**
      * Asks the key colors and the sizes, generates the theme and merges it into the document.
@@ -226,7 +222,7 @@ final class LevelThemeGeneration
         {
             color = first ? colors[0] : colors[colors.length - 1];
         }
-        return String.format(Locale.ROOT, COLOR_FORMAT, Integer.valueOf(color));
+        return Argb.toRgbText(color);
     }
 
     /**
@@ -239,11 +235,11 @@ final class LevelThemeGeneration
     private static int parseColor(String answer)
     {
         final String text = answer.strip();
-        if (text.length() != DIGITS + 1 || text.charAt(0) != '#')
+        if (text.length() != COLOR_LENGTH || !Argb.isColor(text))
         {
             throw new IllegalArgumentException("Not a color #rrggbb: " + answer);
         }
-        return Integer.parseInt(text.substring(1), HEX);
+        return Argb.parse(text) & ~Argb.OPAQUE;
     }
 
     /**

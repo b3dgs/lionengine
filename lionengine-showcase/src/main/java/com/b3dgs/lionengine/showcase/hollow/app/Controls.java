@@ -99,6 +99,10 @@ final class Controls
     static final Action ZOOM_IN = new Action(BELT_4.id() + 1, "zoomIn", ActionKind.DIGITAL);
     /** Zoom the camera out: a press, or a notch of the wheel (ADR-0352). */
     static final Action ZOOM_OUT = new Action(ZOOM_IN.id() + 1, "zoomOut", ActionKind.DIGITAL);
+    /** Switch the inspect mode of the inventory screen: the information button of the touch play only. */
+    static final Action INSPECT = new Action(ZOOM_OUT.id() + 1, "inspect", ActionKind.DIGITAL);
+    /** Switch the split of a stack: the split button of the touch play only. */
+    static final Action SPLIT_MODE = new Action(INSPECT.id() + 1, "splitMode", ActionKind.DIGITAL);
 
     /** The pointer: the mouse. */
     private static final int POINTER = 0;
@@ -151,6 +155,8 @@ final class Controls
                       .bind(BACK, Key.ESCAPE, Key.BACK, GamepadButton.B)
                       .bind(PAUSE, Key.P)
                       .bind(CLICK, PointerButton.LEFT)
+                      .declare(INSPECT)
+                      .declare(SPLIT_MODE)
                       .build();
     }
 
@@ -186,7 +192,7 @@ final class Controls
     /** Input of the keyboard and the pointer. */
     private final MenuInput input;
     /** The virtual buttons and the finger that aims, enabled when played by touch. */
-    private final TouchPad touch = new TouchPad();
+    private final TouchPad touch;
 
     /**
      * Creates the input.
@@ -196,6 +202,7 @@ final class Controls
     Controls(Settings settings)
     {
         input = new MenuInput(bindings(settings));
+        touch = new TouchPad(input.getState());
     }
 
     /**
@@ -232,7 +239,7 @@ final class Controls
     void advance()
     {
         input.advance();
-        touch.update(input.getState());
+        touch.update();
     }
 
     /**
@@ -242,7 +249,7 @@ final class Controls
      */
     double getMoveX()
     {
-        return Math.clamp(input.getState().getValue(MOVE_X) + touch.getMoveX(), -1.0, 1.0);
+        return input.getState().getValue(MOVE_X);
     }
 
     /**
@@ -252,7 +259,7 @@ final class Controls
      */
     double getMoveY()
     {
-        return Math.clamp(input.getState().getValue(MOVE_Y) + touch.getMoveY(), -1.0, 1.0);
+        return input.getState().getValue(MOVE_Y);
     }
 
     /**
@@ -262,7 +269,7 @@ final class Controls
      */
     boolean isRun()
     {
-        return input.getState().isDown(RUN) || touch.isRun();
+        return input.getState().isDown(RUN);
     }
 
     /**
@@ -347,7 +354,7 @@ final class Controls
      */
     boolean wasPause()
     {
-        return input.wasPressed(PAUSE) || touch.wasPause();
+        return input.wasPressed(PAUSE);
     }
 
     /**

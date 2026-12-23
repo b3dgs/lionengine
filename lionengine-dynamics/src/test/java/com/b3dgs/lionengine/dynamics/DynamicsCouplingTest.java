@@ -135,7 +135,7 @@ final class DynamicsCouplingTest
     }
 
     /**
-     * The movers see the bodies that are not sensors and whose object is not already a solid, platform or pushable
+     * The movers see the bodies that are not triggers and whose object is not already a solid, platform or pushable
      * object, in ascending ID, with their layer, mask and boxes; a still body has the same box at the start and at the
      * end of the step.
      */
@@ -144,16 +144,16 @@ final class DynamicsCouplingTest
     {
         final Arena arena = new Arena();
         final long plain = arena.box(BodyType.DYNAMIC, 0.0, 0.5, 0.5, 0.5);
-        final long sensor = arena.box(BodyType.STATIC, 3.0, 0.5, 0.5, 0.5);
+        final long trigger = arena.box(BodyType.STATIC, 3.0, 0.5, 0.5, 0.5);
         final long solid = arena.box(BodyType.STATIC, 6.0, 0.5, 0.5, 0.5);
-        final long trigger = arena.box(BodyType.STATIC, 9.0, 0.5, 0.5, 0.5);
+        final long area = arena.box(BodyType.STATIC, 9.0, 0.5, 0.5, 0.5);
         final long none = arena.box(BodyType.STATIC, 12.0, 0.5, 0.5, 0.5);
         final long round = arena.create(15.0, 0.5);
         arena.bodies.add(round).setShape(new Circle(0.0, 0.0, 0.5));
         arena.world.flush();
-        arena.body(sensor).setSensor(true);
+        arena.body(trigger).setTrigger(true);
         arena.collidables.add(solid).setRole(CollisionRole.SOLID);
-        final Collidable triggered = arena.collidables.add(trigger);
+        final Collidable triggered = arena.collidables.add(area);
         triggered.setRole(CollisionRole.PLATFORM);
         triggered.setTrigger(true);
         arena.collidables.add(none);
@@ -165,7 +165,7 @@ final class DynamicsCouplingTest
         final SolidBodies seen = arena.collision.getSolidBodies();
         assertEquals(4, seen.getSolidCount());
         assertEquals(plain, seen.getSolidId(0));
-        assertEquals(trigger, seen.getSolidId(1));
+        assertEquals(area, seen.getSolidId(1));
         assertEquals(none, seen.getSolidId(2));
         assertEquals(round, seen.getSolidId(3));
         assertEquals(4, seen.getSolidLayer(0));

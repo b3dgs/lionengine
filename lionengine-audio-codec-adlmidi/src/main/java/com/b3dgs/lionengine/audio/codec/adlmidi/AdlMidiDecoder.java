@@ -23,6 +23,7 @@ import java.util.List;
 import com.b3dgs.adlmidi.AdlMidi;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.AudioStreamDecoder;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
@@ -43,7 +44,7 @@ import com.b3dgs.lionengine.audio.PcmSource;
  *
  * <pre>
  * final AudioDecoders decoders = new AudioDecoders(); decoders.set("mid", new AdlMidiDecoder("mid"));
- * decoders.set("xmi", new AdlMidiDecoder("xmi", bankFile, AdlMidiEmulator.DOSBOX, 44_100, maxFrames)); </pre>
+ * decoders.set("xmi", new AdlMidiDecoder("xmi", bankFile, AdlMidiEmulator.DOSBOX, DecoderSettings.DEFAULT)); </pre>
  *
  * <p>
  * A music plays its notes with the instruments of a bank on an emulated OPL3 chip ({@link AdlMidiEmulator}): the frames
@@ -81,13 +82,6 @@ import com.b3dgs.lionengine.audio.PcmSource;
  */
 public final class AdlMidiDecoder implements AudioStreamDecoder
 {
-    /** Default sample rate of the decoded frames: 44,100 Hz; the mixer resamples to its own rate. */
-    public static final int DEFAULT_SAMPLE_RATE = 44_100;
-    /**
-     * Default frame limit of {@link #decode(InputStream)}: 1,920,000 frames, the limit of {@code WavDecoder} and
-     * {@code OggVorbisDecoder} (43.5 s at 44.1 kHz).
-     */
-    public static final int DEFAULT_MAX_FRAMES = PcmDecoding.DEFAULT_MAX_FRAMES;
     /** Largest music or bank file accepted: 4,194,304 bytes (4 MiB). */
     public static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
     /** The embedded bank played by default: 0, the AIL set of The Fat Man. */
@@ -143,15 +137,12 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
     private final byte[] bankFile;
     /** The emulator. */
     private final AdlMidiEmulator emulator;
-    /** The sample rate in Hz. */
-    private final int sampleRate;
-    /** The frame limit of {@link #decode(InputStream)}. */
-    private final int maxFrames;
+    /** The sample rate and the frame limit of {@link #decode(InputStream)}. */
+    private final DecoderSettings settings;
 
     /**
      * Creates a decoder of the formats of an extension, on the embedded bank {@link #DEFAULT_BANK}, the
-     * {@link AdlMidiEmulator#NUKED} emulator, at {@link #DEFAULT_SAMPLE_RATE}, with the {@link #DEFAULT_MAX_FRAMES}
-     * limit.
+     * {@link AdlMidiEmulator#NUKED} emulator, with the {@link DecoderSettings#DEFAULT} settings.
      *
      * @param extension The extension of the formats, one of {@link #getExtensions()}, without dot, case ignored.
      * @throws IllegalArgumentException If the extension is {@code null} or not played by libADLMIDI.
@@ -159,7 +150,7 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      */
     public AdlMidiDecoder(String extension)
     {
-        this(extension, DEFAULT_BANK, AdlMidiEmulator.NUKED, DEFAULT_SAMPLE_RATE, DEFAULT_MAX_FRAMES);
+        this(extension, DEFAULT_BANK, AdlMidiEmulator.NUKED, DecoderSettings.DEFAULT);
     }
 
     /**
@@ -168,15 +159,14 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      * @param extension The extension of the formats, one of {@link #getExtensions()}, without dot, case ignored.
      * @param bank The embedded bank, from 0 to {@link #getBanks()} minus 1.
      * @param emulator The emulator of the OPL3 chip.
-     * @param sampleRate The sample rate of the decoded frames in Hz, from 8,000 to 96,000.
-     * @param maxFrames The frame limit of {@link #decode(InputStream)} (positive).
+     * @param settings The sample rate of the decoded frames, and the frame limit of {@link #decode(InputStream)}.
      * @throws IllegalArgumentException If the extension is {@code null} or not played by libADLMIDI, the bank is out of
-     *             range, the emulator is {@code null}, the rate is out of range or the limit not positive.
+     *             range, or the emulator or the settings are {@code null}.
      * @throws UnsatisfiedLinkError If the libADLMIDI natives of the running system are missing.
      */
-    public AdlMidiDecoder(String extension, int bank, AdlMidiEmulator emulator, int sampleRate, int maxFrames)
+    public AdlMidiDecoder(String extension, int bank, AdlMidiEmulator emulator, DecoderSettings settings)
     {
-        this(extension, AdlMidiDecoding.bank(bank), null, emulator, sampleRate, maxFrames);
+        this(extension, AdlMidiDecoding.bank(bank), null, emulator, settings);
     }
 
     /**
@@ -187,16 +177,14 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      *            {@link #MAX_FILE_BYTES} bytes); libADLMIDI reads it at each opening, and refuses the music when it
      *            cannot.
      * @param emulator The emulator of the OPL3 chip.
-     * @param sampleRate The sample rate of the decoded frames in Hz, from 8,000 to 96,000.
-     * @param maxFrames The frame limit of {@link #decode(InputStream)} (positive).
+     * @param settings The sample rate of the decoded frames, and the frame limit of {@link #decode(InputStream)}.
      * @throws IllegalArgumentException If the extension is {@code null} or not played by libADLMIDI, the bank file is
-     *             {@code null}, empty or too large, the emulator is {@code null}, the rate is out of range or the limit
-     *             not positive.
+     *             {@code null}, empty or too large, or the emulator or the settings are {@code null}.
      * @throws UnsatisfiedLinkError If the libADLMIDI natives of the running system are missing.
      */
-    public AdlMidiDecoder(String extension, byte[] bankFile, AdlMidiEmulator emulator, int sampleRate, int maxFrames)
+    public AdlMidiDecoder(String extension, byte[] bankFile, AdlMidiEmulator emulator, DecoderSettings settings)
     {
-        this(extension, BANK_FILE, AdlMidiDecoding.bankFile(bankFile), emulator, sampleRate, maxFrames);
+        this(extension, BANK_FILE, AdlMidiDecoding.bankFile(bankFile), emulator, settings);
     }
 
     /**
@@ -206,28 +194,24 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      * @param bank The embedded bank, checked, or {@link #BANK_FILE}.
      * @param bankFile The copy of the bank file, checked, or {@code null}.
      * @param emulator The emulator.
-     * @param sampleRate The sample rate in Hz.
-     * @param maxFrames The frame limit.
-     * @throws IllegalArgumentException If the extension, the emulator, the rate or the limit is refused.
+     * @param settings The sample rate and the frame limit.
+     * @throws IllegalArgumentException If the extension, the emulator or the settings are refused.
      * @throws UnsatisfiedLinkError If the libADLMIDI natives of the running system are missing.
      */
     private AdlMidiDecoder(String extension,
                            int bank,
                            byte[] bankFile,
                            AdlMidiEmulator emulator,
-                           int sampleRate,
-                           int maxFrames)
+                           DecoderSettings settings)
     {
         super();
 
-        AdlMidiDecoding.checkSettings(sampleRate, maxFrames);
         this.emulator = AdlMidiDecoding.checkEmulator(emulator);
         this.extension = AdlMidiDecoding.extension(extension);
         name = "music." + this.extension;
         this.bank = bank;
         this.bankFile = bankFile;
-        this.sampleRate = sampleRate;
-        this.maxFrames = maxFrames;
+        this.settings = PcmDecoding.checkSettings(settings);
     }
 
     /**
@@ -267,7 +251,7 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      */
     public int getSampleRate()
     {
-        return sampleRate;
+        return settings.sampleRate();
     }
 
     /**
@@ -277,7 +261,7 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      */
     public int getMaxFrames()
     {
-        return maxFrames;
+        return settings.maxFrames();
     }
 
     /**
@@ -305,7 +289,7 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
     @Override
     public PcmBuffer decode(InputStream input, int track) throws IOException
     {
-        return PcmDecoding.readAll(openSource(input, track), maxFrames, MUSIC);
+        return PcmDecoding.readAll(openSource(input, track), settings.maxFrames(), MUSIC);
     }
 
     /**
@@ -349,6 +333,6 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
     {
         PcmDecoding.checkTrack(track);
         final byte[] data = PcmDecoding.readFile(input, MAX_FILE_BYTES, MUSIC);
-        return AdlMidiSource.open(name, data, bank, bankFile, track, sampleRate, emulator);
+        return AdlMidiSource.open(name, data, bank, bankFile, track, settings.sampleRate(), emulator);
     }
 }

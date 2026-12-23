@@ -34,9 +34,9 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
@@ -197,21 +197,22 @@ final class ObjectPreviewExampleTest
         }
         final Camera camera = new Camera(width, height, width / EditorRegistry.DEFAULT_PIXELS_PER_METER);
         final Shapes shapes = new Shapes(backend.getTextureStore());
-        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);
-        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies);
+        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+        final BodyOutlines outlines = new BodyOutlines(world, transformables, bodies, shapes);
         final HeroSprite hero = ObjectPreviewExample.HERO.equals(path) ? new HeroSprite(folder, backend) : null;
         final CommandBuffer buffer = new CommandBuffer(width, height, CAPACITY);
+        final CameraView view = new CameraView();
+        view.sample(camera, 1.0);
         for (int i = 0; i < ObjectPreviewExample.STEPS; i++)
         {
             buffer.clear();
-            final ViewTransform view = camera.getViewTransform(1.0);
             if (hero != null)
             {
                 hero.update();
                 hero.render(buffer, view, transformables.get(object));
             }
-            boxes.draw(buffer, shapes, view, 1.0);
-            outlines.draw(buffer, shapes, view, 1.0);
+            boxes.draw(buffer, view, width, height, 1.0);
+            outlines.draw(buffer, view, width, height, 1.0);
             backend.present(buffer);
         }
         if (hero != null)
@@ -325,7 +326,7 @@ final class ObjectPreviewExampleTest
          * @param view The view of the camera.
          * @param position The position of the object.
          */
-        void render(CommandBuffer buffer, ViewTransform view, Transformable position)
+        void render(CommandBuffer buffer, CameraView view, Transformable position)
         {
             sprite.render(buffer, view.toScreenX(position.getX()), view.toScreenY(position.getY()));
         }

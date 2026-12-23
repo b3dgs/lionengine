@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.level;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Parameter;
@@ -40,13 +41,27 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * </p>
  *
  * <p>
- * Stateless: any thread may write a level.
+ * An object, as {@link TileBlocksWriter} and the writer of the tilesets (ADR-0475). Not thread-safe: one thread at a
+ * time; the writer reuses its buffer from one file to the next.
  * </p>
  *
  * @since 11.0.0
  */
 public final class LevelWriter
 {
+    /** The JSON writer, reset for each file. */
+    private final JsonWriter writer = new JsonWriter();
+
+    /**
+     * Creates a writer.
+     *
+     * @since 11.0.0
+     */
+    public LevelWriter()
+    {
+        super();
+    }
+
     /**
      * Writes a level.
      *
@@ -56,10 +71,10 @@ public final class LevelWriter
      * @throws IllegalStateException If the file would be larger than the document limit of the {@code JsonWriter}.
      * @since 11.0.0
      */
-    public static byte[] write(Level level)
+    public byte[] write(Level level)
     {
-        LevelChecks.checkNotNull(level, "Level");
-        final JsonWriter writer = new JsonWriter();
+        Checks.notNull(level, "Level");
+        writer.reset();
         writer.beginObject();
         writer.name(Configuration.FORMAT).value(LevelReader.FORMAT);
         writer.name(Configuration.VERSION).value(LevelReader.VERSION);
@@ -76,7 +91,7 @@ public final class LevelWriter
             final int count = layers.size();
             for (int i = 0; i < count; i++)
             {
-                writeLayer(writer, layers.get(i));
+                writeLayer(layers.get(i));
             }
             writer.endArray();
         }
@@ -85,7 +100,7 @@ public final class LevelWriter
             writer.name(LevelSchema.PROPERTIES.getName());
             writer.value(level.properties());
         }
-        writeReferences(writer, level.references());
+        writeReferences(level.references());
         writer.endObject();
         return writer.toBytes();
     }
@@ -93,10 +108,9 @@ public final class LevelWriter
     /**
      * Writes a layer.
      *
-     * @param writer The writer.
      * @param layer The layer.
      */
-    private static void writeLayer(JsonWriter writer, LevelLayer layer)
+    private void writeLayer(LevelLayer layer)
     {
         writer.beginObject();
         writer.name(LevelSchema.LAYER_NAME.getName()).value(layer.name());
@@ -122,7 +136,7 @@ public final class LevelWriter
         }
         else if (layer instanceof final ObjectLayer objects)
         {
-            writeObjectLayer(writer, objects);
+            writeObjectLayer(objects);
         }
         writer.endObject();
     }
@@ -131,17 +145,16 @@ public final class LevelWriter
      * Writes the members of an object layer: its objects, always, its shapes, its entries, its checkpoints and its
      * exits.
      *
-     * @param writer The writer.
      * @param layer The layer.
      */
-    private static void writeObjectLayer(JsonWriter writer, ObjectLayer layer)
+    private void writeObjectLayer(ObjectLayer layer)
     {
         writer.name(LevelSchema.OBJECTS.getName()).beginArray();
         final List<LevelObject> objects = layer.objects();
         final int objectCount = objects.size();
         for (int i = 0; i < objectCount; i++)
         {
-            writeObject(writer, objects.get(i));
+            writeObject(objects.get(i));
         }
         writer.endArray();
         final List<LevelShape> shapes = layer.shapes();
@@ -151,7 +164,7 @@ public final class LevelWriter
             final int shapeCount = shapes.size();
             for (int i = 0; i < shapeCount; i++)
             {
-                writeShape(writer, shapes.get(i));
+                writeShape(shapes.get(i));
             }
             writer.endArray();
         }
@@ -161,10 +174,9 @@ public final class LevelWriter
     /**
      * Writes a placed object.
      *
-     * @param writer The writer.
      * @param object The object.
      */
-    private static void writeObject(JsonWriter writer, LevelObject object)
+    private void writeObject(LevelObject object)
     {
         writer.beginObject();
         if (object.file() != null)
@@ -192,10 +204,9 @@ public final class LevelWriter
     /**
      * Writes a shape.
      *
-     * @param writer The writer.
      * @param shape The shape.
      */
-    private static void writeShape(JsonWriter writer, LevelShape shape)
+    private void writeShape(LevelShape shape)
     {
         writer.beginObject();
         writer.name(LevelSchema.SHAPE_NAME.getName()).value(shape.name());
@@ -227,10 +238,9 @@ public final class LevelWriter
     /**
      * Writes the references of a level.
      *
-     * @param writer The writer.
      * @param references The references.
      */
-    private static void writeReferences(JsonWriter writer, LevelReferences references)
+    private void writeReferences(LevelReferences references)
     {
         final List<LevelEmitter> particles = references.particles();
         if (!particles.isEmpty())
@@ -248,7 +258,7 @@ public final class LevelWriter
             }
             writer.endArray();
         }
-        writeKeys(writer, LevelSchema.BACKGROUNDS, references.backgrounds());
+        writeKeys(LevelSchema.BACKGROUNDS, references.backgrounds());
         if (references.music() != null)
         {
             writer.name(LevelSchema.MUSIC.getName()).value(references.music().path());
@@ -258,11 +268,10 @@ public final class LevelWriter
     /**
      * Writes a list of keys, if not empty.
      *
-     * @param writer The writer.
      * @param parameter The parameter of the list.
      * @param keys The keys.
      */
-    private static void writeKeys(JsonWriter writer, Parameter<?> parameter, List<ResourceKey> keys)
+    private void writeKeys(Parameter<?> parameter, List<ResourceKey> keys)
     {
         if (!keys.isEmpty())
         {
@@ -274,13 +283,5 @@ public final class LevelWriter
             }
             writer.endArray();
         }
-    }
-
-    /**
-     * Private constructor.
-     */
-    private LevelWriter()
-    {
-        throw new UnsupportedOperationException();
     }
 }

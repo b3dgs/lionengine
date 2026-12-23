@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.nebula.Kind;
 import com.b3dgs.lionengine.showcase.nebula.Phase;
 import com.b3dgs.lionengine.showcase.nebula.Sky;
@@ -127,7 +128,9 @@ final class GameTest
     {
         renderer = new RecordingBackend(OutputFilter.CRT);
         platform = platform(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         game.enableCrt();
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
@@ -460,7 +463,7 @@ final class GameTest
     {
         final RecordingBackend backend = new RecordingBackend();
         final HeadlessPlatform other = platform(backend);
-        final Game plain = Game.create(other, backend, () -> now[0], new Log());
+        final Game plain = Game.create(GameContexts.create(other, backend, () -> now[0], new Log()));
         plain.start();
         other.iterate();
         final MenuScene menu = assertInstanceOf(MenuScene.class, plain.getScenes().getActive());
@@ -757,7 +760,7 @@ final class GameTest
         frames(2);
 
         assertEquals(Tuning.DEFAULT_SHIELDS - 1, stage.getShields());
-        assertTrue(scene.getCamera().isShaking());
+        assertTrue(scene.getCamera().getShake().isRunning());
         assertTrue(game.getAssets().getFlash().isActive());
         assertTrue(scene.isSlow());
         final double safe = stage.getSafe();
@@ -795,8 +798,8 @@ final class GameTest
         frames(2);
 
         assertEquals(Phase.LOST, stage.getPhase());
-        assertTrue(scene.getCamera().isZooming());
-        assertEquals(PlayScene.OVER_ZOOM, scene.getCamera().getZoomTarget());
+        assertTrue(scene.getCamera().getZoom().isRunning());
+        assertEquals(PlayScene.OVER_ZOOM, scene.getCamera().getZoom().getTarget());
         assertTrue(scene.isSlow());
         tap(Key.ENTER);
         assertEquals(scene, game.getScenes().getActive());
@@ -804,14 +807,14 @@ final class GameTest
         frames(4 * SECOND);
         assertTrue(stage.isOver());
         assertFalse(scene.isSlow());
-        assertEquals(PlayScene.OVER_ZOOM, scene.getCamera().getZoom(), 1.0e-9);
+        assertEquals(PlayScene.OVER_ZOOM, scene.getCamera().getZoom().getValue(), 1.0e-9);
         tap(Key.ENTER);
 
         menu();
         assertEquals(Tuning.SPARK_POINTS, game.getBest());
 
         tap(Key.ENTER);
-        assertEquals(1.0, scene.getCamera().getZoom());
+        assertEquals(1.0, scene.getCamera().getZoom().getValue());
         assertEquals(Tuning.WIDTH / 2.0, scene.getCamera().getX());
         assertEquals(0, stage.getScore());
     }
@@ -889,7 +892,9 @@ final class GameTest
         game.close();
         renderer = new RecordingBackend(OutputFilter.CRT);
         platform = platform(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         final AtomicReference<Throwable> failure = new AtomicReference<>();
         final Thread runtime = new Thread(() ->
         {
@@ -921,7 +926,7 @@ final class GameTest
     void testRun()
     {
         final RecordingBackend backend = new RecordingBackend();
-        final Game second = Game.create(platform(backend), backend, () -> now[0], new Log());
+        final Game second = Game.create(GameContexts.create(platform(backend), backend, () -> now[0], new Log()));
         final int texture = second.getAssets().getWhite().getTexture();
         final int wasp = second.getAssets().getWasp().getTexture();
 
@@ -951,7 +956,7 @@ final class GameTest
 
         final RecordingBackend backend = new RecordingBackend();
         final HeadlessPlatform other = platform(backend);
-        final Game second = Game.create(other, backend, () -> now[0], new Log());
+        final Game second = Game.create(GameContexts.create(other, backend, () -> now[0], new Log()));
         second.start();
         other.iterate();
         second.getInput().press(Key.ESCAPE);

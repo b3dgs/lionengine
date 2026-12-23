@@ -34,6 +34,7 @@ import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 
 import com.b3dgs.lionengine.editor.ProjectFile;
+import com.b3dgs.lionengine.editor.ProjectPaths;
 
 /**
  * The file tree of the window (desktop-editor.md, "File tree"): the folders of the project, each data file with its

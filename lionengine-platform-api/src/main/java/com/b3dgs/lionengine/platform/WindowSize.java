@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.platform;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Size of the content of a {@link ScreenMode#WINDOWED} window: its surface, without the decorations (ADR-0102,
  * REQ-DISPLAY-011).
@@ -40,9 +42,6 @@ public record WindowSize(int width, int height)
      */
     public WindowSize
     {
-        if (width <= 0 || height <= 0)
-        {
-            throw new IllegalArgumentException("Invalid window size: " + width + 'x' + height);
-        }
+        Checks.positive(width, height, "Window size");
     }
 }

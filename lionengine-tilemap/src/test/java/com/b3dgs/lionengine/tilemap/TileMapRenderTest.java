@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -165,7 +166,7 @@ final class TileMapRenderTest
         final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                                                                 () -> map.setRenderMargin(-1));
 
-        assertEquals("Render margin negative: -1", exception.getMessage());
+        assertEquals("Render margin must not be negative: -1", exception.getMessage());
         assertEquals(2, map.getRenderMargin());
         map.close();
     }
@@ -187,24 +188,28 @@ final class TileMapRenderTest
         assertEquals(WIDTH * HEIGHT, commands.size());
         final int texture = map.getTileset().getSheet().getImage().getTexture();
         int entry = 0;
+        final RenderCommand command = new RenderCommand();
         for (int ty = HEIGHT - 1; ty >= 0; ty--)
         {
             for (int tx = 0; tx < WIDTH; tx++)
             {
                 final int tile = tileOf(tx, ty);
-                assertEquals(texture, commands.getTexture(entry));
-                assertEquals(tile % 3 * TILE, commands.getSourceX(entry));
-                assertEquals(tile / 3 * TILE, commands.getSourceY(entry));
-                assertEquals(TILE, commands.getSourceWidth(entry));
-                assertEquals(TILE, commands.getSourceHeight(entry));
-                assertEquals(tx * TILE, commands.getX(entry));
-                assertEquals(PIXEL_HEIGHT - (ty + 1) * TILE, commands.getY(entry));
-                assertEquals(2, commands.getLayer(entry));
+                commands.readEntry(entry, command);
+                assertEquals(texture, command.getTexture());
+                assertEquals(tile % 3 * TILE, command.getSourceX());
+                assertEquals(tile / 3 * TILE, command.getSourceY());
+                assertEquals(TILE, command.getSourceWidth());
+                assertEquals(TILE, command.getSourceHeight());
+                assertEquals(tx * TILE, command.getX());
+                assertEquals(PIXEL_HEIGHT - (ty + 1) * TILE, command.getY());
+                assertEquals(2, command.getLayer());
                 entry++;
             }
         }
-        assertEquals(PIXEL_HEIGHT - TILE, commands.getY(WIDTH * (HEIGHT - 1)));
-        assertEquals(0.0F, commands.getY(0));
+        commands.readEntry(WIDTH * (HEIGHT - 1), command);
+        assertEquals(PIXEL_HEIGHT - TILE, command.getY());
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getY());
         map.close();
     }
 
@@ -223,10 +228,13 @@ final class TileMapRenderTest
         assertEquals(6, commands.size());
         assertCell(0, 0, 1, map);
         assertCell(5, 2, 0, map);
-        assertEquals(8.0F, commands.getX(1));
-        assertEquals(-12.0F, commands.getY(1));
-        assertEquals(-8.0F, commands.getX(3));
-        assertEquals(4.0F, commands.getY(3));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(8.0F, command.getX());
+        assertEquals(-12.0F, command.getY());
+        commands.readEntry(3, command);
+        assertEquals(-8.0F, command.getX());
+        assertEquals(4.0F, command.getY());
         map.close();
     }
 
@@ -244,8 +252,10 @@ final class TileMapRenderTest
 
         assertEquals(1, commands.size());
         assertCell(0, 1, 1, map);
-        assertEquals(0.0F, commands.getX(0));
-        assertEquals(0.0F, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getX());
+        assertEquals(0.0F, command.getY());
         map.close();
     }
 
@@ -262,8 +272,10 @@ final class TileMapRenderTest
         assertEquals(9, commands.size());
         assertCell(0, 0, 2, map);
         assertCell(8, 2, 0, map);
-        assertEquals(-TILE, commands.getX(0));
-        assertEquals(-TILE, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(-TILE, command.getX());
+        assertEquals(-TILE, command.getY());
 
         commands.clear();
         map.setRenderMargin(2);
@@ -307,9 +319,12 @@ final class TileMapRenderTest
         assertEquals(2, commands.size());
         assertCell(0, 4, 1, map);
         assertCell(1, 4, 0, map);
-        assertEquals(-TILE, commands.getX(1));
-        assertEquals(0.0F, commands.getY(1));
-        assertEquals(-TILE, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(-TILE, command.getX());
+        assertEquals(0.0F, command.getY());
+        commands.readEntry(0, command);
+        assertEquals(-TILE, command.getY());
         map.close();
     }
 
@@ -327,13 +342,16 @@ final class TileMapRenderTest
         map.render(commands, 0, 0, PIXEL_WIDTH, PIXEL_HEIGHT);
 
         assertEquals(2, commands.size());
-        assertEquals(3 * TILE, commands.getX(0));
-        assertEquals(0.0F, commands.getY(0));
-        assertEquals(0, commands.getSourceX(0));
-        assertEquals(TILE, commands.getX(1));
-        assertEquals(2 * TILE, commands.getY(1));
-        assertEquals(TILE, commands.getSourceX(1));
-        assertEquals(TILE, commands.getSourceY(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(3 * TILE, command.getX());
+        assertEquals(0.0F, command.getY());
+        assertEquals(0, command.getSourceX());
+        commands.readEntry(1, command);
+        assertEquals(TILE, command.getX());
+        assertEquals(2 * TILE, command.getY());
+        assertEquals(TILE, command.getSourceX());
+        assertEquals(TILE, command.getSourceY());
         assertArrayEquals(before, map.getCells());
         assertEquals(1, map.getRenderMargin());
         map.close();
@@ -352,10 +370,12 @@ final class TileMapRenderTest
         map.render(commands, 0, 0, TILE, TILE);
 
         assertEquals(1, commands.size());
-        assertEquals(0.0F, commands.getX(0));
-        assertEquals(0.0F, commands.getY(0));
-        assertEquals(100, commands.getViewportX(0));
-        assertEquals(50, commands.getViewportY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0.0F, command.getX());
+        assertEquals(0.0F, command.getY());
+        assertEquals(100, command.getViewportX());
+        assertEquals(50, command.getViewportY());
         map.close();
     }
 
@@ -375,12 +395,16 @@ final class TileMapRenderTest
 
         assertEquals(7 * 6, commands.size());
         assertEquals(commands.size(), other.size());
+        final RenderCommand command = new RenderCommand();
+        final RenderCommand second = new RenderCommand();
         for (int entry = 0; entry < commands.size(); entry++)
         {
-            assertEquals(commands.getX(entry), other.getX(entry));
-            assertEquals(commands.getY(entry), other.getY(entry));
-            assertEquals(commands.getSourceX(entry), other.getSourceX(entry));
-            assertEquals(commands.getSourceY(entry), other.getSourceY(entry));
+            commands.readEntry(entry, command);
+            other.readEntry(entry, second);
+            assertEquals(command.getX(), second.getX());
+            assertEquals(command.getY(), second.getY());
+            assertEquals(command.getSourceX(), second.getSourceX());
+            assertEquals(command.getSourceY(), second.getSourceY());
         }
         small.close();
         large.close();
@@ -394,12 +418,12 @@ final class TileMapRenderTest
     {
         final TileMap map = filled(WIDTH, HEIGHT);
 
-        assertEquals("Commands is null",
+        assertEquals("Commands must not be null",
                      assertThrows(IllegalArgumentException.class, () -> map.render(null, 0, 0, 1, 1)).getMessage());
-        assertEquals("Render width not positive: 0",
+        assertEquals("Render width must be positive: 0",
                      assertThrows(IllegalArgumentException.class, () -> map.render(commands, 0, 0, 0, 1))
                              .getMessage());
-        assertEquals("Render height not positive: -1",
+        assertEquals("Render height must be positive: -1",
                      assertThrows(IllegalArgumentException.class, () -> map.render(commands, 0, 0, 1, -1))
                              .getMessage());
         assertEquals(0, commands.size());
@@ -473,7 +497,9 @@ final class TileMapRenderTest
     private void assertCell(int entry, int tx, int ty, TileMap map)
     {
         final int tile = map.get(tx, ty);
-        assertEquals(tile % 3 * TILE, commands.getSourceX(entry), "Source X of entry " + entry);
-        assertEquals(tile / 3 * TILE, commands.getSourceY(entry), "Source Y of entry " + entry);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(entry, command);
+        assertEquals(tile % 3 * TILE, command.getSourceX(), "Source X of entry " + entry);
+        assertEquals(tile / 3 * TILE, command.getSourceY(), "Source Y of entry " + entry);
     }
 }

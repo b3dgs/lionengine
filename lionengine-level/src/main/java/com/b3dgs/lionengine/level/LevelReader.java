@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
@@ -201,7 +202,7 @@ public final class LevelReader
      */
     public static Level read(JsonValue root, Schema properties, ValuesCheck check, TilesetLoader tilesets)
     {
-        LevelChecks.checkNotNull(root, "Root");
+        Checks.notNull(root, "Root");
         LevelTilesets read = null;
         if (tilesets != null)
         {

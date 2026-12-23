@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -117,7 +118,9 @@ public final class TileMapChunksExample
                       0,
                       TileMapRenderExample.VIEW_WIDTH,
                       TileMapRenderExample.VIEW_HEIGHT);
-        final int firstTexture = commands.getTexture(0);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        final int firstTexture = command.getTexture();
 
         // A tile changes in the update phase: the next frame bakes its chunk again.
         map.clear(PLATFORM_START, PLATFORM_ROW);
@@ -128,12 +131,13 @@ public final class TileMapChunksExample
                       TileMapRenderExample.VIEW_WIDTH,
                       TileMapRenderExample.VIEW_HEIGHT);
 
+        commands.readEntry(0, command);
         final Result result = new Result(commands.size(),
                                          chunks.getBakedCount(),
-                                         commands.getX(0),
-                                         commands.getY(0),
-                                         commands.getSourceWidth(0),
-                                         commands.getTexture(0) != firstTexture);
+                                         command.getX(),
+                                         command.getY(),
+                                         command.getSourceWidth(),
+                                         command.getTexture() != firstTexture);
         scene.release();
         map.close();
         return result;

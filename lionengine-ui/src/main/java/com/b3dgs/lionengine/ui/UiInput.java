@@ -18,9 +18,12 @@ package com.b3dgs.lionengine.ui;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
- * The input of one update step of a {@link UiScreen}, filled by the game from its own actions and handed to
- * {@link UiScreen#update(UiInput, double)} (REQ-UI-001, ADR-0198 decision 2, ADR-0171 decision 1).
+ * The input of one update step of a {@link UiScreen}, filled by the game from its own actions and handed to {@link
+ * UiScreen#update(UiInput, double)}, or to the inventory interface (REQ-UI-001, REQ-INV-013, ADR-0198 decision 2,
+ * ADR-0477).
  *
  * <p>
  * The game reads its keys, gamepad buttons, D-pad, stick and pointer, and writes into one reusable instance per step
@@ -35,6 +38,8 @@ import java.util.Arrays;
  * the screen reads the widget under that position to end the press it holds (ADR-0467);</li>
  * <li>the primary button ({@link #setPrimary(boolean, boolean, boolean)}): pressed in this step, held, released in this
  * step;</li>
+ * <li>the secondary button pressed in this step ({@link #setSecondaryPressed(boolean)}), a right click or a long press:
+ * a {@link UiScreen} does not read it, the inventory interface uses an item with it (ADR-0477);</li>
  * <li>the rows the mouse wheel scrolls in this step ({@link #setScroll(int)}), for the {@link ListBox} under the
  * pointer;</li>
  * <li>the four directions held ({@link #setHeld(Direction, boolean)}): the screen repeats a held direction itself, so
@@ -62,22 +67,8 @@ public final class UiInput
 
     /** Number of directions. */
     private static final int DIRECTIONS = Direction.values().length;
-
-    /**
-     * Checks a direction.
-     *
-     * @param direction The direction.
-     * @return The direction.
-     * @throws IllegalArgumentException If the direction is {@code null}.
-     */
-    private static Direction checkDirection(Direction direction)
-    {
-        if (direction == null)
-        {
-            throw new IllegalArgumentException("Direction must not be null");
-        }
-        return direction;
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String DIRECTION_NAME = "Direction";
 
     /** The horizontal position of the pointer, in pixels of the logical frame. */
     private double pointerX;
@@ -93,6 +84,8 @@ public final class UiInput
     private boolean primaryHeld;
     /** {@code true} if the primary button was released in this step. */
     private boolean primaryReleased;
+    /** {@code true} if the secondary button was pressed in this step. */
+    private boolean secondaryPressed;
     /** The rows scrolled by the wheel in this step. */
     private int scroll;
     /** The held state of each direction, by ordinal. */
@@ -126,10 +119,7 @@ public final class UiInput
      */
     public void setPointer(double x, double y, boolean inside, boolean hover)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Pointer position not finite: " + x + ", " + y);
-        }
+        Checks.finite(x, y, "Pointer position");
         pointerX = x;
         pointerY = y;
         pointerInside = inside;
@@ -221,6 +211,27 @@ public final class UiInput
     }
 
     /**
+     * Sets whether the secondary button was pressed in this step, read by an interface that uses what is under the
+     * pointer, such as the inventory interface; a {@link UiScreen} ignores it.
+     *
+     * @param pressed {@code true} on the step of the press.
+     */
+    public void setSecondaryPressed(boolean pressed)
+    {
+        secondaryPressed = pressed;
+    }
+
+    /**
+     * Tells whether the secondary button was pressed in this step.
+     *
+     * @return {@code true} on the step of the press.
+     */
+    public boolean isSecondaryPressed()
+    {
+        return secondaryPressed;
+    }
+
+    /**
      * Sets the rows scrolled in the step, for the list under the pointer ({@link ListBox}): a game turns each notch of
      * the wheel ({@code PointerButton.WHEEL_UP} and {@code WHEEL_DOWN}) into the number of rows it chooses (ADR-0467).
      *
@@ -250,7 +261,7 @@ public final class UiInput
      */
     public void setHeld(Direction direction, boolean down)
     {
-        held[checkDirection(direction).ordinal()] = down;
+        held[Checks.notNull(direction, DIRECTION_NAME).ordinal()] = down;
     }
 
     /**
@@ -262,7 +273,7 @@ public final class UiInput
      */
     public boolean isHeld(Direction direction)
     {
-        return held[checkDirection(direction).ordinal()];
+        return held[Checks.notNull(direction, DIRECTION_NAME).ordinal()];
     }
 
     /**
@@ -337,6 +348,7 @@ public final class UiInput
     {
         pointerInside = false;
         setPrimary(false, false, false);
+        secondaryPressed = false;
         scroll = 0;
         Arrays.fill(held, false);
         confirmPressed = false;

@@ -1,7 +1,7 @@
 ---
 title: Règles et dessin
 description: Jouer les règles du jeu à chaque pas, puis dessiner les objets du niveau et jouer les sons.
-source: 5a02bf9f5912
+source: e95e115a8217
 examples:
   - Level
   - LevelView
@@ -80,5 +80,5 @@ Jouer rend la main tout de suite : le jeu n'attend jamais un son.
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/tutorial/platformer/PlatformerSounds.java#sounds-play{java}
 
 ::: tip Pour aller plus loin
-Ajoutez un compteur des fois où le renard a été blessé avec le texte de `LevelView`, ou un septième son. Un nouveau son est un nouveau fichier dans les ressources, une clé, et un appel de plus dans `Level`.
+Ajoutez un compteur des fois où le renard a été blessé avec le texte de `LevelView`, ou un cinquième son. Un nouveau son est un nouveau fichier dans les ressources, une clé, et un appel de plus dans `Level`.
 :::

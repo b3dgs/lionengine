@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Kind of an {@link Action}: what game logic reads from it (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096, ADR-0098).
+ * Kind of an {@link Action}: what game logic reads from it (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096, ADR-0098,
+ * ADR-0472).
  *
  * @since 11.0.0
  */
@@ -25,7 +26,8 @@ public enum ActionKind
 {
     /**
      * A button: down or up, with a pressed and a released edge per update step ({@link InputState#isDown(Action)},
-     * {@link InputState#wasPressed(Action)}, {@link InputState#wasReleased(Action)}).
+     * {@link InputState#wasPressed(Action)}, {@link InputState#wasReleased(Action)}). It binds buttons and gamepad
+     * axes, each axis held from a threshold on ({@link BindingsBuilder#bindThreshold(Action, int, int, double)}).
      */
     DIGITAL,
     /**

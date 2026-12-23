@@ -16,14 +16,11 @@
  */
 package com.b3dgs.lionengine.ui;
 
-import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.Shapes;
 
 /**
  * The tooltip of a screen: which widget it is shown for, when it is shown and hidden, and the drawing of its box
- * (REQ-UI-007, ADR-0272 decision 10, ADR-0276).
+ * (REQ-UI-007, ADR-0272 decision 10, ADR-0276, ADR-0477).
  *
  * <p>
  * A hovering mouse: the widget under the pointer, a visible widget of the top page, enabled or disabled, is tracked
@@ -40,28 +37,23 @@ import com.b3dgs.lionengine.render.Shapes;
  * </p>
  *
  * <p>
- * A widget no longer visible or no longer on the top page hides its tooltip ({@link #validate(Page)}). The box holds
- * the lines of the text, split at {@code '\n'}, in the font of the theme at its scale, the padding of the theme around
- * them; it is placed above the widget, its left edge at the widget's, moved left to stay inside the bounds, and below
- * the widget when there is no room above; then kept inside the bounds, at their top and left edges first. Box on
- * {@code layer + 2}, text on {@code layer + 3}.
+ * A widget no longer visible or no longer on the top page hides its tooltip ({@link #validate(Page)}). The {@link
+ * TooltipBox} holds the lines of the text, split at {@code '\n'}; it is placed above the widget, its left edge at the
+ * widget's, moved left to stay inside the bounds, and below the widget when there is no room above; then kept inside
+ * the bounds, at their top and left edges first. Box on {@code layer + 2}, text on {@code layer + 3}.
  * </p>
  */
 final class TooltipTracker
 {
     /** Margin of the sum of the seconds against rounding, in seconds. */
     private static final double EPSILON = 1e-9;
-    /** Character that breaks a line. */
-    private static final char LINE_BREAK = '\n';
     /** Offset of the layer of the box from the layer of the fills. */
     private static final int BOX_LAYER = 2;
     /** Offset of the layer of the text from the layer of the fills. */
     private static final int TEXT_LAYER = 3;
 
-    /** The view of one line of the text. */
-    private final TextLine line = new TextLine();
-    /** The style of the text. */
-    private final TextStyle style = new TextStyle();
+    /** The lines of the text shown. */
+    private final WidgetTooltip lines = new WidgetTooltip();
     /** The delay before the tooltip is shown, in seconds. */
     private double delay = UiScreen.DEFAULT_TOOLTIP_DELAY;
     /** The left edge of the bounds. */
@@ -86,10 +78,6 @@ final class TooltipTracker
     private double pressX;
     /** The vertical position of the press of a finger. */
     private double pressY;
-    /** The width of the widest line measured. */
-    private int textWidth;
-    /** The number of lines measured. */
-    private int lines;
 
     /**
      * Creates a tracker with the default delay and open bounds.
@@ -203,39 +191,20 @@ final class TooltipTracker
      * empty.
      *
      * @param commands The command buffer.
-     * @param theme The theme.
-     * @param shapes The shapes of the fills.
-     * @param images The images of the theme.
+     * @param box The box of the theme.
+     * @param color The color of the text, packed {@code 0xAARRGGBB}.
      * @param page The page drawn.
      * @param layer The layer of the fills of the widgets.
      */
-    void render(CommandBuffer commands, UiTheme theme, Shapes shapes, ThemeImages images, Page page, int layer)
+    void render(CommandBuffer commands, TooltipBox box, int color, Page page, int layer)
     {
         final Widget widget = getShown();
         if (widget != null && widget.isVisible() && widget.getPage() == page && !Widget.isEmpty(widget.getTooltip()))
         {
-            final CharSequence text = widget.getTooltip();
-            final BitmapFont font = theme.getFont();
-            final int scale = theme.getScale();
-            final int padding = theme.getPadding();
-            measure(font, text, scale);
-            final int lineHeight = font.getLineHeight() * scale;
-            final int boxWidth = textWidth + 2 * padding;
-            final int boxHeight = lines * lineHeight + 2 * padding;
-            final int left = placeLeft(widget, boxWidth);
-            final int top = placeTop(widget, boxHeight);
-            if (images.hasTooltip())
-            {
-                images.drawTooltip(commands, left, top, boxWidth, boxHeight, layer + BOX_LAYER);
-            }
-            else if (theme.getTooltipColor() != UiTheme.NO_FILL)
-            {
-                shapes.layer(layer + BOX_LAYER)
-                      .color(theme.getTooltipColor())
-                      .fillRectangle(commands, (float) left, (float) top, (float) boxWidth, (float) boxHeight);
-            }
-            style.scale(scale).tint(theme.getTextColor(WidgetState.NORMAL)).layer(layer + TEXT_LAYER);
-            drawLines(commands, font, text, left + padding, top + padding);
+            lines.set(widget.getTooltip(), color);
+            final int left = placeLeft(widget, box.getWidth(lines));
+            final int top = placeTop(widget, box.getHeight(lines));
+            box.draw(commands, lines, left, top, layer + BOX_LAYER, layer + TEXT_LAYER);
         }
     }
 
@@ -339,58 +308,6 @@ final class TooltipTracker
         final boolean due = elapsed >= delay - EPSILON;
         shown = !blocked && target != null && !Widget.isEmpty(target.getTooltip()) && due;
         return shown && !before;
-    }
-
-    /**
-     * Measures the lines of a text: their number and the width of the widest.
-     *
-     * @param font The font.
-     * @param text The text.
-     * @param scale The scale.
-     */
-    private void measure(BitmapFont font, CharSequence text, int scale)
-    {
-        textWidth = 0;
-        lines = 0;
-        final int length = text.length();
-        int start = 0;
-        for (int i = 0; i <= length; i++)
-        {
-            if (i == length || text.charAt(i) == LINE_BREAK)
-            {
-                line.set(text, start, i);
-                textWidth = Math.max(textWidth, font.getWidth(line, scale));
-                lines++;
-                start = i + 1;
-            }
-        }
-    }
-
-    /**
-     * Draws the lines of a text from the top-left corner of the first.
-     *
-     * @param commands The command buffer.
-     * @param font The font.
-     * @param text The text.
-     * @param left The left edge of the lines.
-     * @param top The top edge of the first line.
-     */
-    private void drawLines(CommandBuffer commands, BitmapFont font, CharSequence text, int left, int top)
-    {
-        final int lineHeight = font.getLineHeight() * style.getScale();
-        final int length = text.length();
-        int start = 0;
-        int lineTop = top;
-        for (int i = 0; i <= length; i++)
-        {
-            if (i == length || text.charAt(i) == LINE_BREAK)
-            {
-                line.set(text, start, i);
-                font.draw(commands, line, left, lineTop, style);
-                lineTop += lineHeight;
-                start = i + 1;
-            }
-        }
     }
 
     /**

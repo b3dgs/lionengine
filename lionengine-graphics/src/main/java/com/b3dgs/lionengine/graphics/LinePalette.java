@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
@@ -82,9 +83,9 @@ public final class LinePalette implements AutoCloseable
     {
         super();
 
-        ImageCache.checkNotNull(textures, "Texture store");
-        ImageCache.checkNotNull(palette, "Palette");
-        LineProgram.checkPositive(lines, "Lines");
+        Checks.notNull(textures, "Texture store");
+        Checks.notNull(palette, "Palette");
+        Checks.positive(lines, "Lines");
         this.palette = palette;
         colorCount = palette.getColorCount();
         if ((long) lines * colorCount > Integer.MAX_VALUE)
@@ -116,7 +117,7 @@ public final class LinePalette implements AutoCloseable
     public boolean resolve(LineProgram program)
     {
         checkOpen();
-        ImageCache.checkNotNull(program, "Program");
+        Checks.notNull(program, "Program");
         final int lines = rows.length;
         if (program.getLineCount() != lines)
         {

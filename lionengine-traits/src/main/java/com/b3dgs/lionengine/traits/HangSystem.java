@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ListenerArrays;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.SlottedSystem;
@@ -224,10 +225,7 @@ public final class HangSystem implements SlottedSystem
         final HangKind[] copy = kinds.clone();
         for (final HangKind kind : copy)
         {
-            if (kind == null)
-            {
-                throw new IllegalArgumentException("Hang kind is null");
-            }
+            Checks.notNull(kind, "Hang kind");
         }
         return copy;
     }
@@ -505,10 +503,7 @@ public final class HangSystem implements SlottedSystem
      */
     public boolean jump(long objectId, double velocityX, double velocityY)
     {
-        if (!Double.isFinite(velocityX) || !Double.isFinite(velocityY))
-        {
-            throw new IllegalArgumentException("Jump velocity is not finite: " + velocityX + ", " + velocityY);
-        }
+        Checks.finite(velocityX, velocityY, "Jump velocity");
         final Hanger hanger = hangers.get(objectId);
         final boolean hanging = hanger.isHanging();
         if (hanging)

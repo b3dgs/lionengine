@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.input.Player;
 
 /**
  * Two local players with their own devices and bindings, focus loss, a gamepad plugged in and out, and a replay of
- * recorded action states (REQ-IN-005, REQ-MP-001, ADR-0024, ADR-0035, ADR-0099).
+ * recorded action states (REQ-IN-005, REQ-IN-007, REQ-MP-001, ADR-0024, ADR-0035, ADR-0099, ADR-0472).
  *
  * <p>
  * Steps: create one {@link Player} per local player with its {@link Bindings}, assign each its devices
@@ -42,7 +42,9 @@ import com.b3dgs.lionengine.input.Player;
  * ({@link InputState#advance()}) before its game logic ({@link Runner}). Player 1 plays the keyboard (device index
  * {@code 0}, always connected); player 2 a gamepad slot (index {@code 1}), created disconnected: its connection and
  * disconnection are edges of its player's state ({@link InputState#wasConnected(int)},
- * {@link InputState#wasDisconnected(int)}), and a disconnection releases what it held. When the application loses the
+ * {@link InputState#wasDisconnected(int)}), and a disconnection releases what it held. {@link
+ * Player#isGamepadConnected()} tells whether it is there, and {@link Player#rumble(double, double, double)} rumbles it
+ * at each jump when it has motors. When the application loses the
  * focus, each adapter posts {@link DeviceEvents#releaseAll()}: every held key, button and axis is released at the
  * next step, and a key still held counts from its next press.
  * </p>
@@ -69,8 +71,14 @@ public final class PlayersExample
                                                                  .bindNegative(MOVE, Key.A)
                                                                  .bind(MOVE, Key.D)
                                                                  .build();
-    /** Bindings of player 2: a gamepad, the left stick with the default dead zone. */
+    /** Part of its course from which the right trigger jumps. */
+    public static final double TRIGGER = 0.6;
+    /** Bindings of player 2: a gamepad, the left stick with the default dead zone, the right trigger as a button. */
     public static final Bindings GAMEPAD = new BindingsBuilder().bind(JUMP, GamepadButton.A)
+                                                                .bindThreshold(JUMP,
+                                                                               GamepadAxis.RIGHT_TRIGGER,
+                                                                               1,
+                                                                               TRIGGER)
                                                                 .bindNegative(MOVE, GamepadButton.DPAD_LEFT)
                                                                 .bind(MOVE, GamepadButton.DPAD_RIGHT)
                                                                 .bind(MOVE, GamepadAxis.LEFT_X)
@@ -86,6 +94,10 @@ public final class PlayersExample
     private static final double STEP = 1.0 / 60.0;
     /** Steps of the script. */
     private static final int STEPS = 70;
+    /** Intensity of the light motor when player 2 jumps. */
+    private static final double RUMBLE = 0.5;
+    /** Duration of the rumble when player 2 jumps, in seconds. */
+    private static final double RUMBLE_SECONDS = 0.1;
     /** Centimeters per meter, for the log. */
     private static final double CENTIMETERS_PER_METER = 100.0;
 
@@ -115,6 +127,7 @@ public final class PlayersExample
         final Runner two = new Runner(second.getState());
         final ActionFrame[] frames = new ActionFrame[STEPS];
         int plugs = 0;
+        int gamepadSteps = 0;
         for (int step = 0; step < STEPS; step++)
         {
             platform.post(step);
@@ -134,6 +147,8 @@ public final class PlayersExample
             }
             one.update(STEP);
             two.update(STEP);
+            rumbleJump(second);
+            gamepadSteps += second.isGamepadConnected() ? 1 : 0;
             frames[step] = new ActionFrame(ACTIONS);
             first.getState().capture(frames[step]);
         }
@@ -141,7 +156,20 @@ public final class PlayersExample
         log(log, "Player 1", one);
         log(log, "Player 2", two);
         log(log, "Replay of player 1", replay);
-        return new Result(one, two, replay, plugs);
+        return new Result(one, two, replay, plugs, gamepadSteps);
+    }
+
+    /**
+     * Rumbles every device of a player that can when it jumps, unless the player turned the rumble off in the options.
+     *
+     * @param player The player.
+     */
+    private static void rumbleJump(Player player)
+    {
+        if (player.getState().wasPressed(JUMP))
+        {
+            player.rumble(0.0, RUMBLE, RUMBLE_SECONDS);
+        }
     }
 
     /**
@@ -166,8 +194,9 @@ public final class PlayersExample
      * @param second The runner of player 2.
      * @param replay The runner replayed from the frames of player 1.
      * @param plugs The number of plug and unplug edges seen by player 2.
+     * @param gamepadSteps The number of steps player 2 had its gamepad.
      */
-    public record Result(Runner first, Runner second, Runner replay, int plugs)
+    public record Result(Runner first, Runner second, Runner replay, int plugs, int gamepadSteps)
     {
         // Values only.
     }

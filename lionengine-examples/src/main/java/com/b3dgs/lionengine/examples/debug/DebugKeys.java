@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.examples.debug;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.composition.LoopHook;
+import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.BindingsBuilder;
@@ -56,6 +58,28 @@ final class DebugKeys
     static void attach(Platform platform, Inbox inbox, InputState input)
     {
         new AwtInput(platform, inbox).attach(input);
+    }
+
+    /**
+     * Creates the loop hook that shows and hides an overlay on {@link #TOGGLE}, after each step.
+     *
+     * @param input The input state.
+     * @param overlay The overlay.
+     * @return The hook, for the wiring of the game.
+     */
+    static LoopHook createToggle(InputState input, DebugOverlay overlay)
+    {
+        return new LoopHook()
+        {
+            @Override
+            public void afterStep()
+            {
+                if (input.wasPressed(TOGGLE))
+                {
+                    overlay.setVisible(!overlay.isVisible());
+                }
+            }
+        };
     }
 
     /**

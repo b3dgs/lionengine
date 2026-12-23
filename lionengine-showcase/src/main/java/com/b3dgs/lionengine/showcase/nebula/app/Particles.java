@@ -207,9 +207,9 @@ final class Particles
      */
     void render(CommandBuffer commands, CameraView view, double alpha)
     {
-        trailEmitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
-        debrisEmitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
-        sparksEmitter.render(commands, view.getScale(alpha), view.getOffsetX(alpha), view.getOffsetY(alpha), alpha);
+        trailEmitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        debrisEmitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        sparksEmitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
     }
 
     /**

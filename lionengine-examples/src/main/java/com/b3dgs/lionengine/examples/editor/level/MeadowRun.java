@@ -77,7 +77,7 @@ final class MeadowRun implements PlaytestRun
     /** The backend the frames are drawn on. */
     private final RenderBackend backend;
     /** The area of the exit. */
-    private final LevelArea exit;
+    private final LevelArea exitArea;
     /** The white pixel drawn scaled and tinted. */
     private final int pixel;
     /** The commands of a frame. */
@@ -112,7 +112,7 @@ final class MeadowRun implements PlaytestRun
         final LevelShape start = find(START);
         x = start.getX(0);
         y = start.getY(0);
-        exit = find(EXIT).getArea();
+        exitArea = find(EXIT).getArea();
         pixel = backend.getTextureStore().create(1, 1, new int[]
         {
             0xFFFFFFFF
@@ -238,7 +238,7 @@ final class MeadowRun implements PlaytestRun
         {
             state = FELL;
         }
-        else if (isIn(x, exit.x(), exit.width()) && isIn(y, exit.y(), exit.height()))
+        else if (isIn(x, exitArea.x(), exitArea.width()) && isIn(y, exitArea.y(), exitArea.height()))
         {
             state = EXITED;
         }
@@ -288,7 +288,7 @@ final class MeadowRun implements PlaytestRun
                 }
             }
         }
-        rectangle(exit.x(), exit.y(), exit.width(), exit.height(), GREEN);
+        rectangle(exitArea.x(), exitArea.y(), exitArea.width(), exitArea.height(), GREEN);
         rectangle(x - WIDTH / 2.0, y, WIDTH, HEIGHT, RED);
         backend.present(commands);
     }

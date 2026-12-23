@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Game logic reading actions with per-step edges and analog values, and the pointer position, never devices
- * (REQ-IN-001, REQ-IN-003, REQ-IN-004, ADR-0035, ADR-0040, ADR-0096, ADR-0098).
+ * (REQ-IN-001, REQ-IN-003, REQ-IN-004, ADR-0035, ADR-0040, ADR-0096, ADR-0098, ADR-0472).
  *
  * <p>
  * Steps: declare the actions, load the bindings file by its key through the resources with {@link BindingsLoader},
@@ -70,7 +70,8 @@ public final class InputExample
     public static final List<Action> ACTIONS = List.of(JUMP, FIRE, MOVE);
     /**
      * Bindings file of the example, as it would be stored under {@code resources}: several codes per action, the left
-     * keys with the sign {@code -1}, the left stick with the default dead zone.
+     * keys with the sign {@code -1}, the left stick with the default dead zone, the right trigger held from {@code 0.7}
+     * of its course as a button.
      */
     public static final String BINDINGS = """
         {
@@ -78,7 +79,8 @@ public final class InputExample
           "version": 1,
           "actions": {
             "jump": ["KEY_SPACE", "KEY_UP", "GAMEPAD_A"],
-            "fire": ["KEY_CONTROL_LEFT", "POINTER_LEFT", "GAMEPAD_X"],
+            "fire": ["KEY_CONTROL_LEFT", "POINTER_LEFT", "GAMEPAD_X",
+                     { "code": "GAMEPAD_AXIS_RIGHT_TRIGGER", "threshold": 0.7 }],
             "move": ["-KEY_LEFT", "-KEY_A", "-GAMEPAD_DPAD_LEFT", "KEY_RIGHT", "KEY_D", "GAMEPAD_DPAD_RIGHT",
                      "GAMEPAD_AXIS_LEFT_X"]
           }

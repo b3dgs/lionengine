@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.hollow.Bag;
 import com.b3dgs.lionengine.showcase.hollow.Kind;
 import com.b3dgs.lionengine.showcase.hollow.Phase;
@@ -61,8 +62,8 @@ final class PackedImagesTest
     private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
     /** The images the game loads, all packed. */
     private static final int PACKED = 53;
-    /** The images cached beside them: the knight, the brute and the white pixel the inventory panels add. */
-    private static final int UNPACKED = 3;
+    /** The images cached beside them: the knight and the brute. */
+    private static final int UNPACKED = 2;
     /**
      * Texture changes of the first frame of the hunt when every image had a texture of its own, measured before the
      * images were packed ({@code docs/features/texture-atlas.md}, State, batch 4).
@@ -127,7 +128,9 @@ final class PackedImagesTest
                                         new Log().getSink());
         platform.setDisplayModes(List.of(MODE));
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         game.start();
         frames(2);
     }
@@ -230,8 +233,7 @@ final class PackedImagesTest
 
     /**
      * Every image the game loads is packed into one page of 2048 pixels before the sheets, the font, the tiles and the
-     * panels acquire it; only the knight and the brute, baked from packed images, and the white pixel the inventory
-     * panels add have textures of their own.
+     * panels acquire it; only the knight and the brute, baked from packed images, have textures of their own.
      */
     @Test
     void testPacked()

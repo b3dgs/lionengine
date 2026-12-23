@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.tilemap;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
@@ -192,26 +193,11 @@ public final class TiledMapLoader
     {
         super();
 
-        checkNotNull(resources, "Resources");
-        checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
         rulesLoader = new AutoTileRulesLoader(resources, reader);
-    }
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " is null");
-        }
     }
 
     /**
@@ -248,34 +234,10 @@ public final class TiledMapLoader
     }
 
     /**
-     * Loads a map with the objects of its object layers (REQ-MAP-010, ADR-0136): the tile map as
-     * {@link #load(SheetGroup, ResourceKey)} gives it, and the objects of every {@code objectgroup} layer at the top
-     * level, read by the rules of {@link TiledObject}; a map without object layer gives no object. The objects are
-     * read before a sheet enters the group, so an invalid object leaves the group unchanged.
-     *
-     * @param group The sheet group of the caller, receiving the tileset sheet.
-     * @param key The key of the map, a {@code .tmj} file.
-     * @return The map and its objects; the caller closes the map.
-     * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws IllegalStateException If the group is released or used on another thread than its owner.
-     * @throws DefinitionException If the map, its tileset or an object is not valid (polygons, polylines, texts and
-     *             rotated objects are refused).
-     * @throws com.b3dgs.lionengine.resources.ResourceException If the map, its tileset or its image is missing.
-     * @since 11.0.0
-     */
-    public TiledLevel loadLevel(SheetGroup group, ResourceKey key)
-    {
-        checkArguments(group, key);
-        final TiledMap map = new TiledMap(read(key));
-        final List<TiledObject> objects = TiledObjects.read(map.getObjectLayers(), map);
-        return TiledObjects.level(build(group, prepare(group, key, map), map).get(0), objects);
-    }
-
-    /**
-     * Loads a map of several tile layers, with the objects of its object layers (REQ-MAP-011, ADR-0182): one
-     * {@link TileMap} per {@code tilelayer} at the top level, in the order of the file, the first one being the layer
-     * Tiled draws at the bottom, and the objects as {@link #loadLevel(SheetGroup, ResourceKey)} gives them. A map with
-     * one tile layer gives one tile map.
+     * Loads a map of one or several tile layers, with the objects of its object layers (REQ-MAP-010, REQ-MAP-011,
+     * ADR-0136, ADR-0182): one {@link TileMap} per {@code tilelayer} at the top level, in the order of the file, the
+     * first one being the layer Tiled draws at the bottom, and the objects of every {@code objectgroup} layer at the
+     * top level, read by the rules of {@link TiledObject}; a map without object layer gives no object.
      *
      * <p>
      * Every layer has the size of the map and the rules of {@link #load(SheetGroup, ResourceKey)} for its data, its
@@ -292,11 +254,12 @@ public final class TiledMapLoader
      *
      * @param group The sheet group of the caller, receiving the tileset sheet.
      * @param key The key of the map, a {@code .tmj} file.
-     * @return The tile maps of the tile layers, their names and the objects; the caller closes the maps
-     *         ({@link TiledLayers#close()}).
+     * @return The tile maps of the tile layers, at least one, with their names, and the objects; the caller closes the
+     *         maps ({@link MapLayers#close()}).
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws IllegalStateException If the group is released or used on another thread than its owner.
-     * @throws DefinitionException If the map, a layer, its tileset or an object is not valid.
+     * @throws DefinitionException If the map, a layer, its tileset or an object is not valid (polygons, polylines,
+     *             texts and rotated objects are refused).
      * @throws com.b3dgs.lionengine.resources.ResourceException If the map, its tileset or its image is missing.
      * @since 11.0.0
      */
@@ -319,8 +282,8 @@ public final class TiledMapLoader
      */
     private static void checkArguments(SheetGroup group, ResourceKey key)
     {
-        checkNotNull(group, "Group");
-        checkNotNull(key, "Key");
+        Checks.notNull(group, "Group");
+        Checks.notNull(key, "Key");
         checkUsable(group);
     }
 

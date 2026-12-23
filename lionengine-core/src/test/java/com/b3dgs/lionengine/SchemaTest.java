@@ -333,7 +333,7 @@ final class SchemaTest
             builder.description(DESCRIPTION);
             final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                                                                 () -> builder.defaultValue(null));
-            assertEquals("Invalid default of " + builder.name + ": null, use optional()", error.getMessage());
+            assertEquals("Invalid default of " + builder.getName() + ": null, use optional()", error.getMessage());
             assertNull(builder.optional().getDefault());
         }
         assertEquals(Parameter.Type.values().length, schema.getCount());

@@ -243,7 +243,7 @@ final class RenderCommand
         }
         catch (final IllegalArgumentException exception)
         {
-            err.println(Diagnostics.describe(exception));
+            err.println(Problem.describe(exception));
         }
         return code;
     }
@@ -274,11 +274,11 @@ final class RenderCommand
         }
         catch (final ResourceException | ImageDecodingException | IllegalArgumentException exception)
         {
-            out.println(source + COLON + Diagnostics.describe(exception));
+            out.println(source + COLON + Problem.describe(exception));
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + source + COLON + Diagnostics.describe(exception));
+            err.println("Cannot read " + source + COLON + Problem.describe(exception));
             code = CommandLine.USAGE;
         }
         return code;
@@ -302,7 +302,7 @@ final class RenderCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot write " + output + COLON + Diagnostics.describe(exception));
+            err.println("Cannot write " + output + COLON + Problem.describe(exception));
             code = CommandLine.USAGE;
         }
         return code;

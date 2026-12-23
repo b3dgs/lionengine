@@ -18,9 +18,10 @@ package com.b3dgs.lionengine.examples.debug;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.WorldDrawing;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -104,14 +105,20 @@ final class Crates
     private final TraitStorage<RigidBody> bodies = world.register(RigidBody.TYPE);
     /** Ids of the crates. */
     private final long[] ids = new long[HEIGHTS.length];
+    /** Shapes of the crates and the outlines. */
+    private final Shapes shapes;
     /** Outlines of the collision boxes. */
-    private final CollisionBoxes boxes;
+    private final WorldDrawing boxes;
     /** Outlines of the rigid bodies. */
-    private final BodyOutlines outlines;
+    private final WorldDrawing outlines;
+    /** Logical frame width, in pixels. */
+    private final int width;
+    /** Logical frame height, in pixels. */
+    private final int height;
     /** Id of the plank. */
     private final long plank;
     /** View from meters to pixels, Y up to Y down. */
-    private final ViewTransform view;
+    private final CameraView view;
     /** Log of the bounces. */
     private final Log log;
     /** Width of the world, in meters. */
@@ -126,10 +133,14 @@ final class Crates
      *
      * @param width The logical frame width, in pixels.
      * @param height The logical frame height, in pixels.
+     * @param shapes The shapes that draw the crates and the outlines, owned by the example.
      * @param log The log of the bounces.
      */
-    Crates(int width, int height, Log log)
+    Crates(int width, int height, Shapes shapes, Log log)
     {
+        this.width = width;
+        this.height = height;
+        this.shapes = shapes;
         this.log = log;
         widthMeters = width / PIXELS_PER_METER;
         for (int i = 0; i < ids.length; i++)
@@ -159,9 +170,9 @@ final class Crates
             final Transformable position = transformables.get(ids[i]);
             position.place(position.getX(), position.getY());
         }
-        boxes = new CollisionBoxes(world, transformables, collidables);
-        outlines = new BodyOutlines(world, transformables, bodies);
-        view = new ViewTransform(PIXELS_PER_METER, 0.0, height);
+        boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+        outlines = new BodyOutlines(world, transformables, bodies, shapes);
+        view = StillView.create(width, height, PIXELS_PER_METER, 0.0);
     }
 
     /**
@@ -197,10 +208,9 @@ final class Crates
      * them.
      *
      * @param commands The command buffer of the frame.
-     * @param shapes The shapes.
      * @param alpha The interpolation factor of the render callback.
      */
-    void draw(CommandBuffer commands, Shapes shapes, double alpha)
+    void draw(CommandBuffer commands, double alpha)
     {
         shapes.layer(CRATE_LAYER).color(CRATE);
         for (int i = 0; i < ids.length; i++)
@@ -213,8 +223,8 @@ final class Crates
             shapes.fillRectangle(commands, (float) left, (float) top, (float) side, (float) side);
         }
         shapes.layer(BOX_LAYER).width(1.0F);
-        boxes.draw(commands, shapes, view, alpha);
-        outlines.draw(commands, shapes, view, alpha);
+        boxes.draw(commands, view, width, height, alpha);
+        outlines.draw(commands, view, width, height, alpha);
     }
 
     /**

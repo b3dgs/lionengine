@@ -16,13 +16,15 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * A datagram waiting in the queue of a loopback or conditioned transport: its bytes, size and sender, and for the
  * conditioned transport the times at which it may be returned (REQ-NET-002, REQ-NET-016, ADR-0101).
  *
  * <p>
  * A mutable holder taken from a {@link DatagramPool} and given back once polled, so that queuing allocates nothing in
- * steady state. Times are {@link NetworkTime} values, compared by difference so that they may wrap. Runtime thread;
+ * steady state. Times are {@link Clock} values, compared by difference so that they may wrap. Runtime thread;
  * not thread-safe.
  * </p>
  */

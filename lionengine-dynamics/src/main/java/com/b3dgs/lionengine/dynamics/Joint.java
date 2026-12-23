@@ -291,14 +291,15 @@ public abstract class Joint
      */
     final void placeArms(Bodies bodies)
     {
-        final double angleA = bodies.angle[indexA];
-        final double cosA = Math.cos(angleA);
-        final double sinA = Math.sin(angleA);
+        final Rotations rotations = bodies.rotations;
+        rotations.turn(indexA, bodies.angle[indexA]);
+        final double cosA = rotations.cos[indexA];
+        final double sinA = rotations.sin[indexA];
         armAX = cosA * localAX - sinA * localAY;
         armAY = sinA * localAX + cosA * localAY;
-        final double angleB = bodies.angle[indexB];
-        final double cosB = Math.cos(angleB);
-        final double sinB = Math.sin(angleB);
+        rotations.turn(indexB, bodies.angle[indexB]);
+        final double cosB = rotations.cos[indexB];
+        final double sinB = rotations.sin[indexB];
         armBX = cosB * localBX - sinB * localBY;
         armBY = sinB * localBX + cosB * localBY;
     }

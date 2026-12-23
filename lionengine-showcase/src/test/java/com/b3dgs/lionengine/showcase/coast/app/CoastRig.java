@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -74,7 +75,7 @@ final class CoastRig implements AutoCloseable
         // every frame kept would not fit the heap of a 32-bit JVM (ADR-0396).
         renderer.keepLastFrames(1);
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()));
         audio = new FakeAudioBackend(game.getInbox());
         if (sound)
         {

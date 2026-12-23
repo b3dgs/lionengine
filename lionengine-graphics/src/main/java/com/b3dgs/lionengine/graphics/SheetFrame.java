@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Frame of a frame sheet: a rectangle anywhere in the image of the sheet, and where it lies inside the frame size of
  * the sheet, all in pixels of the image (ADR-0228 decision 4, ADR-0237, REQ-ATLAS-003).
@@ -42,21 +44,6 @@ package com.b3dgs.lionengine.graphics;
 public record SheetFrame(int x, int y, int width, int height, int offsetX, int offsetY)
 {
     /**
-     * Checks that a value is not negative.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is negative.
-     */
-    private static void checkNotNegative(int value, String name)
-    {
-        if (value < 0)
-        {
-            throw new IllegalArgumentException("Frame " + name + " negative: " + value);
-        }
-    }
-
-    /**
      * Creates a frame.
      *
      * @param x The left edge of the rectangle in the image, in pixels (zero or positive).
@@ -69,12 +56,12 @@ public record SheetFrame(int x, int y, int width, int height, int offsetX, int o
      */
     public SheetFrame
     {
-        checkNotNegative(x, "x");
-        checkNotNegative(y, "y");
-        checkNotNegative(width, "width");
-        checkNotNegative(height, "height");
-        checkNotNegative(offsetX, "offset x");
-        checkNotNegative(offsetY, "offset y");
+        Checks.notNegative(x, "Frame x");
+        Checks.notNegative(y, "Frame y");
+        Checks.notNegative(width, "Frame width");
+        Checks.notNegative(height, "Frame height");
+        Checks.notNegative(offsetX, "Frame offset x");
+        Checks.notNegative(offsetY, "Frame offset y");
     }
 
     /**

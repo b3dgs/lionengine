@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
@@ -64,6 +65,9 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class ObjectReloader implements LiveReloader
 {
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
+
     /** The resources the game builds the objects from. */
     private final Resources resources;
     /** Creates the empty list of a file, kept so that a call allocates nothing for a file already seen. */
@@ -81,10 +85,9 @@ public final class ObjectReloader implements LiveReloader
      */
     public ObjectReloader(Resources resources, TraitFactoryRegistry registry, World world)
     {
-        if (resources == null || registry == null || world == null)
-        {
-            throw new IllegalArgumentException("Resources, registry and world must not be null");
-        }
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(world, "World");
         this.resources = resources;
         factory = file -> new BuiltObjects(registry, world);
     }
@@ -102,7 +105,7 @@ public final class ObjectReloader implements LiveReloader
      */
     public void add(ResourceKey key, long objectId)
     {
-        checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         final BuiltObjects built = getBuilt(key);
         if (!built.isServed())
         {
@@ -121,7 +124,7 @@ public final class ObjectReloader implements LiveReloader
      */
     public boolean remove(ResourceKey key, long objectId)
     {
-        checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         final BuiltObjects built = files.get(key);
         return built != null && built.remove(objectId);
     }
@@ -160,19 +163,5 @@ public final class ObjectReloader implements LiveReloader
     private BuiltObjects getBuilt(ResourceKey key)
     {
         return files.computeIfAbsent(key, factory);
-    }
-
-    /**
-     * Checks a key.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
     }
 }

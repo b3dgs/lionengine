@@ -35,6 +35,8 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelFiles;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelReader;

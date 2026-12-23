@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.platform.FakePointerCapture;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.nebula.Kind;
 import com.b3dgs.lionengine.showcase.nebula.Stage;
 import com.b3dgs.lionengine.showcase.nebula.Tuning;
@@ -88,7 +89,9 @@ final class CaptureTest
                                         new Log().getSink());
         platform.attach(renderer);
         platform.setCapability(PointerCapture.class, capture);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         game.start();

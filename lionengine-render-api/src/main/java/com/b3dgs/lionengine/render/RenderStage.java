@@ -206,7 +206,7 @@ public final class RenderStage
 
     /**
      * Returns the left edge of the viewport the stage writes into, in pixels of the drawing target: the column of the
-     * logical frame moved right by the guard of the buffer ({@link GuardBand#getColumns()}, ADR-0452).
+     * logical frame moved right by the guard of the buffer ({@link CommandBuffer#getGuard()}, ADR-0452).
      *
      * @return The left edge in pixels of the drawing target, {@code 0} for the whole frame without guard.
      */
@@ -251,7 +251,7 @@ public final class RenderStage
      * its left and right bounds, or its top and bottom ones, are then equal.
      *
      * @param targetWidth The width of the drawing target in pixels, the guard band included on both sides: the logical
-     *            frame width plus twice {@link GuardBand#getColumns()} (positive).
+     *            frame width plus twice {@link CommandBuffer#getGuard()} (positive).
      * @return The first column, in {@code [0, targetWidth]}.
      * @since 11.0.0
      */

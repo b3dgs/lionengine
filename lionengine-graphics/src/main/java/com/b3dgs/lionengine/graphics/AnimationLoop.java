@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Loop mode of an {@link Animation}: what follows its last frame (ADR-0026, ADR-0033, REQ-ANIM-001).
  *
@@ -42,7 +44,7 @@ public enum AnimationLoop
      */
     static AnimationLoop fromName(String name)
     {
-        ImageCache.checkNotNull(name, "Loop name");
+        Checks.notNull(name, "Loop name");
         AnimationLoop result = null;
         for (final AnimationLoop loop : values())
         {

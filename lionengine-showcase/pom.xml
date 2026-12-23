@@ -56,6 +56,11 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-scenery</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-ecs</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -152,46 +157,16 @@
             <artifactId>lionengine-multiplayer</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0104, ADR-0138, ADR-0487: the launchers of the AWT and LWJGL desktops, chosen by the launch argument:
+             they bring the platforms, their renderers and their devices, the SDL gamepads and Java Sound. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-platform-awt</artifactId>
+            <artifactId>lionengine-launcher-awt</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-render-awt</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-input-awt</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <!-- ADR-0138: the LWJGL desktop platform, its OpenGL renderer and its keyboard and mouse, and the SDL gamepads,
-             chosen by the launch argument. -->
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-platform-lwjgl</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-render-opengl</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-input-glfw</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-input-sdl</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-audio-javasound</artifactId>
+            <artifactId>lionengine-launcher-lwjgl</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

@@ -22,6 +22,7 @@ import java.util.List;
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncLoading;
 import com.b3dgs.lionengine.AsyncState;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.graphics.Image;
@@ -46,7 +47,9 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * delivers it, one image per step: the next image is asked for only once the previous one is in the cache); make one
  * tile map. A level with {@code n} tilesets and {@code m} tile layers is ready after {@code 1 + 2n + m} steps at most
  * when the workers are quicker than the loop ({@code 1 + n + m} when the images are cached), more when they are slower.
- * The tile maps are not chunked: a game that draws chunks attaches them to the maps it takes (ADR-0443).
+ * The tile maps are not chunked: a game that draws chunks attaches them to the maps it takes (ADR-0443). A map is made
+ * whole in one step, whose time grows with its cells: about 10 ms for a million cells on a desktop, under a step of
+ * 16.7 ms, and about 40 ms for four million (ADR-0475); a game cuts a larger level into several.
  * </p>
  *
  * <p>
@@ -97,12 +100,12 @@ public final class LevelPreload
                                      WorkerPool workers,
                                      Inbox inbox)
     {
-        LevelChecks.checkNotNull(loader, "Loader");
-        LevelChecks.checkNotNull(key, "Key");
-        LevelChecks.checkNotNull(cache, "Cache");
-        LevelChecks.checkNotNull(group, "Group");
-        LevelChecks.checkNotNull(workers, "Workers");
-        LevelChecks.checkNotNull(inbox, "Inbox");
+        Checks.notNull(loader, "Loader");
+        Checks.notNull(key, "Key");
+        Checks.notNull(cache, "Cache");
+        Checks.notNull(group, "Group");
+        Checks.notNull(workers, "Workers");
+        Checks.notNull(inbox, "Inbox");
         final AsyncHandle<LevelPlan> reading = AsyncLoading.submit(workers,
                                                                    inbox,
                                                                    () -> LevelPlan.read(loader, key),

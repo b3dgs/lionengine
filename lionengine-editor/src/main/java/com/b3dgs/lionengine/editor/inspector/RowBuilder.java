@@ -56,9 +56,11 @@ final class RowBuilder
     private final JsonObject root;
     /** Whether only the basic members are shown. */
     private final boolean basicOnly;
+    /** What the root is made of, {@code null} if everything in it is written. */
+    private final Written over;
 
     /**
-     * Creates a builder.
+     * Creates the builder of a document.
      *
      * @param registry The registry of the traits and of the inspectors of the extensions.
      * @param root The root of the document.
@@ -66,9 +68,23 @@ final class RowBuilder
      */
     RowBuilder(EditorRegistry registry, JsonObject root, boolean basicOnly)
     {
+        this(registry, root, basicOnly, null);
+    }
+
+    /**
+     * Creates the builder of values written over others.
+     *
+     * @param registry The registry of the traits and of the inspectors of the extensions.
+     * @param root The values merged.
+     * @param basicOnly {@code true} to show the basic members only.
+     * @param over What the root is made of, {@code null} if everything in it is written.
+     */
+    RowBuilder(EditorRegistry registry, JsonObject root, boolean basicOnly, Written over)
+    {
         this.registry = registry;
         this.root = root;
         this.basicOnly = basicOnly;
+        this.over = over;
     }
 
     /**
@@ -83,6 +99,42 @@ final class RowBuilder
         if (schema != null)
         {
             addMembers(new Holder(null, null, rows), schema, true);
+        }
+        return rows;
+    }
+
+    /**
+     * Builds the rows of the members of an object of the root.
+     *
+     * @param path The place of the object.
+     * @param schema Its schema, {@code null} if none.
+     * @return The rows, in the order of the schema.
+     */
+    List<InspectorRow> build(FieldPath path, Schema schema)
+    {
+        final List<InspectorRow> rows = new ArrayList<>();
+        if (schema != null)
+        {
+            addMembers(new Holder(path, null, rows), schema, true);
+        }
+        return rows;
+    }
+
+    /**
+     * Builds the rows of the registered objects of a map of the root, without the row of the map: the entries are
+     * neither added nor removed.
+     *
+     * @param map The place of the map.
+     * @return The rows, in the order written.
+     */
+    List<InspectorRow> buildEntries(FieldPath map)
+    {
+        final List<InspectorRow> rows = new ArrayList<>();
+        final JsonObject entries = map.read(root).asObject();
+        for (int i = 0; i < entries.size(); i++)
+        {
+            final String id = entries.getKey(i);
+            rows.add(registered(map.entry(id), id, null));
         }
         return rows;
     }
@@ -103,6 +155,7 @@ final class RowBuilder
         final RowKind kind = inspector == null ? SchemaQueries.kindOf(parameter) : RowKind.CUSTOM;
         final InspectorRow row = new InspectorRow(kind, name, path, path.read(root), parent);
         row.setInspector(inspector);
+        mark(row);
         fill(row);
         return row;
     }
@@ -346,11 +399,24 @@ final class RowBuilder
     }
 
     /**
+     * Tells a row whether its value is written, or is the one of the definition below.
+     *
+     * @param row The row.
+     */
+    private void mark(InspectorRow row)
+    {
+        if (over != null)
+        {
+            row.setWritten(row.getPath().read(over.written()) != null, row.getPath().read(over.defined()) != null);
+        }
+    }
+
+    /**
      * Returns the row of a registered object, the value of an entry of a map keyed by registry ids.
      *
      * @param path The place of the value.
      * @param key The key of the entry, the registry id of its trait.
-     * @param parent The row of the map.
+     * @param parent The row of the map, {@code null} at the top.
      * @return The row: its members by the schema of the trait; of an extension when it registers an inspector for
      *         that schema; read-only when the trait is unknown or has no schema.
      */
@@ -369,6 +435,7 @@ final class RowBuilder
         }
         final InspectorRow row = new InspectorRow(kind, key, path, path.read(root), parent);
         row.setInspector(inspector);
+        mark(row);
         if (kind == RowKind.REGISTERED)
         {
             addMembers(new Holder(path, row, null), schema, true);
@@ -440,5 +507,16 @@ final class RowBuilder
                 parent.add(row);
             }
         }
+    }
+
+    /**
+     * What the values of a root come from: those written in a placed object, over those of its definition.
+     *
+     * @param written The values written, in a root of the same shape.
+     * @param defined The values of the definition, in a root of the same shape.
+     */
+    record Written(JsonObject written, JsonObject defined)
+    {
+        // Data only.
     }
 }

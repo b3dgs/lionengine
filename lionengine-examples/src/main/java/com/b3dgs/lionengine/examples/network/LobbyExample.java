@@ -19,13 +19,13 @@ package com.b3dgs.lionengine.examples.network;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkConditions;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerList;
 import com.b3dgs.lionengine.network.PlayerListener;
@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * {@link RejectReason#NAME_TAKEN}), then for a free name (renamed on every peer); the server renames itself; Ann's
  * list is the same as everyone's; finally the server kicks Bob with a text. Ann's lobby shows every change from
  * {@link PlayerListener} events. Each step of {@value JoinExample#STEPS_PER_SECOND} per second updates every session
- * once, and the time is a {@link NetworkTime} the run advances itself, so that a run gives the same result for the
+ * once, and the time is a {@link Clock} the run advances itself, so that a run gives the same result for the
  * same conditions.
  * </p>
  *
@@ -88,7 +88,7 @@ public final class LobbyExample
     public static LobbyResult run(NetworkConditions lan)
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork local = new LoopbackNetwork();
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverLocal = local.open(UdpTransport.DEFAULT_PORT);

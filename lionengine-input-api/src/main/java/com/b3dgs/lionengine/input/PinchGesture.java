@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.input;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A pinch of two fingers on a touch screen, read from the pointers of an {@link InputState} once per update step: the
  * change of the distance between the two fingers as a scale factor of the step, and their midpoint (REQ-IN-011,
@@ -65,22 +67,6 @@ public final class PinchGesture
 
     /** Filter that accepts every pointer. */
     private static final PointerFilter EVERY = pointer -> true;
-
-    /**
-     * Checks a dead zone.
-     *
-     * @param deadZone The dead zone.
-     * @return The dead zone.
-     * @throws IllegalArgumentException If not finite or negative.
-     */
-    private static double checkDeadZone(double deadZone)
-    {
-        if (!Double.isFinite(deadZone) || deadZone < 0.0)
-        {
-            throw new IllegalArgumentException("Dead zone must be finite and not negative: " + deadZone);
-        }
-        return deadZone;
-    }
 
     /**
      * Returns the distance between two pointers, at least {@link #MIN_DISTANCE}.
@@ -133,7 +119,7 @@ public final class PinchGesture
      */
     public PinchGesture(double deadZone)
     {
-        this.deadZone = checkDeadZone(deadZone);
+        this.deadZone = Checks.notNegative(deadZone, "Dead zone");
     }
 
     /**
@@ -159,10 +145,8 @@ public final class PinchGesture
      */
     public void update(InputState state, PointerFilter eligible)
     {
-        if (state == null || eligible == null)
-        {
-            throw new IllegalArgumentException("State and filter must not be null");
-        }
+        Checks.notNull(state, "State");
+        Checks.notNull(eligible, "Filter");
         scale = 1.0;
         started = false;
         ended = false;

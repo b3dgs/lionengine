@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
 import com.b3dgs.lionengine.showcase.meadow.StageState;
@@ -93,7 +94,7 @@ final class GameTest
         platform.setDisplayModes(List.of(MODE));
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()));
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         game.start();
@@ -244,7 +245,7 @@ final class GameTest
         final PlayScene scene = assertInstanceOf(PlayScene.class, game.getScenes().getActive());
 
         assertEquals(Tuning.DEFAULT_HEALTH - 1, stage.getHealth());
-        assertTrue(scene.getCamera().isShaking());
+        assertTrue(scene.getCamera().getShake().isRunning());
     }
 
     /**
@@ -426,7 +427,7 @@ final class GameTest
         platform.setDisplayModes(List.of(MODE));
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()));
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         final AtomicReference<Throwable> failure = new AtomicReference<>();
@@ -460,7 +461,7 @@ final class GameTest
                                                             new Log().getSink());
         final RecordingBackend backend = new RecordingBackend();
         other.attach(backend);
-        final Game second = Game.create(other, backend, () -> now[0], new Log());
+        final Game second = Game.create(GameContexts.create(other, backend, () -> now[0], new Log()));
         final int texture = second.getAssets().getWhite().getTexture();
 
         second.run();

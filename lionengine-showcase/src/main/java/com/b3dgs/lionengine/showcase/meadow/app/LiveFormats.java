@@ -21,9 +21,9 @@ import java.util.List;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.edit.EditFormat;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
-import com.b3dgs.lionengine.graphics.WaterLoader;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
+import com.b3dgs.lionengine.scenery.WaterLoader;
 
 /**
  * The edit formats of the files the in-game editor of Fox Hop opens ({@link LiveFiles}).

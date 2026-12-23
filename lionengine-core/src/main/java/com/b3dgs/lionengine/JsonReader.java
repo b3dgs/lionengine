@@ -75,21 +75,6 @@ public final class JsonReader
     private static final String CHARACTERS = " characters";
 
     /**
-     * Checks a limit given at construction.
-     *
-     * @param value The limit.
-     * @param name The limit name, for the error message.
-     * @throws IllegalArgumentException If the limit is not positive.
-     */
-    private static void checkLimit(int value, String name)
-    {
-        if (value < 1)
-        {
-            throw new IllegalArgumentException(name + " must be positive: " + value);
-        }
-    }
-
-    /**
      * Checks the arguments of a read.
      *
      * @param input The input.
@@ -98,14 +83,8 @@ public final class JsonReader
      */
     private static void checkArguments(Object input, String source)
     {
-        if (input == null)
-        {
-            throw new IllegalArgumentException("Input must not be null");
-        }
-        if (source == null)
-        {
-            throw new IllegalArgumentException("Source must not be null");
-        }
+        Checks.notNull(input, "Input");
+        Checks.notNull(source, "Source");
     }
 
     /**
@@ -188,9 +167,9 @@ public final class JsonReader
      */
     public JsonReader(int maxDocumentSize, int maxDepth, int maxStringLength)
     {
-        checkLimit(maxDocumentSize, "Document size limit");
-        checkLimit(maxDepth, "Depth limit");
-        checkLimit(maxStringLength, "String length limit");
+        Checks.positive(maxDocumentSize, "Document size limit");
+        Checks.positive(maxDepth, "Depth limit");
+        Checks.positive(maxStringLength, "String length limit");
 
         this.maxDocumentSize = maxDocumentSize;
         this.maxDepth = maxDepth;

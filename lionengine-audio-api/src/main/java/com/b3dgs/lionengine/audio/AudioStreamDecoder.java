@@ -42,7 +42,7 @@ import java.io.InputStream;
  * Ownership: the caller opens the stream and closes it once the source is no longer read; the decoder and its sources
  * never close it. The caller also closes each source it no longer reads ({@link PcmSource#close()}). Threads: the
  * decoder is thread-safe and holds no engine state; each source is independent and read by one thread at a time, which
- * may be a backend thread.
+ * may be the decoder thread of a {@link LongSoundLoader} (ADR-0473).
  * </p>
  *
  * @since 11.0.0

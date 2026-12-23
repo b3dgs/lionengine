@@ -159,7 +159,7 @@ public final class StandardCodecs
      * @param value The value.
      * @return {@code true} if not negative and not a number.
      */
-    static boolean isPositive(double value)
+    static boolean isNotNegative(double value)
     {
         return value >= 0.0;
     }
@@ -170,7 +170,7 @@ public final class StandardCodecs
      * @param value The value.
      * @return {@code true} if in {@code [0, +inf)}.
      */
-    static boolean isFinitePositive(double value)
+    static boolean isFiniteNotNegative(double value)
     {
         return value >= 0.0 && value < Double.POSITIVE_INFINITY;
     }

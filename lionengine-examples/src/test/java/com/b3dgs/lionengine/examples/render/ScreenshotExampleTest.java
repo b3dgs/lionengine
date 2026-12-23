@@ -156,7 +156,7 @@ final class ScreenshotExampleTest
                                                                         resources,
                                                                         clock,
                                                                         new Log());
-        platform.start(game.loop(), game.loop().getInbox());
+        game.wiring().start(game.square());
         platform.iterate();
         clock.advance(FRAME_NANOS);
         platform.iterate();
@@ -172,6 +172,6 @@ final class ScreenshotExampleTest
         assertTrue(resources.exists(ScreenshotExample.getKey(1)));
         assertFalse(resources.exists(ScreenshotExample.getKey(2)));
         assertEquals(platform.getSurfaceWidth(), read(folder, ScreenshotExample.getKey(1)).getWidth());
-        game.scenes().clear();
+        game.wiring().getScenes().clear();
     }
 }

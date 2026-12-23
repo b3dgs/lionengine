@@ -1,1 +1,0 @@
-open: | `OQ-294` | The second read API of `CommandBuffer` | Open, recommendation in its row | Before the release of `render-api` |

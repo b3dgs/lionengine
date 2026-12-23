@@ -5,3 +5,4 @@ package com.b3dgs.lionengine.input.glfw
 
 final class GlfwInput extends AdapterDevice
   GlfwInput(LwjglPlatform platform, Inbox inbox)
+  String getKeyCharacter(int code)

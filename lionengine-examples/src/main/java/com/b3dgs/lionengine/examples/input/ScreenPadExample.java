@@ -18,19 +18,22 @@ package com.b3dgs.lionengine.examples.input;
 
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.TouchAreas;
 
 /**
  * Two controls drawn on a touch screen that play the actions of the game beside its keys: a jump button, held while a
  * finger is on it, and a bar whose left half walks left and right half walks right, faster toward its ends
- * (REQ-IN-005, REQ-IN-011, REQ-DOC-001, ADR-0465).
+ * (REQ-IN-005, REQ-IN-011, REQ-DOC-001, ADR-0465, ADR-0472).
  *
  * <p>
  * The game keeps its {@link Action}s and its bindings and reads them as before, here a {@link Runner}: a control is no
- * device and has no code. At each step, after {@link InputState#advance()}, the pad tests each finger inside the frame
- * against the rectangle of each control and gives the state what it found: {@link InputState#setHeld(Action, boolean)}
- * for the button, {@link InputState#setValue(Action, double)} for the bar. The next step takes them, with the pressed
- * and released edges of the button. Two fingers play both at once, and a key held beside them still counts. The
- * rectangles are in pixels of the logical frame, as the positions of the pointers. Nothing is allocated.
+ * device and has no code. The button is a rectangle a finger holds: an area of the state ({@link
+ * InputState#getTouchAreas()}), added once, with the pressed and released edges of a key in the step of the touch. The
+ * bar gives a value that depends on the place of the finger, which no area does: at each step, after {@link
+ * InputState#advance()}, the pad finds the finger on it and gives the value to {@link InputState#setValue(Action,
+ * double)}, taken by the next step. Two fingers play both at once, and a key held beside them still counts. The
+ * rectangles are in pixels of the logical frame, as the positions of the pointers; the game draws them, the button
+ * brighter while {@link #isButtonHeld()}. Nothing is allocated per step.
  * </p>
  *
  * @since 11.0.0
@@ -57,9 +60,13 @@ public final class ScreenPadExample
 
     /** The input state of the game. */
     private final InputState input;
+    /** The touch areas of the input state, which hold the jump button. */
+    private final TouchAreas areas;
+    /** The area of the jump button. */
+    private final int button;
 
     /**
-     * Creates the pad of a player.
+     * Creates the pad of a player, who plays by touch.
      *
      * @param input The input state of the player, whose bindings have {@link PlayersExample#JUMP} and
      *            {@link PlayersExample#MOVE}.
@@ -67,14 +74,26 @@ public final class ScreenPadExample
     public ScreenPadExample(InputState input)
     {
         this.input = input;
+        areas = input.getTouchAreas();
+        button = areas.add(PlayersExample.JUMP, BUTTON_X, BUTTON_Y, BUTTON_SIZE, BUTTON_SIZE);
+        areas.setEnabled(true);
     }
 
     /**
-     * Reads the fingers of the step and holds the actions under them. Called once per step, after the state advanced.
+     * Tells whether a finger holds the jump button, to draw it.
+     *
+     * @return {@code true} if held in the current step.
+     */
+    public boolean isButtonHeld()
+    {
+        return areas.isHeld(button);
+    }
+
+    /**
+     * Reads the finger on the bar and gives its value to the walk. Called once per step, after the state advanced.
      */
     public void update()
     {
-        boolean jump = false;
         double move = 0.0;
         for (int pointer = 0; pointer < InputState.POINTERS; pointer++)
         {
@@ -82,30 +101,12 @@ public final class ScreenPadExample
             {
                 final double x = input.getPointerX(pointer);
                 final double y = input.getPointerY(pointer);
-                jump |= isIn(x, y, BUTTON_X, BUTTON_Y, BUTTON_SIZE, BUTTON_SIZE);
-                if (isIn(x, y, BAR_X, BAR_Y, BAR_WIDTH, BAR_HEIGHT))
+                if (x >= BAR_X && x < BAR_X + BAR_WIDTH && y >= BAR_Y && y < BAR_Y + BAR_HEIGHT)
                 {
                     move = (x - BAR_X) / (BAR_WIDTH * HALF) - 1.0;
                 }
             }
         }
-        input.setHeld(PlayersExample.JUMP, jump);
         input.setValue(PlayersExample.MOVE, move);
-    }
-
-    /**
-     * Tells whether a position is in the rectangle of a control.
-     *
-     * @param x The horizontal position, in pixels.
-     * @param y The vertical position, in pixels.
-     * @param left The left edge of the rectangle, in pixels.
-     * @param top The top edge of the rectangle, in pixels.
-     * @param width The width of the rectangle, in pixels.
-     * @param height The height of the rectangle, in pixels.
-     * @return {@code true} if inside, the right and bottom edges excluded.
-     */
-    private static boolean isIn(double x, double y, int left, int top, int width, int height)
-    {
-        return x >= left && x < left + width && y >= top && y < top + height;
     }
 }

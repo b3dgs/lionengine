@@ -266,7 +266,7 @@ final class Assets
         whiteImage = cache.load(WHITE);
         hollow = Level.load(resources, sheets);
         wilds = Wilds.layers(sheets, hollow.getThings().getTileset());
-        wares = Wares.load(resources, cache, bitmapFont);
+        wares = Wares.load(resources, cache, textures, bitmapFont);
         flash = new ScreenFlash(textures);
     }
 

@@ -114,6 +114,8 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-042
 
 2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `CollisionSystem.setTiles(map)` gives the sides and the slopes with the other tiles, in place of `setSideQuery` and `setSlopeQuery`; the marks stay apart (`setMarkQuery`); `GroundProbe` reads any collision system; `LevelMaps.getMarks(name)` is never `null`.
 
+2026-12-23, follow-up of the review ([ADR-0476](../decisions/0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md) decisions 6 and 7): a sided cell that enters the rows of a mover by at most 1e-6 m at its top or its bottom is no wall; between two sided cells, or a sided cell and a solid tile, that share the bound, the nearest to the center of the mover is reported.
+
 ## Acceptance criteria
 
 - [x] Requirements covered (`REQ-MAP-021` to `REQ-MAP-023`, `REQ-STD-023`).

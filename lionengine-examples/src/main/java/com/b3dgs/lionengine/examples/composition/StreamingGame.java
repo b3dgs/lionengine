@@ -16,7 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
-import com.b3dgs.lionengine.composition.LevelChange;
+import com.b3dgs.lionengine.composition.level.LevelChange;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
@@ -71,7 +71,7 @@ final class StreamingGame
         level = new LevelLoader(resources).withCheck(objects.getCheck()).load(LevelStreamingExample.FIRST);
         maps = LevelMaps.create(level, group, resources);
         ids = objects.build(level);
-        world.getCollision().setTiles(maps.getMap(GROUND));
+        world.getCollision().setTiles(maps.getLayers().getMap(GROUND));
     }
 
     /**
@@ -93,7 +93,7 @@ final class StreamingGame
      */
     void close()
     {
-        maps.close();
+        maps.getLayers().close();
         group.release();
     }
 

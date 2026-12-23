@@ -34,6 +34,7 @@ import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 
 import com.b3dgs.lionengine.editor.LevelBrush;
+import com.b3dgs.lionengine.editor.view.level.ClassChoices;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.tilemap.TileClasses;
 import com.b3dgs.lionengine.tilemap.TileCollision;
@@ -44,7 +45,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * selected tile layer ({@link TileClasses}: empty, full, one-way, each sided set, each slope), each by the picture of
  * its first value and its collision; below, the cells the last fill reported. Thread: the Swing event thread.
  */
-final class BrushPalette
+final class BrushPalette implements ClassChoices
 {
     /** The name of the list of the classes. */
     static final String NAME_CLASSES = "brushClasses";
@@ -52,8 +53,6 @@ final class BrushPalette
     static final String NAME_REPORT = "brushReport";
     /** The label of the class that leaves the cell to the fill. */
     static final String ANY = "Any";
-    /** The text before the number of the cells reported. */
-    static final String REPORTED = "Cells reported: ";
 
     /**
      * Returns the label of a class.
@@ -117,7 +116,8 @@ final class BrushPalette
      * @param classes The classes.
      * @param tileset The tileset, whose image gives the pictures.
      */
-    void show(TileClasses classes, Tileset tileset)
+    @Override
+    public void show(TileClasses classes, Tileset tileset)
     {
         if (classes != shown)
         {
@@ -142,7 +142,8 @@ final class BrushPalette
      *
      * @return The selected class, {@link LevelBrush#ANY} for "any".
      */
-    int getSelected()
+    @Override
+    public int getSelected()
     {
         final int index = list.getSelectedIndex();
         return index <= 0 ? LevelBrush.ANY : index - 1;
@@ -163,7 +164,8 @@ final class BrushPalette
      *
      * @param text The text, empty for none.
      */
-    void setReport(String text)
+    @Override
+    public void setReport(String text)
     {
         report.setText(text);
         report.setToolTipText(text.isEmpty() ? null : text);

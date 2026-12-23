@@ -16,13 +16,13 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -88,7 +88,7 @@ public final class OrdersExample
         {
             0L
         };
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverTransport = new ConditionedTransport(network.open(UdpTransport.DEFAULT_PORT), lan, time);
         final Barracks barracks = new Barracks(serverTransport, time);
@@ -143,7 +143,7 @@ public final class OrdersExample
                                   NetAddress server,
                                   NetworkConditions lan,
                                   int number,
-                                  NetworkTime time)
+                                  Clock time)
     {
         final NetworkConditions own = new NetworkConditions(lan.latency(),
                                                             lan.jitter(),

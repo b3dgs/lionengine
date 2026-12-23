@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Frames of a frame sheet: a frame size common to the sheet and the list of its frames, each a rectangle anywhere in
  * the image, possibly trimmed (ADR-0228 decision 4, ADR-0237, REQ-ATLAS-003).
@@ -46,21 +48,6 @@ public record SheetFrames(int frameWidth, int frameHeight, List<SheetFrame> fram
 {
     /** Separator of the messages. */
     private static final String COLON = ": ";
-
-    /**
-     * Checks that a value is positive.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If the value is not positive.
-     */
-    private static void checkPositive(int value, String name)
-    {
-        if (value <= 0)
-        {
-            throw new IllegalArgumentException(name + " not positive" + COLON + value);
-        }
-    }
 
     /**
      * Checks that every frame is set and fits in the frame size.
@@ -113,8 +100,8 @@ public record SheetFrames(int frameWidth, int frameHeight, List<SheetFrame> fram
      */
     public SheetFrames
     {
-        checkPositive(frameWidth, "Frame width");
-        checkPositive(frameHeight, "Frame height");
+        Checks.positive(frameWidth, "Frame width");
+        Checks.positive(frameHeight, "Frame height");
         checkFrames(frameWidth, frameHeight, frames);
         frames = List.copyOf(frames);
     }

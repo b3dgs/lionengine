@@ -199,4 +199,30 @@ final class SaveOnBackgroundExampleTest
         assertEquals(Progress.DEFAULTS, later.getProgress());
         assertEquals(2L, warnings());
     }
+
+    /**
+     * A bad member gives its default with a warning, and the other member keeps its value; a member that a later
+     * version of the game added is ignored.
+     */
+    @Test
+    void testBadMember()
+    {
+        final String text = """
+            {
+              "format": "example.progress",
+              "version": 1,
+              "level": "three",
+              "score": 450,
+              "lives": 2
+            }
+            """;
+        store.write(SaveOnBackgroundExample.PROGRESS_KEY, text.getBytes(StandardCharsets.UTF_8));
+
+        final SaveOnBackgroundExample game = SaveOnBackgroundExample.attach(platform, store, log);
+
+        assertEquals(new Progress(Progress.DEFAULTS.level(), 450), game.getProgress());
+        assertEquals(1L, warnings());
+        assertFalse(game.isSavingOff());
+        assertTrue(game.save());
+    }
 }

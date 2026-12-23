@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.StateMachine;
 import com.b3dgs.lionengine.StateTrack;
 
@@ -96,8 +97,8 @@ public final class AnimationStates<S extends Enum<S>>
      */
     private static void check(StateMachine<?, ?> machine, StateTrack<?> track)
     {
-        ImageCache.checkNotNull(machine, NAME_MACHINE);
-        ImageCache.checkNotNull(track, NAME_TRACK);
+        Checks.notNull(machine, NAME_MACHINE);
+        Checks.notNull(track, NAME_TRACK);
         if (!track.isStarted())
         {
             throw new IllegalStateException("Track is not started");
@@ -118,7 +119,7 @@ public final class AnimationStates<S extends Enum<S>>
     public void update(StateMachine<S, ?> machine, StateTrack<S> track, Animator animator)
     {
         check(machine, track);
-        ImageCache.checkNotNull(animator, "Animator");
+        Checks.notNull(animator, "Animator");
         final Animation entered = getEntered(track);
         if (entered == null)
         {
@@ -145,7 +146,7 @@ public final class AnimationStates<S extends Enum<S>>
     public void update(StateMachine<S, ?> machine, StateTrack<S> track, AnimatedSprite sprite)
     {
         check(machine, track);
-        ImageCache.checkNotNull(sprite, "Sprite");
+        Checks.notNull(sprite, "Sprite");
         final Animation entered = getEntered(track);
         if (entered == null)
         {
@@ -166,7 +167,7 @@ public final class AnimationStates<S extends Enum<S>>
      */
     public Animation getAnimation(S state)
     {
-        ImageCache.checkNotNull(state, NAME_STATE);
+        Checks.notNull(state, NAME_STATE);
         return animations.get(state);
     }
 
@@ -179,7 +180,7 @@ public final class AnimationStates<S extends Enum<S>>
      */
     public S getNext(S state)
     {
-        ImageCache.checkNotNull(state, NAME_STATE);
+        Checks.notNull(state, NAME_STATE);
         return nexts.get(state);
     }
 

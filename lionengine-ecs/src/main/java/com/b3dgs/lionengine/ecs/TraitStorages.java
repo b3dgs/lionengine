@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ecs;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The trait storages of a world, by type ID (REQ-ECS-003, REQ-ECS-012, ADR-0075, ADR-0463): registers the trait types,
  * finds the storage of a type and builds the masks of the queries.
@@ -127,10 +129,7 @@ final class TraitStorages
     @SuppressWarnings("unchecked")
     <T> TraitStorage<T> find(TraitType<T> type)
     {
-        if (type == null)
-        {
-            throw new IllegalArgumentException("Trait type is null");
-        }
+        Checks.notNull(type, "Trait type");
         TraitStorage<T> found = null;
         for (int i = 0; i < count && found == null; i++)
         {

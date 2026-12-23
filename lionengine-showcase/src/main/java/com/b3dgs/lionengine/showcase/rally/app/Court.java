@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.rally.app;
 
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Animator;
@@ -108,6 +109,8 @@ final class Court
     private final Settings settings;
     /** Camera used for its shake only, one pixel per meter, centered on the frame. */
     private final Camera camera = new Camera(Game.WIDTH, Game.HEIGHT, Game.WIDTH);
+    /** The reader of the camera. */
+    private final CameraView view = new CameraView();
     /** Scrolling of the grid. */
     private final Animator grid = new Animator();
     /** Breathing of the glow. */
@@ -167,7 +170,7 @@ final class Court
      */
     void impact(double amplitude, double duration, int color)
     {
-        camera.shake(amplitude, SHAKE_FREQUENCY, duration);
+        camera.getShake().start(amplitude, SHAKE_FREQUENCY, duration);
         assets.getFlash().flash(color & RGB, duration, FLASH_ALPHA);
     }
 
@@ -227,8 +230,9 @@ final class Court
      */
     void drawBackground(double alpha)
     {
-        shakeX = -(camera.getPixelX(alpha) + CENTER_X);
-        shakeY = camera.getPixelY(alpha) + CENTER_Y;
+        view.sample(camera, alpha);
+        shakeX = -(view.getPixelX() + CENTER_X);
+        shakeY = view.getPixelY() + CENTER_Y;
         assets.getBackground().draw(commands).layer(BACKGROUND_LAYER);
         assets.getGrid().draw(commands, grid.getFrame()).position(0.0F, HORIZON).layer(BACKGROUND_LAYER);
     }

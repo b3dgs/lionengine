@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
@@ -87,10 +88,7 @@ public record Level(int width,
         {
             throw new IllegalArgumentException("Invalid size of a level: " + width + " x " + height);
         }
-        if (tileSize <= 0.0 || !Double.isFinite(tileSize))
-        {
-            throw new IllegalArgumentException("Invalid tile size: " + tileSize);
-        }
+        Checks.positive(tileSize, "Tile size");
         layers = LevelChecks.copy(layers, "Layers");
         checkLayers(layers, width, height);
         checkPlaces(layers);

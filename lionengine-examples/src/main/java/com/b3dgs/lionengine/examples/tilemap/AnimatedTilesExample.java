@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.tilemap;
 
+import com.b3dgs.lionengine.examples.DrawnEntries;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -23,6 +24,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -116,17 +118,16 @@ public final class AnimatedTilesExample
      * Returns the tile of the sheet whose cell is the source of an entry.
      *
      * @param sheet The sheet of the tileset.
-     * @param commands The command buffer.
-     * @param entry The entry.
+     * @param command The entry.
      * @return The tile, {@link TileMap#EMPTY} if no cell matches.
      */
-    private static int drawnTile(SpriteSheet sheet, CommandBuffer commands, int entry)
+    private static int drawnTile(SpriteSheet sheet, RenderCommand command)
     {
         int drawn = TileMap.EMPTY;
         for (int tile = 0; tile < sheet.getCellCount() && drawn == TileMap.EMPTY; tile++)
         {
-            final boolean column = sheet.getCellX(tile) == commands.getSourceX(entry);
-            if (column && sheet.getCellY(tile) == commands.getSourceY(entry))
+            final boolean column = sheet.getCellX(tile) == command.getSourceX();
+            if (column && sheet.getCellY(tile) == command.getSourceY())
             {
                 drawn = tile;
             }
@@ -158,7 +159,7 @@ public final class AnimatedTilesExample
         final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK_TILES, 1);
         chunks.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         // The entry of the chunk comes first; its texture is baked at this first frame.
-        final int baked = commands.getTexture(0);
+        final int baked = DrawnEntries.added(commands, 0).getTexture();
         final double step = 1.0 / STEPS_PER_SECOND;
         for (int i = 0; i < STEPS; i++)
         {
@@ -169,13 +170,13 @@ public final class AnimatedTilesExample
         commands.clear();
         map.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         // The entries come from the top row down, each row from the left: the top cell of the waterfall is the third.
-        final int shown = drawnTile(tileset.getSheet(), commands, FALL);
+        final int shown = drawnTile(tileset.getSheet(), DrawnEntries.added(commands, FALL));
         final int tiles = commands.size();
         commands.clear();
         chunks.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         final Result result = new Result(tiles,
                                          commands.size(),
-                                         commands.getTexture(0) == baked,
+                                         DrawnEntries.added(commands, 0).getTexture() == baked,
                                          map.get(FALL, HEIGHT - 1),
                                          shown);
         map.close();

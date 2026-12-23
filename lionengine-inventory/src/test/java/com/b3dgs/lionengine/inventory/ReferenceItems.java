@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.inventory;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.resources.ResourceKey;
+
 /**
  * The definitions of the reference content of {@code features/inventory.md}, built in code for the tests: sizes,
  * stacks, categories, qualities, attributes and container of the page; the names and the icon key are test data. The
@@ -30,7 +32,7 @@ final class ReferenceItems
     /** Rows of the reference backpack. */
     static final int ROWS = 4;
     /** Icon key of every definition (test data). */
-    static final String ICON = "items.png";
+    static final ResourceKey ICON = new ResourceKey("items.png");
     /** Attribute {@code level}. */
     static final String LEVEL = "level";
     /** Attribute {@code damage}. */

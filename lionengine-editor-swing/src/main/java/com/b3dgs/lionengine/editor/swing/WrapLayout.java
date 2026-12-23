@@ -25,7 +25,7 @@ import java.awt.Insets;
 /**
  * A flow layout, left aligned, that wraps its components onto as many rows as the width of the bar needs and gives
  * the height of these rows as its preferred height, so that a bar placed above a view (north of a
- * {@link java.awt.BorderLayout}, as {@link TabContents#createSplit} places the bars of the tabs) keeps every control
+ * {@link java.awt.BorderLayout}, as {@link PreviewPane} places the bars of the tabs) keeps every control
  * reachable in a narrow window. The available width is that of the parent of the bar, without its insets, the bar
  * spanning it; with no sized parent, that of the bar; with neither, a single row. Thread: the Swing event thread. Not
  * meant to be serialized: no {@code serialVersionUID} is declared (Sonar S4926).

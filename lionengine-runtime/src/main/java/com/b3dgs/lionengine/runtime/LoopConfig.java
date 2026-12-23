@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.runtime;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.LoopDriver;
 
 /**
@@ -158,10 +159,7 @@ public record LoopConfig(int updateRate,
         {
             throw new IllegalArgumentException("Snapping tolerance outside [0, half a step): " + snapToleranceSeconds);
         }
-        if (inboxCapacity < 1)
-        {
-            throw new IllegalArgumentException("Inbox capacity not positive: " + inboxCapacity);
-        }
+        Checks.positive(inboxCapacity, "Inbox capacity");
         checkMaxFrameRate(maxFrameRate);
     }
 

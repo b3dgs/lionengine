@@ -286,6 +286,31 @@ final class GridPathFinderTest
     }
 
     /**
+     * An impassable goal, such as a click on a wall, is a goal that cannot be reached, as for a search toward an area
+     * on the same cell: no path, the path given emptied, no cell closed, and the finder ready for the next search
+     * (ADR-0475).
+     */
+    @Test
+    void testImpassableGoal()
+    {
+        final CostTextGrid grid = new CostTextGrid("...", ".#.");
+        final GridPathFinder finder = new GridPathFinder(3, 2, GridMoves.FOUR);
+        final GridPath path = new GridPath(6);
+        assertTrue(finder.find(grid, 0, 0, 2, 0, path));
+
+        assertFalse(finder.find(grid, 0, 0, 1, 1, path));
+        assertEquals(0, path.getLength());
+        assertEquals(0.0, path.getCost(), 0.0);
+        assertEquals(0, finder.getClosedCount());
+
+        final GoalArea wall = new GoalArea(1, 1, 1, 1, GoalReach.INSIDE);
+        assertEquals(SearchResult.NONE, finder.search(grid, 0, 0, wall, GridPathFinder.UNLIMITED, path));
+
+        assertTrue(finder.find(grid, 0, 0, 2, 1, path));
+        assertEquals("0,0 1,0 2,0 2,1", cells(path));
+    }
+
+    /**
      * Every path found on seeded random grids costs what Dijkstra's algorithm finds, is made of legal moves and is the
      * same for the same call; the search is reused between grids of its size.
      */
@@ -439,8 +464,10 @@ final class GridPathFinderTest
         assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 3, 0, 2, 0, path));
         assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 0, -1, 2, 0, path));
         assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 0, 2, 2, 0, path));
-        assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 0, 0, 1, 1, path));
         assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 1, 1, 0, 0, path));
+        assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 1, 1, 1, 1, path));
+        assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 0, 0, -1, 0, path));
+        assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 0, 0, 0, -1, path));
         assertThrows(IllegalArgumentException.class, () -> finder.find(grid, 0, 0, 2, 2, path));
         assertEquals(before, cells(path));
     }

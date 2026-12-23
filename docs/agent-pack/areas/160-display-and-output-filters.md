@@ -90,7 +90,7 @@ A `CustomFilter` returns `getVertexShader()` (a `.vert` `ResourceKey` reading `a
 - Example: `CrtLwjgl`
 - Since: 11.0.0
 
-Register the filters and set their parameters on the `GlRenderBackend` before `platform.attach(renderer)` and the start, with the chain in the first `DisplayRequest`; shaders as resources read at the registration (`CrtExample.createResources()` serves them from the classes); launch as `MovingRectangleLwjgl` (REQ-FILTER-005, REQ-FILTER-006, ADR-0124, ADR-0131)
+Register the filters and set their parameters on the `GlRenderBackend` before `platform.attach(renderer)` and the start, with the chain in the first `DisplayRequest`; shaders as resources read at the registration (`CrtExample.createResources()` serves them from the classes); the launch is written with `GameWiring`, because a launcher gives the renderer no shader files (`OQ-331`) (REQ-FILTER-005, REQ-FILTER-006, ADR-0124, ADR-0131)
 
 ## Run a custom filter of several passes
 
@@ -109,6 +109,15 @@ Return the passes from `CustomFilter.getPasses()` (and no fragment or vertex sha
 - Since: 11.0.0
 
 `LibretroShaders.loadPreset(resources, presetKey, new OutputFilter("game:name", kind))` or `loadShader(resources, glslKey, filter)` on the runtime thread at startup, then `backend.register(filter)` on a backend created with the same resources (it reads the shader files again); paths of the preset relative to its folder; the parameters are the `#pragma parameter` lines, the preset values as defaults, tuned with `setParameter`; accepted keys: `shaders`, `shaderN`, `filter_linearN`, `scale_type[_x/_y]N`, `scale[_x/_y]N`, `frame_count_modN`, `aliasN`, `parameters` and their values, `wrap_modeN` clamp, `float_framebufferN`, `srgb_framebufferN`, `mipmap_inputN` false, `textures` empty; inputs: the source, the previous pass (`PassPrev1`, `Pass<n-1>`, its alias) and the original frame (`Orig`, `PassPrev<n>`); anything else, `#version` above 130, `#include`, and the slang format, refused with a `LibretroException` naming the file and line (`getFile`, `getLine`), as is a file above 1 MiB (line 1, ADR-0163); a missing file is a `ResourceException`; `TexCoord` `(0, 0)` is the top-left corner as in libretro; the engine ships no libretro file: record the source and license of each in a provenance entry (`.glsl` and `.glslp` are assets, ADR-0023); a CPU backend replaces the filter by `NONE` or skips it, and reports it (REQ-FILTER-008, ADR-0135)
+
+## Offer an imported shader preset in a settings menu, and know first whether the graphics driver of the player accepts it
+
+- Module: `render-api` (GPU: `render-opengl`; tests: `test-support`)
+- Types: `RenderBackend`, `OutputFilter`, `Platform`, `RecordingBackend`
+- Example: `LibretroExample`
+- Since: 11.0.0
+
+Once the filter is registered and the platform started, `backend.prepare(filter)` on the runtime thread (`LibretroExample.choose`): `true`, then `platform.apply(platform.getDisplayRequest().withFilters(chain))`; `false`, keep the filters of the player and show the option as not available: the backend does not implement the filter, or the driver refuses one of its shaders, which would end the loop at the next present; it compiles the shaders, so call it in a menu or a loading, not in play; the render targets of a preset with a very large pass can still fail; in a test, `RecordingBackend.refuse(filter)` (REQ-FILTER-003, ADR-0479)
 
 ## Show the game through a libretro preset in a desktop window drawn with OpenGL
 

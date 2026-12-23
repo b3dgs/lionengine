@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.debug;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
@@ -178,9 +179,9 @@ public final class DebugOverlay
      */
     public DebugOverlay(BitmapFont font, Shapes shapes, FrameStats stats, LogConsole console)
     {
-        CollisionBoxes.checkNotNull(font, "Font");
-        CollisionBoxes.checkNotNull(shapes, "Shapes");
-        CollisionBoxes.checkNotNull(stats, "Stats");
+        Checks.notNull(font, "Font");
+        Checks.notNull(shapes, "Shapes");
+        Checks.notNull(stats, "Stats");
         this.font = font;
         this.shapes = shapes;
         this.stats = stats;
@@ -207,7 +208,7 @@ public final class DebugOverlay
      */
     public void addLine(DebugLine line)
     {
-        CollisionBoxes.checkNotNull(line, "Line");
+        Checks.notNull(line, "Line");
         gameLines.add(line);
         statLines.add(new StringBuilder(STAT_COLUMNS));
     }
@@ -314,10 +315,7 @@ public final class DebugOverlay
      */
     public void setBudget(double seconds)
     {
-        if (!Double.isFinite(seconds) || seconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Budget not positive and finite: " + seconds);
-        }
+        Checks.positive(seconds, "Budget");
         budget = seconds;
     }
 
@@ -341,8 +339,8 @@ public final class DebugOverlay
      */
     public void draw(CommandBuffer commands, RenderBackend backend)
     {
-        CollisionBoxes.checkNotNull(commands, "Commands");
-        CollisionBoxes.checkNotNull(backend, "Backend");
+        Checks.notNull(commands, "Commands");
+        Checks.notNull(backend, "Backend");
         if (visible)
         {
             writeStats(commands.size(), backend.getDrawCalls());

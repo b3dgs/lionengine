@@ -9,7 +9,7 @@ LionEngine is a library for making 2D games in Java. At the end of this page you
 
 ## The idea
 
-LionEngine is a **library, not an editor**. You write your game in Java against small engine contracts, and the engine runs it in a desktop window, on Android, or without any window at all, in a test.
+LionEngine is a **library**, not a tool that makes the game for you. You write your game in Java against small engine contracts, and the engine runs it in a desktop window, on Android, or without any window at all, in a test.
 
 Three principles shape everything else:
 
@@ -25,7 +25,7 @@ The engine is a set of small modules, one library each. A game links the ones it
 |---|---|---|
 | Core | units, data files, logging, resources | `lionengine-core`, `lionengine-resources` |
 | Runtime | the game loop, scenes, events | `lionengine-runtime` |
-| Media | images, sprites, sounds | `lionengine-graphics`, `lionengine-audio-api` |
+| Media | images, sprites, backgrounds, sounds | `lionengine-graphics`, `lionengine-scenery`, `lionengine-audio-api` |
 | World | objects, traits, camera, tile maps | `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-tilemap` |
 | Platform and frontends | window, drawing, input, audio output | you pick them, see below |
 
@@ -43,7 +43,7 @@ A platform opens the window (or the Android surface) and runs the loop. A render
 | Test, no window | `HeadlessPlatform` | `RecordingBackend` |
 
 ::: tip The same code, three screens
-The examples of `lionengine-examples` run one scene unchanged on AWT, LWJGL and Android. Only the few lines that create the platform differ.
+The examples of `lionengine-examples` run one scene unchanged on AWT, LWJGL and Android. Only the launcher differs: it creates the platform, the renderer, the input and the sound for you.
 :::
 
 ## Desktop and Android
@@ -54,7 +54,7 @@ You do not write platform code in your game logic. If a type of your game mentio
 
 ## What LionEngine is not
 
-- **Not an editor.** There is no tool to place objects. Tile maps are made with an outside map editor and loaded from files.
+- **Not a visual game maker.** You write the game in Java. A desktop editor comes with the engine, but it is optional: it edits the data files of a game (levels, objects, sprite sheets, particles). You can also draw your maps with an outside editor such as Tiled.
 - **Not a 3D engine.** It draws in 2D, with depth and perspective effects that stay 2D.
 - **Not a full physics engine in its core.** Collision is kinematic. Rigid bodies exist as an optional module.
 - **Not a scripting language.** Your game is Java code.

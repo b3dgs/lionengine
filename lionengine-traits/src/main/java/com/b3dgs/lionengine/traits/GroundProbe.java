@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxBuffer;
 import com.b3dgs.lionengine.physics.MarkQuery;
@@ -96,10 +97,7 @@ public final class GroundProbe
     {
         super();
 
-        if (system == null)
-        {
-            throw new IllegalArgumentException("Collision system is null");
-        }
+        Checks.notNull(system, "Collision system");
         this.system = system;
     }
 
@@ -119,10 +117,7 @@ public final class GroundProbe
     // CHECKSTYLE IGNORE LINE: ParameterNumber
     public void probe(double x, double bottom, double width, double up, double down, GroundContact result)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(bottom))
-        {
-            throw new IllegalArgumentException("Probe position is not finite: " + x + SEPARATOR + bottom);
-        }
+        Checks.finite(x, bottom, "Probe position");
         if (!isSize(width) || !isSize(up) || !isSize(down))
         {
             throw new IllegalArgumentException("Probe width, up or down negative or not finite: "
@@ -132,10 +127,7 @@ public final class GroundProbe
                                                + SEPARATOR
                                                + down);
         }
-        if (result == null)
-        {
-            throw new IllegalArgumentException("Ground contact is null");
-        }
+        Checks.notNull(result, "Ground contact");
         result.clear();
         low = bottom - down;
         high = bottom + up;

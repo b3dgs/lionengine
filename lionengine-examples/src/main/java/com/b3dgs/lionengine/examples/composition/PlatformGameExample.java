@@ -16,11 +16,12 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.composition.ViewFrame;
@@ -31,7 +32,6 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -132,7 +132,7 @@ public final class PlatformGameExample
         this.sounds = sounds;
         final TiledObject start = assets.getLevel().getObjects(START_OBJECT).get(0);
         hero = new HillsHero(input, start.x(), start.y());
-        camera = new HillsCamera(hero, assets.getLevel().map());
+        camera = new HillsCamera(hero, assets.getGround());
         wiring.addInput(input);
         wiring.setLoopHook(HillsControl.createQuit(input, wiring));
     }
@@ -177,7 +177,7 @@ public final class PlatformGameExample
         final WorldSceneBuilder builder = WorldScene.builder(wiring.getCommands(),
                                                              hero.getWorld(),
                                                              camera.getViews())
-                                                    .tileMap(assets.getLevel().map(), hero.getCollision())
+                                                    .tileMap(assets.getGround(), hero.getCollision())
                                                     .background(assets.createSky())
                                                     .background(assets.createRidge())
                                                     .music(sounds.getAudio(), sounds.getMusic())
@@ -253,11 +253,11 @@ public final class PlatformGameExample
         final double x = transformable.getX(alpha);
         final double y = transformable.getY(alpha);
         final double center = y - HillsHero.HEIGHT / 2.0 + SPRITE_HALF;
-        final ViewTransform transform = frame.getTransform();
+        final CameraView view = frame.getCameraView();
         final int facing = hero.getFacing();
         assets.getHero()
               .draw(commands, 0, 0, SPRITE, SPRITE)
-              .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
+              .position((float) view.toScreenX(x), (float) view.toScreenY(center))
               .pivot(PIVOT, PIVOT)
               .scale((float) facing, 1.0F);
     }

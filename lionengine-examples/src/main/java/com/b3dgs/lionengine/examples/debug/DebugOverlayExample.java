@@ -17,17 +17,16 @@
 package com.b3dgs.lionengine.examples.debug;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.FrameStats;
 import com.b3dgs.lionengine.debug.LogConsole;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.Shapes;
-import com.b3dgs.lionengine.runtime.RenderCallback;
-import com.b3dgs.lionengine.runtime.UpdateCallback;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Shows the debug overlay over a small world: crates bouncing across a trigger zone, a ball and a turning plank, their
@@ -35,19 +34,20 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
  * (REQ-DEBUG-001 to REQ-DEBUG-004, REQ-DOC-001, ADR-0215, ADR-0377).
  *
  * <p>
- * The example is both callbacks of the loop. Each update counts a step in the {@link FrameStats} and moves the crates;
- * each render gives the stats the real elapsed time of the frame, writes the frame (background, crates, then the
- * outlines of {@link CollisionBoxes}, a circle for the ball, and of {@link BodyOutlines}, the oriented box of the plank
- * at its angle), resets the viewport and draws the {@link DebugOverlay} last, before the present. The game adds a line
- * of its own to the panel, the number of bounces ({@link DebugOverlay#addLine(com.b3dgs.lionengine.debug.DebugLine)}).
- * The {@link LogConsole} is installed in front of the sink of the game's log, so the bounces the log lets through reach
- * both the console and the usual output; {@link #close()} puts the sink back. On the desktop, {@link
- * DebugOverlayDesktop} gives the overlay the allocation counter of the JDK and toggles it with {@code F3}.
+ * The example is the scene of the loop wiring. Each update counts a step in the {@link FrameStats} and moves the
+ * crates; each render gives the stats the real elapsed time of the frame, writes the frame (background, crates, then
+ * the outlines of {@link CollisionBoxes}, a circle for the ball, and of {@link BodyOutlines}, the oriented box of the
+ * plank at its angle), resets the viewport and draws the {@link DebugOverlay} last, before the wiring presents it. The
+ * game adds a line of its own to the panel, the number of bounces ({@link
+ * DebugOverlay#addLine(com.b3dgs.lionengine.debug.DebugLine)}). The {@link LogConsole} is installed in front of the
+ * sink of the game's log, so the bounces the log lets through reach both the console and the usual output; {@link
+ * #exit()} puts the sink back. On the desktop, {@link DebugOverlayDesktop} gives the overlay the allocation counter of
+ * the JDK and toggles it with {@code F3}.
  * </p>
  *
  * @since 11.0.0
  */
-public final class DebugOverlayExample implements UpdateCallback, RenderCallback, AutoCloseable
+public final class DebugOverlayExample implements Scene
 {
     /** Logical frame width, in pixels. */
     public static final int WIDTH = 320;
@@ -57,8 +57,6 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
     public static final int BACKGROUND = 0xFF203040;
     /** Text of the line of the game in the overlay, before the number of bounces. */
     public static final String BOUNCES = "Bounces: ";
-    /** Initial capacity of the command buffer. */
-    private static final int CAPACITY = 512;
 
     /** Render backend. */
     private final RenderBackend backend;
@@ -73,7 +71,7 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
     /** Overlay. */
     private final DebugOverlay overlay;
     /** Commands of the frame. */
-    private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
+    private final CommandBuffer commands;
     /** The world. */
     private final Crates crates;
 
@@ -81,19 +79,27 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
      * Creates the example and installs the console in the log.
      *
      * @param backend The render backend.
+     * @param commands The commands of the frame.
      * @param font The font of the overlay.
      * @param log The log of the game; its level chooses what reaches the console.
      */
-    public DebugOverlayExample(RenderBackend backend, BitmapFont font, Log log)
+    public DebugOverlayExample(RenderBackend backend, CommandBuffer commands, BitmapFont font, Log log)
     {
         this.backend = backend;
+        this.commands = commands;
         this.log = log;
         console = new LogConsole(log.getSink());
         log.setSink(console);
         shapes = new Shapes(backend.getTextureStore());
         overlay = new DebugOverlay(font, shapes, stats, console);
-        crates = new Crates(WIDTH, HEIGHT, log);
+        crates = new Crates(WIDTH, HEIGHT, shapes, log);
         overlay.addLine(line -> line.append(BOUNCES).append(crates.getBounces()));
+    }
+
+    @Override
+    public void enter()
+    {
+        // Everything is made with the example.
     }
 
     /**
@@ -109,7 +115,7 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
     }
 
     /**
-     * Counts the frame, writes it with the overlay last, and presents it.
+     * Counts the frame, writes it with the overlay last.
      *
      * @param alpha The interpolation factor.
      * @param unscaledDeltaSeconds The real time elapsed since the previous frame, in seconds.
@@ -118,12 +124,10 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         stats.frame(unscaledDeltaSeconds);
-        commands.clear();
         shapes.layer(0).color(BACKGROUND).fillRectangle(commands, 0.0F, 0.0F, WIDTH, HEIGHT);
-        crates.draw(commands, shapes, alpha);
+        crates.draw(commands, alpha);
         commands.resetViewport();
         overlay.draw(commands, backend);
-        backend.present(commands);
     }
 
     /**
@@ -180,7 +184,7 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
      * Puts the previous sink back in the log and releases the shapes.
      */
     @Override
-    public void close()
+    public void exit()
     {
         log.setSink(console.getNext());
         shapes.close();

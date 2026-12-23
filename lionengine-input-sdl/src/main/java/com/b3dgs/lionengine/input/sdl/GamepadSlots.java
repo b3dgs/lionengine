@@ -70,7 +70,7 @@ final class GamepadSlots
      *
      * @param backend The SDL calls.
      * @param inbox The inbox of the loop.
-     * @param count The number of slots, at least {@code 1}.
+     * @param count The number of slots, {@code 0} for an adapter without gamepads.
      * @param first The device index of the first slot; the others follow it.
      * @throws IllegalArgumentException If the inbox is {@code null} or an index is out of the device range.
      */

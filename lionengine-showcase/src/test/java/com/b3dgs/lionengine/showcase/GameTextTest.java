@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
@@ -127,12 +128,16 @@ final class GameTextTest
         text.draw("A b", 10.0, 20.0, 2, TINT);
 
         assertEquals(2, commands.size());
-        assertEquals(10.0F, commands.getX(commands.getEntry(0)), 0.0F);
-        assertEquals(10.0F + 2 * 2 * ADVANCE, commands.getX(commands.getEntry(1)), 0.0F);
-        assertEquals(20.0F, commands.getY(commands.getEntry(0)), 0.0F);
-        assertEquals(2.0F, commands.getScaleX(commands.getEntry(0)), 0.0F);
-        assertEquals(LAYER, commands.getLayer(commands.getEntry(0)));
-        assertEquals(CELL, commands.getSourceWidth(commands.getEntry(0)));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(10.0F, command.getX(), 0.0F);
+        commands.read(1, command);
+        assertEquals(10.0F + 2 * 2 * ADVANCE, command.getX(), 0.0F);
+        commands.read(0, command);
+        assertEquals(20.0F, command.getY(), 0.0F);
+        assertEquals(2.0F, command.getScaleX(), 0.0F);
+        assertEquals(LAYER, command.getLayer());
+        assertEquals(CELL, command.getSourceWidth());
     }
 
     /**
@@ -144,8 +149,12 @@ final class GameTextTest
         text.draw("a", 0.0, 0.0, 1, TINT);
         text.draw("A", 0.0, 0.0, 1, TINT);
 
-        assertEquals(commands.getSourceX(commands.getEntry(0)), commands.getSourceX(commands.getEntry(1)));
-        assertEquals(commands.getSourceY(commands.getEntry(0)), commands.getSourceY(commands.getEntry(1)));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        final RenderCommand other = new RenderCommand();
+        commands.read(1, other);
+        assertEquals(command.getSourceX(), other.getSourceX());
+        assertEquals(command.getSourceY(), other.getSourceY());
     }
 
     /**
@@ -157,8 +166,12 @@ final class GameTextTest
         text.draw("~", 0.0, 0.0, 1, TINT);
         text.draw("?", 0.0, 0.0, 1, TINT);
 
-        assertEquals(commands.getSourceX(commands.getEntry(0)), commands.getSourceX(commands.getEntry(1)));
-        assertEquals(commands.getSourceY(commands.getEntry(0)), commands.getSourceY(commands.getEntry(1)));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        final RenderCommand other = new RenderCommand();
+        commands.read(1, other);
+        assertEquals(command.getSourceX(), other.getSourceX());
+        assertEquals(command.getSourceY(), other.getSourceY());
     }
 
     /**
@@ -170,8 +183,11 @@ final class GameTextTest
         text.drawCentered("ABC", 100.0, 0.0, 1, TINT);
         text.drawRight("ABC", 100.0, 0.0, 1, TINT);
 
-        assertEquals(100.0F - text.width("ABC", 1) / 2, commands.getX(commands.getEntry(0)), 0.0F);
-        assertEquals(100.0F - text.width("ABC", 1), commands.getX(commands.getEntry(3)), 0.0F);
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(100.0F - text.width("ABC", 1) / 2, command.getX(), 0.0F);
+        commands.read(3, command);
+        assertEquals(100.0F - text.width("ABC", 1), command.getX(), 0.0F);
     }
 
     /**

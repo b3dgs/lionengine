@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.raster;
 
+import com.b3dgs.lionengine.editor.ThemeGenerator;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
-import com.b3dgs.lionengine.graphics.ThemeGenerator;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 

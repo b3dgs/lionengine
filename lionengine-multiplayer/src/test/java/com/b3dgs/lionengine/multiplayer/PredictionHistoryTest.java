@@ -78,10 +78,10 @@ final class PredictionHistoryTest
         final World world = side.world;
         final TraitStorage<Replicated> replicated = world.register(Replicated.TYPE);
         final TraitStorage<NetProxy> proxies = world.register(NetProxy.TYPE);
-        traits = new WorldTraits(world, side.schema);
+        applier = new SnapshotApplier(world, side.schema, replicated, proxies);
+        traits = applier.getTraits();
         transforms = traits.register(TestTraits.TRANSFORM);
         traits.registerAll();
-        applier = new SnapshotApplier(world, side.schema, traits, replicated, proxies);
         history = new PredictionHistory(traits, side.schema.getLayout());
         objectId = world.create();
         transforms.add(objectId).setPosition(1.0, 2.0);

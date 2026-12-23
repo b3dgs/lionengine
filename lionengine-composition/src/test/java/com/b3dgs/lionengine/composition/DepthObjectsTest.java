@@ -32,15 +32,16 @@ import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.ecs.ObjectListener;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.DepthLayer;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.traits.Depth;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -196,10 +197,12 @@ final class DepthObjectsTest
         assertEquals(0.5, layer.getAnchorX(handle));
         assertEquals(0.5, layer.getAnchorY(handle));
         assertEquals(1, render());
-        assertEquals(224.0F, commands.getX(0));
-        assertEquals(58.0F, commands.getY(0));
-        assertEquals(2.0F, commands.getScaleX(0));
-        assertEquals(2.0F, commands.getScaleY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(224.0F, command.getX());
+        assertEquals(58.0F, command.getY());
+        assertEquals(2.0F, command.getScaleX());
+        assertEquals(2.0F, command.getScaleY());
     }
 
     /**
@@ -246,8 +249,10 @@ final class DepthObjectsTest
         assertEquals(0.5, layer.getAnchorX(handle));
         assertEquals(1.0, layer.getAnchorY(handle));
         assertEquals(1, render());
-        assertEquals(160.0F, commands.getX(0));
-        assertEquals(74.0F, commands.getY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(160.0F, command.getX());
+        assertEquals(74.0F, command.getY());
 
         depths.get(pillar).setAnchor(0.0, 0.0);
         objects.update(1.0);

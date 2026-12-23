@@ -36,6 +36,7 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.ConnectionListener;
@@ -50,7 +51,6 @@ import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkConditions;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.RejectReason;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.ServerInfo;
@@ -426,7 +426,7 @@ public final class NetworkTest
     private static int conditionedArrivals()
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport sender = network.open(UdpTransport.EPHEMERAL_PORT);
         final NetworkConditions conditions = new NetworkConditions(0.05, 0.02, 0.1, 0.05, 0.05, 11L);
@@ -522,7 +522,7 @@ public final class NetworkTest
     public void testLoopbackConditioned()
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport a = network.open(UdpTransport.EPHEMERAL_PORT);
         final Transport b = network.open(UdpTransport.DEFAULT_PORT);
@@ -572,7 +572,7 @@ public final class NetworkTest
     public void testLoopbackSession()
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport transport = network.open(UdpTransport.DEFAULT_PORT);
         final NetAddress address = transport.getLocalAddress();
@@ -630,7 +630,7 @@ public final class NetworkTest
     @Test
     public void testUdpSession()
     {
-        final NetworkTime time = System::nanoTime;
+        final Clock time = System::nanoTime;
         final Transport transport = UdpTransport.open(NetAddress.parse(LOOPBACK, 0), UdpTransport.DEFAULT_MAX_PAYLOAD);
         try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 1), transport, time);
              NetworkClient client = new NetworkClient(new ClientConfig(transport.getLocalAddress(), "Ann", GAME, 1),
@@ -658,7 +658,7 @@ public final class NetworkTest
     public void testDiscoveryLoopback()
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport transport = network.open(UdpTransport.DEFAULT_PORT);
         try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 3).withMaxPlayers(4),
@@ -695,7 +695,7 @@ public final class NetworkTest
     @Test
     public void testDiscoveryUdp()
     {
-        final NetworkTime time = System::nanoTime;
+        final Clock time = System::nanoTime;
         final Transport transport = UdpTransport.open(NetAddress.parse(LOOPBACK, 0), UdpTransport.DEFAULT_MAX_PAYLOAD);
         try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 1), transport, time);
              Discovery discovery = new Discovery(UdpTransport.open(NetAddress.parse(LOOPBACK, 0),
@@ -718,7 +718,7 @@ public final class NetworkTest
     @Test
     public void testDiscoveryBroadcast()
     {
-        final NetworkTime time = System::nanoTime;
+        final Clock time = System::nanoTime;
         final Transport transport = UdpTransport.open(UdpTransport.EPHEMERAL_PORT);
         final UdpTransport broadcast = UdpTransport.openBroadcast();
         final String wildcard = broadcast.getLocalAddress().getHost();

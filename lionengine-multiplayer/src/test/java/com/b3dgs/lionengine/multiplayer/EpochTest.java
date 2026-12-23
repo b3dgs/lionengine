@@ -68,7 +68,8 @@ final class EpochTest
     @Test
     void testInbox()
     {
-        final SnapshotInbox inbox = new SnapshotInbox(2);
+        final ClientWorldStats stats = new ClientWorldStats();
+        final SnapshotInbox inbox = new SnapshotInbox(2, stats);
         final SnapshotMessage message = new SnapshotMessage(8);
         message.appendByte(SnapshotMessage.COMPLETE);
         message.appendVarInt(6);
@@ -78,23 +79,23 @@ final class EpochTest
 
         message.setEpoch(1);
         inbox.onMessage(0, message);
-        assertEquals(1, inbox.getForeign());
+        assertEquals(1, stats.getForeignSnapshots());
         assertFalse(inbox.hasPending());
         assertEquals(PlayerBaseline.NONE, inbox.getFrameAck());
-        assertEquals(SnapshotMessage.NO_LEAD, inbox.getLead());
+        assertEquals(SnapshotMessage.NO_LEAD, stats.getInputLead());
 
         final SnapshotMessage malformed = new SnapshotMessage(1);
         malformed.setEpoch(3);
         inbox.onMessage(0, malformed);
-        assertEquals(2, inbox.getForeign());
+        assertEquals(2, stats.getForeignSnapshots());
         assertFalse(inbox.isInvalid());
 
         message.setEpoch(2);
         inbox.onMessage(0, message);
-        assertEquals(2, inbox.getForeign());
+        assertEquals(2, stats.getForeignSnapshots());
         assertTrue(inbox.hasPending());
         assertEquals(40, inbox.getFrameAck());
-        assertEquals(3, inbox.getLead());
+        assertEquals(3, stats.getInputLead());
     }
 
     /**
@@ -120,7 +121,7 @@ final class EpochTest
             assertEquals(ServerWorld.FIRST_EPOCH, new ServerWorld(serverWorld, server, schema).getEpoch());
             final ClientWorld first = new ClientWorld(clientWorld, client, schema);
             assertEquals(ServerWorld.FIRST_EPOCH, first.getEpoch());
-            assertEquals(0, first.getForeignSnapshots());
+            assertEquals(0, first.getStats().getForeignSnapshots());
             assertEquals(7, new ClientWorld(new World(), client, schema, 7).getEpoch());
         }
     }
@@ -150,13 +151,13 @@ final class EpochTest
             steps(time, server0, client0, 120);
             assertEquals(ConnectionState.CONNECTED, client.getState());
             assertEquals(2.0, client0.clientX(2));
-            assertEquals(0, client0.client.getForeignSnapshots());
+            assertEquals(0, client0.client.getStats().getForeignSnapshots());
 
             // The client changes level first: the snapshots of the previous world are dropped.
             client0.client.close();
             final StandardLevel client1 = level(client, 1);
             steps(time, server0, client1, PHASE);
-            assertEquals(SNAPSHOTS, client1.client.getForeignSnapshots());
+            assertEquals(SNAPSHOTS, client1.client.getStats().getForeignSnapshots());
             assertEquals(ClientWorld.NO_SNAPSHOT, client1.client.getSnapshotTick());
             assertEquals(World.NO_OBJECT, client1.client.findObject(1));
 
@@ -165,7 +166,7 @@ final class EpochTest
             final StandardLevel server1 = level(server, 1);
             server1.create(StandardLevel.ROCK, 0, 5.0, 0.5);
             steps(time, server1, client1, PHASE);
-            assertEquals(SNAPSHOTS, client1.client.getForeignSnapshots());
+            assertEquals(SNAPSHOTS, client1.client.getStats().getForeignSnapshots());
             assertEquals(server1.server.getTick() - 3, client1.client.getSnapshotTick());
             assertEquals(World.NO_OBJECT, client1.client.findObject(2));
             final int snapshotTick = client1.client.getSnapshotTick();
@@ -176,7 +177,7 @@ final class EpochTest
             server2.create(StandardLevel.ROCK, 0, -4.0, 0.0);
             server2.create(StandardLevel.ROCK, 0, -8.0, 0.0);
             steps(time, server2, client1, PHASE);
-            assertEquals(2 * SNAPSHOTS, client1.client.getForeignSnapshots());
+            assertEquals(2 * SNAPSHOTS, client1.client.getStats().getForeignSnapshots());
             assertEquals(snapshotTick, client1.client.getSnapshotTick());
             assertEquals(World.NO_OBJECT, client1.client.findObject(2));
             assertTrue(client1.clientX(1) > 5.0);
@@ -184,10 +185,10 @@ final class EpochTest
             client1.client.close();
             final StandardLevel client2 = level(client, 2);
             steps(time, server2, client2, PHASE);
-            assertEquals(0, client2.client.getForeignSnapshots());
+            assertEquals(0, client2.client.getStats().getForeignSnapshots());
             assertEquals(-4.0, client2.clientX(1));
             assertEquals(-8.0, client2.clientX(2));
-            assertEquals(0, client2.client.getDroppedSnapshots());
+            assertEquals(0, client2.client.getStats().getDroppedSnapshots());
         }
     }
 

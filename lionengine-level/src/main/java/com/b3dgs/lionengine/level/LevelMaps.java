@@ -17,24 +17,26 @@
 package com.b3dgs.lionengine.level;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.MapLayers;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * The tile maps of a level (ADR-0381, decision 11 of the level format, REQ-EDIT-008): one {@link TileMap} per tile
- * layer of a {@link Level}, created over the tileset files of its layers in the {@link SheetGroup} of the caller.
+ * The tile maps of a level (ADR-0381, decision 11 of the level format, REQ-EDIT-008): the {@link MapLayers} of one
+ * {@link TileMap} per tile layer of a {@link Level}, created over the tileset files of its layers in the
+ * {@link SheetGroup} of the caller, and the {@link TileMarks} of each map (ADR-0475).
  *
  * <p>
  * {@link #create(Level, SheetGroup, Resources)} reads the tileset file of each tile layer once, without its image, and
@@ -56,8 +58,8 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * <p>
  * The maps are in the order of the layers, from the bottom; each has the name of its layer. The caller owns them: it
  * draws them on the render layers it chooses ({@link TileMap#setLayer(int)}), gives its collision the maps that stop
- * its objects, and closes them, one by one or all with {@link #close()}. Created, used and closed on the runtime
- * thread, the owner of the image cache of the group, like the group (ADR-0028 decision 5).
+ * its objects, and closes them, one by one or all with {@link MapLayers#close()}. Created, used and closed on the
+ * runtime thread, the owner of the image cache of the group, like the group (ADR-0028 decision 5).
  * </p>
  *
  * @since 11.0.0
@@ -93,9 +95,9 @@ public final class LevelMaps
      */
     public static LevelMaps create(Level level, SheetGroup group, Resources resources)
     {
-        LevelChecks.checkNotNull(level, "Level");
-        LevelChecks.checkNotNull(group, "Group");
-        LevelChecks.checkNotNull(resources, "Resources");
+        Checks.notNull(level, "Level");
+        Checks.notNull(group, "Group");
+        Checks.notNull(resources, "Resources");
         final List<TileLayer> layers = level.getTileLayers();
         final LevelTilesets tilesets = new LevelTilesets(new TilesetLoader(resources));
         final List<ResourceKey> keys = new ArrayList<>();
@@ -323,10 +325,8 @@ public final class LevelMaps
         return new LevelMaps(names, maps, marks);
     }
 
-    /** The names of the tile layers, in their order. */
-    private final List<String> names;
-    /** The maps, in the order of the layers. */
-    private final List<TileMap> maps;
+    /** The maps, in the order of the tile layers, with their names. */
+    private final MapLayers layers;
     /** The marks of the maps, in the order of the layers, {@code null} for a layer without own marks until asked. */
     private final List<TileMarks> marks;
 
@@ -341,56 +341,20 @@ public final class LevelMaps
     {
         super();
 
-        this.names = Collections.unmodifiableList(names);
-        this.maps = Collections.unmodifiableList(maps);
+        layers = new MapLayers(names, maps);
         this.marks = marks;
     }
 
     /**
-     * Returns the names of the tile layers, in the order of the maps.
+     * Returns the maps with the names of their tile layers, in the order of the tile layers of the level, from the
+     * bottom. The caller updates and closes the maps with it.
      *
-     * @return The names, unique; unmodifiable.
+     * @return The maps, owned by the caller; the names are unique.
      * @since 11.0.0
      */
-    public List<String> getNames()
+    public MapLayers getLayers()
     {
-        return names;
-    }
-
-    /**
-     * Returns the maps, in the order of the tile layers of the level, from the bottom.
-     *
-     * @return The maps, owned by the caller; unmodifiable.
-     * @since 11.0.0
-     */
-    public List<TileMap> getMaps()
-    {
-        return maps;
-    }
-
-    /**
-     * Tells whether a tile layer has a name.
-     *
-     * @param name The name.
-     * @return {@code true} if a tile layer has that name.
-     * @since 11.0.0
-     */
-    public boolean hasMap(String name)
-    {
-        return names.contains(name);
-    }
-
-    /**
-     * Returns the map of a tile layer.
-     *
-     * @param name The name of the layer.
-     * @return The map.
-     * @throws IllegalArgumentException If no tile layer has that name.
-     * @since 11.0.0
-     */
-    public TileMap getMap(String name)
-    {
-        return maps.get(indexOf(name));
+        return layers;
     }
 
     /**
@@ -408,69 +372,14 @@ public final class LevelMaps
      */
     public TileMarks getMarks(String name)
     {
-        final int index = indexOf(name);
+        final TileMap map = layers.getMap(name);
+        final int index = layers.getNames().indexOf(name);
         TileMarks found = marks.get(index);
         if (found == null)
         {
-            found = new TileMarks(maps.get(index));
+            found = new TileMarks(map);
             marks.set(index, found);
         }
         return found;
-    }
-
-    /**
-     * Returns the index of a tile layer.
-     *
-     * @param name The name of the layer.
-     * @return The index, in the order of the maps.
-     * @throws IllegalArgumentException If no tile layer has that name.
-     */
-    private int indexOf(String name)
-    {
-        final int count = names.size();
-        for (int i = 0; i < count; i++)
-        {
-            if (names.get(i).equals(name))
-            {
-                return i;
-            }
-        }
-        throw new IllegalArgumentException("No tile layer: " + name);
-    }
-
-    /**
-     * Advances the animated tiles of every map by a step of game time, in the update phase
-     * ({@link TileMap#update(double)}, REQ-MAP-013, ADR-0236): each map has its own tileset and its own clock, so a
-     * game that draws all the layers updates them all with the same step, by this call. Allocates nothing.
-     *
-     * @param stepSeconds The step, in seconds of game time (zero or positive and finite; zero changes nothing).
-     * @throws IllegalArgumentException If the step is negative, infinite or not a number; nothing is changed.
-     * @throws IllegalStateException If a map is closed; the maps before it are advanced.
-     * @since 11.0.0
-     */
-    public void update(double stepSeconds)
-    {
-        final int count = maps.size();
-        for (int i = 0; i < count; i++)
-        {
-            maps.get(i).update(stepSeconds);
-        }
-    }
-
-    /**
-     * Closes every map, in order ({@link TileMap#close()}), each releasing its handle on the sheet group. Idempotent,
-     * like the close of a map.
-     *
-     * @throws IllegalStateException If called on another thread than the owner of the image cache, or from a
-     *             tile-changed listener; the maps not closed yet stay open then.
-     * @since 11.0.0
-     */
-    public void close()
-    {
-        final int count = maps.size();
-        for (int i = 0; i < count; i++)
-        {
-            maps.get(i).close();
-        }
     }
 }

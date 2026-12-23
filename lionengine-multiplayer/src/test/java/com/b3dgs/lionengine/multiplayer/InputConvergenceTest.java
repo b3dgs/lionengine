@@ -196,9 +196,9 @@ final class InputConvergenceTest
             assertTrue(late <= (TICKS + REST - ALIGNMENT) / LATE_RATIO, () -> "Late after the alignment: " + late);
             assertTrue(player.longestRun <= MAX_RUN, () -> "Ticks missing in a row: " + player.longestRun);
             final ClientWorld replica = player.client.replica;
-            final int lead = replica.getInputLead();
+            final int lead = replica.getStats().getInputLead();
             assertTrue(lead >= 1 && lead <= replica.getTargetInputLead() + TickPacer.HIGH_MARGIN, () -> "Lead: " + lead);
-            assertEquals(0, replica.getJumps());
+            assertEquals(0, replica.getStats().getJumps());
             final int ticks = compared;
             assertTrue(ticks > TICKS, () -> "Compared: " + ticks);
             for (final Action action : List.of(TestInputs.JUMP, TestInputs.FIRE, TestInputs.RIGHT))

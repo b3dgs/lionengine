@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -119,7 +120,9 @@ final class WiringThreadTest
         {
             try
             {
-                final Game game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), 1L);
+                final Game game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                                              Assets.createResources(),
+                                              1L);
                 final FakeAudioBackend audio = new FakeAudioBackend(game.getInbox());
                 game.attach(audio);
                 game.enableTouch();

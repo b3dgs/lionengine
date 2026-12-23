@@ -48,8 +48,8 @@ public final class Log
     private static final int BUFFER_CAPACITY = 256;
     /** Separator between the message and its arguments. */
     private static final char ARGUMENT_SEPARATOR = ' ';
-    /** Error message of a {@code null} level. */
-    private static final String ERROR_LEVEL = "Level must not be null";
+    /** Name of the argument in the message of a check. */
+    private static final String LEVEL_NAME = "Level";
 
     /** Formatting buffer, reused by every message with arguments. */
     private final StringBuilder buffer = new StringBuilder(BUFFER_CAPACITY);
@@ -85,10 +85,7 @@ public final class Log
      */
     public void setSink(LogSink sink)
     {
-        if (sink == null)
-        {
-            throw new IllegalArgumentException("Sink must not be null");
-        }
+        Checks.notNull(sink, "Sink");
         this.sink = sink;
     }
 
@@ -110,10 +107,7 @@ public final class Log
      */
     public void setLevel(LogLevel level)
     {
-        if (level == null)
-        {
-            throw new IllegalArgumentException(ERROR_LEVEL);
-        }
+        Checks.notNull(level, LEVEL_NAME);
         threshold = level;
     }
 
@@ -136,10 +130,7 @@ public final class Log
      */
     public boolean isEnabled(LogLevel level)
     {
-        if (level == null)
-        {
-            throw new IllegalArgumentException(ERROR_LEVEL);
-        }
+        Checks.notNull(level, LEVEL_NAME);
         return level.compareTo(threshold) <= 0;
     }
 

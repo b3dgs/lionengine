@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -126,10 +127,7 @@ public final class Gravity
      */
     public void setAcceleration(double acceleration)
     {
-        if (!Double.isFinite(acceleration))
-        {
-            throw new IllegalArgumentException("Acceleration is not finite: " + acceleration);
-        }
+        Checks.finite(acceleration, "Acceleration");
         this.acceleration = acceleration;
     }
 

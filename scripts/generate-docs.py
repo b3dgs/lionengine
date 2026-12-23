@@ -240,14 +240,59 @@ def decision_entries(root):
     return entries
 
 
+ADR_LINK = re.compile(r"\[`ADR-(\d{4})`\]\([^)]*\)")
+ADR_NUMBER = re.compile(r"ADR-(\d{4})")
+ADR_RANGE = re.compile(r"ADR-(\d{4}) to ADR-(\d{4})")
+
+
+def replaced_decisions(cell, scope):
+    """Return ({numbers the "Replaces" cell names}, whole) for a supersession row.
+
+    A record is replaced whole when the cell is its link alone and the scope cell starts with "whole decision";
+    any other row (a decision or a section of the record, "in part", several records) replaces a part of each.
+    """
+    plain = ADR_LINK.sub(lambda match: "ADR-" + match.group(1), cell)
+    numbers = set(ADR_NUMBER.findall(plain))
+    for first, last in ADR_RANGE.findall(plain):
+        numbers.update(f"{number:04d}" for number in range(int(first), int(last) + 1))
+    whole = ADR_LINK.fullmatch(cell.strip()) is not None and scope.strip().lower().startswith("whole decision")
+    return numbers, whole
+
+
+def superseded_notes(entries):
+    """Return {number: " Superseded ... ."}: what the map says of each older decision, for its item of the lists."""
+    whole, part = {}, {}
+    for number, _name, _status, fields in entries:
+        for line in fields["supersession"]:
+            cells = line.strip().strip("|").split("|")
+            numbers, entire = replaced_decisions(cells[1], cells[2])
+            for older in numbers - {number}:
+                later = (whole if entire else part).setdefault(older, [])
+                if number not in later:
+                    later.append(number)
+    notes = {}
+    for older in sorted(set(whole) | set(part)):
+        note = ""
+        if older in whole:
+            note += " Superseded by " + ", ".join("ADR-" + later for later in whole[older]) + "."
+        in_part = [later for later in part.get(older, []) if later not in whole.get(older, [])]
+        if in_part:
+            note += " Superseded in part by " + ", ".join("ADR-" + later for later in in_part) + "."
+        notes[older] = note
+    return notes
+
+
 def decisions_readme(root):
     accepted, proposed = [], []
     supersessions = ["| Later ADR | Replaces | Scope of the replacement |", "|---|---|---|"]
-    for number, name, status, fields in decision_entries(root):
+    entries = decision_entries(root)
+    notes = superseded_notes(entries)
+    for number, name, status, fields in entries:
+        items = [line + notes.get(number, "") for line in fields["index"]]
         if status == "ACCEPTED":
-            accepted += fields["index"]
+            accepted += items
         elif status == "PROPOSED":
-            proposed += fields["index"]
+            proposed += items
         else:
             raise SourceError(f"docs/decisions/{name}: status {status} has no list in docs/decisions/README.md "
                               "(an ADR stays ACCEPTED when superseded, with a row in the supersession map)")

@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.level;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The checks of the values of the model of a level, shared by its records: each refuses a wrong value with an
  * {@link IllegalArgumentException} naming it.
@@ -45,24 +47,6 @@ final class LevelChecks
     }
 
     /**
-     * Checks a value that must be given.
-     *
-     * @param <T> The type of the value.
-     * @param value The value.
-     * @param what What the value is, for the error.
-     * @return The value.
-     * @throws IllegalArgumentException If the value is {@code null}.
-     */
-    static <T> T checkNotNull(T value, String what)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(what + ERROR_NULL);
-        }
-        return value;
-    }
-
-    /**
      * Copies a list whose elements must be given.
      *
      * @param <T> The type of the elements.
@@ -73,7 +57,7 @@ final class LevelChecks
      */
     static <T> List<T> copy(List<T> list, String what)
     {
-        checkNotNull(list, what);
+        Checks.notNull(list, what);
         final int count = list.size();
         for (int i = 0; i < count; i++)
         {
@@ -83,23 +67,6 @@ final class LevelChecks
             }
         }
         return List.copyOf(list);
-    }
-
-    /**
-     * Checks a coordinate: a finite number.
-     *
-     * @param value The coordinate.
-     * @param what What the coordinate is, for the error.
-     * @return The coordinate.
-     * @throws IllegalArgumentException If the coordinate is {@code NaN} or infinite.
-     */
-    static double checkFinite(double value, String what)
-    {
-        if (!Double.isFinite(value))
-        {
-            throw new IllegalArgumentException(what + " must be finite: " + value);
-        }
-        return value;
     }
 
     /**

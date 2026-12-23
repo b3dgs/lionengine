@@ -182,8 +182,12 @@ final class TileMapAtlasTest
         render(packed, null, x, y);
 
         assertArrayEquals(expected, draw(packed, false));
-        assertEquals(packed.tileset.getTexture(), packed.commands.getTexture(0));
-        assertNotEquals(plain.commands.getSourceX(0), packed.commands.getSourceX(0));
+        final RenderCommand drawn = new RenderCommand();
+        packed.commands.readEntry(0, drawn);
+        assertEquals(packed.tileset.getTexture(), drawn.getTexture());
+        final RenderCommand other = new RenderCommand();
+        plain.commands.readEntry(0, other);
+        assertNotEquals(other.getSourceX(), drawn.getSourceX());
 
         render(packed, chunks, x, y);
 
@@ -210,7 +214,9 @@ final class TileMapAtlasTest
         render(packed, null, 2, 3);
 
         assertSame(normal, packed.map.getNormalMap());
-        assertEquals(normal.getTexture(), packed.commands.getNormalMap(0));
+        final RenderCommand drawn = new RenderCommand();
+        packed.commands.readEntry(0, drawn);
+        assertEquals(normal.getTexture(), drawn.getNormalMap());
         assertArrayEquals(expected, draw(packed, true));
 
         render(packed, chunks, 2, 3);

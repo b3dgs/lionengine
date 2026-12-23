@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.BlendMode;
 
@@ -37,45 +38,8 @@ public final class ParticleDefinitionBuilder
     private static final int RGB = 0xFFFFFF;
     /** Largest spread, in degrees. */
     private static final double FULL_TURN = 360.0;
-    /** Middle of a message about a value that is not finite. */
-    private static final String NOT_FINITE = " not finite: ";
-    /** Middle of a message about a negative value. */
-    private static final String NEGATIVE = " negative: ";
-    /** End of a message about a value that is {@code null}. */
-    private static final String IS_NULL = " is null";
     /** Separator of the values of a message. */
     private static final String SEPARATOR = ", ";
-
-    /**
-     * Checks that a value is finite.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If it is not.
-     */
-    private static void checkFinite(double value, String name)
-    {
-        if (!Double.isFinite(value))
-        {
-            throw new IllegalArgumentException(name + NOT_FINITE + value);
-        }
-    }
-
-    /**
-     * Checks that a value is finite and at least {@code 0}.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If it is not.
-     */
-    private static void checkPositive(double value, String name)
-    {
-        checkFinite(value, name);
-        if (value < 0.0)
-        {
-            throw new IllegalArgumentException(name + NEGATIVE + value);
-        }
-    }
 
     /**
      * Checks that a range is not {@code null} and starts at {@code 0} or above.
@@ -84,43 +48,10 @@ public final class ParticleDefinitionBuilder
      * @param name The name of the range, for the message.
      * @throws IllegalArgumentException If it is not.
      */
-    private static void checkPositive(ParticleRange range, String name)
+    private static void checkRange(ParticleRange range, String name)
     {
-        checkNotNull(range, name);
-        if (range.min() < 0.0)
-        {
-            throw new IllegalArgumentException(name + NEGATIVE + range.min());
-        }
-    }
-
-    /**
-     * Checks that a value is not {@code null}.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If it is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + IS_NULL);
-        }
-    }
-
-    /**
-     * Checks that an opacity is in {@code [0, 1]}.
-     *
-     * @param value The opacity.
-     * @param name The name of the opacity, for the message.
-     * @throws IllegalArgumentException If it is not.
-     */
-    private static void checkOpacity(double value, String name)
-    {
-        if (!(value >= 0.0 && value <= 1.0))
-        {
-            throw new IllegalArgumentException(name + " not in [0, 1]: " + value);
-        }
+        Checks.notNull(range, name);
+        Checks.notNegative(range.min(), name);
     }
 
     /** Particles per second; the fields are read by {@link ParticleDefinition}. */
@@ -189,7 +120,7 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder rate(double perSecond)
     {
-        checkPositive(perSecond, "Rate");
+        Checks.notNegative(perSecond, "Rate");
         rate = perSecond;
         return this;
     }
@@ -205,9 +136,9 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder area(ParticleArea shape, double width, double height)
     {
-        checkNotNull(shape, "Area");
-        checkPositive(width, "Area width");
-        checkPositive(height, "Area height");
+        Checks.notNull(shape, "Area");
+        Checks.notNegative(width, "Area width");
+        Checks.notNegative(height, "Area height");
         area = shape;
         areaWidth = width;
         areaHeight = height;
@@ -225,7 +156,7 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder direction(double degrees, double spreadDegrees)
     {
-        checkFinite(degrees, "Direction");
+        Checks.finite(degrees, "Direction");
         if (!(spreadDegrees >= 0.0 && spreadDegrees <= FULL_TURN))
         {
             throw new IllegalArgumentException("Spread not in [0, 360]: " + spreadDegrees);
@@ -244,7 +175,7 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder speed(ParticleRange metersPerSecond)
     {
-        checkPositive(metersPerSecond, "Speed");
+        checkRange(metersPerSecond, "Speed");
         speed = metersPerSecond;
         return this;
     }
@@ -258,7 +189,7 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder life(ParticleRange seconds)
     {
-        checkNotNull(seconds, "Life");
+        Checks.notNull(seconds, "Life");
         if (seconds.min() <= 0.0)
         {
             throw new IllegalArgumentException("Life not positive: " + seconds.min());
@@ -277,10 +208,7 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder gravity(double x, double y)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Gravity" + NOT_FINITE + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Gravity");
         gravityX = x;
         gravityY = y;
         return this;
@@ -296,7 +224,7 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder drag(double perSecond)
     {
-        checkPositive(perSecond, "Drag");
+        Checks.notNegative(perSecond, "Drag");
         drag = perSecond;
         return this;
     }
@@ -312,8 +240,8 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder size(ParticleRange start, ParticleRange end)
     {
-        checkPositive(start, "Start size");
-        checkPositive(end, "End size");
+        checkRange(start, "Start size");
+        checkRange(end, "End size");
         sizeStart = start;
         sizeEnd = end;
         return this;
@@ -345,8 +273,8 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder opacity(double start, double end)
     {
-        checkOpacity(start, "Start opacity");
-        checkOpacity(end, "End opacity");
+        Checks.unit(start, "Start opacity");
+        Checks.unit(end, "End opacity");
         opacityStart = start;
         opacityEnd = end;
         return this;
@@ -363,7 +291,7 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder easing(Easing curve)
     {
-        checkNotNull(curve, "Easing");
+        Checks.notNull(curve, "Easing");
         easing = curve;
         return this;
     }
@@ -378,8 +306,8 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder rotation(ParticleRange startDegrees, ParticleRange spinDegreesPerSecond)
     {
-        checkNotNull(startDegrees, "Rotation");
-        checkNotNull(spinDegreesPerSecond, "Spin");
+        Checks.notNull(startDegrees, "Rotation");
+        Checks.notNull(spinDegreesPerSecond, "Spin");
         rotation = startDegrees;
         spin = spinDegreesPerSecond;
         return this;
@@ -401,7 +329,7 @@ public final class ParticleDefinitionBuilder
         {
             throw new IllegalArgumentException("Frames not in order from 0: " + first + SEPARATOR + last);
         }
-        checkNotNull(choice, "Frame choice");
+        Checks.notNull(choice, "Frame choice");
         firstFrame = first;
         lastFrame = last;
         frames = choice;
@@ -417,7 +345,7 @@ public final class ParticleDefinitionBuilder
      */
     public ParticleDefinitionBuilder blend(BlendMode mode)
     {
-        checkNotNull(mode, "Blend mode");
+        Checks.notNull(mode, "Blend mode");
         blend = mode;
         return this;
     }

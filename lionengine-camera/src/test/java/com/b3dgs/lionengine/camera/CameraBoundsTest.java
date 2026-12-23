@@ -26,6 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.camera.CameraSamples.Area;
+
 /**
  * Test the bounds of {@link Camera}: the clamp on each edge at several zoom values, the centering on an axis where the
  * view is at least as large as the bounds, the clamp while following and smoothing, during a zoom animation, at a snap,
@@ -68,7 +70,7 @@ final class CameraBoundsTest
     private static Camera create()
     {
         final Camera camera = new Camera(320, 240, VIEW_WIDTH);
-        camera.setBounds(MIN_X, MIN_Y, MAX_X, MAX_Y);
+        camera.getBounds().set(MIN_X, MIN_Y, MAX_X, MAX_Y);
         return camera;
     }
 
@@ -126,11 +128,11 @@ final class CameraBoundsTest
      */
     private static void assertInside(Camera camera, double alpha)
     {
-        final ViewTransform transform = camera.getViewTransform(alpha, false);
-        final double left = transform.toWorldX(0.0);
-        final double right = transform.toWorldX(camera.getFrameWidth());
-        final double top = transform.toWorldY(0.0);
-        final double bottom = transform.toWorldY(camera.getFrameHeight());
+        final CameraView view = CameraSamples.view(camera, alpha);
+        final double left = view.toPickingX(0.0);
+        final double right = view.toPickingX(camera.getFrameWidth());
+        final double top = view.toPickingY(0.0);
+        final double bottom = view.toPickingY(camera.getFrameHeight());
         assertTrue(left >= MIN_X - TOLERANCE && right <= MAX_X + TOLERANCE, () -> "Frame: " + left + ", " + right);
         assertTrue(bottom >= MIN_Y - TOLERANCE && top <= MAX_Y + TOLERANCE, () -> "Frame: " + bottom + ", " + top);
     }
@@ -143,11 +145,11 @@ final class CameraBoundsTest
     {
         final Camera camera = new Camera(320, 240, VIEW_WIDTH);
 
-        assertFalse(camera.hasBounds());
-        assertEquals(Double.NEGATIVE_INFINITY, camera.getBoundsMinX(), EXACT);
-        assertEquals(Double.NEGATIVE_INFINITY, camera.getBoundsMinY(), EXACT);
-        assertEquals(Double.POSITIVE_INFINITY, camera.getBoundsMaxX(), EXACT);
-        assertEquals(Double.POSITIVE_INFINITY, camera.getBoundsMaxY(), EXACT);
+        assertFalse(camera.getBounds().isSet());
+        assertEquals(Double.NEGATIVE_INFINITY, camera.getBounds().getMinX(), EXACT);
+        assertEquals(Double.NEGATIVE_INFINITY, camera.getBounds().getMinY(), EXACT);
+        assertEquals(Double.POSITIVE_INFINITY, camera.getBounds().getMaxX(), EXACT);
+        assertEquals(Double.POSITIVE_INFINITY, camera.getBounds().getMaxY(), EXACT);
 
         camera.setPosition(-1.0E6, 1.0E6);
         step(camera);
@@ -163,19 +165,19 @@ final class CameraBoundsTest
     {
         final Camera camera = create();
 
-        assertTrue(camera.hasBounds());
-        assertEquals(MIN_X, camera.getBoundsMinX(), EXACT);
-        assertEquals(MIN_Y, camera.getBoundsMinY(), EXACT);
-        assertEquals(MAX_X, camera.getBoundsMaxX(), EXACT);
-        assertEquals(MAX_Y, camera.getBoundsMaxY(), EXACT);
+        assertTrue(camera.getBounds().isSet());
+        assertEquals(MIN_X, camera.getBounds().getMinX(), EXACT);
+        assertEquals(MIN_Y, camera.getBounds().getMinY(), EXACT);
+        assertEquals(MAX_X, camera.getBounds().getMaxX(), EXACT);
+        assertEquals(MAX_Y, camera.getBounds().getMaxY(), EXACT);
 
-        camera.clearBounds();
+        camera.getBounds().clear();
         camera.setPosition(-40.0, -40.0);
         step(camera);
 
-        assertFalse(camera.hasBounds());
-        assertEquals(Double.NEGATIVE_INFINITY, camera.getBoundsMinX(), EXACT);
-        assertEquals(Double.POSITIVE_INFINITY, camera.getBoundsMaxY(), EXACT);
+        assertFalse(camera.getBounds().isSet());
+        assertEquals(Double.NEGATIVE_INFINITY, camera.getBounds().getMinX(), EXACT);
+        assertEquals(Double.POSITIVE_INFINITY, camera.getBounds().getMaxY(), EXACT);
         assertCenter(-40.0, -40.0, camera);
     }
 
@@ -193,7 +195,7 @@ final class CameraBoundsTest
     void testClampEachEdge(double zoom)
     {
         final Camera camera = create();
-        camera.setZoom(zoom);
+        camera.getZoom().set(zoom);
 
         camera.setPosition(-1000.0, -1000.0);
         step(camera);
@@ -226,29 +228,29 @@ final class CameraBoundsTest
     void testCentering()
     {
         final Camera camera = new Camera(320, 240, VIEW_WIDTH);
-        camera.setBounds(0.0, 0.0, 10.0, 5.0);
+        camera.getBounds().set(0.0, 0.0, 10.0, 5.0);
         camera.setPosition(-7.0, 30.0);
         step(camera);
         assertCenter(5.0, 2.5, camera);
 
-        camera.setBounds(0.0, 0.0, 100.0, 10.0);
+        camera.getBounds().set(0.0, 0.0, 100.0, 10.0);
         camera.setPosition(-7.0, 30.0);
         step(camera);
         assertCenter(10.0, 5.0, camera);
 
-        camera.setBounds(-3.0, -1.0, 17.0, 14.0);
+        camera.getBounds().set(-3.0, -1.0, 17.0, 14.0);
         camera.setPosition(40.0, 40.0);
         step(camera);
         assertCenter(7.0, 6.5, camera);
 
-        camera.setBounds(4.0, -2.0, 4.0, -2.0);
+        camera.getBounds().set(4.0, -2.0, 4.0, -2.0);
         step(camera);
         assertCenter(4.0, -2.0, camera);
 
-        camera.setZoom(Camera.DEFAULT_ZOOM_MIN);
-        camera.setBounds(0.0, 0.0, 70.0, 100.0);
+        camera.getZoom().set(CameraZoom.DEFAULT_MIN);
+        camera.getBounds().set(0.0, 0.0, 70.0, 100.0);
         step(camera);
-        assertCenter(35.0, halfHeight(Camera.DEFAULT_ZOOM_MIN), camera);
+        assertCenter(35.0, halfHeight(CameraZoom.DEFAULT_MIN), camera);
     }
 
     /**
@@ -260,7 +262,7 @@ final class CameraBoundsTest
     {
         final Camera camera = new Camera(320, 240, VIEW_WIDTH);
         camera.setPosition(-30.0, 5.0);
-        camera.setBounds(MIN_X, MIN_Y, MAX_X, MAX_Y);
+        camera.getBounds().set(MIN_X, MIN_Y, MAX_X, MAX_Y);
 
         assertCenter(-30.0, 5.0, camera);
 
@@ -270,7 +272,7 @@ final class CameraBoundsTest
 
         camera.update(STEP);
         assertCenter(halfWidth(1.0), halfHeight(1.0), camera);
-        assertEquals(-40.0, camera.getViewRectangle(0.0).x(), EXACT);
+        assertEquals(-40.0, CameraSamples.area(camera, 0.0).x(), EXACT);
         assertInside(camera, 1.0);
     }
 
@@ -282,11 +284,11 @@ final class CameraBoundsTest
     {
         final Camera camera = create();
         camera.setPosition(halfWidth(2.0), halfHeight(2.0));
-        camera.setZoom(2.0);
+        camera.getZoom().set(2.0);
         step(camera);
         assertCenter(halfWidth(2.0), halfHeight(2.0), camera);
 
-        camera.setZoom(1.0);
+        camera.getZoom().set(1.0);
         step(camera);
         assertCenter(halfWidth(1.0), halfHeight(1.0), camera);
 
@@ -342,27 +344,27 @@ final class CameraBoundsTest
     void testClampDuringZoomAnimation()
     {
         final Camera camera = new Camera(320, 240, VIEW_WIDTH);
-        camera.setBounds(0.0, 0.0, 40.0, 30.0);
+        camera.getBounds().set(0.0, 0.0, 40.0, 30.0);
         camera.setPosition(halfWidth(1.0), halfHeight(1.0));
-        camera.zoomTo(0.5, 0.5, Easing.LINEAR);
+        camera.getZoom().animate(0.5, 0.5, Easing.LINEAR);
 
-        while (camera.isZooming())
+        while (camera.getZoom().isRunning())
         {
             step(camera);
-            assertCenter(halfWidth(camera.getZoom()), halfHeight(camera.getZoom()), camera);
+            assertCenter(halfWidth(camera.getZoom().getValue()), halfHeight(camera.getZoom().getValue()), camera);
         }
-        assertEquals(0.5, camera.getZoom(), EXACT);
+        assertEquals(0.5, camera.getZoom().getValue(), EXACT);
         assertCenter(20.0, 15.0, camera);
 
-        camera.setZoom(1.0);
+        camera.getZoom().set(1.0);
         camera.setPosition(0.0, 0.0);
         step(camera);
         assertCenter(halfWidth(1.0), halfHeight(1.0), camera);
-        camera.zoomTo(0.5, 0.5, Easing.SMOOTHSTEP, 2.0, 2.0);
-        while (camera.isZooming())
+        camera.getZoom().animate(0.5, 0.5, Easing.SMOOTHSTEP, 2.0, 2.0);
+        while (camera.getZoom().isRunning())
         {
             step(camera);
-            assertCenter(halfWidth(camera.getZoom()), halfHeight(camera.getZoom()), camera);
+            assertCenter(halfWidth(camera.getZoom().getValue()), halfHeight(camera.getZoom().getValue()), camera);
         }
         assertCenter(20.0, 15.0, camera);
     }
@@ -376,8 +378,8 @@ final class CameraBoundsTest
     {
         final Camera camera = create();
         camera.setPosition(10.0, 7.5);
-        camera.zoomTo(3.0, 0.5, Easing.QUAD_OUT, 0.0, 0.0);
-        while (camera.isZooming())
+        camera.getZoom().animate(3.0, 0.5, Easing.QUAD_OUT, 0.0, 0.0);
+        while (camera.getZoom().isRunning())
         {
             step(camera);
             for (int i = 0; i <= 4; i++)
@@ -406,13 +408,13 @@ final class CameraBoundsTest
         camera.capture();
         camera.snap();
         assertCenter(MAX_X - halfWidth(1.0), MIN_Y + halfHeight(1.0), camera);
-        assertEquals(camera.getViewRectangle(0.0), camera.getViewRectangle(1.0));
+        assertEquals(CameraSamples.area(camera, 0.0), CameraSamples.area(camera, 1.0));
 
         lookup.place(HERO, -500.0, 500.0);
         camera.getFollow().setSnapDistance(30.0);
         step(camera);
         assertCenter(MIN_X + halfWidth(1.0), MAX_Y - halfHeight(1.0), camera);
-        assertEquals(camera.getViewRectangle(0.0), camera.getViewRectangle(1.0));
+        assertEquals(CameraSamples.area(camera, 0.0), CameraSamples.area(camera, 1.0));
     }
 
     /**
@@ -424,14 +426,14 @@ final class CameraBoundsTest
     {
         final Camera camera = create();
         camera.setPosition(-10.0, -10.0);
-        camera.shake(1.0, 10.0, 0.5);
+        camera.getShake().start(1.0, 10.0, 0.5);
         boolean outside = false;
-        while (camera.isShaking())
+        while (camera.getShake().isRunning())
         {
             step(camera);
             assertCenter(halfWidth(1.0), halfHeight(1.0), camera);
             assertInside(camera, 1.0);
-            final ViewRectangle shaken = camera.getViewRectangle(1.0);
+            final Area shaken = CameraSamples.area(camera, 1.0);
             outside |= shaken.x() < MIN_X || shaken.y() < MIN_Y;
         }
         assertTrue(outside);
@@ -444,19 +446,20 @@ final class CameraBoundsTest
     void testRefusals()
     {
         final Camera camera = create();
+        final CameraBounds bounds = camera.getBounds();
 
-        assertThrows(IllegalArgumentException.class, () -> camera.setBounds(Double.NaN, 0.0, 1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> camera.setBounds(0.0, Double.NEGATIVE_INFINITY, 1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> camera.setBounds(0.0, 0.0, Double.POSITIVE_INFINITY, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> camera.setBounds(0.0, 0.0, 1.0, Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> camera.setBounds(2.0, 0.0, 1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> camera.setBounds(0.0, 2.0, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> bounds.set(Double.NaN, 0.0, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> bounds.set(0.0, Double.NEGATIVE_INFINITY, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> bounds.set(0.0, 0.0, Double.POSITIVE_INFINITY, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> bounds.set(0.0, 0.0, 1.0, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> bounds.set(2.0, 0.0, 1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> bounds.set(0.0, 2.0, 1.0, 1.0));
 
-        assertTrue(camera.hasBounds());
-        assertEquals(MIN_X, camera.getBoundsMinX(), EXACT);
-        assertEquals(MIN_Y, camera.getBoundsMinY(), EXACT);
-        assertEquals(MAX_X, camera.getBoundsMaxX(), EXACT);
-        assertEquals(MAX_Y, camera.getBoundsMaxY(), EXACT);
+        assertTrue(bounds.isSet());
+        assertEquals(MIN_X, bounds.getMinX(), EXACT);
+        assertEquals(MIN_Y, bounds.getMinY(), EXACT);
+        assertEquals(MAX_X, bounds.getMaxX(), EXACT);
+        assertEquals(MAX_Y, bounds.getMaxY(), EXACT);
     }
 
     /**
@@ -466,12 +469,12 @@ final class CameraBoundsTest
     void testHugeBounds()
     {
         final Camera camera = new Camera(320, 240, VIEW_WIDTH);
-        camera.setBounds(-Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
+        camera.getBounds().set(-Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
         camera.setPosition(3.0, -4.0);
         step(camera);
         assertCenter(3.0, -4.0, camera);
 
-        camera.setBounds(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
+        camera.getBounds().set(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
         step(camera);
         assertCenter(Double.MAX_VALUE, Double.MAX_VALUE, camera);
     }

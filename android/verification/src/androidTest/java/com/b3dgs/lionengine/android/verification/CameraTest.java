@@ -28,12 +28,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraBounds;
 import com.b3dgs.lionengine.camera.CameraFollow;
-import com.b3dgs.lionengine.camera.ViewRectangle;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraShake;
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.camera.CameraZoom;
 
 /**
- * Runs {@code camera} on Android API 26 (ADR-0044): the scale, the view transform and the view rectangle at the zoom
+ * Runs {@code camera} on Android API 26 (ADR-0044): the scale, the offsets and the area of a frame at the zoom
  * range ends and between, the interpolation with {@code alpha}, absolute and relative translation, the zoom clamp and
  * its range, the whole-pixel rectangle rounded down with its saturation, the round trip of the conversions and the
  * refused values; the follow through a lookup, its frame-rate independent smoothing with {@code StrictMath.expm1}, the
@@ -45,7 +47,7 @@ import com.b3dgs.lionengine.camera.ViewTransform;
  * on smaller bounds and with the zoom of each step, the shake shown outside the bounds, the dead zone with its
  * smoothing, the follow offset and the snap ignoring the zone. Expected values are the ones of the JVM tests of
  * {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, EasingTest, CameraShakeTest,
- * CameraBoundsTest, CameraDeadZoneTest, ViewTransformTest, ViewRectangleTest).
+ * CameraBoundsTest, CameraDeadZoneTest, CameraViewTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class CameraTest
@@ -96,7 +98,77 @@ public final class CameraTest
     }
 
     /**
-     * The view transform and the view rectangle at the zoom range ends and between, centered on {@code (10, 5)}.
+     * Samples a camera with a new reader.
+     *
+     * @param camera The camera.
+     * @param alpha The presentation factor.
+     * @return The reader.
+     */
+    private static CameraView view(Camera camera, double alpha)
+    {
+        final CameraView view = new CameraView();
+        view.sample(camera, alpha);
+        return view;
+    }
+
+    /**
+     * Asserts the scale and the offsets of a frame, shake included.
+     *
+     * @param camera The camera.
+     * @param alpha The presentation factor.
+     * @param scale The expected scale, in pixels per meter.
+     * @param offsetX The expected horizontal offset, in pixels.
+     * @param offsetY The expected vertical offset, in pixels.
+     */
+    private static void assertOffsets(Camera camera, double alpha, double scale, double offsetX, double offsetY)
+    {
+        final CameraView view = view(camera, alpha);
+
+        assertEquals(scale, view.getScale(), EXACT);
+        assertEquals(offsetX, view.getOffsetX(), EXACT);
+        assertEquals(offsetY, view.getOffsetY(), EXACT);
+    }
+
+    /**
+     * Asserts the scale and the offsets of a frame for picking, shake ignored.
+     *
+     * @param camera The camera.
+     * @param alpha The presentation factor.
+     * @param scale The expected scale, in pixels per meter.
+     * @param offsetX The expected horizontal offset, in pixels.
+     * @param offsetY The expected vertical offset, in pixels.
+     */
+    private static void assertPicking(Camera camera, double alpha, double scale, double offsetX, double offsetY)
+    {
+        final CameraView view = view(camera, alpha);
+
+        assertEquals(scale, view.getScale(), EXACT);
+        assertEquals(offsetX, view.getPickingOffsetX(), EXACT);
+        assertEquals(offsetY, view.getPickingOffsetY(), EXACT);
+    }
+
+    /**
+     * Asserts the area a frame shows.
+     *
+     * @param camera The camera.
+     * @param alpha The presentation factor.
+     * @param left The expected left edge, in meters.
+     * @param bottom The expected bottom edge, in meters.
+     * @param width The expected width, in meters.
+     * @param height The expected height, in meters.
+     */
+    private static void assertArea(Camera camera, double alpha, double left, double bottom, double width, double height)
+    {
+        final CameraView view = view(camera, alpha);
+
+        assertEquals(left, view.getLeft(), EXACT);
+        assertEquals(bottom, view.getBottom(), EXACT);
+        assertEquals(width, view.getWidth(), EXACT);
+        assertEquals(height, view.getHeight(), EXACT);
+    }
+
+    /**
+     * The offsets and the area shown at the zoom range ends and between, centered on {@code (10, 5)}.
      */
     @Test
     public void testViewAtZoom()
@@ -124,11 +196,11 @@ public final class CameraTest
             final Camera camera = create();
             camera.setPosition(10.0, 5.0);
             camera.capture();
-            camera.setZoom(c[0]);
+            camera.getZoom().set(c[0]);
 
             assertEquals(c[1], camera.getPixelsPerMeter(), EXACT);
-            assertEquals(new ViewTransform(c[1], c[2], c[3]), camera.getViewTransform(0.5));
-            assertEquals(new ViewRectangle(c[4], c[5], c[6], c[7]), camera.getViewRectangle(0.5));
+            assertOffsets(camera, 0.5, c[1], c[2], c[3]);
+            assertArea(camera, 0.5, c[4], c[5], c[6], c[7]);
         }
     }
 
@@ -162,14 +234,14 @@ public final class CameraTest
         camera.setPosition(4.0, -2.0);
         for (final double[] c : cases)
         {
-            assertEquals(new ViewTransform(16.0, c[1], c[2]), camera.getViewTransform(c[0]));
-            assertEquals(new ViewRectangle(c[3], c[4], 20.0, 15.0), camera.getViewRectangle(c[0]));
+            assertOffsets(camera, c[0], 16.0, c[1], c[2]);
+            assertArea(camera, c[0], c[3], c[4], 20.0, 15.0);
         }
 
         camera.capture();
-        camera.setZoom(2.0);
+        camera.getZoom().set(2.0);
 
-        assertEquals(new ViewTransform(32.0, 160.0 - 128.0, 120.0 - 64.0), camera.getViewTransform(0.0));
+        assertOffsets(camera, 0.0, 32.0, 160.0 - 128.0, 120.0 - 64.0);
     }
 
     /**
@@ -196,8 +268,8 @@ public final class CameraTest
         final IllegalArgumentException infinite = assertThrows(IllegalArgumentException.class,
                                                                () -> camera.translate(Double.POSITIVE_INFINITY, 1.0));
 
-        assertEquals("Camera position not finite: NaN, 0.0", nan.getMessage());
-        assertEquals("Camera position not finite: Infinity, 5.0", infinite.getMessage());
+        assertEquals("Camera position must be finite: NaN, 0.0", nan.getMessage());
+        assertEquals("Camera position must be finite: Infinity, 5.0", infinite.getMessage());
         assertEquals(3.0, camera.getX(), EXACT);
         assertEquals(4.0, camera.getY(), EXACT);
     }
@@ -210,28 +282,29 @@ public final class CameraTest
     public void testZoomClamp()
     {
         final Camera camera = create();
-        camera.setZoom(8.0);
+        camera.getZoom().set(8.0);
 
-        assertEquals(Camera.DEFAULT_ZOOM_MAX, camera.getZoom(), EXACT);
+        assertEquals(CameraZoom.DEFAULT_MAX, camera.getZoom().getValue(), EXACT);
 
-        camera.setZoom(0.1);
+        camera.getZoom().set(0.1);
 
-        assertEquals(Camera.DEFAULT_ZOOM_MIN, camera.getZoom(), EXACT);
+        assertEquals(CameraZoom.DEFAULT_MIN, camera.getZoom().getValue(), EXACT);
 
-        camera.setZoom(4.0);
-        camera.setZoomRange(0.5, 2.0);
+        camera.getZoom().set(4.0);
+        camera.getZoom().setRange(0.5, 2.0);
 
-        assertEquals(2.0, camera.getZoom(), EXACT);
+        assertEquals(2.0, camera.getZoom().getValue(), EXACT);
 
-        final IllegalArgumentException zero = assertThrows(IllegalArgumentException.class, () -> camera.setZoom(0.0));
+        final CameraZoom zoom = camera.getZoom();
+        final IllegalArgumentException zero = assertThrows(IllegalArgumentException.class, () -> zoom.set(0.0));
         final IllegalArgumentException range = assertThrows(IllegalArgumentException.class,
-                                                            () -> camera.setZoomRange(2.0, 1.0));
+                                                            () -> zoom.setRange(2.0, 1.0));
 
-        assertEquals("Zoom not positive and finite: 0.0", zero.getMessage());
+        assertEquals("Zoom must be finite and positive: 0.0", zero.getMessage());
         assertEquals("Zoom range not positive, finite and ordered: 2.0, 1.0", range.getMessage());
-        assertEquals(2.0, camera.getZoom(), EXACT);
-        assertEquals(0.5, camera.getZoomMin(), EXACT);
-        assertEquals(2.0, camera.getZoomMax(), EXACT);
+        assertEquals(2.0, camera.getZoom().getValue(), EXACT);
+        assertEquals(0.5, camera.getZoom().getMin(), EXACT);
+        assertEquals(2.0, camera.getZoom().getMax(), EXACT);
     }
 
     /**
@@ -245,26 +318,26 @@ public final class CameraTest
         camera.setPosition(9.97, 7.47);
         camera.capture();
 
-        assertEquals(-1, camera.getPixelX(0.0));
-        assertEquals(-1, camera.getPixelY(0.0));
+        assertEquals(-1, view(camera, 0.0).getPixelX());
+        assertEquals(-1, view(camera, 0.0).getPixelY());
 
         camera.setPosition(10.0, 7.5);
         camera.capture();
-        camera.setZoom(2.0);
+        camera.getZoom().set(2.0);
 
-        assertEquals(160, camera.getPixelX(0.0));
-        assertEquals(120, camera.getPixelY(0.0));
+        assertEquals(160, view(camera, 0.0).getPixelX());
+        assertEquals(120, view(camera, 0.0).getPixelY());
 
         camera.setPosition(1.0E300, -1.0E300);
         camera.capture();
 
-        assertEquals(Integer.MAX_VALUE, camera.getPixelX(0.0));
-        assertEquals(Integer.MIN_VALUE, camera.getPixelY(0.0));
+        assertEquals(Integer.MAX_VALUE, view(camera, 0.0).getPixelX());
+        assertEquals(Integer.MIN_VALUE, view(camera, 0.0).getPixelY());
 
         final IllegalArgumentException alpha = assertThrows(IllegalArgumentException.class,
-                                                            () -> camera.getPixelX(Double.NaN));
+                                                            () -> view(camera, Double.NaN));
 
-        assertEquals("Alpha outside [0, 1]: NaN", alpha.getMessage());
+        assertEquals("Alpha must be in [0, 1]: NaN", alpha.getMessage());
     }
 
     /**
@@ -273,25 +346,31 @@ public final class CameraTest
     @Test
     public void testConversions()
     {
-        final ViewTransform transform = new ViewTransform(16.0, 8.0, 200.0);
+        final Camera camera = create();
+        camera.setPosition(9.5, 5.0);
+        final CameraView view = new CameraView();
+        final IllegalStateException early = assertThrows(IllegalStateException.class, view::getScale);
+        assertEquals("Camera view not sampled", early.getMessage());
+        view.sample(camera, 1.0);
 
-        assertEquals(48.0, transform.toScreenX(2.5), EXACT);
-        assertEquals(160.0, transform.toScreenY(2.5), EXACT);
-        assertEquals(-0.5, transform.toWorldX(0.0), EXACT);
-        assertEquals(12.5, transform.toWorldY(0.0), EXACT);
+        assertEquals(48.0, view.toScreenX(2.5), EXACT);
+        assertEquals(160.0, view.toScreenY(2.5), EXACT);
+        assertEquals(-0.5, view.toWorldX(0.0), EXACT);
+        assertEquals(12.5, view.toWorldY(0.0), EXACT);
 
-        final ViewTransform zoomed = new ViewTransform(32.0, -160.0, 280.0);
+        camera.setPosition(10.0, 5.0);
+        camera.getZoom().set(2.0);
+        view.sample(camera, 1.0);
 
-        assertEquals(10.75, zoomed.toWorldX(zoomed.toScreenX(10.75)), EXACT);
-        assertEquals(-3.125, zoomed.toWorldY(zoomed.toScreenY(-3.125)), EXACT);
+        assertEquals(10.75, view.toWorldX(view.toScreenX(10.75)), EXACT);
+        assertEquals(-3.125, view.toWorldY(view.toScreenY(-3.125)), EXACT);
 
-        final IllegalArgumentException scale = assertThrows(IllegalArgumentException.class,
-                                                            () -> new ViewTransform(0.0, 0.0, 0.0));
-        final IllegalArgumentException size = assertThrows(IllegalArgumentException.class,
-                                                           () -> new ViewRectangle(0.0, 0.0, -1.0, 1.0));
+        camera.setPosition(1.7E308, 0.0);
+        final IllegalArgumentException far = assertThrows(IllegalArgumentException.class,
+                                                          () -> view.sample(camera, 1.0));
 
-        assertEquals("View scale not positive and finite: 0.0", scale.getMessage());
-        assertEquals("View size not positive and finite: -1.0, 1.0", size.getMessage());
+        assertEquals("View offset must be finite: Infinity, 0.0", far.getMessage());
+        assertEquals(32.0, view.getScale(), EXACT);
     }
 
     /**
@@ -365,7 +444,8 @@ public final class CameraTest
         camera.update(1.0 / 60.0);
 
         assertEquals(30.0, camera.getX(), EXACT);
-        assertEquals(camera.getViewTransform(1.0), camera.getViewTransform(0.0));
+        final CameraView view = view(camera, 1.0);
+        assertOffsets(camera, 0.0, view.getScale(), view.getOffsetX(), view.getOffsetY());
     }
 
     /**
@@ -392,29 +472,29 @@ public final class CameraTest
             })
             {
                 final Camera camera = create();
-                camera.zoomTo(3.0, 1.0, curve);
+                camera.getZoom().animate(3.0, 1.0, curve);
                 step(camera, rate / 2, 1.0 / rate);
 
-                assertEquals(1.0 + 2.0 * curve.apply(0.5), camera.getZoom(), TOLERANCE);
+                assertEquals(1.0 + 2.0 * curve.apply(0.5), camera.getZoom().getValue(), TOLERANCE);
 
                 step(camera, rate / 2 - 1, 1.0 / rate);
 
-                assertTrue(camera.isZooming());
+                assertTrue(camera.getZoom().isRunning());
 
                 step(camera, 1, 1.0 / rate);
 
-                assertEquals(3.0, camera.getZoom(), EXACT);
-                assertFalse(camera.isZooming());
+                assertEquals(3.0, camera.getZoom().getValue(), EXACT);
+                assertFalse(camera.getZoom().isRunning());
             }
         }
 
         final Camera camera = create();
         camera.setPosition(2.0, 3.0);
         camera.capture();
-        camera.zoomTo(2.0, 1.0, Easing.LINEAR);
+        camera.getZoom().animate(2.0, 1.0, Easing.LINEAR);
         camera.update(0.5);
 
-        assertEquals(new ViewTransform(20.0, 120.0, 180.0), camera.getViewTransform(0.5));
+        assertOffsets(camera, 0.5, 20.0, 120.0, 180.0);
     }
 
     /**
@@ -426,7 +506,7 @@ public final class CameraTest
     public void testZoomAnchor()
     {
         final Camera camera = create();
-        camera.zoomTo(4.0, 0.5, Easing.SMOOTHSTEP, 5.0, 2.0);
+        camera.getZoom().animate(4.0, 0.5, Easing.SMOOTHSTEP, 5.0, 2.0);
         for (int i = 0; i < 30; i++)
         {
             step(camera, 1, 1.0 / 60.0);
@@ -435,8 +515,8 @@ public final class CameraTest
                 0.0, 0.5, 1.0
             })
             {
-                assertEquals(240.0, camera.getViewTransform(alpha).toScreenX(5.0), TOLERANCE);
-                assertEquals(88.0, camera.getViewTransform(alpha).toScreenY(2.0), TOLERANCE);
+                assertEquals(240.0, view(camera, alpha).toScreenX(5.0), TOLERANCE);
+                assertEquals(88.0, view(camera, alpha).toScreenY(2.0), TOLERANCE);
             }
         }
         assertEquals(3.75, camera.getX(), TOLERANCE);
@@ -449,69 +529,71 @@ public final class CameraTest
         final Camera following = create();
         following.getFollow().setLookup((key, position) -> locate(hero, key, position));
         following.getFollow().start(HERO);
-        following.zoomTo(4.0, 1.0, Easing.LINEAR, 10.0, 10.0);
+        following.getZoom().animate(4.0, 1.0, Easing.LINEAR, 10.0, 10.0);
         step(following, 30, 1.0 / 60.0);
 
         assertEquals(1.0, following.getX(), EXACT);
         assertEquals(1.0, following.getY(), EXACT);
-        assertEquals(2.5, following.getZoom(), TOLERANCE);
+        assertEquals(2.5, following.getZoom().getValue(), TOLERANCE);
 
-        following.zoomTo(1.0, 0.5, Easing.LINEAR);
+        following.getZoom().animate(1.0, 0.5, Easing.LINEAR);
         step(following, 15, 1.0 / 60.0);
 
-        assertEquals(1.75, following.getZoom(), TOLERANCE);
+        assertEquals(1.75, following.getZoom().getValue(), TOLERANCE);
+        final CameraZoom zoom = following.getZoom();
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                                                            () -> following.zoomTo(2.0, 1.0, null));
+                                                            () -> zoom.animate(2.0, 1.0, null));
 
-        assertEquals("Zoom curve null", error.getMessage());
+        assertEquals("Zoom curve must not be null", error.getMessage());
     }
 
     /**
      * The reference shake, 0.5 m at 12 Hz for 0.5 s at 60 steps per second, gives the offsets of the JVM bit for bit
-     * through the view transform of a camera on the origin, decays linearly and ends on step 30; a weaker shake is
+     * through the view of a camera on the origin, decays linearly and ends on step 30; a weaker shake is
      * ignored, a new seed applies at the next shake, picking ignores the shake, the position never changes.
      */
     @Test
     public void testShake()
     {
         final Camera camera = create();
-        camera.shake(0.5, 12.0, 0.5);
+        camera.getShake().start(0.5, 12.0, 0.5);
         for (int i = 0; i < SHAKE_X.length; i++)
         {
             // Without capture the frame at alpha 1 is the offset of the step.
             camera.update(1.0 / 60.0);
-            final ViewTransform transform = camera.getViewTransform(1.0);
+            final CameraView transform = view(camera, 1.0);
 
-            assertEquals(160.0 - SHAKE_X[i] * 16.0, transform.offsetX(), EXACT);
-            assertEquals(120.0 + SHAKE_Y[i] * 16.0, transform.offsetY(), EXACT);
-            assertEquals(new ViewTransform(16.0, 160.0, 120.0), camera.getViewTransform(1.0, false));
+            assertEquals(160.0 - SHAKE_X[i] * 16.0, transform.getOffsetX(), EXACT);
+            assertEquals(120.0 + SHAKE_Y[i] * 16.0, transform.getOffsetY(), EXACT);
+            assertPicking(camera, 1.0, 16.0, 160.0, 120.0);
             assertEquals(0.0, camera.getX(), EXACT);
         }
-        camera.shake(0.01, 12.0, 0.5);
+        camera.getShake().start(0.01, 12.0, 0.5);
 
-        assertEquals(0.5 / 30.0, camera.getShakeAmplitude(), TOLERANCE);
+        assertEquals(0.5 / 30.0, camera.getShake().getAmplitude(), TOLERANCE);
 
         camera.update(1.0 / 60.0);
 
-        assertFalse(camera.isShaking());
-        assertEquals(new ViewTransform(16.0, 160.0, 120.0), camera.getViewTransform(1.0));
+        assertFalse(camera.getShake().isRunning());
+        assertOffsets(camera, 1.0, 16.0, 160.0, 120.0);
 
-        camera.reseed(7);
-        camera.shake(1.0, 3.0, 1.0);
+        camera.getShake().reseed(7);
+        camera.getShake().start(1.0, 3.0, 1.0);
         for (int i = 0; i < 10; i++)
         {
             camera.update(1.0 / 60.0);
         }
-        final ViewTransform seven = camera.getViewTransform(1.0);
+        final CameraView seven = view(camera, 1.0);
 
-        assertEquals(160.0 - 0.19490957260131836 * 16.0, seven.offsetX(), EXACT);
-        assertEquals(120.0 + -0.6471805771191915 * 16.0, seven.offsetY(), EXACT);
-        assertTrue(camera.isShaking());
-        assertEquals(7, camera.getShakeSeed());
+        assertEquals(160.0 - 0.19490957260131836 * 16.0, seven.getOffsetX(), EXACT);
+        assertEquals(120.0 + -0.6471805771191915 * 16.0, seven.getOffsetY(), EXACT);
+        assertTrue(camera.getShake().isRunning());
+        assertEquals(7, camera.getShake().getSeed());
+        final CameraShake shake = camera.getShake();
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                                                            () -> camera.shake(1.0, 0.0, 1.0));
+                                                            () -> shake.start(1.0, 0.0, 1.0));
 
-        assertEquals("Shake frequency not positive and finite: 0.0", error.getMessage());
+        assertEquals("Shake frequency must be finite and positive: 0.0", error.getMessage());
     }
 
     /**
@@ -539,53 +621,54 @@ public final class CameraTest
     public void testBounds()
     {
         final Camera camera = create();
-        camera.setBounds(0.0, 0.0, 100.0, 50.0);
-        camera.setZoom(2.0);
+        camera.getBounds().set(0.0, 0.0, 100.0, 50.0);
+        camera.getZoom().set(2.0);
         camera.setPosition(-1000.0, 1000.0);
         camera.capture();
         camera.update(1.0 / 60.0);
 
-        assertTrue(camera.hasBounds());
+        assertTrue(camera.getBounds().isSet());
         assertEquals(5.0, camera.getX(), EXACT);
         assertEquals(46.25, camera.getY(), EXACT);
 
-        camera.setZoom(1.0);
-        camera.setBounds(0.0, 0.0, 10.0, 5.0);
+        camera.getZoom().set(1.0);
+        camera.getBounds().set(0.0, 0.0, 10.0, 5.0);
         camera.update(1.0 / 60.0);
         assertEquals(5.0, camera.getX(), EXACT);
         assertEquals(2.5, camera.getY(), EXACT);
 
-        camera.setBounds(0.0, 0.0, 40.0, 30.0);
+        camera.getBounds().set(0.0, 0.0, 40.0, 30.0);
         camera.setPosition(0.0, 0.0);
         camera.update(1.0 / 60.0);
-        camera.zoomTo(0.5, 0.5, Easing.LINEAR);
-        while (camera.isZooming())
+        camera.getZoom().animate(0.5, 0.5, Easing.LINEAR);
+        while (camera.getZoom().isRunning())
         {
             camera.capture();
             camera.update(1.0 / 60.0);
-            assertEquals(20.0 / camera.getZoom() * 0.5, camera.getX(), EXACT);
+            assertEquals(20.0 / camera.getZoom().getValue() * 0.5, camera.getX(), EXACT);
         }
         assertEquals(20.0, camera.getX(), EXACT);
         assertEquals(15.0, camera.getY(), EXACT);
 
-        camera.setZoom(1.0);
+        camera.getZoom().set(1.0);
         camera.setPosition(0.0, 0.0);
-        camera.shake(1.0, 10.0, 0.5);
+        camera.getShake().start(1.0, 10.0, 0.5);
         boolean outside = false;
-        while (camera.isShaking())
+        while (camera.getShake().isRunning())
         {
             camera.capture();
             camera.update(1.0 / 60.0);
             assertEquals(10.0, camera.getX(), EXACT);
-            final ViewRectangle shaken = camera.getViewRectangle(1.0);
-            outside |= shaken.x() < 0.0 || shaken.y() < 0.0;
+            final CameraView shaken = view(camera, 1.0);
+            outside |= shaken.getLeft() < 0.0 || shaken.getBottom() < 0.0;
         }
         assertTrue(outside);
+        final CameraBounds bounds = camera.getBounds();
         assertEquals("Camera bounds not finite and ordered: 2.0, 0.0, 1.0, 1.0",
                      assertThrows(IllegalArgumentException.class,
-                                  () -> camera.setBounds(2.0, 0.0, 1.0, 1.0)).getMessage());
-        camera.clearBounds();
-        assertFalse(camera.hasBounds());
+                                  () -> bounds.set(2.0, 0.0, 1.0, 1.0)).getMessage());
+        camera.getBounds().clear();
+        assertFalse(camera.getBounds().isSet());
     }
 
     /**

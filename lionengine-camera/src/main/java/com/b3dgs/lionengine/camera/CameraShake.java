@@ -16,9 +16,26 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
- * The shake of a {@link Camera}: its amplitude, frequency, duration, elapsed steps, seed and the offset it gives to the
- * frames (REQ-CAM-006, ADR-0029, ADR-0034, ADR-0094). Package-private; the camera adds the offset to the frames.
+ * The shake of a {@link Camera}: an effect that offsets what the frames show, the position of the camera unchanged
+ * (REQ-CAM-006, ADR-0029, ADR-0034, ADR-0094, ADR-0484).
+ *
+ * <p>
+ * Each camera owns one, reached by {@link Camera#getShake()}; it is created with the camera and never replaced.
+ * {@link #start(double, double, double)} gives it an amplitude in meters, a frequency in Hz and a duration in seconds;
+ * {@link Camera#update(double)} advances it after the follow and the zoom: each step offsets the frames by
+ * {@code amplitude * noise * decay} per axis, with a linear decay reaching {@code 0} on the step that reaches the
+ * duration. The frames show the offset interpolated between two steps, outside the bounds of the camera; picking
+ * ignores it ({@link CameraView#toPickingX(double)}).
+ * </p>
+ *
+ * <p>
+ * A shake asked while another runs replaces it if its amplitude is at least the {@linkplain #getAmplitude() current,
+ * decayed, amplitude} of the running one; otherwise it is ignored: shakes never add up. The noise uses the seed of the
+ * camera, {@link #DEFAULT_SEED} by default, changed by {@link #reseed(int)} from the next shake.
+ * </p>
  *
  * <p>
  * The noise is one-dimensional value noise per axis, in integer arithmetic only, so that it gives the same bits on
@@ -30,9 +47,19 @@ package com.b3dgs.lionengine.camera;
  * {@code f}, in fixed point. The offset of an axis, in meters, is {@code amplitude * noise * decay}, with the linear
  * decay {@code 1 - steps * step / duration}, the only conversion to {@code double}.
  * </p>
+ *
+ * <p>
+ * Not thread-safe: runtime thread only, in the update phase (REQ-LOOP-003). No method allocates except the message of a
+ * refusal.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class CameraShake
+public final class CameraShake
 {
+    /** Default seed of the noise: the ASCII of "LION" (ADR-0034). */
+    public static final int DEFAULT_SEED = 0x4C494F4E;
+
     /** Axis of the horizontal offset. */
     static final int AXIS_X = 0;
     /** Axis of the vertical offset. */
@@ -71,13 +98,13 @@ final class CameraShake
     private static final double TIME_MARGIN = 1.0E-9;
 
     /** Seed of the next shake. */
-    private int seed = Camera.DEFAULT_SHAKE_SEED;
+    private int seed = DEFAULT_SEED;
     /** Seed of the running shake. */
-    private int shakeSeed = Camera.DEFAULT_SHAKE_SEED;
+    private int shakeSeed = DEFAULT_SEED;
     /** {@code true} while a shake runs. */
     private boolean running;
     /** Amplitude of the running shake at its start, in meters. */
-    private double amplitude;
+    private double startAmplitude;
     /** Frequency of the running shake, in Hz. */
     private double frequency;
     /** Duration of the running shake, in seconds. */
@@ -85,7 +112,7 @@ final class CameraShake
     /** Update steps elapsed since the running shake started. */
     private long steps;
     /** Amplitude of the running shake after its decay at the last step, in meters; {@code 0} when none runs. */
-    private double currentAmplitude;
+    private double amplitude;
     /** Horizontal offset of the current step, in meters. */
     private double offsetX;
     /** Vertical offset of the current step, in meters, Y up. */
@@ -96,35 +123,11 @@ final class CameraShake
     private double previousOffsetY;
 
     /**
-     * Creates a camera shake, at rest, with the {@link Camera#DEFAULT_SHAKE_SEED}.
+     * Creates a shake at rest, with the {@link #DEFAULT_SEED}. Only the camera creates it.
      */
     CameraShake()
     {
         super();
-    }
-
-    /**
-     * Checks the arguments of a shake.
-     *
-     * @param amplitudeMeters The amplitude, in meters.
-     * @param frequencyHz The frequency, in Hz.
-     * @param durationSeconds The duration, in seconds.
-     * @throws IllegalArgumentException If a value is not positive and finite.
-     */
-    static void check(double amplitudeMeters, double frequencyHz, double durationSeconds)
-    {
-        if (!CameraMath.isPositive(amplitudeMeters))
-        {
-            throw new IllegalArgumentException("Shake amplitude not positive and finite: " + amplitudeMeters);
-        }
-        if (!CameraMath.isPositive(frequencyHz))
-        {
-            throw new IllegalArgumentException("Shake frequency not positive and finite: " + frequencyHz);
-        }
-        if (!CameraMath.isPositive(durationSeconds))
-        {
-            throw new IllegalArgumentException("Shake duration not positive and finite: " + durationSeconds);
-        }
     }
 
     /**
@@ -178,11 +181,63 @@ final class CameraShake
     }
 
     /**
-     * Sets the seed of the next shake; a running shake keeps its seed.
+     * Shakes the view: from the next {@link Camera#update(double)}, each step offsets the frames by
+     * {@code amplitude * noise * (1 - elapsed / duration)} per axis, in meters, the noise in [-1, 1) changing
+     * {@code frequencyHz} times per second, until the step where the elapsed time reaches the duration. The position of
+     * the camera never changes. If a shake runs, the new one replaces it when its amplitude is at least the
+     * {@linkplain #getAmplitude() current amplitude} of the running one, else it is ignored and the running one goes on
+     * (ADR-0029). The new shake takes the {@linkplain #reseed(int) seed}. Allocates nothing.
      *
-     * @param value The seed.
+     * @param amplitudeMeters The amplitude at the start, in meters, positive and finite; on the screen it follows the
+     *            zoom.
+     * @param frequencyHz The frequency of the noise, in Hz, positive and finite.
+     * @param durationSeconds The duration, in seconds, positive and finite.
+     * @throws IllegalArgumentException If a value is not positive and finite; the shake is left unchanged.
      */
-    void reseed(int value)
+    public void start(double amplitudeMeters, double frequencyHz, double durationSeconds)
+    {
+        Checks.positive(amplitudeMeters, "Shake amplitude");
+        Checks.positive(frequencyHz, "Shake frequency");
+        Checks.positive(durationSeconds, "Shake duration");
+        if (!running || amplitudeMeters >= amplitude)
+        {
+            startAmplitude = amplitudeMeters;
+            frequency = frequencyHz;
+            duration = durationSeconds;
+            steps = 0L;
+            amplitude = amplitudeMeters;
+            shakeSeed = seed;
+            running = true;
+        }
+    }
+
+    /**
+     * Tells whether a shake runs.
+     *
+     * @return {@code true} from a shake request until the step that reaches its duration.
+     */
+    public boolean isRunning()
+    {
+        return running;
+    }
+
+    /**
+     * Returns the current amplitude: the amplitude of the running shake at its start, decayed at the last step.
+     *
+     * @return The amplitude, in meters, {@code 0} when no shake runs.
+     */
+    public double getAmplitude()
+    {
+        return amplitude;
+    }
+
+    /**
+     * Sets the seed of the noise, used from the next {@link #start(double, double, double)}; a running shake keeps its
+     * seed (ADR-0034). Two cameras with the same seed shake the same way.
+     *
+     * @param value The seed, any value.
+     */
+    public void reseed(int value)
     {
         seed = value;
     }
@@ -190,56 +245,11 @@ final class CameraShake
     /**
      * Returns the seed of the next shake.
      *
-     * @return The seed.
+     * @return The seed, {@link #DEFAULT_SEED} until {@link #reseed(int)}.
      */
-    int getSeed()
+    public int getSeed()
     {
         return seed;
-    }
-
-    /**
-     * Starts a shake, unless a running shake has a larger current amplitude. The arguments are checked by the caller.
-     * The offsets change from the next {@link #update(double)}.
-     *
-     * @param amplitudeMeters The amplitude, in meters, positive and finite.
-     * @param frequencyHz The frequency, in Hz, positive and finite.
-     * @param durationSeconds The duration, in seconds, positive and finite.
-     * @return {@code true} if the shake started, {@code false} if the running one is stronger and goes on.
-     */
-    boolean start(double amplitudeMeters, double frequencyHz, double durationSeconds)
-    {
-        final boolean started = !running || amplitudeMeters >= currentAmplitude;
-        if (started)
-        {
-            amplitude = amplitudeMeters;
-            frequency = frequencyHz;
-            duration = durationSeconds;
-            steps = 0L;
-            currentAmplitude = amplitudeMeters;
-            shakeSeed = seed;
-            running = true;
-        }
-        return started;
-    }
-
-    /**
-     * Tells whether a shake runs.
-     *
-     * @return {@code true} if a shake runs.
-     */
-    boolean isRunning()
-    {
-        return running;
-    }
-
-    /**
-     * Returns the current amplitude: the amplitude of the running shake after its decay at the last step.
-     *
-     * @return The amplitude, in meters, {@code 0} when no shake runs.
-     */
-    double getCurrentAmplitude()
-    {
-        return currentAmplitude;
     }
 
     /**
@@ -266,7 +276,7 @@ final class CameraShake
             if (time >= duration - TIME_MARGIN)
             {
                 running = false;
-                currentAmplitude = 0.0;
+                amplitude = 0.0;
                 offsetX = 0.0;
                 offsetY = 0.0;
             }
@@ -274,9 +284,9 @@ final class CameraShake
             {
                 final double decay = 1.0 - time / duration;
                 final long coordinate = (long) (time * frequency * FIXED_ONE);
-                offsetX = amplitude * (noise(shakeSeed, AXIS_X, coordinate) * NOISE_UNIT) * decay;
-                offsetY = amplitude * (noise(shakeSeed, AXIS_Y, coordinate) * NOISE_UNIT) * decay;
-                currentAmplitude = amplitude * decay;
+                offsetX = startAmplitude * (noise(shakeSeed, AXIS_X, coordinate) * NOISE_UNIT) * decay;
+                offsetY = startAmplitude * (noise(shakeSeed, AXIS_Y, coordinate) * NOISE_UNIT) * decay;
+                amplitude = startAmplitude * decay;
             }
         }
     }

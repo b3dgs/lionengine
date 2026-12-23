@@ -16,8 +16,10 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
- * Controllable {@link NetworkTime}: time moves only when the test advances it, so that network timing is verified
+ * Controllable {@link Clock}: time moves only when the test advances it, so that network timing is verified
  * without real waiting (REQ-NET-017, ADR-0039 section 1, ADR-0045, ADR-0101).
  *
  * <p>
@@ -28,7 +30,7 @@ package com.b3dgs.lionengine.network;
  *
  * @since 11.0.0
  */
-public final class ControllableNetworkTime implements NetworkTime
+public final class ControllableNetworkTime implements Clock
 {
     /** Nanoseconds per second. */
     private static final double NANOS_PER_SECOND = 1e9;

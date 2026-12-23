@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -45,7 +46,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * pixels from the top-left corner of the frame, by default the center of the image, or for a sheet its pivot (the
  * cell center unless its definition says otherwise); it may lie outside the frame. The position is where the pivot is
  * drawn, in pixels of the logical frame relative to the viewport of the command buffer, Y down (ADR-0014); it is
- * given by the caller, usually from the view transform of the camera. A negative scale mirrors the frame, a scale of
+ * given by the caller, usually from the view of the camera. A negative scale mirrors the frame, a scale of
  * zero hides it. The rotation is in degrees, counter-clockwise as seen on screen: the sprite hands it to the command
  * unchanged, and the render backends turn it on the screen, whose Y axis points down (ADR-0014). It is not normalized
  * (ADR-0016): a game that accumulates it normalizes it itself.
@@ -53,9 +54,9 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * Color (ADR-0056): the tint and the alpha are the per-frame part of a {@link ColorTransform}, written into every
- * command and applied by a backend that supports them ({@link com.b3dgs.lionengine.render.ColorEffect}); no tint and
- * full opacity by default. A sprite never bakes: the static part of a transform (grading, mask), and the tint or alpha
- * a backend cannot apply per frame, are baked into a variant of the image by the cache, which the sprite then draws.
+ * command and applied by every render backend (ADR-0479); no tint and full opacity by default. A sprite never bakes:
+ * the static part of a transform (color mapping, grading, mask) is baked into a variant of the image by the cache,
+ * which the sprite then draws.
  * </p>
  *
  * <p>
@@ -84,8 +85,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 public final class Sprite
 {
-    /** Error message of a value that is not finite. */
-    private static final String ERROR_NOT_FINITE = " not finite: ";
     /** Error message of a value that is not finite: separator. */
     private static final String ERROR_SEPARATOR = ", ";
     /** Name of the position, for the messages. */
@@ -98,22 +97,6 @@ public final class Sprite
     private static final String NAME_IMAGE = "Image";
     /** Separator of the width and the height of a size, for the messages. */
     private static final String SIZE_SEPARATOR = "x";
-
-    /**
-     * Checks that two values are finite.
-     *
-     * @param name The name of the values, for the message.
-     * @param first The first value.
-     * @param second The second value.
-     * @throws IllegalArgumentException If a value is not finite.
-     */
-    private static void checkFinite(String name, double first, double second)
-    {
-        if (!Double.isFinite(first) || !Double.isFinite(second))
-        {
-            throw new IllegalArgumentException(name + ERROR_NOT_FINITE + first + ERROR_SEPARATOR + second);
-        }
-    }
 
     /**
      * Checks that a normal map has the same place in its texture as the image it lights, so that the source rectangle
@@ -194,7 +177,7 @@ public final class Sprite
      */
     private static Image imageOf(SpriteSheet sheet)
     {
-        ImageCache.checkNotNull(sheet, NAME_SHEET);
+        Checks.notNull(sheet, NAME_SHEET);
         return sheet.getImage();
     }
 
@@ -244,7 +227,7 @@ public final class Sprite
     {
         super();
 
-        ImageCache.checkNotNull(image, NAME_IMAGE);
+        Checks.notNull(image, NAME_IMAGE);
         this.image = image;
         sheet = null;
         width = image.getWidth();
@@ -281,8 +264,8 @@ public final class Sprite
     {
         super();
 
-        ImageCache.checkNotNull(sheet, NAME_SHEET);
-        ImageCache.checkNotNull(image, NAME_IMAGE);
+        Checks.notNull(sheet, NAME_SHEET);
+        Checks.notNull(image, NAME_IMAGE);
         final Image own = sheet.getImage();
         if (own.isReleased())
         {
@@ -407,7 +390,7 @@ public final class Sprite
      */
     public void setPosition(double x, double y)
     {
-        checkFinite(NAME_POSITION, x, y);
+        Checks.finite(x, y, NAME_POSITION);
         this.x = x;
         this.y = y;
     }
@@ -441,7 +424,7 @@ public final class Sprite
      */
     public void setScale(double x, double y)
     {
-        checkFinite("Scale", x, y);
+        Checks.finite(x, y, "Scale");
         scaleX = x;
         scaleY = y;
     }
@@ -465,10 +448,7 @@ public final class Sprite
      */
     public void setRotation(double degrees)
     {
-        if (!Double.isFinite(degrees))
-        {
-            throw new IllegalArgumentException("Rotation" + ERROR_NOT_FINITE + degrees);
-        }
+        Checks.finite(degrees, "Rotation");
         rotation = degrees;
     }
 
@@ -501,7 +481,7 @@ public final class Sprite
      */
     public void setPivot(double x, double y)
     {
-        checkFinite("Pivot", x, y);
+        Checks.finite(x, y, "Pivot");
         pivotX = x;
         pivotY = y;
     }
@@ -517,8 +497,7 @@ public final class Sprite
     }
 
     /**
-     * Sets the tint of the render command, multiplied with the colors and the opacity of the frame by a backend that
-     * supports {@link com.b3dgs.lionengine.render.ColorEffect#TINT}; bake it with the cache for another backend.
+     * Sets the tint of the render command, multiplied with the colors and the opacity of the frame by the backend.
      *
      * @param argb The tint, packed {@code 0xAARRGGBB}; {@link CommandBuffer#NO_TINT} for none.
      */
@@ -538,18 +517,14 @@ public final class Sprite
     }
 
     /**
-     * Sets the alpha of the render command, multiplied with the opacity of the frame by a backend that supports
-     * {@link com.b3dgs.lionengine.render.ColorEffect#ALPHA}, for a fade; bake it with the cache for another backend.
+     * Sets the alpha of the render command, multiplied with the opacity of the frame by the backend, for a fade.
      *
      * @param value The alpha in {@code [0, 1]}: {@code 1} opaque, {@code 0} invisible.
      * @throws IllegalArgumentException If the value is outside {@code [0, 1]} or not a number.
      */
     public void setAlpha(double value)
     {
-        if (Double.isNaN(value) || value < 0.0 || value > 1.0)
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + value);
-        }
+        Checks.unit(value, "Alpha");
         alpha = value;
     }
 
@@ -705,8 +680,8 @@ public final class Sprite
      */
     public void render(CommandBuffer commands, double x, double y)
     {
-        ImageCache.checkNotNull(commands, "Commands");
-        checkFinite(NAME_POSITION, x, y);
+        Checks.notNull(commands, "Commands");
+        Checks.finite(x, y, NAME_POSITION);
         if (image.isReleased())
         {
             throw new IllegalStateException("Image released: " + image.getKey());

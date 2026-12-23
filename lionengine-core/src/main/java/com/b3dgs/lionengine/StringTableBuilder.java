@@ -78,7 +78,7 @@ public final class StringTableBuilder
         super();
 
         CldrPluralRule.normalize(language);
-        StringTable.checkNotNull(rule, "Plural rule");
+        Checks.notNull(rule, "Plural rule");
         this.language = language;
         this.rule = rule;
     }
@@ -119,7 +119,7 @@ public final class StringTableBuilder
     public StringTableBuilder putPlural(String key, PluralCategory category, String text)
     {
         checkKey(key);
-        StringTable.checkNotNull(category, "Category");
+        Checks.notNull(category, "Category");
         checkText(key, text, true);
         if (texts.containsKey(key))
         {
@@ -185,7 +185,7 @@ public final class StringTableBuilder
      */
     private static void checkKey(String key)
     {
-        StringTable.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         if (key.isEmpty())
         {
             throw new IllegalArgumentException("Key must not be empty");
@@ -202,7 +202,7 @@ public final class StringTableBuilder
      */
     private static void checkText(String key, String text, boolean plural)
     {
-        StringTable.checkNotNull(text, "Text");
+        Checks.notNull(text, "Text");
         final String error = StringPattern.check(text, plural);
         if (error != null)
         {

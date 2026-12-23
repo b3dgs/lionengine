@@ -3,7 +3,7 @@
  * the showcase games Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow, Bog and Bone and Copper Coast on an
  * Android device, played by touch, keys or gamepads, with the Android platform (platform-android), the OpenGL ES 2.0
  * renderer (render-opengl), the asset provider (resources-android), the input (input-android) and the audio backend
- * (audio-android). The game code is the same source as on the desktop: the task sharedShowcase copies the sources of
+ * (audio-android), launched by the activity of launcher-android (ADR-0487). The game code is the same source as on the desktop: the task sharedShowcase copies the sources of
  * lionengine-showcase, its desktop launchers excepted, into the generated sources of this application, compiled here
  * at the shared level (Java 21), and the task showcaseAssets copies the files of each game, packaged with the classes
  * on the desktop, into the generated assets, one asset folder per game. The application depends on the
@@ -165,8 +165,6 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
     desktop.set(
         listOf(
             "com/b3dgs/lionengine/showcase/DesktopLauncher.java",
-            "com/b3dgs/lionengine/showcase/AwtDesktop.java",
-            "com/b3dgs/lionengine/showcase/LwjglDesktop.java",
             // ADR-0215: the debug overlay of the Fox Hop development build, with its allocation counter of the JDK.
             "com/b3dgs/lionengine/showcase/JdkAllocationCounter.java",
             "com/b3dgs/lionengine/showcase/meadow/app/DebugProbe.java",
@@ -194,6 +192,8 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             ".input.glfw",
             ".input.sdl",
             ".audio.javasound",
+            ".launcher.awt",
+            ".launcher.lwjgl",
             "org.lwjgl",
         ),
     )
@@ -298,9 +298,12 @@ dependencies {
     implementation(project(":resources-android"))
     implementation(project(":input-android"))
     implementation(project(":audio-android"))
+    // ADR-0487: the activity of a game, extended by the activities of the showcase.
+    implementation(project(":launcher-android"))
     val gameModules = listOf(
         "runtime",
         "graphics",
+        "scenery",
         "ecs",
         "physics",
         "dynamics",

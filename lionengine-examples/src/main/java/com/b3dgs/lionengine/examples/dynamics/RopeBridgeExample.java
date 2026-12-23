@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * A rope bridge of planks on revolute joints between two cliffs, a crate dropped on it and a river under it that only
- * reports what falls in: joints, a sensor and the contact and joint listeners of {@code dynamics} (REQ-DYN-003,
+ * reports what falls in: joints, a trigger and the contact and joint listeners of {@code dynamics} (REQ-DYN-003,
  * REQ-DYN-004, ADR-0221, ADR-0233, ADR-0239).
  *
  * <p>
@@ -43,8 +43,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@code x = -}{@value #HALF_GAP} and {@code x = }{@value #HALF_GAP} outward; {@value #PLANKS} dynamic planks of one
  * meter across the gap, longer than the gap so that the bridge hangs, placed in a V from the top of the cliffs, the
  * angle of each plank set on its body; a crate of {@value #CRATE_SIDE} m dropped from {@value #CRATE_DROP} m above the
- * cliffs over the middle of the bridge; and a static river under the bridge made a sensor
- * ({@link RigidBody#setSensor(boolean)}): its contacts are reported, never solved, so bodies fall through it. Once the
+ * cliffs over the middle of the bridge; and a static river under the bridge made a trigger
+ * ({@link RigidBody#setTrigger(boolean)}): its contacts are reported, never solved, so bodies fall through it. Once the
  * bodies are flushed, it joins each plank to the next one, and the end planks to the cliffs, with
  * {@link DynamicsSystem#createRevoluteJoint(long, long, double, double)} at their shared edge, given as a world point;
  * the two planks of a joint do not collide with each other, so their touching edges do not fight the joints.
@@ -133,7 +133,7 @@ public final class RopeBridgeExample
         final long river = create(BodyType.STATIC, 0.0, riverY, 0.0, HALF_GAP, RIVER_HALF_THICKNESS);
         world.flush();
         bodies.get(crate).setDensity(CRATE_DENSITY);
-        bodies.get(river).setSensor(true);
+        bodies.get(river).setTrigger(true);
         for (int i = 0; i <= PLANKS; i++)
         {
             final long first = i == 0 ? left : plankIds[i - 1];
@@ -353,12 +353,12 @@ public final class RopeBridgeExample
         {
             final long a = contact.getObjectA();
             final long b = contact.getObjectB();
-            if (contact.isSensor() && (a == river || b == river))
+            if (contact.isTrigger() && (a == river || b == river))
             {
                 entries++;
                 crateInRiver |= a == crate || b == crate;
             }
-            else if (!contact.isSensor() && (a == crate || b == crate))
+            else if (!contact.isTrigger() && (a == crate || b == crate))
             {
                 landings++;
             }

@@ -23,6 +23,8 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The launcher of the editor: fills an {@link EditorRegistry} with the {@link EngineExtension} then with the extensions
  * given, and runs a command of its command line (REQ-EDIT-010, ADR-0334 decision 5, ADR-0337 decision 1, ADR-0469,
@@ -152,10 +154,10 @@ public final class EditorLauncher
                              PrintStream err,
                              EditorExtension... extensions)
     {
-        if (args == null || isMissing(in, out, err))
-        {
-            throw new IllegalArgumentException("Arguments and streams must not be null");
-        }
+        Checks.notNull(args, "Arguments");
+        Checks.notNull(in, "Standard input");
+        Checks.notNull(out, "Standard output");
+        Checks.notNull(err, "Standard error");
         return CommandLine.run(args, createRegistry(extensions), in, out, err);
     }
 
@@ -170,10 +172,7 @@ public final class EditorLauncher
      */
     public static EditorRegistry createRegistry(EditorExtension... extensions)
     {
-        if (extensions == null)
-        {
-            throw new IllegalArgumentException("Extensions must not be null");
-        }
+        Checks.notNull(extensions, "Extensions");
         final EditorRegistry registry = new EditorRegistry();
         new EngineExtension().register(registry);
         for (final EditorExtension extension : extensions)
@@ -186,19 +185,6 @@ public final class EditorLauncher
             extension.register(registry);
         }
         return registry;
-    }
-
-    /**
-     * Tells whether a standard stream is missing.
-     *
-     * @param in The standard input.
-     * @param out The standard output.
-     * @param err The standard error.
-     * @return {@code true} if one is {@code null}.
-     */
-    private static boolean isMissing(InputStream in, PrintStream out, PrintStream err)
-    {
-        return in == null || out == null || err == null;
     }
 
     /**

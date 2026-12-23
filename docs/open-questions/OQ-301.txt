@@ -1,1 +1,0 @@
-open: | `OQ-301` | An action given to a button | Open, recommendation in its row | Before the release of `ui` |

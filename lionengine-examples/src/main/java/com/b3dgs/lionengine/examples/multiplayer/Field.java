@@ -16,13 +16,13 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.multiplayer.ReplicationSchema;
 import com.b3dgs.lionengine.multiplayer.ServerWorld;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.traits.Movable;
@@ -71,7 +71,7 @@ final class Field
      * @param transport The transport of the server.
      * @param time The time.
      */
-    Field(Transport transport, NetworkTime time)
+    Field(Transport transport, Clock time)
     {
         final ReplicationSchema schema = BallTraits.schema((objectId, ownerId) ->
         {

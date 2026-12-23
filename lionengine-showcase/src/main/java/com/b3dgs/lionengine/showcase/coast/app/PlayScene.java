@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.coast.app;
 
 import com.b3dgs.lionengine.graphics.ScreenFlash;
+import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.runtime.Scene;
-import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.coast.Phase;
 import com.b3dgs.lionengine.showcase.coast.Race;
 import com.b3dgs.lionengine.showcase.coast.Traffic;
@@ -128,7 +128,7 @@ final class PlayScene implements Scene
         {
             paused = !paused;
             game.getMotor().setPaused(paused);
-            game.getRumbles().stop();
+            game.getPlayer().stopRumble();
         }
         if (!paused)
         {
@@ -161,19 +161,19 @@ final class PlayScene implements Scene
         final int events = race.getEvents();
         game.getSounds().play(events);
         final ScreenFlash flash = game.getAssets().getFlash();
-        final Rumbles rumbles = game.getRumbles();
+        final Player player = game.getPlayer();
         if ((events & Race.EVENT_CRASH) != 0)
         {
             flash.flash(WHITE, CRASH_TIME, CRASH_FLASH);
-            rumbles.rumble(1.0, BUMP_LOW, CRASH_SECONDS);
+            player.rumble(1.0, BUMP_LOW, CRASH_SECONDS);
         }
         else if ((events & Race.EVENT_BUMP) != 0)
         {
-            rumbles.rumble(BUMP_LOW, BUMP_HIGH, BUMP_SECONDS);
+            player.rumble(BUMP_LOW, BUMP_HIGH, BUMP_SECONDS);
         }
         else if (race.isOffRoad() && race.getSpeed() > VERGE_SPEED)
         {
-            rumbles.rumble(0.0, VERGE_HIGH, VERGE_SECONDS);
+            player.rumble(0.0, VERGE_HIGH, VERGE_SECONDS);
         }
         if ((events & (Race.EVENT_CHECKPOINT | Race.EVENT_GOAL)) != 0)
         {
@@ -228,7 +228,7 @@ final class PlayScene implements Scene
     public void exit()
     {
         game.setCursorVisible(true);
-        game.getRumbles().stop();
+        game.getPlayer().stopRumble();
         game.getMotor().stop();
         slow = 0.0;
         game.setTimeScale(1.0);

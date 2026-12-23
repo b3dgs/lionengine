@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.meadow.Physics;
 import com.b3dgs.lionengine.showcase.meadow.Tuning;
@@ -109,7 +110,7 @@ final class AttachTest
                                         saves.getLog().getSink());
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = FoxHop.create(platform, renderer, () -> now[0], saves.getLog(), false, attach);
+        game = FoxHop.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()), false, attach);
         game.keepSettings(saves.getStore());
         game.start();
         frames(2);

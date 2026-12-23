@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Parameter;
@@ -66,7 +67,7 @@ public final class TileBlocksWriter
      */
     public byte[] write(TileBlocks blocks)
     {
-        LevelChecks.checkNotNull(blocks, "Blocks");
+        Checks.notNull(blocks, "Blocks");
         writer.reset();
         writer.beginObject();
         writer.name(Configuration.FORMAT).value(TileBlocksLoader.FORMAT);

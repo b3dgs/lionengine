@@ -16,13 +16,8 @@
  */
 package com.b3dgs.lionengine;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * One parameter of a {@link Schema}: its declaration and the read of its value (ADR-0331, REQ-EDIT-002).
@@ -86,6 +81,11 @@ import java.util.Set;
  * </p>
  *
  * <p>
+ * The same declaration writes the member ({@link #write(JsonWriter, Object)}) of a file a game keeps, and
+ * {@link #readOr(Configuration, Object, Log)} reads it without losing the file for one bad member (ADR-0481).
+ * </p>
+ *
+ * <p>
  * Immutable: built at startup, never per frame; any thread may read it and read through it, each configuration on the
  * thread that reads the definition. It keeps no reference to the configurations it reads.
  * </p>
@@ -95,167 +95,41 @@ import java.util.Set;
  */
 public final class Parameter<T>
 {
-    /** Error start: a value below the minimum. */
-    static final String ERROR_MIN = "Below the minimum ";
-    /** Error start: a value above the maximum. */
-    static final String ERROR_MAX = "Above the maximum ";
-    /** Error start: a value not in the list of a choice. */
-    static final String ERROR_CHOICE = "Unknown value ";
-    /** Error start: a text that is not a registry id. */
-    static final String ERROR_REGISTRY_ID = "Invalid registry id: ";
-    /** Error start: a text that is not a color. */
-    static final String ERROR_COLOR = "Invalid color, expected #RRGGBB or #AARRGGBB: ";
     /** Error start: a primitive read of another type. */
     static final String ERROR_PRIMITIVE = "Primitive read of another type: ";
-    /** Error start: a key of a map that is not of its kind. */
-    static final String ERROR_KEY = "Invalid key ";
-    /** Error start: a key of a map given twice in two forms. */
-    static final String ERROR_KEY_TWICE = "Key given twice: ";
-    /** Error start: a color with alpha where an opaque one is expected. */
-    static final String ERROR_OPAQUE = "Invalid color, expected #RRGGBB: ";
-    /** Error start: a list of fewer elements than its minimum count. */
-    static final String ERROR_MIN_COUNT = "Fewer elements than ";
-    /** Error start: a list of more elements than its maximum count. */
-    static final String ERROR_MAX_COUNT = "More elements than ";
-    /** Error start: a list of another count than its other list. */
-    static final String ERROR_SAME_COUNT = "Not as many elements as ";
-    /** Error start: a number below another member. */
-    static final String ERROR_NOT_BELOW = "Below the value of ";
-    /** Error start: a range that is not a number nor two numbers. */
-    static final String ERROR_RANGE = "Expected a number or an array of two numbers [min, max], found ";
-    /** Error start: a range whose minimum is above its maximum. */
-    static final String ERROR_RANGE_ORDER = "Minimum above the maximum: ";
     /** Error start: a primitive read of a missing member without default. */
     static final String ERROR_NO_DEFAULT = "Missing member without default, test its presence first: ";
-    /** Error start: a text shorter than its minimum length. */
-    static final String ERROR_MIN_LENGTH = "Shorter than the minimum length ";
-    /** Error start: a text longer than its maximum length. */
-    static final String ERROR_MAX_LENGTH = "Longer than the maximum length ";
+
+    /** Error start: a value that the parameter would refuse when read back. */
+    static final String ERROR_WRITTEN = "Value refused by its parameter: ";
+    /** Warning start: a value refused by a lenient read. */
+    static final String WARNING_FALLBACK = "Value not read, fallback used: ";
 
     /** Error of a {@code null} configuration. */
     private static final String ERROR_CONFIGURATION = "Configuration must not be null";
-    /** Middle of the error of a choice. */
-    private static final String EXPECTED = ", expected one of ";
-    /** End of the error of a key that is not a registry id. */
-    private static final String EXPECTED_REGISTRY_ID = ", expected a registry id namespace:name";
-    /** End of the error of a key that is not a color. */
-    private static final String EXPECTED_COLOR = ", expected a color #RRGGBB or #AARRGGBB";
-    /** End of the error of a range that is an array of another size. */
-    private static final String ELEMENTS = " elements";
-    /** Separator of the values of a choice and of a range in an error. */
-    private static final String VALUES_SEPARATOR = ", ";
-
-    /**
-     * Reads a registry id.
-     *
-     * @param configuration The configuration of the object.
-     * @param value The value.
-     * @param name The parameter name.
-     * @return The registry id.
-     * @throws DefinitionException If the value is not a string, or not of the form {@code namespace:name}.
-     */
-    static String toRegistryId(Configuration configuration, JsonValue value, String name)
-    {
-        final String text = configuration.toText(value, name);
-        if (!RegistryIds.isValid(text))
-        {
-            throw configuration.createError(value, name, ERROR_REGISTRY_ID + text);
-        }
-        return text;
-    }
-
-    /** The name. */
-    private final String name;
-    /** The type. */
-    private final Type type;
-    /** The value reader of the type. */
-    private final ValueReader<T> reader;
+    /** What the parameter is and its constraints. */
+    private final Declaration<T> declaration;
+    /** How an editor shows it. */
+    private final Presentation presentation;
     /** Whether a missing member is refused. */
     private final boolean required;
     /** The default, {@code null} if none. */
     private final T defaultValue;
-    /** The unit. */
-    private final Unit unit;
-    /** The minimum, {@code null} if none. */
-    private final Number min;
-    /** The maximum, {@code null} if none. */
-    private final Number max;
-    /** The step, {@code null} if none. */
-    private final Number step;
-    /** The values of a choice, empty for another type. */
-    private final List<String> choices;
-    /** The schema of a nested object, {@code null} for another type. */
-    private final Schema schema;
-    /** The element of a list or the value of a map, {@code null} for another type. */
-    private final Parameter<?> element;
-    /** The key of a map, {@code null} for another type. */
-    private final Parameter<String> key;
-    /** The description, empty for the element of a list. */
-    private final String description;
-    /** The basic flag. */
-    private final boolean basic;
-    /** The key of the label of a player-editable parameter, {@code null} if not player-editable. */
-    private final String labelKey;
-    /** The minimum count of a list. */
-    private final int minCount;
-    /** The maximum count of a list, {@link Integer#MAX_VALUE} if none. */
-    private final int maxCount;
-    /** The list member of the same object of the same count, {@code null} if none. */
-    private final Parameter<?> sameCount;
-    /** The number member of the same object this one is no less than, {@code null} if none. */
-    private final Parameter<T> notBelow;
-    /** Whether a color is opaque only. */
-    private final boolean opaque;
-    /** Whether the comment member of a map is a comment. */
-    private final boolean commentSkipped;
-    /** Whether the members of a nested object are named with their path in the errors. */
-    private final boolean dotted;
-    /** The length bounds of a text, in characters. */
-    private final LengthRange length;
-    /** The forms of a union, empty for another type. */
-    private final List<Parameter<?>> forms;
 
     /**
-     * Creates a parameter from its declaration.
+     * Creates a parameter from its declaration, which no longer changes.
      *
-     * @param builder The declaration.
+     * @param declaration What the parameter is and its constraints.
+     * @param presentation How an editor shows it, {@link Presentation#NONE} for a part of another parameter.
      * @param required {@code true} if a missing member is refused.
      * @param defaultValue The default, {@code null} if none.
      */
-    Parameter(ParameterBuilder<T> builder, boolean required, T defaultValue)
+    Parameter(Declaration<T> declaration, Presentation presentation, boolean required, T defaultValue)
     {
-        name = builder.name;
-        type = builder.type;
-        reader = builder.reader;
+        this.declaration = declaration;
+        this.presentation = presentation;
         this.required = required;
         this.defaultValue = defaultValue;
-        unit = builder.unit;
-        min = builder.min;
-        max = builder.max;
-        step = builder.step;
-        choices = builder.values;
-        schema = builder.nested;
-        element = builder.element;
-        key = builder.key;
-        if (builder.description == null)
-        {
-            description = "";
-        }
-        else
-        {
-            description = builder.description;
-        }
-        basic = builder.basic;
-        labelKey = builder.labelKey;
-        minCount = builder.minCount;
-        maxCount = builder.maxCount;
-        sameCount = builder.sameCount;
-        notBelow = builder.notBelow;
-        opaque = builder.opaque;
-        commentSkipped = builder.commentSkipped;
-        dotted = builder.dotted;
-        length = builder.length;
-        forms = builder.forms;
     }
 
     /**
@@ -276,7 +150,7 @@ public final class Parameter<T>
         T result = defaultValue;
         if (value != null)
         {
-            result = convert(configuration, value, name);
+            result = convert(configuration, value, declaration.name);
         }
         return result;
     }
@@ -293,7 +167,7 @@ public final class Parameter<T>
      */
     public int readInt(Configuration configuration)
     {
-        checkPrimitive(type == Type.INTEGER || type == Type.COLOR);
+        checkPrimitive(declaration.type == Type.INTEGER || declaration.type == Type.COLOR);
         return ((Number) readPresent(configuration)).intValue();
     }
 
@@ -309,7 +183,7 @@ public final class Parameter<T>
      */
     public long readLong(Configuration configuration)
     {
-        checkPrimitive(type == Type.LONG);
+        checkPrimitive(declaration.type == Type.LONG);
         return ((Number) readPresent(configuration)).longValue();
     }
 
@@ -325,7 +199,7 @@ public final class Parameter<T>
      */
     public double readDouble(Configuration configuration)
     {
-        checkPrimitive(type == Type.REAL);
+        checkPrimitive(declaration.type == Type.REAL);
         return ((Number) readPresent(configuration)).doubleValue();
     }
 
@@ -341,8 +215,89 @@ public final class Parameter<T>
      */
     public boolean readBoolean(Configuration configuration)
     {
-        checkPrimitive(type == Type.BOOLEAN);
+        checkPrimitive(declaration.type == Type.BOOLEAN);
         return ((Boolean) readPresent(configuration)).booleanValue();
+    }
+
+    /**
+     * Reads the value of the parameter leniently, for a file that must not be lost for one bad member, such as the
+     * settings of a player (ADR-0481): where {@link #read(Configuration)} throws a {@link DefinitionException}, this
+     * gives a fallback and logs one warning.
+     *
+     * <p>
+     * Kept: every member read without error, and the default of a missing optional member, with nothing logged.
+     * Replaced by the fallback, whole: a member of the wrong type, a value the parameter refuses (outside its range,
+     * not in its choices, too long...), a required member that is missing; one bad element of a list or a map, or an
+     * object that is not one, replaces the member that holds it, not the rest of the file. Logged at
+     * {@link LogLevel#WARNING}: the name of the parameter, with the {@link DefinitionException} that tells the source,
+     * the line, the column, the path and the reason.
+     * </p>
+     *
+     * <p>
+     * A member that no parameter reads, written by a later version of the game for example, is ignored as long as the
+     * game does not call {@link Configuration#checkAllRead()}, which refuses the file for it: a lenient reader does not
+     * call it. The members of a nested object are read leniently through their own parameters.
+     * </p>
+     *
+     * @param configuration The configuration of the object holding the member (never {@code null}).
+     * @param fallback The value given when the member is refused, not checked; may be {@code null}.
+     * @param log The log, receiving the warning (never {@code null}).
+     * @return The value read, the default, or the fallback.
+     * @throws IllegalArgumentException If the configuration or the log is {@code null}.
+     */
+    public T readOr(Configuration configuration, T fallback, Log log)
+    {
+        if (log == null)
+        {
+            throw new IllegalArgumentException("Log must not be null");
+        }
+        T result;
+        try
+        {
+            result = read(configuration);
+        }
+        catch (final DefinitionException exception)
+        {
+            log.log(LogLevel.WARNING, WARNING_FALLBACK + declaration.name, exception);
+            result = fallback;
+        }
+        return result;
+    }
+
+    /**
+     * Writes the member of the parameter in the innermost open object of a writer: its name and a value that
+     * {@link #read(Configuration)} reads back equal, so that a game names and bounds each value of its file once
+     * (ADR-0481).
+     *
+     * <p>
+     * A real number stays a real number ({@code 1.0}); a color is written {@code #RRGGBB} when opaque, else
+     * {@code #AARRGGBB}; a range whose two numbers are the same is written as one number; an object is written as it
+     * was read, its comment included. The value is checked as when read, but for the other member it may not be below
+     * ({@link #getNotBelow()}) or must have as many elements as ({@link #getSameCount()}), which this call does not
+     * know. The default is written as any value. Allocates: for a save, not for a frame.
+     * </p>
+     *
+     * @param writer The writer, in an object whose member it writes (never {@code null}).
+     * @param value The value; {@code null} for an optional parameter without default writes nothing, as its absence
+     *            reads back.
+     * @throws IllegalArgumentException If the writer is {@code null}, or the value is {@code null} for another
+     *             parameter, or is one that the read would refuse, or holds a number that is not finite; nothing is
+     *             written.
+     * @throws IllegalStateException If the writer is not in an object, waits for a value, already has the member, or
+     *             its document would exceed a limit.
+     */
+    public void write(JsonWriter writer, T value)
+    {
+        if (writer == null)
+        {
+            throw new IllegalArgumentException("Writer must not be null");
+        }
+        if (value != null || required || defaultValue != null)
+        {
+            final JsonValue json = ValueWriters.toJson(this, value);
+            checkWritten(json);
+            writer.name(declaration.name).value(json);
+        }
     }
 
     /**
@@ -359,7 +314,7 @@ public final class Parameter<T>
         {
             throw new IllegalArgumentException(ERROR_CONFIGURATION);
         }
-        return configuration.getJson().has(name);
+        return configuration.getJson().has(declaration.name);
     }
 
     /**
@@ -369,7 +324,7 @@ public final class Parameter<T>
      */
     public String getName()
     {
-        return name;
+        return declaration.name;
     }
 
     /**
@@ -379,7 +334,7 @@ public final class Parameter<T>
      */
     public Type getType()
     {
-        return type;
+        return declaration.type;
     }
 
     /**
@@ -410,7 +365,7 @@ public final class Parameter<T>
      */
     public Unit getUnit()
     {
-        return unit;
+        return declaration.unit;
     }
 
     /**
@@ -420,7 +375,7 @@ public final class Parameter<T>
      */
     public Number getMin()
     {
-        return min;
+        return declaration.min;
     }
 
     /**
@@ -430,7 +385,7 @@ public final class Parameter<T>
      */
     public Number getMax()
     {
-        return max;
+        return declaration.max;
     }
 
     /**
@@ -440,7 +395,7 @@ public final class Parameter<T>
      */
     public Number getStep()
     {
-        return step;
+        return declaration.step;
     }
 
     /**
@@ -450,7 +405,7 @@ public final class Parameter<T>
      */
     public List<String> getChoices()
     {
-        return choices;
+        return declaration.choices;
     }
 
     /**
@@ -461,7 +416,7 @@ public final class Parameter<T>
      */
     public Schema getSchema()
     {
-        return schema;
+        return declaration.schema;
     }
 
     /**
@@ -479,7 +434,7 @@ public final class Parameter<T>
     @SuppressWarnings("java:S1452")
     public Parameter<?> getElement()
     {
-        return element;
+        return declaration.element;
     }
 
     /**
@@ -491,7 +446,7 @@ public final class Parameter<T>
      */
     public Parameter<String> getKey()
     {
-        return key;
+        return declaration.key;
     }
 
     /**
@@ -501,7 +456,7 @@ public final class Parameter<T>
      */
     public int getMinCount()
     {
-        return minCount;
+        return declaration.minCount;
     }
 
     /**
@@ -511,7 +466,7 @@ public final class Parameter<T>
      */
     public int getMaxCount()
     {
-        return maxCount;
+        return declaration.maxCount;
     }
 
     /**
@@ -527,7 +482,7 @@ public final class Parameter<T>
     @SuppressWarnings("java:S1452")
     public Parameter<?> getSameCount()
     {
-        return sameCount;
+        return declaration.sameCount;
     }
 
     /**
@@ -537,7 +492,7 @@ public final class Parameter<T>
      */
     public Parameter<T> getNotBelow()
     {
-        return notBelow;
+        return declaration.notBelow;
     }
 
     /**
@@ -547,7 +502,7 @@ public final class Parameter<T>
      */
     public boolean isOpaque()
     {
-        return opaque;
+        return declaration.opaque;
     }
 
     /**
@@ -557,7 +512,7 @@ public final class Parameter<T>
      */
     public boolean isCommentSkipped()
     {
-        return commentSkipped;
+        return declaration.commentSkipped;
     }
 
     /**
@@ -568,7 +523,7 @@ public final class Parameter<T>
      */
     public boolean hasDottedNames()
     {
-        return dotted;
+        return declaration.dotted;
     }
 
     /**
@@ -579,7 +534,7 @@ public final class Parameter<T>
      */
     public int getMinLength()
     {
-        return length.min();
+        return declaration.length.min();
     }
 
     /**
@@ -590,7 +545,7 @@ public final class Parameter<T>
      */
     public int getMaxLength()
     {
-        return length.max();
+        return declaration.length.max();
     }
 
     /**
@@ -607,7 +562,7 @@ public final class Parameter<T>
     @SuppressWarnings("java:S1452")
     public List<Parameter<?>> getForms()
     {
-        return forms;
+        return declaration.forms;
     }
 
     /**
@@ -623,7 +578,7 @@ public final class Parameter<T>
      */
     public int formOf(Object value)
     {
-        return UnionForms.formOf(forms, value);
+        return UnionForms.formOf(declaration.forms, value);
     }
 
     /**
@@ -633,7 +588,7 @@ public final class Parameter<T>
      */
     public String getDescription()
     {
-        return description;
+        return presentation.description();
     }
 
     /**
@@ -643,7 +598,7 @@ public final class Parameter<T>
      */
     public boolean isBasic()
     {
-        return basic;
+        return presentation.basic();
     }
 
     /**
@@ -653,7 +608,7 @@ public final class Parameter<T>
      */
     public boolean isPlayerEditable()
     {
-        return labelKey != null;
+        return presentation.labelKey() != null;
     }
 
     /**
@@ -663,7 +618,7 @@ public final class Parameter<T>
      */
     public String getLabelKey()
     {
-        return labelKey;
+        return presentation.labelKey();
     }
 
     /**
@@ -677,36 +632,8 @@ public final class Parameter<T>
      */
     T convert(Configuration configuration, JsonValue value, String member)
     {
-        final T result = reader.read(configuration, value, member);
-        if (type == Type.REAL)
-        {
-            ValueChecks.checkRange(this, configuration, value, ((Number) result).doubleValue(), member);
-        }
-        else if (type.isNumber())
-        {
-            ValueChecks.checkRange(this, configuration, value, ((Number) result).longValue(), member);
-        }
-        else if (type == Type.CHOICE)
-        {
-            ValueChecks.checkChoice(this, configuration, value, (String) result, member);
-        }
-        else if (type == Type.COLOR)
-        {
-            ValueChecks.checkOpaque(this, configuration, value, member);
-        }
-        else if (type == Type.LIST)
-        {
-            ValueChecks.checkCount(this, configuration, value, ((List<?>) result).size(), member);
-        }
-        else if (dotted)
-        {
-            ((Configuration) result).prefixMembers(configuration, member);
-        }
-        else if (result instanceof final String text)
-        {
-            ValueChecks.checkLength(this, configuration, value, text, member);
-        }
-        if (notBelow != null)
+        final T result = convertAlone(configuration, value, member);
+        if (declaration.notBelow != null)
         {
             ValueChecks.checkNotBelow(this, configuration, value, (Number) result);
         }
@@ -714,100 +641,19 @@ public final class Parameter<T>
     }
 
     /**
-     * Reads a list whose element is this parameter.
+     * Converts and checks a value of the parameter by itself, without the number member it may not be below.
      *
-     * @param configuration The configuration of the object holding the list.
-     * @param value The list value.
+     * @param configuration The configuration of the object holding the value.
+     * @param value The value.
      * @param member The name the errors give: the parameter name, or the key of an entry of a map.
-     * @return The elements, unmodifiable.
-     * @throws DefinitionException If the value is not an array, or an element is of the wrong type or invalid.
+     * @return The value read.
+     * @throws DefinitionException If the value is of the wrong type or invalid.
      */
-    List<T> readList(Configuration configuration, JsonValue value, String member)
+    T convertAlone(Configuration configuration, JsonValue value, String member)
     {
-        final JsonArray array = configuration.toArray(value, member);
-        final int count = array.size();
-        final List<T> list = new ArrayList<>(count);
-        for (int i = 0; i < count; i++)
-        {
-            list.add(convert(configuration, array.get(i), member));
-        }
-        return Collections.unmodifiableList(list);
-    }
-
-    /**
-     * Reads a number or a range whose numbers are this parameter (ADR-0339).
-     *
-     * @param configuration The configuration of the object holding the range.
-     * @param value The range value: a number, or an array of two numbers.
-     * @param member The name the errors give: the parameter name, or the key of an entry of a map.
-     * @return The minimum and the maximum, unmodifiable; a number gives it twice.
-     * @throws DefinitionException If the value is not a number nor an array of two numbers, a number is invalid, or
-     *             the minimum is above the maximum.
-     */
-    List<T> readRange(Configuration configuration, JsonValue value, String member)
-    {
-        final T low;
-        final T high;
-        if (value.getKind() == JsonValue.Kind.ARRAY)
-        {
-            final JsonArray array = value.asArray();
-            if (array.size() != 2)
-            {
-                throw configuration.createError(value, member, ERROR_RANGE + array.size() + ELEMENTS);
-            }
-            low = convert(configuration, array.get(0), member);
-            high = convert(configuration, array.get(1), member);
-            if (ParameterBuilder.compare(type, (Number) low, (Number) high) > 0)
-            {
-                throw configuration.createError(value, member, ERROR_RANGE_ORDER + low + VALUES_SEPARATOR + high);
-            }
-        }
-        else
-        {
-            low = convert(configuration, value, member);
-            high = low;
-        }
-        return List.of(low, high);
-    }
-
-    /**
-     * Reads a map whose value is this parameter: each member of the object is an entry, marked as read.
-     *
-     * @param configuration The configuration of the object holding the map.
-     * @param value The map value.
-     * @param member The name the errors about the map give: the parameter name, or the key of an entry of a map.
-     * @param keys The key of the map.
-     * @param skipComment {@code true} if a member named {@link Configuration#COMMENT} is a comment, not an entry.
-     * @return The entries, in file order, unmodifiable; a color key written {@code #AARRGGBB} in upper case.
-     * @throws DefinitionException If the value is not an object, a key is not of its kind or is a color given twice,
-     *             or a value is of the wrong type or invalid.
-     */
-    Map<String, T> readMap(Configuration configuration,
-                           JsonValue value,
-                           String member,
-                           Parameter<String> keys,
-                           boolean skipComment)
-    {
-        final Configuration entries = configuration.nested(value, member);
-        final JsonObject object = entries.getJson();
-        final int count = object.size();
-        final Map<String, T> map = new LinkedHashMap<>();
-        final Set<String> seen = new HashSet<>();
-        for (int i = 0; i < count; i++)
-        {
-            final String text = object.getKey(i);
-            if (!skipComment || !Configuration.COMMENT.equals(text))
-            {
-                final JsonValue entry = entries.entry(i);
-                final String read = keys.checkKey(entries, entry, text, isRegistered());
-                if (!seen.add(read))
-                {
-                    throw entries.createError(entry, text, ERROR_KEY_TWICE + text);
-                }
-                map.put(read, convert(entries, entry, text));
-            }
-        }
-        return Collections.unmodifiableMap(map);
+        final T result = declaration.reader.read(configuration, value, member);
+        ValueChecks.check(this, configuration, value, result, member);
+        return result;
     }
 
     /**
@@ -818,7 +664,7 @@ public final class Parameter<T>
      */
     boolean isRegistered()
     {
-        return type == Type.OBJECT && schema == null;
+        return declaration.isRegistered();
     }
 
     /**
@@ -826,18 +672,18 @@ public final class Parameter<T>
      */
     void close()
     {
-        if (schema != null)
+        if (declaration.schema != null)
         {
-            schema.close();
+            declaration.schema.close();
         }
-        if (element != null)
+        if (declaration.element != null)
         {
-            element.close();
+            declaration.element.close();
         }
-        final int count = forms.size();
+        final int count = declaration.forms.size();
         for (int i = 0; i < count; i++)
         {
-            forms.get(i).close();
+            declaration.forms.get(i).close();
         }
     }
 
@@ -855,7 +701,25 @@ public final class Parameter<T>
         {
             throw new IllegalArgumentException(ERROR_CONFIGURATION);
         }
-        return configuration.member(name, required);
+        return configuration.member(declaration.name, required);
+    }
+
+    /**
+     * Checks that a value to write would be read back.
+     *
+     * @param json The value.
+     * @throws IllegalArgumentException If the read would refuse it.
+     */
+    private void checkWritten(JsonValue json)
+    {
+        try
+        {
+            convertAlone(new Configuration(ValueWriters.createObject()), json, declaration.name);
+        }
+        catch (final DefinitionException exception)
+        {
+            throw new IllegalArgumentException(ERROR_WRITTEN + declaration.name, exception);
+        }
     }
 
     /**
@@ -868,62 +732,8 @@ public final class Parameter<T>
     {
         if (!valid)
         {
-            throw new IllegalStateException(ERROR_PRIMITIVE + type + ' ' + name);
+            throw new IllegalStateException(ERROR_PRIMITIVE + declaration.type + ' ' + declaration.name);
         }
-    }
-
-    /**
-     * Checks a key of a map, this parameter being its key.
-     *
-     * @param entries The configuration of the map, for the error.
-     * @param entry The value of the entry, for the error.
-     * @param text The key.
-     * @param registered {@code true} if the value is a registered object, the error then naming the key as its
-     *            registry id.
-     * @return The key read: as written, or a color written {@code #AARRGGBB} in upper case.
-     * @throws DefinitionException If the key is not of its kind.
-     */
-    private String checkKey(Configuration entries, JsonValue entry, String text, boolean registered)
-    {
-        final String error = describeKeyError(text);
-        if (error != null && registered)
-        {
-            throw new DefinitionException(error, entry, text, null);
-        }
-        if (error != null)
-        {
-            throw entries.createError(entry, text, error);
-        }
-        String read = text;
-        if (type == Type.COLOR)
-        {
-            read = ColorText.toKey(text);
-        }
-        return read;
-    }
-
-    /**
-     * Describes why a key of a map, this parameter being its key, is not of its kind.
-     *
-     * @param text The key.
-     * @return The error description, {@code null} if the key is of its kind.
-     */
-    private String describeKeyError(String text)
-    {
-        String error = null;
-        if (type == Type.REGISTRY_ID && !RegistryIds.isValid(text))
-        {
-            error = ERROR_KEY + text + EXPECTED_REGISTRY_ID;
-        }
-        else if (type == Type.CHOICE && !choices.contains(text))
-        {
-            error = ERROR_KEY + text + EXPECTED + String.join(VALUES_SEPARATOR, choices);
-        }
-        else if (type == Type.COLOR && !ColorText.isColor(text))
-        {
-            error = ERROR_KEY + text + EXPECTED_COLOR;
-        }
-        return error;
     }
 
     /**
@@ -940,7 +750,7 @@ public final class Parameter<T>
         final T result = read(configuration);
         if (result == null)
         {
-            throw new IllegalStateException(ERROR_NO_DEFAULT + name);
+            throw new IllegalStateException(ERROR_NO_DEFAULT + declaration.name);
         }
         return result;
     }

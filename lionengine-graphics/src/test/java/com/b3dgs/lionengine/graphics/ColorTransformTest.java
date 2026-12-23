@@ -27,34 +27,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test {@link ColorTransform}: the color mapping, the mask, the tint and the alpha, the order of the parts, the
- * rounding that makes the CPU path independent of the split, the split for a backend capability, and the canonical
- * text (REQ-SPRITE-004, REQ-SPRITE-005, ADR-0056, ADR-0057).
+ * rounding that makes the CPU path independent of the split, the split into a static and a per-frame part, and the
+ * canonical text (REQ-SPRITE-004, REQ-SPRITE-005, ADR-0056, ADR-0057).
  */
 final class ColorTransformTest
 {
     /** Pixels and transforms of the path independence check. */
     private static final int SAMPLES = 10_000;
-
-    /**
-     * Returns a backend capability.
-     *
-     * @param tint {@code true} if the tint is applied per frame.
-     * @param alpha {@code true} if the alpha is applied per frame.
-     * @return The recording backend, as capability.
-     */
-    private static RecordingBackend capability(boolean tint, boolean alpha)
-    {
-        final RecordingBackend backend = new RecordingBackend();
-        backend.setSupported(ColorEffect.TINT, tint);
-        backend.setSupported(ColorEffect.ALPHA, alpha);
-        return backend;
-    }
 
     /**
      * Returns a transform with every part.
@@ -166,7 +149,6 @@ final class ColorTransformTest
         final ColorTransform red = ColorTransform.NONE.withMapping(team);
         final ColorTransform stone = red.withGrading(ColorMatrix.saturation(0.0));
         final ColorTransform ghost = red.withTint(0xFF808080).withAlpha(0.5);
-        final RecordingBackend both = capability(true, true);
 
         assertSame(team, red.getMapping());
         assertSame(ColorMapping.NONE, ColorTransform.NONE.getMapping());
@@ -177,10 +159,9 @@ final class ColorTransformTest
         assertEquals(0xFF363636, stone.apply(0xFFFF00FF));
         assertEquals(0xFFFFFFFF, red.withMask(0xFFFFFF, 1.0).apply(0xFFFF00FF));
         assertEquals(0x80800000, ghost.apply(0xFFFF00FF));
-        assertEquals(red, ghost.getBakedPart(both));
-        assertEquals(ColorTransform.NONE.withTint(0xFF808080).withAlpha(0.5), ghost.getFramePart(both));
-        assertEquals(ghost, ghost.getBakedPart(capability(false, false)));
-        assertEquals(0x80800000, ghost.getFramePart(both).apply(ghost.getBakedPart(both).apply(0xFFFF00FF)));
+        assertEquals(red, ghost.getBakedPart());
+        assertEquals(ColorTransform.NONE.withTint(0xFF808080).withAlpha(0.5), ghost.getFramePart());
+        assertEquals(0x80800000, ghost.getFramePart().apply(ghost.getBakedPart().apply(0xFFFF00FF)));
     }
 
     /**
@@ -218,7 +199,6 @@ final class ColorTransformTest
     @Test
     void testPathIndependence()
     {
-        final RecordingBackend both = capability(true, true);
         for (int i = 0; i < SAMPLES; i++)
         {
             final ColorTransform transform = ColorTransform.NONE.withGrading(ColorMatrix.saturation(unit(i) * 2.0))
@@ -226,15 +206,15 @@ final class ColorTransformTest
                                                                 .withTint(spread(i + 3 * SAMPLES))
                                                                 .withAlpha(unit(i + 4 * SAMPLES));
             final int pixel = spread(i + 5 * SAMPLES);
-            final int baked = transform.getBakedPart(both).apply(pixel);
+            final int baked = transform.getBakedPart().apply(pixel);
 
-            assertEquals(transform.apply(pixel), transform.getFramePart(both).apply(baked));
+            assertEquals(transform.apply(pixel), transform.getFramePart().apply(baked));
         }
     }
 
     /**
-     * A backend applying both effects per frame gets the tint and the alpha per frame and bakes the grading and the
-     * mask; a backend applying none bakes everything; the others bake what they do not apply.
+     * The per-frame part holds the tint and the alpha, the baked part the grading and the mask; each is empty for a
+     * transform that has none of its parts (ADR-0479).
      */
     @Test
     void testSplit()
@@ -244,15 +224,10 @@ final class ColorTransformTest
                                                              .withMask(0x00FF00, 0.25);
         final ColorTransform framePart = ColorTransform.NONE.withTint(0xC0FF8040).withAlpha(0.75);
 
-        assertEquals(framePart, transform.getFramePart(capability(true, true)));
-        assertEquals(staticPart, transform.getBakedPart(capability(true, true)));
-        assertEquals(ColorTransform.NONE, transform.getFramePart(capability(false, false)));
-        assertEquals(transform, transform.getBakedPart(capability(false, false)));
-        assertEquals(ColorTransform.NONE.withTint(0xC0FF8040), transform.getFramePart(capability(true, false)));
-        assertEquals(staticPart.withAlpha(0.75), transform.getBakedPart(capability(true, false)));
-        assertEquals(ColorTransform.NONE.withAlpha(0.75), transform.getFramePart(capability(false, true)));
-        assertEquals(staticPart.withTint(0xC0FF8040), transform.getBakedPart(capability(false, true)));
-        assertTrue(framePart.getBakedPart(capability(true, true)).isIdentity());
+        assertEquals(framePart, transform.getFramePart());
+        assertEquals(staticPart, transform.getBakedPart());
+        assertTrue(framePart.getBakedPart().isIdentity());
+        assertTrue(staticPart.getFramePart().isIdentity());
     }
 
     /**
@@ -303,7 +278,5 @@ final class ColorTransformTest
         assertThrows(IllegalArgumentException.class, () -> transform.withAlpha(value));
         assertThrows(IllegalArgumentException.class, () -> transform.withGrading(null));
         assertThrows(IllegalArgumentException.class, () -> transform.withMapping(null));
-        assertThrows(IllegalArgumentException.class, () -> transform.getFramePart(null));
-        assertThrows(IllegalArgumentException.class, () -> transform.getBakedPart(null));
     }
 }

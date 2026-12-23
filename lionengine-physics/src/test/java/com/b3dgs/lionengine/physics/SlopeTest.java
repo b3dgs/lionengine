@@ -126,7 +126,7 @@ final class SlopeTest
     {
         final Slope slope = new Slope();
 
-        assertEquals("Slope center is not finite: NaN, 0.0",
+        assertEquals("Slope center must be finite: NaN, 0.0",
                      assertThrows(IllegalArgumentException.class,
                                   () -> slope.set(Double.NaN, 0.0, 1.0, 1.0, 0.0, 0.0)).getMessage());
         assertEquals("Slope size is negative or not finite: -1.0, 1.0",

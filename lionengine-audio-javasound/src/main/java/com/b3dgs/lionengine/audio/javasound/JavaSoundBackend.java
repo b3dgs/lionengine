@@ -79,7 +79,7 @@ public final class JavaSoundBackend extends MixedBackend
     public static final int DEFAULT_MAX_VOICES = 32;
 
     /** Name of the mixing thread. */
-    private static final String THREAD_NAME = "LionEngine Java Sound mixer";
+    private static final String THREAD_NAME = "lionengine-audio-javasound";
 
     /**
      * Opens the default line with {@link #DEFAULT_MAX_VOICES} voices, or gives a {@link SilentAudioBackend} when no

@@ -28,6 +28,9 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.AsyncHandle;
+import com.b3dgs.lionengine.AsyncState;
+import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
@@ -143,6 +146,30 @@ final class LongSoundExampleTest
         assertTrue(theme.isReleased());
         assertTrue(levels.getSound(0).isReleased());
         assertEquals(0, audio.getLongPlayingCount());
+        assertEquals(0, backend.getPlayingCount());
+    }
+
+    /**
+     * The theme prepared on a worker plays once its handle is ready; a request cancelled prepares nothing.
+     */
+    @Test
+    void testPreparedOnWorker()
+    {
+        final FakeWorkerPool workers = new FakeWorkerPool(1);
+        final AsyncHandle<LongSound> theme = LongSoundExample.prepareTheme(loader, workers, inbox);
+        final AsyncHandle<LongSound> cancelled = LongSoundExample.prepareTheme(loader, workers, inbox);
+
+        assertTrue(cancelled.cancel());
+        assertEquals(AsyncState.PENDING, theme.getState());
+        workers.runAll();
+        inbox.deliverAll();
+
+        assertEquals(AsyncState.READY, theme.getState());
+        assertEquals(AsyncState.CANCELLED, cancelled.getState());
+        final LongSound sound = theme.get();
+        assertTrue(sound.isPrepared());
+        assertTrue(audio.play(sound) > 0);
+        sound.release();
         assertEquals(0, backend.getPlayingCount());
     }
 

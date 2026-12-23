@@ -35,11 +35,15 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.GameFactory;
+import com.b3dgs.lionengine.launcher.awt.AwtLauncher;
+import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.runtime.LoopState;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Runs {@link MovingRectangleDesktop} in a real window until the square has moved, then closes the window (platform
@@ -101,14 +105,27 @@ final class MovingRectangleDesktopTest
     @Test
     void testRunAndClose() throws InterruptedException, InvocationTargetException
     {
-        final MovingRectangleDesktop.Game game = MovingRectangleDesktop.create(new Log());
-        assertEquals(ExampleWindow.TITLE, game.platform().getCapability(WindowAppearance.class).getTitle());
-        game.platform().addCloseListener(() -> game.square().getX() >= DISTANCE);
-        final Canvas canvas = game.platform().getCapability(AwtSurface.class).getCanvas();
-        final Thread thread = new Thread(game::run);
+        final AtomicReference<GameContext> context = new AtomicReference<>();
+        final AtomicReference<MovingRectangle> square = new AtomicReference<>();
+        final GameFactory factory = given ->
+        {
+            final Scene scene = MovingRectangleDesktop.createScene(given);
+            square.set((MovingRectangle) scene);
+            given.getPlatform().addCloseListener(() -> square.get().getX() >= DISTANCE);
+            context.set(given);
+            return scene;
+        };
+        final Thread thread = new Thread(() -> AwtLauncher.launch(MovingRectangleDesktop.createOptions(), factory));
         final long end = System.nanoTime() + TIMEOUT;
-
         thread.start();
+        while (context.get() == null)
+        {
+            assertTrue(System.nanoTime() < end, "The game was not created in time");
+            thread.join(RETRY_MILLIS);
+        }
+        final Platform platform = context.get().getPlatform();
+        assertEquals(ExampleWindow.TITLE, platform.getCapability(WindowAppearance.class).getTitle());
+        final Canvas canvas = platform.getCapability(AwtSurface.class).getCanvas();
         while (thread.isAlive())
         {
             assertTrue(System.nanoTime() < end, "The game did not stop in time");
@@ -121,9 +138,9 @@ final class MovingRectangleDesktopTest
             thread.join(RETRY_MILLIS);
         }
 
-        assertEquals(LoopState.STOPPED, game.loop().getState());
-        assertTrue(game.square().getX() >= DISTANCE);
-        assertNull(game.scenes().getActive());
+        assertEquals(LoopState.STOPPED, context.get().getWiring().getLoop().getState());
+        assertTrue(square.get().getX() >= DISTANCE);
+        assertNull(context.get().getWiring().getScenes().getActive());
         EventQueue.invokeAndWait(() -> assertFalse(canvas.isDisplayable()));
     }
 }

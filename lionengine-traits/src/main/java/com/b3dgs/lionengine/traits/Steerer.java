@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -180,10 +181,7 @@ public final class Steerer
      */
     public void setPathIndex(int pathIndex)
     {
-        if (pathIndex < 0)
-        {
-            throw new IllegalArgumentException("Path index is negative: " + pathIndex);
-        }
+        Checks.notNegative(pathIndex, "Path index");
         this.pathIndex = pathIndex;
     }
 }

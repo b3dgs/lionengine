@@ -26,8 +26,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.Widget;
 
@@ -172,13 +173,13 @@ final class LiveInterfaceTest
         assertTrue(fixture.update());
         fixture.input.setPointer(500.0, 300.0, false, true);
         assertFalse(fixture.update());
-        final ViewTransform view = fixture.getView();
+        final CameraView view = fixture.getView();
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(null, view, 0.0));
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(fixture.input, null, 0.0));
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(null, view, 0));
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(fixture.commands, null, 0));
         assertThrows(IllegalArgumentException.class,
-                     () -> fixture.editor.openInterface(null, null, null, fixture.objects, LiveFrontEnd.MOUSE));
+                     () -> fixture.editor.openInterface(null, null, null, fixture.objects, LiveFrontEnd.MOUSE, 1, 1));
     }
 
     /**
@@ -192,8 +193,10 @@ final class LiveInterfaceTest
         fixture.open(LiveFrontEnd.MOUSE);
         fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
         final CommandBuffer commands = fixture.commands;
-        assertBack(0, 0.0, PageBuilder.FRAME_WIDTH, 2.0 * LiveEditor.MOUSE_ROW + 2 * LiveEditor.SPACING);
-        assertTrue(commands.getLayer(1) > LAYER);
+        assertBack(0, 0.0, EditorFixture.FRAME_WIDTH, 2.0 * LiveEditor.MOUSE_ROW + 2 * LiveEditor.SPACING);
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertTrue(command.getLayer() > LAYER);
 
         fixture.click(fixture.screenX(2.75), fixture.screenY(1.75));
         commands.clear();
@@ -202,13 +205,19 @@ final class LiveInterfaceTest
         final int rows = fixture.widgets().size();
         final double bottom = EditorFixture.row(rows - 1) + LiveEditor.MOUSE_ROW / 2.0 + LiveEditor.SPACING;
         assertBack(1, top, LiveEditor.PANEL_WIDTH + LiveEditor.SPACING, bottom - top);
-        assertEquals(ObjectPicker.OUTLINE, commands.getTint(2));
-        assertEquals(0, commands.getEntry(0));
-        assertEquals(1, commands.getEntry(1));
+        commands.readEntry(2, command);
+        assertEquals(ObjectPicker.OUTLINE, command.getTint());
+        commands.read(0, command);
+        assertEquals(UiTheme.DEFAULT_TOOLTIP_COLOR | OPAQUE, command.getTint());
+        assertEquals(0.0, command.getY(), DELTA);
+        commands.read(1, command);
+        assertEquals(UiTheme.DEFAULT_TOOLTIP_COLOR, command.getTint());
+        assertEquals(top, command.getY(), DELTA);
         for (int i = 2; i < commands.size(); i++)
         {
-            final boolean outline = commands.getLayer(i) == LAYER && commands.getTint(i) == ObjectPicker.OUTLINE;
-            assertTrue(outline || commands.getLayer(i) > LAYER, String.valueOf(i));
+            commands.readEntry(i, command);
+            final boolean outline = command.getLayer() == LAYER && command.getTint() == ObjectPicker.OUTLINE;
+            assertTrue(outline || command.getLayer() > LAYER, String.valueOf(i));
         }
     }
 
@@ -223,13 +232,15 @@ final class LiveInterfaceTest
     private void assertBack(int index, double y, double width, double height)
     {
         final CommandBuffer commands = fixture.commands;
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(index, command);
         assertEquals(index == 0 ? UiTheme.DEFAULT_TOOLTIP_COLOR | OPAQUE : UiTheme.DEFAULT_TOOLTIP_COLOR,
-                     commands.getTint(index));
-        assertEquals(LAYER, commands.getLayer(index));
-        assertEquals(0.0, commands.getX(index), DELTA);
-        assertEquals(y, commands.getY(index), DELTA);
-        assertEquals(width, commands.getScaleX(index), DELTA);
-        assertEquals(height, commands.getScaleY(index), DELTA);
+                     command.getTint());
+        assertEquals(LAYER, command.getLayer());
+        assertEquals(0.0, command.getX(), DELTA);
+        assertEquals(y, command.getY(), DELTA);
+        assertEquals(width, command.getScaleX(), DELTA);
+        assertEquals(height, command.getScaleY(), DELTA);
     }
 
     /**

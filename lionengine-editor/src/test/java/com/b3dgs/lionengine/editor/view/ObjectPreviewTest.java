@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -24,8 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.File;
 import java.io.IOException;
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -50,6 +50,7 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -227,21 +228,25 @@ final class ObjectPreviewTest
 
         final CommandBuffer buffer = render(preview);
         assertEquals(5, buffer.size());
-        assertEquals(WIDTH / 2.0F + 2 * SCALE, buffer.getX(0));
-        assertEquals(HEIGHT / 2.0F + SCALE, buffer.getY(0));
-        assertEquals(CELL, buffer.getSourceWidth(0));
-        assertEquals(CELL / 2.0F, buffer.getPivotX(0));
-        assertEquals(346.0F, buffer.getX(1));
-        assertEquals(188.0F, buffer.getY(1));
-        assertEquals(12.0F, buffer.getScaleX(1));
-        assertEquals(CollisionBoxes.DEFAULT_SOLID, buffer.getTint(1));
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(WIDTH / 2.0F + 2 * SCALE, command.getX());
+        assertEquals(HEIGHT / 2.0F + SCALE, command.getY());
+        assertEquals(CELL, command.getSourceWidth());
+        assertEquals(CELL / 2.0F, command.getPivotX());
+        buffer.readEntry(1, command);
+        assertEquals(346.0F, command.getX());
+        assertEquals(188.0F, command.getY());
+        assertEquals(12.0F, command.getScaleX());
+        assertEquals(CollisionBoxes.DEFAULT_SOLID, command.getTint());
 
         for (int i = 0; i < FRAME_STEPS; i++)
         {
             preview.update(LoopConfig.DEFAULT.stepSeconds());
         }
         assertEquals(1, preview.getSprite().getFrameIndex());
-        assertEquals(CELL, render(preview).getSourceX(0));
+        render(preview).readEntry(0, command);
+        assertEquals(CELL, command.getSourceX());
         preview.close();
     }
 
@@ -269,8 +274,10 @@ final class ObjectPreviewTest
         assertTrue(collidable(preview).isCircle());
         final CommandBuffer buffer = render(preview);
         assertTrue(buffer.size() > 4, String.valueOf(buffer.size()));
-        assertEquals(HEIGHT / 2.0F - SCALE, buffer.getY(0));
-        assertEquals(CollisionBoxes.DEFAULT_SOLID, buffer.getTint(0));
+        final RenderCommand command = new RenderCommand();
+        buffer.readEntry(0, command);
+        assertEquals(HEIGHT / 2.0F - SCALE, command.getY());
+        assertEquals(CollisionBoxes.DEFAULT_SOLID, command.getTint());
         assertEquals(0, document.getRevision());
         assertArrayEquals(bytes, document.toBytes());
         assertFalse(new String(document.toBytes(), UTF_8).contains("transformable"));
@@ -290,10 +297,12 @@ final class ObjectPreviewTest
 
         final CommandBuffer buffer = render(preview);
         assertTrue(buffer.size() >= 3, String.valueOf(buffer.size()));
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < buffer.size(); i++)
         {
-            assertEquals(CollisionBoxes.DEFAULT_SOLID, buffer.getTint(i));
-            assertTrue(buffer.getY(i) > HEIGHT / 2.0F, String.valueOf(buffer.getY(i)));
+            buffer.readEntry(i, command);
+            assertEquals(CollisionBoxes.DEFAULT_SOLID, command.getTint());
+            assertTrue(command.getY() > HEIGHT / 2.0F, String.valueOf(command.getY()));
         }
         preview.close();
     }
@@ -317,7 +326,9 @@ final class ObjectPreviewTest
         assertNull(preview.getRefusal());
         assertNotEquals(first, preview.getObject());
         assertEquals(1, preview.getWorld().getObjectCount());
-        assertEquals(2.0F * SCALE, render(preview).getScaleX(1));
+        final RenderCommand command = new RenderCommand();
+        render(preview).readEntry(1, command);
+        assertEquals(2.0F * SCALE, command.getScaleX());
 
         apply(document, Operation.remove(COLLIDABLE));
         assertTrue(preview.reload(document));
@@ -361,8 +372,11 @@ final class ObjectPreviewTest
         assertEquals(1, first.getWorld().getObjectCount());
         assertEquals(1, second.getWorld().getObjectCount());
         assertEquals(4, render(first).size());
-        assertEquals(CollisionBoxes.DEFAULT_TRIGGER, render(first).getTint(0));
-        assertEquals(CollisionBoxes.DEFAULT_SOLID, render(second).getTint(0));
+        final RenderCommand command = new RenderCommand();
+        render(first).readEntry(0, command);
+        assertEquals(CollisionBoxes.DEFAULT_TRIGGER, command.getTint());
+        render(second).readEntry(0, command);
+        assertEquals(CollisionBoxes.DEFAULT_SOLID, command.getTint());
 
         final long ball = second.getObject();
         apply(crate, Operation.remove(COLLIDABLE));
@@ -408,7 +422,9 @@ final class ObjectPreviewTest
         final ObjectSprite attack = new ObjectSprite(SHEET, "attack");
         assertTrue(preview.setSprite(attack, sheet));
         assertNull(preview.getSpriteRefusal());
-        assertEquals(CELL * 2, render(preview).getSourceX(0));
+        final RenderCommand command = new RenderCommand();
+        render(preview).readEntry(0, command);
+        assertEquals(CELL * 2, command.getSourceX());
 
         final EditDocument crate = open(CRATE);
         assertThrows(IllegalArgumentException.class, () -> preview.setSprite(attack, crate));
@@ -432,8 +448,10 @@ final class ObjectPreviewTest
         preview.setZoom(2);
         assertEquals(2, preview.getZoom());
         assertEquals(SCALE * 2.0, preview.getScale());
-        assertEquals(2.0F, render(preview).getScaleX(0));
-        assertEquals(WIDTH / 2.0F + 4 * SCALE, render(preview).getX(0));
+        final RenderCommand command = new RenderCommand();
+        render(preview).readEntry(0, command);
+        assertEquals(2.0F, command.getScaleX());
+        assertEquals(WIDTH / 2.0F + 4 * SCALE, command.getX());
         assertThrows(IllegalArgumentException.class, () -> preview.setZoom(ObjectPreview.MAX_ZOOM + 1));
         assertThrows(IllegalArgumentException.class, () -> preview.setZoom(0));
 
@@ -449,13 +467,16 @@ final class ObjectPreviewTest
         assertEquals(ObjectPreview.NO_BACKGROUND, preview.getBackground());
         preview.setBackground(BLUE);
         final CommandBuffer buffer = render(preview);
-        assertEquals(0xFF000000 | BLUE, buffer.getTint(0));
-        assertEquals((float) WIDTH, buffer.getScaleX(0));
+        buffer.readEntry(0, command);
+        assertEquals(0xFF000000 | BLUE, command.getTint());
+        assertEquals((float) WIDTH, command.getScaleX());
         assertThrows(IllegalArgumentException.class, () -> preview.setBackground(0x1000000));
         assertThrows(IllegalArgumentException.class, () -> preview.setBackground(-2));
 
-        final int shapes = buffer.getTexture(0);
-        final int image = buffer.getTexture(1);
+        buffer.readEntry(0, command);
+        final int shapes = command.getTexture();
+        buffer.readEntry(1, command);
+        final int image = command.getTexture();
         preview.close();
         preview.close();
         assertFalse(backend.isAlive(shapes));

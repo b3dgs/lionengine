@@ -20,6 +20,7 @@ import java.util.Collections;
 
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioDecoders;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.codec.adplug.AdPlugDecoder;
@@ -93,8 +94,7 @@ public final class AdPlugExample
                        new AdPlugDecoder(KSM,
                                          Collections.singletonMap(INSTRUMENTS_NAME, instruments),
                                          AdPlugEmulator.WOODY,
-                                         AdPlugDecoder.DEFAULT_SAMPLE_RATE,
-                                         AdPlugDecoder.DEFAULT_MAX_FRAMES));
+                                         DecoderSettings.DEFAULT));
         return decoders;
     }
 

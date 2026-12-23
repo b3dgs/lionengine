@@ -16,11 +16,12 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
@@ -28,6 +29,7 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.ObjectSprite;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -59,7 +61,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * <b>The view.</b> Meters become pixels of the logical frame through the {@link ViewTransform} of a {@link Camera} of
+ * <b>The view.</b> Meters become pixels of the logical frame through the {@link CameraView} of a {@link Camera} of
  * the logical frame centered on the origin, at the scale of the game ({@link EditorRegistry#getPixelsPerMeter()},
  * decision 10) times the zoom, Y up. A frame adds, in this order: the background when one is chosen, the sprite of the
  * object with the pivot of its sheet on the position of the object (decision 9), then the outline of its
@@ -124,7 +126,7 @@ public final class ObjectPreview implements ViewScene
     /** Logical frame height in pixels. */
     private final int logicalHeight;
     /** View of the camera at the current zoom. */
-    private ViewTransform view;
+    private final CameraView view = new CameraView();
     /** Sheet and animated sprite of the sprite, {@code null} if none. */
     private SheetContent sheet;
     /** The sprite drawn, {@code null} if none. */
@@ -167,14 +169,11 @@ public final class ObjectPreview implements ViewScene
                          int logicalWidth,
                          int logicalHeight)
     {
-        if (document == null || registry == null || resources == null || textures == null)
-        {
-            throw new IllegalArgumentException("Document, registry, resources and textures must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         if (!ObjectDefinition.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not an object file: " + document.getFormat());
@@ -186,9 +185,10 @@ public final class ObjectPreview implements ViewScene
         content = new ObjectContent(registry.getTraits());
         content.create(content.read(document));
         camera = new Camera(logicalWidth, logicalHeight, logicalWidth / registry.getPixelsPerMeter());
-        camera.setZoomRange(MIN_ZOOM, MAX_ZOOM);
-        view = camera.getViewTransform(0.0);
+        camera.getZoom().setRange(MIN_ZOOM, MAX_ZOOM);
+        view.sample(camera, 0.0);
         shapes = new Shapes(textures);
+        content.setShapes(shapes);
         cache = EditorImages.createCache(resources, textures);
         final ObjectSprite given = registry.getObjectSprite(key);
         if (given != null)
@@ -389,8 +389,8 @@ public final class ObjectPreview implements ViewScene
             throw new IllegalArgumentException("Zoom out of [1, " + MAX_ZOOM + "]: " + value);
         }
         zoom = value;
-        camera.setZoom(zoom);
-        view = camera.getViewTransform(0.0);
+        camera.getZoom().set(zoom);
+        view.sample(camera, 0.0);
         if (sheet != null)
         {
             sheet.setZoom(zoom);
@@ -414,7 +414,7 @@ public final class ObjectPreview implements ViewScene
      */
     public double getScale()
     {
-        return view.scale();
+        return view.getScale();
     }
 
     /**
@@ -481,7 +481,7 @@ public final class ObjectPreview implements ViewScene
         }
         if (shapesVisible)
         {
-            content.drawShapes(buffer, shapes, view, alpha);
+            content.drawShapes(buffer, view, logicalWidth, logicalHeight, alpha);
         }
     }
 

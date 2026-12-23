@@ -16,7 +16,7 @@ final class EditorLauncher
   static int launch(String[] args, InputStream in, PrintStream out, PrintStream err, EditorExtension... extensions)
   static EditorRegistry createRegistry(EditorExtension... extensions)
 interface EditorPictures
-  boolean isDrawn(String format)
+  boolean isDrawn(EditorRegistry registry, String format)
   PixelBuffer draw(EditDocument document, EditorRegistry registry, Resources resources, int width, int height, int steps)
 final class EditorRegistry
   static final int DEFAULT_LOGICAL_WIDTH
@@ -38,6 +38,8 @@ final class EditorRegistry
   EditFormat getEditFormat(String format)
   EditFormat getEditFormat(String format, File folder)
   Schema getSchema(String format)
+  void addPreview(String format, PreviewFactory factory)
+  PreviewFactory getPreview(String format)
   void addInspector(Schema schema, String inspector)
   void addInspector(Parameter.Type type, String inspector)
   String getInspector(Schema schema)
@@ -159,10 +161,18 @@ final class PlaytestValues
   double getNumber(String probe)
   boolean isTrue(String probe)
   String getText(String probe)
+interface PreviewFactory
+  ViewScene create(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int width, int height)
 record Problem(File file, int line, int column, String path, String id, String parameter, String message)
+  static String describe(Exception exception)
 record ProjectFile(File file, String format, Problem problem)
   boolean hasFormat()
   boolean hasProblem()
+final class ProjectPaths
+  static File getFolder(List<File> folders, File file)
+  static String getName(List<File> folders, File file)
+  static File getResourceFolder(File file, ResourceKey key)
+  static List<String> getKeys(Workspace workspace, File folder, String format)
 final class SaveConflictException extends IOException
   SaveConflictException(File file)
   File getFile()
@@ -180,6 +190,12 @@ final class StageMap
     boolean isRefused()
   record Edge(String from, int layer, int index, String exit, String to, String entry, Transition transition)
   record Issue(String level, String message)
+final class ThemeGenerator
+  static final double DEFAULT_CONTRAST
+  static final int MAX_SHIFT_PERCENT
+  ThemeGenerator(int skyTop, int skyHorizon, int light, int shade)
+  ThemeGenerator(int skyTop, int skyHorizon, int light, int shade, double contrast, int colorDepth)
+  byte[] generate(ResourceKey palette, RasterPalette sources, int skyLines, int levelLines)
 final class Validator
   Validator(EditorRegistry registry)
   ProjectFile check(File file)throws IOException
@@ -191,6 +207,10 @@ final class ViewPlatform extends AbstractPlatform
   void start(LoopDriver driver, Inbox inbox)
   ThreadWorkerPool getWorkerPool()
   LogicalSize setLogicalSize(LogicalSize size)
+interface ViewScene
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  default void close()
 final class Workspace
   Workspace(EditorRegistry registry, List<File> folders)
   EditorRegistry getRegistry()
@@ -199,6 +219,7 @@ final class Workspace
   ProjectFile getFile(File file)
   Resources getResources(File file)
   Resources getEditedResources(File file)
+  Resources getLiveResources(File file)
   List<Problem> getProblems()
   boolean canOpen(File file)
   EditDocument open(File file)throws IOException
@@ -230,6 +251,7 @@ package com.b3dgs.lionengine.editor.inspector
 
 final class InspectorModel
   InspectorModel(Workspace workspace, File file)
+  static InspectorModel ofObject(Workspace workspace, File file, int layer, int object)
   File getFile()
   int getRevision()
   List<InspectorRow> getRows()
@@ -296,7 +318,7 @@ interface AttachmentListener
   default void onEnded(String reason)
 final class GameAttachment implements AutoCloseable
   static final String NO_FILE
-  GameAttachment(Workspace workspace, AttachmentListener listener, NetworkTime time)
+  GameAttachment(Workspace workspace, AttachmentListener listener, Clock time)
   void connect(SessionWay way, NetAddress game, String code, String editorName)
   void connect(Transport transport, NetAddress game, String code, String editorName)
   void update()
@@ -333,6 +355,14 @@ final class EngineView
   void close()
 interface FrameListener
   void framePresented(RenderBackend backend)
+final class GamePreview implements ViewScene
+  GamePreview(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int width, int height)
+  boolean reload(EditDocument document)
+  String getRefusal()
+  ViewScene getScene()
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  void close()
 record LevelMarker(int layer, int index, LevelObject object, boolean drawn)
 final class LevelPreview implements ViewScene
   static final int MIN_ZOOM
@@ -340,6 +370,7 @@ final class LevelPreview implements ViewScene
   static final int NO_CELL
   LevelPreview(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int logicalWidth, int logicalHeight)
   boolean reload(EditDocument document)
+  boolean refresh(EditDocument document)
   String getRefusal()
   Level getLevel()
   TileMap getMap(int layer)
@@ -443,7 +474,7 @@ final class ParticlePreview implements ViewScene
   void render(CommandBuffer buffer, double alpha)
   void close()
 final class PreviewScenes
-  static boolean has(String format)
+  static boolean has(EditorRegistry registry, String format)
   static ViewScene create(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int width, int height)
 final class SheetPreview implements ViewScene
   static final int MIN_ZOOM
@@ -475,11 +506,165 @@ final class SheetPreview implements ViewScene
 final class ViewPictures implements EditorPictures, EditorExtension
   ViewPictures()
   void register(EditorRegistry registry)
-  boolean isDrawn(String format)
+  boolean isDrawn(EditorRegistry registry, String format)
   PixelBuffer draw(EditDocument document, EditorRegistry registry, Resources resources, int width, int height, int steps)
-interface ViewScene
-  void update(double stepSeconds)
-  void render(CommandBuffer buffer, double alpha)
-  default void close()
 interface ViewSceneFactory
   ViewScene create(RenderBackend backend)
+
+package com.b3dgs.lionengine.editor.view.level
+
+interface BlockChoices
+  void show(List<String> keys, List<TileBlock> blocks, Tileset tileset)
+  TileBlock getSelected()
+  void setCutEnabled(boolean enabled)
+  void setRefusal(String text)
+final class BlockTools implements LevelGesture
+  static final String FILE
+  static final String NEW_FILE
+  static final String NEW_KEY
+  static final String NAMES
+  static final String ERROR_SELECTION
+  boolean show(int tileLayer)
+  boolean press(LevelPress press)
+  void drag(LevelPress press)
+  boolean release(LevelPress press)
+  void cancel()
+  void update()
+  boolean isActive()
+  TileArea getSelection()
+  boolean cut()
+final class BrushTools implements LevelGesture, WorkspaceListener
+  static final String REPORTED
+  boolean show(int tileLayer)
+  boolean press(LevelPress press)
+  void drag(LevelPress press)
+  boolean release(LevelPress press)
+  void setSeed(long seed)
+  void cancel()
+  boolean isActive()
+  List<TileCell> getStroke()
+  TileArea getRectangle()
+  List<TileCell> getReported()
+  LevelBrush getLearnt()
+  int getSkipped()
+  void notifyWorkspaceChanged(WorkspaceChange change, File changed)
+  static TileLayer getTiles(Level level, int index)
+final class CellTools implements LevelGesture
+  boolean press(LevelPress press)
+  void drag(LevelPress press)
+  boolean release(LevelPress press)
+  void cancel()
+  boolean isActive()
+  List<TileCell> getStroke()
+interface ClassChoices
+  void show(TileClasses classes, Tileset tileset)
+  int getSelected()
+  void setReport(String text)
+record LevelChoices(TileChoices tiles, ClassChoices classes, BlockChoices blocks, IntSupplier mark, Supplier<LevelObject> definition)
+interface LevelEdit
+  static LevelEdit addTiles(int index, String name, String tileset, Level level)
+  static LevelEdit addObjects(int index, String name)
+  OperationGroup create(LevelEdits edits)
+  default String apply(Workspace workspace, File file)
+interface LevelGesture
+  boolean press(LevelPress press)
+  default void drag(LevelPress press)
+  default void point(LevelPress press)
+  boolean release(LevelPress press)
+  void cancel()
+  default void update()
+  boolean isActive()
+final class LevelHits
+  static double[] getPoints(LevelShape shape)
+record LevelItem(int layer, boolean shape, int index)
+  ObjectLayer getLayer(Level level)
+  LevelObject getObject(Level level)
+  LevelShape getShape(Level level)
+  boolean isIn(Level level)
+final class LevelLinks
+  LevelLinks(Workspace workspace, File file)
+  List<String> getLevels()
+  List<String> getEntries(String key)
+  static List<String> getKeys(Workspace workspace, File file, String format)
+record LevelPress(LevelTool tool, int layer, TileCell cell, double x, double y, double tolerance, int clicks, boolean free)
+interface LevelPrompt
+  String choose(String title, List<String> values)
+  String askText(String title, String text)
+enum LevelTool
+  PAINT, ERASE, FILL, PICK, SELECT, BRUSH, BLOCK, PLACE, POINT, RECTANGLE, POLYGON, POLYLINE, MARKS, ENTRY, CHECKPOINT, EXIT
+  Group getGroup()
+  LevelShape.Kind getShape()
+  String toString()
+  enum Group
+    TILES, SELECTION, BRUSH, BLOCKS, MARKS, OBJECTS, PLACES
+final class LevelTools implements LevelGesture
+  LevelTools(LevelPreview preview, LevelPrompt dialogs, LevelChoices choices, Workspace workspace, File file, Predicate<LevelEdit> post, Runnable selected)
+  boolean press(LevelPress press)
+  void drag(LevelPress press)
+  void point(LevelPress press)
+  boolean release(LevelPress press)
+  void cancel()
+  void update()
+  boolean isActive()
+  boolean remove()
+  void close()
+  TilePainter getPainter()
+  ObjectTools getObjects()
+  BrushTools getBrush()
+  BlockTools getBlocks()
+  CellTools getCells()
+  PlaceTools getPlaces()
+final class ObjectTools implements LevelGesture
+  static final String SHAPE_NAME
+  boolean press(LevelPress press)
+  void point(LevelPress press)
+  boolean release(LevelPress press)
+  boolean remove()
+  void cancel()
+  void update()
+  void select(LevelItem item)
+  LevelItem getSelection()
+  boolean isActive()
+  double[] getMovedObject()
+  LevelShape getPendingShape()
+final class PlaceChanges
+  static LevelEntry rename(LevelEntry entry, String name)
+  static LevelCheckpoint change(LevelCheckpoint checkpoint, String name, int order)
+  static LevelExit change(LevelExit exit, String name, String level, String entry, Transition transition)
+record PlaceItem(LevelTool kind, int layer, int index)
+  ObjectLayer getLayer(Level level)
+  LevelEntry getEntry(Level level)
+  LevelCheckpoint getCheckpoint(Level level)
+  LevelExit getExit(Level level)
+  boolean exists(Level level)
+  LevelArea getArea(Level level)
+final class PlaceTools implements LevelGesture
+  static final String PLACE_NAME
+  static final String ERROR_NO_ENTRY
+  boolean press(LevelPress press)
+  void point(LevelPress press)
+  boolean release(LevelPress press)
+  boolean remove()
+  void cancel()
+  void update()
+  void select(PlaceItem item)
+  void selectExit(int layer, int index)
+  PlaceItem getSelection()
+  boolean isActive()
+  LevelArea getPendingArea()
+record TileArea(int tx, int ty, int width, int height)
+record TileCell(int tx, int ty)
+  boolean isIn(TileLayer tiles)
+interface TileChoices
+  int getTile()
+  int getOrientation()
+  boolean isAutoTiling()
+  void select(int tile, int orientation)
+final class TilePainter implements LevelGesture
+  boolean press(LevelPress press)
+  void drag(LevelPress press)
+  boolean release(LevelPress press)
+  void cancel()
+  boolean isActive()
+  List<TileCell> getStroke()
+  TileArea getFill()

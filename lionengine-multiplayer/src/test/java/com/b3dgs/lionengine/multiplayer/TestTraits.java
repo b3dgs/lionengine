@@ -77,7 +77,7 @@ final class TestTraits
      * @param value The value.
      * @return {@code true} if valid for a size, a speed limit or a duration.
      */
-    static boolean isPositive(double value)
+    static boolean isNotNegative(double value)
     {
         return value >= 0.0;
     }
@@ -141,7 +141,7 @@ final class TestTraits
         {
             trait.setVelocity(reader.readDouble(), reader.readDouble());
             final double maxSpeed = reader.readDouble();
-            if (isPositive(maxSpeed))
+            if (isNotNegative(maxSpeed))
             {
                 trait.setMaxSpeed(maxSpeed);
             }
@@ -169,7 +169,7 @@ final class TestTraits
         {
             trait.setAcceleration(reader.readDouble());
             final double terminal = reader.readDouble();
-            if (isPositive(terminal))
+            if (isNotNegative(terminal))
             {
                 trait.setTerminalVelocity(terminal);
             }
@@ -207,7 +207,7 @@ final class TestTraits
             trait.setGrounded(reader.readBoolean());
             trait.setJumpHeld(reader.readBoolean());
             trait.setVariableHeight(reader.readBoolean());
-            if (isFinitePositive(impulse) && isFinitePositive(coyote) && isFinitePositive(buffer) && cut <= 1.0)
+            if (isFiniteNotNegative(impulse) && isFiniteNotNegative(coyote) && isFiniteNotNegative(buffer) && cut <= 1.0)
             {
                 trait.setImpulse(impulse);
                 trait.setCoyoteTime(coyote);
@@ -226,9 +226,9 @@ final class TestTraits
          * @param value The value.
          * @return {@code true} if valid.
          */
-        private static boolean isFinitePositive(double value)
+        private static boolean isFiniteNotNegative(double value)
         {
-            return isPositive(value) && Double.isFinite(value);
+            return isNotNegative(value) && Double.isFinite(value);
         }
     }
 
@@ -259,7 +259,7 @@ final class TestTraits
             trait.setLayer(reader.readInt());
             trait.setMask(reader.readInt());
             trait.setTrigger(reader.readBoolean());
-            if (Double.isFinite(width + height + offsetX + offsetY) && isPositive(width) && isPositive(height))
+            if (Double.isFinite(width + height + offsetX + offsetY) && isNotNegative(width) && isNotNegative(height))
             {
                 trait.setSize(width, height);
                 trait.setOffset(offsetX, offsetY);
@@ -286,7 +286,7 @@ final class TestTraits
         public void read(NetReader reader, Lifetime trait)
         {
             final double duration = reader.readDouble();
-            if (isPositive(duration))
+            if (isNotNegative(duration))
             {
                 trait.setDuration(duration);
             }

@@ -24,6 +24,7 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncLoading;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.WorkerPool;
@@ -111,8 +112,6 @@ public final class ImageCache
     private static final String NAME_KEY = "Key";
     /** Name of the discriminator argument, for the messages. */
     private static final String NAME_DISCRIMINATOR = "Discriminator";
-    /** Error message of a {@code null} argument, after its name, as in the other modules. */
-    private static final String ERROR_NULL = " must not be null";
     /** Error message of an invalid extension. */
     private static final String ERROR_EXTENSION = "Extension empty or with a dot: ";
     /** Error message of a key without decoder. */
@@ -145,21 +144,6 @@ public final class ImageCache
     private static final String ERROR_LIMIT_UNIT = " bytes used";
     /** Error message of a packed image reloaded with another size. */
     private static final String ERROR_PACKED_SIZE = "Packed image reloaded with another size, pack it again: ";
-
-    /**
-     * Checks that an argument is not {@code null}, for the public types of the package.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
-    }
 
     /**
      * Returns the bytes held by pixels.
@@ -218,8 +202,8 @@ public final class ImageCache
     {
         super();
 
-        checkNotNull(resources, "Resources");
-        checkNotNull(textures, "Textures");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(textures, "Textures");
         if (maxBytes <= 0L)
         {
             throw new IllegalArgumentException(ERROR_MAX_BYTES + maxBytes);
@@ -244,8 +228,8 @@ public final class ImageCache
     public void setDecoder(String extension, ImageDecoder decoder)
     {
         thread.checkConfiguration();
-        checkNotNull(extension, "Extension");
-        checkNotNull(decoder, "Decoder");
+        Checks.notNull(extension, "Extension");
+        Checks.notNull(decoder, "Decoder");
         if (extension.isEmpty() || extension.indexOf(DOT) >= 0)
         {
             throw new IllegalArgumentException(ERROR_EXTENSION + extension);
@@ -269,7 +253,7 @@ public final class ImageCache
     public Image load(ResourceKey key)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         final ImageEntry entry = entries.get(new ImageKey(key, DECODED));
         final Image image;
         if (entry == null)
@@ -308,9 +292,9 @@ public final class ImageCache
     public AsyncHandle<Image> loadAsync(ResourceKey key, WorkerPool workers, Inbox inbox)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
-        checkNotNull(workers, "Workers");
-        checkNotNull(inbox, "Inbox");
+        Checks.notNull(key, NAME_KEY);
+        Checks.notNull(workers, "Workers");
+        Checks.notNull(inbox, "Inbox");
         final ImageEntry entry = entries.get(new ImageKey(key, DECODED));
         final ImageDecoder decoder = decoders.get(key.getExtension());
         final AsyncHandle<Image> handle;
@@ -345,9 +329,9 @@ public final class ImageCache
     public Image add(ResourceKey key, String discriminator, PixelBuffer pixels)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
-        checkNotNull(discriminator, NAME_DISCRIMINATOR);
-        checkNotNull(pixels, "Pixels");
+        Checks.notNull(key, NAME_KEY);
+        Checks.notNull(discriminator, NAME_DISCRIMINATOR);
+        Checks.notNull(pixels, "Pixels");
         if (discriminator.isEmpty())
         {
             throw new IllegalArgumentException(ERROR_DECODED + key);
@@ -372,8 +356,8 @@ public final class ImageCache
      * images and derived images alike, and releases its own handle. The variant is computed once from the pixels of
      * the source, with {@link ColorTransform#apply(int)}, and gets its own texture; the source never changes, and a
      * development reload of the source leaves the variant unchanged. An identity transform gives a new handle on the
-     * source image itself. To bake only what a backend cannot apply per frame, give
-     * {@link ColorTransform#getBakedPart(com.b3dgs.lionengine.render.ColorCapability)}.
+     * source image itself. To bake only what a render command cannot carry, give
+     * {@link ColorTransform#getBakedPart()}.
      * </p>
      *
      * @param source The image to transform, from this cache (never {@code null}).
@@ -386,8 +370,8 @@ public final class ImageCache
     public Image bake(Image source, ColorTransform transform)
     {
         thread.check();
-        checkNotNull(source, "Source");
-        checkNotNull(transform, "Transform");
+        Checks.notNull(source, "Source");
+        Checks.notNull(transform, "Transform");
         if (!source.belongsTo(this))
         {
             throw new IllegalArgumentException(ERROR_OTHER_CACHE + source.getKey());
@@ -451,8 +435,8 @@ public final class ImageCache
     public IndexMap bakeIndexMap(Image image, RasterPalette palette)
     {
         thread.check();
-        checkNotNull(image, "Image");
-        checkNotNull(palette, "Palette");
+        Checks.notNull(image, "Image");
+        Checks.notNull(palette, "Palette");
         if (!image.belongsTo(this))
         {
             throw new IllegalArgumentException(ERROR_OTHER_CACHE + image.getKey());
@@ -570,8 +554,8 @@ public final class ImageCache
     public Image acquire(ResourceKey key, String discriminator)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
-        checkNotNull(discriminator, NAME_DISCRIMINATOR);
+        Checks.notNull(key, NAME_KEY);
+        Checks.notNull(discriminator, NAME_DISCRIMINATOR);
         final ImageEntry entry = entries.get(new ImageKey(key, discriminator));
         if (entry == null)
         {
@@ -592,8 +576,8 @@ public final class ImageCache
     public boolean has(ResourceKey key, String discriminator)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
-        checkNotNull(discriminator, NAME_DISCRIMINATOR);
+        Checks.notNull(key, NAME_KEY);
+        Checks.notNull(discriminator, NAME_DISCRIMINATOR);
         return entries.containsKey(new ImageKey(key, discriminator));
     }
 
@@ -636,7 +620,7 @@ public final class ImageCache
     public void reload(ResourceKey key)
     {
         thread.check();
-        checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         final ImageEntry entry = entries.get(new ImageKey(key, DECODED));
         if (entry == null)
         {

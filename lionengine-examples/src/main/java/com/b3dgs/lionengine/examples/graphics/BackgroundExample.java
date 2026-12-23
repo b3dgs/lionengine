@@ -16,13 +16,13 @@
  */
 package com.b3dgs.lionengine.examples.graphics;
 
-import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundDefinition;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Background;
+import com.b3dgs.lionengine.scenery.BackgroundDefinition;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
 
 /**
  * A background read from its definition file, drawn through the render commands, then given a deeper floor while it

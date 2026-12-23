@@ -43,7 +43,7 @@ Particles move with the update step, like everything else: pass the length of th
 
 ## Draw them
 
-The render step adds the particles to the command buffer, using the view transform of your camera and the interpolation of the loop. The emitter that is drawn first is below the next one by its layer.
+The render step adds the particles to the command buffer, using the scale and the offsets of the view of your camera (`CameraView`) and the interpolation of the loop. The emitter that is drawn first is below the next one by its layer.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/graphics/ParticleExample.java#particle-render{java}
 

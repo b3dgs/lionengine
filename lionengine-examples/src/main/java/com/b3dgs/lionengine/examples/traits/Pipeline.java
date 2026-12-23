@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.ShapeQuery;
@@ -140,10 +141,7 @@ public final class Pipeline implements CollisionListener
      */
     public static Pipeline create(ShapeQuery tiles)
     {
-        if (tiles == null)
-        {
-            throw new IllegalArgumentException("Tiles are null");
-        }
+        Checks.notNull(tiles, "Tiles");
         final Pipeline pipeline = new Pipeline(tiles);
         pipeline.collision.addCollisionListener(pipeline);
         return pipeline;

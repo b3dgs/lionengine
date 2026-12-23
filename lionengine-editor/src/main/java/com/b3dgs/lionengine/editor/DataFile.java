@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor;
 
 import java.io.File;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -60,9 +61,9 @@ public record DataFile(String source, JsonValue root, Resources resources, Resou
      */
     public DataFile
     {
-        if (source == null || root == null || resources == null || key == null)
-        {
-            throw new IllegalArgumentException("Data file source, root, resources and key must not be null");
-        }
+        Checks.notNull(source, "Data file source");
+        Checks.notNull(root, "Root");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(key, "Key");
     }
 }

@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
@@ -84,9 +85,9 @@ import com.b3dgs.lionengine.Schema;
  * <p>
  * Any other member is an error, as are a duplicate id, a quality or an attribute an item names without the catalog
  * declaring it, a size, a stack or a container side below 1, a container of more than {@value Inventory#MAX_CELLS}
- * cells or stackable, a malformed color, an icon rectangle with a negative corner or a side below 1, and a version
- * above {@value #VERSION}: each is a {@link DefinitionException} giving the file, the line, the column, the JSON path
- * and the field.
+ * cells or stackable, a malformed color, an icon key that is not a valid resource key, an icon rectangle with a
+ * negative corner or a side below 1, and a version above {@value #VERSION}: each is a {@link DefinitionException}
+ * giving the file, the line, the column, the JSON path and the field.
  * </p>
  *
  * <p>
@@ -105,8 +106,6 @@ public final class ItemCatalog
 
     /** Value of an index with no entry. */
     private static final int NONE = -1;
-    /** End of the message of a list that is {@code null}. */
-    private static final String NULL_LIST = " must not be null";
     /** End of the message of a list holding {@code null}. */
     private static final String NULL_ELEMENT = " must not hold null";
     /** Middle of the message of an id given twice. */
@@ -115,6 +114,8 @@ public final class ItemCatalog
     private static final String ITEM = "Item ";
     /** End of the message of an item naming what the catalog does not declare. */
     private static final String UNDECLARED = " not declared by the catalog";
+    /** Name of the argument in the message of a check. */
+    private static final String ID_NAME = "Id";
 
     /**
      * Returns the schema of the root of an item catalog definition file, the one its reader reads through.
@@ -154,10 +155,7 @@ public final class ItemCatalog
      */
     private static void checkList(List<?> list, String name)
     {
-        if (list == null)
-        {
-            throw new IllegalArgumentException(name + NULL_LIST);
-        }
+        Checks.notNull(list, name);
         final int count = list.size();
         for (int i = 0; i < count; i++)
         {
@@ -236,7 +234,7 @@ public final class ItemCatalog
      */
     public boolean hasDefinition(String id)
     {
-        checkId(id);
+        Checks.notNull(id, ID_NAME);
         return byId.containsKey(id);
     }
 
@@ -249,7 +247,7 @@ public final class ItemCatalog
      */
     public ItemDefinition getDefinition(String id)
     {
-        checkId(id);
+        Checks.notNull(id, ID_NAME);
         final ItemDefinition definition = byId.get(id);
         if (definition == null)
         {
@@ -347,20 +345,6 @@ public final class ItemCatalog
     }
 
     /**
-     * Checks that an id is given.
-     *
-     * @param id The id.
-     * @throws IllegalArgumentException If the id is {@code null}.
-     */
-    private static void checkId(String id)
-    {
-        if (id == null)
-        {
-            throw new IllegalArgumentException("Id must not be null");
-        }
-    }
-
-    /**
      * Returns the index of a quality.
      *
      * @param id The id of the quality.
@@ -369,7 +353,7 @@ public final class ItemCatalog
      */
     private int indexOfQuality(String id)
     {
-        checkId(id);
+        Checks.notNull(id, ID_NAME);
         final int count = qualities.size();
         int found = NONE;
         for (int i = 0; i < count && found == NONE; i++)
@@ -391,7 +375,7 @@ public final class ItemCatalog
      */
     private int indexOfAttribute(String id)
     {
-        checkId(id);
+        Checks.notNull(id, ID_NAME);
         final int count = attributes.size();
         int found = NONE;
         for (int i = 0; i < count && found == NONE; i++)

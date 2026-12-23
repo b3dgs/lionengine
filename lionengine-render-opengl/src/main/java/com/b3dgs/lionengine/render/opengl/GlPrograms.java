@@ -21,8 +21,10 @@ package com.b3dgs.lionengine.render.opengl;
  *
  * <p>
  * A shader that does not compile or a program that does not link is a programming error of the renderer or of a
- * custom filter: it throws an {@link IllegalStateException} with the log of the driver, like any failure of the render
- * callback (ADR-0017). The shaders are deleted once linked. Thread: the thread of the context.
+ * custom filter: {@link #link(Gl, String, String, String[])} throws an {@link IllegalStateException} with the log of
+ * the driver, like any failure of the render callback (ADR-0017). A custom filter may be asked first whether it can
+ * run (ADR-0479): {@link #build(Gl, String, String, String[], int[], int[])} returns that text instead. The shaders are
+ * deleted once linked. Thread: the thread of the context.
  * </p>
  */
 final class GlPrograms
@@ -32,29 +34,24 @@ final class GlPrograms
     /** Message of a program that does not link. */
     private static final String ERROR_LINK = "Program not linked: ";
 
+    /** Result of a program built. */
+    static final String BUILT = "";
+
     /**
      * Compiles a shader.
      *
      * @param gl The binding.
-     * @param type The shader type.
+     * @param shader The shader name.
      * @param source The source.
-     * @param status The array receiving the status.
-     * @return The shader name.
-     * @throws IllegalStateException If the shader does not compile.
+     * @return {@link #BUILT}, or the error with the log of the driver if the shader does not compile.
      */
-    private static int compile(Gl gl, int type, String source, int[] status)
+    private static String compile(Gl gl, int shader, String source)
     {
-        final int shader = gl.glCreateShader(type);
+        final int[] status = new int[1];
         gl.glShaderSource(shader, source);
         gl.glCompileShader(shader);
         gl.glGetShaderiv(shader, GlValues.COMPILE_STATUS, status, 0);
-        if (status[0] == 0)
-        {
-            final String log = gl.glGetShaderInfoLog(shader);
-            gl.glDeleteShader(shader);
-            throw new IllegalStateException(ERROR_COMPILE + log);
-        }
-        return shader;
+        return status[0] == 0 ? ERROR_COMPILE + gl.glGetShaderInfoLog(shader) : BUILT;
     }
 
     /**
@@ -74,55 +71,76 @@ final class GlPrograms
         {
             indices[i] = i;
         }
-        return link(gl, vertex, fragment, attributes, indices);
+        final int[] name = new int[1];
+        final String error = build(gl, vertex, fragment, attributes, indices, name);
+        if (!error.isEmpty())
+        {
+            throw new IllegalStateException(error);
+        }
+        return name[0];
     }
 
     /**
      * Compiles and links a program, its attributes bound to the given indices; several names may share an index when
-     * at most one of them is used by the shaders (ADR-0135).
+     * at most one of them is used by the shaders (ADR-0135). It changes no state of the context but its objects, and
+     * leaves none behind when it fails.
      *
      * @param gl The binding.
      * @param vertex The source of the vertex shader.
      * @param fragment The source of the fragment shader.
      * @param attributes The attribute names.
      * @param indices The index of each attribute name.
-     * @return The program name.
-     * @throws IllegalStateException If a shader does not compile or the program does not link.
+     * @param name The array receiving the program name at {@code 0}, without meaning on an error.
+     * @return {@link #BUILT}, or the error with the log of the driver if a shader does not compile or the program does
+     *         not link.
      */
-    static int link(Gl gl, String vertex, String fragment, String[] attributes, int[] indices)
+    static String build(Gl gl, String vertex, String fragment, String[] attributes, int[] indices, int[] name)
     {
-        final int[] status = new int[1];
-        final int vertexShader = compile(gl, GlValues.VERTEX_SHADER, vertex, status);
-        final int fragmentShader;
-        try
+        final int vertexShader = gl.glCreateShader(GlValues.VERTEX_SHADER);
+        final int fragmentShader = gl.glCreateShader(GlValues.FRAGMENT_SHADER);
+        String error = compile(gl, vertexShader, vertex);
+        if (error.isEmpty())
         {
-            fragmentShader = compile(gl, GlValues.FRAGMENT_SHADER, fragment, status);
+            error = compile(gl, fragmentShader, fragment);
         }
-        finally
+        if (error.isEmpty())
         {
-            if (status[0] == 0)
-            {
-                gl.glDeleteShader(vertexShader);
-            }
+            final int program = gl.glCreateProgram();
+            gl.glAttachShader(program, vertexShader);
+            gl.glAttachShader(program, fragmentShader);
+            error = assemble(gl, program, attributes, indices);
+            name[0] = program;
         }
-        final int program = gl.glCreateProgram();
-        gl.glAttachShader(program, vertexShader);
-        gl.glAttachShader(program, fragmentShader);
+        gl.glDeleteShader(vertexShader);
+        gl.glDeleteShader(fragmentShader);
+        return error;
+    }
+
+    /**
+     * Links a program whose shaders are attached, and deletes it when it does not link.
+     *
+     * @param gl The binding.
+     * @param program The program name.
+     * @param attributes The attribute names.
+     * @param indices The index of each attribute name.
+     * @return {@link #BUILT}, or the error with the log of the driver if the program does not link.
+     */
+    private static String assemble(Gl gl, int program, String[] attributes, int[] indices)
+    {
         for (int i = 0; i < attributes.length; i++)
         {
             gl.glBindAttribLocation(program, indices[i], attributes[i]);
         }
         gl.glLinkProgram(program);
-        gl.glDeleteShader(vertexShader);
-        gl.glDeleteShader(fragmentShader);
+        final int[] status = new int[1];
         gl.glGetProgramiv(program, GlValues.LINK_STATUS, status, 0);
+        String error = BUILT;
         if (status[0] == 0)
         {
-            final String log = gl.glGetProgramInfoLog(program);
+            error = ERROR_LINK + gl.glGetProgramInfoLog(program);
             gl.glDeleteProgram(program);
-            throw new IllegalStateException(ERROR_LINK + log);
         }
-        return program;
+        return error;
     }
 
     /**

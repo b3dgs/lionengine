@@ -25,8 +25,9 @@ import java.util.concurrent.FutureTask;
  *
  * <p>
  * The worker writes the result or the failure of the work, then the volatile flag {@code worked}, then posts the
- * event; the runtime thread reads the flag first at delivery, so it sees what the worker wrote. Every other field is
- * read and written on the runtime thread only.
+ * event; the runtime thread reads the flag first at delivery, so it sees what the worker wrote. A worker that gives up
+ * posting discards the result itself, which no other thread reads then. Every other field is read and written on the
+ * runtime thread only.
  * </p>
  *
  * @param <R> The type of the result of the work.
@@ -98,6 +99,8 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     private final AsyncWork<R> work;
     /** The completion, {@code null} for a final handle. */
     private final AsyncCompletion<R, T> completion;
+    /** The receiver of a result not completed, {@code null} for a final handle. */
+    private final AsyncDiscard<R> discard;
     /** {@code true} when the work runs on the submitting thread. */
     private final boolean synchronous;
     /** The event delivering the result, created once. */
@@ -123,19 +126,26 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
      * @param inbox The inbox of the result.
      * @param work The work.
      * @param completion The completion.
+     * @param discard The receiver of a result not completed.
      * @param synchronous {@code true} when the pool has no worker.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    AsyncRequest(Inbox inbox, AsyncWork<R> work, AsyncCompletion<R, T> completion, boolean synchronous)
+    AsyncRequest(Inbox inbox,
+                 AsyncWork<R> work,
+                 AsyncCompletion<R, T> completion,
+                 AsyncDiscard<R> discard,
+                 boolean synchronous)
     {
         super();
 
         checkNotNull(inbox, "Inbox");
         checkNotNull(work, "Work");
         checkNotNull(completion, "Completion");
+        checkNotNull(discard, "Discard");
         this.inbox = inbox;
         this.work = work;
         this.completion = completion;
+        this.discard = discard;
         this.synchronous = synchronous;
     }
 
@@ -149,6 +159,7 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
         inbox = null;
         work = null;
         completion = null;
+        discard = null;
         synchronous = true;
     }
 
@@ -246,7 +257,8 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     }
 
     /**
-     * Posts the result; on a worker, retries until the inbox accepts it or the worker is interrupted.
+     * Posts the result; on a worker, retries until the inbox accepts it or the worker is interrupted. A result never
+     * accepted is discarded.
      */
     private void post()
     {
@@ -254,6 +266,7 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
         if (waiting && synchronous)
         {
             fail(new IllegalStateException(ERROR_INBOX));
+            discardResult();
             waiting = false;
         }
         while (waiting)
@@ -266,8 +279,22 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
             catch (final InterruptedException exception)
             {
                 Thread.currentThread().interrupt();
+                discardResult();
                 waiting = false;
             }
+        }
+    }
+
+    /**
+     * Gives the result of the work, if it has one, to the receiver of the results not completed.
+     */
+    private void discardResult()
+    {
+        final R discarded = result;
+        result = null;
+        if (discarded != null)
+        {
+            discard.discard(discarded);
         }
     }
 
@@ -286,8 +313,12 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
             {
                 fail(workFailure);
             }
+            result = null;
         }
-        result = null;
+        else if (worked)
+        {
+            discardResult();
+        }
         workFailure = null;
     }
 

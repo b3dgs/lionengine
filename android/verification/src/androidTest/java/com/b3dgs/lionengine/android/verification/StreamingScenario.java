@@ -30,10 +30,10 @@ import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.WorkerPool;
-import com.b3dgs.lionengine.composition.LevelChange;
-import com.b3dgs.lionengine.composition.LevelObjectKind;
-import com.b3dgs.lionengine.composition.LevelObjects;
-import com.b3dgs.lionengine.composition.LevelOffset;
+import com.b3dgs.lionengine.composition.level.LevelChange;
+import com.b3dgs.lionengine.composition.level.LevelObjectKind;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
+import com.b3dgs.lionengine.composition.level.LevelOffset;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -262,7 +262,7 @@ final class StreamingScenario
         level = new LevelLoader(resources).withCheck(check).load(FIRST);
         maps = LevelMaps.create(level, group, resources);
         ids = builder.build(level);
-        collision.setTiles(maps.getMap(GROUND));
+        collision.setTiles(maps.getLayers().getMap(GROUND));
     }
 
     /**
@@ -328,7 +328,7 @@ final class StreamingScenario
                                          scenario.offset.y(),
                                          longest);
         final boolean done = scenario.phase == PHASES.length - 1;
-        scenario.maps.close();
+        scenario.maps.getLayers().close();
         scenario.group.release();
         if (scenario.failure != null)
         {

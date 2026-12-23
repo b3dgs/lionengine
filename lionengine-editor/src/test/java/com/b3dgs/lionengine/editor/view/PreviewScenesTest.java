@@ -35,9 +35,9 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
  * Test the refusals of the table of the views: a format without view, a view the render backend cannot draw
@@ -80,9 +80,9 @@ final class PreviewScenesTest
         final Resources resources = workspace.getResources(strings.toFile());
         final TextureStore textures = new PlainTextures();
 
-        assertFalse(PreviewScenes.has(null));
-        assertFalse(PreviewScenes.has(StringTable.FORMAT));
-        assertTrue(PreviewScenes.has(ThemeLoader.FORMAT));
+        assertFalse(PreviewScenes.has(registry, null));
+        assertFalse(PreviewScenes.has(registry, StringTable.FORMAT));
+        assertTrue(PreviewScenes.has(registry, ThemeLoader.FORMAT));
         assertThrows(IllegalArgumentException.class,
                      () -> PreviewScenes.create(null, registry, resources, textures, 1, 1));
         assertEquals("No view of the format " + StringTable.FORMAT,

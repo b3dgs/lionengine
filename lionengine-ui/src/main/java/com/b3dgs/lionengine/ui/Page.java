@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Widgets of one screen in order, with an axis or a grid, a wrap flag, links and one focused widget (REQ-UI-002,
  * REQ-UI-008, ADR-0198 decisions 3, 8 and 10, ADR-0201, ADR-0207, ADR-0276, ADR-0281, ADR-0467).
@@ -84,20 +86,10 @@ public final class Page
 {
     /** Name of a widget, for the messages. */
     private static final String NAME_WIDGET = "Widget";
-
-    /**
-     * Checks a spacing.
-     *
-     * @param spacing The spacing.
-     * @throws IllegalArgumentException If the spacing is negative.
-     */
-    private static void checkSpacing(int spacing)
-    {
-        if (spacing < 0)
-        {
-            throw new IllegalArgumentException("Spacing negative: " + spacing);
-        }
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String SIZE_NAME = "Size";
+    /** Name of the argument in the message of a check. */
+    private static final String SPACING_NAME = "Spacing";
 
     /**
      * Tells whether an index is in a list or the search wraps.
@@ -149,7 +141,7 @@ public final class Page
     {
         super();
 
-        Widget.checkNotNull(screen, "Screen");
+        Checks.notNull(screen, "Screen");
         this.screen = screen;
     }
 
@@ -176,7 +168,7 @@ public final class Page
      */
     public void add(Widget widget)
     {
-        Widget.checkNotNull(widget, NAME_WIDGET);
+        Checks.notNull(widget, NAME_WIDGET);
         if (widget.getPage() != null)
         {
             throw new IllegalArgumentException("Widget already in a page: " + widget.getId());
@@ -249,7 +241,7 @@ public final class Page
      */
     public void setAxis(Axis axis)
     {
-        Widget.checkNotNull(axis, "Axis");
+        Checks.notNull(axis, "Axis");
         this.axis = axis;
     }
 
@@ -285,7 +277,7 @@ public final class Page
      */
     public void setFrame(int x, int y, int width, int height)
     {
-        Widget.checkSize(width, height);
+        Checks.positive(width, height, SIZE_NAME);
         frameX = x;
         frameY = y;
         frameWidth = width;
@@ -359,9 +351,9 @@ public final class Page
      */
     public void link(Widget widget, Direction direction, Widget target)
     {
-        Widget.checkNotNull(widget, NAME_WIDGET);
-        Widget.checkNotNull(direction, "Direction");
-        Widget.checkNotNull(target, "Target");
+        Checks.notNull(widget, NAME_WIDGET);
+        Checks.notNull(direction, "Direction");
+        Checks.notNull(target, "Target");
         if (widget.getPage() != this || target.getPage() != this)
         {
             throw new IllegalArgumentException("Link to a widget of another page: "
@@ -444,8 +436,8 @@ public final class Page
      */
     private void line(Placement next)
     {
-        Widget.checkSize(next.width(), next.height());
-        checkSpacing(next.spacing());
+        Checks.positive(next.width(), next.height(), SIZE_NAME);
+        Checks.notNegative(next.spacing(), SPACING_NAME);
         checkWidths(next.width());
         placement = next;
         columns = 0;
@@ -496,12 +488,9 @@ public final class Page
      */
     public void grid(int x, int y, int columns, int cellWidth, int cellHeight, int spacing)
     {
-        if (columns < 1)
-        {
-            throw new IllegalArgumentException("Columns below 1: " + columns);
-        }
-        Widget.checkSize(cellWidth, cellHeight);
-        checkSpacing(spacing);
+        Checks.positive(columns, "Columns");
+        Checks.positive(cellWidth, cellHeight, SIZE_NAME);
+        Checks.notNegative(spacing, SPACING_NAME);
         final int count = ordered.size();
         for (int i = 0; i < count; i++)
         {
@@ -558,7 +547,7 @@ public final class Page
      */
     public void setFocus(Widget widget)
     {
-        Widget.checkNotNull(widget, NAME_WIDGET);
+        Checks.notNull(widget, NAME_WIDGET);
         if (widget.getPage() != this)
         {
             throw new IllegalArgumentException("Focus to a widget of another page: " + widget.getId());

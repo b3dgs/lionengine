@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -34,7 +35,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
  * the listener, the values of the value widgets and the selection and scroll of the lists, the image buttons, the
  * tooltips, the shortcut codes, the gauges and the focus of a grid (REQ-UI-001 to REQ-UI-008, ADR-0198, ADR-0201,
- * ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0276, ADR-0281, ADR-0467).
+ * ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0276, ADR-0281, ADR-0467, ADR-0477).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are
@@ -133,13 +134,13 @@ import com.b3dgs.lionengine.resources.ResourceException;
  *
  * <p>
  * Listener ({@link #setListener(UiListener)}, one per screen): told during the update of each move of the focus by a
- * direction or a link ({@link UiListener#onFocused(Widget)}), of each activation of a button
- * and of the selected row of a list ({@link UiListener#onActivated(Widget)}, after the page of a button is opened), of
- * each change of a value or of the selection of a list by the player ({@link UiListener#onChanged(Widget)}, once per
- * change; {@link UiListener#onStepped(Widget, int)} for a choice, with its direction), and of {@code back} on the only
- * page. A focus given by a hovering mouse is told as a move; a focus given by a press, an opening or a {@code back} is
- * not. It may change the widgets, open and close pages, or close the screen: the update reads the top page again after
- * each call and stops once the screen is closed.
+ * direction or a link ({@link UiListener#onFocused(Widget)}), of each activation of a button and of the selected row of
+ * a list ({@link UiListener#onActivated(Widget)}, after the page of a button is opened and its {@link ButtonAction} was
+ * run, ADR-0477), of each change of a value or of the selection of a list by the player ({@link
+ * UiListener#onChanged(Widget)}, once per change; {@link UiListener#onStepped(Widget, int)} for a choice, with its
+ * direction), and of {@code back} on the only page. A focus given by a hovering mouse is told as a move; a focus given
+ * by a press, an opening or a {@code back} is not. It may change the widgets, open and close pages, or close the
+ * screen: the update reads the top page again after each call and stops once the screen is closed.
  * </p>
  *
  * <p>
@@ -206,14 +207,8 @@ public final class UiScreen implements AutoCloseable
      */
     private static void checkRepeat(double delaySeconds, double intervalSeconds)
     {
-        if (!Double.isFinite(delaySeconds) || delaySeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Repeat delay not finite or not positive: " + delaySeconds);
-        }
-        if (!Double.isFinite(intervalSeconds) || intervalSeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Repeat interval not finite or not positive: " + intervalSeconds);
-        }
+        Checks.positive(delaySeconds, "Repeat delay");
+        Checks.positive(intervalSeconds, "Repeat interval");
     }
 
     /** The theme. */
@@ -267,14 +262,14 @@ public final class UiScreen implements AutoCloseable
     {
         super();
 
-        Widget.checkNotNull(theme, "Theme");
-        Widget.checkNotNull(cache, "Cache");
-        Widget.checkNotNull(textures, "Textures");
+        Checks.notNull(theme, "Theme");
+        Checks.notNull(cache, "Cache");
+        Checks.notNull(textures, "Textures");
         this.theme = theme;
         shapes = new Shapes(textures);
         try
         {
-            images = new ThemeImages(theme, cache);
+            images = new ThemeImages(theme, cache, shapes);
         }
         catch (final IllegalArgumentException
                      | IllegalStateException
@@ -364,10 +359,7 @@ public final class UiScreen implements AutoCloseable
     public void setTooltipDelay(double seconds)
     {
         checkOpen();
-        if (!Double.isFinite(seconds) || seconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Tooltip delay not finite or not positive: " + seconds);
-        }
+        Checks.positive(seconds, "Tooltip delay");
         tooltips.setDelay(seconds);
     }
 
@@ -395,7 +387,7 @@ public final class UiScreen implements AutoCloseable
     public void setTooltipBounds(int x, int y, int width, int height)
     {
         checkOpen();
-        Widget.checkSize(width, height);
+        Checks.positive(width, height, "Size");
         tooltips.setBounds(x, y, width, height);
     }
 
@@ -416,7 +408,7 @@ public final class UiScreen implements AutoCloseable
     public void open(Page page)
     {
         checkOpen();
-        Widget.checkNotNull(page, "Page");
+        Checks.notNull(page, "Page");
         if (page.getScreen() != this)
         {
             throw new IllegalArgumentException("Page of another screen");
@@ -491,11 +483,8 @@ public final class UiScreen implements AutoCloseable
     public boolean update(UiInput input, double seconds)
     {
         checkOpen();
-        Widget.checkNotNull(input, "Input");
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Seconds not finite or negative: " + seconds);
-        }
+        Checks.notNull(input, "Input");
+        Checks.notNegative(seconds, "Seconds");
         confinement.check();
         final int moves = repeat.update(input, seconds);
         validateFocus();
@@ -542,7 +531,7 @@ public final class UiScreen implements AutoCloseable
     public void render(CommandBuffer commands, int layer)
     {
         checkOpen();
-        Widget.checkNotNull(commands, "Commands");
+        Checks.notNull(commands, "Commands");
         confinement.check();
         final int top = stack.size() - 1;
         if (top >= 0)
@@ -560,7 +549,8 @@ public final class UiScreen implements AutoCloseable
                 index++;
             }
             renderPage(commands, stack.get(top), pageLayer);
-            tooltips.render(commands, theme, shapes, images, stack.get(top), pageLayer);
+            final int color = theme.getTextColor(WidgetState.NORMAL);
+            tooltips.render(commands, images.getTooltip(), color, stack.get(top), pageLayer);
         }
     }
 
@@ -668,23 +658,22 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Activates a button or an image button: opens its page, unless it is already in the stack, then tells the
-     * listener.
+     * Opens the page of a button or an image button, if it has one that is not already in the stack.
      *
      * @param button The button.
      */
-    void activate(Widget button)
+    void openTarget(Widget button)
     {
         final Page page = button.target();
         if (page != null && indexOf(page) < 0)
         {
             push(page, button);
         }
-        listener.onActivated(button);
     }
 
     /**
-     * Tells the listener that the player activated a widget without page: the selected row of a list.
+     * Tells the listener that the player activated a widget: a button, after its page and its action, or the selected
+     * row of a list.
      *
      * @param widget The widget.
      */

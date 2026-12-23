@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.editor;
 import java.io.File;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * What the import of a level from a picture wrote and left to review (REQ-EDIT-016, ADR-0438).
  *
@@ -45,10 +47,9 @@ public record PictureReport(File level, List<File> written, int width, int heigh
      */
     public PictureReport
     {
-        if (level == null || written == null || notFound == null)
-        {
-            throw new IllegalArgumentException("Report level, files and cells must not be null");
-        }
+        Checks.notNull(level, "Report level");
+        Checks.notNull(written, "Files");
+        Checks.notNull(notFound, "Cells");
         written = List.copyOf(written);
         notFound = List.copyOf(notFound);
     }

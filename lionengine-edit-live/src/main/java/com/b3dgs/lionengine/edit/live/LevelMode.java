@@ -22,9 +22,10 @@ import java.util.List;
 import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
@@ -264,7 +265,7 @@ final class LevelMode
      * @param y The vertical position of the pointer, in pixels of the frame, Y down.
      * @return The file to show: the level for an object of the level or no entry, else the file of the selection.
      */
-    ResourceKey press(ViewTransform view, double x, double y)
+    ResourceKey press(CameraView view, double x, double y)
     {
         ResourceKey shown = picker.getFile();
         pointed = false;
@@ -292,7 +293,7 @@ final class LevelMode
      * @param input The input of the step.
      * @param view The view of the camera.
      */
-    void drag(UiInput input, ViewTransform view)
+    void drag(UiInput input, CameraView view)
     {
         if (ended)
         {
@@ -392,7 +393,7 @@ final class LevelMode
      * @param shapes The shapes of the outline, with their layer.
      * @param view The view of the camera.
      */
-    void draw(CommandBuffer commands, Shapes shapes, ViewTransform view)
+    void draw(CommandBuffer commands, Shapes shapes, CameraView view)
     {
         if (pointed)
         {

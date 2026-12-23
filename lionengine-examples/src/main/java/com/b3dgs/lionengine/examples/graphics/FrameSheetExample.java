@@ -18,12 +18,14 @@ package com.b3dgs.lionengine.examples.graphics;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.examples.DrawnEntries;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetFrame;
 import com.b3dgs.lionengine.graphics.SheetFrames;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -95,7 +97,8 @@ public final class FrameSheetExample
             for (int entry = 0; entry < commands.size(); entry++)
             {
                 entries++;
-                pixels += (long) commands.getSourceWidth(entry) * commands.getSourceHeight(entry);
+                final RenderCommand command = DrawnEntries.added(commands, entry);
+                pixels += (long) command.getSourceWidth() * command.getSourceHeight();
             }
         }
         final int frames = sprite.getFrameCount();

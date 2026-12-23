@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
@@ -88,6 +89,8 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class EditorRegistry
 {
+    /** The start of the names of the formats of the engine. */
+    static final String ENGINE = "lionengine.";
     /** Logical frame width of a view when the game gives none, in pixels (ADR-0364). */
     public static final int DEFAULT_LOGICAL_WIDTH = 640;
     /** Logical frame height of a view when the game gives none, in pixels (ADR-0364). */
@@ -191,6 +194,8 @@ public final class EditorRegistry
     private final List<Action> actions = Collections.unmodifiableList(actionList);
     /** The tile count of the tileset of each auto-tiling rules file, by the key of the file. */
     private final Map<ResourceKey, Integer> tileCounts = new HashMap<>();
+    /** The views of the formats of the game. */
+    private final Map<String, PreviewFactory> previews = new HashMap<>();
     /** The inspector registered for each schema, by identity: a schema keeps the equality of its instance. */
     private final Map<Schema, String> schemaInspectors = new HashMap<>();
     /** The inspector registered for each parameter type (ADR-0362). */
@@ -285,10 +290,7 @@ public final class EditorRegistry
      */
     public void addRoot(Class<?> game)
     {
-        if (game == null)
-        {
-            throw new IllegalArgumentException("Game class must not be null");
-        }
+        Checks.notNull(game, "Game class");
         addRoot(game.getPackageName().replace('.', '/'));
     }
 
@@ -311,10 +313,7 @@ public final class EditorRegistry
      */
     public void addAction(Action action)
     {
-        if (action == null)
-        {
-            throw new IllegalArgumentException("Action must not be null");
-        }
+        Checks.notNull(action, "Action");
         final int count = actionList.size();
         for (int i = 0; i < count; i++)
         {
@@ -336,10 +335,7 @@ public final class EditorRegistry
      */
     public void addActions(List<Action> declared)
     {
-        if (declared == null)
-        {
-            throw new IllegalArgumentException("Actions must not be null");
-        }
+        Checks.notNull(declared, "Actions");
         for (final Action action : declared)
         {
             addAction(action);
@@ -368,14 +364,8 @@ public final class EditorRegistry
      */
     public void addTileCount(ResourceKey rules, int tileCount)
     {
-        if (rules == null)
-        {
-            throw new IllegalArgumentException("Rules key must not be null");
-        }
-        if (tileCount < 1)
-        {
-            throw new IllegalArgumentException("Tile count not positive: " + tileCount);
-        }
+        Checks.notNull(rules, "Rules key");
+        Checks.positive(tileCount, "Tile count");
         if (tileCounts.containsKey(rules))
         {
             throw new IllegalArgumentException("Tile count already registered: " + rules);
@@ -475,6 +465,42 @@ public final class EditorRegistry
     }
 
     /**
+     * Registers the view of a format of the game (ADR-0480): the tab of its documents shows it beside their inspector,
+     * the command {@code render} and the agent server draw it.
+     *
+     * @param format The format name, registered here before or after ({@link #addFormat}); not one of the engine, whose
+     *            views are given by the editor.
+     * @param factory Creates the view of a document of the format (never {@code null}).
+     * @throws IllegalArgumentException If the format name is invalid, of the engine ({@value #ENGINE}) or has a view
+     *             already, or the factory is {@code null}.
+     * @since 11.0.0
+     */
+    public void addPreview(String format, PreviewFactory factory)
+    {
+        if (!isValidFormat(format) || format.startsWith(ENGINE))
+        {
+            throw new IllegalArgumentException("Not a format of a game: " + format);
+        }
+        if (factory == null || previews.containsKey(format))
+        {
+            throw new IllegalArgumentException("Preview null or already registered: " + format);
+        }
+        previews.put(format, factory);
+    }
+
+    /**
+     * Returns the view of a format of the game.
+     *
+     * @param format The format name, {@code null} for none.
+     * @return The factory registered, {@code null} if none.
+     * @since 11.0.0
+     */
+    public PreviewFactory getPreview(String format)
+    {
+        return format == null ? null : previews.get(format);
+    }
+
+    /**
      * Registers the inspector of an extension for a schema (ADR-0334 decision 5, ADR-0362): the inspector model gives
      * the value of a parameter of this schema (a group, a registered object such as a trait) as one row of kind
      * {@code CUSTOM} naming the inspector, in place of the rows generated from the schema, and the component the
@@ -488,10 +514,7 @@ public final class EditorRegistry
      */
     public void addInspector(Schema schema, String inspector)
     {
-        if (schema == null)
-        {
-            throw new IllegalArgumentException("Schema must not be null");
-        }
+        Checks.notNull(schema, "Schema");
         checkInspector(inspector);
         if (schemaInspectors.containsKey(schema))
         {
@@ -513,10 +536,7 @@ public final class EditorRegistry
      */
     public void addInspector(Parameter.Type type, String inspector)
     {
-        if (type == null)
-        {
-            throw new IllegalArgumentException("Type must not be null");
-        }
+        Checks.notNull(type, "Type");
         checkInspector(inspector);
         if (typeInspectors.containsKey(type))
         {
@@ -560,10 +580,7 @@ public final class EditorRegistry
      */
     public void setLogicalFrame(int width, int height)
     {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Logical frame size not positive: " + width + 'x' + height);
-        }
+        Checks.positive(width, height, "Logical frame size");
         logicalWidth = width;
         logicalHeight = height;
     }
@@ -601,10 +618,7 @@ public final class EditorRegistry
      */
     public void setPixelsPerMeter(double pixelsPerMeter)
     {
-        if (!Double.isFinite(pixelsPerMeter) || pixelsPerMeter <= 0.0)
-        {
-            throw new IllegalArgumentException("Pixels per meter not positive and finite: " + pixelsPerMeter);
-        }
+        Checks.positive(pixelsPerMeter, "Pixels per meter");
         this.pixelsPerMeter = pixelsPerMeter;
     }
 
@@ -630,10 +644,7 @@ public final class EditorRegistry
      */
     public void setPictures(EditorPictures pictures)
     {
-        if (pictures == null)
-        {
-            throw new IllegalArgumentException("Pictures must not be null");
-        }
+        Checks.notNull(pictures, "Pictures");
         this.pictures = pictures;
     }
 
@@ -659,10 +670,7 @@ public final class EditorRegistry
      */
     public void setPlaytest(PlaytestGame playtest)
     {
-        if (playtest == null)
-        {
-            throw new IllegalArgumentException("Playtest must not be null");
-        }
+        Checks.notNull(playtest, "Playtest");
         this.playtest = playtest;
     }
 
@@ -693,10 +701,7 @@ public final class EditorRegistry
      */
     public void addObjectSprite(ResourceKey object, ResourceKey sheet, String animation)
     {
-        if (object == null)
-        {
-            throw new IllegalArgumentException("Object key must not be null");
-        }
+        Checks.notNull(object, "Object key");
         if (objectSprites.containsKey(object))
         {
             throw new IllegalArgumentException("Object sprite already registered: " + object);

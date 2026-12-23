@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
@@ -106,14 +107,11 @@ public final class LevelReloader implements LiveReloader
      */
     public LevelReloader(ResourceKey key, Level level, long[] objects, Schema properties, World world, LevelGame game)
     {
-        if (key == null || level == null || objects == null)
-        {
-            throw new IllegalArgumentException("Key, level and objects must not be null");
-        }
-        if (world == null || game == null)
-        {
-            throw new IllegalArgumentException("World and game must not be null");
-        }
+        Checks.notNull(key, "Key");
+        Checks.notNull(level, "Level");
+        Checks.notNull(objects, "Objects");
+        Checks.notNull(world, "World");
+        Checks.notNull(game, "Game");
         this.key = key;
         this.properties = properties;
         this.world = world;

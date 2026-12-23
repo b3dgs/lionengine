@@ -7,6 +7,7 @@ final class SdlGamepads implements Gamepads, AutoCloseable
   static final int DEFAULT_SLOTS
   static final int MAX_SLOTS
   static final String THREAD_NAME
+  static SdlGamepads openOrNone(Platform platform, Inbox inbox, Log log)
   SdlGamepads(Platform platform, Inbox inbox)
   SdlGamepads(Platform platform, Inbox inbox, int slots)
   InputDevice getGamepad(int slot)

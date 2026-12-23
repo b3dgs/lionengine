@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.inventory.ui;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -31,7 +32,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * A {@link PanelLayout} placed on the frame, showing the inventories bound to its grid areas and the equipment bound to
- * its slot areas, drawn as render commands (REQ-INV-011, REQ-INV-012, ADR-0171 decisions 4 and 7, ADR-0177, ADR-0178).
+ * its slot areas, drawn as render commands (REQ-INV-011, REQ-INV-012, ADR-0171 decisions 4 and 7, ADR-0177, ADR-0178,
+ * ADR-0477).
  *
  * <p>
  * Position: the top-left corner of the panel, in pixels of the logical frame relative to the viewport, Y down,
@@ -51,17 +53,14 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * edge of the rectangle of cells and its bottom on its bottom edge; then the icon of each equipped item, at its own
  * size, centered in its slot area (the left and top edges rounded down). A background or cell image is scaled to its
  * rectangle when its size differs, and so is an icon in a grid: its source rectangle is the one of its definition
- * ({@link ItemDefinition#hasIconArea()}), or the whole image. The counts take the colors of the glyphs of the font.
- * Drawing a frame allocates nothing (ADR-0019) once the command buffer fits it.
+ * ({@link com.b3dgs.lionengine.inventory.ItemIcon}), or the whole image. The counts take the colors of the glyphs of
+ * the font. Drawing a frame allocates nothing (ADR-0019) once the command buffer fits it.
  * </p>
  *
  * <p>
  * Images: the panel acquires from the {@link ImageCache}, when it is created, the background, the cell images, the
- * icon of each item definition given, each key once, and an image of one opaque white pixel, which the highlight of
- * the {@link InventoryUi} scales and tints (ADR-0178); it releases them at {@link #close()}, called by the scene that
- * created it (twice is harmless). The white pixel is an image the panel adds to the cache, derived from the key
- * {@code lionengine/inventory-ui/white-pixel} with the discriminator {@code white} (no resource is read), or acquires
- * when another panel of the cache added it. It draws only items whose icon it acquired. The font of the style stays
+ * icon of each item definition given, each key once; it releases them at {@link #close()}, called by the scene that
+ * created it (twice is harmless). It draws only items whose icon it acquired. The font of the style stays
  * owned by the game. Runtime thread only, the thread of the cache.
  * </p>
  *
@@ -73,27 +72,10 @@ public final class InventoryPanel implements AutoCloseable
     private static final int COUNT_CAPACITY = 10;
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Inventory panel is closed";
-    /** End of the message of a {@code null} argument. */
-    private static final String ERROR_NULL = " must not be null";
     /** Start of the message of an unknown grid area. */
     private static final String ERROR_GRID = "No grid area: ";
     /** Name of the commands, for the messages. */
     private static final String NAME_COMMANDS = "Commands";
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
-    }
 
     /**
      * Checks that a list and its elements are not {@code null}.
@@ -103,80 +85,12 @@ public final class InventoryPanel implements AutoCloseable
      */
     private static void checkDefinitions(List<ItemDefinition> definitions)
     {
-        checkNotNull(definitions, "Definitions");
+        Checks.notNull(definitions, "Definitions");
         final int count = definitions.size();
         for (int i = 0; i < count; i++)
         {
-            checkNotNull(definitions.get(i), "Definition");
+            Checks.notNull(definitions.get(i), "Definition");
         }
-    }
-
-    /**
-     * Returns the width of the source rectangle of an icon.
-     *
-     * @param definition The definition of the item.
-     * @param image The icon image.
-     * @return The width, in pixels.
-     */
-    static int sourceWidth(ItemDefinition definition, Image image)
-    {
-        final int width;
-        if (definition.hasIconArea())
-        {
-            width = definition.getIconWidth();
-        }
-        else
-        {
-            width = image.getWidth();
-        }
-        return width;
-    }
-
-    /**
-     * Returns the height of the source rectangle of an icon.
-     *
-     * @param definition The definition of the item.
-     * @param image The icon image.
-     * @return The height, in pixels.
-     */
-    static int sourceHeight(ItemDefinition definition, Image image)
-    {
-        final int height;
-        if (definition.hasIconArea())
-        {
-            height = definition.getIconHeight();
-        }
-        else
-        {
-            height = image.getHeight();
-        }
-        return height;
-    }
-
-    /**
-     * Adds the command of an icon with its source rectangle, to be completed by the caller.
-     *
-     * @param commands The command buffer.
-     * @param definition The definition of the item.
-     * @param image The icon image.
-     * @return The command buffer, its last entry the icon.
-     */
-    static CommandBuffer addIcon(CommandBuffer commands, ItemDefinition definition, Image image)
-    {
-        final CommandBuffer entry;
-        if (definition.hasIconArea())
-        {
-            entry = image.draw(commands,
-                               definition.getIconX(),
-                               definition.getIconY(),
-                               definition.getIconWidth(),
-                               definition.getIconHeight());
-        }
-        else
-        {
-            entry = image.draw(commands);
-        }
-        return entry;
     }
 
     /**
@@ -209,7 +123,7 @@ public final class InventoryPanel implements AutoCloseable
     /** The layout. */
     private final PanelLayout layout;
     /** The style. */
-    private final UiStyle style;
+    private final InventoryStyle style;
     /** The images acquired, released at the close. */
     private final PanelImages images;
     /** The inventory bound to each grid area, by index of the area, {@code null} if none. */
@@ -239,21 +153,20 @@ public final class InventoryPanel implements AutoCloseable
      *            ({@link com.b3dgs.lionengine.inventory.ItemCatalog#getDefinitions()}); their icons are acquired (never
      *            {@code null}, no element {@code null}).
      * @param cache The cache the images are acquired from (never {@code null}).
-     * @throws IllegalArgumentException If an argument or a definition is {@code null}, or an image key is not a valid
-     *             resource key.
+     * @throws IllegalArgumentException If an argument or a definition is {@code null}.
      * @throws com.b3dgs.lionengine.resources.ResourceException If an image is missing or cannot be read.
      * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded.
      * @throws IllegalStateException If an image would exceed the limit of the cache, or if called on another thread
      *             than the owner of the cache. On every failure the images already acquired are released.
      */
-    public InventoryPanel(PanelLayout layout, UiStyle style, List<ItemDefinition> definitions, ImageCache cache)
+    public InventoryPanel(PanelLayout layout, InventoryStyle style, List<ItemDefinition> definitions, ImageCache cache)
     {
         super();
 
-        checkNotNull(layout, "Layout");
-        checkNotNull(style, "Style");
+        Checks.notNull(layout, "Layout");
+        Checks.notNull(style, "Style");
         checkDefinitions(definitions);
-        checkNotNull(cache, "Cache");
+        Checks.notNull(cache, "Cache");
         this.layout = layout;
         this.style = style;
         inventories = new Inventory[layout.grids().size()];
@@ -275,7 +188,7 @@ public final class InventoryPanel implements AutoCloseable
      *
      * @return The style.
      */
-    public UiStyle getStyle()
+    public InventoryStyle getStyle()
     {
         return style;
     }
@@ -345,7 +258,7 @@ public final class InventoryPanel implements AutoCloseable
     public void bind(String gridId, Inventory inventory)
     {
         checkOpen();
-        checkNotNull(inventory, "Inventory");
+        Checks.notNull(inventory, "Inventory");
         final int index = indexOf(gridId);
         final GridArea grid = layout.grids().get(index);
         final boolean fits = (long) inventory.getColumns() * grid.cellWidth() <= layout.width() - grid.x()
@@ -388,7 +301,7 @@ public final class InventoryPanel implements AutoCloseable
     public void bind(Equipment equipment)
     {
         checkOpen();
-        checkNotNull(equipment, "Equipment");
+        Checks.notNull(equipment, "Equipment");
         final List<PanelArea> slots = layout.slots();
         final int slotCount = slots.size();
         for (int i = 0; i < slotCount; i++)
@@ -426,7 +339,7 @@ public final class InventoryPanel implements AutoCloseable
     public void render(CommandBuffer commands, int layer)
     {
         checkOpen();
-        checkNotNull(commands, NAME_COMMANDS);
+        Checks.notNull(commands, NAME_COMMANDS);
         if (visible)
         {
             checkDrawable();
@@ -467,26 +380,14 @@ public final class InventoryPanel implements AutoCloseable
     }
 
     /**
-     * Returns an image the panel acquired, for the held item of the screen. Allocates nothing.
+     * Returns the icon image of an item the panel acquired, for the held item of the screen. Allocates nothing.
      *
-     * @param key The resource key of the image.
-     * @return The image, {@code null} if the panel did not acquire it or is closed.
+     * @param definition The definition of the item.
+     * @return The image of its icon, {@code null} if the panel did not acquire it or is closed.
      */
-    Image getImage(String key)
+    Image getImage(ItemDefinition definition)
     {
-        return images.get(key);
-    }
-
-    /**
-     * Returns the white-pixel texture of the panel, for the highlight of the screen.
-     *
-     * @return The texture of one opaque white pixel.
-     * @throws IllegalStateException If the panel is closed.
-     */
-    int getWhiteTexture()
-    {
-        checkOpen();
-        return images.getWhite().getTexture();
+        return images.get(definition.getIcon().key());
     }
 
     /**
@@ -513,7 +414,7 @@ public final class InventoryPanel implements AutoCloseable
      */
     private int indexOf(String gridId)
     {
-        checkNotNull(gridId, "Grid id");
+        Checks.notNull(gridId, "Grid id");
         final List<GridArea> grids = layout.grids();
         final int gridCount = grids.size();
         int index = -1;
@@ -539,9 +440,9 @@ public final class InventoryPanel implements AutoCloseable
      */
     private void checkDrawable()
     {
-        if (style.getFont().getSheet().getImage().isReleased())
+        if (style.getTheme().getFont().getSheet().getImage().isReleased())
         {
-            throw new IllegalStateException("Font image released: " + style.getFont().getSheet().getId());
+            throw new IllegalStateException("Font image released: " + style.getTheme().getFont().getSheet().getId());
         }
         for (int i = 0; i < inventories.length; i++)
         {
@@ -574,10 +475,10 @@ public final class InventoryPanel implements AutoCloseable
      */
     private void checkIcon(Item item)
     {
-        if (item != null && images.get(item.getDefinition().getIcon()) == null)
+        if (item != null && images.get(item.getDefinition().getIcon().key()) == null)
         {
             throw new IllegalStateException("Icon not acquired by the panel: "
-                                            + item.getDefinition().getIcon()
+                                            + item.getDefinition().getIcon().key()
                                             + " of item "
                                             + item.getDefinition().getId());
         }
@@ -628,16 +529,17 @@ public final class InventoryPanel implements AutoCloseable
             {
                 final Item item = items.get(i);
                 final ItemDefinition definition = item.getDefinition();
-                final Image icon = images.get(definition.getIcon());
+                final Image icon = images.get(definition.getIcon().key());
                 final int left = x + grid.x() + item.getColumn() * grid.cellWidth();
                 final int top = y + grid.y() + item.getRow() * grid.cellHeight();
                 final int width = definition.getWidth() * grid.cellWidth();
                 final int height = definition.getHeight() * grid.cellHeight();
-                final double scaleX = (double) width / sourceWidth(definition, icon);
-                final double scaleY = (double) height / sourceHeight(definition, icon);
-                addIcon(commands, definition, icon).position((float) left, (float) top)
-                                                   .scale((float) scaleX, (float) scaleY)
-                                                   .layer(layer);
+                final double scaleX = (double) width / IconDrawing.sourceWidth(definition, icon);
+                final double scaleY = (double) height / IconDrawing.sourceHeight(definition, icon);
+                IconDrawing.addIcon(commands, definition, icon)
+                           .position((float) left, (float) top)
+                           .scale((float) scaleX, (float) scaleY)
+                           .layer(layer);
             }
         }
     }
@@ -651,7 +553,7 @@ public final class InventoryPanel implements AutoCloseable
      */
     private void renderCounts(CommandBuffer commands, int layer)
     {
-        countStyle.scale(style.getScale()).layer(layer);
+        countStyle.scale(style.getTheme().getScale()).layer(layer);
         final List<GridArea> grids = layout.grids();
         for (int i = 0; i < inventories.length; i++)
         {
@@ -671,7 +573,7 @@ public final class InventoryPanel implements AutoCloseable
      */
     private void renderCounts(CommandBuffer commands, GridArea grid, Inventory inventory)
     {
-        final BitmapFont font = style.getFont();
+        final BitmapFont font = style.getTheme().getFont();
         final int lineHeight = font.getLineHeight() * countStyle.getScale();
         final List<Item> items = inventory.getItems();
         final int itemCount = items.size();
@@ -710,10 +612,14 @@ public final class InventoryPanel implements AutoCloseable
                 if (item != null)
                 {
                     final ItemDefinition definition = item.getDefinition();
-                    final Image icon = images.get(definition.getIcon());
-                    final int left = x + slot.x() + Math.floorDiv(slot.width() - sourceWidth(definition, icon), 2);
-                    final int top = y + slot.y() + Math.floorDiv(slot.height() - sourceHeight(definition, icon), 2);
-                    addIcon(commands, definition, icon).position((float) left, (float) top).layer(layer);
+                    final Image icon = images.get(definition.getIcon().key());
+                    final int width = IconDrawing.sourceWidth(definition, icon);
+                    final int height = IconDrawing.sourceHeight(definition, icon);
+                    final int left = x + slot.x() + Math.floorDiv(slot.width() - width, 2);
+                    final int top = y + slot.y() + Math.floorDiv(slot.height() - height, 2);
+                    IconDrawing.addIcon(commands, definition, icon)
+                               .position((float) left, (float) top)
+                               .layer(layer);
                 }
             }
         }

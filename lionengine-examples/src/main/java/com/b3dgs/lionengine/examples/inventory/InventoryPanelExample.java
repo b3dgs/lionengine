@@ -18,18 +18,16 @@ package com.b3dgs.lionengine.examples.inventory;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.inventory.ui.InventoryPanel;
+import com.b3dgs.lionengine.inventory.ui.InventoryStyle;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
 import com.b3dgs.lionengine.inventory.ui.PanelLayoutLoader;
-import com.b3dgs.lionengine.inventory.ui.UiStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -79,28 +77,12 @@ public final class InventoryPanelExample
                                                                    InventoryExample.SCROLL,
                                                                    InventoryExample.BELT_POUCH);
 
-    /** Size of a glyph cell, in pixels. */
-    private static final int GLYPH = 8;
-    /** Horizontal advance of a character, in pixels. */
-    private static final int ADVANCE = 6;
-
     /**
      * Private constructor.
      */
     private InventoryPanelExample()
     {
         throw new UnsupportedOperationException();
-    }
-
-    /**
-     * Creates the font of the counts: the ten digits of {@link #FONT_IMAGE}, 8 by 8 pixels each, advancing 6 pixels.
-     *
-     * @param sheets The sheets of the example, released by the caller.
-     * @return The font.
-     */
-    static BitmapFont createFont(SheetGroup sheets)
-    {
-        return new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(GLYPH, GLYPH)), DIGITS, ADVANCE);
     }
 
     /**
@@ -115,7 +97,7 @@ public final class InventoryPanelExample
     public static int run(Resources resources, ImageCache cache, CommandBuffer commands)
     {
         final SheetGroup sheets = new SheetGroup(cache);
-        final BitmapFont font = createFont(sheets);
+        final InventoryStyle style = DigitsStyle.create(sheets);
         final PanelLayout layout = new PanelLayoutLoader(resources).load(LAYOUT);
 
         final Inventory backpack = InventoryExample.fill();
@@ -125,7 +107,7 @@ public final class InventoryPanelExample
         equipment.equip(PocketExample.WEAPON, sword);
 
         final int before = commands.size();
-        try (InventoryPanel panel = new InventoryPanel(layout, new UiStyle(font), DEFINITIONS, cache))
+        try (InventoryPanel panel = new InventoryPanel(layout, style, DEFINITIONS, cache))
         {
             panel.setPosition(X, Y);
             panel.bind(BACKPACK, backpack);

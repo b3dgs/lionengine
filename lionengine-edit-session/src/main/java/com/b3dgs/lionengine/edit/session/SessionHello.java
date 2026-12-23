@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit.session;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -173,10 +174,9 @@ public record SessionHello(String gameId,
      */
     public SessionHello
     {
-        if (gameId == null || formats == null || documents == null)
-        {
-            throw new IllegalArgumentException("Invalid hello of " + gameId);
-        }
+        Checks.notNull(gameId, "Game id");
+        Checks.notNull(formats, "Formats");
+        Checks.notNull(documents, "Documents");
         formats = List.copyOf(formats);
         documents = List.copyOf(documents);
     }

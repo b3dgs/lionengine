@@ -19,45 +19,46 @@ package com.b3dgs.lionengine.editor;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 
 /**
  * The resources of a folder of the project in the state of the editor (playtest-bots.md batch 2, ADR-0421): the bytes
- * of the documents opened from that folder, as edited, and the files of the folder for every other key. A playtest run
- * by the agent server reads a level changed and not saved through it. Read-only.
+ * of the documents opened from that folder, as edited, and the files of the folder for every other key. A playtest, a
+ * picture and a view read a file changed and not saved through it (ADR-0480). Read-only.
  */
 final class EditedProvider implements ResourceProvider
 {
     /** The files of the folder. */
     private final ResourceProvider folder;
-    /** The bytes of the documents opened, by key. */
-    private final Map<ResourceKey, byte[]> edited;
+    /** Gives the bytes of the document opened with a key, {@code null} if none. */
+    private final Function<ResourceKey, byte[]> edited;
 
     /**
      * Creates the provider.
      *
      * @param folder The files of the folder.
-     * @param edited The bytes of the documents opened from the folder, by key; kept as given.
+     * @param edited Gives the bytes of the document opened from the folder with a key, {@code null} if none; asked at
+     *            each reading.
      */
-    EditedProvider(ResourceProvider folder, Map<ResourceKey, byte[]> edited)
+    EditedProvider(ResourceProvider folder, Function<ResourceKey, byte[]> edited)
     {
         this.folder = folder;
-        this.edited = Map.copyOf(edited);
+        this.edited = edited;
     }
 
     @Override
     public boolean has(ResourceKey key)
     {
-        return edited.containsKey(key) || folder.has(key);
+        return edited.apply(key) != null || folder.has(key);
     }
 
     @Override
     public InputStream open(ResourceKey key)
     {
-        final byte[] bytes = edited.get(key);
+        final byte[] bytes = edited.apply(key);
         final InputStream stream;
         if (bytes == null)
         {

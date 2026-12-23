@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -38,8 +39,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * The flash owns the {@link Shapes} it draws with, whose texture is created in the store given and released by
  * {@link #close()}. It is drawn as one rectangle of the size of the frame, on the layer given to
- * {@link #render(CommandBuffer, int, int, int)}, tinted with its color by a backend that supports the tint effect;
- * another backend draws it white. Rendering adds one entry at most and allocates nothing. Runtime thread only.
+ * {@link #render(CommandBuffer, int, int, int)}, tinted with its color by the backend.
+ * Rendering adds one entry at most and allocates nothing. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -50,21 +51,6 @@ public final class ScreenFlash implements AutoCloseable
     private static final int OPAQUE = 0xFF000000;
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Screen flash is closed";
-
-    /**
-     * Checks that an opacity is finite and in {@code [0, 1]}.
-     *
-     * @param opacity The opacity.
-     * @param name The name of the argument.
-     * @throws IllegalArgumentException If it is not.
-     */
-    private static void checkOpacity(double opacity, String name)
-    {
-        if (!(opacity >= 0.0 && opacity <= 1.0))
-        {
-            throw new IllegalArgumentException(name + " not in [0, 1]: " + opacity);
-        }
-    }
 
     /** The shapes drawing the rectangle, owned. */
     private final Shapes shapes;
@@ -148,12 +134,9 @@ public final class ScreenFlash implements AutoCloseable
     public void start(int rgb, double seconds, double fromOpacity, double toOpacity, Easing easing)
     {
         checkOpen();
-        if (!Double.isFinite(seconds) || seconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Duration not positive and finite: " + seconds);
-        }
-        checkOpacity(fromOpacity, "Start opacity");
-        checkOpacity(toOpacity, "End opacity");
+        Checks.positive(seconds, "Duration");
+        Checks.unit(fromOpacity, "Start opacity");
+        Checks.unit(toOpacity, "End opacity");
         if (easing == null || !easing.isMonotone())
         {
             throw new IllegalArgumentException("Curve null or not monotone: " + easing);
@@ -190,10 +173,7 @@ public final class ScreenFlash implements AutoCloseable
     public void update(double seconds)
     {
         checkOpen();
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Elapsed time not positive and finite: " + seconds);
-        }
+        Checks.notNegative(seconds, "Elapsed time");
         if (active)
         {
             elapsed += seconds;
@@ -242,18 +222,14 @@ public final class ScreenFlash implements AutoCloseable
     public void render(CommandBuffer commands, int width, int height, int layer)
     {
         checkOpen();
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands are null");
-        }
-        if (width <= 0 || height <= 0)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + " by " + height);
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.positive(width, height, "Frame size");
         if (opacity > 0.0)
         {
-            shapes.color(tint).layer(layer).fillRectangle(commands, 0.0F, 0.0F, (float) width, (float) height);
-            commands.alpha((float) opacity);
+            shapes.color(tint)
+                  .layer(layer)
+                  .fillRectangle(commands, 0.0F, 0.0F, (float) width, (float) height)
+                  .alpha((float) opacity);
         }
     }
 

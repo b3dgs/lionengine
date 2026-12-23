@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.input;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
@@ -85,10 +86,7 @@ public final class NameEntryExample
      */
     public NameEntryExample(Platform platform)
     {
-        if (platform == null)
-        {
-            throw new IllegalArgumentException("Missing platform");
-        }
+        Checks.notNull(platform, "Platform");
         keyboard = platform.getCapability(HardwareKeyboard.class);
     }
 

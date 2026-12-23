@@ -16,9 +16,12 @@
  */
 package com.b3dgs.lionengine.examples.debug;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.debug.LevelMarkersDrawing;
-import com.b3dgs.lionengine.debug.TileCollisionDrawing;
+import java.util.List;
+
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.debug.drawing.LevelMarkersDrawing;
+import com.b3dgs.lionengine.debug.drawing.TileCollisionDrawing;
+import com.b3dgs.lionengine.debug.drawing.WorldDrawing;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
@@ -29,7 +32,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * The map, the level and their drawings of {@link DebugTilesExample}, and the frames drawn with the families chosen
- * (REQ-DEBUG-005, ADR-0431); {@link #close()} closes the map and the shapes.
+ * (REQ-DEBUG-005, ADR-0431, ADR-0477); {@link #close()} closes the map and the shapes.
  *
  * @since 11.0.0
  */
@@ -37,6 +40,8 @@ final class DebugTilesFrames implements AutoCloseable
 {
     /** Capacity of the command buffer. */
     private static final int CAPACITY = 4096;
+    /** Color of the names of the second level: gray. */
+    private static final int NEIGHBOUR_NAMES = 0xFFA0A0A0;
 
     /** The map. */
     private final TileMap map;
@@ -48,10 +53,13 @@ final class DebugTilesFrames implements AutoCloseable
     private final LevelMarkersDrawing markers;
     /** The drawing of a second level, placed at the right of the first one. */
     private final LevelMarkersDrawing neighbour;
-    /** The view of the camera. */
-    private final ViewTransform view = new ViewTransform(DebugTilesExample.SCALE,
-                                                         0.0,
-                                                         DebugTilesExample.HEIGHT - DebugTilesExample.SCALE);
+    /** The drawings of a frame, in their order. */
+    private final List<WorldDrawing> drawings;
+    /** The view of the camera, with a meter under the map. */
+    private final CameraView view = StillView.create(DebugTilesExample.WIDTH,
+                                                     DebugTilesExample.HEIGHT,
+                                                     DebugTilesExample.SCALE,
+                                                     -1.0);
 
     /**
      * Creates the map, the level and their drawings.
@@ -69,6 +77,8 @@ final class DebugTilesFrames implements AutoCloseable
         final Level level = DebugTilesLevel.create();
         markers = new LevelMarkersDrawing(level, shapes, font);
         neighbour = new LevelMarkersDrawing(level, level.width() * level.tileSize(), 0.0, shapes, font);
+        neighbour.setColor(LevelMarkersDrawing.NAMES, NEIGHBOUR_NAMES);
+        drawings = List.of(tiles, markers, neighbour);
     }
 
     /**
@@ -84,10 +94,12 @@ final class DebugTilesFrames implements AutoCloseable
         tiles.setFamilies(tileFamilies);
         markers.setFamilies(markerFamilies);
         neighbour.setFamilies(markerFamilies);
-        tiles.draw(commands, view, DebugTilesExample.WIDTH, DebugTilesExample.HEIGHT);
-        markers.draw(commands, view);
-        neighbour.draw(commands, view);
-        return commands.size();
+        int added = 0;
+        for (final WorldDrawing drawing : drawings)
+        {
+            added += drawing.draw(commands, view, DebugTilesExample.WIDTH, DebugTilesExample.HEIGHT, 1.0);
+        }
+        return added;
     }
 
     /**

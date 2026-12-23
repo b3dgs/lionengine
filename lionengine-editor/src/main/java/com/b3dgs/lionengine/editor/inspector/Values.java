@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.editor.inspector;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import com.b3dgs.lionengine.Alternatives;
@@ -31,6 +30,7 @@ import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.graphics.Argb;
 
 /**
  * The values written when the inspector creates a structure (desktop-editor.md decision 6, ADR-0362).
@@ -55,14 +55,6 @@ final class Values
     private static final String SOURCE = "inspector";
     /** Separator of the tokens of a pointer. */
     private static final String SLASH = "/";
-    /** Format of an opaque color. */
-    private static final String OPAQUE_COLOR = "#%06X";
-    /** Format of a color with alpha. */
-    private static final String ALPHA_COLOR = "#%08X";
-    /** Shift of the alpha of a packed color. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Mask of the red, green and blue of a packed color. */
-    private static final int RGB = 0xFF_FFFF;
 
     /**
      * Returns the text of a packed color.
@@ -72,9 +64,7 @@ final class Values
      */
     static String color(int color)
     {
-        final boolean opaque = color >>> ALPHA_SHIFT == 255;
-        return opaque ? String.format(Locale.ROOT, OPAQUE_COLOR, Integer.valueOf(color & RGB))
-                      : String.format(Locale.ROOT, ALPHA_COLOR, Integer.valueOf(color));
+        return Argb.toText(color);
     }
 
     /**

@@ -120,12 +120,12 @@ final class RigidBodyFactory implements TraitFactory<RigidBody>
     static final Parameter<Boolean> FIXED_ROTATION = SCHEMA.bool("fixedRotation")
                                                            .description("Whether the body never turns.")
                                                            .defaultValue(false);
-    /** The sensor flag. */
-    static final Parameter<Boolean> SENSOR = SCHEMA.bool("sensor")
+    /** The trigger flag. */
+    static final Parameter<Boolean> TRIGGER = SCHEMA.bool("trigger")
                                                    .description("Whether contacts are reported and never solved.")
                                                    .defaultValue(false);
-    /** The bullet flag. */
-    static final Parameter<Boolean> BULLET = SCHEMA.bool("bullet")
+    /** The swept flag. */
+    static final Parameter<Boolean> SWEPT = SCHEMA.bool("swept")
                                                    .description("Whether the body is stopped at its first hit.")
                                                    .defaultValue(false);
     /** The sleeping flag. */

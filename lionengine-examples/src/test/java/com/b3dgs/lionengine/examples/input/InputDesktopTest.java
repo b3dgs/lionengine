@@ -56,6 +56,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.LoopState;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test {@link InputDesktop}: the wiring on a headless platform carrying a canvas, with AWT events sent to its
@@ -146,7 +147,7 @@ final class InputDesktopTest
     private static void step(InputDesktop.Game game, ControllableClock clock)
     {
         clock.advance(STEP_NANOS);
-        game.loop().iterate();
+        game.wiring().getLoop().iterate();
     }
 
     /**
@@ -170,9 +171,13 @@ final class InputDesktopTest
                                                                log.getSink());
         platform.setCapability(AwtSurface.class, () -> canvas);
         final ControllableClock clock = new ControllableClock();
-        final InputDesktop.Game game = InputDesktop.Game.wire(platform, clock, log);
+        final InputDesktop.Game game = InputDesktop.Game.wire(platform,
+                                                              new RecordingBackend(),
+                                                              clock,
+                                                              log);
         assertTrue(game.input().isAttached());
-        game.loop().iterate();
+        game.wiring().start(game.scene());
+        game.wiring().getLoop().iterate();
 
         key(canvas, KeyEvent.KEY_PRESSED, KeyEvent.VK_D);
         for (int i = 0; i < WALK_STEPS; i++)
@@ -218,7 +223,8 @@ final class InputDesktopTest
                                                                log.getSink());
         final ControllableClock clock = new ControllableClock();
 
-        assertThrows(IllegalArgumentException.class, () -> InputDesktop.Game.wire(platform, clock, log));
+        final RecordingBackend backend = new RecordingBackend();
+        assertThrows(IllegalArgumentException.class, () -> InputDesktop.Game.wire(platform, backend, clock, log));
     }
 
     /**
@@ -261,7 +267,7 @@ final class InputDesktopTest
         }
 
         assertFalse(thread.isAlive());
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertEquals(1, game.hero().getJumps());
     }
 

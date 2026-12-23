@@ -57,6 +57,8 @@ final class PanelLayoutTest
     private static final String BELOW_ONE = "Below the minimum 1: ";
     /** Error of an empty text. */
     private static final String SHORTER = "Shorter than the minimum length 1: 0";
+    /** Error of an image key that is not a resource key. */
+    private static final String INVALID = "Invalid resource key: /a.png";
     /** Message of an area outside the panel. */
     private static final String OUTSIDE = "Area outside the panel: ";
     /** Message of an id given twice. */
@@ -135,9 +137,11 @@ final class PanelLayoutTest
                          Arguments.of("\"height\": 152,", "\"height\": -2,", 6, "height", BELOW_ONE + -2),
                          Arguments.of("\"height\": 152,", "\"height\": 152, \"depth\": 3,", 6, "depth", UNKNOWN),
                          Arguments.of("\"inventory/backpack_panel.png\"", "\"\"", 7, "background", SHORTER),
+                         Arguments.of("\"inventory/backpack_panel.png\"", "\"/a.png\"", 7, "background", INVALID),
                          Arguments.of("\"cellWidth\": 16", "\"cellWidth\": 0", 9, "cellWidth", BELOW_ONE),
                          Arguments.of("\"cellHeight\": 16", "\"cellHeight\": 0", 9, "cellHeight", BELOW_ONE),
                          Arguments.of("\"inventory/cell.png\"", "\"\"", 9, "cell", SHORTER),
+                         Arguments.of("\"inventory/cell.png\"", "\"/a.png\"", 9, "cell", INVALID),
                          Arguments.of("\"inventory/cell.png\"}", "\"inventory/cell.png\", \"columns\": 10}", 9,
                                       "columns", UNKNOWN),
                          Arguments.of("\"id\": \"backpack\", \"x\": 8", "\"id\": \"backpack\", \"x\": 161", 9, "x",
@@ -307,7 +311,7 @@ final class PanelLayoutTest
     }
 
     /**
-     * A layout built in code refuses a size below 1, an empty background key, a {@code null} list or element, an id
+     * A layout built in code refuses a size below 1, a {@code null} list or element, an id
      * given twice in the layout and an area outside the panel.
      */
     @Test
@@ -321,7 +325,6 @@ final class PanelLayoutTest
         final List<PanelArea> holed = Arrays.asList(new PanelArea("a", 0, 0, 1, 1), null);
         assertThrows(IllegalArgumentException.class, () -> new PanelLayout(0, 10, null, none, empty, empty));
         assertThrows(IllegalArgumentException.class, () -> new PanelLayout(10, 0, null, none, empty, empty));
-        assertThrows(IllegalArgumentException.class, () -> new PanelLayout(10, 10, "", none, empty, empty));
         assertThrows(IllegalArgumentException.class, () -> new PanelLayout(10, 10, null, null, empty, empty));
         assertThrows(IllegalArgumentException.class, () -> new PanelLayout(10, 10, null, none, null, empty));
         assertThrows(IllegalArgumentException.class, () -> new PanelLayout(10, 10, null, none, empty, null));
@@ -337,7 +340,7 @@ final class PanelLayoutTest
     }
 
     /**
-     * An area refuses an empty or {@code null} id, a size below 1 and an empty cell key.
+     * An area refuses an empty or {@code null} id and a size below 1.
      */
     @Test
     void testAreaRefusals()
@@ -346,7 +349,6 @@ final class PanelLayoutTest
         assertThrows(IllegalArgumentException.class, () -> new GridArea("", 0, 0, 1, 1, null));
         assertThrows(IllegalArgumentException.class, () -> new GridArea("g", 0, 0, 0, 1, null));
         assertThrows(IllegalArgumentException.class, () -> new GridArea("g", 0, 0, 1, 0, null));
-        assertThrows(IllegalArgumentException.class, () -> new GridArea("g", 0, 0, 1, 1, ""));
         assertThrows(IllegalArgumentException.class, () -> new PanelArea(null, 0, 0, 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new PanelArea("", 0, 0, 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new PanelArea("a", 0, 0, 0, 1));

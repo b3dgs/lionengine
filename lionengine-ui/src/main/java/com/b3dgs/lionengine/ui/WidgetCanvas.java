@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -198,7 +199,7 @@ public final class WidgetCanvas
      */
     public void drawIcon(Icon icon, int x, int y, int tint)
     {
-        Widget.checkNotNull(icon, NAME_ICON);
+        Checks.notNull(icon, NAME_ICON);
         final Image image = icons.acquire(icon);
         final float scale = (float) theme.getScale();
         image.draw(commands, icon.x(), icon.y(), icon.width(), icon.height())
@@ -221,7 +222,7 @@ public final class WidgetCanvas
      */
     public void acquire(Icon icon)
     {
-        Widget.checkNotNull(icon, NAME_ICON);
+        Checks.notNull(icon, NAME_ICON);
         icons.acquire(icon);
     }
 

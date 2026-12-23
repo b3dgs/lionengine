@@ -16,20 +16,19 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.Problem;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
-import com.b3dgs.lionengine.graphics.Theme;
-import com.b3dgs.lionengine.graphics.ThemeFade;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
-import com.b3dgs.lionengine.graphics.ThemeView;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -37,6 +36,10 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Theme;
+import com.b3dgs.lionengine.scenery.ThemeFade;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.scenery.ThemeView;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
@@ -148,14 +151,11 @@ public final class LevelThemePreview implements ViewScene
     {
         super();
 
-        if (document == null || registry == null || resources == null || textures == null)
-        {
-            throw new IllegalArgumentException("Document, registry, resources and textures must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         if (!ThemeLoader.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not a theme file: " + document.getFormat());
@@ -249,7 +249,7 @@ public final class LevelThemePreview implements ViewScene
             {
                 next.close();
             }
-            refusal = describe(cause);
+            refusal = Problem.describe(cause);
             done = false;
         }
         return done;
@@ -266,10 +266,7 @@ public final class LevelThemePreview implements ViewScene
     public void setWeight(double next)
     {
         checkOpen();
-        if (!(next >= FIRST && next <= SECOND))
-        {
-            throw new IllegalArgumentException("Weight not in [0, 1]: " + next);
-        }
+        Checks.unit(next, "Weight");
         weight = next;
         if (built.getFade() != null)
         {
@@ -528,7 +525,7 @@ public final class LevelThemePreview implements ViewScene
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException
                      | UnsupportedOperationException | IllegalStateException cause)
         {
-            refusal = describe(cause);
+            refusal = Problem.describe(cause);
             replaced = false;
         }
         return replaced;
@@ -555,18 +552,6 @@ public final class LevelThemePreview implements ViewScene
                 throw cause;
             }
         }
-    }
-
-    /**
-     * Describes a refusal.
-     *
-     * @param cause The refusal.
-     * @return Its message, the name of its class if it has none.
-     */
-    private static String describe(Exception cause)
-    {
-        final String message = cause.getMessage();
-        return message == null ? cause.getClass().getName() : message;
     }
 
     /**

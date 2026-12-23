@@ -1,7 +1,7 @@
 ---
 title: Les mécanismes de base
 description: La boucle de jeu, les scènes, les ressources et les commandes de rendu, les quatre mécanismes que tout jeu LionEngine utilise.
-source: ef3510fe14e1
+source: cda3c958ead1
 examples:
   - GameLoopExample
   - SceneExample
@@ -43,7 +43,7 @@ Vous donnez à une `GameLoop` deux rappels, un pour la mise à jour et un pour l
 
 - `update` reçoit la durée d'un pas en secondes : multipliez vos vitesses par elle ;
 - `render` reçoit `alpha`, l'endroit où l'on se trouve entre les deux derniers pas, de 0 à 1 ;
-- la boucle lit elle-même une `Clock`. La plateforme lui donne l'horloge du système ; l'exemple lui en donne une simulée, donc il s'exécute instantanément et donne toujours le même résultat.
+- la boucle lit elle-même une `Clock`. Un jeu lui donne l'horloge du système ; l'exemple lui en donne une simulée, donc il s'exécute instantanément et donne toujours le même résultat.
 
 ## Les scènes
 

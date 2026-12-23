@@ -16,12 +16,12 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.multiplayer.ReplicationSchema;
 import com.b3dgs.lionengine.multiplayer.ServerWorld;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerListener;
 import com.b3dgs.lionengine.network.ServerConfig;
@@ -64,7 +64,7 @@ final class Stadium
      * @param transport The transport of the server.
      * @param time The time.
      */
-    Stadium(Transport transport, NetworkTime time)
+    Stadium(Transport transport, Clock time)
     {
         final ReplicationSchema schema = Sprinter.schema((objectId, ownerId) ->
         {

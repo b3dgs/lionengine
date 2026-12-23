@@ -42,8 +42,6 @@ import java.util.List;
  */
 public final class LoadGroup
 {
-    /** Error message of a {@code null} handle. */
-    private static final String ERROR_NULL = "Handle must not be null";
     /** Error message of a handle added twice. */
     private static final String ERROR_DUPLICATE = "Handle already in the group";
 
@@ -66,10 +64,7 @@ public final class LoadGroup
      */
     public void add(AsyncHandle<?> handle)
     {
-        if (handle == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(handle, "Handle");
         final int count = handles.size();
         for (int i = 0; i < count; i++)
         {

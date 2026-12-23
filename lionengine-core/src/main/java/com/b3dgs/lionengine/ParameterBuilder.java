@@ -132,76 +132,12 @@ public final class ParameterBuilder<T>
         return index;
     }
 
-    /**
-     * Compares two numbers of a type.
-     *
-     * @param type The type of the numbers.
-     * @param first The first number.
-     * @param second The second number.
-     * @return A negative value, zero or a positive value as the first is below, equal to or above the second.
-     */
-    static int compare(Parameter.Type type, Number first, Number second)
-    {
-        final int comparison;
-        if (type == Parameter.Type.REAL)
-        {
-            comparison = Double.compare(first.doubleValue(), second.doubleValue());
-        }
-        else
-        {
-            comparison = Long.compare(first.longValue(), second.longValue());
-        }
-        return comparison;
-    }
-
-    /** The parameter name. */
-    final String name;
-    /** The type. */
-    final Parameter.Type type;
-    /** The value reader of the type; set after the creation for a map. */
-    ValueReader<T> reader;
-    /** The values of a choice, empty for another type. */
-    final List<String> values;
-    /** The schema of a nested object, {@code null} for another type. */
-    final Schema nested;
-    /** The element of a list or the value of a map, {@code null} for another type. */
-    final Parameter<?> element;
-    /** The key of a map, {@code null} for another type. */
-    Parameter<String> key;
-    /** The unit. */
-    Unit unit = Unit.NONE;
-    /** The minimum, {@code null} if none. */
-    Number min;
-    /** The maximum, {@code null} if none. */
-    Number max;
-    /** The step, {@code null} if none. */
-    Number step;
-    /** The description, {@code null} until given. */
-    String description;
-    /** The basic flag. */
-    boolean basic;
-    /** The key of the label of a player-editable parameter, {@code null} if not player-editable. */
-    String labelKey;
-    /** The minimum count of a list. */
-    int minCount;
-    /** The maximum count of a list. */
-    int maxCount = Integer.MAX_VALUE;
-    /** The list member of the same object of the same count, {@code null} if none. */
-    Parameter<?> sameCount;
-    /** The number member of the same object this one is no less than, {@code null} if none. */
-    Parameter<T> notBelow;
-    /** Whether a color is opaque only. */
-    boolean opaque;
-    /** Whether the comment member of a map is a comment. */
-    boolean commentSkipped;
-    /** Whether the members of a nested object are named with their path in the errors. */
-    boolean dotted;
-    /** The length bounds of a text. */
-    LengthRange length = LengthRange.ANY;
-    /** The forms of a union, empty for another type. */
-    List<Parameter<?>> forms = List.of();
     /** The schema receiving the parameter. */
     private final Schema schema;
+    /** What the parameter is and its constraints. */
+    private final Declaration<T> declaration;
+    /** How an editor shows it. */
+    private Presentation presentation = Presentation.NONE;
     /** Whether the declaration ended. */
     private boolean declared;
 
@@ -239,17 +175,19 @@ public final class ParameterBuilder<T>
                      Schema nested,
                      Parameter<?> element)
     {
-        if (name == null || name.isEmpty())
-        {
-            throw new IllegalArgumentException("Parameter name must not be null or empty");
-        }
+        this(schema, new Declaration<>(name, type, reader, values, nested, element));
+    }
+
+    /**
+     * Starts the declaration of a parameter.
+     *
+     * @param schema The schema receiving the parameter.
+     * @param declaration What the parameter is, changed by the calls that follow.
+     */
+    ParameterBuilder(Schema schema, Declaration<T> declaration)
+    {
         this.schema = schema;
-        this.name = name;
-        this.type = type;
-        this.reader = reader;
-        this.values = values;
-        this.nested = nested;
-        this.element = element;
+        this.declaration = declaration;
     }
 
     /**
@@ -266,9 +204,9 @@ public final class ParameterBuilder<T>
         checkOpen();
         if (text == null || text.isBlank())
         {
-            throw new IllegalArgumentException(ERROR_DESCRIPTION + name);
+            throw new IllegalArgumentException(ERROR_DESCRIPTION + declaration.name);
         }
-        description = text;
+        presentation = presentation.withDescription(text);
         return this;
     }
 
@@ -287,7 +225,7 @@ public final class ParameterBuilder<T>
         {
             throw new IllegalArgumentException("Unit must not be null");
         }
-        unit = numberUnit;
+        declaration.unit = numberUnit;
         return this;
     }
 
@@ -302,8 +240,8 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> min(T value)
     {
         final Number number = checkBound(value);
-        checkRange(number, max);
-        min = number;
+        checkRange(number, declaration.max);
+        declaration.min = number;
         return this;
     }
 
@@ -318,8 +256,8 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> max(T value)
     {
         final Number number = checkBound(value);
-        checkRange(min, number);
-        max = number;
+        checkRange(declaration.min, number);
+        declaration.max = number;
         return this;
     }
 
@@ -336,11 +274,11 @@ public final class ParameterBuilder<T>
     {
         checkNumber();
         final Number number = (Number) value;
-        if (number == null || compare(type, number, Integer.valueOf(0)) <= 0)
+        if (number == null || ValueChecks.compare(declaration.type, number, Integer.valueOf(0)) <= 0)
         {
             throw new IllegalArgumentException("Step must be positive: " + value);
         }
-        step = number;
+        declaration.step = number;
         return this;
     }
 
@@ -353,7 +291,7 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> basic()
     {
         checkOpen();
-        basic = true;
+        presentation = presentation.asBasic();
         return this;
     }
 
@@ -371,9 +309,9 @@ public final class ParameterBuilder<T>
         checkOpen();
         if (key == null || key.isEmpty())
         {
-            throw new IllegalArgumentException("Label key of " + name + " must not be null or empty");
+            throw new IllegalArgumentException("Label key of " + declaration.name + " must not be null or empty");
         }
-        labelKey = key;
+        presentation = presentation.withLabelKey(key);
         return this;
     }
 
@@ -388,11 +326,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> minCount(int count)
     {
         checkType(Parameter.Type.LIST);
-        if (count < 0 || count > maxCount)
+        if (count < 0 || count > declaration.maxCount)
         {
-            throw new IllegalArgumentException(ERROR_COUNT + name + SEPARATOR + count);
+            throw new IllegalArgumentException(ERROR_COUNT + declaration.name + SEPARATOR + count);
         }
-        minCount = count;
+        declaration.minCount = count;
         return this;
     }
 
@@ -408,11 +346,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> maxCount(int count)
     {
         checkType(Parameter.Type.LIST);
-        if (count < minCount)
+        if (count < declaration.minCount)
         {
-            throw new IllegalArgumentException(ERROR_COUNT + name + SEPARATOR + count);
+            throw new IllegalArgumentException(ERROR_COUNT + declaration.name + SEPARATOR + count);
         }
-        maxCount = count;
+        declaration.maxCount = count;
         return this;
     }
 
@@ -431,9 +369,9 @@ public final class ParameterBuilder<T>
         checkType(Parameter.Type.LIST);
         if (list == null || list.getType() != Parameter.Type.LIST || !schema.contains(list))
         {
-            throw new IllegalArgumentException(ERROR_OTHER + name);
+            throw new IllegalArgumentException(ERROR_OTHER + declaration.name);
         }
-        sameCount = list;
+        declaration.sameCount = list;
         return this;
     }
 
@@ -451,11 +389,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> notBelow(Parameter<T> number)
     {
         checkNumber();
-        if (number == null || number.getType() != type || !schema.contains(number))
+        if (number == null || number.getType() != declaration.type || !schema.contains(number))
         {
-            throw new IllegalArgumentException(ERROR_OTHER + name);
+            throw new IllegalArgumentException(ERROR_OTHER + declaration.name);
         }
-        notBelow = number;
+        declaration.notBelow = number;
         return this;
     }
 
@@ -472,11 +410,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> minLength(int length)
     {
         checkText();
-        if (length < 0 || length > this.length.max())
+        if (length < 0 || length > declaration.length.max())
         {
-            throw new IllegalArgumentException(ERROR_LENGTH + name + SEPARATOR + length);
+            throw new IllegalArgumentException(ERROR_LENGTH + declaration.name + SEPARATOR + length);
         }
-        this.length = this.length.withMin(length);
+        declaration.length = declaration.length.withMin(length);
         return this;
     }
 
@@ -493,11 +431,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> maxLength(int length)
     {
         checkText();
-        if (length < 1 || length < this.length.min())
+        if (length < 1 || length < declaration.length.min())
         {
-            throw new IllegalArgumentException(ERROR_LENGTH + name + SEPARATOR + length);
+            throw new IllegalArgumentException(ERROR_LENGTH + declaration.name + SEPARATOR + length);
         }
-        this.length = this.length.withMax(length);
+        declaration.length = declaration.length.withMax(length);
         return this;
     }
 
@@ -511,7 +449,7 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> opaque()
     {
         checkType(Parameter.Type.COLOR);
-        opaque = true;
+        declaration.opaque = true;
         return this;
     }
 
@@ -525,7 +463,7 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> skipComment()
     {
         checkType(Parameter.Type.MAP);
-        commentSkipped = true;
+        declaration.commentSkipped = true;
         return this;
     }
 
@@ -540,11 +478,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> dottedNames()
     {
         checkType(Parameter.Type.OBJECT);
-        if (nested == null)
+        if (declaration.schema == null)
         {
-            throw new IllegalStateException(ERROR_REGISTERED + name);
+            throw new IllegalStateException(ERROR_REGISTERED + declaration.name);
         }
-        dotted = true;
+        declaration.dotted = true;
         return this;
     }
 
@@ -563,7 +501,7 @@ public final class ParameterBuilder<T>
     {
         checkNumber();
         final Parameter<T> item = end();
-        return wrap(Parameter.Type.RANGE, item, item::readRange);
+        return wrap(declareWrapper(Parameter.Type.RANGE, item, ValueReaders.range(item)));
     }
 
     /**
@@ -578,12 +516,12 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<List<T>> list()
     {
         checkOpen();
-        if (isRegistered())
+        if (declaration.isRegistered())
         {
-            throw new IllegalStateException(ERROR_REGISTERED + name);
+            throw new IllegalStateException(ERROR_REGISTERED + declaration.name);
         }
         final Parameter<T> item = end();
-        return wrap(Parameter.Type.LIST, item, item::readList);
+        return wrap(declareWrapper(Parameter.Type.LIST, item, ValueReaders.list(item)));
     }
 
     /**
@@ -610,20 +548,16 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<Map<String, T>> map(Parameter.Type keys, String... choices)
     {
         checkOpen();
-        if (isRegistered() && keys != Parameter.Type.REGISTRY_ID)
+        if (declaration.isRegistered() && keys != Parameter.Type.REGISTRY_ID)
         {
-            throw new IllegalArgumentException(ERROR_REGISTERED + name);
+            throw new IllegalArgumentException(ERROR_REGISTERED + declaration.name);
         }
         final Parameter<String> mapKey = createKey(keys, choices);
         final Parameter<T> item = end();
-        final ParameterBuilder<Map<String, T>> builder = wrap(Parameter.Type.MAP, item, null);
-        builder.key = mapKey;
-        builder.reader = (configuration, value, member) -> item.readMap(configuration,
-                                                                        value,
-                                                                        member,
-                                                                        mapKey,
-                                                                        builder.commentSkipped);
-        return builder;
+        final Declaration<Map<String, T>> map = declareWrapper(Parameter.Type.MAP, item, null);
+        map.key = mapKey;
+        map.reader = (configuration, value, member) -> ValueReaders.readMap(map, item, configuration, value, member);
+        return wrap(map);
     }
 
     /**
@@ -639,9 +573,9 @@ public final class ParameterBuilder<T>
     public Parameter<T> form()
     {
         checkOpen();
-        if (isRegistered())
+        if (declaration.isRegistered())
         {
-            throw new IllegalStateException(ERROR_REGISTERED + name);
+            throw new IllegalStateException(ERROR_REGISTERED + declaration.name);
         }
         return end();
     }
@@ -700,6 +634,16 @@ public final class ParameterBuilder<T>
     }
 
     /**
+     * Returns the name of the parameter.
+     *
+     * @return The name.
+     */
+    String getName()
+    {
+        return declaration.name;
+    }
+
+    /**
      * Ends the declaration.
      *
      * @param mandatory {@code true} for a required parameter.
@@ -712,15 +656,15 @@ public final class ParameterBuilder<T>
     private Parameter<T> declare(boolean mandatory, T value)
     {
         checkOpen();
-        if (description == null)
+        if (presentation.description().isEmpty())
         {
-            throw new IllegalStateException(ERROR_DESCRIPTION + name);
+            throw new IllegalStateException(ERROR_DESCRIPTION + declaration.name);
         }
-        if (isRegistered())
+        if (declaration.isRegistered())
         {
-            throw new IllegalStateException(ERROR_REGISTERED + name);
+            throw new IllegalStateException(ERROR_REGISTERED + declaration.name);
         }
-        final Parameter<T> parameter = new Parameter<>(this, mandatory, value);
+        final Parameter<T> parameter = new Parameter<>(declaration, presentation, mandatory, value);
         schema.add(parameter);
         declared = true;
         return parameter;
@@ -736,18 +680,18 @@ public final class ParameterBuilder<T>
     {
         if (value == null)
         {
-            throw new IllegalArgumentException(ERROR_DEFAULT + name + ERROR_NO_NULL);
+            throw new IllegalArgumentException(ERROR_DEFAULT + declaration.name + ERROR_NO_NULL);
         }
         final boolean valid;
-        if (!hasDefault(type))
+        if (!hasDefault(declaration.type))
         {
             valid = false;
         }
-        else if (type == Parameter.Type.UNION)
+        else if (declaration.type == Parameter.Type.UNION)
         {
-            valid = UnionForms.formOf(forms, value) >= 0 && !(value instanceof Configuration);
+            valid = UnionForms.formOf(declaration.forms, value) >= 0 && !(value instanceof Configuration);
         }
-        else if (value instanceof final List<?> list && type == Parameter.Type.RANGE)
+        else if (value instanceof final List<?> list && declaration.type == Parameter.Type.RANGE)
         {
             valid = isValidRange(list);
         }
@@ -765,7 +709,7 @@ public final class ParameterBuilder<T>
         }
         if (!valid)
         {
-            throw new IllegalArgumentException(ERROR_DEFAULT + name + SEPARATOR + value);
+            throw new IllegalArgumentException(ERROR_DEFAULT + declaration.name + SEPARATOR + value);
         }
     }
 
@@ -789,7 +733,7 @@ public final class ParameterBuilder<T>
      */
     private boolean isValidList(List<?> list)
     {
-        boolean valid = list.isEmpty() || hasDefault(element.getType());
+        boolean valid = list.isEmpty() || hasDefault(declaration.element.getType());
         final int count = list.size();
         for (int i = 0; valid && i < count; i++)
         {
@@ -809,7 +753,7 @@ public final class ParameterBuilder<T>
         return list.size() == 2
                && list.get(0) instanceof final Number low
                && list.get(1) instanceof final Number high
-               && compare(element.getType(), low, high) <= 0;
+               && ValueChecks.compare(declaration.element.getType(), low, high) <= 0;
     }
 
     /**
@@ -821,7 +765,7 @@ public final class ParameterBuilder<T>
      */
     private boolean isValidMap(Map<?, ?> map)
     {
-        boolean valid = map.isEmpty() || hasDefault(element.getType());
+        boolean valid = map.isEmpty() || hasDefault(declaration.element.getType());
         for (final Map.Entry<?, ?> entry : map.entrySet())
         {
             valid = valid && entry.getKey() != null && entry.getValue() != null;
@@ -854,16 +798,15 @@ public final class ParameterBuilder<T>
         }
         else
         {
-            throw new IllegalArgumentException(ERROR_KEY_KIND + keys + SEPARATOR + name);
+            throw new IllegalArgumentException(ERROR_KEY_KIND + keys + SEPARATOR + declaration.name);
         }
-        final ParameterBuilder<String> builder = new ParameterBuilder<>(schema,
-                                                                        name,
-                                                                        keys,
-                                                                        Configuration::toText,
-                                                                        accepted,
-                                                                        null,
-                                                                        null);
-        return new Parameter<>(builder, true, null);
+        final Declaration<String> key = new Declaration<>(declaration.name,
+                                                          keys,
+                                                          Configuration::toText,
+                                                          accepted,
+                                                          null,
+                                                          null);
+        return new Parameter<>(key, Presentation.NONE, true, null);
     }
 
     /**
@@ -874,58 +817,41 @@ public final class ParameterBuilder<T>
      */
     private Parameter<T> end()
     {
-        if (sameCount != null || notBelow != null)
+        if (declaration.sameCount != null || declaration.notBelow != null)
         {
-            throw new IllegalStateException(ERROR_MEMBER_ONLY + name);
+            throw new IllegalStateException(ERROR_MEMBER_ONLY + declaration.name);
         }
         declared = true;
-        final String text = description;
-        final boolean flag = basic;
-        final String label = labelKey;
-        description = null;
-        basic = false;
-        labelKey = null;
-        final Parameter<T> item = new Parameter<>(this, true, null);
-        description = text;
-        basic = flag;
-        labelKey = label;
-        return item;
+        return new Parameter<>(declaration, Presentation.NONE, true, null);
     }
 
     /**
-     * Starts the declaration of a list or a map of the element ended by {@link #end()}, with the description and the
-     * flags given so far.
+     * Starts the declaration of a list, a range or a map of the element ended by {@link #end()}.
      *
-     * @param <C> The value type of the list or the map.
-     * @param wrapper The type, {@link Parameter.Type#LIST} or {@link Parameter.Type#MAP}.
+     * @param <C> The value type of the wrapper.
+     * @param wrapper The type of the wrapper.
      * @param item The element.
-     * @param wrapperReader The value reader of the list or the map.
+     * @param reader The value reader of the wrapper, {@code null} when set afterwards.
+     * @return The declaration.
+     */
+    private <C> Declaration<C> declareWrapper(Parameter.Type wrapper, Parameter<T> item, ValueReader<C> reader)
+    {
+        return new Declaration<>(declaration.name, wrapper, reader, List.of(), null, item);
+    }
+
+    /**
+     * Gives the builder of a list, a range or a map of the element ended by {@link #end()}, with the description and
+     * the flags given so far.
+     *
+     * @param <C> The value type of the wrapper.
+     * @param wrapper The declaration of the wrapper.
      * @return The builder.
      */
-    private <C> ParameterBuilder<C> wrap(Parameter.Type wrapper, Parameter<T> item, ValueReader<C> wrapperReader)
+    private <C> ParameterBuilder<C> wrap(Declaration<C> wrapper)
     {
-        final ParameterBuilder<C> builder = new ParameterBuilder<>(schema,
-                                                                   name,
-                                                                   wrapper,
-                                                                   wrapperReader,
-                                                                   List.of(),
-                                                                   null,
-                                                                   item);
-        builder.description = description;
-        builder.basic = basic;
-        builder.labelKey = labelKey;
+        final ParameterBuilder<C> builder = new ParameterBuilder<>(schema, wrapper);
+        builder.presentation = presentation;
         return builder;
-    }
-
-    /**
-     * Tells whether this is a registered object: an object without schema, started by
-     * {@link Schema#registeredObject(String)}.
-     *
-     * @return {@code true} for a registered object.
-     */
-    private boolean isRegistered()
-    {
-        return type == Parameter.Type.OBJECT && nested == null;
     }
 
     /**
@@ -942,7 +868,7 @@ public final class ParameterBuilder<T>
         final Number number = (Number) value;
         if (number == null)
         {
-            throw new IllegalArgumentException("Bound of " + name + " must not be null");
+            throw new IllegalArgumentException("Bound of " + declaration.name + " must not be null");
         }
         return number;
     }
@@ -956,9 +882,9 @@ public final class ParameterBuilder<T>
      */
     private void checkRange(Number low, Number high)
     {
-        if (low != null && high != null && compare(type, low, high) > 0)
+        if (low != null && high != null && ValueChecks.compare(declaration.type, low, high) > 0)
         {
-            throw new IllegalArgumentException(ERROR_RANGE + name);
+            throw new IllegalArgumentException(ERROR_RANGE + declaration.name);
         }
     }
 
@@ -970,9 +896,9 @@ public final class ParameterBuilder<T>
     private void checkNumber()
     {
         checkOpen();
-        if (!type.isNumber())
+        if (!declaration.type.isNumber())
         {
-            throw new IllegalStateException(ERROR_NOT_NUMBER + type + SEPARATOR + name);
+            throw new IllegalStateException(ERROR_NOT_NUMBER + declaration.type + SEPARATOR + declaration.name);
         }
     }
 
@@ -984,9 +910,10 @@ public final class ParameterBuilder<T>
     private void checkText()
     {
         checkOpen();
+        final Parameter.Type type = declaration.type;
         if (type != Parameter.Type.TEXT && type != Parameter.Type.RESOURCE_KEY && type != Parameter.Type.REGISTRY_ID)
         {
-            throw new IllegalStateException(ERROR_TYPE + type + SEPARATOR + name);
+            throw new IllegalStateException(ERROR_TYPE + declaration.type + SEPARATOR + declaration.name);
         }
     }
 
@@ -999,9 +926,9 @@ public final class ParameterBuilder<T>
     private void checkType(Parameter.Type expected)
     {
         checkOpen();
-        if (type != expected)
+        if (declaration.type != expected)
         {
-            throw new IllegalStateException(ERROR_TYPE + type + SEPARATOR + name);
+            throw new IllegalStateException(ERROR_TYPE + declaration.type + SEPARATOR + declaration.name);
         }
     }
 
@@ -1014,7 +941,7 @@ public final class ParameterBuilder<T>
     {
         if (declared)
         {
-            throw new IllegalStateException(ERROR_DECLARED + name);
+            throw new IllegalStateException(ERROR_DECLARED + declaration.name);
         }
     }
 }

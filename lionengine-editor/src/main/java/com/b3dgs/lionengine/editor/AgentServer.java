@@ -139,7 +139,7 @@ final class AgentServer
         }
         catch (final DefinitionException exception)
         {
-            answer = AgentMessage.error(null, AgentMessage.PARSE_ERROR, Diagnostics.describe(exception));
+            answer = AgentMessage.error(null, AgentMessage.PARSE_ERROR, Problem.describe(exception));
         }
         return answer;
     }
@@ -319,7 +319,7 @@ final class AgentServer
         }
         catch (final InvalidParamsException exception)
         {
-            answer = AgentMessage.error(id, AgentMessage.INVALID_PARAMS, Diagnostics.describe(exception));
+            answer = AgentMessage.error(id, AgentMessage.INVALID_PARAMS, Problem.describe(exception));
         }
         return answer;
     }

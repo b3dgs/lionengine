@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -66,7 +67,9 @@ final class DemoAllocationTest
         platform.setDisplayModes(List.of(MODE));
         final RecordingBackend renderer = new RecordingBackend(OutputFilter.NONE);
         platform.attach(renderer);
-        final Game game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), 1L);
+        final Game game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                                      Assets.createResources(),
+                                      1L);
         try
         {
             game.start();

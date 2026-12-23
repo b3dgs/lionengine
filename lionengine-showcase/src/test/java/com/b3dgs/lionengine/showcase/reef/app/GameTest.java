@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.reef.MazeLayouts;
 import com.b3dgs.lionengine.showcase.reef.Round;
 import com.b3dgs.lionengine.showcase.reef.RoundState;
@@ -89,7 +90,7 @@ final class GameTest
         platform.setDisplayModes(List.of(MODE));
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()), SEED);
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         game.start();
@@ -230,7 +231,7 @@ final class GameTest
         assertTrue(hit, "Caught within 30 s");
         assertEquals(RoundState.CAUGHT, round.getState());
         assertEquals(Tuning.DEFAULT_LIVES - 1, round.getLives());
-        assertTrue(scene.getCamera().isShaking());
+        assertTrue(scene.getCamera().getShake().isRunning());
 
         frames((int) ((Tuning.CAUGHT_TIME + Tuning.RESTART_TIME) * SECOND) + 2);
         assertEquals(RoundState.PLAYING, round.getState());
@@ -393,7 +394,7 @@ final class GameTest
         platform.setDisplayModes(List.of(MODE));
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()), SEED);
         final AtomicReference<Throwable> failure = new AtomicReference<>();
         final Thread runtime = new Thread(() ->
         {
@@ -458,7 +459,7 @@ final class GameTest
                                                             new Log().getSink());
         final RecordingBackend backend = new RecordingBackend();
         other.attach(backend);
-        final Game second = Game.create(other, backend, () -> now[0], new Log(), SEED);
+        final Game second = Game.create(GameContexts.create(other, backend, () -> now[0], new Log()), SEED);
         final int texture = second.getAssets().getWhite().getTexture();
 
         second.run();

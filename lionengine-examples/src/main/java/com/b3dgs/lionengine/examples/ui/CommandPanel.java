@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.ui.Widget;
  * commands disabled, the build command opening a page of three buildings and a back button, placed in a grid too. Each
  * command has its icon in the sheet {@link CommandPanelExample#ICONS}, its key hint, its shortcut code (the character
  * code of its key) and its tooltip. Above the commands, a {@link Gauge} shows the health of the worker, its label read
- * from a text the panel changes with it. The listener writes down what a game would do with each event, and closes the
- * build page on its back button.
+ * from a text the panel changes with it. The listener writes down what a game would do with each event; the back button
+ * closes the build page by its own action ({@link ImageButton#setAction(com.b3dgs.lionengine.ui.ButtonAction)}).
  */
 final class CommandPanel implements UiListener
 {
@@ -148,6 +148,7 @@ final class CommandPanel implements UiListener
         build.add(barracks);
         final ImageButton back = command(CommandPanelExample.BACK, "ESC", "BACK");
         back.setShortcut(ESCAPE);
+        back.setAction(screen::closePage);
         build.add(back);
         grid(build);
         return build;
@@ -243,9 +244,5 @@ final class CommandPanel implements UiListener
     public void onActivated(Widget widget)
     {
         events.add(COMMAND + widget.getId());
-        if (CommandPanelExample.BACK.equals(widget.getId()))
-        {
-            screen.closePage();
-        }
     }
 }

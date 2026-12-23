@@ -17,15 +17,15 @@
 package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
-import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Background;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
+import com.b3dgs.lionengine.scenery.PerspectiveLayer;
 import com.b3dgs.lionengine.showcase.meadow.Tiles;
 
 /**

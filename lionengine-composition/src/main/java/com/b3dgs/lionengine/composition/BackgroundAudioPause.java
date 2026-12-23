@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.composition;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.Platform;
@@ -58,10 +59,8 @@ public final class BackgroundAudioPause implements LifecycleListener
      */
     public static BackgroundAudioPause attach(Platform platform, Audio audio)
     {
-        if (platform == null || audio == null)
-        {
-            throw new IllegalArgumentException("Platform and audio must not be null");
-        }
+        Checks.notNull(platform, "Platform");
+        Checks.notNull(audio, "Audio");
         final BackgroundAudioPause pause = new BackgroundAudioPause(platform, audio);
         platform.addLifecycleListener(pause);
         return pause;

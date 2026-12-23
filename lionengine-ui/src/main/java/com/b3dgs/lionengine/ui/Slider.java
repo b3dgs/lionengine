@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A value widget holding a whole number in {@code [min, max]}, changed by steps and clamped, with a track and a knob
  * (REQ-UI-005, ADR-0198 decisions 6, 7 and 12, ADR-0207).
@@ -110,10 +112,7 @@ public final class Slider extends Widget
         {
             throw new IllegalArgumentException("Minimum not below maximum: " + min + " >= " + max);
         }
-        if (step < 1)
-        {
-            throw new IllegalArgumentException("Step below 1: " + step);
-        }
+        Checks.positive(step, "Step");
         this.min = min;
         this.max = max;
         this.step = step;

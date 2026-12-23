@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 import com.b3dgs.lionengine.showcase.meadow.Tuning;
@@ -122,11 +123,14 @@ final class TouchEditTest
         final Resources resources = Assets.createResources();
         if (edit)
         {
-            game = DevelopmentBuild.createEditing(platform, renderer, resources, () -> now[0], saves.getLog(), null);
+            game = DevelopmentBuild.createEditing(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()),
+                                                  resources,
+                                                  null);
         }
         else
         {
-            game = DevelopmentBuild.create(platform, renderer, resources, () -> now[0], saves.getLog());
+            game = DevelopmentBuild.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()),
+                                           resources);
         }
         game.keepSettings(saves.getStore());
         game.enableTouch();
@@ -292,8 +296,9 @@ final class TouchEditTest
     void testGesture()
     {
         final InputState state = new InputState(Controls.bindings(new Settings()));
-        final TouchButtons buttons = new TouchButtons(1);
-        buttons.add("<", 0.0, 0.0, 64.0, 64.0);
+        final TouchButtons buttons = new TouchButtons(state);
+        buttons.setEnabled(true);
+        buttons.add("<", Controls.RUN_LEFT, 0.0, 0.0, 64.0, 64.0);
         final EditGesture gesture = new EditGesture();
 
         assertTrue(buttons.isOnButton(32.0, 32.0));
@@ -402,7 +407,7 @@ final class TouchEditTest
                                         saves.getLog().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = FoxHop.create(platform, renderer, () -> now[0], saves.getLog(), true, true);
+        game = FoxHop.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()), true, true);
         game.keepSettings(saves.getStore());
         game.start();
         frames(2);

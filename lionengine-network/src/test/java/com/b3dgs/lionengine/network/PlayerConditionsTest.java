@@ -152,7 +152,7 @@ final class PlayerConditionsTest
             run(rig, ACTION_STEPS, trips);
             server.kick(clients.get("Cid").getPlayerId(), "Bye");
             join(rig, "Dan", clients, logs);
-            run(rig, ACTION_STEPS, trips);
+            run(rig, JOIN_STEPS, trips);
             rig.close(clients.get("Ann"));
             run(rig, SETTLE_STEPS, trips);
 

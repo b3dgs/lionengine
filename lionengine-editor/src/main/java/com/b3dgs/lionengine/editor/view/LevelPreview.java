@@ -20,16 +20,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.composition.LevelObjects;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorImages;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelData;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelMaps;
@@ -177,14 +179,11 @@ public final class LevelPreview implements ViewScene
                         int logicalWidth,
                         int logicalHeight)
     {
-        if (document == null || registry == null || resources == null || textures == null)
-        {
-            throw new IllegalArgumentException("Document, registry, resources and textures must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         if (!LevelReader.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not a level file: " + document.getFormat());
@@ -197,7 +196,8 @@ public final class LevelPreview implements ViewScene
         frame.setPosition(level.width() * level.tileSize() * HALF, level.height() * level.tileSize() * HALF);
         content = new LevelContent(registry, EditorImages.createCache(resources, textures), resources, textures);
         shapes = new Shapes(textures);
-        show(level);
+        content.setShapes(shapes);
+        show(level, true);
     }
 
     /**
@@ -213,6 +213,34 @@ public final class LevelPreview implements ViewScene
      * @throws IllegalStateException If the preview is closed.
      */
     public boolean reload(EditDocument document)
+    {
+        return reload(document, true);
+    }
+
+    /**
+     * Follows a change of a file the level names, as {@link #reload(EditDocument)} follows one of the level (ADR-0480):
+     * its tilesets, its backdrop, the sheets of its sprites and its object files are read again through the resources
+     * given at the creation, which must give the new content ({@code Workspace.getLiveResources}).
+     *
+     * @param document The document of the level file (never {@code null}).
+     * @return {@code true} if the view follows the files, {@code false} if the level or a file it names was refused:
+     *         the view unchanged, the refusal kept.
+     * @throws IllegalArgumentException If the document is {@code null} or of another file.
+     * @throws IllegalStateException If the preview is closed.
+     */
+    public boolean refresh(EditDocument document)
+    {
+        return reload(document, false);
+    }
+
+    /**
+     * Shows the document as it is now.
+     *
+     * @param document The document of the level file.
+     * @param keep {@code true} to keep what is loaded and still fits, {@code false} to read every file again.
+     * @return {@code true} if the view follows the document.
+     */
+    private boolean reload(EditDocument document, boolean keep)
     {
         checkOpen();
         if (document == null || !key.equals(document.getKey()))
@@ -230,7 +258,7 @@ public final class LevelPreview implements ViewScene
         }
         if (level != null)
         {
-            show(level);
+            show(level, keep);
         }
         return refusal == null;
     }
@@ -345,10 +373,7 @@ public final class LevelPreview implements ViewScene
     public void setLayerVisible(String name, boolean visible)
     {
         checkOpen();
-        if (name == null)
-        {
-            throw new IllegalArgumentException("Layer name must not be null");
-        }
+        Checks.notNull(name, "Layer name");
         layersVisible.put(name, Boolean.valueOf(visible));
     }
 
@@ -542,7 +567,7 @@ public final class LevelPreview implements ViewScene
     {
         checkOpen();
         buffer.setViewport(frame.getViewport());
-        content.render(buffer, frame, shapes, alpha, layersVisible);
+        content.render(buffer, frame, alpha, layersVisible);
         buffer.resetViewport();
     }
 
@@ -581,12 +606,20 @@ public final class LevelPreview implements ViewScene
      * Shows a level, or keeps the level shown and the refusal.
      *
      * @param level The level.
+     * @param keep {@code true} to keep what is loaded and still fits, {@code false} to read every file again.
      */
-    private void show(Level level)
+    private void show(Level level, boolean keep)
     {
         try
         {
-            content.show(level);
+            if (keep)
+            {
+                content.show(level);
+            }
+            else
+            {
+                content.refresh(level);
+            }
             refusal = null;
         }
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException cause)

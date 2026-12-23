@@ -116,6 +116,22 @@ final class JsonWriterExampleTest
     }
 
     /**
+     * A document put on one line reads back to the same settings.
+     */
+    @Test
+    void testMessage()
+    {
+        final JsonObject document = new JsonReader().read(saveDefaults(), SOURCE).asObject();
+
+        final byte[] message = JsonWriterExample.toMessage(document);
+
+        assertEquals("{\"format\":\"example.settings\",\"version\":1,\"player\":\"Player\",\"difficulty\":\"NORMAL\","
+                     + "\"musicVolume\":0.8,\"fullScreen\":false,\"unlockedLevels\":[\"forest\"]}",
+                     new String(message, StandardCharsets.UTF_8));
+        assertEquals(JsonWriterExample.DEFAULTS, JsonWriterExample.load(message, SOURCE));
+    }
+
+    /**
      * The example runs.
      */
     @Test

@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -78,27 +79,36 @@ final class MenuExampleTest
         assertEquals(0, cache.size());
 
         assertEquals(5 + 2 + 5 + 3 + 1 + 6, commands.size());
-        assertEquals(LEFT + 2.0F, commands.getX(0));
-        assertEquals(53.0F, commands.getY(0));
-        assertEquals(0xFFFFFFFF, commands.getTint(0));
-        assertEquals(MenuExample.LAYER + 1, commands.getLayer(0));
-        assertEquals(LEFT + 100.0F - 2.0F - 2 * ADVANCE, commands.getX(5));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(LEFT + 2.0F, command.getX());
+        assertEquals(53.0F, command.getY());
+        assertEquals(0xFFFFFFFF, command.getTint());
+        assertEquals(MenuExample.LAYER + 1, command.getLayer());
+        commands.readEntry(5, command);
+        assertEquals(LEFT + 100.0F - 2.0F - 2 * ADVANCE, command.getX());
 
         final int fill = 5 + 2 + 5 + 3;
-        assertEquals(fill, commands.getEntry(0));
-        assertEquals(LEFT, commands.getX(fill));
-        assertEquals(86.0F, commands.getY(fill));
-        assertEquals(100.0F, commands.getScaleX(fill));
-        assertEquals(14.0F, commands.getScaleY(fill));
-        assertEquals(0x40FFFFFF, commands.getTint(fill));
-        assertEquals(1.0F, commands.getAlpha(fill));
-        assertEquals(MenuExample.LAYER, commands.getLayer(fill));
-        assertEquals(MenuExample.GOLD, commands.getTint(fill + 1));
-        assertEquals(89.0F, commands.getY(fill + 1));
-        assertEquals(MenuExample.LAYER + 1, commands.getLayer(fill + 1));
+        // The fill, added after the texts, is drawn first.
+        commands.read(0, command);
+        assertEquals(86.0F, command.getY());
+        assertEquals(14.0F, command.getScaleY());
+        commands.readEntry(fill, command);
+        assertEquals(LEFT, command.getX());
+        assertEquals(86.0F, command.getY());
+        assertEquals(100.0F, command.getScaleX());
+        assertEquals(14.0F, command.getScaleY());
+        assertEquals(0x40FFFFFF, command.getTint());
+        assertEquals(1.0F, command.getAlpha());
+        assertEquals(MenuExample.LAYER, command.getLayer());
+        commands.readEntry(fill + 1, command);
+        assertEquals(MenuExample.GOLD, command.getTint());
+        assertEquals(89.0F, command.getY());
+        assertEquals(MenuExample.LAYER + 1, command.getLayer());
         for (int i = 0; i < commands.size(); i++)
         {
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            commands.readEntry(i, command);
+            assertFalse(backend.isAlive(command.getTexture()));
         }
     }
 }

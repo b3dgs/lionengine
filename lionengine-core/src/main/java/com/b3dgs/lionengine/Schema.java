@@ -220,7 +220,7 @@ public final class Schema
      */
     public ParameterBuilder<String> registryId(String name)
     {
-        return new ParameterBuilder<>(this, name, Parameter.Type.REGISTRY_ID, Parameter::toRegistryId);
+        return new ParameterBuilder<>(this, name, Parameter.Type.REGISTRY_ID, ValueReaders::readRegistryId);
     }
 
     /**
@@ -304,11 +304,16 @@ public final class Schema
      */
     public ParameterBuilder<Object> union(String name, Parameter<?>... forms)
     {
-        final ParameterBuilder<Object> builder = new ParameterBuilder<>(this, name, Parameter.Type.UNION, null);
+        final Declaration<Object> union = new Declaration<>(name,
+                                                            Parameter.Type.UNION,
+                                                            null,
+                                                            List.of(),
+                                                            null,
+                                                            null);
         final List<Parameter<?>> checked = UnionForms.check(this, name, forms);
-        builder.forms = checked;
-        builder.reader = (configuration, value, member) -> UnionForms.read(checked, configuration, value, member);
-        return builder;
+        union.forms = checked;
+        union.reader = (configuration, value, member) -> UnionForms.read(checked, configuration, value, member);
+        return new ParameterBuilder<>(this, union);
     }
 
     /**

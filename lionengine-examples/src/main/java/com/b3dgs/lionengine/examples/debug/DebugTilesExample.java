@@ -16,8 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.debug;
 
-import com.b3dgs.lionengine.debug.LevelMarkersDrawing;
-import com.b3dgs.lionengine.debug.TileCollisionDrawing;
+import com.b3dgs.lionengine.debug.drawing.LevelMarkersDrawing;
+import com.b3dgs.lionengine.debug.drawing.TileCollisionDrawing;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Draws what the collision sees of a tile map and what a level holds, over the game, each family on a key of its own
- * (REQ-DEBUG-005, REQ-DOC-001, ADR-0431).
+ * (REQ-DEBUG-005, REQ-DOC-001, ADR-0431, ADR-0477).
  *
  * <p>
  * A map of {@value DebugTilesMap#WIDTH} by {@value DebugTilesMap#HEIGHT} tiles holds a cell of every kind: a solid
@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@link LevelMarkersDrawing} the level, over the {@code Shapes} and the font of the overlay, through the view of a
  * camera of {@value #SCALE} pixels per meter, the ground at the bottom of the frame. {@link #run} draws one frame per
  * family alone, then every family, then none, and tells how many entries each added; a game does the same with a key
- * per family ({@link TileCollisionDrawing#setFamilies(int)}, {@link LevelMarkersDrawing#setFamilies(int)}). Headless;
+ * per family ({@link com.b3dgs.lionengine.debug.drawing.WorldDrawing#setFamilies(int)}). Headless;
  * the frames are written to the command buffer, nothing is presented.
  * </p>
  *
@@ -57,6 +57,8 @@ public final class DebugTilesExample
 
     /** Side of a tile, in pixels. */
     private static final int TILE_SIZE = 16;
+    /** The families of the floors of the map: the slopes and the tops of the one-way cells. */
+    private static final int FLOORS_PLATFORMS = TileCollisionDrawing.FLOORS | TileCollisionDrawing.PLATFORMS;
     /** The families of the marks of the map with their names. */
     private static final int MARKS_NAMES = TileCollisionDrawing.MARKS | TileCollisionDrawing.NAMES;
 
@@ -83,7 +85,7 @@ public final class DebugTilesExample
         try (DebugTilesFrames frames = new DebugTilesFrames(scene, textures, font))
         {
             return new Result(frames.count(TileCollisionDrawing.SIDES, 0),
-                              frames.count(TileCollisionDrawing.FLOORS, 0),
+                              frames.count(FLOORS_PLATFORMS, 0),
                               frames.count(TileCollisionDrawing.MARKS, 0),
                               frames.count(MARKS_NAMES, 0),
                               frames.count(0, LevelMarkersDrawing.AREAS),
@@ -104,7 +106,7 @@ public final class DebugTilesExample
      * The entries each family added to a frame.
      *
      * @param sides The entries of the sides of the map.
-     * @param floors The entries of the floors of the map.
+     * @param floors The entries of the floors of the map, the tops of the one-way cells included.
      * @param marks The entries of the marks of the map, without names.
      * @param marksNames The entries of the marks of the map with their names.
      * @param areas The entries of the areas of the level.

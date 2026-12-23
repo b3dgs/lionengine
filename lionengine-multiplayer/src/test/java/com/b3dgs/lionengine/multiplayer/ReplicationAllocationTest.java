@@ -192,7 +192,7 @@ final class ReplicationAllocationTest
         assertTrue(ann.replica.getSnapshotTick() > before + STEPS);
         assertTrue(ann.kinds.getDelta() - deltas > STEPS / ServerConfig.DEFAULT_SNAPSHOT_INTERVAL);
         assertEquals(0, server.replica.getOversizedSnapshots());
-        assertEquals(0, ann.replica.getDroppedSnapshots());
+        assertEquals(0, ann.replica.getStats().getDroppedSnapshots());
         assertTrue(lagged);
     }
 
@@ -273,10 +273,10 @@ final class ReplicationAllocationTest
      */
     private int adjustments()
     {
-        return ann.replica.getDoubleUpdates()
-               + ann.replica.getSkippedUpdates()
-               + bob.replica.getDoubleUpdates()
-               + bob.replica.getSkippedUpdates();
+        return ann.replica.getStats().getDoubleUpdates()
+               + ann.replica.getStats().getSkippedUpdates()
+               + bob.replica.getStats().getDoubleUpdates()
+               + bob.replica.getStats().getSkippedUpdates();
     }
 
     /**
@@ -337,10 +337,10 @@ final class ReplicationAllocationTest
             scripts[1].step();
             rig.step();
         }
-        final int corrections = ann.replica.getCorrections();
+        final int corrections = ann.replica.getStats().getCorrections();
         final int replays = annAvatars.getReplays();
         measure();
-        assertTrue(ann.replica.getCorrections() > corrections);
+        assertTrue(ann.replica.getStats().getCorrections() > corrections);
         assertTrue(annAvatars.getReplays() > replays);
         assertFalse(ann.replica.getProxies().has(ann.replica.findObject(server.replicated.get(avatar).getNetworkId())));
     }

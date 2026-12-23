@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.ecs.World;
  * <p>
  * A contact begins when its key is in the contacts of the step and not in those of the previous step, and ends in the
  * other case; both sets being in ascending key, one merge walk finds them, the same walk as the warm start.
- * {@link #wake(Bodies, ContactSet, ContactSet)} wakes the dynamic bodies of every contact without a sensor that ended,
+ * {@link #wake(Bodies, ContactSet, ContactSet)} wakes the dynamic bodies of every contact without a trigger that ended,
  * and of every one that began between bodies already stepped (a body placed asleep stays so at its first step).
  * {@link #dispatch(Bodies, ContactSet, ContactSet)} delivers every end, then every begin, to the listeners current at
  * the start of each event. Allocates nothing.
@@ -81,7 +81,7 @@ final class ContactEvents
     }
 
     /**
-     * Wakes the dynamic bodies of the contacts without a sensor that ended, and of those that began between bodies
+     * Wakes the dynamic bodies of the contacts without a trigger that ended, and of those that began between bodies
      * already stepped.
      *
      * @param bodies The bodies of the step.
@@ -157,7 +157,7 @@ final class ContactEvents
         {
             deliver(previous, o, false);
         }
-        else if (mode == WAKE && !previous.isSensor(o))
+        else if (mode == WAKE && !previous.isTrigger(o))
         {
             wake(bodies, bodies.indexOf(previous.idA[o]));
             if (previous.idB[o] != World.NO_OBJECT)
@@ -181,7 +181,7 @@ final class ContactEvents
         {
             deliver(current, c, true);
         }
-        else if (mode == WAKE && !current.isSensor(c) && isStepped(bodies, current, c))
+        else if (mode == WAKE && !current.isTrigger(c) && isStepped(bodies, current, c))
         {
             wake(bodies, current.indexA[c]);
             wake(bodies, current.indexB[c]);

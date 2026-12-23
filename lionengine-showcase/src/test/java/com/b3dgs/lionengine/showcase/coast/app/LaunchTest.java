@@ -31,7 +31,8 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.sdl.VirtualGamepad;
 import com.b3dgs.lionengine.platform.Platform;
@@ -39,7 +40,6 @@ import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
 import com.b3dgs.lionengine.showcase.MenuOption;
@@ -83,17 +83,25 @@ final class LaunchTest
     private final AtomicReference<String> failure = new AtomicReference<>();
 
     /**
+     * Creates the options of the game without its saves.
+     *
+     * @return The options.
+     */
+    private static LaunchOptions options()
+    {
+        return DesktopLauncher.createOptions(CopperCoast.TITLE, Game.WIDTH, Game.HEIGHT, ICON).withStorage(null);
+    }
+
+    /**
      * Creates the game on the platform of the launcher.
      *
-     * @param given The platform.
-     * @param renderer The renderer.
-     * @param log The log.
+     * @param context What the launcher gives the game.
      * @return The game.
      */
-    private Game create(Platform given, RenderBackend renderer, Log log)
+    private Game create(GameContext context)
     {
-        platform.set(given);
-        final Game created = Game.create(given, renderer, System::nanoTime, log);
+        platform.set(context.getPlatform());
+        final Game created = Game.create(context);
         game.set(created);
         return created;
     }
@@ -188,13 +196,7 @@ final class LaunchTest
         });
         try
         {
-            DesktopLauncher.launch(new String[0],
-                                   Game.WIDTH,
-                                   Game.HEIGHT,
-                                   CopperCoast.TITLE,
-                                   ICON,
-                                   null,
-                                   this::create);
+            DesktopLauncher.launch(new String[0], options(), this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -224,7 +226,7 @@ final class LaunchTest
             DesktopLauncher.launch(new String[]
             {
                 DesktopLauncher.LWJGL_ARGUMENT
-            }, Game.WIDTH, Game.HEIGHT, CopperCoast.TITLE, ICON, null, this::create);
+            }, options(), this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -250,13 +252,13 @@ final class LaunchTest
             failure.set("The CRT is not offered in the menu");
             return;
         }
-        if (!running.getControls().hasGamepad())
+        if (running.getPlayer().getDevices().stream().noneMatch(device -> device.getIndex() > 0))
         {
             return;
         }
         try (VirtualGamepad pad = new VirtualGamepad(NAME))
         {
-            if (!await(() -> running.getControls().isGamepadConnected()))
+            if (!await(() -> running.getPlayer().isGamepadConnected()))
             {
                 failure.set("The gamepad never connected");
                 return;
@@ -326,11 +328,13 @@ final class LaunchTest
     @Test
     void testUnknownArgument()
     {
-        assertThrows(IllegalArgumentException.class,
-                     () -> DesktopLauncher.launch(new String[]
-                     {
-                         "--vulkan"
-                     }, Game.WIDTH, Game.HEIGHT, CopperCoast.TITLE, ICON, null, this::create));
+        final String[] args =
+        {
+            "--vulkan"
+        };
+        final LaunchOptions options = options();
+
+        assertThrows(IllegalArgumentException.class, () -> DesktopLauncher.launch(args, options, this::create));
 
         assertNull(game.get());
         assertNull(platform.get());

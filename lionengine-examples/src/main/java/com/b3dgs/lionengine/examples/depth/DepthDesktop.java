@@ -16,18 +16,17 @@
  */
 package com.b3dgs.lionengine.examples.depth;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.awt.AwtInput;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
-import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -35,9 +34,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * ADR-0250, ADR-0254).
  *
  * <p>
- * The wiring shared by {@link DepthSceneDesktop}, {@link DepthCorridorDesktop} and {@link DepthFlightDesktop}: a
- * window of {@value #WIDTH} by {@value #HEIGHT} pixels scaled with {@code FIT}, the font of the debug examples, the
- * image cache of {@link DepthArt}, the keys of {@link DepthKeys}, and a loop that advances the input state and steps
+ * The wiring shared by {@link DepthSceneDesktop}, {@link DepthCorridorDesktop} and {@link DepthFlightDesktop}: a window
+ * of {@value #WIDTH} by {@value #HEIGHT} pixels scaled with {@code FIT}, the font of the debug examples, the image
+ * cache of {@link DepthArt}, the keys of {@link DepthKeys}, and the loop wiring that advances the input state and steps
  * the scene, then clears the command buffer, lets the scene fill it and presents it. Close the window to stop.
  * </p>
  *
@@ -77,7 +76,6 @@ public final class DepthDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log, factory);
     }
 
@@ -86,17 +84,17 @@ public final class DepthDesktop
      *
      * @param platform The platform, with the {@link com.b3dgs.lionengine.platform.awt.AwtSurface} capability and the
      *            renderer attached.
-     * @param loop The game loop.
+     * @param wiring The loop wiring, which runs the scene.
      * @param play The scene.
      * @param input The state of the keyboard, advanced once per step.
      * @param font The font of the game, released by {@link #close()}.
      * @since 11.0.0
      */
-    public record Game(Platform platform, GameLoop loop, DepthPlay play, InputState input, DepthFont font)
+    public record Game(Platform platform, GameWiring wiring, DepthPlay play, InputState input, DepthFont font)
     {
         /**
          * Wires the game on a platform and its renderer: the font, the image cache and the scene on the texture store
-         * of the renderer, the keyboard of the platform attached to the input state, and the loop.
+         * of the renderer, the keyboard of the platform attached to the input state, and the loop wiring.
          *
          * @param platform The platform, not started, with an AWT surface.
          * @param backend The renderer attached to the platform.
@@ -107,24 +105,15 @@ public final class DepthDesktop
          */
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log, DepthPlayFactory factory)
         {
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
             final DepthFont font = DepthFont.load(backend.getTextureStore());
             final DepthPlay play = factory.create(DepthArt.createCache(backend.getTextureStore()),
                                                   backend.getTextureStore(),
                                                   font.font());
             final InputState input = new InputState(DepthKeys.createBindings());
-            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
-            {
-                input.advance();
-                play.update(input, step);
-            }, (alpha, delta) ->
-            {
-                commands.clear();
-                play.render(commands, alpha);
-                backend.present(commands);
-            });
-            new AwtInput(platform, loop.getInbox()).attach(input);
-            return new Game(platform, loop, play, input, font);
+            wiring.addInput(input);
+            new AwtInput(platform, wiring.getInbox()).attach(input);
+            return new Game(platform, wiring, play, input, font);
         }
 
         /**
@@ -133,15 +122,16 @@ public final class DepthDesktop
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
+            wiring.start(new DepthPlayScene(play, input, wiring.getCommands()));
             close();
         }
 
         /**
-         * Closes the scene, which releases its images, then releases the font.
+         * Leaves the wiring and closes the scene, which releases its images, then releases the font.
          */
         public void close()
         {
+            wiring.close();
             play.close();
             font.release();
         }

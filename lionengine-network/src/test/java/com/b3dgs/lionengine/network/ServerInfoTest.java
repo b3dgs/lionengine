@@ -39,6 +39,8 @@ final class ServerInfoTest
 {
     /** Nonce of the requests. */
     private static final long NONCE = 0x1234_5678_9ABC_DEF0L;
+    /** Another protocol version. */
+    private static final int OTHER_VERSION = PacketCodec.PROTOCOL_VERSION + 1;
     /** Sequence of the requests. */
     private static final int SEQUENCE = 77;
     /** Steps of the rate limit interval: 6 steps are just over 0.1 s. */
@@ -151,7 +153,7 @@ final class ServerInfoTest
             peer.send(rig.getAddress());
             final NetWriter version = peer.begin(PacketType.INFO_REQUEST, 0L, 0);
             InfoPacket.writeRequest(version, NONCE);
-            version.setInt(Protocol.VERSION_OFFSET, 2);
+            version.setInt(Protocol.VERSION_OFFSET, OTHER_VERSION);
             peer.send(rig.getAddress());
             rig.step();
 
@@ -200,7 +202,7 @@ final class ServerInfoTest
             rig.step();
             assertEquals(1, peer.drain());
 
-            peer.request(rig.getAddress(), rig.clientConfig("Ann"), NONCE, Protocol.MIN_REQUEST);
+            peer.prove(rig.getServer(), rig.getAddress(), rig.clientConfig("Ann"), NONCE, Protocol.MIN_REQUEST);
             rig.step();
             peer.answer(rig.getAddress(), peer.pollAccept().getToken());
             rig.run(LIMIT_STEPS);
@@ -252,12 +254,12 @@ final class ServerInfoTest
         try (RawPeer peer = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
             final Transport transport = rig.open(UdpTransport.EPHEMERAL_PORT);
-            transport.send(foreignRequest(2, Protocol.INFO_REQUEST_SIZE - 1), rig.getAddress());
-            final NetWriter corrupted = foreignRequest(2, Protocol.INFO_REQUEST_SIZE);
+            transport.send(foreignRequest(OTHER_VERSION, Protocol.INFO_REQUEST_SIZE - 1), rig.getAddress());
+            final NetWriter corrupted = foreignRequest(OTHER_VERSION, Protocol.INFO_REQUEST_SIZE);
             corrupted.setInt(Protocol.NONCE_OFFSET, 1);
             transport.send(corrupted, rig.getAddress());
-            transport.send(foreignRequest(2, Protocol.INFO_REQUEST_SIZE), rig.getAddress());
-            transport.send(foreignRequest(2, Protocol.INFO_REQUEST_SIZE), rig.getAddress());
+            transport.send(foreignRequest(OTHER_VERSION, Protocol.INFO_REQUEST_SIZE), rig.getAddress());
+            transport.send(foreignRequest(OTHER_VERSION, Protocol.INFO_REQUEST_SIZE), rig.getAddress());
             rig.step();
 
             assertEquals(2, rig.getServer().getDrops(DropCause.CHECKSUM));
@@ -268,7 +270,7 @@ final class ServerInfoTest
             final PacketHeader header = new PacketHeader();
             assertEquals(DropCause.CHECKSUM, new PacketCodec().open(reader, header));
             reader.load(reader.getBuffer(), 0, reader.getSize());
-            assertNull(new PacketCodec(PacketCodec.PROTOCOL_ID, 2).open(reader, header));
+            assertNull(new PacketCodec(PacketCodec.PROTOCOL_ID, OTHER_VERSION).open(reader, header));
             assertEquals(PacketType.INFO_RESPONSE, header.getType());
             assertEquals(SEQUENCE, header.getAck());
 
@@ -341,7 +343,7 @@ final class ServerInfoTest
         assertEquals(info, info(config, PacketCodec.PROTOCOL_VERSION, 0.25));
         assertEquals(info.hashCode(), info(config, PacketCodec.PROTOCOL_VERSION, 0.25).hashCode());
         assertNotEquals(info, info(config, PacketCodec.PROTOCOL_VERSION, 0.5));
-        assertNotEquals(info, info(config, 2, 0.25));
+        assertNotEquals(info, info(config, OTHER_VERSION, 0.25));
         assertNotEquals(info, info(config.withMaxPlayers(4), PacketCodec.PROTOCOL_VERSION, 0.25));
         assertNotEquals(info, info(config.withExtraContentHash(1), PacketCodec.PROTOCOL_VERSION, 0.25));
         assertNotEquals(info, info(new ServerConfig("Other", SessionRig.GAME, 3), PacketCodec.PROTOCOL_VERSION, 0.25));
@@ -367,7 +369,7 @@ final class ServerInfoTest
         final NetAddress address = info.getAddress();
 
         assertTrue(info.isCompatible(new ClientConfig(address, "Ann", SessionRig.GAME, SessionRig.VERSION)));
-        assertFalse(info(config, 2, 0.25).isCompatible(new ClientConfig(address,
+        assertFalse(info(config, OTHER_VERSION, 0.25).isCompatible(new ClientConfig(address,
                                                                         "Ann",
                                                                         SessionRig.GAME,
                                                                         SessionRig.VERSION)));

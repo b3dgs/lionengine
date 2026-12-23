@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.examples.tutorial.platformer;
 
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
+import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 
 /**
@@ -78,7 +78,7 @@ public final class Level
      * @param input The input state of the player.
      * @param sounds The sounds of the game.
      */
-    public Level(TiledLevel level, InputState input, PlatformerSounds sounds)
+    public Level(TiledLayers level, InputState input, PlatformerSounds sounds)
     {
         super();
 
@@ -92,7 +92,7 @@ public final class Level
         coins = new Coins(level.getObjects(Coins.TYPE));
         goalArea = Area.of(level.getObjects(GOAL).get(0));
         world.getWorld().flush();
-        camera = new PlatformerCamera(world, fox.getId(), level.map());
+        camera = new PlatformerCamera(world, fox.getId(), level.layers().getMap(PlatformerAssets.TILES));
     }
     // #endregion level-create
 

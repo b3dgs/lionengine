@@ -27,13 +27,15 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewRectangle;
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.camera.CameraZoom;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.hollow.Level;
@@ -94,7 +96,9 @@ final class ZoomTest
                                         DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
                                         new Log().getSink());
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         game.start();
         frames(2);
     }
@@ -200,7 +204,7 @@ final class ZoomTest
             tap(code);
         }
         frames(SETTLE);
-        return scene.getCamera().getZoom();
+        return scene.getCamera().getZoom().getValue();
     }
 
     /**
@@ -213,27 +217,27 @@ final class ZoomTest
     {
         final PlayScene scene = play();
         final Camera camera = scene.getCamera();
-        assertEquals(Camera.DEFAULT_ZOOM, camera.getZoom());
-        assertEquals(PlayScene.ZOOM_MIN, camera.getZoomMin());
-        assertEquals(PlayScene.ZOOM_MAX, camera.getZoomMax());
+        assertEquals(CameraZoom.DEFAULT_VALUE, camera.getZoom().getValue());
+        assertEquals(PlayScene.ZOOM_MIN, camera.getZoom().getMin());
+        assertEquals(PlayScene.ZOOM_MAX, camera.getZoom().getMax());
 
         game.getInput().press(Key.EQUAL);
         frames(2);
-        assertTrue(camera.isZooming());
-        assertTrue(camera.getZoom() > 1.0 && camera.getZoom() < PlayScene.ZOOM_STEP);
+        assertTrue(camera.getZoom().isRunning());
+        assertTrue(camera.getZoom().getValue() > 1.0 && camera.getZoom().getValue() < PlayScene.ZOOM_STEP);
         game.getInput().release(Key.EQUAL);
         frames(SETTLE);
-        assertEquals(PlayScene.ZOOM_STEP, camera.getZoom());
+        assertEquals(PlayScene.ZOOM_STEP, camera.getZoom().getValue());
 
         assertEquals(PlayScene.ZOOM_STEP * PlayScene.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_UP));
         assertEquals(PlayScene.ZOOM_MAX, zoom(scene, Key.NUMPAD_ADD));
         assertEquals(PlayScene.ZOOM_MAX, zoom(scene, Key.EQUAL));
         assertEquals(PlayScene.ZOOM_STEP * PlayScene.ZOOM_STEP, zoom(scene, Key.MINUS));
         assertEquals(PlayScene.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_DOWN));
-        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.NUMPAD_SUBTRACT));
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom(scene, Key.NUMPAD_SUBTRACT));
         assertEquals(PlayScene.ZOOM_MIN, zoom(scene, Key.MINUS));
         assertEquals(PlayScene.ZOOM_MIN, zoom(scene, PointerButton.WHEEL_DOWN));
-        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, PointerButton.WHEEL_UP));
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom(scene, PointerButton.WHEEL_UP));
     }
 
     /**
@@ -248,13 +252,13 @@ final class ZoomTest
 
         tap(Key.I);
         assertTrue(scene.getScreen().isOpen());
-        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.EQUAL));
-        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, PointerButton.WHEEL_UP));
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom(scene, Key.EQUAL));
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom(scene, PointerButton.WHEEL_UP));
         tap(Key.I);
 
         tap(Key.P);
         assertTrue(scene.isPaused());
-        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.EQUAL));
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom(scene, Key.EQUAL));
         tap(Key.P);
 
         assertEquals(PlayScene.ZOOM_STEP, zoom(scene, Key.EQUAL));
@@ -262,7 +266,7 @@ final class ZoomTest
         assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         tap(Key.ENTER);
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
-        assertEquals(Camera.DEFAULT_ZOOM, camera.getZoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, camera.getZoom().getValue());
     }
 
     /**
@@ -323,16 +327,20 @@ final class ZoomTest
         place(soldier, 0.5, 0.5);
         camera.snap();
         frames(2);
-        ViewRectangle view = camera.getViewRectangle(1.0);
-        assertTrue(view.x() >= -1.0e-9 && view.y() >= -1.0e-9, view.toString());
+        final CameraView view = new CameraView();
+        view.sample(camera, 1.0);
+        assertTrue(view.getLeft() >= -1.0e-9, () -> "Left: " + view.getLeft());
+        assertTrue(view.getBottom() >= -1.0e-9, () -> "Bottom: " + view.getBottom());
         assertCovered();
 
         place(soldier, level.getWidth() - 0.5, level.getHeight() - 0.5);
         camera.snap();
         frames(2);
-        view = camera.getViewRectangle(1.0);
-        assertTrue(view.x() + view.width() <= level.getWidth() + 1.0e-9, view.toString());
-        assertTrue(view.y() + view.height() <= level.getHeight() + 1.0e-9, view.toString());
+        view.sample(camera, 1.0);
+        final double right = view.getLeft() + view.getWidth();
+        final double top = view.getBottom() + view.getHeight();
+        assertTrue(right <= level.getWidth() + 1.0e-9, () -> "Right: " + right);
+        assertTrue(top <= level.getHeight() + 1.0e-9, () -> "Top: " + top);
         assertCovered();
     }
 
@@ -458,7 +466,7 @@ final class ZoomTest
         final PlayScene scene = play();
         assertEquals(PlayScene.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_DOWN));
         assertEquals(PlayScene.ZOOM_STEP, zoom(scene, Key.EQUAL));
-        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.MINUS));
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom(scene, Key.MINUS));
     }
 
     /**

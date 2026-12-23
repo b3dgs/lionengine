@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A sided cell in world coordinates: an axis-aligned box and its solid sides, the mask of {@link TileSides}
  * (REQ-MAP-021, ADR-0424).
@@ -98,10 +100,7 @@ public final class SidedBox
      */
     public void set(double x, double y, double width, double height, int sides)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Sided box center is not finite: " + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Sided box center");
         if (!isSize(width) || !isSize(height))
         {
             throw new IllegalArgumentException("Sided box size is negative or not finite: "
@@ -128,10 +127,7 @@ public final class SidedBox
      */
     public void set(SidedBox other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException("Sided box is null");
-        }
+        Checks.notNull(other, "Sided box");
         x = other.x;
         y = other.y;
         width = other.width;
@@ -149,10 +145,7 @@ public final class SidedBox
      */
     public boolean overlaps(Box area)
     {
-        if (area == null)
-        {
-            throw new IllegalArgumentException("Area is null");
-        }
+        Checks.notNull(area, "Area");
         return Box.overlaps(getMinX(), getMaxX(), area.getMinX(), area.getMaxX())
                && Box.overlaps(getMinY(), getMaxY(), area.getMinY(), area.getMaxY());
     }
@@ -165,10 +158,7 @@ public final class SidedBox
      */
     public void toBox(Box box)
     {
-        if (box == null)
-        {
-            throw new IllegalArgumentException("Box is null");
-        }
+        Checks.notNull(box, "Box");
         box.set(x, y, width, height);
     }
 

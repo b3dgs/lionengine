@@ -34,6 +34,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Test the join of {@link NetworkServer} and {@link NetworkClient} over a loopback network on a controllable time:
  * acceptance, each refusal and the order of the checks, repeated answers, one connection per address, padding,
@@ -42,6 +44,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 final class NetworkJoinTest
 {
+    /** Another protocol version. */
+    private static final int OTHER_VERSION = PacketCodec.PROTOCOL_VERSION + 1;
     /** Nonce of the raw requests. */
     private static final long NONCE = 0x0123_4567_89AB_CDEFL;
     /** Another nonce. */
@@ -64,7 +68,7 @@ final class NetworkJoinTest
     }
 
     /**
-     * A client joins in one step: connecting then connected, with the values of the acceptance.
+     * A client joins in two steps, the challenge then the acceptance: connecting then connected, with the values of the acceptance.
      */
     @Test
     void testJoin()
@@ -80,7 +84,7 @@ final class NetworkJoinTest
         assertEquals(ServerConfig.DEFAULT_STEP_RATE, client.getStepRate());
         assertEquals(ServerConfig.DEFAULT_SNAPSHOT_INTERVAL, client.getSnapshotInterval());
         assertEquals(SessionRig.SERVER_NAME, client.getServerName());
-        assertEquals(1, client.getStats().getConnectionAttempts());
+        assertEquals(2, client.getStats().getConnectionAttempts());
         assertEquals(1, rig.getServer().getConnectionCount());
         assertEquals(1, rig.getServer().getStats(1).getConnectionAttempts());
         assertNull(rig.getServer().getStats(2));
@@ -124,7 +128,7 @@ final class NetworkJoinTest
         final NetworkClient client = rig.client(config);
         client.addConnectionListener(log);
         client.connect();
-        rig.step();
+        rig.run(SessionRig.JOIN_STEPS);
 
         final String text = reason == RejectReason.AUTH_FAILED ? " Wrong password" : "";
 
@@ -165,7 +169,7 @@ final class NetworkJoinTest
         final NetworkClient client = rig.client(config);
         client.addConnectionListener(log);
         client.connect();
-        rig.step();
+        rig.run(SessionRig.JOIN_STEPS);
 
         assertTrue(log.last().startsWith("DISCONNECTED " + reason), log.last());
         assertEquals(reason == RejectReason.AUTH_FAILED ? 1 : 0, authenticated.size());
@@ -227,7 +231,7 @@ final class NetworkJoinTest
             1, 2, 3
         }));
         client.connect();
-        rig.step();
+        rig.run(SessionRig.JOIN_STEPS);
 
         assertEquals(ConnectionState.CONNECTED, client.getState());
         assertEquals(List.of(LoopbackNetwork.FIRST_EPHEMERAL + " Ann [1, 2, 3]"), calls);
@@ -242,6 +246,7 @@ final class NetworkJoinTest
         rig.getServer().setAuthenticator((sender, name, data) -> "x".repeat(Protocol.MAX_TEXT + 1));
         rig.client(rig.clientConfig("Ann")).connect();
         final NetworkServer server = rig.getServer();
+        rig.step();
         rig.getTime().advance(SessionRig.STEP);
 
         assertThrows(IllegalStateException.class, server::update);
@@ -270,7 +275,7 @@ final class NetworkJoinTest
         try (RawPeer peer = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
             final ClientConfig config = rig.clientConfig("Ann");
-            peer.request(rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            peer.prove(rig.getServer(), rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
             final SessionPacket accept = peer.pollAccept();
             final byte[] first = Arrays.copyOf(peer.getBuffers().getReader().getBuffer(),
@@ -314,7 +319,7 @@ final class NetworkJoinTest
         {
             final ClientConfig config = rig.clientConfig("Ann");
             rig.getServer().setJoinable(false);
-            peer.request(rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            peer.prove(rig.getServer(), rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
 
             assertEquals(RejectReason.NOT_JOINABLE, peer.pollReject().getRejectReason());
@@ -327,7 +332,7 @@ final class NetworkJoinTest
 
             rig.getTime().advanceSeconds(ServerConfig.DEFAULT_TIMEOUT);
             rig.step();
-            peer.request(rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            peer.prove(rig.getServer(), rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
 
             assertEquals(1, peer.pollAccept().getPlayerId());
@@ -344,11 +349,11 @@ final class NetworkJoinTest
         {
             final ClientConfig config = rig.clientConfig("Ann");
             rig.getServer().setJoinable(false);
-            peer.request(rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            peer.prove(rig.getServer(), rig.getAddress(), config, NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
             peer.pollReject();
             rig.getServer().setJoinable(true);
-            peer.request(rig.getAddress(), config, OTHER_NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            peer.prove(rig.getServer(), rig.getAddress(), config, OTHER_NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
 
             assertEquals(OTHER_NONCE, peer.pollAccept().getNonce());
@@ -364,7 +369,7 @@ final class NetworkJoinTest
     {
         try (RawPeer peer = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
-            peer.request(rig.getAddress(), rig.clientConfig("Ann"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
+            peer.prove(rig.getServer(), rig.getAddress(), rig.clientConfig("Ann"), NONCE, UdpTransport.DEFAULT_MAX_PAYLOAD);
             rig.step();
             peer.answer(rig.getAddress(), peer.pollAccept().getToken());
             rig.step();
@@ -394,7 +399,7 @@ final class NetworkJoinTest
             assertEquals(0, peer.drain());
             assertEquals(1, rig.getServer().getDrops(DropCause.MALFORMED));
 
-            peer.request(rig.getAddress(), config, NONCE, Protocol.MIN_REQUEST);
+            peer.prove(rig.getServer(), rig.getAddress(), config, NONCE, Protocol.MIN_REQUEST);
             rig.step();
 
             assertEquals(NONCE, peer.pollAccept().getNonce());
@@ -412,7 +417,7 @@ final class NetworkJoinTest
         rig.getServer().setAuthenticator((sender, name, data) -> text);
         try (RawPeer peer = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
-            peer.request(rig.getAddress(), rig.clientConfig("Ann"), NONCE, Protocol.MIN_REQUEST);
+            peer.prove(rig.getServer(), rig.getAddress(), rig.clientConfig("Ann"), NONCE, Protocol.MIN_REQUEST);
             rig.step();
 
             assertEquals(text, peer.pollReject().getText());
@@ -465,7 +470,7 @@ final class NetworkJoinTest
         final LoopbackNetwork network = new LoopbackNetwork();
         try (Transport transport = network.open(UdpTransport.EPHEMERAL_PORT, UdpTransport.LOWEST_MAX_PAYLOAD))
         {
-            final NetworkTime time = rig.getTime();
+            final Clock time = rig.getTime();
 
             assertThrows(IllegalArgumentException.class, () -> new NetworkClient(config, transport, time));
         }
@@ -478,7 +483,7 @@ final class NetworkJoinTest
     @Test
     void testProtocolMismatch()
     {
-        final PacketCodec foreign = new PacketCodec(PacketCodec.PROTOCOL_ID, 2);
+        final PacketCodec foreign = new PacketCodec(PacketCodec.PROTOCOL_ID, OTHER_VERSION);
         try (Transport transport = rig.open(UdpTransport.EPHEMERAL_PORT))
         {
             final NetWriter writer = foreignRequest(foreign, Protocol.MIN_REQUEST);
@@ -545,17 +550,18 @@ final class NetworkJoinTest
         try (RawPeer peer = new RawPeer(rig.open(UdpTransport.EPHEMERAL_PORT)))
         {
             final ClientConfig config = rig.clientConfig("Ann");
-            JoinRequest.write(peer.begin(PacketType.CONNECT_REQUEST, 1L, 0), config, NONCE, Protocol.MIN_REQUEST);
+            JoinRequest.write(peer.begin(PacketType.CONNECT_REQUEST, 1L, 0), config, NONCE, 0L, Protocol.MIN_REQUEST);
             peer.send(rig.getAddress());
 
             final NetWriter wrongVersion = peer.begin(PacketType.CONNECT_REQUEST, 0L, 0);
-            JoinRequest.write(wrongVersion, config, NONCE, Protocol.MIN_REQUEST);
-            wrongVersion.setInt(Protocol.VERSION_OFFSET, 2);
+            JoinRequest.write(wrongVersion, config, NONCE, 0L, Protocol.MIN_REQUEST);
+            wrongVersion.setInt(Protocol.VERSION_OFFSET, OTHER_VERSION);
             peer.send(rig.getAddress());
 
             final NetWriter auth = peer.begin(PacketType.CONNECT_REQUEST, 0L, 0);
             auth.writeInt(PacketCodec.PROTOCOL_VERSION);
             auth.writeLong(NONCE);
+            auth.writeLong(0L);
             auth.writeString(SessionRig.GAME, SessionRig.GAME.length());
             auth.writeInt(SessionRig.VERSION);
             auth.writeInt(ContentHash.of(MessageTypes.NONE, 0));
@@ -708,7 +714,7 @@ final class NetworkJoinTest
         final PacketHeader header = new PacketHeader();
         header.set(PacketType.CONNECT_REQUEST, 0L, 0, AckWindow.INITIAL_ACK, 0);
         PacketCodec.begin(writer, header);
-        writer.writeInt(2);
+        writer.writeInt(OTHER_VERSION);
         writer.writeLong(NONCE);
         pad(writer, size);
         codec.seal(writer);

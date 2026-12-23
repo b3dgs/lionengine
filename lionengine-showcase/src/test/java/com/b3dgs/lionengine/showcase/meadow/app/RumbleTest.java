@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
 import com.b3dgs.lionengine.showcase.meadow.StageState;
@@ -91,7 +92,7 @@ final class RumbleTest
         platform.setDisplayModes(List.of(MODE));
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], saves.getLog());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()));
         game.keepSettings(saves.getStore());
         game.attach(new FakeAudioBackend(game.getInbox()));
         builtIn = new FakeDevice(game.getInbox(), new InputState(new BindingsBuilder().build()), 0, true);
@@ -255,13 +256,13 @@ final class RumbleTest
     {
         final MenuScene menu = chooseRumble();
         assertEquals("ON", menu.getValue(RUMBLE_ROW));
-        game.getControls().getRumbles().rumble(0.5, 0.5, 1.0);
+        game.getControls().getPlayer().rumble(0.5, 0.5, 1.0);
         assertEquals(0.5, builtIn.getRumbleLow());
 
         tap(Key.RIGHT);
 
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getControls().getRumbles().isEnabled());
+        assertFalse(game.getControls().getPlayer().isRumbleEnabled());
         assertEquals("OFF", menu.getValue(RUMBLE_ROW));
         assertEquals(0.0, builtIn.getRumbleLow());
 
@@ -286,6 +287,6 @@ final class RumbleTest
 
         start();
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getControls().getRumbles().isEnabled());
+        assertFalse(game.getControls().getPlayer().isRumbleEnabled());
     }
 }

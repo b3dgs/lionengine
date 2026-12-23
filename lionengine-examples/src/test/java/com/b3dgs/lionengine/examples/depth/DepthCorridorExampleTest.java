@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -157,24 +158,26 @@ final class DepthCorridorExampleTest
         left = 0;
         right = 0;
         float previous = 0.0F;
+        final RenderCommand command = new RenderCommand();
         for (int rank = 0; rank < commands.size(); rank++)
         {
-            final int entry = commands.getEntry(rank);
-            if (commands.getTexture(entry) == pillar.getTexture())
+            commands.read(rank, command);
+            if (command.getTexture() == pillar.getTexture())
             {
-                final double footX = commands.getX(entry) - vanishingX;
-                final double footY = commands.getY(entry) + HALF_PILLAR * commands.getScaleY(entry) - vanishingY;
+                final double footX = command.getX() - vanishingX;
+                final double footY = command.getY() + HALF_PILLAR * command.getScaleY() - vanishingY;
                 final double side = Math.signum(footX);
                 final double offLine = Math.abs(footX * lineY - footY * side * lineX) / length;
-                final double height = PILLAR_HEIGHT * commands.getScaleY(entry);
+                final double height = PILLAR_HEIGHT * command.getScaleY();
                 final double distance = Math.hypot(footX, footY);
 
                 assertTrue(offLine < ON_LINE, () -> "Foot off its line by " + offLine);
                 assertTrue(Math.abs(distance - ratio * height) < ONE_PIXEL, () -> "Ratio off by " + distance);
-                assertTrue(commands.getScaleY(entry) >= previous, "A nearer pillar is drawn before a farther one");
-                assertEquals(commands.getScaleX(entry), commands.getScaleY(entry));
+                commands.read(rank, command);
+                assertTrue(command.getScaleY() >= previous, "A nearer pillar is drawn before a farther one");
+                assertEquals(command.getScaleX(), command.getScaleY());
 
-                previous = commands.getScaleY(entry);
+                previous = command.getScaleY();
                 if (side < 0.0)
                 {
                     left++;
@@ -204,21 +207,23 @@ final class DepthCorridorExampleTest
         assertEquals(DepthCorridorExample.PILLARS / 2, left);
         assertEquals(DepthCorridorExample.PILLARS / 2, right);
 
-        final int last = commands.getEntry(2 + DepthCorridorExample.PILLARS);
 
-        assertEquals(pillar.getTexture(), commands.getTexture(last));
-        assertEquals(2.5F, commands.getScaleY(last));
-        assertEquals(40.0F, commands.getX(last));
-        assertEquals(150.0F, commands.getY(last) + 24.0F * 2.5F);
+        final RenderCommand command = new RenderCommand();
+        commands.read(2 + DepthCorridorExample.PILLARS, command);
+        assertEquals(pillar.getTexture(), command.getTexture());
+        assertEquals(2.5F, command.getScaleY());
+        assertEquals(40.0F, command.getX());
+        assertEquals(150.0F, command.getY() + 24.0F * 2.5F);
 
-        final int door = commands.getEntry(2);
         final float doorScale = 20.0F / 104.0F;
 
-        assertEquals(DepthCorridorExample.SCENE_LAYER, commands.getLayer(door));
-        assertEquals(doorScale, commands.getScaleY(door), 1.0e-6F);
-        assertEquals(160.0F, commands.getX(door));
-        assertEquals(90.0F + 1.5F * 16.0F * doorScale, commands.getY(door) + 32.0F * doorScale, 1.0e-4F);
-        assertEquals(DepthCorridorExample.BACKGROUND_LAYER, commands.getLayer(commands.getEntry(0)));
+        commands.read(2, command);
+        assertEquals(DepthCorridorExample.SCENE_LAYER, command.getLayer());
+        assertEquals(doorScale, command.getScaleY(), 1.0e-6F);
+        assertEquals(160.0F, command.getX());
+        assertEquals(90.0F + 1.5F * 16.0F * doorScale, command.getY() + 32.0F * doorScale, 1.0e-4F);
+        commands.read(0, command);
+        assertEquals(DepthCorridorExample.BACKGROUND_LAYER, command.getLayer());
     }
 
     /**
@@ -301,7 +306,9 @@ final class DepthCorridorExampleTest
         render(1.0);
 
         assertEquals(DepthCorridorExample.LAST_STOP, example.getCameraZ(1.0), 1.0e-6);
-        assertEquals(2.5F, commands.getScaleY(commands.getEntry(2)), 1.0e-5F);
+        final RenderCommand command = new RenderCommand();
+        commands.read(2, command);
+        assertEquals(2.5F, command.getScaleY(), 1.0e-5F);
 
         run(SECOND / 2);
 
@@ -328,25 +335,26 @@ final class DepthCorridorExampleTest
     void testFadeCommand()
     {
         render(1.0);
-        int fade = -1;
+        int fades = 0;
         int texts = 0;
+        final RenderCommand command = new RenderCommand();
         for (int rank = 0; rank < commands.size(); rank++)
         {
-            final int entry = commands.getEntry(rank);
-            if (commands.getLayer(entry) == DepthCorridorExample.FADE_LAYER)
+            commands.read(rank, command);
+            if (command.getLayer() == DepthCorridorExample.FADE_LAYER)
             {
-                fade = entry;
+                fades++;
+                assertEquals(1.0F, command.getAlpha());
+                assertEquals(DepthCorridorExample.WIDTH, command.getScaleX());
+                assertEquals(DepthCorridorExample.HEIGHT, command.getScaleY());
             }
-            else if (commands.getLayer(entry) == DepthCorridorExample.TEXT_LAYER)
+            else if (command.getLayer() == DepthCorridorExample.TEXT_LAYER)
             {
                 texts++;
             }
         }
 
-        assertTrue(fade >= 0);
-        assertEquals(1.0F, commands.getAlpha(fade));
-        assertEquals(DepthCorridorExample.WIDTH, commands.getScaleX(fade));
-        assertEquals(DepthCorridorExample.HEIGHT, commands.getScaleY(fade));
+        assertEquals(1, fades);
         assertTrue(texts > 30);
 
         run(SECOND);
@@ -355,7 +363,8 @@ final class DepthCorridorExampleTest
 
         for (int rank = 0; rank < last; rank++)
         {
-            assertNotEquals(DepthCorridorExample.FADE_LAYER, commands.getLayer(commands.getEntry(rank)));
+            commands.read(rank, command);
+            assertNotEquals(DepthCorridorExample.FADE_LAYER, command.getLayer());
         }
     }
 
@@ -492,12 +501,13 @@ final class DepthCorridorExampleTest
         textures[keys.length] = -1;
         commands.clear();
         other.render(commands, 1.0);
+        final RenderCommand command = new RenderCommand();
         for (int rank = 0; rank < commands.size(); rank++)
         {
-            final int entry = commands.getEntry(rank);
-            if (commands.getLayer(entry) == DepthCorridorExample.FADE_LAYER)
+            commands.read(rank, command);
+            if (command.getLayer() == DepthCorridorExample.FADE_LAYER)
             {
-                textures[keys.length] = commands.getTexture(entry);
+                textures[keys.length] = command.getTexture();
             }
         }
         for (final int texture : textures)

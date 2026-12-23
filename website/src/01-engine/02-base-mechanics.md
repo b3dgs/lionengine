@@ -42,7 +42,7 @@ A few things to notice:
 
 - `update` receives the length of a step in seconds: multiply your speeds by it;
 - `render` receives `alpha`, where you are between the last two steps, from 0 to 1;
-- the loop itself reads a `Clock`. The platform gives it the system clock; the example gives it a simulated one, so it runs instantly and always gives the same result.
+- the loop itself reads a `Clock`. A game gives it the system clock; the example gives it a simulated one, so it runs instantly and always gives the same result.
 
 ## Scenes
 

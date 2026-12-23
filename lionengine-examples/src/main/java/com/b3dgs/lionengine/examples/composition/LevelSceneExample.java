@@ -16,27 +16,29 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.composition.GameWiring;
-import com.b3dgs.lionengine.composition.LevelObjects;
 import com.b3dgs.lionengine.composition.ViewFrame;
 import com.b3dgs.lionengine.composition.WorldScene;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * A scene built from a level file of the engine (REQ-EDIT-008, ADR-0333, ADR-0383): the hills of
+ * A scene built from a level file of the engine (REQ-EDIT-008, ADR-0333, ADR-0383, ADR-0481): the hills of
  * {@link PlatformGameExample} as a level ({@value #LEVEL_PATH}), its tile map created by {@code level} and its objects
  * built by {@link LevelObjects} of {@code composition}, run by {@link WorldScene}.
  *
@@ -129,6 +131,8 @@ public final class LevelSceneExample
     private final long[] ids;
     /** The view. */
     private final LevelSceneView view;
+    /** The scene, {@code null} before the start. */
+    private WorldScene scene;
 
     /**
      * Creates the game and builds the objects of its level.
@@ -163,15 +167,44 @@ public final class LevelSceneExample
 
     /**
      * Starts the game: the level scene enters at the first frame. Returns when the loop stops, or at once, as the
-     * platform documents.
+     * platform documents. The scene draws every tile layer of the level, the objects over its ground, which stops them.
      */
     public void start()
     {
-        wiring.start(WorldScene.builder(wiring.getCommands(), world.getWorld(), view.getViews())
-                               .tileMap(assets.getMap(), world.getCollision())
-                               .background(assets.createSky())
-                               .layers(this::renderObjects)
-                               .build());
+        scene = WorldScene.builder(wiring.getCommands(), world.getWorld(), view.getViews())
+                          .level(assets.getMaps(), LevelSceneAssets.GROUND, world.getCollision())
+                          .background(assets.createSky())
+                          .layers(this::renderObjects)
+                          .build();
+        wiring.start(scene);
+    }
+
+    /**
+     * Shows the tiles of the level as its file has them, whatever the play changed in them, while the scene plays: new
+     * maps of the same level take the place of those of the scene, which are then closed. A game goes to another level
+     * the same way, with the maps of the new one.
+     *
+     * @throws IllegalStateException If the game was not started.
+     */
+    public void restoreTiles()
+    {
+        if (scene == null)
+        {
+            throw new IllegalStateException("Game not started");
+        }
+        final LevelMaps old = assets.reloadMaps();
+        scene.setLevel(assets.getMaps(), LevelSceneAssets.GROUND);
+        old.getLayers().close();
+    }
+
+    /**
+     * Returns the tile map that stops the objects, which the play may change.
+     *
+     * @return The map the scene shows now.
+     */
+    public TileMap getGround()
+    {
+        return assets.getMap();
     }
 
     /**
@@ -241,7 +274,7 @@ public final class LevelSceneExample
      */
     private void renderObjects(CommandBuffer commands, ViewFrame frame)
     {
-        final ViewTransform transform = frame.getTransform();
+        final CameraView cameraView = frame.getCameraView();
         final double alpha = frame.getAlpha();
         for (final long id : ids)
         {
@@ -265,7 +298,7 @@ public final class LevelSceneExample
                 center = y;
             }
             image.draw(commands, left, 0, SPRITE, SPRITE)
-                 .position((float) transform.toScreenX(x), (float) transform.toScreenY(center))
+                 .position((float) cameraView.toScreenX(x), (float) cameraView.toScreenY(center))
                  .pivot(PIVOT, PIVOT);
         }
     }

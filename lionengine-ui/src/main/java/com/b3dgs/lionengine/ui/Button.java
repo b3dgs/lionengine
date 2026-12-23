@@ -16,15 +16,18 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A widget activated by {@code confirm} while it is focused, which may open a page (REQ-UI-003, REQ-UI-005, ADR-0198
- * decisions 6 and 8).
+ * decisions 6 and 8, ADR-0477).
  *
  * <p>
  * Activation: a button given a page opens it on top of the stack of its screen, the page taking the focus of its first
- * focusable widget, unless the page is already in the stack; then the listener hears
- * {@link UiListener#onActivated(Widget)}. A direction across the axis of its page does nothing to a button. A button
- * shows a value text when the game sets one, such as the name of the key bound to an action.
+ * focusable widget, unless the page is already in the stack; then its {@link ButtonAction}, if the game gave one, is
+ * run ({@link #setAction(ButtonAction)}); then the listener hears {@link UiListener#onActivated(Widget)}. A direction
+ * across the axis of its page does nothing to a button. A button shows a value text when the game sets one, such as the
+ * name of the key bound to an action.
  * </p>
  *
  * @since 11.0.0
@@ -33,6 +36,8 @@ public final class Button extends Widget
 {
     /** The page the button opens, {@code null} for none. */
     private final Page targetPage;
+    /** The action run at each activation, {@code null} for none. */
+    private ButtonAction action;
 
     /**
      * Creates an enabled, visible button that opens no page, at {@code (0, 0)} of size {@code 1} by {@code 1}, without
@@ -63,7 +68,7 @@ public final class Button extends Widget
     {
         super(id, label);
 
-        checkNotNull(page, "Page");
+        Checks.notNull(page, "Page");
         targetPage = page;
     }
 
@@ -87,6 +92,27 @@ public final class Button extends Widget
         return targetPage;
     }
 
+    /**
+     * Returns the action of the button.
+     *
+     * @return The action, {@code null} for none (the default).
+     */
+    public ButtonAction getAction()
+    {
+        return action;
+    }
+
+    /**
+     * Sets the action run at each activation of the button, after its page, if any, was opened and before the listener
+     * of the screen is told. It replaces the previous one.
+     *
+     * @param action The action, {@code null} for none.
+     */
+    public void setAction(ButtonAction action)
+    {
+        this.action = action;
+    }
+
     @Override
     boolean canFocus()
     {
@@ -102,6 +128,6 @@ public final class Button extends Widget
     @Override
     void activate(UiScreen screen)
     {
-        screen.activate(this);
+        ButtonActivation.activate(screen, this, action);
     }
 }

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Writes wire values into a byte array allocated once at creation (REQ-NET-015, ADR-0039 section 9, ADR-0100,
  * ADR-0466).
@@ -79,16 +81,10 @@ public final class NetWriter
     private static final int INT_SIGN_SHIFT = 31;
     /** Shift of the sign bit of a {@code long}. */
     private static final int LONG_SIGN_SHIFT = 63;
-    /** Error message of an invalid capacity. */
-    private static final String ERROR_CAPACITY = "Invalid capacity: ";
     /** Error message of a write past the capacity. */
     private static final String ERROR_OVERFLOW = "Write past the capacity: ";
     /** Error message of a missing array or of a range out of it. */
     private static final String ERROR_RANGE = "Missing array or range out of it: ";
-    /** Error message of an invalid maximum length. */
-    private static final String ERROR_MAX_LENGTH = "Invalid maximum length: ";
-    /** Error message of a missing string. */
-    private static final String ERROR_NULL = "Missing string";
     /** Error message of a string longer than its maximum. */
     private static final String ERROR_TOO_LONG = "String longer than its maximum: ";
     /** Error message of a string holding an unpaired surrogate. */
@@ -248,10 +244,7 @@ public final class NetWriter
      */
     public NetWriter(int capacity)
     {
-        if (capacity < 1)
-        {
-            throw new IllegalArgumentException(ERROR_CAPACITY + capacity);
-        }
+        Checks.positive(capacity, "Capacity");
         buffer = new byte[capacity];
     }
 
@@ -436,14 +429,8 @@ public final class NetWriter
      */
     public void writeString(String value, int maxLength)
     {
-        if (maxLength < 0)
-        {
-            throw new IllegalArgumentException(ERROR_MAX_LENGTH + maxLength);
-        }
-        if (value == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNegative(maxLength, "Maximum length");
+        Checks.notNull(value, "String");
         if (value.length() > maxLength)
         {
             throw new IllegalArgumentException(ERROR_TOO_LONG + value.length() + " > " + maxLength);

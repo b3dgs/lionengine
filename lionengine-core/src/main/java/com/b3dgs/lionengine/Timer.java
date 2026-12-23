@@ -85,10 +85,7 @@ public final class Timer
      */
     public int update(double seconds)
     {
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Timer step must be finite and not negative: " + seconds);
-        }
+        Checks.notNegative(seconds, "Timer step");
         int fires = 0;
         if (running)
         {
@@ -140,10 +137,7 @@ public final class Timer
      */
     private void start(double periodSeconds, boolean repeat)
     {
-        if (!Double.isFinite(periodSeconds) || periodSeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Timer period must be finite and above 0: " + periodSeconds);
-        }
+        Checks.positive(periodSeconds, "Timer period");
         period = periodSeconds;
         repeating = repeat;
         remaining = periodSeconds;

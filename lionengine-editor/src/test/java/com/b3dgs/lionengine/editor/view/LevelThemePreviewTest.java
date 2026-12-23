@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -25,8 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -46,14 +46,15 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
-import com.b3dgs.lionengine.graphics.Theme;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
+import com.b3dgs.lionengine.scenery.Theme;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -115,12 +116,13 @@ final class LevelThemePreviewTest
     {
         final int[] colors = new int[buffer.size()];
         int count = 0;
+        final RenderCommand command = new RenderCommand();
         for (int rank = 0; rank < buffer.size(); rank++)
         {
-            final int entry = buffer.getEntry(rank);
-            if (buffer.getLayer(entry) == Theme.SKY_LAYER)
+            buffer.read(rank, command);
+            if (command.getLayer() == Theme.SKY_LAYER)
             {
-                colors[count++] = buffer.getTint(entry);
+                colors[count++] = command.getTint();
             }
         }
         return Arrays.copyOf(colors, count);
@@ -135,9 +137,11 @@ final class LevelThemePreviewTest
     private static int tiles(CommandBuffer buffer)
     {
         int count = 0;
+        final RenderCommand command = new RenderCommand();
         for (int entry = 0; entry < buffer.size(); entry++)
         {
-            if (buffer.getLayer(entry) >= LevelThemeMaps.LAYER)
+            buffer.readEntry(entry, command);
+            if (command.getLayer() >= LevelThemeMaps.LAYER)
             {
                 count++;
             }

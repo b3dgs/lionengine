@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 import java.util.List;
 import java.util.function.Supplier;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
@@ -27,7 +28,6 @@ import com.b3dgs.lionengine.edit.session.SessionConfig;
 import com.b3dgs.lionengine.edit.session.SessionProtocol;
 import com.b3dgs.lionengine.edit.session.SessionWay;
 import com.b3dgs.lionengine.network.NetworkException;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 
 /**
@@ -57,7 +57,7 @@ final class DesktopAttach implements EditorAttach
     /** The transports of the session, opened at the start. */
     private final Supplier<List<Transport>> ways;
     /** The time of the network. */
-    private final NetworkTime time;
+    private final Clock time;
     /** The log. */
     private final Log log;
     /** The session, {@code null} until started or when it could not start. */
@@ -69,7 +69,7 @@ final class DesktopAttach implements EditorAttach
      * @param time The time of the network, the clock of the game.
      * @param log The log of the game.
      */
-    DesktopAttach(NetworkTime time, Log log)
+    DesktopAttach(Clock time, Log log)
     {
         this(DesktopAttach::openDesktop, time, log);
     }
@@ -81,7 +81,7 @@ final class DesktopAttach implements EditorAttach
      * @param time The time of the network.
      * @param log The log of the game.
      */
-    DesktopAttach(Supplier<List<Transport>> ways, NetworkTime time, Log log)
+    DesktopAttach(Supplier<List<Transport>> ways, Clock time, Log log)
     {
         this.ways = ways;
         this.time = time;

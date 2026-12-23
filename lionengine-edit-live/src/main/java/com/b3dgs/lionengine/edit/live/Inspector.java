@@ -80,16 +80,15 @@ final class Inspector implements UiListener
      * @param editor The editor.
      * @param screen The screen of the pages, the inspector's own.
      * @param traits The registry of the traits, {@code null} if none.
-     * @param touch {@code true} on touch.
-     * @param row The height of a row.
+     * @param layout The places of the interface.
      * @param level The level mode.
      */
-    Inspector(LiveEditor editor, UiScreen screen, TraitFactoryRegistry traits, boolean touch, int row, LevelMode level)
+    Inspector(LiveEditor editor, UiScreen screen, TraitFactoryRegistry traits, LiveLayout layout, LevelMode level)
     {
         this.editor = editor;
         this.screen = screen;
         this.level = level;
-        builder = new PageBuilder(editor, screen, traits, touch, row);
+        builder = new PageBuilder(editor, screen, traits, layout);
         refusals = editor.getRefusalCount();
         base = new Page(screen);
         screen.open(base);

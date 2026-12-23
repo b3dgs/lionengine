@@ -26,9 +26,11 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.StringTable;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.edit.level.LevelFiles;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
@@ -47,9 +49,10 @@ import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * An editor with its interface for the tests: the files of {@link LiveTesting}, a file of every parameter type, the
- * file of {@link GroupLists} and the level of {@link LevelFiles} (not listed: a test lists them), a font of 8 by 8 glyphs in memory, the recording backend,
- * an inbox delivered by the test, and the entries the game exposes: the file of every type (a box of 2 by 2 m at
- * (2, 1)), the crate (a box of 1 by 1 m at (2, 1), listed after it) and the dust (an effect at (5, 1)).
+ * file of {@link GroupLists} and the level of {@link LevelFiles} (not listed: a test lists them), a font of 8 by 8
+ * glyphs in memory, the recording backend, an inbox delivered by the test, and the entries the game exposes: the file
+ * of every type (a box of 2 by 2 m at (2, 1)), the crate (a box of 1 by 1 m at (2, 1), listed after it) and the dust
+ * (an effect at (5, 1)).
  *
  * <p>
  * The view is {@value #SCALE} pixels per meter times the zoom, the world origin at ({@value #ORIGIN_X},
@@ -140,6 +143,10 @@ final class EditorFixture implements AutoCloseable
                                                  .defaultValue(Double.valueOf(Double.POSITIVE_INFINITY));
     /** The edit format of the file of every type: refuses {@code visible} false. */
     static final EditFormat ALL_FORMAT = new EditFormat(FORMAT, SCHEMA, EditorFixture::check);
+    /** Width of the frame. */
+    static final int FRAME_WIDTH = 640;
+    /** Height of the frame. */
+    static final int FRAME_HEIGHT = 360;
 
     /** Characters of the font. */
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>";
@@ -153,10 +160,6 @@ final class EditorFixture implements AutoCloseable
     private static final ResourceKey FONT = new ResourceKey("sheets/text");
     /** Capacity of the command buffer. */
     private static final int COMMANDS = 1024;
-    /** Width of the frame. */
-    private static final int FRAME_WIDTH = 640;
-    /** Height of the frame. */
-    private static final int FRAME_HEIGHT = 360;
 
     static
     {
@@ -206,7 +209,7 @@ final class EditorFixture implements AutoCloseable
     /** The theme. */
     private final UiTheme theme;
     /** The view. */
-    private ViewTransform view = new ViewTransform(SCALE, ORIGIN_X, ORIGIN_Y);
+    private CameraView view = view(SCALE, ORIGIN_X, ORIGIN_Y);
 
     /**
      * Creates the fixture of the development profile.
@@ -266,7 +269,37 @@ final class EditorFixture implements AutoCloseable
      */
     void open(LiveFrontEnd frontEnd)
     {
-        editor.openInterface(theme, cache, backend, objects, frontEnd);
+        open(frontEnd, FRAME_WIDTH, FRAME_HEIGHT);
+    }
+
+    /**
+     * Opens the interface in a frame.
+     *
+     * @param frontEnd The front-end.
+     * @param width The width of the frame, in pixels.
+     * @param height The height of the frame, in pixels.
+     */
+    void open(LiveFrontEnd frontEnd, int width, int height)
+    {
+        editor.openInterface(theme, cache, backend, objects, frontEnd, width, height);
+    }
+
+    /**
+     * Creates the view of a frame of {@value #FRAME_WIDTH} by {@value #FRAME_HEIGHT} pixels from its scale and the
+     * place of the world origin on the screen.
+     *
+     * @param scale The scale, in pixels per meter.
+     * @param offsetX The horizontal screen position of the world origin, in pixels.
+     * @param offsetY The vertical screen position of the world origin, in pixels, Y down.
+     * @return The view.
+     */
+    static CameraView view(double scale, double offsetX, double offsetY)
+    {
+        final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, FRAME_WIDTH / scale);
+        camera.setPosition((FRAME_WIDTH / 2.0 - offsetX) / scale, (offsetY - FRAME_HEIGHT / 2.0) / scale);
+        final CameraView view = new CameraView();
+        view.sample(camera, 1.0);
+        return view;
     }
 
     /**
@@ -276,7 +309,7 @@ final class EditorFixture implements AutoCloseable
      */
     void zoom(double zoom)
     {
-        view = new ViewTransform(SCALE * zoom, ORIGIN_X, ORIGIN_Y);
+        view = view(SCALE * zoom, ORIGIN_X, ORIGIN_Y);
     }
 
     /**
@@ -284,7 +317,7 @@ final class EditorFixture implements AutoCloseable
      *
      * @return The view of the camera.
      */
-    ViewTransform getView()
+    CameraView getView()
     {
         return view;
     }

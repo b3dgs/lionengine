@@ -19,11 +19,13 @@ package com.b3dgs.lionengine.examples.tutorial.tictactoe;
 import java.util.Collections;
 import java.util.function.Function;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.javasound.JavaSoundBackend;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.awt.AwtInput;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -32,14 +34,10 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
-import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Plays {@link TicTacToeScene} in a desktop window: the AWT platform and renderer, the keyboard and mouse of the
@@ -113,7 +111,6 @@ public final class TicTacToeDesktop
                                                                         Collections.emptyList()),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log, audio);
     }
     // #endregion desktop-main
@@ -122,19 +119,19 @@ public final class TicTacToeDesktop
      * The game, ready to run.
      *
      * @param platform The platform, with the {@link AwtSurface} capability and the renderer attached.
-     * @param loop The game loop.
-     * @param scenes The scenes, the game being active once the loop has started.
+     * @param wiring The loop wiring, which runs the scene.
      * @param scene The scene of the game.
      * @param audio The audio backend, closed by {@link #run()}.
      * @since 11.0.0
      */
-    public record Game(Platform platform, GameLoop loop, SceneManager scenes, TicTacToeScene scene, AudioBackend audio)
+    public record Game(Platform platform, GameWiring wiring, TicTacToeScene scene, AudioBackend audio)
     {
         // #region desktop-wire
         /**
-         * Wires the game: the render callback clears the command buffer, lets the scene fill it and presents it; the
-         * keyboard and mouse of the window feed the input state of the scene through the inbox of the loop; the audio
-         * backend is opened on the same inbox.
+         * Wires the game: the wiring runs the loop, whose render callback clears the command buffer, lets the scene
+         * fill it and presents it; the keyboard and mouse of the window feed the input state of the scene through the
+         * inbox of the loop; the audio backend is opened on the same inbox, and the wiring pauses its sounds while the
+         * application is in the background.
          *
          * @param platform The platform, with the {@link AwtSurface} capability, not started.
          * @param backend The renderer attached to the platform.
@@ -150,24 +147,18 @@ public final class TicTacToeDesktop
                          Log log,
                          Function<Inbox, AudioBackend> opener)
         {
-            final CommandBuffer commands = new CommandBuffer(BoardView.WIDTH, BoardView.HEIGHT, COMMANDS);
-            final SceneManager scenes = new SceneManager();
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, scenes, (alpha, delta) ->
-            {
-                commands.clear();
-                scenes.render(alpha, delta);
-                backend.present(commands);
-            });
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
             final InputState input = new InputState(BoardInput.bindings());
-            new AwtInput(platform, loop.getInbox()).attach(input);
-            final AudioBackend audio = opener.apply(loop.getInbox());
+            new AwtInput(platform, wiring.getInbox()).attach(input);
+            final AudioBackend audio = opener.apply(wiring.getInbox());
+            final Audio sounds = new Audio(audio);
+            wiring.attachAudio(sounds);
             final TicTacToeScene scene = new TicTacToeScene(TicTacToeScene.createResources(),
                                                             backend.getTextureStore(),
-                                                            commands,
-                                                            new Audio(audio),
+                                                            wiring.getCommands(),
+                                                            sounds,
                                                             input);
-            scenes.switchTo(scene);
-            return new Game(platform, loop, scenes, scene, audio);
+            return new Game(platform, wiring, scene, audio);
         }
         // #endregion desktop-wire
 
@@ -178,8 +169,8 @@ public final class TicTacToeDesktop
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
+            wiring.start(scene);
+            wiring.close();
             audio.close();
         }
     }

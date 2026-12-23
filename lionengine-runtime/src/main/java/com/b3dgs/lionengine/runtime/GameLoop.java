@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.runtime;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LoopDriver;
@@ -27,7 +29,7 @@ import com.b3dgs.lionengine.LoopDriver;
  * REQ-RT-009).
  *
  * <p>
- * The platform calls {@link #iterate()} on its runtime thread while {@link #isRunning()}; the engine starts no thread.
+ * The platform calls {@link #iterate()} on its runtime thread while {@link #isRunning()}; the loop starts no thread.
  * One iteration, in this exact order:
  * </p>
  * <ol>
@@ -64,21 +66,6 @@ import com.b3dgs.lionengine.LoopDriver;
  */
 public final class GameLoop implements LoopDriver
 {
-    /**
-     * Checks that a constructor argument is not {@code null}.
-     *
-     * @param argument The argument.
-     * @param name The argument name, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkArgument(Object argument, String name)
-    {
-        if (argument == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-    }
-
     /** Time source. */
     private final Clock clock;
     /** Simulation step. */
@@ -144,11 +131,11 @@ public final class GameLoop implements LoopDriver
      */
     public GameLoop(LoopConfig config, Clock clock, Log log, UpdateCallback update, RenderCallback render)
     {
-        checkArgument(config, "Configuration");
-        checkArgument(clock, "Clock");
-        checkArgument(log, "Log");
-        checkArgument(update, "Update callback");
-        checkArgument(render, "Render callback");
+        Checks.notNull(config, "Configuration");
+        Checks.notNull(clock, "Clock");
+        Checks.notNull(log, "Log");
+        Checks.notNull(update, "Update callback");
+        Checks.notNull(render, "Render callback");
 
         this.clock = clock;
         this.update = update;

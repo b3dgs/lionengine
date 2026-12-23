@@ -18,16 +18,13 @@ package com.b3dgs.lionengine.showcase.reef.app;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.GameSounds;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
@@ -55,8 +52,6 @@ public final class Game extends ShowcaseGame
 
     /** Name of the game: its package, the folder of its settings file. */
     private static final String NAME = "reef";
-    /** Initial capacity of the render commands, above the busiest frame (a maze full of pearls). */
-    private static final int COMMANDS = 1024;
 
     /**
      * Returns the actions the game declares, those of its default bindings: the editor launcher of the game gives them
@@ -73,38 +68,27 @@ public final class Game extends ShowcaseGame
     /**
      * Creates the game on a platform, with its menu active once the loop starts.
      *
-     * @param platform The platform, not started; the game attaches the render backend to it.
-     * @param renderer The render backend.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param seed The seed of the first game; each next game takes the next one.
      * @return The game.
      */
-    public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log, long seed)
+    public static Game create(GameContext context, long seed)
     {
-        return create(platform, renderer, Assets.createResources(), clock, log, seed);
+        return create(context, Assets.createResources(), seed);
     }
 
     /**
      * Creates the game on a platform with its files read from given resources, with its menu active once the loop
      * starts: on Android, the assets of the application (ADR-0145).
      *
-     * @param platform The platform, not started; the game attaches the render backend to it.
-     * @param renderer The render backend.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources serving the game files under their keys, such as {@code fonts/proportional.fnt}.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
      * @param seed The seed of the first game; each next game takes the next one.
      * @return The game.
      */
-    public static Game create(Platform platform,
-                              RenderBackend renderer,
-                              Resources resources,
-                              Clock clock,
-                              Log log,
-                              long seed)
+    public static Game create(GameContext context, Resources resources, long seed)
     {
-        final Game game = new Game(platform, renderer, resources, clock, log);
+        final Game game = new Game(context, resources);
         final Runnable input = game.controls::advance;
         game.open(input, new MenuScene(game), new MatchScene(game, seed));
         return game;
@@ -124,16 +108,13 @@ public final class Game extends ShowcaseGame
     /**
      * Creates the game and loads the images.
      *
-     * @param platform The platform.
-     * @param renderer The render backend of the platform.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources of the files.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
      */
-    private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    private Game(GameContext context, Resources resources)
     {
-        super(platform, renderer, resources, COMMANDS, clock, log);
-        assets = new Assets(resources, renderer.getTextureStore());
+        super(context, resources);
+        assets = new Assets(resources, getTextures());
         sounds = Sounds.create(resources);
         setFont(assets.getFont(), Layers.TEXT);
         backdrop = new Backdrop(assets, getCommands());

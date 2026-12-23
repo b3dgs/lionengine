@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.graphics;
 import java.util.EnumMap;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Builds {@link AnimationStates}: the animation of each state and the next state of a state whose animation is played
  * once (REQ-ANIM-004, ADR-0230, ADR-0238).
@@ -73,8 +75,8 @@ public final class AnimationStatesBuilder<S extends Enum<S>>
      */
     public AnimationStatesBuilder<S> animation(S state, Animation animation)
     {
-        ImageCache.checkNotNull(state, NAME_STATE);
-        ImageCache.checkNotNull(animation, NAME_ANIMATION);
+        Checks.notNull(state, NAME_STATE);
+        Checks.notNull(animation, NAME_ANIMATION);
         if (animations.containsKey(state))
         {
             throw new IllegalArgumentException("State already has an animation: " + state);
@@ -96,9 +98,9 @@ public final class AnimationStatesBuilder<S extends Enum<S>>
      */
     public AnimationStatesBuilder<S> animation(S state, Animation animation, S next)
     {
-        ImageCache.checkNotNull(state, NAME_STATE);
-        ImageCache.checkNotNull(next, "Next state");
-        ImageCache.checkNotNull(animation, NAME_ANIMATION);
+        Checks.notNull(state, NAME_STATE);
+        Checks.notNull(next, "Next state");
+        Checks.notNull(animation, NAME_ANIMATION);
         if (animation.getLoop() != AnimationLoop.ONCE)
         {
             throw new IllegalArgumentException("Next state "

@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
@@ -84,8 +85,10 @@ public final class Journal
     static final String REASON_NO_TEST = "the base differs and the group has no test";
     /** Reason: a group of another base whose test fails, followed by the pointer. */
     static final String REASON_TEST = "the base differs and a test failed at ";
-    /** Error: a document or a group is missing. */
-    private static final String ERROR_NULL = "Document and group must not be null";
+    /** Name of the argument in the message of a check. */
+    private static final String DOCUMENT_NAME = "Document";
+    /** Name of the argument in the message of a check. */
+    private static final String GROUP_NAME = "Group";
 
     /**
      * Returns the schema of the root of a journal file, the one its reader reads through.
@@ -115,10 +118,7 @@ public final class Journal
      */
     public static Journal read(JsonValue root)
     {
-        if (root == null)
-        {
-            throw new IllegalArgumentException("Root must not be null");
-        }
+        Checks.notNull(root, "Root");
         return JournalFile.read(new Configuration(root.asObject()));
     }
 
@@ -133,10 +133,8 @@ public final class Journal
      */
     public static Journal read(byte[] bytes, String source)
     {
-        if (bytes == null || source == null)
-        {
-            throw new IllegalArgumentException("Bytes and source must not be null");
-        }
+        Checks.notNull(bytes, "Bytes");
+        Checks.notNull(source, "Source");
         return read(new JsonReader().read(bytes, source));
     }
 
@@ -150,17 +148,11 @@ public final class Journal
      */
     private static Map<String, EditDocument> byKey(Collection<EditDocument> documents)
     {
-        if (documents == null)
-        {
-            throw new IllegalArgumentException("Documents must not be null");
-        }
+        Checks.notNull(documents, "Documents");
         final Map<String, EditDocument> keyed = new HashMap<>();
         for (final EditDocument document : documents)
         {
-            if (document == null)
-            {
-                throw new IllegalArgumentException("A document must not be null");
-            }
+            Checks.notNull(document, DOCUMENT_NAME);
             if (keyed.put(document.getKey().path(), document) != null)
             {
                 throw new IllegalArgumentException("Two documents of the key " + document.getKey().path());
@@ -308,10 +300,7 @@ public final class Journal
      */
     public void add(JournalGroup group)
     {
-        if (group == null)
-        {
-            throw new IllegalArgumentException("Group must not be null");
-        }
+        Checks.notNull(group, GROUP_NAME);
         groups.add(group);
     }
 
@@ -347,10 +336,8 @@ public final class Journal
      */
     public OperationGroup apply(EditDocument document, OperationGroup group, boolean merge)
     {
-        if (document == null || group == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(document, DOCUMENT_NAME);
+        Checks.notNull(group, GROUP_NAME);
         final int revision = document.getRevision();
         final String base = document.getHash();
         final OperationGroup recorded = document.apply(group, merge);
@@ -370,7 +357,7 @@ public final class Journal
      */
     public OperationGroup undo(EditDocument document)
     {
-        checkDocument(document);
+        Checks.notNull(document, DOCUMENT_NAME);
         final int revision = document.getRevision();
         final String base = document.getHash();
         final OperationGroup recorded = document.undo();
@@ -390,7 +377,7 @@ public final class Journal
      */
     public OperationGroup redo(EditDocument document)
     {
-        checkDocument(document);
+        Checks.notNull(document, DOCUMENT_NAME);
         final int revision = document.getRevision();
         final String base = document.getHash();
         final OperationGroup recorded = document.redo();
@@ -439,10 +426,7 @@ public final class Journal
      */
     public void write(JsonWriter writer)
     {
-        if (writer == null)
-        {
-            throw new IllegalArgumentException("Writer must not be null");
-        }
+        Checks.notNull(writer, "Writer");
         writer.beginObject().name(Configuration.FORMAT).value(FORMAT);
         writer.name(Configuration.VERSION).value(VERSION);
         writer.name(JournalSchema.GROUPS_NAME).beginArray();
@@ -517,26 +501,10 @@ public final class Journal
      */
     public ReplayResult.Entry replay(EditDocument document, JournalGroup group)
     {
-        if (document == null || group == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(document, DOCUMENT_NAME);
+        Checks.notNull(group, GROUP_NAME);
         final boolean named = document.getKey().path().equals(group.getDocument());
         return replay(groups.size(), group, named ? document : null, this);
-    }
-
-    /**
-     * Checks a document.
-     *
-     * @param document The document.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    private static void checkDocument(EditDocument document)
-    {
-        if (document == null)
-        {
-            throw new IllegalArgumentException("Document must not be null");
-        }
     }
 
     /**

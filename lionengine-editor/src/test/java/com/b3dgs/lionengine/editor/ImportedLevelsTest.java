@@ -104,20 +104,20 @@ final class ImportedLevelsTest
         {
             if (level == null)
             {
-                final TiledLayers layers = new TiledMapLoader(resources).loadLayers(source, new ResourceKey(map));
-                compare(layers.names(), layers.maps(), maps);
-                layers.close();
+                final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(source, new ResourceKey(map));
+                compare(loaded.layers().getNames(), loaded.layers().getMaps(), maps);
+                loaded.layers().close();
             }
             else
             {
-                final LdtkLevel layers = new LdtkMapLoader(resources).load(source, new ResourceKey(map), level);
-                compare(layers.names(), layers.maps(), maps);
-                layers.close();
+                final LdtkLevel loaded = new LdtkMapLoader(resources).load(source, new ResourceKey(map), level);
+                compare(loaded.layers().getNames(), loaded.layers().getMaps(), maps);
+                loaded.layers().close();
             }
         }
         finally
         {
-            maps.close();
+            maps.getLayers().close();
             imported.release();
             source.release();
         }
@@ -139,12 +139,12 @@ final class ImportedLevelsTest
      */
     private static void compare(List<String> names, List<TileMap> expected, LevelMaps actual)
     {
-        assertEquals(names, actual.getNames());
+        assertEquals(names, actual.getLayers().getNames());
         final int count = expected.size();
         for (int i = 0; i < count; i++)
         {
             final TileMap source = expected.get(i);
-            final TileMap map = actual.getMaps().get(i);
+            final TileMap map = actual.getLayers().getMaps().get(i);
             assertEquals(source.getWidth(), map.getWidth());
             assertEquals(source.getHeight(), map.getHeight());
             assertEquals(source.getTileWidth(), map.getTileWidth());

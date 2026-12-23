@@ -222,7 +222,7 @@ final class PlayerProtocolTest
      */
     private long rawJoin(RawPeer peer, String name)
     {
-        peer.request(rig.getAddress(), rig.clientConfig(name), nextPort, UdpTransport.DEFAULT_MAX_PAYLOAD);
+        peer.prove(rig.getServer(), rig.getAddress(), rig.clientConfig(name), nextPort, UdpTransport.DEFAULT_MAX_PAYLOAD);
         rig.step();
         final long token = peer.pollAccept().getToken();
         peer.answer(rig.getAddress(), token);

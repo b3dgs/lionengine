@@ -36,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
@@ -331,6 +332,42 @@ final class InspectorStructureTest
         assertThrows(IllegalArgumentException.class, () -> new InspectorModel(null, file));
         workspace.close(file);
         assertThrows(IllegalStateException.class, model::refresh);
+    }
+
+    /**
+     * Test every change of a model whose document was closed: refused as a document no longer opened, while the
+     * inspector of its schema stays the one of the rows shown.
+     *
+     * @param temp The folder of the file.
+     * @throws IOException If the file cannot be written or read.
+     */
+    @Test
+    void testClosed(@TempDir Path temp) throws IOException
+    {
+        final EditorRegistry registry = Kinds.registry();
+        registry.addInspector(Kinds.SCHEMA, "test:kinds");
+        final String text = Kinds.TEXT.replace("\"points\": [1, 2],", "");
+        final Workspace workspace = Kinds.open(temp, registry, Kinds.FILE, text);
+        final File file = Kinds.file(temp, Kinds.FILE);
+        final InspectorModel model = new InspectorModel(workspace, file);
+        final Integer value = Integer.valueOf(5);
+        final InspectorRow count = Kinds.row(model, "count");
+        final InspectorRow points = Kinds.row(model, "points");
+        final InspectorRow weights = Kinds.row(model, "weights");
+        final InspectorRow icon = Kinds.row(model, "icon");
+        final InspectorRow shape = Kinds.row(model, "shape");
+        final InspectorRow spread = Kinds.row(model, "spread");
+        workspace.close(file);
+
+        assertThrows(IllegalStateException.class, () -> model.change(count, value));
+        assertThrows(IllegalStateException.class, () -> model.drag(count, value));
+        assertThrows(IllegalStateException.class, () -> model.add(points, null));
+        assertThrows(IllegalStateException.class, () -> model.put(weights, "b", null));
+        assertThrows(IllegalStateException.class, () -> model.setForm(icon, 1, null));
+        assertThrows(IllegalStateException.class, () -> model.setAlternative(shape, 1, null));
+        assertThrows(IllegalStateException.class, () -> model.setRange(spread, true));
+        assertThrows(IllegalStateException.class, () -> model.setBasicOnly(true));
+        assertEquals("test:kinds", model.getInspector());
     }
 
     /**

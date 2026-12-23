@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -53,19 +54,19 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * Drawing: {@link #render(CommandBuffer, double, double, double, double)} adds one entry per particle, the oldest
- * first, on the layer of the emitter and with the blend mode of the definition; a particle of size or opacity
- * {@code 0} adds none. The position and the rotation are interpolated between the last two updates with the factor of
- * the loop; the size, the color and the opacity go from their start to their end value along the curve of the
- * definition, over the age divided by the life. The world is converted to the logical frame with the view transform
- * values of the frame: {@code screenX = x * scale + offsetX}, {@code screenY = offsetY - y * scale}, the scale in
- * pixels per meter, zoom included (the values of {@code camera.ViewTransform}). The frame is drawn about its center,
- * scaled so that its width spans the size of the particle.
+ * first, on the layer of the emitter and with the blend mode of the definition; a particle of size or opacity {@code 0}
+ * adds none. The position and the rotation are interpolated between the last two updates with the factor of the loop;
+ * the size, the color and the opacity go from their start to their end value along the curve of the definition, over
+ * the age divided by the life. The world is converted to the logical frame with the values of the camera view of the
+ * frame: {@code screenX = x * scale + offsetX}, {@code screenY = offsetY - y * scale}, the scale in pixels per meter,
+ * zoom included (the values of {@code camera.CameraView}). The frame is drawn about its center, scaled so that its
+ * width spans the size of the particle.
  * </p>
  *
  * <p>
  * Image: an emitter created with a {@link TextureStore} draws a texture of one white pixel that it owns and releases
  * at {@link #close()}, so that its particles are squares of their color; one created with a {@link SpriteSheet} draws
- * the cells of the sheet, tinted with the color of each particle by a backend that supports the tint, and owns
+ * the cells of the sheet, tinted with the color of each particle by the backend, and owns
  * nothing: the sheet stays owned by its acquirer, and once its image is released the emitter can no longer be drawn.
  * The frames of a frame sheet (ADR-0237) are drawn trimmed, as by {@link Sprite}: the entry reads the rectangle of the
  * frame and keeps the picture of the untrimmed frame, its center and its scale from the frame size; an empty frame
@@ -97,25 +98,8 @@ public final class ParticleEmitter implements AutoCloseable
     private static final String NAME_DEFINITION = "Definition";
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Particle emitter is closed";
-    /** Middle of a message about a value that is not finite. */
-    private static final String NOT_FINITE = " not finite: ";
     /** Separator of the values of a message. */
     private static final String SEPARATOR = ", ";
-
-    /**
-     * Checks that a value is not {@code null}.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If it is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " is null");
-        }
-    }
 
     /**
      * Returns the source rectangles and offsets of the frames drawn, read once from the sheet, whose cells never
@@ -258,12 +242,9 @@ public final class ParticleEmitter implements AutoCloseable
     {
         super();
 
-        checkNotNull(definition, NAME_DEFINITION);
-        if (capacity <= 0)
-        {
-            throw new IllegalArgumentException("Capacity not positive: " + capacity);
-        }
-        checkNotNull(random, "Random source");
+        Checks.notNull(definition, NAME_DEFINITION);
+        Checks.positive(capacity, "Capacity");
+        Checks.notNull(random, "Random source");
         if (textures == null && sheet == null)
         {
             throw new IllegalArgumentException("Image source is null");
@@ -321,7 +302,7 @@ public final class ParticleEmitter implements AutoCloseable
     public void setDefinition(ParticleDefinition definition)
     {
         checkOpen();
-        checkNotNull(definition, NAME_DEFINITION);
+        Checks.notNull(definition, NAME_DEFINITION);
         if (definition.getFirstFrame() != this.definition.getFirstFrame()
             || definition.getLastFrame() != this.definition.getLastFrame())
         {
@@ -373,10 +354,7 @@ public final class ParticleEmitter implements AutoCloseable
     public void setPosition(double metersX, double metersY)
     {
         checkOpen();
-        if (!Double.isFinite(metersX) || !Double.isFinite(metersY))
-        {
-            throw new IllegalArgumentException("Position" + NOT_FINITE + metersX + SEPARATOR + metersY);
-        }
+        Checks.finite(metersX, metersY, "Position");
         x = metersX;
         y = metersY;
     }
@@ -468,10 +446,7 @@ public final class ParticleEmitter implements AutoCloseable
     public void burst(int particles)
     {
         checkOpen();
-        if (particles < 0)
-        {
-            throw new IllegalArgumentException("Burst negative: " + particles);
-        }
+        Checks.notNegative(particles, "Burst");
         emit(particles);
     }
 
@@ -486,10 +461,7 @@ public final class ParticleEmitter implements AutoCloseable
     public void update(double seconds)
     {
         checkOpen();
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Step not positive and finite: " + seconds);
-        }
+        Checks.notNegative(seconds, "Step");
         final double slow = 1.0 / (1.0 + definition.getDrag() * seconds);
         pool.age(seconds, definition.getGravityX(), definition.getGravityY(), slow);
         if (emitting)
@@ -530,19 +502,10 @@ public final class ParticleEmitter implements AutoCloseable
     public void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor)
     {
         checkOpen();
-        checkNotNull(commands, "Commands");
-        if (scale <= 0.0 || !Double.isFinite(scale))
-        {
-            throw new IllegalArgumentException("Scale not positive and finite: " + scale);
-        }
-        if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY))
-        {
-            throw new IllegalArgumentException("Offset" + NOT_FINITE + offsetX + SEPARATOR + offsetY);
-        }
-        if (!(factor >= 0.0 && factor <= 1.0))
-        {
-            throw new IllegalArgumentException("Presentation factor not in [0, 1]: " + factor);
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.positive(scale, "Scale");
+        Checks.finite(offsetX, offsetY, "Offset");
+        Checks.unit(factor, "Presentation factor");
         final int texture = sheet == null ? pixel : sheet.getImage().getTexture();
         for (int i = 0; i < pool.count; i++)
         {

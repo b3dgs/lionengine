@@ -62,7 +62,6 @@ public final class RasterEffectsLwjgl
                                                          DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform);
-        platform.attach(backend);
         return RasterEffectsDesktop.Game.wire(platform, backend, System::nanoTime, log);
     }
 

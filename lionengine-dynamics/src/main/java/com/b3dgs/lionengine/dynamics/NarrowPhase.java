@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * only for a body above it at the previous step, pushed up, and lasts while they touch. The solid tiles of a {@link
  * ShapeQuery} overlapping the grown box of a dynamic body are static boxes of angle {@code 0}, met whatever the layer
  * and mask of the body, sorted by their center. Each candidate gives a contact when its {@link ContactManifold} has a
- * point, marked as a sensor contact when one of its bodies is a sensor. Sleeping bodies take part as the others, so
+ * point, marked as a trigger contact when one of its bodies is a trigger. Sleeping bodies take part as the others, so
  * that their contacts begin and end (ADR-0233). Every buffer is reused; the pair and tile buffers double when a step
  * needs more.
  * </p>
@@ -125,7 +125,7 @@ final class NarrowPhase
                 final int other = (int) (pairs[p] & LOW);
                 final double shift = find(bodies.ids[i], bodies.ids[other], 0.0, 0.0, margin);
                 final RigidBody target = bodies.traits[other];
-                final double degrees = Math.toDegrees(bodies.angle[other]);
+                final double degrees = Radians.toDegrees(bodies.angle[other]);
                 target.geometry.place(bodies.x[other] - shiftX * shift, bodies.y[other] - shiftY * shift, degrees);
                 final boolean meet = collide(body, target);
                 target.geometry.place(bodies.x[other], bodies.y[other], degrees);
@@ -223,7 +223,7 @@ final class NarrowPhase
                 final int c = out.add(bodies, i, ContactSet.TILE, found.getX(), found.getY(), manifold, shift);
                 out.friction[c] = Math.sqrt(body.getFriction() * settings.getTileFriction());
                 out.restitution[c] = Math.max(body.getRestitution(), settings.getTileRestitution());
-                out.state[c] = body.isSensor() ? ContactSet.SENSOR : ContactSet.SOLVED;
+                out.state[c] = body.isTrigger() ? ContactSet.TRIGGER : ContactSet.SOLVED;
             }
         }
     }
@@ -333,7 +333,7 @@ final class NarrowPhase
     }
 
     /**
-     * Writes the combined friction and restitution of a contact of two bodies, and whether a sensor is in it.
+     * Writes the combined friction and restitution of a contact of two bodies, and whether a trigger is in it.
      *
      * @param out The contacts.
      * @param c The contact index.
@@ -344,8 +344,8 @@ final class NarrowPhase
     {
         out.friction[c] = Math.sqrt(a.getFriction() * b.getFriction());
         out.restitution[c] = Math.max(a.getRestitution(), b.getRestitution());
-        final boolean sensor = a.isSensor() || b.isSensor();
-        out.state[c] = sensor ? ContactSet.SENSOR : ContactSet.SOLVED;
+        final boolean trigger = a.isTrigger() || b.isTrigger();
+        out.state[c] = trigger ? ContactSet.TRIGGER : ContactSet.SOLVED;
     }
 
     /**

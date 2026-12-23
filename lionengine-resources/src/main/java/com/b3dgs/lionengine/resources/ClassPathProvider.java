@@ -21,6 +21,8 @@ import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.net.URL;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Provider of the files packaged with the classes of the application, read through a {@link ClassLoader} under a root
  * folder of the class path (ADR-0140, REQ-RES-002).
@@ -50,6 +52,8 @@ public final class ClassPathProvider implements ResourceProvider
 {
     /** Protocol of the URL of a resource in a folder of the class path. */
     private static final String FILE_PROTOCOL = "file";
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
 
     /**
      * Tells whether a file URL is a directory.
@@ -79,10 +83,7 @@ public final class ClassPathProvider implements ResourceProvider
      */
     private static ClassLoader getLoader(Class<?> anchor)
     {
-        if (anchor == null)
-        {
-            throw new IllegalArgumentException("Anchor must not be null");
-        }
+        Checks.notNull(anchor, "Anchor");
         return anchor.getClassLoader();
     }
 
@@ -135,10 +136,7 @@ public final class ClassPathProvider implements ResourceProvider
     {
         super();
 
-        if (loader == null)
-        {
-            throw new IllegalArgumentException("Loader must not be null");
-        }
+        Checks.notNull(loader, "Loader");
         this.loader = loader;
         prefix = KeySpace.toPrefix(root);
     }
@@ -195,7 +193,7 @@ public final class ClassPathProvider implements ResourceProvider
     @Override
     public boolean has(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return find(key) != null;
     }
 
@@ -208,7 +206,7 @@ public final class ClassPathProvider implements ResourceProvider
     @Override
     public InputStream open(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         final InputStream stream;
         if (find(key) == null)
         {

@@ -16,7 +16,7 @@
  */
 /**
  * Example of a floor and a ceiling in perspective: a looping plane drawn line by line from one image
- * ({@link com.b3dgs.lionengine.graphics.PerspectiveLayer}), with the three values that tune the view. A floor, a
+ * ({@link com.b3dgs.lionengine.scenery.PerspectiveLayer}), with the three values that tune the view. A floor, a
  * ceiling of clouds drifting by itself and an ordinary parallax layer of mountains between them, scrolled with the
  * keys; the values are drawn on screen. The scene has its launcher in an AWT window and in a window drawn with
  * OpenGL.

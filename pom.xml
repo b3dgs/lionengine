@@ -25,6 +25,7 @@
         <module>lionengine-audio-api</module>
         <module>lionengine-audio-mixer</module>
         <module>lionengine-graphics</module>
+        <module>lionengine-scenery</module>
         <module>lionengine-physics</module>
         <module>lionengine-pathfinding</module>
         <module>lionengine-inventory</module>
@@ -50,6 +51,8 @@
         <module>lionengine-input-sdl</module>
         <module>lionengine-input-glfw</module>
         <module>lionengine-audio-javasound</module>
+        <module>lionengine-launcher-awt</module>
+        <module>lionengine-launcher-lwjgl</module>
         <module>lionengine-audio-codec-ogg</module>
         <module>lionengine-audio-codec-sc68</module>
         <module>lionengine-audio-codec-adplug</module>
@@ -348,7 +351,7 @@
         </profile>
         <!-- Runs only the benchmarks (tag "benchmark", docs/testing.md, ADR-0079) and asserts their time budgets: the
              non-blocking trend job of the CI, or a desktop
-             (mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark). -->
+             (command: AGENTS.md section 7). -->
         <profile>
             <id>benchmark</id>
             <properties>

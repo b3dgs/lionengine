@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.composition;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The loop hook of a {@link GameWiring}, read by its callbacks at each step and each render (ADR-0153). Used on the
  * runtime thread only.
@@ -47,10 +49,7 @@ final class LoopHookSlot
      */
     void set(LoopHook hook)
     {
-        if (hook == null)
-        {
-            throw new IllegalArgumentException("Loop hook must not be null");
-        }
+        Checks.notNull(hook, "Loop hook");
         this.hook = hook;
     }
 

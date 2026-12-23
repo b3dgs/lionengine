@@ -29,15 +29,15 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
-import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraZoom;
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.hollow.Phase;
 import com.b3dgs.lionengine.showcase.hollow.Stage;
 import com.b3dgs.lionengine.showcase.hollow.Tuning;
@@ -45,10 +45,10 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Headless tests of the pinch zoom of the hunt played by touch (ADR-0353): two free fingers moving apart zoom in, coming
- * together zoom out, the zoom clamps to the range of the camera, a finger on a button and a free finger aim and do not
- * pinch, the fingers of a pinch never swing, the one left after a pinch is ignored until lifted, no pinch in the pause
- * nor over the open backpack, each hunt starts at zoom 1, and a game not played by touch never pinches
+ * Headless tests of the pinch zoom of the hunt played by touch (ADR-0353): two free fingers moving apart zoom in,
+ * coming together zoom out, the zoom clamps to the range of the camera, a finger on a button and a free finger aim and
+ * do not pinch, the fingers of a pinch never swing, the one left after a pinch is ignored until lifted, no pinch in the
+ * pause nor over the open backpack, each hunt starts at zoom 1, and a game not played by touch never pinches
  * (REQ-IN-011, REQ-DOC-001).
  */
 final class PinchTest
@@ -107,7 +107,9 @@ final class PinchTest
         platform.setDisplayModes(List.of(MODE));
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         game.enableTouch();
@@ -215,7 +217,7 @@ final class PinchTest
      */
     private double zoom()
     {
-        return scene().getCamera().getZoom();
+        return scene().getCamera().getZoom().getValue();
     }
 
     /**
@@ -259,7 +261,7 @@ final class PinchTest
         fingers(100.0);
         frames(1);
         assertTrue(game.getControls().getTouch().isPinching());
-        assertEquals(Camera.DEFAULT_ZOOM, zoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom());
         fingers(150.0);
         frames(1);
         assertEquals(1.5, zoom(), EPSILON);
@@ -319,7 +321,7 @@ final class PinchTest
         frames(2);
 
         assertFalse(game.getControls().getTouch().isPinching());
-        assertEquals(Camera.DEFAULT_ZOOM, zoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom());
         assertTrue(game.getControls().isPointerDown());
         up(1);
         up(0);
@@ -390,7 +392,7 @@ final class PinchTest
         frames(1);
         fingers(120.0);
         frames(1);
-        assertEquals(Camera.DEFAULT_ZOOM, zoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom());
         up(1);
         up(2);
         frames(1);
@@ -405,7 +407,7 @@ final class PinchTest
         up(2);
         key(Key.ESCAPE);
         key(Key.ENTER);
-        assertEquals(Camera.DEFAULT_ZOOM, zoom());
+        assertEquals(CameraZoom.DEFAULT_VALUE, zoom());
     }
 
     /**
@@ -414,16 +416,16 @@ final class PinchTest
     @Test
     void testNotTouch()
     {
-        final TouchPad pad = new TouchPad();
-        final InputState state = new InputState(new BindingsBuilder().build());
+        final InputState state = new InputState(Controls.bindings(new Settings()));
+        final TouchPad pad = new TouchPad(state);
         pad.setPinchable(true);
         state.setPointer(1, 100.0, FINGER_Y, true);
         state.setPointer(2, 200.0, FINGER_Y, true);
         state.advance();
-        pad.update(state);
+        pad.update();
         state.setPointer(2, 300.0, FINGER_Y, true);
         state.advance();
-        pad.update(state);
+        pad.update();
 
         assertFalse(pad.isPinching());
         assertEquals(1.0, pad.getPinchScale());

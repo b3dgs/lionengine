@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A convex polygon of 3 to 8 vertices placed in world coordinates by a position and an angle (REQ-PHYS-003, ADR-0013,
  * ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0227).
@@ -34,10 +36,10 @@ package com.b3dgs.lionengine.physics;
  * The vertices are refused unless they form a strictly convex polygon in counter-clockwise order: every vertex
  * strictly to the left of every edge it is not an end of, so that no three vertices are on one line, no edge has a
  * length of zero, the polygon does not cross itself and its area is positive. The world vertices
- * ({@link #getVertexX(int)}, {@link #getVertexY(int)}) are computed when the vertices or the pose are set, with
- * {@link Math#cos(double)} and {@link Math#sin(double)}; the bounds {@link #getMinX()} to {@link #getMaxY()} are those
- * of the axis-aligned box around them, for a broad phase. The local origin need not be the centroid: {@link MassData}
- * gives the center of mass. The contacts are given by {@link ContactManifold}.
+ * ({@link #getVertexX(int)}, {@link #getVertexY(int)}) are computed when the vertices or the pose are set, with the
+ * same bits on every platform; the bounds {@link #getMinX()} to {@link #getMaxY()} are those of the axis-aligned box
+ * around them, for a broad phase. The local origin need not be the centroid: {@link MassData} gives the center of mass.
+ * The contacts are given by {@link ContactManifold}, the rays by {@link Ray}.
  * </p>
  *
  * <p>
@@ -52,9 +54,6 @@ public final class ConvexPolygon extends ConvexShape
     public static final int MIN_VERTICES = 3;
     /** Most vertices of a polygon. */
     public static final int MAX_VERTICES = Hull.MAX_VERTICES;
-
-    /** Message of a {@code null} polygon. */
-    private static final String NULL_POLYGON = "Convex polygon is null";
 
     /**
      * Creates a polygon at {@code (0, 0)} with an angle of {@code 0}.
@@ -92,10 +91,7 @@ public final class ConvexPolygon extends ConvexShape
      */
     public void set(ConvexPolygon other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException(NULL_POLYGON);
-        }
+        Checks.notNull(other, "Convex polygon");
         copy(other);
     }
 
@@ -130,10 +126,7 @@ public final class ConvexPolygon extends ConvexShape
      */
     private static void checkVertices(double[] coordinates)
     {
-        if (coordinates == null)
-        {
-            throw new IllegalArgumentException("Polygon coordinates are null");
-        }
+        Checks.notNull(coordinates, "Polygon coordinates");
         final int length = coordinates.length;
         if (length % 2 != 0 || length < MIN_VERTICES * 2 || length > MAX_VERTICES * 2)
         {

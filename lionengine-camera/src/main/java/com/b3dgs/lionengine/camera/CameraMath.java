@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.camera;
 
 /**
- * Argument checks and interpolation shared by the classes of the camera (REQ-CAM-008, ADR-0091). Package-private; it
- * keeps {@link Camera} under the method limit of Sonar (S1448, ADR-0094).
+ * Test of a positive value and interpolation shared by the classes of the camera (REQ-CAM-008, ADR-0091).
+ * Package-private.
  */
 final class CameraMath
 {
@@ -31,49 +31,6 @@ final class CameraMath
     private CameraMath()
     {
         throw new UnsupportedOperationException();
-    }
-
-    /**
-     * Checks a frame size.
-     *
-     * @param width The width, in pixels.
-     * @param height The height, in pixels.
-     * @throws IllegalArgumentException If a value is below {@code 1}.
-     */
-    static void checkFrameSize(int width, int height)
-    {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + SEPARATOR + height);
-        }
-    }
-
-    /**
-     * Checks a view width.
-     *
-     * @param width The width, in meters.
-     * @throws IllegalArgumentException If the width is not positive and finite.
-     */
-    static void checkViewWidth(double width)
-    {
-        if (!isPositive(width))
-        {
-            throw new IllegalArgumentException("View width not positive and finite: " + width);
-        }
-    }
-
-    /**
-     * Checks a presentation factor.
-     *
-     * @param alpha The factor.
-     * @throws IllegalArgumentException If the factor is outside [0, 1].
-     */
-    static void checkAlpha(double alpha)
-    {
-        if (!(alpha >= 0.0 && alpha <= 1.0))
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
-        }
     }
 
     /**

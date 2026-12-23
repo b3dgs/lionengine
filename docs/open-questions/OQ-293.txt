@@ -1,1 +1,0 @@
-open: | `OQ-293` | `ColorCapability`, which no backend answers with `false` | Open, recommendation in its row | Before the release of `render-api` |

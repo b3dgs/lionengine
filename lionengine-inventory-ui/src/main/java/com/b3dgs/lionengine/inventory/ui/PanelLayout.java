@@ -20,9 +20,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The layout of a panel of the inventory interface: its size, an optional background image and its named areas
@@ -39,7 +41,7 @@ import com.b3dgs.lionengine.Schema;
  * </p>
  *
  * <p>
- * Built in code with {@link #PanelLayout(int, int, String, List, List, List)}, or read from a definition file with
+ * Built in code with {@link #PanelLayout(int, int, ResourceKey, List, List, List)}, or read from a definition file with
  * {@link #read(JsonValue)} (a {@link PanelLayoutLoader} opens it by key). A definition file has the
  * {@link com.b3dgs.lionengine.Configuration#FORMAT} {@value #FORMAT} and the
  * {@link com.b3dgs.lionengine.Configuration#VERSION} {@value #VERSION}:
@@ -59,13 +61,13 @@ import com.b3dgs.lionengine.Schema;
  * </pre>
  *
  * <p>
- * {@code width} and {@code height} are required; {@code background} and the three arrays {@code grids},
- * {@code slots} and {@code buttons} are optional (no background, no area of that kind). A grid area has an {@code id},
- * {@code x}, {@code y}, {@code cellWidth} and {@code cellHeight}, all required, and an optional {@code cell} image; a
- * slot or button area an {@code id}, {@code x}, {@code y}, {@code width} and {@code height}, all required.
- * {@code comment} is allowed at every level of an object. Any other member is an error, as are an empty id or image
- * key, an id given twice, a size below 1, an area outside the panel and a version above {@value #VERSION}: each is a
- * {@link DefinitionException} giving the file, the line, the column, the JSON path and the field.
+ * {@code width} and {@code height} are required; {@code background} and the three arrays {@code grids}, {@code slots}
+ * and {@code buttons} are optional (no background, no area of that kind). A grid area has an {@code id}, {@code x},
+ * {@code y}, {@code cellWidth} and {@code cellHeight}, all required, and an optional {@code cell} image; a slot or
+ * button area an {@code id}, {@code x}, {@code y}, {@code width} and {@code height}, all required. {@code comment} is
+ * allowed at every level of an object. Any other member is an error, as are an empty id, an image key that is not a
+ * valid resource key, an id given twice, a size below 1, an area outside the panel and a version above {@value
+ * #VERSION}: each is a {@link DefinitionException} giving the file, the line, the column, the JSON path and the field.
  * </p>
  *
  * <p>
@@ -75,7 +77,7 @@ import com.b3dgs.lionengine.Schema;
  * @param width The width of the panel, in pixels (at least {@code 1}).
  * @param height The height of the panel, in pixels (at least {@code 1}).
  * @param background The resource key of the background image, drawn over the whole panel; {@code null} for none
- *            (see {@link #hasBackground()}), never empty.
+ *            (see {@link #hasBackground()}).
  * @param grids The grid areas, in their order (unmodifiable, empty if none).
  * @param slots The slot areas, in their order (unmodifiable, empty if none).
  * @param buttons The button areas, in their order (unmodifiable, empty if none).
@@ -83,7 +85,7 @@ import com.b3dgs.lionengine.Schema;
  */
 public record PanelLayout(int width,
                           int height,
-                          String background,
+                          ResourceKey background,
                           List<GridArea> grids,
                           List<PanelArea> slots,
                           List<PanelArea> buttons)
@@ -100,12 +102,8 @@ public record PanelLayout(int width,
     /** Error start: an id given twice. */
     static final String ERROR_DUPLICATE = "Area id given twice: ";
 
-    /** End of the message of a value that is {@code null}. */
-    private static final String ERROR_NULL = " must not be null";
     /** End of the message of an empty text. */
     private static final String ERROR_EMPTY = " must not be empty";
-    /** End of the message of a size below {@code 1}. */
-    private static final String ERROR_SIZE = " below 1: ";
     /** End of the message of a list holding {@code null}. */
     private static final String ERROR_NULL_ELEMENT = " must not hold null";
 
@@ -148,28 +146,10 @@ public record PanelLayout(int width,
      */
     static void checkText(String value, String name)
     {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
+        Checks.notNull(value, name);
         if (value.isEmpty())
         {
             throw new IllegalArgumentException(name + ERROR_EMPTY);
-        }
-    }
-
-    /**
-     * Checks that a size is at least {@code 1}.
-     *
-     * @param value The size, in pixels.
-     * @param name The name of the size, for the message.
-     * @throws IllegalArgumentException If the size is below {@code 1}.
-     */
-    static void checkSize(int value, String name)
-    {
-        if (value < 1)
-        {
-            throw new IllegalArgumentException(name + ERROR_SIZE + value);
         }
     }
 
@@ -199,10 +179,7 @@ public record PanelLayout(int width,
      */
     private static void checkList(List<?> list, String name)
     {
-        if (list == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
+        Checks.notNull(list, name);
         final int count = list.size();
         for (int i = 0; i < count; i++)
         {
@@ -292,23 +269,18 @@ public record PanelLayout(int width,
      *
      * @param width The width of the panel, in pixels (at least {@code 1}).
      * @param height The height of the panel, in pixels (at least {@code 1}).
-     * @param background The resource key of the background image, drawn over the whole panel; {@code null} for none,
-     *            never empty.
+     * @param background The resource key of the background image, drawn over the whole panel; {@code null} for none.
      * @param grids The grid areas, in their order (never {@code null}, no element {@code null}); copied.
      * @param slots The slot areas, in their order (never {@code null}, no element {@code null}); copied.
      * @param buttons The button areas, in their order (never {@code null}, no element {@code null}); copied.
-     * @throws IllegalArgumentException If a size is below {@code 1}, the background key is empty, a list or one of
+     * @throws IllegalArgumentException If a size is below {@code 1}, a list or one of
      *             its elements is {@code null}, an id is given twice in the layout, or an area lies outside the panel
      *             (the first cell of a grid area).
      */
     public PanelLayout
     {
-        checkSize(width, "Panel width");
-        checkSize(height, "Panel height");
-        if (background != null)
-        {
-            checkText(background, "Background");
-        }
+        Checks.positive(width, "Panel width");
+        Checks.positive(height, "Panel height");
         checkList(grids, "Grids");
         checkList(slots, "Slots");
         checkList(buttons, "Buttons");

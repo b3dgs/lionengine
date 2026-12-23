@@ -16,11 +16,11 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.multiplayer.Host;
 import com.b3dgs.lionengine.multiplayer.ReplicationSchema;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.platform.Platform;
@@ -49,7 +49,7 @@ final class Hilltop implements AutoCloseable
      * @param time The time.
      * @param platform The platform, whose multicast lock the host holds while it serves.
      */
-    Hilltop(Transport transport, NetworkTime time, Platform platform)
+    Hilltop(Transport transport, Clock time, Platform platform)
     {
         final ReplicationSchema schema = Jumpers.schema();
         final ServerConfig serverConfig = new ServerConfig("Hilltop",
@@ -139,7 +139,7 @@ final class Hilltop implements AutoCloseable
      */
     int getCorrections()
     {
-        return host.getClientWorld().getCorrections();
+        return host.getClientWorld().getStats().getCorrections();
     }
 
     @Override

@@ -25,12 +25,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
+import com.b3dgs.lionengine.scenery.DepthLayer;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -133,9 +134,11 @@ final class DepthFlightExampleTest
     private int countAsteroids()
     {
         int count = 0;
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; i < commands.size(); i++)
         {
-            if (commands.getTexture(i) == asteroid.getTexture())
+            commands.readEntry(i, command);
+            if (command.getTexture() == asteroid.getTexture())
             {
                 count++;
             }
@@ -157,9 +160,13 @@ final class DepthFlightExampleTest
         assertEquals(drawn, example.getScene().getDrawn());
         assertTrue(drawn > DepthFlightExample.STARS / 4, () -> "Stars drawn: " + drawn);
         assertEquals(0, countAsteroids());
+        final RenderCommand command = new RenderCommand();
+        final RenderCommand otherCommand = new RenderCommand();
         for (int i = 1; i < drawn; i++)
         {
-            assertTrue(commands.getScaleX(i) >= commands.getScaleX(i - 1), "A nearer star is drawn first");
+            commands.readEntry(i, command);
+            commands.readEntry(i - 1, otherCommand);
+            assertTrue(command.getScaleX() >= otherCommand.getScaleX(), "A nearer star is drawn first");
         }
     }
 
@@ -235,9 +242,11 @@ final class DepthFlightExampleTest
     private int farthestAsteroid()
     {
         int found = -1;
+        final RenderCommand command = new RenderCommand();
         for (int i = commands.size() - 1; i >= 0; i--)
         {
-            if (commands.getTexture(i) == asteroid.getTexture())
+            commands.readEntry(i, command);
+            if (command.getTexture() == asteroid.getTexture())
             {
                 found = i;
             }
@@ -266,10 +275,13 @@ final class DepthFlightExampleTest
         assertEquals(DepthFlightExample.STARS + 1, example.getObjects().size());
         assertEquals(1, countAsteroids());
 
-        final float far = commands.getScaleX(farthestAsteroid());
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(farthestAsteroid(), command);
+        final float far = command.getScaleX();
 
         assertTrue(far < 0.3F, () -> "Scale at the far end: " + far);
-        assertTrue(commands.getAlpha(farthestAsteroid()) < 0.1F);
+        commands.readEntry(farthestAsteroid(), command);
+        assertTrue(command.getAlpha() < 0.1F);
 
         run(example, 3 * SECOND);
         render(example, 1.0);
@@ -277,10 +289,11 @@ final class DepthFlightExampleTest
         float plainest = 0.0F;
         for (int i = 0; i < commands.size(); i++)
         {
-            if (commands.getTexture(i) == asteroid.getTexture())
+            commands.readEntry(i, command);
+            if (command.getTexture() == asteroid.getTexture())
             {
-                largest = Math.max(largest, commands.getScaleX(i));
-                plainest = Math.max(plainest, commands.getAlpha(i));
+                largest = Math.max(largest, command.getScaleX());
+                plainest = Math.max(plainest, command.getAlpha());
             }
         }
 
@@ -359,13 +372,17 @@ final class DepthFlightExampleTest
         other.close();
 
         assertEquals(expected.size(), count);
+        final RenderCommand command = new RenderCommand();
+        final RenderCommand otherCommand = new RenderCommand();
         for (int i = 0; i < count; i++)
         {
-            assertEquals(expected.getTexture(i), commands.getTexture(i));
-            assertEquals(expected.getX(i), commands.getX(i));
-            assertEquals(expected.getY(i), commands.getY(i));
-            assertEquals(expected.getScaleX(i), commands.getScaleX(i));
-            assertEquals(expected.getAlpha(i), commands.getAlpha(i));
+            expected.readEntry(i, command);
+            commands.readEntry(i, otherCommand);
+            assertEquals(command.getTexture(), otherCommand.getTexture());
+            assertEquals(command.getX(), otherCommand.getX());
+            assertEquals(command.getY(), otherCommand.getY());
+            assertEquals(command.getScaleX(), otherCommand.getScaleX());
+            assertEquals(command.getAlpha(), otherCommand.getAlpha());
         }
     }
 

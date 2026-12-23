@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.hollow.app.Game;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -70,11 +71,13 @@ final class DrawTest
     private void assertSource(int x, int width)
     {
         assertEquals(1, commands.size());
-        assertEquals(image.getTexture(), commands.getTexture(0));
-        assertEquals(x, commands.getSourceX(0));
-        assertEquals(image.getTextureY(), commands.getSourceY(0));
-        assertEquals(width, commands.getSourceWidth(0));
-        assertEquals(image.getHeight(), commands.getSourceHeight(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(image.getTexture(), command.getTexture());
+        assertEquals(x, command.getSourceX());
+        assertEquals(image.getTextureY(), command.getSourceY());
+        assertEquals(width, command.getSourceWidth());
+        assertEquals(image.getHeight(), command.getSourceHeight());
     }
 
     /**
@@ -86,9 +89,11 @@ final class DrawTest
         Draw.bar(commands, image, 5.0, 6.0, image.getWidth() * 2.0, image.getHeight() / 2.0);
 
         assertSource(image.getTextureX(), image.getWidth());
-        assertEquals(5.0F, commands.getX(0));
-        assertEquals(6.0F, commands.getY(0));
-        assertEquals(2.0F, commands.getScaleX(0));
-        assertEquals(0.5F, commands.getScaleY(0));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(5.0F, command.getX());
+        assertEquals(6.0F, command.getY());
+        assertEquals(2.0F, command.getScaleX());
+        assertEquals(0.5F, command.getScaleY());
     }
 }

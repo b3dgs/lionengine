@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RegistryIds;
 
 /**
@@ -52,21 +53,8 @@ public final class SceneFlowBuilder<C>
 
     /** Separator of the messages. */
     private static final String IN = " in ";
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String TARGET_NAME = "Target";
 
     /** The scene factories by id, in declaration order. */
     private final Map<String, SceneFactory<C>> scenes = new LinkedHashMap<>();
@@ -97,8 +85,8 @@ public final class SceneFlowBuilder<C>
      */
     public SceneFlowBuilder<C> scene(String id, SceneFactory<C> factory)
     {
-        checkNotNull(id, "Id");
-        checkNotNull(factory, "Factory");
+        Checks.notNull(id, "Id");
+        Checks.notNull(factory, "Factory");
         if (!RegistryIds.isValid(id))
         {
             report("Invalid scene id, expected namespace:name: " + id);
@@ -124,7 +112,7 @@ public final class SceneFlowBuilder<C>
      */
     public SceneFlowBuilder<C> start(String id)
     {
-        checkNotNull(id, "Start");
+        Checks.notNull(id, "Start");
         if (start != null)
         {
             report("Start scene given twice: " + start + ", " + id);
@@ -161,7 +149,7 @@ public final class SceneFlowBuilder<C>
      */
     public SceneFlowBuilder<C> switchTo(String from, String trigger, String to, TransitionCondition<C> condition)
     {
-        return add(from, trigger, condition, TransitionKind.SWITCH, checkTarget(to));
+        return add(from, trigger, condition, TransitionKind.SWITCH, Checks.notNull(to, TARGET_NAME));
     }
 
     /**
@@ -192,7 +180,7 @@ public final class SceneFlowBuilder<C>
      */
     public SceneFlowBuilder<C> push(String from, String trigger, String to, TransitionCondition<C> condition)
     {
-        return add(from, trigger, condition, TransitionKind.PUSH, checkTarget(to));
+        return add(from, trigger, condition, TransitionKind.PUSH, Checks.notNull(to, TARGET_NAME));
     }
 
     /**
@@ -294,19 +282,6 @@ public final class SceneFlowBuilder<C>
     }
 
     /**
-     * Checks the target of a switch or a push.
-     *
-     * @param to The id of the target scene.
-     * @return The id.
-     * @throws IllegalArgumentException If the id is {@code null}.
-     */
-    private static String checkTarget(String to)
-    {
-        checkNotNull(to, "Target");
-        return to;
-    }
-
-    /**
      * Adds a transition.
      *
      * @param from The id of the source scene, or {@link #ANY_SCENE}.
@@ -323,9 +298,9 @@ public final class SceneFlowBuilder<C>
                                     TransitionKind kind,
                                     String to)
     {
-        checkNotNull(from, "From");
-        checkNotNull(trigger, "Trigger");
-        checkNotNull(condition, "Condition");
+        Checks.notNull(from, "From");
+        Checks.notNull(trigger, "Trigger");
+        Checks.notNull(condition, "Condition");
         transitions.add(new FlowTransition<>(from, trigger, condition, kind, to));
         return this;
     }

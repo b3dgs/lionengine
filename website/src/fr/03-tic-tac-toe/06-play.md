@@ -1,10 +1,12 @@
 ---
 title: Ouvrir la fenêtre et jouer
 description: Créer la fenêtre, câbler la boucle de jeu, lancer le jeu et tester le jeu entier sans écran.
-source: 232c435235cf
+source: 495f30335d6e
 examples:
   - TicTacToeDesktop
   - TicTacToeScene
+  - MovingRectangleDesktop
+  - LaunchExample
 ---
 
 # Ouvrir la fenêtre et jouer
@@ -29,10 +31,14 @@ La fenêtre du bureau est une `AwtPlatform` : elle est créée avec la taille de
 
 L'ordre compte :
 
-1. un `CommandBuffer` rassemble les commandes de dessin d'une image, et un `SceneManager` tient la scène courante ;
-2. la `GameLoop` exécute les mises à jour à rythme fixe, puis le rendu : elle vide le tampon, demande à la scène de dessiner, et présente le tampon ;
-3. l'`InputState` utilise les liaisons du jeu, et `AwtInput` y connecte la fenêtre, pour le clavier et la souris ;
-4. la scène est créée avec tout cela et devient la scène courante.
+1. un `GameWiring` vient d'abord, sur la plateforme et son moteur de rendu : il crée la boucle de jeu, qui met la scène à jour à rythme fixe et dessine après les mises à jour, et le tampon où la scène place les commandes de dessin de chaque image ;
+2. l'`InputState` utilise les liaisons du jeu, et `AwtInput` y connecte la fenêtre, pour le clavier et la souris, par la boîte de réception de la boucle ;
+3. le moteur audio s'ouvre sur la même boîte de réception, et le câblage met les sons en pause quand le jeu passe en arrière-plan ;
+4. la scène est créée avec tout cela. La méthode `run` la donne ensuite au câblage, qui démarre la plateforme avec elle, et ferme tout une fois la fenêtre fermée.
+
+::: tip Le chemin court
+Le morpion crée lui-même sa fenêtre, pour montrer chaque partie. Un jeu qui n'a besoin de rien de particulier donne ses options et une fabrique de sa première scène à `AwtLauncher`, qui fait le reste : l'exemple `MovingRectangleDesktop` est un jeu entier lancé ainsi, et `LaunchExample` y ajoute les entrées, les sons et les sauvegardes.
+:::
 
 ## Le lancer
 

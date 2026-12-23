@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
@@ -149,9 +150,11 @@ final class TilesTest
 
         final CommandBuffer commands = new CommandBuffer(Fixtures.WIDTH, Fixtures.HEIGHT, Fixtures.WIDTH);
         final int entry = Fixtures.render(commands, things, flipped[0], flipped[1]);
-        assertEquals(-1.0F, commands.getScaleX(entry));
-        assertEquals(1.0F, commands.getScaleY(entry));
-        assertEquals(0.0F, commands.getRotation(entry));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(entry, command);
+        assertEquals(-1.0F, command.getScaleX());
+        assertEquals(1.0F, command.getScaleY());
+        assertEquals(0.0F, command.getRotation());
         assertEquals(Tiles.CLIFF_TOP, Fixtures.drawn(things, flipped[0], flipped[1]));
     }
     /** The fixtures. */

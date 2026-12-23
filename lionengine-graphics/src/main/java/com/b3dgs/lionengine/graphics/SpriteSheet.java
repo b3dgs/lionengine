@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -289,12 +290,12 @@ public final class SpriteSheet
      */
     public void setAnimations(Map<String, Animation> newAnimations)
     {
-        ImageCache.checkNotNull(newAnimations, "Animations");
+        Checks.notNull(newAnimations, "Animations");
         final Map<String, Animation> copy = new LinkedHashMap<>();
         for (final Map.Entry<String, Animation> entry : newAnimations.entrySet())
         {
-            ImageCache.checkNotNull(entry.getKey(), NAME_ANIMATION);
-            ImageCache.checkNotNull(entry.getValue(), "Animation");
+            Checks.notNull(entry.getKey(), NAME_ANIMATION);
+            Checks.notNull(entry.getValue(), "Animation");
             checkFrames(entry.getValue());
             copy.put(entry.getKey(), entry.getValue());
         }
@@ -339,7 +340,7 @@ public final class SpriteSheet
      */
     public boolean hasAnimation(String name)
     {
-        ImageCache.checkNotNull(name, NAME_ANIMATION);
+        Checks.notNull(name, NAME_ANIMATION);
         return animations.containsKey(name);
     }
 
@@ -353,7 +354,7 @@ public final class SpriteSheet
      */
     public Animation getAnimation(String name)
     {
-        ImageCache.checkNotNull(name, NAME_ANIMATION);
+        Checks.notNull(name, NAME_ANIMATION);
         final Animation animation = animations.get(name);
         if (animation == null)
         {
@@ -382,7 +383,7 @@ public final class SpriteSheet
      */
     public boolean hasTemplate(String name)
     {
-        ImageCache.checkNotNull(name, NAME_TEMPLATE);
+        Checks.notNull(name, NAME_TEMPLATE);
         return templates.containsKey(name);
     }
 
@@ -397,7 +398,7 @@ public final class SpriteSheet
      */
     public ColorMapping getTemplate(String name)
     {
-        ImageCache.checkNotNull(name, NAME_TEMPLATE);
+        Checks.notNull(name, NAME_TEMPLATE);
         final ColorMapping mapping = templates.get(name);
         if (mapping == null)
         {
@@ -528,7 +529,7 @@ public final class SpriteSheet
      */
     public CommandBuffer draw(CommandBuffer commands, int cell)
     {
-        ImageCache.checkNotNull(commands, "Commands");
+        Checks.notNull(commands, "Commands");
         return commands.add(image.getTexture(),
                             getCellX(cell),
                             getCellY(cell),
@@ -553,7 +554,7 @@ public final class SpriteSheet
      */
     public CommandBuffer draw(CommandBuffer commands, int cell, Image variant)
     {
-        ImageCache.checkNotNull(variant, "Variant");
+        Checks.notNull(variant, "Variant");
         return variant.draw(commands,
                             getCellX(cell) - originX,
                             getCellY(cell) - originY,

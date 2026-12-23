@@ -23,9 +23,9 @@ import com.b3dgs.lionengine.render.FilterValues;
 
 /**
  * Program of a pass of a filter in the engine format: its fragment shader after the header of the renderer, with its
- * own vertex shader or the one of the present program, made at its first use in each context (ADR-0033, ADR-0064,
- * ADR-0114, ADR-0127, ADR-0131, ADR-0135, REQ-FILTER-001, REQ-FILTER-003, REQ-FILTER-005, REQ-FILTER-006,
- * REQ-FILTER-007).
+ * own vertex shader or the one of the present program, made at its first use or its preparation in each context
+ * (ADR-0033, ADR-0064, ADR-0114, ADR-0127, ADR-0131, ADR-0135, ADR-0479, REQ-FILTER-001, REQ-FILTER-003,
+ * REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-007).
  *
  * <p>
  * Before each pass it sets the standard uniforms the shaders declare: {@code u_source} (the source texture unit),
@@ -40,6 +40,12 @@ import com.b3dgs.lionengine.render.FilterValues;
  */
 final class GlFilterProgram implements GlPassProgram
 {
+    /** Index of each attribute of {@link GlShaders#PRESENT_ATTRIBUTES}. */
+    private static final int[] ATTRIBUTE_INDICES =
+    {
+        0, 1
+    };
+
     /** Source of the vertex shader, with its header. */
     private final String vertex;
     /** Source of the fragment shader, with its header. */
@@ -188,12 +194,30 @@ final class GlFilterProgram implements GlPassProgram
     }
 
     @Override
+    public String make(Gl gl, int current)
+    {
+        String error = GlPrograms.BUILT;
+        if (generation != current)
+        {
+            final int[] name = new int[1];
+            error = GlPrograms.build(gl, vertex, fragment, GlShaders.PRESENT_ATTRIBUTES, ATTRIBUTE_INDICES, name);
+            if (error.isEmpty())
+            {
+                program = name[0];
+                generation = current;
+                locate(gl);
+            }
+        }
+        return error;
+    }
+
+    @Override
     public void use(Gl gl, GlPassValues pass)
     {
-        if (generation != pass.current)
+        final String error = make(gl, pass.current);
+        if (!error.isEmpty())
         {
-            link(gl);
-            generation = pass.current;
+            throw new IllegalStateException(error);
         }
         gl.glUseProgram(program);
         gl.glUniform1i(sourceLocation, 0);
@@ -219,14 +243,12 @@ final class GlFilterProgram implements GlPassProgram
     }
 
     /**
-     * Makes the program in the current context and reads the locations of its uniforms.
+     * Reads the locations of the uniforms of the program made.
      *
      * @param gl The binding.
-     * @throws IllegalStateException If a shader does not compile or the program does not link.
      */
-    private void link(Gl gl)
+    private void locate(Gl gl)
     {
-        program = GlPrograms.link(gl, vertex, fragment, GlShaders.PRESENT_ATTRIBUTES);
         sourceLocation = gl.glGetUniformLocation(program, GlShaders.SOURCE);
         sourceSizeLocation = gl.glGetUniformLocation(program, GlShaders.SOURCE_SIZE);
         outputSizeLocation = gl.glGetUniformLocation(program, GlShaders.OUTPUT_SIZE);

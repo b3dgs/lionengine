@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.examples.composition;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelLoader;
@@ -27,6 +26,7 @@ import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
@@ -40,6 +40,8 @@ final class LevelSceneAssets
     /** The name of the tile layer of the level. */
     static final String GROUND = "ground";
 
+    /** The resources. */
+    private final Resources resources;
     /** The image cache. */
     private final ImageCache images;
     /** The sheets of the tilesets. */
@@ -47,7 +49,7 @@ final class LevelSceneAssets
     /** The level. */
     private final Level level;
     /** The tile maps of the level. */
-    private final LevelMaps maps;
+    private LevelMaps maps;
     /** The sky. */
     private final Image sky;
     /** The runner. */
@@ -66,6 +68,7 @@ final class LevelSceneAssets
     {
         super();
 
+        this.resources = resources;
         images = new ImageCache(resources, textures);
         sheets = new SheetGroup(images);
         level = new LevelLoader(resources).withCheck(check).load(LevelSceneExample.LEVEL);
@@ -99,13 +102,35 @@ final class LevelSceneAssets
     }
 
     /**
+     * Returns the tile maps of the level.
+     *
+     * @return The maps, one per tile layer.
+     */
+    LevelMaps getMaps()
+    {
+        return maps;
+    }
+
+    /**
+     * Creates the tile maps of the level again, as its file has them.
+     *
+     * @return The maps they replace, to close once nothing shows them.
+     */
+    LevelMaps reloadMaps()
+    {
+        final LevelMaps old = maps;
+        maps = LevelMaps.create(level, sheets, resources);
+        return old;
+    }
+
+    /**
      * Returns the tile map of the ground.
      *
      * @return The map, placed at the origin with the tile size of the level.
      */
     TileMap getMap()
     {
-        return maps.getMap(GROUND);
+        return maps.getLayers().getMap(GROUND);
     }
 
     /**
@@ -133,7 +158,7 @@ final class LevelSceneAssets
      */
     void release()
     {
-        maps.close();
+        maps.getLayers().close();
         sheets.release();
         tileImage.release();
         runner.release();

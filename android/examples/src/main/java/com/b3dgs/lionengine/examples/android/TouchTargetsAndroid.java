@@ -16,22 +16,17 @@
  */
 package com.b3dgs.lionengine.examples.android;
 
-import android.app.Activity;
-import android.os.Bundle;
-
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.examples.input.TouchTargets;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.android.AndroidInput;
+import com.b3dgs.lionengine.launcher.android.GameActivity;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
-import com.b3dgs.lionengine.platform.android.AndroidPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Shows {@link TouchTargets} on an Android device, played by touch, with a keyboard or with a gamepad (REQ-IN-002,
@@ -39,24 +34,16 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  *
  * <p>
  * The scene is the one of the desktop example {@code TouchTargetsDesktop}, unchanged; only the input adapter differs:
- * an {@link AndroidInput} created with the platform in {@code onCreate}, before the start, its keys and touches and its
+ * the {@link AndroidInput} of {@link GameActivity}, its keys and touches and its
  * first gamepad slot attached to the input state of the scene. A tap hits at the finger, where the cursor jumps; each
  * finger on the screen shows as a marker; a keyboard or a gamepad moves the cursor and hits at it. The back key is not
- * bound by the scene, so it closes the game. The rest is the wiring of {@code MovingRectangleAndroid}: the platform
- * created in {@code onCreate}, the renderer attached, the loop started on the GL thread, the scene cleared in
- * {@code onDestroy}, which releases its textures.
+ * bound by the scene, so it closes the game. The rest is the launch of {@code MovingRectangleAndroid}.
  * </p>
  *
  * @since 11.0.0
  */
-public final class TouchTargetsAndroid extends Activity
+public final class TouchTargetsAndroid extends GameActivity
 {
-    /** Initial capacity of the command buffer. */
-    private static final int COMMANDS = 64;
-
-    /** The scenes, the targets being active once the loop has started. */
-    private SceneManager scenes;
-
     /**
      * Creates the activity.
      */
@@ -65,50 +52,21 @@ public final class TouchTargetsAndroid extends Activity
         super();
     }
 
-    /**
-     * Creates the platform, its renderer, the input, the scene and the loop, and starts the game.
-     *
-     * @param state The saved state, unused: the game starts again.
-     */
     @Override
-    protected void onCreate(Bundle state)
+    protected LaunchOptions createOptions()
     {
-        super.onCreate(state);
-        final Log log = new Log(new AndroidLogSink());
-        final AndroidPlatform platform = new AndroidPlatform(this,
-                                                             TouchTargets.WIDTH,
-                                                             TouchTargets.HEIGHT,
-                                                             DisplayRequest.of(ScreenMode.FULL_WINDOW),
-                                                             log.getSink());
-        final GlRenderBackend backend = new GlRenderBackend(platform);
-        platform.attach(backend);
-        final InputState input = new InputState(TouchTargets.bindings());
-        final CommandBuffer commands = new CommandBuffer(TouchTargets.WIDTH, TouchTargets.HEIGHT, COMMANDS);
-        final SceneManager manager = new SceneManager();
-        manager.switchTo(new TouchTargets(input, backend.getTextureStore(), commands));
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, manager, (alpha, delta) ->
-        {
-            commands.clear();
-            manager.render(alpha, delta);
-            backend.present(commands);
-        });
-        final AndroidInput devices = new AndroidInput(platform, loop.getInbox());
-        devices.attach(input);
-        devices.getGamepad(0).attach(input);
-        scenes = manager;
-        platform.start(loop, loop.getInbox());
+        return LaunchOptions.of("LionEngine - touch targets", TouchTargets.WIDTH, TouchTargets.HEIGHT)
+                            .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))
+                            .withLog(new Log(new AndroidLogSink()));
     }
 
-    /**
-     * Exits the scene once the activity finishes, which releases its textures; the platform stopped the loop before.
-     */
     @Override
-    protected void onDestroy()
+    public Scene create(GameContext context)
     {
-        super.onDestroy();
-        if (isFinishing())
-        {
-            scenes.clear();
-        }
+        final InputState input = new InputState(TouchTargets.bindings());
+        // The scene advances its input state itself, so the wiring does not get it (GameContext.addInput would).
+        context.getDevice().attach(input);
+        context.getGamepads().getGamepad(0).attach(input);
+        return new TouchTargets(input, context.getRenderer().getTextureStore(), context.getWiring().getCommands());
     }
 }

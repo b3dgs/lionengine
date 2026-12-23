@@ -73,7 +73,7 @@ public final class ZoomedViewExample
     /** Zoom out: the choice of this example. */
     public static final Action ZOOM_OUT = new Action(1, "zoomOut", ActionKind.DIGITAL);
     /** Key of the tileset image, in the game data: 16 by 16 pixels. */
-    public static final ResourceKey TILES_IMAGE = new ResourceKey("tiles/ground.png");
+    public static final ResourceKey TILES_IMAGE = CameraExample.TILES_IMAGE;
     /** Width of the logical frame, in pixels. */
     public static final int FRAME_WIDTH = 320;
     /** Height of the logical frame, in pixels. */
@@ -134,6 +134,8 @@ public final class ZoomedViewExample
     private final InputState input = new InputState(bindings());
     /** The camera. */
     private final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH);
+    /** The reader of the camera, sampled once per frame. */
+    private final CameraView view = new CameraView();
     /** The tile map. */
     private final GroundMap ground;
     /** Texture of the hero. */
@@ -177,11 +179,11 @@ public final class ZoomedViewExample
         camera.capture();
         if (input.wasPressed(ZOOM_IN))
         {
-            camera.setZoom(camera.getZoom() * ZOOM_STEP);
+            camera.getZoom().set(camera.getZoom().getValue() * ZOOM_STEP);
         }
         if (input.wasPressed(ZOOM_OUT))
         {
-            camera.setZoom(camera.getZoom() / ZOOM_STEP);
+            camera.getZoom().set(camera.getZoom().getValue() / ZOOM_STEP);
         }
     }
 
@@ -194,15 +196,15 @@ public final class ZoomedViewExample
     public void render(CommandBuffer commands, double alpha)
     {
         commands.clear();
-        final CameraView view = camera.getView();
-        final float zoom = (float) (view.getScale(alpha) / MAP_PIXELS_PER_METER);
+        view.sample(camera, alpha);
+        final float zoom = (float) (view.getScale() / MAP_PIXELS_PER_METER);
         if (Float.compare(zoom, world.zoom()) != 0)
         {
             world = new Viewport(0, 0, FRAME_WIDTH, FRAME_HEIGHT, zoom);
         }
         commands.setViewport(world);
-        mapLeft = (int) Math.floor(view.getLeft(alpha) * MAP_PIXELS_PER_METER);
-        mapTop = (int) Math.floor((view.getBottom(alpha) + view.getHeight(alpha)) * MAP_PIXELS_PER_METER);
+        mapLeft = (int) Math.floor(view.getLeft() * MAP_PIXELS_PER_METER);
+        mapTop = (int) Math.floor((view.getBottom() + view.getHeight()) * MAP_PIXELS_PER_METER);
         final int width = (int) Math.ceil(FRAME_WIDTH / (double) zoom);
         final int height = (int) Math.ceil(FRAME_HEIGHT / (double) zoom);
         ground.getMap().render(commands, mapLeft, mapTop - height, width, height);

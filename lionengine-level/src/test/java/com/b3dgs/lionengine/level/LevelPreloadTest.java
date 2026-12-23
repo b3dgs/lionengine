@@ -187,15 +187,15 @@ final class LevelPreloadTest
         assertEquals(2, group.size());
         assertEquals(2, preload.getLevel().width());
         final LevelMaps maps = preload.getMaps();
-        assertEquals(List.of("ground", "details"), maps.getNames());
-        assertEquals(1, maps.getMap("ground").get(1, 0));
-        assertEquals(0, maps.getMap("details").get(1, 0));
-        assertEquals(0.0, maps.getMap("ground").getOriginX());
+        assertEquals(List.of("ground", "details"), maps.getLayers().getNames());
+        assertEquals(1, maps.getLayers().getMap("ground").get(1, 0));
+        assertEquals(0, maps.getLayers().getMap("details").get(1, 0));
+        assertEquals(0.0, maps.getLayers().getMap("ground").getOriginX());
         assertSame(maps, preload.getMaps());
         assertFalse(preload.cancel());
         preload.update();
         assertEquals(AsyncState.READY, preload.getState());
-        maps.close();
+        maps.getLayers().close();
     }
 
     /**
@@ -221,7 +221,7 @@ final class LevelPreloadTest
         }
         assertEquals(AsyncState.READY, preload.getState());
         assertEquals(5, provider.getOpened());
-        preload.getMaps().close();
+        preload.getMaps().getLayers().close();
     }
 
     /**
@@ -241,8 +241,8 @@ final class LevelPreloadTest
         assertEquals(AsyncState.READY, second.getState());
         assertEquals(cached, cache.size());
         assertEquals(5, steps);
-        second.getMaps().close();
-        maps.close();
+        second.getMaps().getLayers().close();
+        maps.getLayers().close();
     }
 
     /**

@@ -28,7 +28,7 @@
  * the solver values of its {@link com.b3dgs.lionengine.dynamics.DynamicsSettings}: integration, broad and narrow
  * phase, sequential impulses with friction, restitution and warm starting, then split position correction; the solid
  * tiles of a {@link com.b3dgs.lionengine.physics.ShapeQuery} are static boxes. The still islands of bodies sleep and
- * cost no solver iteration; sensors report their contacts without response; bullets do not cross the static and
+ * cost no solver iteration; triggers report their contacts without response; swept bodies do not cross the static and
  * kinematic bodies and the tiles; the {@link com.b3dgs.lionengine.dynamics.RigidContactListener}s receive the begin
  * and the end of each contact as a {@link com.b3dgs.lionengine.dynamics.RigidContact}. The system joins two bodies
  * with a {@link com.b3dgs.lionengine.dynamics.DistanceJoint} (a rod or a spring), a

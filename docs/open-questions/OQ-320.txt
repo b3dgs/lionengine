@@ -1,1 +1,0 @@
-open: | `OQ-320` | The address a stream peer announces | Open, recommendation in its row | Before a game is played over the stream transport outside a trusted network |

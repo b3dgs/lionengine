@@ -30,14 +30,13 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
-import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
@@ -45,8 +44,10 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.scenery.PerspectiveLayer;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Level;
@@ -189,10 +190,7 @@ final class LiveEditTest
                                         saves.getLog().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = FoxHop.create(platform,
-                             renderer,
-                             () -> now[0],
-                             saves.getLog(),
+        game = FoxHop.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()),
                              debug,
                              FoxHop.isDevelopment(debug, packaged));
         game.keepSettings(saves.getStore());
@@ -454,12 +452,13 @@ final class LiveEditTest
         assertEquals(BACKGROUND + WATER + BODIES + MONSTERS + EFFECTS, editing.getObjects().getCount());
         assertEquals(Backdrop.FILE, editing.getObjects().getFile(0));
         assertFalse(editing.getObjects().isEffect(0));
-        final ViewTransform view = ((PlayScene) game.getScenes().getActive()).getCamera().getViewTransform(1.0);
-        assertEquals(Game.WIDTH / view.scale(), editing.getObjects().getWidth(0), EPSILON);
-        assertEquals(Game.HEIGHT / view.scale(), editing.getObjects().getHeight(0), EPSILON);
+        final CameraView view = new CameraView();
+        view.sample(((PlayScene) game.getScenes().getActive()).getCamera(), 1.0);
+        assertEquals(Game.WIDTH / view.getScale(), editing.getObjects().getWidth(0), EPSILON);
+        assertEquals(Game.HEIGHT / view.getScale(), editing.getObjects().getHeight(0), EPSILON);
         assertEquals(Raster.WATER_FILE, editing.getObjects().getFile(BACKGROUND));
         assertFalse(editing.getObjects().isEffect(BACKGROUND));
-        assertEquals(Game.WIDTH / view.scale(), editing.getObjects().getWidth(BACKGROUND), EPSILON);
+        assertEquals(Game.WIDTH / view.getScale(), editing.getObjects().getWidth(BACKGROUND), EPSILON);
         final double surface = game.getRaster().getSurfaceHeight();
         final double bottom = view.toWorldY(Game.HEIGHT);
         assertEquals(surface - bottom, editing.getObjects().getHeight(BACKGROUND), EPSILON);
@@ -481,7 +480,8 @@ final class LiveEditTest
     }
 
     /**
-     * A click of the mouse on the dust at the feet of the fox selects it, though the puff of its landing is there too, and shows the page of its file.
+     * A click of the mouse on the dust at the feet of the fox selects it, though the puff of its landing is there too,
+     * and shows the page of its file.
      */
     @Test
     void testPointer()
@@ -490,7 +490,8 @@ final class LiveEditTest
         tap(Key.F4);
         frames(2);
         final Actors actors = stage().getActors();
-        final ViewTransform view = ((PlayScene) game.getScenes().getActive()).getCamera().getViewTransform(1.0);
+        final CameraView view = new CameraView();
+        view.sample(((PlayScene) game.getScenes().getActive()).getCamera(), 1.0);
         final double x = view.toScreenX(actors.getTransformables().get(actors.getHero()).getX());
         final double feet = actors.getTransformables().get(actors.getHero()).getY()
                             - actors.getTransformables().get(actors.getHero()).getHeight() / 2.0;
@@ -646,7 +647,9 @@ final class LiveEditTest
         final PerspectiveLayer plain = backdrop.getBackground().getPerspective("plain");
         final int row = BackdropTest.layer(game.getAssets(), PLAIN_IMAGE).getHeight() - 1;
         final int range = BackdropTest.layer(game.getAssets(), PLAIN_IMAGE).getWidth() * LineTable.ONE;
-        final double scroll = ((PlayScene) game.getScenes().getActive()).getCamera().getPixelX(1.0);
+        final CameraView view = new CameraView();
+        view.sample(((PlayScene) game.getScenes().getActive()).getCamera(), 1.0);
+        final double scroll = view.getPixelX();
         backdrop.render(scroll);
         final int before = plain.getRowStart(row);
         backdrop.render(scroll + TRIED);

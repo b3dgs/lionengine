@@ -10,21 +10,17 @@ final class ClientWorld implements AutoCloseable
   static final int INTERPOLATION_BUFFER
   static final int DEFAULT_TARGET_INPUT_LEAD
   static final int MAX_TARGET_INPUT_LEAD
-  static final int NO_LEAD
   static final int PREDICTION_HISTORY
   ClientWorld(World world, NetworkClient client, ReplicationSchema schema)
   ClientWorld(World world, NetworkClient client, ReplicationSchema schema, int epoch)
+  ClientWorld(World world, NetworkClient client, ReplicationSchema schema, int epoch, Log log)
   <T> TraitStorage<T> register(ReplicatedTrait<T> trait)
   void update(double stepSeconds)
+  boolean hasStepRateMismatch()
+  ClientWorldStats getStats()
   boolean isReplaying()
-  int getCorrections()
-  int getSnaps()
   void setTargetInputLead(int ticks)
   int getTargetInputLead()
-  int getInputLead()
-  int getDoubleUpdates()
-  int getSkippedUpdates()
-  int getJumps()
   void setInterpolationDelay(double seconds)
   double getInterpolationDelay()
   double getPresentationTick()
@@ -35,15 +31,23 @@ final class ClientWorld implements AutoCloseable
   TraitStorage<Replicated> getReplicated()
   TraitStorage<NetProxy> getProxies()
   int getSnapshotTick()
-  int getDroppedSnapshots()
   int getEpoch()
-  int getForeignSnapshots()
   long findObject(int networkId)
+final class ClientWorldStats
+  static final int NO_LEAD
+  int getCorrections()
+  int getSnaps()
+  int getInputLead()
+  int getDoubleUpdates()
+  int getSkippedUpdates()
+  int getJumps()
+  int getDroppedSnapshots()
+  int getForeignSnapshots()
 final class DynamicsCodecs
   static final ReplicatedTrait<RigidBody> RIGID_BODY
 final class Host implements AutoCloseable
   static final int MAX_JOIN_UPDATES
-  Host(ServerConfig config, String playerName, Transport transport, NetworkTime time, Platform platform)
+  Host(ServerConfig config, String playerName, Transport transport, Clock time, Platform platform)
   void attach(World serverWorld, ReplicationSchema serverSchema, World hostWorld, ReplicationSchema hostSchema)
   void detach()
   void update(double stepSeconds)

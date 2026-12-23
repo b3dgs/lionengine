@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit.live;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -49,10 +50,7 @@ final class LiveListeners
      */
     void add(LiveListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Listener must not be null");
-        }
+        Checks.notNull(listener, "Listener");
         added.add(listener);
     }
 

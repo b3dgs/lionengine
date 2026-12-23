@@ -16,35 +16,16 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.editor.inspector.ValuePrompt;
+import com.b3dgs.lionengine.editor.view.level.LevelPrompt;
 
 /**
  * The questions of the inspector components: the value no value can be built for (decision 6, through
  * {@link ValuePrompt}), a value chosen in a list, a text typed and a color chosen. A seam, so that the components are
  * tested without a display.
  */
-interface InspectorDialogs extends ValuePrompt
+interface InspectorDialogs extends ValuePrompt, LevelPrompt
 {
-    /**
-     * Asks to choose a value in a list: a resource key, the key of a new entry of a map.
-     *
-     * @param title The question.
-     * @param values The values offered (never empty).
-     * @return The value chosen, {@code null} if cancelled.
-     */
-    String choose(String title, List<String> values);
-
-    /**
-     * Asks a text: the key of a new entry of a map, the new key of an entry.
-     *
-     * @param title The question.
-     * @param text The text shown first.
-     * @return The text typed, {@code null} if cancelled.
-     */
-    String askText(String title, String text);
-
     /**
      * Asks a color.
      *

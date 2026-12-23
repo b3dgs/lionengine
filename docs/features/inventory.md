@@ -5,7 +5,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 5 (optional module)
 - Affected modules: `inventory` (new), `examples`
-- Requirements: `REQ-INV-001` to `REQ-INV-010`
+- Requirements: `REQ-INV-001` to `REQ-INV-010`, `REQ-INV-016` (the saved inventory, ADR-0477)
 - Applicable ADRs: [`ADR-0170`](../decisions/0170-inventory-model-in-a-headless-module.md) (ACCEPTED), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (definition files), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md) (no allocation in hot paths), [`ADR-0155`](../decisions/0155-conventions-closing-listeners-since-module-names-and-threads.md) (listeners), [`ADR-0044`](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md)
 - Open questions involved: none open; `OQ-203` (points 1 and 3 to 8) resolved on 2026-12-04, option A of each point
 
@@ -15,7 +15,7 @@ Give a game the backpack of an action role-playing game: a grid of cells, items 
 
 ## Out of scope
 
-Drawing and pointer handling ([`inventory-ui.md`](inventory-ui.md)); saving and loading the content; replication over the network; item rotation; weight, currency, trading, crafting, loot tables; translation; attaching an inventory to an object of a world (a game keeps it in a trait of its own). Each waits for a game need and a new question (ADR-0170 decision 15).
+Drawing and pointer handling ([`inventory-ui.md`](inventory-ui.md)); replication over the network; item rotation; weight, currency, trading, crafting, loot tables; translation; attaching an inventory to an object of a world (a game keeps it in a trait of its own). Each waits for a game need and a new question (ADR-0170 decision 15).
 
 ## Expected behavior
 
@@ -33,6 +33,7 @@ Every rule below is a decision of ADR-0170 (number in brackets), accepted with t
 - **Equipment [11].** Named slots with accepted categories (an empty list accepts none; the game lists them); one item per slot whatever its size; `equip` returns the replaced item or refuses; `unequip`; the item of a slot.
 - **Listeners [12].** Item added, removed, moved, count changed, for an inventory and an equipment, synchronous, after the change; a sort reports its moves at its end.
 - **Description [13].** `ItemDescriber` gives the lines (text, ARGB color) of an item; the default: name in the quality color, `label: value` per attribute in declaration order (the item's value over the definition's; whole numbers without decimals, others with at most two decimals and a period), then the description lines in the description color. An `ItemTexts` of the game gives the texts of these lines in its place, in the same order and colors: the name, the label, the value, the line made of both, the description ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)).
+- **Saved content** (`REQ-INV-016`, [ADR-0477](../decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md)). `InventoryWriter` and `InventoryReader` write and read an `Inventory` or an `Equipment` over the catalog of the game, in the format `lionengine.inventory`, version 1, a whole document or a member of the save of the game. The game creates the empty inventory with its size, its filter or its slots; a read is all or nothing, and what the catalog no longer declares is a `DefinitionException` that names it, with the line.
 - **Errors.** A null argument, an index out of the grid given to a read, an item of another inventory given to `move` or `remove`: `IllegalArgumentException`, nothing changed.
 
 ### Reference content of the examples and tests
@@ -64,6 +65,8 @@ Package `com.b3dgs.lionengine.inventory`. Names proposed; signatures and Javadoc
 | `ItemCatalog`, `ItemCatalogLoader` | definitions, qualities and attributes; `FORMAT`, `VERSION`; read from a parsed file, loaded by key | 2 |
 | `ItemQuality`, `ItemAttribute` | a quality and an attribute declaration | 2 |
 | `ItemDescriber`, `ItemTexts`, `DescriptionLine` | description lines; the default describer and the texts of a game | 2 (`ItemTexts`: ADR-0467) |
+| `ItemIcon` | the image of an item and its optional rectangle | ADR-0477 |
+| `InventoryWriter`, `InventoryReader` | the content of an inventory or of an equipment in a save | ADR-0477 |
 | `InventoryListener` | changes of an inventory | 3 |
 | `Equipment`, `EquipmentListener` | named slots | 4 |
 
@@ -105,6 +108,7 @@ Each batch records here what it delivered, with its date, ADR and the gaps it fo
 - Batch 4, pockets and equipment (2026-12-04, [ADR-0176](../decisions/0176-inventory-batch-4-pockets-and-equipment-details.md)): `Item.getContent()` (the inventory of a container item, created with it, `null` for another item), whose filter refuses every container item and the categories the container does not list; `Equipment` (`addSlot(slot, categories)`, `getSlots`, `getAccepts`, `getItem`, `canEquip`, `equip`, `unequip`) and `EquipmentListener` (item added, item removed, with the slot name); `Item.hasEquipment`, `getEquipment` and `getSlot`; an inventory refuses an item in a slot as an item of another inventory. `ContainerTest` checks the content created with the item and kept across moves, inventories, a slot and sorts, a pocket refused in any pocket, the refused categories and an empty list, and that the backpack never looks into its pockets; `EquipmentTest` checks the slots and their refusals, accepted and refused categories, the replaced item returned, an item already placed, in another slot or spent refused, the unequip, the order of the events, the registration and a change during a dispatch, a listener exception and no allocation; the allocation test of the queries, now with a pocket content, still reports 0 bytes; `PocketExample` stores the potions and the scrolls in the belt pouch, refuses the arrows and a second pouch, equips the sword once out of the backpack and moves the pouch with its content. ADR-0176 records the details the page leaves open, reported as gaps: how the slots are declared, that `equip` returns the item given when it refuses (what the caller holds afterwards), the query `canEquip` the interface needs, how an item tells which slot holds it, and that an equipment reports two events only (added, removed): no call of an equipment moves an item between slots or changes a count, which ADR-0170 decision 12 and `REQ-INV-007` name for it. The inventory model of this page is complete; the interface is [`inventory-ui.md`](inventory-ui.md).
 - Follow-up, the query of the filter (2026-12-04, [ADR-0180](../decisions/0180-inventory-filter-query-and-refused-exchange.md), owner answer to `OQ-205`): `Inventory.accepts(ItemDefinition)` returns the answer of the filter, `true` without a filter, and asks nothing else (the cells, the count and the origin of an item are not looked at, so it is no promise that `canPlace` succeeds); it changes nothing and allocates nothing. `InventoryTest.testAccepts` covers an inventory without a filter, with one, a pocket refusing a pocket and a category it does not list, and a `null` definition.
 - 2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `Inventory.exchange(held, column, row)` places an item and takes out the one its cells hold in one change, and returns what the caller holds afterwards; `ItemTexts` and `ItemDescriber.createDefault(catalog, texts)` give the descriptions in the language of the player (Grim Hollow uses them). Nothing is removed. Open: saving an inventory (`OQ-298`), its resource keys (`OQ-299`).
+- 2026-12-23, follow-up of the review ([ADR-0477](../decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md), `REQ-INV-016`): `InventoryWriter` and `InventoryReader` save an inventory or an equipment over the catalog, in the format `lionengine.inventory` version 1, a whole document or a member of the save of the game (example `InventorySaveExample`); the size of the grid, the filter and the slots stay in the code of the game. `ItemDefinition.getIcon()` gives an `ItemIcon`, a `ResourceKey` with an optional rectangle, in place of a text and four getters. Editor impact: none, a save is not a data file of a project; an invalid icon key is now refused by the reader of `lionengine.items`. Closes `OQ-298` and `OQ-299`.
 
 ## Acceptance criteria
 
@@ -120,7 +124,7 @@ Each batch records here what it delivered, with its date, ADR and the gaps it fo
 order: 250
 phase: 5
 modules: `inventory` (new)
-requirements: REQ-INV-001 to REQ-INV-010
+requirements: REQ-INV-001 to REQ-INV-010, REQ-INV-016
 batches: 4
 done: all: 1 (2026-12-04, ADR-0172), 2 (2026-12-04, ADR-0174), 3 (2026-12-04, ADR-0175), 4 (2026-12-04, ADR-0176)
 remaining: none

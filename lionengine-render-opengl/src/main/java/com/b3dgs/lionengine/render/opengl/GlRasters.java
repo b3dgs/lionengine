@@ -24,7 +24,7 @@ import java.util.Arrays;
 
 /**
  * Index maps and line palettes of the OpenGL renderer: the raster resources of {@link GlTextures}, in the handle space
- * of its textures (ADR-0245, ADR-0248, REQ-RASTER-001, REQ-RASTER-005).
+ * of its textures (ADR-0245, ADR-0248, ADR-0479, REQ-RASTER-001, REQ-RASTER-005).
  *
  * <p>
  * An index map is an 8-bit {@code LUMINANCE} texture of its rectangle, clamped to its edge, with a border of one texel
@@ -63,6 +63,8 @@ final class GlRasters
     private static final double HALF = 0.5;
     /** Row alignment of the default unpacking of OpenGL. */
     private static final int DEFAULT_ALIGNMENT = 4;
+    /** Between the largest texture side and the size asked for, in a message. */
+    private static final String ASKED = ": ";
 
     /**
      * Returns the side of the texture of a table: the smallest power of two that holds its values.
@@ -291,25 +293,80 @@ final class GlRasters
 
     /**
      * Makes the texture of an index map or of a line palette now, in the current context, instead of at the first
-     * frame that draws with it; another handle, and a resource that cannot be applied on the device, are left alone.
-     * The texture stays bound on the active unit.
+     * frame that draws with it. The texture stays bound on the active unit.
      *
      * @param gl The OpenGL functions.
-     * @param handle The handle.
+     * @param handle The handle, a living index map or line palette.
      * @param generation The context generation (positive).
+     * @throws IllegalArgumentException If the resource cannot be applied on the device, the case where {@link
+     *             #bind(Gl, int, int, int)} answers {@code false} (ADR-0479); nothing is uploaded then.
      */
     void prepare(Gl gl, int handle, int generation)
     {
         limit(gl, generation);
         forget();
-        if (isIndexMap(handle) && generations[handle] != generation && fits(handle))
+        if (isIndexMap(handle))
         {
-            uploadIndexMap(gl, handle, side(colors[handle] + 1), generation);
+            prepareIndexMap(gl, handle, generation);
         }
-        else if (isLinePalette(handle) && fits(colors[handle], heights[handle]))
+        else
         {
-            bindLinePalette(gl, handle, side(colors[handle] + 1), generation);
+            prepareLinePalette(gl, handle, generation);
         }
+    }
+
+    /**
+     * Makes the texture of an index map in the current context, unless it is made.
+     *
+     * @param gl The OpenGL functions.
+     * @param indexMap The index-map handle, alive.
+     * @param generation The context generation (positive).
+     * @throws IllegalArgumentException If its rectangle starts beyond the largest texture side.
+     */
+    private void prepareIndexMap(Gl gl, int indexMap, int generation)
+    {
+        if (!fits(indexMap))
+        {
+            throw new IllegalArgumentException("Index map beyond the maximum texture size of the context, "
+                                               + maxSize
+                                               + ASKED
+                                               + widths[indexMap]
+                                               + 'x'
+                                               + heights[indexMap]
+                                               + " at "
+                                               + originsX[indexMap]
+                                               + ','
+                                               + originsY[indexMap]);
+        }
+        if (generations[indexMap] != generation)
+        {
+            uploadIndexMap(gl, indexMap, side(colors[indexMap] + 1), generation);
+        }
+    }
+
+    /**
+     * Makes the texture of a line palette in the current context, or uploads it again when it changed.
+     *
+     * @param gl The OpenGL functions.
+     * @param linePalette The line-palette handle, alive.
+     * @param generation The context generation (positive).
+     * @throws IllegalArgumentException If a side of its texture passes the largest texture side.
+     */
+    private void prepareLinePalette(Gl gl, int linePalette, int generation)
+    {
+        final int count = colors[linePalette];
+        final int lines = heights[linePalette];
+        if (!fits(count, lines))
+        {
+            throw new IllegalArgumentException("Line palette larger than the maximum texture size of the context, "
+                                               + maxSize
+                                               + ASKED
+                                               + count
+                                               + " colors, "
+                                               + lines
+                                               + " lines");
+        }
+        bindLinePalette(gl, linePalette, side(count + 1), generation);
     }
 
     /**

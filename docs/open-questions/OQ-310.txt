@@ -1,1 +1,0 @@
-open: | `OQ-310` | A settings and save document over the save store | Open, recommendation in its row | The next game that keeps settings |

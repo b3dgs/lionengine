@@ -18,11 +18,15 @@ package com.b3dgs.lionengine.input.glfw;
 
 import java.util.function.Consumer;
 
+import org.lwjgl.glfw.GLFW;
+
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.input.AdapterDevice;
 import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglInputListener;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
@@ -30,7 +34,7 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 /**
  * Keyboard, mouse buttons, mouse wheel and mouse position of the LWJGL platform, as one {@link InputDevice}
  * (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-009, REQ-IN-010, ADR-0035, ADR-0040, ADR-0046, ADR-0097,
- * ADR-0098, ADR-0099, ADR-0129, ADR-0351).
+ * ADR-0098, ADR-0099, ADR-0129, ADR-0351, ADR-0472).
  *
  * <p>
  * Created with the {@link LwjglPlatform} and the inbox of the loop, before the start: it adds an input listener to the
@@ -61,10 +65,15 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
  * </p>
  *
  * <p>
+ * Key menus (ADR-0472): {@link #getKeyCharacter(int)} gives what a key prints under the layout of the player, such as
+ * {@code Z} for {@link Key#W} on a French keyboard, as GLFW tells it ({@code glfwGetKeyName}).
+ * </p>
+ *
+ * <p>
  * Threads: the constructor on the thread that created the platform, before the start; {@link #attach(InputState)},
- * {@link #detach()}, {@link #isAttached()}, {@link #isAttachedTo(InputState)} and {@link #isConnected()} on the runtime
- * thread, which is that thread too, or before the start; {@link #getIndex()} and {@link #getDroppedCount()} from any
- * thread. The listener stays added for the life of the platform.
+ * {@link #detach()}, {@link #getKeyCharacter(int)}, {@link #isAttached()}, {@link #isAttachedTo(InputState)} and {@link
+ * #isConnected()} on the runtime thread, which is that thread too, or before the start; {@link #getIndex()} and {@link
+ * #getDroppedCount()} from any thread. The listener stays added for the life of the platform.
  * </p>
  *
  * @since 11.0.0
@@ -73,6 +82,10 @@ public final class GlfwInput extends AdapterDevice
 {
     /** Message of a missing platform. */
     private static final String ERROR_PLATFORM = "Platform must not be null";
+    /** Scan code given with a known key token, ignored by GLFW. */
+    private static final int NO_SCANCODE = 0;
+    /** Start of the names of the keys of the numeric keypad. */
+    private static final String KEYPAD = "NUMPAD_";
 
     /**
      * Returns the hook of a platform: the addition of an input listener.
@@ -107,6 +120,9 @@ public final class GlfwInput extends AdapterDevice
         return new DeviceEvents(inbox, new GlfwPointer(platform));
     }
 
+    /** Names of the keys under the layout of the player. */
+    private final KeyNames names;
+
     /**
      * Creates the keyboard and mouse of a platform, detached, and adds their listener to the platform.
      *
@@ -116,7 +132,7 @@ public final class GlfwInput extends AdapterDevice
      */
     public GlfwInput(LwjglPlatform platform, Inbox inbox)
     {
-        this(platform, inbox, hook(platform));
+        this(platform, inbox, hook(platform), token -> GLFW.glfwGetKeyName(token, NO_SCANCODE));
     }
 
     /**
@@ -125,11 +141,12 @@ public final class GlfwInput extends AdapterDevice
      * @param platform The platform of the presentation geometry (never {@code null}).
      * @param inbox The inbox of the loop (never {@code null}).
      * @param hook The addition of an input listener, called once.
+     * @param names The names of the keys.
      * @throws IllegalArgumentException If {@code platform} or {@code inbox} is {@code null}.
      */
-    GlfwInput(Platform platform, Inbox inbox, Consumer<LwjglInputListener> hook)
+    GlfwInput(Platform platform, Inbox inbox, Consumer<LwjglInputListener> hook, KeyNames names)
     {
-        this(createEvents(platform, inbox), hook);
+        this(createEvents(platform, inbox), hook, names);
     }
 
     /**
@@ -137,10 +154,49 @@ public final class GlfwInput extends AdapterDevice
      *
      * @param events The events of the device.
      * @param hook The addition of an input listener, called once.
+     * @param names The names of the keys.
      */
-    private GlfwInput(DeviceEvents events, Consumer<LwjglInputListener> hook)
+    private GlfwInput(DeviceEvents events, Consumer<LwjglInputListener> hook, KeyNames names)
     {
         super(events);
+        this.names = names;
         hook.accept(new GlfwListener(events));
+    }
+
+    /**
+     * Returns the character a key types under the layout of the player, as GLFW tells it. On the runtime thread: GLFW
+     * takes the call on its own thread only.
+     *
+     * @param code The input code of a key.
+     * @return The character, a letter in upper case, {@code null} if the code is no key, or a key of the keypad or
+     *         without character.
+     * @throws IllegalArgumentException If the code is not defined.
+     */
+    @Override
+    public String getKeyCharacter(int code)
+    {
+        // Checks the code, and gives the prefix of the keypad keys
+        final boolean keypad = InputCodes.getShortName(code).startsWith(KEYPAD);
+        final int token = keypad ? GlfwCodes.NONE : GlfwCodes.token(code);
+        String character = null;
+        if (token != GlfwCodes.NONE)
+        {
+            final String name = names.get(token);
+            character = name == null || name.isBlank() ? null : toUpperCase(name);
+        }
+        return character;
+    }
+
+    /**
+     * Returns the name of a key in upper case when it is a single character.
+     *
+     * @param name The name, not blank.
+     * @return The name to print, a character that has no upper case of one character kept.
+     */
+    private static String toUpperCase(String name)
+    {
+        final int first = name.codePointAt(0);
+        final boolean single = Character.charCount(first) == name.length();
+        return single ? Character.toString(Character.toUpperCase(first)) : name;
     }
 }

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.network;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.ClientConfig;
@@ -25,7 +26,6 @@ import com.b3dgs.lionengine.network.Discovery;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerInfo;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.platform.MulticastLock;
  * runs. A guest's {@link Discovery} searches for {@value Discovery#DEFAULT_DURATION} s by broadcast at the game port,
  * keeps the first server that it can join ({@link ServerInfo#isCompatible(ClientConfig)}, joinable, not full), joins
  * its address, then queries that address to read the new number of players. Each step of {@value #STEPS_PER_SECOND}
- * per second updates every session once, and the time is a {@link NetworkTime} the run advances itself.
+ * per second updates every session once, and the time is a {@link Clock} the run advances itself.
  * </p>
  *
  * <p>
@@ -79,7 +79,7 @@ public final class DiscoveryExample
     public static DiscoveryResult run(MulticastLock lock)
     {
         final long[] now = new long[1];
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork lan = new LoopbackNetwork();
         final LoopbackNetwork local = new LoopbackNetwork();
         final Transport hostLocal = local.open(UdpTransport.DEFAULT_PORT);
@@ -139,7 +139,7 @@ public final class DiscoveryExample
                                         NetworkClient host)
     {
         final int count = discovery.getServers().size();
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         try (NetworkClient guest = new NetworkClient(JoinConfigs.client(found.getAddress(), GUEST),
                                                      lan.open(UdpTransport.EPHEMERAL_PORT),
                                                      time))

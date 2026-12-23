@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.multiplayer.ClientWorld;
@@ -24,7 +25,6 @@ import com.b3dgs.lionengine.multiplayer.ServerWorld;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetworkConditions;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * holds exactly the position of its ball. The session runs over a "LAN" {@link LoopbackNetwork} whose transports
  * receive through a {@link ConditionedTransport}; a lost snapshot is replaced by the next one. Each step of
  * {@value #STEPS_PER_SECOND} per second updates the server world, then the client world, and the time is a
- * {@link NetworkTime} the run advances itself, so that a run gives the same result for the same conditions.
+ * {@link Clock} the run advances itself, so that a run gives the same result for the same conditions.
  * </p>
  *
  * <p>
@@ -91,7 +91,7 @@ public final class ReplicationExample
         {
             0L
         };
-        final NetworkTime time = () -> now[0];
+        final Clock time = () -> now[0];
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverTransport = new ConditionedTransport(network.open(UdpTransport.DEFAULT_PORT), lan, time);
         final Arena arena = new Arena(serverTransport, time);

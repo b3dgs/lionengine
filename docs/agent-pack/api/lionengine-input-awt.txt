@@ -5,3 +5,4 @@ package com.b3dgs.lionengine.input.awt
 
 final class AwtInput extends AdapterDevice
   AwtInput(Platform platform, Inbox inbox)
+  String getKeyCharacter(int code)

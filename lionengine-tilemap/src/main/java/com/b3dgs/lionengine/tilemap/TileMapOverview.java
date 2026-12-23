@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -105,6 +106,8 @@ public final class TileMapOverview
     private static final String SEPARATOR = ", ";
     /** Start of a message about a map. */
     private static final String MAP = "Map ";
+    /** Name of the argument in the message of a check. */
+    private static final String SCALE_NAME = "Scale";
 
     /** The texture store of the frontend. */
     private final TextureStore textures;
@@ -205,10 +208,7 @@ public final class TileMapOverview
      */
     public static TileMapOverview create(List<TileMap> maps, TextureStore textures, List<int[]> colors)
     {
-        if (textures == null)
-        {
-            throw new IllegalArgumentException("Texture store is null");
-        }
+        Checks.notNull(textures, "Texture store");
         checkMaps(maps);
         if (colors == null || colors.size() != maps.size())
         {
@@ -241,10 +241,7 @@ public final class TileMapOverview
      */
     public static int[] getMeanColors(TileMap map)
     {
-        if (map == null)
-        {
-            throw new IllegalArgumentException(MAP + "is null");
-        }
+        Checks.notNull(map, "Map");
         final Tileset tileset = map.getTileset();
         final SpriteSheet sheet = tileset.getSheet();
         final Image image = sheet.getImage();
@@ -462,11 +459,8 @@ public final class TileMapOverview
     public void render(CommandBuffer commands, int x, int y, int scale)
     {
         checkMapsOpen();
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands are null");
-        }
-        checkScale(scale);
+        Checks.notNull(commands, "Commands");
+        Checks.positive(scale, SCALE_NAME);
         final float side = (float) scale;
         commands.add(texture, 0, 0, width, height).position((float) x, (float) y).scale(side, side);
     }
@@ -487,7 +481,7 @@ public final class TileMapOverview
     public int getCellX(int pointX, int x, int scale)
     {
         checkOpen();
-        checkScale(scale);
+        Checks.positive(scale, SCALE_NAME);
         return offset(pointX, x, scale, width);
     }
 
@@ -509,7 +503,7 @@ public final class TileMapOverview
     public int getCellY(int pointY, int y, int scale)
     {
         checkOpen();
-        checkScale(scale);
+        Checks.positive(scale, SCALE_NAME);
         final int offset = offset(pointY, y, scale, height);
         if (offset == OUTSIDE)
         {
@@ -656,20 +650,6 @@ public final class TileMapOverview
             return OUTSIDE;
         }
         return (int) (distance / scale);
-    }
-
-    /**
-     * Checks a scale.
-     *
-     * @param scale The scale.
-     * @throws IllegalArgumentException If the scale is under {@code 1}.
-     */
-    private static void checkScale(int scale)
-    {
-        if (scale < 1)
-        {
-            throw new IllegalArgumentException("Scale under 1: " + scale);
-        }
     }
 
     /**

@@ -165,7 +165,7 @@ final class PerspectiveFloorLwjglTest
         }
         final GlContext context = game.platform().getCapability(GlContext.class);
 
-        PerspectiveFloorDesktopTest.run(game.scene(), game.loop(), game::run);
+        PerspectiveFloorDesktopTest.run(game.scene(), game.wiring().getLoop(), game::run);
 
         assertEquals(0, context.getGeneration());
     }

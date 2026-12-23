@@ -36,15 +36,16 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * {@link FileStorageProvider} (REQ-SAVE-002, REQ-SAVE-003, REQ-SAVE-005).
  *
  * <p>
- * The game owns one store over the storage of its files: on the desktop the per-user data folder of its game id,
- * {@code FileStorageProvider.forUserData("my-game")}, or a folder it chooses, as here. It encodes each save whole with
- * {@link JsonWriter} (the save file convention: {@code format}, {@code version}, then its members), gives the bytes to
- * {@link SaveStore#write(ResourceKey, byte[])}, which keeps the previous content as a backup, and decodes them with
- * {@link JsonReader} and {@link Configuration} in the decoder it gives to {@code SaveStore.read}. A damaged save is
- * read from its backup and reported; a save that cannot be read at all gives the defaults (the settings) or is left
- * out (a slot), with a warning: the game never stops on it. Every call runs on the runtime thread, at the game's
- * checkpoints. Headless; {@link #main(String[])} saves and loads in the folder it is given. The Android example
- * {@code SaveStoreAndroid} runs the same documents over the application storage.
+ * The game owns one store over the storage of its files: on the desktop the per-user data folder of its game id, {@code
+ * SaveStore.openOrOff("my-game", log)}, or a folder it chooses, as here; where it cannot be written, saving is off and
+ * the game goes on. It encodes each save whole with {@link JsonWriter} (the save file convention: {@code format},
+ * {@code version}, then its members), gives the bytes to {@link SaveStore#write(ResourceKey, byte[])}, which keeps the
+ * previous content as a backup, and decodes them with {@link JsonReader} and {@link Configuration} in the decoder it
+ * gives to {@code SaveStore.read}. A damaged save is read from its backup and reported; a save that cannot be read at
+ * all gives the defaults (the settings) or is left out (a slot), with a warning: the game never stops on it. Every call
+ * runs on the runtime thread, at the game's checkpoints. Headless; {@link #main(String[])} saves and loads in the
+ * folder it is given. The Android example {@code SaveStoreAndroid} runs the same documents over the application
+ * storage.
  * </p>
  *
  * @since 11.0.0
@@ -179,7 +180,11 @@ public final class SaveStoreExample
         log.setLevel(LogLevel.INFO);
         if (args.length == 1)
         {
-            final SaveStore store = new SaveStore(new FileStorageProvider(Paths.get(args[0]).toFile()));
+            final SaveStore store = SaveStore.openOrOff(Paths.get(args[0]).toFile(), log);
+            if (store.isOff())
+            {
+                log.log(LogLevel.INFO, "Saving is off");
+            }
             final JsonWriter writer = new JsonWriter();
             save(store, writer, Settings.DEFAULTS, List.of(new Slot("forest", FIRST_SCORE)));
             final List<Slot> slots = List.of(new Slot("caves", SECOND_SCORE), new Slot("lake", 0));

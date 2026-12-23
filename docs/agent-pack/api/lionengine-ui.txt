@@ -8,6 +8,10 @@ final class Button extends Widget
   Button(String id, CharSequence label, Page page)
   boolean hasTargetPage()
   Page getTargetPage()
+  ButtonAction getAction()
+  void setAction(ButtonAction action)
+interface ButtonAction
+  void run()
 final class Choice extends Widget
   Choice(String id, CharSequence label, CharSequence... values)
   Choice(String id, CharSequence label, ChoiceValues values)
@@ -38,6 +42,8 @@ final class ImageButton extends Widget
   void setIcon(Icon icon)
   CharSequence getHint()
   void setHint(CharSequence hint)
+  ButtonAction getAction()
+  void setAction(ButtonAction action)
 final class Label extends Widget
   Label(String id, CharSequence label)
 final class ListBox extends Widget
@@ -101,6 +107,16 @@ final class Toggle extends Widget
   Toggle(String id, CharSequence label, CharSequence offText, CharSequence onText)
   boolean isOn()
   void setOn(boolean on)
+final class TooltipBox implements AutoCloseable
+  TooltipBox(UiTheme theme, ImageCache cache, Shapes shapes)
+  int getWidth(TooltipLines lines)
+  int getHeight(TooltipLines lines)
+  void draw(CommandBuffer commands, TooltipLines lines, int x, int y, int boxLayer, int textLayer)
+  void close()
+interface TooltipLines
+  int size()
+  CharSequence getText(int index)
+  int getColor(int index)
 record UiActions(Action up, Action down, Action left, Action right, Action confirm, Action back, Action click)
   static UiActions pointer(Action click)
   void fill(InputState state, UiInput input, boolean hover)
@@ -116,6 +132,8 @@ final class UiInput
   boolean isPrimaryPressed()
   boolean isPrimaryHeld()
   boolean isPrimaryReleased()
+  void setSecondaryPressed(boolean pressed)
+  boolean isSecondaryPressed()
   void setScroll(int rows)
   int getScroll()
   void setHeld(Direction direction, boolean down)

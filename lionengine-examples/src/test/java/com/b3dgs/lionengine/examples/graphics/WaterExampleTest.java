@@ -28,11 +28,11 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.examples.floor.FloorArt;
 import com.b3dgs.lionengine.graphics.LineProgram;
-import com.b3dgs.lionengine.graphics.Water;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.Water;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordedStage;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;

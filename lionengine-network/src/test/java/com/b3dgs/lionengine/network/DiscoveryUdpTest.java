@@ -30,6 +30,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Test {@link Discovery} over UDP: servers queried on the local address {@code 127.0.0.1}, the transport allowed to
  * broadcast and the option off for the others, and, as a platform test (it needs a network interface whose system loops
@@ -45,7 +47,7 @@ final class DiscoveryUdpTest
     private static final String LOOPBACK = "127.0.0.1";
 
     /** Time source. */
-    private final NetworkTime time = System::nanoTime;
+    private final Clock time = System::nanoTime;
     /** Servers. */
     private final List<NetworkServer> servers = new ArrayList<>();
 

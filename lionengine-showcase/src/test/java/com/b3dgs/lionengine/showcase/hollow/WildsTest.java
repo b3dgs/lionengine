@@ -395,7 +395,7 @@ final class WildsTest
         final Resources resources = PackagedResources.create(Level.class);
         final SheetGroup group = new SheetGroup(new ImageCache(resources, new RecordingBackend().getTextureStore()));
         final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(group, Level.MAP);
-        final Tileset tileset = loaded.getMap(Level.THINGS_LAYER).getTileset();
+        final Tileset tileset = loaded.layers().getMap(Level.THINGS_LAYER).getTileset();
         final List<TileMap> layers = Wilds.layers(group, tileset);
         try
         {
@@ -424,7 +424,7 @@ final class WildsTest
             {
                 map.close();
             }
-            loaded.close();
+            loaded.layers().close();
             group.release();
         }
     }

@@ -22,7 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelBrush;

@@ -28,6 +28,14 @@ import javax.swing.JPanel;
 import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.editor.view.level.CellTools;
+import com.b3dgs.lionengine.editor.view.level.LevelEdit;
+import com.b3dgs.lionengine.editor.view.level.LevelItem;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
+import com.b3dgs.lionengine.editor.view.level.LevelTools;
+import com.b3dgs.lionengine.editor.view.level.ObjectTools;
+import com.b3dgs.lionengine.editor.view.level.PlaceItem;
+import com.b3dgs.lionengine.editor.view.level.PlaceTools;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -75,8 +83,12 @@ final class LevelSides
     private boolean definitionsShown;
     /** {@code true} while the inspector of an object is shown. */
     private boolean objectShown;
-    /** The tools, with their palettes. */
-    private final LevelTools markers;
+    /** The palettes of the tools. */
+    private final LevelPalettes choices;
+    /** The tools. */
+    private final LevelTools tools;
+    /** The assistant of the brush. */
+    private final BrushAssistant assistant;
     /** The inspector of the selected place. */
     private final PlaceInspector place;
     /** The tool of the left button. */
@@ -91,7 +103,7 @@ final class LevelSides
     /**
      * Creates the sides: the tile palette and the inspector of the level shown.
      *
-     * @param inspector The inspector of the level document (never {@code null}).
+     * @param inspector The component of the {@link InspectorPanel} of the level document (never {@code null}).
      * @param preview The view of the level (never {@code null}).
      * @param dialogs The questions of the object tools (never {@code null}).
      * @param workspace The workspace, which gives the registry of the editor and the resources of the file (never
@@ -115,15 +127,17 @@ final class LevelSides
         drawings = workspace.getRegistry().getLevels().getDrawings();
         source = LevelSource.of(workspace, file);
         final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
-        object = new ObjectInspector(workspace.getRegistry(), workspace.getResources(file), post);
-        markers = new LevelTools(preview, dialogs, workspace, file, apply, selected);
-        place = markers.getInspector();
-        palettes.add(markers.getTiles().getComponent(), CARD_TILES);
-        palettes.add(markers.getDefinitions().getComponent(), CARD_DEFINITIONS);
-        palettes.add(markers.getCells().getPalette().getComponent(), CARD_MARKS);
-        final JComponent brush = markers.getBrush().getPalette().getComponent();
-        palettes.add(markers.getAssistant().wrap(brush), CARD_BRUSH);
-        palettes.add(markers.getBlocks().getPalette().getComponent(), CARD_BLOCKS);
+        object = new ObjectInspector(InspectorPanel.of(inspector), workspace, file, post);
+        choices = new LevelPalettes(workspace.getRegistry().getLevels().getMarkNames());
+        tools = new LevelTools(preview, dialogs, choices.toChoices(), workspace, file, post, selected);
+        choices.getBlocks().bind(tools.getBlocks()::cut);
+        assistant = BrushAssistant.of(preview, tools.getBrush(), post);
+        place = PlaceInspector.create(apply, workspace, file);
+        palettes.add(choices.getTiles().getComponent(), CARD_TILES);
+        palettes.add(choices.getDefinitions().getComponent(), CARD_DEFINITIONS);
+        palettes.add(choices.getMarks().getComponent(), CARD_MARKS);
+        palettes.add(assistant.wrap(choices.getBrush().getComponent()), CARD_BRUSH);
+        palettes.add(choices.getBlocks().getComponent(), CARD_BLOCKS);
         inspectors.add(inspector, CARD_LEVEL);
         inspectors.add(object.getComponent(), CARD_OBJECT);
         inspectors.add(place.getComponent(), CARD_PLACE);
@@ -154,10 +168,10 @@ final class LevelSides
                                 && layer >= 0
                                 && layer < level.layers().size()
                                 && level.layers().get(layer) instanceof ObjectLayer;
-        markers.getTiles().show(map);
+        choices.getTiles().show(map);
         if (objects)
         {
-            markers.getDefinitions().show(files, ids);
+            choices.getDefinitions().show(files, ids);
         }
         definitionsShown = objects;
         paletteCards.show(palettes, objects ? CARD_DEFINITIONS : getCard(layer));
@@ -170,8 +184,8 @@ final class LevelSides
      */
     int showSelection()
     {
-        final LevelItem item = markers.getObjects().getSelection();
-        final PlaceItem selectedPlace = markers.getPlaces().getSelection();
+        final LevelItem item = tools.getObjects().getSelection();
+        final PlaceItem selectedPlace = tools.getPlaces().getSelection();
         objectShown = object.show(item, preview.getLevel());
         placeShown = !objectShown && place.show(selectedPlace, preview.getLevel());
         final String card;
@@ -231,7 +245,7 @@ final class LevelSides
      */
     void close()
     {
-        markers.close();
+        tools.close();
     }
 
     /**
@@ -239,29 +253,29 @@ final class LevelSides
      *
      * @return The tools.
      */
-    LevelTools getMarkers()
+    LevelTools getTools()
     {
-        return markers;
+        return tools;
     }
 
     /**
-     * Returns the cell tools.
+     * Returns the palettes of the tools.
      *
-     * @return The marks tool.
+     * @return The palettes.
      */
-    CellTools getCells()
+    LevelPalettes getChoices()
     {
-        return markers.getCells();
+        return choices;
     }
 
     /**
-     * Returns the tools of the entries, checkpoints and exits.
+     * Returns the assistant of the brush.
      *
-     * @return The place tools.
+     * @return The assistant.
      */
-    PlaceTools getPlaces()
+    BrushAssistant getAssistant()
     {
-        return markers.getPlaces();
+        return assistant;
     }
 
     /**
@@ -272,36 +286,6 @@ final class LevelSides
     PlaceInspector getPlace()
     {
         return place;
-    }
-
-    /**
-     * Returns the tile palette.
-     *
-     * @return The palette.
-     */
-    TilePalette getTiles()
-    {
-        return markers.getTiles();
-    }
-
-    /**
-     * Returns the palette of the definitions.
-     *
-     * @return The palette.
-     */
-    DefinitionPalette getDefinitions()
-    {
-        return markers.getDefinitions();
-    }
-
-    /**
-     * Returns the object and shape tools.
-     *
-     * @return The tools, which hold the selection.
-     */
-    ObjectTools getTools()
-    {
-        return markers.getObjects();
     }
 
     /**
@@ -363,11 +347,11 @@ final class LevelSides
     private String getCard(int layer)
     {
         final String card;
-        if (tool == LevelTool.BRUSH && markers.getBrush().show(layer))
+        if (tool == LevelTool.BRUSH && tools.getBrush().show(layer))
         {
             card = CARD_BRUSH;
         }
-        else if ((tool == LevelTool.BLOCK || tool == LevelTool.SELECT) && markers.getBlocks().show(layer))
+        else if ((tool == LevelTool.BLOCK || tool == LevelTool.SELECT) && tools.getBlocks().show(layer))
         {
             card = CARD_BLOCKS;
         }

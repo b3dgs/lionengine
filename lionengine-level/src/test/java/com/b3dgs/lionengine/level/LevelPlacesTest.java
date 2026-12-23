@@ -265,10 +265,10 @@ final class LevelPlacesTest
         assertEquals(0, more.checkpoints().get(0).order());
         assertEquals(Transition.SEAMLESS, more.exits().get(0).transition());
 
-        final byte[] written = LevelWriter.write(level);
+        final byte[] written = new LevelWriter().write(level);
         assertEquals(FULL, new String(written, StandardCharsets.UTF_8));
         assertEquals(level, LevelReader.read(new JsonReader().read(written, SOURCE), null, null));
-        assertArrayEquals(written, LevelWriter.write(LevelReader.read(json(FULL), null, null)));
+        assertArrayEquals(written, new LevelWriter().write(LevelReader.read(json(FULL), null, null)));
     }
 
     /**

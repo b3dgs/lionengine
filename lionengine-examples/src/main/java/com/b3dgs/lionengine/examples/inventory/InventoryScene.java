@@ -26,18 +26,19 @@ import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.InventoryPanel;
+import com.b3dgs.lionengine.inventory.ui.InventoryStyle;
 import com.b3dgs.lionengine.inventory.ui.InventoryUi;
 import com.b3dgs.lionengine.inventory.ui.PanelLayoutLoader;
-import com.b3dgs.lionengine.inventory.ui.UiStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.ui.UiInput;
 
 /**
  * Scene of an inventory screen played with the mouse: the reference content of {@code features/inventory.md} in a
  * frame of {@value #WIDTH} by {@value #HEIGHT} pixels (REQ-INV-013, REQ-INV-014, REQ-INV-015, REQ-DOC-001, ADR-0171,
- * ADR-0179).
+ * ADR-0179, ADR-0477).
  *
  * <p>
  * A heads-up panel at the top-left has one button, {@value #BACKPACK_BUTTON}, that opens and closes the backpack
@@ -53,7 +54,8 @@ import com.b3dgs.lionengine.runtime.Scene;
  * <p>
  * The scene reads actions only (left button, right button, shift held for half a stack, the key {@code I}): the same
  * code runs with a touch screen, whose first finger is pointer {@code 0}. It advances its input state at each step,
- * then hands the pointer and the presses to the {@link InventoryUi} of the screen. Its images are acquired when it
+ * fills one reusable {@link UiInput} from the actions with a {@link com.b3dgs.lionengine.ui.UiActions}, as a menu does,
+ * adds the secondary press, then hands it to the {@link InventoryUi} of the screen. Its images are acquired when it
  * enters and released when it exits, on the runtime thread.
  * </p>
  *
@@ -86,10 +88,6 @@ public final class InventoryScene implements Scene
     /** Id of the close button of the backpack panel. */
     public static final String CLOSE_BUTTON = "close";
 
-    /** Key of the layout of the heads-up panel. */
-    private static final ResourceKey HUD_LAYOUT = new ResourceKey("inventory/hud_panel.json");
-    /** Key of the layout of the pouch panel. */
-    private static final ResourceKey POUCH_LAYOUT = new ResourceKey("inventory/pouch_panel.json");
     /** Id of the grid area of the backpack. */
     private static final String BACKPACK_GRID = InventoryPanelExample.BACKPACK;
     /** Label of the number of items thrown away. */
@@ -107,8 +105,12 @@ public final class InventoryScene implements Scene
     private final Resources resources;
     /** Image cache of the game. */
     private final ImageCache cache;
+    /** Texture store of the render backend, for the fills of the screen. */
+    private final TextureStore textures;
     /** Render commands of the frame. */
     private final CommandBuffer commands;
+    /** Input of the screen, filled at each step. */
+    private final UiInput uiInput = new UiInput();
     /** Text of the thrown items, reused. */
     private final StringBuilder text = new StringBuilder(TEXT_CAPACITY);
     /** Style of the text: the default one, from its left edge in the colors of the font. */
@@ -136,15 +138,21 @@ public final class InventoryScene implements Scene
      * @param input The input of the scene, with the bindings of the demonstrator, advanced by the scene.
      * @param resources The resources holding the catalog, the panel layouts, the images and the font.
      * @param cache The image cache of the game, reading the images from the same resources.
+     * @param textures The texture store of the render backend of the cache, for the fills of the screen.
      * @param commands The render commands of the frame, cleared and presented by the render callback.
      */
-    public InventoryScene(InputState input, Resources resources, ImageCache cache, CommandBuffer commands)
+    public InventoryScene(InputState input,
+                          Resources resources,
+                          ImageCache cache,
+                          TextureStore textures,
+                          CommandBuffer commands)
     {
         super();
 
         this.input = input;
         this.resources = resources;
         this.cache = cache;
+        this.textures = textures;
         this.commands = commands;
     }
 
@@ -218,10 +226,10 @@ public final class InventoryScene implements Scene
         final ItemCatalog catalog = ItemCatalogExample.load(resources);
         final PanelLayoutLoader layouts = new PanelLayoutLoader(resources);
         sheets = new SheetGroup(cache);
-        final UiStyle style = InventoryContent.createStyle(resources, sheets);
+        final InventoryStyle style = InventoryContent.createStyle(resources, sheets);
         backpack = InventoryContent.fill(catalog);
         equipment = PocketExample.createEquipment();
-        hud = new InventoryPanel(layouts.load(HUD_LAYOUT), style, catalog.getDefinitions(), cache);
+        hud = new InventoryPanel(layouts.load(InventoryContent.HUD_LAYOUT), style, catalog.getDefinitions(), cache);
         hud.setPosition(HUD_X, HUD_Y);
         backpackPanel = new InventoryPanel(layouts.load(InventoryPanelExample.LAYOUT),
                                            style,
@@ -230,11 +238,14 @@ public final class InventoryScene implements Scene
         backpackPanel.setPosition(BACKPACK_X, BACKPACK_Y);
         backpackPanel.bind(BACKPACK_GRID, backpack);
         backpackPanel.bind(equipment);
-        pouchPanel = new InventoryPanel(layouts.load(POUCH_LAYOUT), style, catalog.getDefinitions(), cache);
+        pouchPanel = new InventoryPanel(layouts.load(InventoryContent.POUCH_LAYOUT),
+                                        style,
+                                        catalog.getDefinitions(),
+                                        cache);
         pouchPanel.setPosition(POUCH_X, POUCH_Y);
         pouchPanel.setVisible(false);
         actions = new InventoryActions(backpack, backpackPanel, pouchPanel);
-        ui = new InventoryUi(style, catalog, actions);
+        ui = new InventoryUi(style, catalog, actions, cache, textures);
         actions.attach(ui);
         ui.add(hud);
         ui.add(backpackPanel);
@@ -249,12 +260,9 @@ public final class InventoryScene implements Scene
         {
             actions.toggleBackpack();
         }
-        ui.update(input.getPointerX(0),
-                  input.getPointerY(0),
-                  input.isPointerInside(0),
-                  input.wasPressed(InventorySetup.PRIMARY),
-                  input.wasPressed(InventorySetup.SECONDARY),
-                  input.isDown(InventorySetup.SPLIT));
+        InventorySetup.SCREEN.fill(input, uiInput, true);
+        uiInput.setSecondaryPressed(input.wasPressed(InventorySetup.SECONDARY));
+        ui.update(uiInput, input.isDown(InventorySetup.SPLIT));
     }
 
     @Override
@@ -263,16 +271,20 @@ public final class InventoryScene implements Scene
         ui.render(commands, WIDTH, HEIGHT, LAYER);
         text.setLength(0);
         text.append(THROWN).append(actions.getCount());
-        final BitmapFont font = ui.getStyle().getFont();
+        final BitmapFont font = ui.getStyle().getTheme().getFont();
         font.draw(commands, text, TEXT_X, TEXT_Y, textStyle);
     }
 
     /**
-     * Closes the panels and releases the font.
+     * Closes the screen and the panels and releases the font.
      */
     @Override
     public void exit()
     {
+        if (ui != null)
+        {
+            ui.close();
+        }
         close(pouchPanel);
         close(backpackPanel);
         close(hud);

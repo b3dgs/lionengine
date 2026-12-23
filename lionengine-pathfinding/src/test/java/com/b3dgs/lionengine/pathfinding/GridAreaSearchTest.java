@@ -533,6 +533,27 @@ final class GridAreaSearchTest
     }
 
     /**
+     * {@code find} toward an impassable goal is an answer, not a refusal: it abandons the search in progress, whose
+     * path stays as it was (ADR-0475).
+     */
+    @Test
+    void testImpassableGoalAbandons()
+    {
+        final CostTextGrid grid = new CostTextGrid("......", ".....#");
+        final GridPathFinder finder = new GridPathFinder(6, 2, GridMoves.FOUR);
+        final GridPath path = new GridPath(12);
+        final GridPath other = new GridPath(12);
+        assertTrue(finder.find(grid, 0, 0, 1, 0, path));
+
+        assertEquals(SearchResult.IN_PROGRESS,
+                     finder.search(grid, 0, 0, new GoalArea(5, 0, 1, 1, GoalReach.INSIDE), 1, path));
+        assertFalse(finder.find(grid, 0, 0, 5, 1, other));
+        assertFalse(finder.isSearching());
+        assertThrows(IllegalStateException.class, finder::resume);
+        assertEquals(2, path.getLength());
+    }
+
+    /**
      * The wrap-around and the closest reachable cell set during a search apply to the next one: the search keeps the
      * values it started with.
      */

@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,9 +26,12 @@ import javax.swing.DefaultListModel;
 import javax.swing.Icon;
 import javax.swing.JComponent;
 
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.LevelBrush;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.editor.view.level.BrushTools;
+import com.b3dgs.lionengine.editor.view.level.LevelEdit;
+import com.b3dgs.lionengine.editor.view.level.TileCell;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.tilemap.TileClasses;
@@ -93,7 +95,7 @@ final class BrushAssistant
     /** The tile layer followed, {@code -1} for none. */
     private int layer = -1;
     /** The cell followed, {@code null} for none. */
-    private Point target;
+    private TileCell target;
     /** Repaints the view. */
     private Runnable repaint = () ->
     {
@@ -143,12 +145,12 @@ final class BrushAssistant
      * tile.
      *
      * @param tileLayer The index of the selected layer.
-     * @param point The cell, {@code null} for none.
+     * @param cell The cell, {@code null} for none.
      */
-    void follow(int tileLayer, Point point)
+    void follow(int tileLayer, TileCell cell)
     {
         layer = tileLayer;
-        target = point == null ? null : new Point(point);
+        target = cell;
         refresh();
     }
 
@@ -162,14 +164,14 @@ final class BrushAssistant
         final TileLayer tiles = BrushTools.getTiles(level, layer);
         final TileMap map = preview.getMap(layer);
         choices = List.of();
-        if (tiles == null || map == null || target == null || !BrushTools.isInside(tiles, target.x, target.y))
+        if (tiles == null || map == null || target == null || !target.isIn(tiles))
         {
             view.show(NO_CELL, List.of(), List.of());
         }
         else
         {
             final LevelBrush learnt = brush.get();
-            choices = learnt.suggest(level, layer, target.x, target.y);
+            choices = learnt.suggest(level, layer, target.tx(), target.ty());
             final BufferedImage image = TileIcons.image(map.getTileset());
             final List<String> texts = new ArrayList<>(choices.size());
             final List<Icon> icons = new ArrayList<>(choices.size());
@@ -178,10 +180,10 @@ final class BrushAssistant
                 texts.add(label(choice));
                 icons.add(TileIcons.value(image, map.getTileset(), choice.value()));
             }
-            final int value = TileClasses.valueOf(tiles.getTile(target.x, target.y),
-                                                  tiles.getOrientation(target.x, target.y));
-            final boolean seen = learnt.isSeen(level, layer, target.x, target.y, value);
-            final String where = TILES_FOR + target.x + ", " + target.y;
+            final int value = TileClasses.valueOf(tiles.getTile(target.tx(), target.ty()),
+                                                  tiles.getOrientation(target.tx(), target.ty()));
+            final boolean seen = learnt.isSeen(level, layer, target.tx(), target.ty(), value);
+            final String where = TILES_FOR + target.tx() + ", " + target.ty();
             view.show(seen ? where : where + UNSEEN, texts, icons);
             select(selected);
         }
@@ -199,8 +201,8 @@ final class BrushAssistant
         if (index >= 0 && index < choices.size() && target != null)
         {
             final LevelBrush.TileChoice choice = choices.get(index);
-            final LevelEdits.Cell changed = new LevelEdits.Cell(target.x,
-                                                                target.y,
+            final LevelEdits.Cell changed = new LevelEdits.Cell(target.tx(),
+                                                                target.ty(),
                                                                 choice.tile(),
                                                                 choice.orientation());
             final int painted = layer;
@@ -219,12 +221,12 @@ final class BrushAssistant
     {
         final Level level = preview.getLevel();
         final TileLayer tiles = BrushTools.getTiles(level, layer);
-        final boolean done = tiles != null && target != null && BrushTools.isInside(tiles, target.x, target.y);
+        final boolean done = tiles != null && target != null && target.isIn(tiles);
         if (done)
         {
-            final int value = TileClasses.valueOf(tiles.getTile(target.x, target.y),
-                                                  tiles.getOrientation(target.x, target.y));
-            brush.get().accept(level, layer, target.x, target.y, value);
+            final int value = TileClasses.valueOf(tiles.getTile(target.tx(), target.ty()),
+                                                  tiles.getOrientation(target.tx(), target.ty()));
+            brush.get().accept(level, layer, target.tx(), target.ty(), value);
             refresh();
             repaint.run();
         }

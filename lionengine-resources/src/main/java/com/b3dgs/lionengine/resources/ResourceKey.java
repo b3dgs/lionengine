@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.resources;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Parameter;
@@ -104,10 +105,8 @@ public record ResourceKey(String path) implements Comparable<ResourceKey>
      */
     public static ResourceKey read(Configuration configuration, Parameter<String> parameter)
     {
-        if (configuration == null || parameter == null)
-        {
-            throw new IllegalArgumentException("Configuration and parameter must not be null");
-        }
+        Checks.notNull(configuration, "Configuration");
+        Checks.notNull(parameter, "Parameter");
         final String path = parameter.read(configuration);
         try
         {

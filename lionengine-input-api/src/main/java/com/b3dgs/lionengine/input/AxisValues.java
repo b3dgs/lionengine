@@ -83,6 +83,24 @@ final class AxisValues
     }
 
     /**
+     * Returns how far an axis is pushed to one of its halves: of all the sources, the largest raw value, without dead
+     * zone.
+     *
+     * @param axis The axis code.
+     * @param sign The half of the axis: {@code 1} for the positive one, {@code -1} for the negative one.
+     * @return The raw value times the sign, in {@code [0, 1]}, {@code 0} when no source pushes it to this half.
+     */
+    double getPush(int axis, int sign)
+    {
+        double best = 0.0;
+        for (int source = 0; source < values.length; source++)
+        {
+            best = Math.max(best, sign * values[source][axis - GamepadAxis.FIRST]);
+        }
+        return best;
+    }
+
+    /**
      * Returns the value of an axis of one source after a dead zone: radial over the stick for a stick axis, on the
      * value for a trigger, then rescaled to {@code [0, 1]} in magnitude.
      *

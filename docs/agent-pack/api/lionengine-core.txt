@@ -21,6 +21,8 @@ final class Angles
   static double normalize(double degrees)
 interface AsyncCompletion<R, T>
   T complete(R result)
+interface AsyncDiscard<R>
+  void discard(R result)
 interface AsyncHandle<T>
   AsyncState getState()
   double getProgress()
@@ -29,12 +31,25 @@ interface AsyncHandle<T>
   boolean cancel()
 final class AsyncLoading
   static <R, T> AsyncHandle<T> submit(WorkerPool workers, Inbox inbox, AsyncWork<R> work, AsyncCompletion<R, T> completion)
+  static <R, T> AsyncHandle<T> submit(WorkerPool workers, Inbox inbox, AsyncWork<R> work, AsyncCompletion<R, T> completion, AsyncDiscard<R> discard)
   static <T> AsyncHandle<T> ready(T value)
   static <T> AsyncHandle<T> failed(RuntimeException failure)
 enum AsyncState
   PENDING, READY, FAILED, CANCELLED
 interface AsyncWork<R>
   R execute()
+final class Checks
+  static <T> T notNull(T value, String name)
+  static double finite(double value, String name)
+  static void finite(double first, double second, String name)
+  static int positive(int value, String name)
+  static void positive(int width, int height, String name)
+  static double positive(double value, String name)
+  static int notNegative(int value, String name)
+  static double notNegative(double value, String name)
+  static double unit(double value, String name)
+interface Clock
+  long nanoTime()
 final class Configuration
   static final String COMMENT
   static final String FORMAT
@@ -128,6 +143,7 @@ abstract class JsonValue
   enum Kind
     OBJECT, ARRAY, STRING, LONG, DOUBLE, BOOLEAN, NULL
 final class JsonWriter
+  static JsonWriter compact()
   JsonWriter()
   JsonWriter beginObject()
   JsonWriter endObject()
@@ -189,6 +205,8 @@ final class Parameter<T>
   long readLong(Configuration configuration)
   double readDouble(Configuration configuration)
   boolean readBoolean(Configuration configuration)
+  T readOr(Configuration configuration, T fallback, Log log)
+  void write(JsonWriter writer, T value)
   boolean isPresent(Configuration configuration)
   String getName()
   Type getType()

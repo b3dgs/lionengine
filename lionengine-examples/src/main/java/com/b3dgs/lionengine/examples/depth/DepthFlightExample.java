@@ -19,12 +19,12 @@ package com.b3dgs.lionengine.examples.depth;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.composition.DepthObjects;
-import com.b3dgs.lionengine.graphics.DepthLayer;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.scenery.DepthLayer;
 import com.b3dgs.lionengine.traits.Depth;
 import com.b3dgs.lionengine.traits.Transformable;
 

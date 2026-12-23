@@ -4,10 +4,10 @@
 
 - Owner: project owner
 - Roadmap phase: E0 to E7 ([`../roadmap.md`](../roadmap.md), "Editor phases E0 to E7")
-- Affected modules: `level`, `edit`, `edit-live`, `editor`, `editor-swing` ([`../architecture/modules.md`](../architecture/modules.md), "Planned modules of the editor"); `core` and the modules that register factories of definition files (phase E1); `ui` (widgets for touch editing, `OQ-274`); `platform-awt` (possibly, `OQ-270`); `examples` and `showcase`
+- Affected modules: `level`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing` ([`../architecture/modules.md`](../architecture/modules.md), "Modules of the editor"); `core` and the modules that register factories of definition files (phase E1); `ui` (widgets for touch editing, `OQ-274`); `examples`, `showcase` and `showcase-editor`
 - Requirements: `REQ-EDIT-001` to `REQ-EDIT-012`
 - Applicable ADRs: [`ADR-0330`](../decisions/0330-engine-editor-scope-and-organization.md) (scope, modules, compatibility rule, phases), [`ADR-0331`](../decisions/0331-parameter-schemas-of-definition-factories.md) (parameter schemas), [`ADR-0332`](../decisions/0332-edit-documents-operations-and-journal.md) (edit documents, operations, journal), [`ADR-0333`](../decisions/0333-engine-native-level-format.md) (level format), [`ADR-0334`](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md) (desktop editor), [`ADR-0335`](../decisions/0335-in-game-editor-for-developers-and-players.md) (in-game editor), [`ADR-0336`](../decisions/0336-editor-distribution-minimal-runtime-and-openjdk-license.md) (distribution and runtime license), [`ADR-0337`](../decisions/0337-agent-surface-of-the-editor.md) (command line and agent server)
-- Open questions involved: `OQ-270` to `OQ-274`, each answered by the first batch of the phase it names ([`../open-questions.md`](../open-questions.md), "Engine editor")
+- Open questions involved: `OQ-270` to `OQ-274`, each answered by a batch of the phase it names and resolved ([`../open-questions.md`](../open-questions.md), "Engine editor")
 - Editor impact: this is the editor
 
 ## Objective
@@ -32,14 +32,12 @@ Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-sc
 | E1 | The parameter schemas in `core` and the migration of the engine factories | [`parameter-schemas.md`](parameter-schemas.md) | `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inventory-ui`, `input-api`, `dynamics` | `REQ-EDIT-002` | none |
 | E1 (end) | The JSON Schema export (draft 2020-12) and the `validate` command, the first batch of `editor`; the CI runs `validate` on `examples` and `showcase` | [`editor-command-line.md`](editor-command-line.md) | `editor` (declared by its batch 1, [ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md)) | `REQ-EDIT-010` (`schema`, `validate`), `REQ-EDIT-001` | none |
 | E2 | Edit documents, operations, undo and redo, the journal, the round trip of the definition files and the command `apply` of `editor` (listed under E7 below, brought into E2 so that the in-game changes reach the project); the in-game editor in development builds, on Fox Hop, on the desktop and Android | [`edit-documents.md`](edit-documents.md), [`in-game-editor.md`](in-game-editor.md) | `edit`, `edit-live`, `ui`, `graphics`, `ecs`, `editor`, `examples`, `showcase`, `showcase-editor` | `REQ-EDIT-003` (definition files), `REQ-EDIT-004`, `REQ-EDIT-007`, `REQ-EDIT-005` (development profile), `REQ-EDIT-010` (`apply`) | `OQ-274` (closed by batch 1 of `in-game-editor.md`) |
-| E3 | The Swing shell, the views of the engine, inspectors generated from the schemas, the particle editor | [`desktop-editor.md`](desktop-editor.md) (validated on 2026-12-11, done on 2026-12-12) | `editor`, `editor-swing`, possibly `platform-awt` | `REQ-EDIT-006`, `REQ-EDIT-012` | `OQ-270`, `OQ-271` |
-| E4 | Object definitions, sprite sheets and animations, collision preview | [`object-editors.md`](object-editors.md) (validated on 2026-12-12) | `editor`, `editor-swing`; engine changes in `ecs` and `debug` (its batches 1 and 2) | `REQ-EDIT-012`, `REQ-EDIT-006` | none |
+| E3 | The Swing shell, the views of the engine, inspectors generated from the schemas, the particle editor | [`desktop-editor.md`](desktop-editor.md) (validated on 2026-12-11, done on 2026-12-12) | `editor`, `editor-swing` | `REQ-EDIT-006`, `REQ-EDIT-012` | `OQ-270`, `OQ-271` |
+| E4 | Object definitions, sprite sheets and animations, collision preview | [`object-editors.md`](object-editors.md) (validated and done on 2026-12-12) | `editor`, `editor-swing`; engine changes in `ecs` and `debug` (its batches 1 and 2) | `REQ-EDIT-012`, `REQ-EDIT-006` | none |
 | E5 | The level format, the level editor, the Tiled and LDtk importers (`import`) | [`level-format.md`](level-format.md) (validated on 2026-12-12, done on 2026-12-13) | `level`, `editor`, `editor-swing`, `edit-live`; engine changes in `tilemap` (a tileset file), `ecs` (the values of a placed object) and `composition` (building a level's objects, [ADR-0333](../decisions/0333-engine-native-level-format.md)) | `REQ-EDIT-008`, `REQ-EDIT-003` (levels), `REQ-EDIT-010` (`import`) | `OQ-272` (answered by decisions 2 to 4 of the page, closed by the ADR of its batch 3) |
-| E6 | The desktop editor attached to a running game, in development builds | [`editor-attachment.md`](editor-attachment.md) (validated on 2026-12-15) | `edit-live`, `network`, `editor` | `REQ-EDIT-005` (session) | `OQ-273` |
+| E6 | The desktop editor attached to a running game, in development builds | [`editor-attachment.md`](editor-attachment.md) (validated and done on 2026-12-15) | `edit-session` (declared by its batch 3), `edit-live`, `network`, `editor`, `editor-swing`, `showcase`, `showcase-editor`, `android/showcase` | `REQ-EDIT-005` (session) | `OQ-273` |
 | E7 | The player editor; the agent server and the command `render`; the distribution of the editor | [`player-editor.md`](player-editor.md), [`editor-agents.md`](editor-agents.md), [`editor-distribution.md`](editor-distribution.md) (validated and delivered on 2026-12-16) | `edit-live`, `editor`, `showcase`, `showcase-editor`, `android/showcase`, `scripts` | `REQ-EDIT-005` (player profile), `REQ-EDIT-010`, `REQ-EDIT-011` | none |
-| later | Playtest bots | [`playtest-bots.md`](playtest-bots.md) (validated on 2026-12-16) | `editor`, `examples`, `showcase`, `showcase-editor` | `REQ-EDIT-013` | none |
-
-The page names marked "planned" are proposals of this page; the batch that writes a page may name it otherwise and update this table.
+| later | Playtest bots | [`playtest-bots.md`](playtest-bots.md) (validated and done on 2026-12-16) | `editor`, `examples`, `showcase`, `showcase-editor` | `REQ-EDIT-013` | none |
 
 ## Compatibility checks between the engine and the editor
 
@@ -64,7 +62,7 @@ The rules of each phase are restated on its own page. Across the area:
 
 ## Envisaged APIs / contracts
 
-Named so far by the accepted ADRs: `Schema`, `Parameter`, `Unit` in `core` ([ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md)); `EditorExtension` and its editor registry in `editor` ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md) decision 5); the level format `"format": "lionengine.level"`, version 1 ([ADR-0333](../decisions/0333-engine-native-level-format.md)). The root packages of the planned modules are in [`../architecture/interfaces.md`](../architecture/interfaces.md) section 3. Every other name and signature is proposed by the batch that adds it and reviewed in its pull request.
+Named so far by the accepted ADRs: `Schema`, `Parameter`, `Unit` in `core` ([ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md)); `EditorExtension` and its editor registry in `editor` ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md) decision 5); the level format `"format": "lionengine.level"`, version 1 ([ADR-0333](../decisions/0333-engine-native-level-format.md)). The root packages of the modules are in [`../architecture/interfaces.md`](../architecture/interfaces.md) section 3. Every other name and signature is proposed by the batch that adds it and reviewed in its pull request.
 
 ## Lifecycle and concurrency
 
@@ -72,14 +70,14 @@ The game state stays owned by the runtime thread: an operation from the in-game 
 
 ## Units and Android/DEX compatibility
 
-`level`, `edit` and `edit-live` are shared code with the Android constraints and pass the Android verification job; `editor` and `editor-swing` are desktop only and are excluded from the Android build; every module is at the Java 21 level ([ADR-0393](../decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)) ([ADR-0044](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7).
+`level`, `edit`, `edit-live` and `edit-session` are shared code with the Android constraints and pass the Android verification job; `editor` and `editor-swing` are desktop only and are excluded from the Android build; every module is at the Java 21 level ([ADR-0393](../decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)) ([ADR-0044](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7).
 
 ## Dependencies
 
-- FlatLaf (Apache-2.0) in `editor-swing` only, recorded in [`../dependencies.md`](../dependencies.md) by the first batch that adds it ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md) decision 1); a docking library only after `OQ-271`.
+- FlatLaf (Apache-2.0) in `editor-swing` only, recorded in [`../dependencies.md`](../dependencies.md) ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md) decision 1); no docking library (`OQ-271`, [ADR-0363](../decisions/0363-editor-swing-module-and-the-shell-of-the-desktop-editor.md)).
 - No JSON Patch or protocol library: JSON Patch, JSON Pointer and the agent server are written by the project on the `JsonReader` and `JsonWriter` of `core` ([ADR-0332](../decisions/0332-edit-documents-operations-and-journal.md), [ADR-0337](../decisions/0337-agent-surface-of-the-editor.md) decision 2), unless a batch records a library in `dependencies.md`.
 - The bundled OpenJDK runtime of the editor packages: its row and the scoped license entry are in [`../dependencies.md`](../dependencies.md) ([ADR-0336](../decisions/0336-editor-distribution-minimal-runtime-and-openjdk-license.md)).
-- Forbidden: any engine module depending on `edit-live`, `editor` or `editor-swing`; Swing or FlatLaf outside `editor-swing`; a frontend type in a shared editor module.
+- Forbidden: any engine module depending on `edit-live`, `edit-session`, `editor` or `editor-swing`; Swing or FlatLaf outside `editor-swing`; a frontend type in a shared editor module.
 
 ## Tests
 
@@ -104,17 +102,21 @@ Phase E5 page written on 2026-12-12 and validated the same day (every recommende
 
 2026-12-22, review ([ADR-0469](../decisions/0469-unsaved-work-protected-in-the-workspace-and-the-agent-server.md) and [ADR-0468](../decisions/0468-what-follows-an-edit-is-built-from-the-edited-files.md)): what a person or an agent has not saved is protected (a save that looks at the disk, the tool `reload`, a server that survives an exception of the game), and a launcher holds the data of its game only. What a game builds after an edit reads the edited file.
 
+2026-12-23, follow-up of the review ([ADR-0478](../decisions/0478-level-edits-in-the-module-edit-and-an-in-game-editor-that-fits-its-frame.md)): the operations of a level document are in `edit`, which depends on `level`, so a tool edits a level without the in-game editor; the in-game editor fits the size of the frame of the game.
+
+2026-12-23, follow-up of the review ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)): the logic of the level tab is out of the Swing module, one inspector serves documents and placed objects, a game registers the view of a format of its own, and the pictures and the views read every file as edited. Open: `OQ-307` and `OQ-330`.
+
 ## Acceptance criteria
 
 - [x] Decisions accepted and propagated (phase E0).
-- [ ] Each phase delivered by the batches of its feature page, with its example and API-index rows.
-- [ ] The compatibility checks above in the build.
-- [ ] Android/DEX compatibility verified for `level`, `edit` and `edit-live`.
+- [x] Each phase delivered by the batches of its feature page, with its example and API-index rows (no batch remains in the `batch-status` block of any page of the phases E0 to E7; the rows are in `docs/api-index/205-edit.txt`, `206-edit-live.txt`, `206-edit-session.txt` and `210-editor.txt`).
+- [x] The compatibility checks above in the build: the build and the module rules (`scripts/check-modules.py`), the schemas (`TraitFactoryContract` and the schema contract suites), the round trip (`RoundTripTest`, `ShowcaseRoundTripTest`), the render parity (`RenderParityTest`). The line "Editor impact" of a feature page is a rule of its template, not a check of the build.
+- [x] Android/DEX compatibility verified for `level`, `edit` and `edit-live` (built by the Android verification job; run on its emulator by `LevelTest`, `ShowcaseActivityTest.testFoxHopEditor` and `PlayerDeviceTest`; job `android` of the full build of pull request #1412, 2026-12-22).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 400
 phase: E0–E7
-modules: `level`, `edit`, `edit-live`, `editor`, `editor-swing` (overview; the batches are on the page of each phase)
+modules: `level`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing` (overview; the batches are on the page of each phase)
 requirements: REQ-EDIT-001 to REQ-EDIT-012
 batches: phases E0 to E7 (one feature page each)
 done: E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11), E2 (2026-12-11, pull requests #1329 and #1331; ADR-0343 to ADR-0349 and ADR-0354), E3 (2026-12-12, ADR-0360 to ADR-0367), E4 (2026-12-12, ADR-0370 to ADR-0377), E5 (2026-12-13, ADR-0379 to ADR-0392), E6 (2026-12-15, pull request #1365; ADR-0400 to ADR-0404 and ADR-0406 to ADR-0408), E7 (2026-12-16; ADR-0409 to ADR-0418)

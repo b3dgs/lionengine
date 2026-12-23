@@ -29,10 +29,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelFiles;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.ListBox;
 import com.b3dgs.lionengine.ui.Widget;
@@ -196,9 +199,11 @@ final class LevelModeTest
         commands.clear();
         fixture.editor.render(commands, fixture.getView(), LAYER);
         int found = -1;
+        final RenderCommand command = new RenderCommand();
         for (int i = 0; found < 0 && i < commands.size(); i++)
         {
-            if (commands.getTint(i) == ObjectPicker.OUTLINE && commands.getLayer(i) == LAYER)
+            commands.readEntry(i, command);
+            if (command.getTint() == ObjectPicker.OUTLINE && command.getLayer() == LAYER)
             {
                 found = i;
             }
@@ -274,7 +279,9 @@ final class LevelModeTest
         fixture.input.setPrimary(false, true, false);
         fixture.input.setPointer(x + MOVE / 2.0, y, true, true);
         fixture.update();
-        assertEquals(left + MOVE / 2.0, fixture.commands.getX(outline()), DELTA);
+        final RenderCommand command = new RenderCommand();
+        fixture.commands.readEntry(outline(), command);
+        assertEquals(left + MOVE / 2.0, command.getX(), DELTA);
 
         fixture.input.setPointer(x + MOVE, y, true, true);
         fixture.input.setPrimary(false, false, true);
@@ -288,7 +295,8 @@ final class LevelModeTest
         assertEquals(1.0, object(THINGS, (int) POST).y(), DELTA);
         assertEquals(1, fixture.editor.getJournalSize());
         assertEquals(POST, mode().getSelected());
-        assertEquals(left, fixture.commands.getX(outline()), DELTA);
+        fixture.commands.readEntry(outline(), command);
+        assertEquals(left, command.getX(), DELTA);
         assertEquals(0, fixture.editor.getRefusalCount());
     }
 
@@ -353,8 +361,11 @@ final class LevelModeTest
         assertTrue(fixture.widgets().get(COIN_ROW).isEnabled());
         final int point = outline();
         final double half = LiveObjects.EFFECT_SIZE / 2.0;
-        assertEquals(fixture.screenX(POINT_X) - half, fixture.commands.getX(point), DELTA);
-        assertEquals(fixture.screenY(POINT_Y) - half, fixture.commands.getY(point), DELTA);
+        final RenderCommand command = new RenderCommand();
+        fixture.commands.readEntry(point, command);
+        assertEquals(fixture.screenX(POINT_X) - half, command.getX(), DELTA);
+        fixture.commands.readEntry(point, command);
+        assertEquals(fixture.screenY(POINT_Y) - half, command.getY(), DELTA);
 
         fixture.click(BUTTON_X, EditorFixture.row(COIN_ROW));
         fixture.deliver();

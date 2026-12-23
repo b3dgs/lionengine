@@ -49,6 +49,8 @@ final class PushableShove
     private final TileListeners listeners;
     /** The box of the pushable at its target, then where it ends. */
     private final Box box = new Box();
+    /** The rows of the pushable in which a shape or a mover stops it. */
+    private final Box rows = new Box();
     /** The box of a mover that may stop the pushable. */
     private final Box blocker = new Box();
     /** The solid shapes the pushable overlaps. */
@@ -76,8 +78,8 @@ final class PushableShove
     }
 
     /**
-     * Pushes the pushables a mover walks into, among the objects last found by {@link SolidPass#findSolids(Box,
-     * Collidable, int, boolean)}, which are to be found again after it: the pushables moved.
+     * Pushes the pushables a mover walks into, among the objects last found by {@link SolidPass#findWalls(Box,
+     * Collidable, int)}, which are to be found again after it: the pushables moved.
      *
      * @param mover The mover, of role {@link CollisionRole#NONE}.
      * @param end The box of the mover at its end X and its vertical reference.
@@ -93,7 +95,7 @@ final class PushableShove
         {
             final int entry = solidPass.getShoved(i);
             final double target = place(entry, edge, right);
-            solids.find(tiles.getShapeQuery(), box);
+            solids.find(tiles.getShapeQuery(), rows);
             if (push(entry, target, right, mover.getPosition()) && touching == SolidObjects.NONE)
             {
                 touching = entry;
@@ -103,7 +105,7 @@ final class PushableShove
     }
 
     /**
-     * Sets {@link #box} to the box of a pushable put against an edge.
+     * Sets {@link #box} to the box of a pushable put against an edge, and {@link #rows} to its rows.
      *
      * @param entry The pushable.
      * @param edge The side of the box of the mover it is put against, in meters.
@@ -121,6 +123,7 @@ final class PushableShove
                 transformables.get(position).getY() + collidable.getOffsetY(),
                 collidable.getWidth(),
                 collidable.getHeight());
+        TilePushOut.toRows(box, rows);
         return target;
     }
 
@@ -138,7 +141,7 @@ final class PushableShove
         final int position = solidPass.getPushablePosition(entry);
         final Transformable transformable = transformables.get(position);
         final Collidable collidable = collidables.get(position);
-        final int objects = solidPass.findSolids(box, collidable, position, true);
+        final int objects = solidPass.findWalls(box, collidable, position);
         final double movers = findBlockers(pusher, collidable, right);
         double placed = target;
         if (solids.getCount() + objects > 0 || Double.isFinite(movers))
@@ -242,7 +245,7 @@ final class PushableShove
     }
 
     /**
-     * Returns the bound of the movers that stop the pushable, its box at its target in {@link #box}: the non-trigger
+     * Returns the bound of the movers that stop the pushable, its rows at its target in {@link #rows}: the non-trigger
      * movers of role {@link CollisionRole#NONE} but the pusher, blocking it by the layers and masks, whose box overlaps
      * it (at its current position once resolved, else at its current X and its vertical reference).
      *
@@ -256,7 +259,7 @@ final class PushableShove
     {
         double limit = right ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
         final MappedGrid movers = solidPass.getMoverGrid();
-        final int count = movers.query(box);
+        final int count = movers.query(rows);
         for (int i = 0; i < count; i++)
         {
             final int position = movers.get(i);
@@ -285,7 +288,7 @@ final class PushableShove
     }
 
     /**
-     * Sets {@link #blocker} to the box of a mover and tells whether it overlaps {@link #box}.
+     * Sets {@link #blocker} to the box of a mover and tells whether it overlaps {@link #rows}.
      *
      * @param position The query position of the mover.
      * @param collidable The shape of the mover.
@@ -306,6 +309,6 @@ final class PushableShove
                         collidable.getWidth(),
                         collidable.getHeight());
         }
-        return blocker.overlaps(box);
+        return blocker.overlaps(rows);
     }
 }

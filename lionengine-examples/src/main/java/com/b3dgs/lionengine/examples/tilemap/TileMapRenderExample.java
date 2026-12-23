@@ -18,10 +18,12 @@ package com.b3dgs.lionengine.examples.tilemap;
 
 import java.util.function.Consumer;
 
+import com.b3dgs.lionengine.examples.DrawnEntries;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -43,7 +45,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * </p>
  *
  * <p>
- * The camera module gives the rectangle from its view transform; a game rounds its position to whole pixels, so the
+ * The camera module gives the rectangle with its {@code CameraView}; a game rounds its position to whole pixels, so the
  * tiles join without seams.
  * </p>
  *
@@ -142,12 +144,13 @@ public final class TileMapRenderExample
         // #endregion map-render
         presenter.accept(commands);
 
+        final RenderCommand first = DrawnEntries.added(commands, 0);
         final Result result = new Result(commands.size(),
-                                         commands.getX(0),
-                                         commands.getY(0),
-                                         commands.getSourceX(0),
-                                         commands.getLayer(0),
-                                         commands.getY(commands.size() - 1));
+                                         first.getX(),
+                                         first.getY(),
+                                         first.getSourceX(),
+                                         first.getLayer(),
+                                         DrawnEntries.added(commands, commands.size() - 1).getY());
         scene.release();
         map.close();
         return result;

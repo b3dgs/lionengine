@@ -16,14 +16,15 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.Point;
 import java.io.File;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.PlayFrom;
 import com.b3dgs.lionengine.editor.PlayStart;
+import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.view.level.TileCell;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.resources.ResourceException;
 
@@ -65,7 +66,7 @@ final class PlayCursor
      * @param cell The cell, {@code null} if none.
      * @return {@code null} if the hook was called and returned, else the reason it was not or its refusal.
      */
-    static String play(Workspace workspace, File file, Level level, Point cell)
+    static String play(Workspace workspace, File file, Level level, TileCell cell)
     {
         final PlayFrom hook = workspace.getRegistry().getLevels().getPlayFrom();
         final EditDocument document = workspace.getDocument(file);
@@ -85,15 +86,15 @@ final class PlayCursor
             {
                 hook.play(new PlayStart(document.getKey(),
                                         workspace.getEditedResources(file),
-                                        (cell.x + HALF) * size,
-                                        cell.y * size));
+                                        (cell.tx() + HALF) * size,
+                                        cell.ty() * size));
             }
             catch (final DefinitionException
                          | ResourceException
                          | IllegalArgumentException
                          | IllegalStateException exception)
             {
-                refused = Refusals.describe(exception);
+                refused = Problem.describe(exception);
             }
         }
         return refused;

@@ -313,9 +313,11 @@ final class GlTextures implements TextureStore
      * {@inheritDoc}
      *
      * <p>
-     * Without a context current on the calling thread, the upload waits for the first use and a texture too large for
-     * the context is not told: it draws nothing. The texture of an index
-     * map or of a line palette is made the same way, on the active texture unit.
+     * Without a context current on the calling thread, the upload waits for the first use and a resource too large for
+     * the context is not told: such a texture draws nothing, such an index map or line palette leaves the entries
+     * without their raster. The texture of an index map or of a line palette is made and refused the same way, on the
+     * active texture unit (ADR-0479); an index map is refused when its rectangle starts beyond the largest texture, its
+     * part beyond it being left out otherwise (ADR-0248).
      * </p>
      */
     @Override

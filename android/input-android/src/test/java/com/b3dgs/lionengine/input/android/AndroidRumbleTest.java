@@ -60,7 +60,7 @@ final class AndroidRumbleTest
         {
             return phone;
         }
-    });
+    }, id -> true);
     /** Routing under test. */
     private final AndroidRouter router = new AndroidRouter(new DeviceEvents(inbox),
                                                            gamepads,

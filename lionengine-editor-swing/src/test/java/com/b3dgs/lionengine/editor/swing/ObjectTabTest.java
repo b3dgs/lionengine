@@ -46,6 +46,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.edit.Operation;
@@ -57,7 +58,6 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ObjectPreview;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
@@ -245,12 +245,12 @@ final class ObjectTabTest
 
         assertNotNull(tab);
         assertSame(tab, TabContents.getTab(content));
-        assertTrue(TabContents.hasPreview(shell.getWorkspace().getDocument(hero)));
+        assertTrue(TabContents.hasPreview(shell.getWorkspace().getRegistry(), shell.getWorkspace().getDocument(hero)));
         assertNull(SheetTab.of(content));
         assertEquals(ObjectTab.NAME_OBJECT, content.getName());
         assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
         assertNotNull(TabContents.getInspector(content));
-        assertNotNull(KindsFile.find(content, ParticleTab.NAME_VIEW));
+        assertNotNull(KindsFile.find(content, PreviewPane.NAME_VIEW));
         assertNotNull(KindsFile.find(content, ParticleTab.NAME_CONTROLS));
         assertEquals(1, shell.getViews().size());
         assertTrue(shell.getViews().isRunning());

@@ -116,6 +116,7 @@ final class OrientedBox extends ConvexShape
 final class Ray
   static boolean box(double x, double y, double dx, double dy, Box box, RayHit hit)
   static boolean circle(double x, double y, double dx, double dy, Circle circle, RayHit hit)
+  static boolean shape(double x, double y, double dx, double dy, ConvexShape shape, RayHit hit)
   static boolean sweepBox(Box moving, double dx, double dy, Box target, RayHit hit)
   static boolean sweepBox(Box moving, double dx, double dy, Circle target, RayHit hit)
   static boolean sweepCircle(Circle moving, double dx, double dy, Box target, RayHit hit)

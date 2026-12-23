@@ -479,7 +479,7 @@ public final class LibraryProbeTest
     }
 
     /**
-     * Probe of {@code Collection.stream().toList()} on a list (API 24 for {@code stream}, used by TiledLevel).
+     * Probe of {@code Collection.stream().toList()} on a list (API 24 for {@code stream}).
      */
     private static final class CollectionStream
     {

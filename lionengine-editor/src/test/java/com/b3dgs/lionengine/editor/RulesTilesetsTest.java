@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -138,6 +139,39 @@ final class RulesTilesetsTest
         Projects.write(folder, TILED, text);
 
         assertEquals(0, tilesets.findTileCount(folder.toFile(), RULES));
+    }
+
+    /**
+     * Test the files that cannot be read, each with its place and its reason; a file that is no tileset is not told.
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testUnread(@TempDir Path folder) throws IOException
+    {
+        final File project = folder.toFile();
+        Projects.write(folder, "data.json", "[]");
+        assertEquals("", tilesets.describeUnread(project));
+
+        Projects.write(folder, TILED, "{\"properties\": 1}");
+        Projects.write(folder,
+                       TILESET,
+                       "{\"format\": \"lionengine.tileset\",\n\"columns\": \"2\", \"rows\": 2, "
+                                + "\"autoTileRules\": \"" + RULES + "\"}");
+        final String unread = tilesets.describeUnread(project);
+
+        final int second = unread.indexOf("; " + TILED + ":1:16: ");
+        assertTrue(unread.startsWith(TILESET + ":2:12: "), unread);
+        assertTrue(second > 0, unread);
+        assertFalse(unread.contains(project.getPath()), unread);
+        assertEquals(0, tilesets.findTileCount(project, RULES));
+
+        final File rules = Projects.write(folder,
+                                          RULES,
+                                          "{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": []}");
+        assertEquals(RulesReader.ERROR_NO_TILE_COUNT + RULES + RulesReader.ERROR_UNREAD + unread,
+                     Projects.engine(project).getFile(rules).problem().message());
     }
 
     /**

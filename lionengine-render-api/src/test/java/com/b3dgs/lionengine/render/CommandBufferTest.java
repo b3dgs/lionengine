@@ -55,17 +55,19 @@ final class CommandBufferTest
     private static final OutputFilter OTHER = new OutputFilter("game:other", FilterKind.POST);
 
     /**
-     * Returns the entries in presentation order.
+     * Returns the entries in presentation order, by their texture.
      *
      * @param buffer The buffer.
-     * @return The entry indexes by rank.
+     * @return The textures by rank.
      */
     private static int[] order(CommandBuffer buffer)
     {
         final int[] order = new int[buffer.size()];
+        final RenderCommand command = new RenderCommand();
         for (int rank = 0; rank < order.length; rank++)
         {
-            order[rank] = buffer.getEntry(rank);
+            buffer.read(rank, command);
+            order[rank] = command.getTexture();
         }
         return order;
     }
@@ -81,31 +83,33 @@ final class CommandBufferTest
         assertSame(buffer, buffer.add(TEXTURE, 1, 2, SIZE, SIZE + 1));
 
         assertEquals(1, buffer.size());
-        assertEquals(TEXTURE, buffer.getTexture(0));
-        assertEquals(1, buffer.getSourceX(0));
-        assertEquals(2, buffer.getSourceY(0));
-        assertEquals(SIZE, buffer.getSourceWidth(0));
-        assertEquals(SIZE + 1, buffer.getSourceHeight(0));
-        assertEquals(0.0F, buffer.getX(0));
-        assertEquals(0.0F, buffer.getY(0));
-        assertEquals(1.0F, buffer.getScaleX(0));
-        assertEquals(1.0F, buffer.getScaleY(0));
-        assertEquals(0.0F, buffer.getRotation(0));
-        assertEquals(0.0F, buffer.getPivotX(0));
-        assertEquals(0.0F, buffer.getPivotY(0));
-        assertEquals(CommandBuffer.NO_TINT, buffer.getTint(0));
-        assertEquals(1.0F, buffer.getAlpha(0));
-        assertEquals(0, buffer.getLayer(0));
-        assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
-        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(0, drawn);
+        assertEquals(TEXTURE, drawn.getTexture());
+        assertEquals(1, drawn.getSourceX());
+        assertEquals(2, drawn.getSourceY());
+        assertEquals(SIZE, drawn.getSourceWidth());
+        assertEquals(SIZE + 1, drawn.getSourceHeight());
+        assertEquals(0.0F, drawn.getX());
+        assertEquals(0.0F, drawn.getY());
+        assertEquals(1.0F, drawn.getScaleX());
+        assertEquals(1.0F, drawn.getScaleY());
+        assertEquals(0.0F, drawn.getRotation());
+        assertEquals(0.0F, drawn.getPivotX());
+        assertEquals(0.0F, drawn.getPivotY());
+        assertEquals(CommandBuffer.NO_TINT, drawn.getTint());
+        assertEquals(1.0F, drawn.getAlpha());
+        assertEquals(0, drawn.getLayer());
+        assertEquals(BlendMode.NORMAL, drawn.getBlend());
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, drawn.getNormalMap());
         final RenderCommand command = new RenderCommand();
         buffer.read(0, command);
         assertEquals(CommandBuffer.NO_RASTER, command.getIndexMap());
         assertEquals(CommandBuffer.NO_RASTER, command.getLinePalette());
-        assertEquals(0, buffer.getViewportX(0));
-        assertEquals(0, buffer.getViewportY(0));
-        assertEquals(WIDTH, buffer.getViewportWidth(0));
-        assertEquals(HEIGHT, buffer.getViewportHeight(0));
+        assertEquals(0, drawn.getViewportX());
+        assertEquals(0, drawn.getViewportY());
+        assertEquals(WIDTH, drawn.getViewportWidth());
+        assertEquals(HEIGHT, drawn.getViewportHeight());
     }
 
     /**
@@ -128,26 +132,29 @@ final class CommandBufferTest
               .normalMap(TEXTURE + 1)
               .raster(TEXTURE + 2, TEXTURE + 3);
 
-        assertEquals(VALUE, buffer.getX(1));
-        assertEquals(-VALUE, buffer.getY(1));
-        assertEquals(-1.0F, buffer.getScaleX(1));
-        assertEquals(2.0F, buffer.getScaleY(1));
-        assertEquals(90.0F, buffer.getRotation(1));
-        assertEquals(8.0F, buffer.getPivotX(1));
-        assertEquals(4.0F, buffer.getPivotY(1));
-        assertEquals(0x80FF0000, buffer.getTint(1));
-        assertEquals(0.5F, buffer.getAlpha(1));
-        assertEquals(3, buffer.getLayer(1));
-        assertEquals(BlendMode.MULTIPLY, buffer.getBlend(1));
-        assertEquals(TEXTURE + 1, buffer.getNormalMap(1));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(1, drawn);
+        assertEquals(VALUE, drawn.getX());
+        assertEquals(-VALUE, drawn.getY());
+        assertEquals(-1.0F, drawn.getScaleX());
+        assertEquals(2.0F, drawn.getScaleY());
+        assertEquals(90.0F, drawn.getRotation());
+        assertEquals(8.0F, drawn.getPivotX());
+        assertEquals(4.0F, drawn.getPivotY());
+        assertEquals(0x80FF0000, drawn.getTint());
+        assertEquals(0.5F, drawn.getAlpha());
+        assertEquals(3, drawn.getLayer());
+        assertEquals(BlendMode.MULTIPLY, drawn.getBlend());
+        assertEquals(TEXTURE + 1, drawn.getNormalMap());
         final RenderCommand command = new RenderCommand();
         buffer.read(buffer.size() - 1, command);
         assertEquals(TEXTURE + 2, command.getIndexMap());
         assertEquals(TEXTURE + 3, command.getLinePalette());
-        assertEquals(0.0F, buffer.getX(0));
-        assertEquals(0, buffer.getLayer(0));
-        assertEquals(BlendMode.NORMAL, buffer.getBlend(0));
-        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
+        buffer.readEntry(0, drawn);
+        assertEquals(0.0F, drawn.getX());
+        assertEquals(0, drawn.getLayer());
+        assertEquals(BlendMode.NORMAL, drawn.getBlend());
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, drawn.getNormalMap());
     }
 
     /**
@@ -164,9 +171,13 @@ final class CommandBufferTest
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE).normalMap(TEXTURE + 1).normalMap(TEXTURE + 2).layer(-1);
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE).normalMap(TEXTURE + 3).normalMap(CommandBuffer.NO_NORMAL_MAP);
 
-        assertEquals(TEXTURE + 1, buffer.getNormalMap(0));
-        assertEquals(TEXTURE + 2, buffer.getNormalMap(1));
-        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(2));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(0, drawn);
+        assertEquals(TEXTURE + 1, drawn.getNormalMap());
+        buffer.readEntry(1, drawn);
+        assertEquals(TEXTURE + 2, drawn.getNormalMap());
+        buffer.readEntry(2, drawn);
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, drawn.getNormalMap());
         final RenderCommand command = new RenderCommand();
         buffer.read(0, command);
         assertEquals(TEXTURE + 2, command.getNormalMap());
@@ -174,12 +185,13 @@ final class CommandBufferTest
         assertEquals(TEXTURE + 1, command.getNormalMap());
         buffer.read(2, command);
         assertEquals(CommandBuffer.NO_NORMAL_MAP, command.getNormalMap());
-        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getNormalMap(3));
-        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getNormalMap(-1));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readEntry(3, command));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readEntry(-1, command));
 
         buffer.clear();
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
-        assertEquals(CommandBuffer.NO_NORMAL_MAP, buffer.getNormalMap(0));
+        buffer.readEntry(0, drawn);
+        assertEquals(CommandBuffer.NO_NORMAL_MAP, drawn.getNormalMap());
     }
 
     /**
@@ -246,17 +258,19 @@ final class CommandBufferTest
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE).blend(BlendMode.ADDITIVE);
 
         assertThrows(IllegalArgumentException.class, () -> buffer.blend(null));
-        assertEquals(BlendMode.ADDITIVE, buffer.getBlend(MODES.length));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(MODES.length, drawn);
+        assertEquals(BlendMode.ADDITIVE, drawn.getBlend());
         final RenderCommand command = new RenderCommand();
         for (int entry = 0; entry < MODES.length; entry++)
         {
-            assertEquals(entry, buffer.getEntry(entry));
-            assertEquals(MODES[entry], buffer.getBlend(entry));
+            buffer.readEntry(entry, drawn);
+            assertEquals(MODES[entry], drawn.getBlend());
             buffer.read(entry, command);
             assertEquals(MODES[entry], command.getBlend());
         }
-        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getBlend(MODES.length + 1));
-        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getBlend(-1));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readEntry(MODES.length + 1, command));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readEntry(-1, command));
     }
 
     /**
@@ -270,11 +284,14 @@ final class CommandBufferTest
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(2).position(VALUE, VALUE).layer(1);
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE).position(-VALUE, 0.0F);
 
-        assertEquals(1, buffer.getLayer(0));
-        assertEquals(VALUE, buffer.getX(0));
-        assertEquals(VALUE, buffer.getY(0));
-        assertEquals(0, buffer.getLayer(1));
-        assertEquals(-VALUE, buffer.getX(1));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(0, drawn);
+        assertEquals(1, drawn.getLayer());
+        assertEquals(VALUE, drawn.getX());
+        assertEquals(VALUE, drawn.getY());
+        buffer.readEntry(1, drawn);
+        assertEquals(0, drawn.getLayer());
+        assertEquals(-VALUE, drawn.getX());
     }
 
     /**
@@ -288,9 +305,9 @@ final class CommandBufferTest
         {
             2, 0, 1, 0, 2, -1, 1
         };
-        for (final int layer : layers)
+        for (int entry = 0; entry < layers.length; entry++)
         {
-            buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(layer);
+            buffer.add(entry, 0, 0, SIZE, SIZE).layer(layers[entry]);
         }
 
         assertArrayEquals(new int[]
@@ -298,8 +315,8 @@ final class CommandBufferTest
             5, 1, 3, 2, 6, 0, 4
         }, order(buffer));
 
-        buffer.add(TEXTURE, 0, 0, SIZE, SIZE).layer(-1);
-        assertEquals(7, buffer.getEntry(1));
+        buffer.add(layers.length, 0, 0, SIZE, SIZE).layer(-1);
+        assertEquals(layers.length, order(buffer)[1]);
     }
 
     /**
@@ -317,17 +334,18 @@ final class CommandBufferTest
 
         int previousLayer = Integer.MIN_VALUE;
         int previousTexture = -1;
+        final RenderCommand drawn = new RenderCommand();
         for (int rank = 0; rank < count; rank++)
         {
-            final int entry = buffer.getEntry(rank);
-            final int layer = buffer.getLayer(entry);
+            buffer.read(rank, drawn);
+            final int layer = drawn.getLayer();
             assertTrue(layer >= previousLayer);
             if (layer == previousLayer)
             {
-                assertTrue(buffer.getTexture(entry) > previousTexture);
+                assertTrue(drawn.getTexture() > previousTexture);
             }
             previousLayer = layer;
-            previousTexture = buffer.getTexture(entry);
+            previousTexture = drawn.getTexture();
         }
     }
 
@@ -347,18 +365,23 @@ final class CommandBufferTest
         buffer.resetViewport();
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
 
-        assertEquals(WIDTH, buffer.getViewportWidth(0));
-        assertEquals(4, buffer.getViewportX(1));
-        assertEquals(14, buffer.getViewportY(1));
-        assertEquals(100, buffer.getViewportWidth(1));
-        assertEquals(50, buffer.getViewportHeight(1));
-        assertEquals(0, buffer.getViewportX(2));
-        assertEquals(HEIGHT, buffer.getViewportHeight(2));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(0, drawn);
+        assertEquals(WIDTH, drawn.getViewportWidth());
+        buffer.readEntry(1, drawn);
+        assertEquals(4, drawn.getViewportX());
+        assertEquals(14, drawn.getViewportY());
+        assertEquals(100, drawn.getViewportWidth());
+        assertEquals(50, drawn.getViewportHeight());
+        buffer.readEntry(2, drawn);
+        assertEquals(0, drawn.getViewportX());
+        assertEquals(HEIGHT, drawn.getViewportHeight());
 
         buffer.setViewport(new Viewport(1, 1, 1, 1));
         buffer.clear();
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
-        assertEquals(WIDTH, buffer.getViewportWidth(0));
+        buffer.readEntry(0, drawn);
+        assertEquals(WIDTH, drawn.getViewportWidth());
         assertThrows(IllegalArgumentException.class, () -> buffer.setViewport(null));
     }
 
@@ -378,15 +401,21 @@ final class CommandBufferTest
 
         assertEquals(0, buffer.size());
         assertEquals(0, buffer.getStageCount());
+        assertEquals(WIDTH * 2, buffer.getLogicalWidth());
+        assertEquals(HEIGHT * 2, buffer.getLogicalHeight());
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
-        assertEquals(WIDTH * 2, buffer.getViewportWidth(0));
-        assertEquals(HEIGHT * 2, buffer.getViewportHeight(0));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(0, drawn);
+        assertEquals(WIDTH * 2, drawn.getViewportWidth());
+        assertEquals(HEIGHT * 2, drawn.getViewportHeight());
         final LineTable table = new LineTable(HEIGHT);
         assertThrows(IllegalArgumentException.class, () -> buffer.lineScroll(0, table));
         assertThrows(IllegalArgumentException.class, () -> buffer.resize(0, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> buffer.resize(WIDTH, 0));
+        assertEquals(WIDTH * 2, buffer.getLogicalWidth());
         assertEquals(1, buffer.size());
-        assertEquals(WIDTH * 2, buffer.getViewportWidth(0));
+        buffer.readEntry(0, drawn);
+        assertEquals(WIDTH * 2, drawn.getViewportWidth());
 
         buffer.resize(WIDTH, HEIGHT);
         buffer.lineScroll(0, table);
@@ -395,20 +424,19 @@ final class CommandBufferTest
 
     /**
      * The guard band (ADR-0452): none by default, refused when negative or wider than the logical frame, kept by a
-     * clear, lowered to the width by a resize, and added to the left edge of the viewport of a read entry and of a read
-     * stage only, the getters giving the viewport as set.
+     * clear, lowered to the width by a resize, and added to the left edge of the viewport of an entry and of a stage,
+     * whichever read gives it.
      */
     @Test
     void testGuard()
     {
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
-        final GuardBand guard = buffer.getGuardBand();
-        assertEquals(0, guard.getColumns());
-        assertThrows(IllegalArgumentException.class, () -> guard.setColumns(-1));
-        assertThrows(IllegalArgumentException.class, () -> guard.setColumns(WIDTH + 1));
-        assertEquals(0, guard.getColumns());
+        assertEquals(0, buffer.getGuard());
+        assertThrows(IllegalArgumentException.class, () -> buffer.setGuard(-1));
+        assertThrows(IllegalArgumentException.class, () -> buffer.setGuard(WIDTH + 1));
+        assertEquals(0, buffer.getGuard());
 
-        guard.setColumns(6);
+        buffer.setGuard(6);
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
         buffer.setViewport(new Viewport(-6, 2, WIDTH + 12, 4));
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
@@ -424,7 +452,8 @@ final class CommandBufferTest
         assertEquals(0, command.getViewportX());
         assertEquals(WIDTH + 12, command.getViewportWidth());
         assertEquals(2, command.getViewportY());
-        assertEquals(-6, buffer.getViewportX(buffer.getEntry(1)));
+        buffer.readEntry(1, command);
+        assertEquals(-6, command.getViewportX() - buffer.getGuard());
         buffer.read(2, command);
         assertEquals(Integer.MAX_VALUE, command.getViewportX());
         final RenderStage stage = new RenderStage();
@@ -433,11 +462,11 @@ final class CommandBufferTest
         assertEquals(WIDTH + 12, stage.getViewportWidth());
 
         buffer.clear();
-        assertEquals(6, buffer.getGuardBand().getColumns());
-        buffer.getGuardBand().setColumns(WIDTH);
+        assertEquals(6, buffer.getGuard());
+        buffer.setGuard(WIDTH);
         buffer.resize(WIDTH / 2, HEIGHT);
-        assertEquals(WIDTH / 2, buffer.getGuardBand().getColumns());
-        buffer.getGuardBand().setColumns(0);
+        assertEquals(WIDTH / 2, buffer.getGuard());
+        buffer.setGuard(0);
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
         buffer.read(0, command);
         assertEquals(0, command.getViewportX());
@@ -476,15 +505,15 @@ final class CommandBufferTest
             }
         };
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
-        buffer.getGuardBand().setColumns(8);
+        buffer.setGuard(8);
         final int width = WIDTH + 16;
+        final RenderCommand command = new RenderCommand();
         for (final int[] values : viewports)
         {
             buffer.clear();
             buffer.setViewport(new Viewport(values[0], values[1], values[2], values[3]));
             buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
             buffer.lineScroll(0, new LineTable(HEIGHT));
-            final RenderCommand command = new RenderCommand();
             buffer.read(0, command);
             final RenderStage stage = new RenderStage();
             buffer.readStage(0, stage);
@@ -504,8 +533,8 @@ final class CommandBufferTest
     }
 
     /**
-     * A read fills the holder with the values the getters give for the entry of the same rank, the viewport and the
-     * whole frame included (ADR-0156).
+     * A read in drawing order fills the holder with the values of the read of the same entry in submission order, the
+     * viewport and the whole frame included (ADR-0156, ADR-0485).
      */
     @Test
     void testRead()
@@ -529,7 +558,8 @@ final class CommandBufferTest
         for (int rank = 0; rank < buffer.size(); rank++)
         {
             buffer.read(rank, command);
-            assertRead(buffer, buffer.getEntry(rank), command);
+            // The entry added last has the lowest layer: it is drawn first.
+            assertRead(buffer, buffer.size() - 1 - rank, command);
         }
         buffer.read(0, command);
         assertEquals(TEXTURE + 1, command.getTexture());
@@ -545,12 +575,13 @@ final class CommandBufferTest
         assertEquals(HEIGHT, command.getViewportHeight());
 
         assertThrows(IllegalArgumentException.class, () -> buffer.read(0, null));
+        assertThrows(IllegalArgumentException.class, () -> buffer.readEntry(0, null));
         assertThrows(IndexOutOfBoundsException.class, () -> buffer.read(2, command));
         assertThrows(IndexOutOfBoundsException.class, () -> buffer.read(-1, command));
     }
 
     /**
-     * Checks a holder against the getters of an entry.
+     * Checks a holder against the read of an entry in submission order.
      *
      * @param buffer The buffer.
      * @param entry The entry index.
@@ -558,27 +589,29 @@ final class CommandBufferTest
      */
     private static void assertRead(CommandBuffer buffer, int entry, RenderCommand command)
     {
-        assertEquals(buffer.getTexture(entry), command.getTexture());
-        assertEquals(buffer.getSourceX(entry), command.getSourceX());
-        assertEquals(buffer.getSourceY(entry), command.getSourceY());
-        assertEquals(buffer.getSourceWidth(entry), command.getSourceWidth());
-        assertEquals(buffer.getSourceHeight(entry), command.getSourceHeight());
-        assertEquals(buffer.getX(entry), command.getX());
-        assertEquals(buffer.getY(entry), command.getY());
-        assertEquals(buffer.getScaleX(entry), command.getScaleX());
-        assertEquals(buffer.getScaleY(entry), command.getScaleY());
-        assertEquals(buffer.getRotation(entry), command.getRotation());
-        assertEquals(buffer.getPivotX(entry), command.getPivotX());
-        assertEquals(buffer.getPivotY(entry), command.getPivotY());
-        assertEquals(buffer.getTint(entry), command.getTint());
-        assertEquals(buffer.getAlpha(entry), command.getAlpha());
-        assertEquals(buffer.getLayer(entry), command.getLayer());
-        assertEquals(buffer.getBlend(entry), command.getBlend());
-        assertEquals(buffer.getNormalMap(entry), command.getNormalMap());
-        assertEquals(buffer.getViewportX(entry), command.getViewportX());
-        assertEquals(buffer.getViewportY(entry), command.getViewportY());
-        assertEquals(buffer.getViewportWidth(entry), command.getViewportWidth());
-        assertEquals(buffer.getViewportHeight(entry), command.getViewportHeight());
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(entry, drawn);
+        assertEquals(drawn.getTexture(), command.getTexture());
+        assertEquals(drawn.getSourceX(), command.getSourceX());
+        assertEquals(drawn.getSourceY(), command.getSourceY());
+        assertEquals(drawn.getSourceWidth(), command.getSourceWidth());
+        assertEquals(drawn.getSourceHeight(), command.getSourceHeight());
+        assertEquals(drawn.getX(), command.getX());
+        assertEquals(drawn.getY(), command.getY());
+        assertEquals(drawn.getScaleX(), command.getScaleX());
+        assertEquals(drawn.getScaleY(), command.getScaleY());
+        assertEquals(drawn.getRotation(), command.getRotation());
+        assertEquals(drawn.getPivotX(), command.getPivotX());
+        assertEquals(drawn.getPivotY(), command.getPivotY());
+        assertEquals(drawn.getTint(), command.getTint());
+        assertEquals(drawn.getAlpha(), command.getAlpha());
+        assertEquals(drawn.getLayer(), command.getLayer());
+        assertEquals(drawn.getBlend(), command.getBlend());
+        assertEquals(drawn.getNormalMap(), command.getNormalMap());
+        assertEquals(drawn.getViewportX(), command.getViewportX());
+        assertEquals(drawn.getViewportY(), command.getViewportY());
+        assertEquals(drawn.getViewportWidth(), command.getViewportWidth());
+        assertEquals(drawn.getViewportHeight(), command.getViewportHeight());
     }
 
     /**
@@ -601,14 +634,18 @@ final class CommandBufferTest
         final RenderCommand command = new RenderCommand();
         assertEquals(8, buffer.getCapacity());
         assertEquals(5, buffer.size());
-        assertEquals(4, buffer.getEntry(0));
-        assertEquals(3, buffer.getTexture(3));
+        buffer.read(0, command);
+        assertEquals(4, command.getTexture());
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(3, drawn);
+        assertEquals(3, drawn.getTexture());
         for (int i = 0; i < 5; i++)
         {
-            assertEquals(MODES[i % MODES.length], buffer.getBlend(i));
-            assertEquals(i + 1, buffer.getNormalMap(i));
+            buffer.readEntry(i, drawn);
+            assertEquals(MODES[i % MODES.length], drawn.getBlend());
+            assertEquals(i + 1, drawn.getNormalMap());
             buffer.read(i, command);
-            final int entry = buffer.getEntry(i);
+            final int entry = command.getTexture();
             assertEquals(entry + 2, command.getIndexMap());
             assertEquals(entry + 3, command.getLinePalette());
         }
@@ -631,7 +668,8 @@ final class CommandBufferTest
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
         assertThrows(IllegalStateException.class, () -> buffer.position(0.0F, 0.0F));
         assertThrows(IllegalStateException.class, () -> buffer.layer(1));
-        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getEntry(0));
+        final RenderCommand command = new RenderCommand();
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.read(0, command));
         assertThrows(IllegalArgumentException.class, () -> buffer.add(TEXTURE, 0, 0, 0, SIZE));
         assertThrows(IllegalArgumentException.class, () -> buffer.add(TEXTURE, 0, 0, SIZE, 0));
 
@@ -639,9 +677,9 @@ final class CommandBufferTest
         assertThrows(IllegalArgumentException.class, () -> buffer.alpha(-0.1F));
         assertThrows(IllegalArgumentException.class, () -> buffer.alpha(1.1F));
         assertThrows(IllegalArgumentException.class, () -> buffer.alpha(Float.NaN));
-        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getTexture(1));
-        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getTexture(-1));
-        assertThrows(IndexOutOfBoundsException.class, () -> buffer.getEntry(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readEntry(1, command));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.readEntry(-1, command));
+        assertThrows(IndexOutOfBoundsException.class, () -> buffer.read(1, command));
     }
 
     /**
@@ -665,7 +703,9 @@ final class CommandBufferTest
         buffer.alpha(0.5F);
 
         assertEquals(1, buffer.size());
-        assertEquals(0.5F, buffer.getAlpha(0));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(0, drawn);
+        assertEquals(0.5F, drawn.getAlpha());
         assertEquals(4, buffer.getStageCount());
         assertStage(buffer, stage, 0, -1, OTHER, new Viewport(10, 20, 30, 40));
         assertStage(buffer, stage, 1, 0, EFFECT, new Viewport(0, 0, WIDTH, HEIGHT));
@@ -969,6 +1009,7 @@ final class CommandBufferTest
     private static long frames(CommandBuffer buffer, Viewport viewport, RenderCommand command, RenderStage stage)
     {
         long checksum = 0L;
+        final RenderCommand drawn = new RenderCommand();
         for (int frame = 0; frame < 1000; frame++)
         {
             buffer.clear();
@@ -1004,8 +1045,8 @@ final class CommandBufferTest
             }
             for (int rank = 0; rank < buffer.size(); rank++)
             {
-                final int entry = buffer.getEntry(rank);
-                checksum += buffer.getTexture(entry) + buffer.getViewportWidth(entry) + buffer.getBlend(entry).ordinal();
+                buffer.read(rank, drawn);
+                checksum += drawn.getTexture() + drawn.getViewportWidth() + drawn.getBlend().ordinal();
                 buffer.read(rank, command);
                 checksum += command.getTexture() + command.getViewportWidth() + command.getBlend().ordinal()
                             + command.getNormalMap() + command.getIndexMap() + command.getLinePalette()

@@ -65,8 +65,8 @@ final class JumpableCodec implements TraitCodec<Jumpable>
      */
     private static boolean isValid(double impulse, double coyote, double buffer, double cut)
     {
-        final boolean times = StandardCodecs.isFinitePositive(coyote) && StandardCodecs.isFinitePositive(buffer);
-        return StandardCodecs.isFinitePositive(impulse) && times && cut >= 0.0 && cut <= 1.0;
+        final boolean times = StandardCodecs.isFiniteNotNegative(coyote) && StandardCodecs.isFiniteNotNegative(buffer);
+        return StandardCodecs.isFiniteNotNegative(impulse) && times && cut >= 0.0 && cut <= 1.0;
     }
 
     /**

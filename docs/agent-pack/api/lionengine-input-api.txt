@@ -23,6 +23,11 @@ final class ActionFrame
   String toString()
 enum ActionKind
   DIGITAL, ANALOG
+final class ActionSet
+  ActionSet()
+  Action digital(String name)
+  Action analog(String name)
+  List<Action> getActions()
 abstract class AdapterDevice implements InputDevice
   long getDroppedCount()
   void attach(InputState state)
@@ -37,7 +42,9 @@ final class Bindings
   static final String ACTIONS
   static final String CODE
   static final String DEAD_ZONE
+  static final String THRESHOLD
   static final double DEFAULT_DEAD_ZONE
+  static final double DEFAULT_THRESHOLD
   static final String NEGATIVE
   static Schema getSchema()
   static Bindings read(JsonValue root, List<Action> actions)
@@ -45,6 +52,7 @@ final class Bindings
   List<Action> getActions()
   boolean contains(Action action)
   int[] getCodes(Action action)
+  int getSign(Action action, int code)
   List<Action> getActions(int code)
   void write(JsonWriter writer)
 final class BindingsBuilder
@@ -54,6 +62,7 @@ final class BindingsBuilder
   BindingsBuilder bind(Action action, int... codes)
   BindingsBuilder bindNegative(Action action, int... codes)
   BindingsBuilder bindAxis(Action action, int axis, int sign, double deadZone)
+  BindingsBuilder bindThreshold(Action action, int axis, int sign, double threshold)
   BindingsBuilder unbind(Action action, int code)
   BindingsBuilder clear(Action action)
   Bindings build()
@@ -131,6 +140,7 @@ interface InputDevice
   boolean isAttachedTo(InputState state)
   int getIndex()
   boolean isConnected()
+  default String getKeyCharacter(int code)
   default boolean canRumble()
   default void rumble(double low, double high, double seconds)
   default void stopRumble()
@@ -141,6 +151,7 @@ final class InputState
   InputState(Bindings bindings)
   Bindings getBindings()
   void setBindings(Bindings bindings)
+  TouchAreas getTouchAreas()
   void setHeld(Action action, boolean down)
   void setValue(Action action, double value)
   void press(int code)
@@ -157,6 +168,8 @@ final class InputState
   boolean wasConnected(int index)
   boolean wasDisconnected(int index)
   int getPressedCode()
+  int getPushedAxis()
+  int getPushedSign()
   boolean isDown(Action action)
   boolean wasPressed(Action action)
   boolean wasReleased(Action action)
@@ -305,6 +318,11 @@ final class Player
   boolean unassign(InputDevice device)
   boolean isAssigned(InputDevice device)
   List<InputDevice> getDevices()
+  boolean isGamepadConnected()
+  void rumble(double low, double high, double seconds)
+  void stopRumble()
+  void setRumble(boolean enabled)
+  boolean isRumbleEnabled()
 final class PointerButton
   static final int LEFT
   static final int RIGHT
@@ -317,6 +335,22 @@ interface PointerConversion
   double toLogicalY(double deviceY)
 interface PointerFilter
   boolean accept(int pointer)
+final class TouchAreas
+  static final int NONE
+  int add(Action action, double x, double y, double width, double height)
+  int addNegative(Action action, double x, double y, double width, double height)
+  void setBounds(int area, double x, double y, double width, double height)
+  void setEnabled(boolean enabled)
+  void setEnabled(int area, boolean visible)
+  boolean isEnabled()
+  boolean isEnabled(int area)
+  boolean isHeld(int area)
+  int find(double x, double y)
+  int getCount()
+  double getX(int area)
+  double getY(int area)
+  double getWidth(int area)
+  double getHeight(int area)
 final class TypedText
   static final int CAPACITY
   static boolean isTypable(int codePoint)

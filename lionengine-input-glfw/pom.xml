@@ -35,8 +35,9 @@
             <artifactId>lionengine-platform-lwjgl</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0032, ADR-0129: the GLFW key and mouse button tokens, compile-time constants of the GLFW bindings
-             of LWJGL (BSD-3-Clause, recorded in docs/dependencies.md); no LWJGL class is loaded by this module. -->
+        <!-- ADR-0032, ADR-0129, ADR-0472: the GLFW key and mouse button tokens, compile-time constants of the GLFW
+             bindings of LWJGL (BSD-3-Clause, recorded in docs/dependencies.md), and the names of the keys under the
+             layout of the player, the one GLFW call of this module. -->
         <dependency>
             <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl-glfw</artifactId>

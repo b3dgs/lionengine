@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.OperationGroup;
@@ -411,5 +412,43 @@ final class WorkspaceTest
 
         assertEquals(List.of("OPENED a.json"), first.getChanges());
         assertEquals(List.of("OPENED a.json", "CLOSED a.json"), last.getChanges());
+    }
+
+    /**
+     * Test the resources of a view: they give a document as it is at each reading, those of a playtest as it was when
+     * they were asked, both the file once it is closed or for another file (ADR-0480).
+     *
+     * @param folder The folder of the project.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testLiveResources(@TempDir Path folder) throws IOException
+    {
+        final File dust = Projects.write(folder, "dust.json", Projects.DRAG_TWO);
+        final Workspace workspace = Projects.engine(folder.toFile());
+        final Resources live = workspace.getLiveResources(dust);
+        final Resources edited = workspace.getEditedResources(dust);
+        workspace.open(dust);
+        workspace.apply(dust, Projects.drag(5L));
+
+        assertEquals(5L, drag(live));
+        assertEquals(2L, drag(edited));
+        assertEquals(5L, drag(workspace.getEditedResources(dust)));
+        assertFalse(live.exists(new ResourceKey("other.json")));
+        workspace.close(dust);
+        assertEquals(2L, drag(live));
+        final File missing = folder.resolve("other.json").toFile();
+        assertThrows(IllegalArgumentException.class, () -> workspace.getLiveResources(missing));
+    }
+
+    /**
+     * Reads the drag of the dust.
+     *
+     * @param resources The resources.
+     * @return The drag.
+     */
+    private static long drag(Resources resources)
+    {
+        return resources.readJson(new ResourceKey("dust.json"), new JsonReader()).asObject().get("drag").asLong();
     }
 }

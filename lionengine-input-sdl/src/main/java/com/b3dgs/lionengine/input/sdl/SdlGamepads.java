@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.input.sdl;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
@@ -28,7 +30,7 @@ import com.b3dgs.lionengine.platform.Platform;
 
 /**
  * The gamepads of the desktop, read with SDL3 through LWJGL, as a fixed number of device slots (REQ-IN-002,
- * REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0099, ADR-0121, ADR-0202, ADR-0465).
+ * REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0099, ADR-0121, ADR-0202, ADR-0465, ADR-0472).
  *
  * <p>
  * Created with the platform and the inbox of the loop, before the start, it starts a daemon thread named {@value
@@ -71,9 +73,16 @@ import com.b3dgs.lionengine.platform.Platform;
  * </p>
  *
  * <p>
- * Threads: the constructors on the application thread, before the platform starts; {@link #getGamepad(int)},
- * {@link #getGamepadCount()} and {@link #getDroppedCount()} from any thread; the methods of the slots as for any
- * {@link InputDevice}; {@link #close()} on the application thread once the loop stopped, or on the runtime thread.
+ * A machine without gamepads: {@link #openOrNone(Platform, Inbox, Log)} gives an adapter on every machine, without any
+ * slot where SDL cannot start, no natives for the system for example; the constructors throw (ADR-0472). A gamepad that
+ * is only not plugged in is no such case: its slot is there, disconnected.
+ * </p>
+ *
+ * <p>
+ * Threads: the constructors and {@link #openOrNone(Platform, Inbox, Log)} on the application thread, before the
+ * platform starts; {@link #getGamepad(int)}, {@link #getGamepadCount()} and {@link #getDroppedCount()} from any thread;
+ * the methods of the slots as for any {@link InputDevice}; {@link #close()} on the application thread once the loop
+ * stopped, or on the runtime thread.
  * </p>
  *
  * @since 11.0.0
@@ -89,6 +98,51 @@ public final class SdlGamepads implements Gamepads, AutoCloseable
 
     /** Device index of the first slot. */
     private static final int FIRST_INDEX = 1;
+
+    /**
+     * Opens {@link #DEFAULT_SLOTS} gamepad slots as {@link #SdlGamepads(Platform, Inbox)}, or gives an adapter without
+     * slot when SDL cannot initialize its gamepads, so that a game runs the same code on a machine without them
+     * (ADR-0472).
+     *
+     * @param platform The platform, told the focus changes (never {@code null}).
+     * @param inbox The inbox of the loop (never {@code null}).
+     * @param log The log, receiving a warning with the cause when there are no gamepads (never {@code null}).
+     * @return The gamepads, to close as any other; {@link #getGamepadCount()} is {@code 0} without SDL.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static SdlGamepads openOrNone(Platform platform, Inbox inbox, Log log)
+    {
+        return openOrNone(platform, inbox, log, new LwjglSdl());
+    }
+
+    /**
+     * Opens the slots on given SDL calls, or gives an adapter without slot.
+     *
+     * @param platform The platform (never {@code null}).
+     * @param inbox The inbox of the loop (never {@code null}).
+     * @param log The log (never {@code null}).
+     * @param backend The SDL calls.
+     * @return The gamepads.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    static SdlGamepads openOrNone(Platform platform, Inbox inbox, Log log, SdlBackend backend)
+    {
+        if (log == null)
+        {
+            throw new IllegalArgumentException("Log must not be null");
+        }
+        SdlGamepads gamepads;
+        try
+        {
+            gamepads = new SdlGamepads(platform, inbox, DEFAULT_SLOTS, backend);
+        }
+        catch (final IllegalStateException exception)
+        {
+            log.log(LogLevel.WARNING, "No gamepad library: the game runs without gamepads", exception);
+            gamepads = new SdlGamepads(platform, inbox, backend);
+        }
+        return gamepads;
+    }
 
     /** Platform that tells the focus changes. */
     private final Platform platform;
@@ -157,6 +211,21 @@ public final class SdlGamepads implements Gamepads, AutoCloseable
         thread.start();
         loop.awaitStart();
         platform.addFocusListener(loop);
+    }
+
+    /**
+     * Creates an adapter without slot: SDL is not called and its thread never starts.
+     *
+     * @param platform The platform.
+     * @param inbox The inbox of the loop.
+     * @param backend The SDL calls, never used.
+     */
+    private SdlGamepads(Platform platform, Inbox inbox, SdlBackend backend)
+    {
+        this.platform = platform;
+        slots = new GamepadSlots(backend, inbox, 0, FIRST_INDEX);
+        loop = new SdlLoop(backend, slots);
+        thread = new Thread(loop, THREAD_NAME);
     }
 
     @Override

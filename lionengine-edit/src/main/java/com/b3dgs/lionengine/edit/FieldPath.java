@@ -21,6 +21,7 @@ import java.math.RoundingMode;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
@@ -429,10 +430,7 @@ public final class FieldPath
      */
     public Operation write(JsonObject parent, JsonValue value)
     {
-        if (value == null)
-        {
-            throw new IllegalArgumentException("Value must not be null");
-        }
+        Checks.notNull(value, "Value");
         JsonValue node = parent;
         Operation operation = null;
         for (int level = 0; level < tokens.length && operation == null; level++)

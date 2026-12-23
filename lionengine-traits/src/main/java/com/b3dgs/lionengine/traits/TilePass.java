@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.physics.SideQuery;
 import com.b3dgs.lionengine.physics.SlopeQuery;
+import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * The static shapes in the push-out of {@link CollisionSystem}: the solid shapes, the one-way platforms, the slopes and
@@ -43,7 +44,9 @@ final class TilePass
     private final SidePass sides = new SidePass();
     /** The tile contact listeners. */
     private final TileListeners listeners = new TileListeners();
-    /** The box of a slope or of a sided cell reported to the listeners. */
+    /** The rows of a mover in which a shape stops it on X. */
+    private final Box rows = new Box();
+    /** The box of a slope reported to the listeners. */
     private final Box cell = new Box();
     /** The solid shapes, {@code null} for none. */
     private ShapeQuery shapeQuery;
@@ -147,7 +150,7 @@ final class TilePass
 
     /**
      * Returns the side that stops a mover moving on X: the nearest one of the solid shapes it does not step onto and of
-     * the sided cells it was beyond.
+     * the sided cells it was beyond, those in its rows only ({@link TilePushOut#toRows(Box, Box)}).
      *
      * @param end The box of the mover at its end X and its vertical reference.
      * @param mover The mover.
@@ -159,11 +162,23 @@ final class TilePass
      */
     double wall(Box end, Mover mover, double step, boolean right)
     {
-        solids.find(shapeQuery, end);
+        TilePushOut.toRows(end, rows);
+        solids.find(shapeQuery, rows);
         solids.keepAbove(step);
-        final double side = sides.wall(end, mover.getStartMinX(), mover.getStartMaxX(), right);
-        return right ? Math.min(solids.lowest(false, Double.NEGATIVE_INFINITY), side)
-                     : Math.max(solids.highest(false, Double.POSITIVE_INFINITY), side);
+        final double wall;
+        if (right)
+        {
+            final FoundBoxes cells = sides.block(rows, TileSides.LEFT, mover.getStartMaxX());
+            wall = Math.min(solids.lowest(false, Double.NEGATIVE_INFINITY),
+                            cells.lowest(false, Double.NEGATIVE_INFINITY));
+        }
+        else
+        {
+            final FoundBoxes cells = sides.block(rows, TileSides.RIGHT, mover.getStartMinX());
+            wall = Math.max(solids.highest(false, Double.POSITIVE_INFINITY),
+                            cells.highest(false, Double.POSITIVE_INFINITY));
+        }
+        return wall;
     }
 
     /**
@@ -191,7 +206,7 @@ final class TilePass
         solids.find(shapeQuery, end);
         platforms.find(platformQuery, end);
         final double floor = Math.max(solids.highest(true, under), platforms.highest(true, bottom));
-        return Math.max(floor, sides.floor(end, bottom));
+        return Math.max(floor, sides.block(end, TileSides.TOP, bottom).highest(true, bottom));
     }
 
     /**
@@ -205,7 +220,8 @@ final class TilePass
     double ceiling(Box end, double over, double top)
     {
         solids.find(shapeQuery, end);
-        return Math.min(solids.lowest(true, over), sides.ceiling(end, top));
+        final FoundBoxes cells = sides.block(end, TileSides.BOTTOM, top);
+        return Math.min(solids.lowest(true, over), cells.lowest(true, Double.NEGATIVE_INFINITY));
     }
 
     /**
@@ -219,8 +235,10 @@ final class TilePass
      */
     void report(long id, MoverSide side, double limit, double center)
     {
-        final Box shape = listeners.find(solids, Mover.isVertical(side), limit, center, Double.POSITIVE_INFINITY);
-        listeners.contact(id, side, sides.or(shape, cell, limit));
+        final boolean vertical = Mover.isVertical(side);
+        final Box shape = listeners.find(solids, vertical, limit, center, Double.POSITIVE_INFINITY);
+        final Box sided = listeners.find(sides.getBlocking(), vertical, limit, center, Double.POSITIVE_INFINITY);
+        listeners.contact(id, side, closer(shape, sided, vertical, center));
     }
 
     /**
@@ -237,7 +255,8 @@ final class TilePass
     {
         final Box floor = listeners.find(solids, true, top, center, under);
         final Box platform = listeners.find(platforms, true, top, center, bottom);
-        listeners.contact(id, MoverSide.FLOOR, sides.or(closer(floor, platform, center), cell, top));
+        final Box sided = listeners.find(sides.getBlocking(), true, top, center, bottom);
+        listeners.contact(id, MoverSide.FLOOR, closer(closer(floor, platform, true, center), sided, true, center));
     }
 
     /**
@@ -252,14 +271,15 @@ final class TilePass
     }
 
     /**
-     * Returns the shape whose center is nearer to a center on X, the first on a tie.
+     * Returns the shape whose center is nearer to a center on an axis, the first on a tie.
      *
      * @param first The first shape, {@code null} if none.
      * @param second The second shape, {@code null} if none.
-     * @param center The center, in meters.
+     * @param vertical {@code true} for shapes met on Y, compared on X, {@code false} for shapes met on X.
+     * @param center The center on the axis compared, in meters.
      * @return The nearer shape, {@code null} if both are {@code null}.
      */
-    private static Box closer(Box first, Box second, double center)
+    private static Box closer(Box first, Box second, boolean vertical, double center)
     {
         final Box found;
         if (first == null)
@@ -268,10 +288,22 @@ final class TilePass
         }
         else
         {
-            final boolean firstNearer = second == null
-                                        || Math.abs(first.getX() - center) <= Math.abs(second.getX() - center);
+            final boolean firstNearer = second == null || gap(first, vertical, center) <= gap(second, vertical, center);
             found = firstNearer ? first : second;
         }
         return found;
+    }
+
+    /**
+     * Returns the distance from the center of a shape to a center on an axis.
+     *
+     * @param shape The shape.
+     * @param vertical {@code true} for a shape met on Y, compared on X, {@code false} for a shape met on X.
+     * @param center The center on the axis compared, in meters.
+     * @return The distance, in meters.
+     */
+    private static double gap(Box shape, boolean vertical, double center)
+    {
+        return Math.abs((vertical ? shape.getX() : shape.getY()) - center);
     }
 }

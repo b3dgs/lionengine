@@ -3,14 +3,14 @@
 - Status: VALIDATED (owner answers of 2026-12-02, [ADR-0146](../decisions/0146-composition-feature-page-lifecycle-listener-android-background-order-and-batches.md))
 - Owner: project owner
 - Roadmap phase: Phase 3, see [`../roadmap.md`](../roadmap.md)
-- Affected modules: `composition`; `platform-api`, `platform-awt`, `platform-lwjgl`, `platform-android` and `test-support` for the lifecycle listener (batch 1); `lionengine-examples`, `android/examples`; `lionengine-showcase` and `android/showcase` (batch 5)
-- Requirements: `REQ-PLATFORM-002`, `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011` (master pause), `REQ-MAP-005`, `REQ-MAP-008`, `REQ-DOC-001`, `REQ-DOC-002`
+- Affected modules: `composition`; `platform-api`, `platform-awt`, `platform-lwjgl`, `platform-android` and `test-support` for the lifecycle listener (batch 1); `launcher-awt`, `launcher-lwjgl` and `launcher-android` over it (ADR-0487); `lionengine-examples`, `android/examples`; `lionengine-showcase` and `android/showcase` (batch 5)
+- Requirements: `REQ-PLATFORM-002`, `REQ-PLATFORM-006` (the launch types, ADR-0487), `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011` (master pause), `REQ-MAP-005`, `REQ-MAP-008`, `REQ-DOC-001`, `REQ-DOC-002`
 - Applicable ADRs: `ADR-0018`, `ADR-0021`, `ADR-0029`, `ADR-0031` (sections 3 and 4), `ADR-0040`, `ADR-0048`, `ADR-0069`, `ADR-0083`, `ADR-0090`, `ADR-0092`, `ADR-0117` (decision 3), `ADR-0121`, `ADR-0136`, `ADR-0145` (decision 4), `ADR-0146`
 - Open questions involved: `OQ-191`, resolved by ADR-0146 decision 1 and delivered by batch 1 (ADR-0147)
 
 ## Objective
 
-`composition` is the optional module that saves a game the wiring every game repeats today (`ShowcaseGame`, `ShowcaseActivity`, `DesktopLauncher`): views pairing a camera with a viewport, split screen, the camera following an object of the world, a ready-made scene holding a world, a tile map with its collision, a background and music, and the audio pausing when the application goes to the background. Nothing depends on it (ADR-0031, ADR-0048): a game may keep its own wiring.
+`composition` is the optional module that saves a game the wiring every game repeated before it: views pairing a camera with a viewport, split screen, the camera following an object of the world, a ready-made scene holding a world, a tile map with its collision, a background and music, and the audio pausing when the application goes to the background. No module of the foundation needs it (ADR-0031, ADR-0048): a game may keep its own wiring. Since ADR-0487 it also holds what the launchers of the front-ends share, `LaunchOptions`, `GameFactory`, `GameContext` and `GameLaunch`.
 
 ## Out of scope
 
@@ -33,7 +33,7 @@
 ### Views and split screen (batch 2, ADR-0031 section 3)
 
 - A `View` pairs one `Camera` with one `Viewport` of `render-api` (a rectangle of the logical frame, pixels, origin top-left, Y down). The camera's frame size is the viewport's size: changing the viewport resizes the camera (`Camera.setFrameSize`), from the next frame.
-- Rendering one view: set the viewport on the `CommandBuffer` (it clips and offsets the following commands, positions relative to the viewport), take the camera's `ViewTransform` with the frame's `alpha` (ADR-0029, `REQ-CAM-009`), emit the layers of the view; after the last view, reset the viewport. A view renders nothing outside its viewport.
+- Rendering one view: set the viewport on the `CommandBuffer` (it clips and offsets the following commands, positions relative to the viewport), sample the camera into the `CameraView` of the view with the frame's `alpha` (ADR-0029, ADR-0484, `REQ-CAM-009`), emit the layers of the view; after the last view, reset the viewport. A view renders nothing outside its viewport.
 - Several views are rendered in the order given, each with its own camera; a scene renders the same world in each.
 - Split layouts (ADR-0146 decision 5): two views side by side, two stacked, or four quarters of the logical frame, each an integer division, the odd pixel to the right or bottom view. A resize never changes the logical frame (ADR-0031 section 4), so the layout does not change with the window.
 - Per-frame paths allocate nothing in steady state (`REQ-RT-006`).
@@ -41,15 +41,16 @@
 
 ### Camera follow adapter (batch 3, ADR-0029, ADR-0092)
 
-- The `FollowLookup` of `camera` over a `World` of `ecs` and its `Transformable` storage of `traits`, today `WorldFollowLookup` of `examples.camera`, moves into `composition` with the same behavior: `locate(key, position)` writes the object center in meters, Y up, at index `0` and `1` and returns `true` for a live object with a `Transformable`; it returns `false` and writes nothing for an absent object, a removed one or a stale ID; it never throws for an unknown key and allocates nothing (`REQ-CAM-004`). The camera then stops following and keeps its last position.
-- `CameraFollowExample` uses it; the copy in `examples.camera` is removed.
+- The `FollowLookup` of `camera` over a `World` of `ecs` and its `Transformable` storage of `traits`, `WorldFollowLookup`, moved from `examples.camera` with the same behavior: `locate(key, position)` writes the object center in meters, Y up, at index `0` and `1` and returns `true` for a live object with a `Transformable`; it returns `false` and writes nothing for an absent object, a removed one or a stale ID; it never throws for an unknown key and allocates nothing (`REQ-CAM-004`). The camera then stops following and keeps its last position.
+- `CameraFollowExample` uses it.
 
 ### Ready-made scene content (batch 4, ADR-0031 section 3, ADR-0040)
 
 - A `Scene` of `runtime` (`REQ-SCENE-001`: the scene contract knows nothing of the world; `composition` provides the content) that holds a `World`, one or more views, an optional tile map with its collision hand-over, an optional background and an optional music, and that a game extends or configures with its own objects and systems.
-- Step order (ADR-0040, ADR-0092): the input states advance (the update callback of the wiring), each camera captures its position (`capture()`), the world updates (its systems in their slots, then the flush), each camera updates with the step in seconds (the follow target sampled there), the background advances (`ParallaxLayer.advance`).
+- Step order (ADR-0040, ADR-0092): the input states advance (the update callback of the wiring), each camera captures its position (`capture()`), the world updates (its systems in their slots, then the flush), each camera updates with the step in seconds (the follow target sampled there), the background advances (`ParallaxLayer.update`).
 - Frame order: for each view, its viewport, the background layers (`ParallaxLayer.render` with the view's scroll), the tile map (`TileMap.render` with the camera's whole-pixel rectangle, `REQ-MAP-005`), then the game's own layers; the render reads state only (`REQ-LOOP-006`).
-- Tile collision: the tile map is the `ShapeQuery` of the `CollisionSystem` (ADR-0083, ADR-0090, `REQ-MAP-008`); a level read with `TiledMapLoader.loadLevel` (ADR-0136) gives the map and its objects.
+- A level of the engine format (follow-up of the review, [ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `level(maps, ground, collision)` in place of `tileMap`, or `setLevel(maps, ground)` later: the maps are drawn in the order of the level up to the ground, then the game's own layers, then the maps above; each map is drawn where it is placed.
+- Tile collision: the tile map, or the ground of a level with its marks, is given whole to the `CollisionSystem` as its `TileShapes`, slopes and sided cells included (ADR-0083, ADR-0090, ADR-0463, `REQ-MAP-008`); a level read with `TiledMapLoader.loadLayers` (ADR-0136, ADR-0475) gives the maps and their objects.
 - Music: a `LongSound` played on `enter` and stopped on `exit`; the background audio pause of batch 1 registered with the scene's wiring and removed when it is released.
 - Loop wiring (ADR-0040, [`../architecture/interfaces.md`](../architecture/interfaces.md) section 4): the steps 2 to 6 of the startup wiring done for the game, the platform, the render backend, the resources and the audio given by the game, which keeps their ownership.
 - The platformer demonstrator of Phase 3 (a tile map, a player that runs, jumps and collides, a following camera, sounds) is the example of this batch, headless-tested.
@@ -60,12 +61,12 @@
 - `Showcase.setAudioPaused` and the `onPause` and `onResume` code of `ShowcaseActivity` are removed: the background audio pause of batch 1 replaces them (ADR-0145 decision 4 ends).
 - A game measuring its frames or deriving values from its input in the same step does it through an optional loop hook of the wiring, called at the start of each step, before the input states advance, and before and after each render (ADR-0153).
 
-Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-0383](../decisions/0383-objects-of-a-level-in-composition.md), `REQ-EDIT-008`): `composition` gains `level` and builds the objects of a level of the engine format: `LevelObjects` (`new LevelObjects(resources, traits, kinds, world)`, `build(level)`) creates in the world the objects of the object layers of a level, each object file read once per build with the values of an object over it, its `Transformable` placed at the position of the object or added when its file names none, and the registry ids of the game created by the `LevelObjectKind` their factory returns from the values; every definition is read before anything is created, and the IDs are returned in the order of the level. `LevelObjects.check(resources, traits, kinds)` is the check of the values a game gives to its `LevelLoader`, a wrong value refused where the level file writes it. The tile maps of a level come from `LevelMaps` of `level` and are handed to `WorldScene` as before; example `LevelSceneExample`, the hills of `PlatformGameExample` as a level file. The other classes of this page are unchanged.
+Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-0383](../decisions/0383-objects-of-a-level-in-composition.md), `REQ-EDIT-008`): `composition` gains `level` and builds the objects of a level of the engine format: `LevelObjects` (`new LevelObjects(resources, traits, kinds, world)`, `build(level)`) creates in the world the objects of the object layers of a level, each object file read once per build with the values of an object over it, its `Transformable` placed at the position of the object or added when its file names none, and the registry ids of the game created by the `LevelObjectKind` their factory returns from the values; every definition is read before anything is created, and the IDs are returned in the order of the level. `LevelObjects.check(resources, traits, kinds)` is the check of the values a game gives to its `LevelLoader`, a wrong value refused where the level file writes it. The tile maps of a level come from `LevelMaps` of `level` and are handed to `WorldScene`, all of them since ADR-0481 (`level`, `setLevel`); `LevelObjects` and `LevelObjectKind` are in the package `composition.level` since ADR-0485; example `LevelSceneExample`, the hills of `PlatformGameExample` as a level file. The other classes of this page are unchanged.
 
 ## Envisaged APIs / contracts
 
 - `platform-api`: `LifecycleListener`; `Platform.addLifecycleListener`, `removeLifecycleListener` (ADR-0146 decision 1; delivered by batch 1).
-- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4, ADR-0151: `WorldScene`, `WorldSceneBuilder`, `GameWiring`); the loop hook `LoopHook` and `GameWiring.setLoopHook` (batch 5, ADR-0153; `afterStep` and `GameWiring.stop()` since ADR-0467). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
+- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4, ADR-0151: `WorldScene`, `WorldSceneBuilder`, `GameWiring`); the loop hook `LoopHook` and `GameWiring.setLoopHook` (batch 5, ADR-0153; `afterStep` and `GameWiring.stop()` since ADR-0467); the saved document `SavedDocument` ([`save-data.md`](save-data.md), ADR-0481); the launch of a game, `LaunchOptions`, `GameFactory`, `GameContext` and `GameLaunch`, and `GameWiring.start()` for a game with a scene flow (ADR-0487). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
 
 ## Batches (order)
 
@@ -88,7 +89,7 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-038
 
 ## Dependencies
 
-`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153) and the desktop `editor` (ADR-0384). Forbidden: any frontend module, `network`, `multiplayer`.
+`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `scenery` (the background layers and the depth layer, ADR-0483), `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048), `resources` (ADR-0481). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153), the desktop `editor` (ADR-0384) and the launchers `launcher-awt`, `launcher-lwjgl` and `launcher-android` (ADR-0487), which nothing depends on but games, `examples` and `showcase`. Forbidden: any frontend module, `network`, `multiplayer`.
 
 ## Tests
 
@@ -113,7 +114,15 @@ Batch 5 (2026-12-02, [ADR-0153](../decisions/0153-showcase-on-the-game-wiring-an
 
 2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `WorldScene` gives its map whole to the collision, slopes and sided cells included, which it left out before, and advances its animated tiles in `update`, so a game that did it itself stops; `WorldSceneBuilder.tileMap(map, collision)` refuses a world without `Movable`; `LevelObjects.build` flushes once, and the listeners of the world see each object at its place.
 
-2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LoopHook.afterStep()` runs once the scenes updated, `GameWiring.stop()` asks the loop to stop, and `LevelProgress` takes the `LevelOffset` of a level placed elsewhere than the origin, its areas and its restart point then in the world. Open: `WorldScene` and a level of several maps (`OQ-297`), sub-packages (`OQ-300`).
+2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LoopHook.afterStep()` runs once the scenes updated, `GameWiring.stop()` asks the loop to stop, and `LevelProgress` takes the `LevelOffset` of a level placed elsewhere than the origin, its areas and its restart point then in the world. Open: `WorldScene` and a level of several maps (`OQ-297`, closed on 2026-12-23), sub-packages (`OQ-300`, closed on 2026-12-23).
+
+2026-12-23, follow-up of the review ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `WorldSceneBuilder.level` and `WorldScene.setLevel` show the maps of a level, replaced between two steps; a map is drawn where it is placed, where it was drawn at the origin; `SavedDocument` keeps a file of the game over a `SaveStore`, and `composition` depends on `resources` for it. Tests: `WorldSceneLevelTest`, `SavedDocumentTest`, `LevelSceneExampleTest.testRestoreTiles`; examples `LevelSceneExample`, `SaveOnBackgroundExample`. Editor impact: none.
+
+2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md), owner answer to `OQ-311`): a game is launched by the launcher of its front-end, `AwtLauncher`, `LwjglLauncher` or `GameActivity`, three leaf modules, from its `LaunchOptions` and its `GameFactory`; it takes its wiring, its devices, its audio, its saves and its release from the `GameContext`; `GameLaunch` is the launch the launchers share, and the one of a headless test. `GameWiring.start()` starts with the scene a flow gave, and `start(Scene)` refuses a second first scene. The desktop examples run on `GameWiring`, no longer on a loop of their own, and the showcase on the launchers (`ShowcaseSetup`): its games read gamepads on AWT too. Tests: `GameLaunchTest`, `LaunchOptionsTest`, `GameWiringTest.testSceneFlow`, `AwtLauncherTest` and `LwjglLauncherTest` (platform tests), `LaunchExampleTest`, `ShowcaseSetupTest`; example `LaunchExample`. `launcher-android` is compiled, not built by Gradle nor run yet. Open: `OQ-331`. Editor impact: none.
+
+2026-12-23, follow-up of the review ([ADR-0484](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md), owner answer to `OQ-288`): `ViewFrame.getCameraView()` replaces `getTransform()` (batch 2): the reader of the camera of the view, sampled at the `alpha` of the frame, the same instance at each frame, read during the call of the renderer and neither kept nor sampled again. A frame of `View`, `Views` and `WorldScene` allocates nothing, where it allocated one `ViewTransform` per view. Tests: `ViewTest.testFrameValues`, `ViewsTest.testNoAllocation`, `WorldSceneTest.testNoAllocation`, `WorldSceneLevelTest`. Editor impact: none.
+
+2026-12-23, follow-up of the review ([ADR-0485](../decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md), owner answer to `OQ-300`): `LevelChange`, `LevelObjectKind`, `LevelObjects`, `LevelOffset` and `LevelProgress` are in the package `composition.level`; a game changes its imports, nothing else. The views stay in the root package, because `WorldScene` uses them and a package may not use its own sub-package. `GameWiring` takes the `Clock` of `core`. Open: `OQ-332`, the views. Editor impact: none.
 
 ## Acceptance criteria
 
@@ -128,8 +137,8 @@ Batch 5 (2026-12-02, [ADR-0153](../decisions/0153-showcase-on-the-game-wiring-an
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 180
 phase: 3
-modules: `composition`; `platform-api` and the platforms for the lifecycle listener
-requirements: REQ-PLATFORM-002, REQ-SCENE-001, REQ-CAM-004, REQ-MP-001, REQ-MAP-005, REQ-MAP-008
+modules: `composition`; `platform-api` and the platforms for the lifecycle listener; `launcher-awt`, `launcher-lwjgl`, `launcher-android` (ADR-0487)
+requirements: REQ-PLATFORM-002, REQ-PLATFORM-006, REQ-SCENE-001, REQ-CAM-004, REQ-MP-001, REQ-MAP-005, REQ-MAP-008
 batches: 5
 done: 1 (2026-12-02, ADR-0147), 2 (2026-12-02, ADR-0149), 3 (2026-12-02, ADR-0150), 4 (2026-12-02, ADR-0151), 5 (2026-12-02, ADR-0153)
 remaining: none

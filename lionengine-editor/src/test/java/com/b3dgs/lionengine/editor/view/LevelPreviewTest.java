@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.level.Level;
@@ -187,11 +187,13 @@ final class LevelPreviewTest
     private static boolean draws(CommandBuffer buffer, int[] source, int size, float x, float y)
     {
         boolean found = false;
+        final RenderCommand drawn = new RenderCommand();
         for (int entry = 0; entry < buffer.size(); entry++)
         {
+            buffer.readEntry(entry, drawn);
             found |= isSource(buffer, entry, source[0], source[1], size)
-                     && Float.compare(x, buffer.getX(entry)) == 0
-                     && Float.compare(y, buffer.getY(entry)) == 0;
+                     && Float.compare(x, drawn.getX()) == 0
+                     && Float.compare(y, drawn.getY()) == 0;
         }
         return found;
     }
@@ -208,8 +210,10 @@ final class LevelPreviewTest
      */
     private static boolean isSource(CommandBuffer buffer, int entry, int x, int y, int size)
     {
-        final boolean origin = buffer.getSourceX(entry) == x && buffer.getSourceY(entry) == y;
-        return origin && buffer.getSourceWidth(entry) == size && buffer.getSourceHeight(entry) == size;
+        final RenderCommand drawn = new RenderCommand();
+        buffer.readEntry(entry, drawn);
+        final boolean origin = drawn.getSourceX() == x && drawn.getSourceY() == y;
+        return origin && drawn.getSourceWidth() == size && drawn.getSourceHeight() == size;
     }
 
     /**
@@ -371,7 +375,9 @@ final class LevelPreviewTest
         assertEquals(1, count(buffer, 0, 0, SPRITE));
         assertEquals(2, count(buffer, 0, SPRITE, SPRITE));
         assertEquals(4, count(buffer, 0, 0, 1));
-        assertEquals(WIDTH, buffer.getViewportWidth(buffer.getEntry(0)));
+        final RenderCommand drawn = new RenderCommand();
+        buffer.read(0, drawn);
+        assertEquals(WIDTH, drawn.getViewportWidth());
 
         final RenderCommand command = new RenderCommand();
         buffer.read(buffer.size() - 1, command);

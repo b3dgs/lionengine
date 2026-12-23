@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -69,7 +70,7 @@ public final class TextStyle
      */
     public TextStyle align(TextAlign value)
     {
-        ImageCache.checkNotNull(value, "Align");
+        Checks.notNull(value, "Align");
         align = value;
         return this;
     }
@@ -83,7 +84,7 @@ public final class TextStyle
      */
     public TextStyle scale(int value)
     {
-        BitmapFont.checkScale(value);
+        Checks.positive(value, "Scale");
         scale = value;
         return this;
     }

@@ -16,11 +16,13 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
@@ -31,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * System {@code Dynamics}: steps the rigid bodies with gravity, forces, impulses, contacts and joints, puts the still
- * islands to sleep, stops the bullets at their time of impact and reports the contacts (REQ-DYN-001, REQ-DYN-002,
+ * islands to sleep, stops the swept bodies at their time of impact and reports the contacts (REQ-DYN-001, REQ-DYN-002,
  * REQ-DYN-003, REQ-DYN-004, REQ-DET-001, REQ-RT-006, ADR-0016, ADR-0017, ADR-0021, ADR-0082, ADR-0221, ADR-0224,
  * ADR-0227, ADR-0233, ADR-0239).
  *
@@ -49,20 +51,20 @@ import com.b3dgs.lionengine.traits.Transformable;
  * met whatever the layer and mask of the body;</li>
  * <li>narrow phase: the contact manifold of each candidate pair ({@link com.b3dgs.lionengine.physics.ContactManifold}),
  * at most two points, kept as a contact when it has a point; the contacts are in ascending key: the lower ID, its tiles
- * (by center) before its bodies (by ID); a contact is a sensor contact when one of its bodies is a sensor; sleeping
+ * (by center) before its bodies (by ID); a contact is a trigger contact when one of its bodies is a trigger; sleeping
  * bodies take part as the others;</li>
- * <li>waking ({@link RigidBody#isSleeping()}): the dynamic bodies of a contact without a sensor that ended, or that
- * began between bodies already stepped, wake; the islands (dynamic bodies linked by contacts without a sensor and by
+ * <li>waking ({@link RigidBody#isSleeping()}): the dynamic bodies of a contact without a trigger that ended, or that
+ * began between bodies already stepped, wake; the islands (dynamic bodies linked by contacts without a trigger and by
  * joints) that have an awake body wake whole, and so does a dynamic body touching, or jointed to, a moving kinematic
- * body; the step solves the contacts without a sensor and the joints that have an awake dynamic body, the others cost
+ * body; the step solves the contacts without a trigger and the joints that have an awake dynamic body, the others cost
  * no iteration;</li>
  * <li>velocity iterations: in each one, first the joints in creation order, then the contacts in ascending key, by
  * sequential impulses: on the normal (the sum clamped at zero) and the friction (clamped by the combined friction
  * times the normal impulse) of the contacts, warm started from the impulses of the point of the same feature key in
  * the contact of the same key at the previous step, the restitution applying only above the restitution threshold of
  * relative normal speed; on the constraints of the joints, warm started from their impulses of the previous step;</li>
- * <li>for each awake dynamic bullet ({@link RigidBody#isBullet()}), the time of impact of its move against the static
- * and kinematic bodies and the solid tiles, by conservative advancement: it moves only to its earliest hit
+ * <li>for each awake dynamic swept body ({@link RigidBody#isSwept()}), the time of impact of its move against the
+ * static and kinematic bodies and the solid tiles, by conservative advancement: it moves only to its earliest hit
  * (ADR-0233);</li>
  * <li>integrates the positions and the angles of the dynamic and kinematic bodies;</li>
  * <li>position iterations: split position correction of the depth beyond the slop, by the correction factor, then
@@ -90,9 +92,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * Units: meters, seconds, kilograms, degrees in the traits (radians inside). Determinism: every order is by object ID
- * and contact key, so the same world and inputs give the same results on one machine (REQ-DET-001); no hash order,
- * clock or random source. Results may differ in the last bits between the JVM and Android, where {@link Math#sqrt}
- * rounds alike but {@link Math#sin} and {@link Math#cos} need not (REQ-DET-002).
+ * and contact key, so the same world and inputs give the same results (REQ-DET-001); no hash order, clock or random
+ * source. The sines and the cosines are those of {@link com.b3dgs.lionengine.Angles} and {@link Math#sqrt} rounds
+ * exactly, so the results have the same bits on every platform (REQ-DET-003, ADR-0476).
  * </p>
  *
  * <p>
@@ -133,10 +135,12 @@ public final class DynamicsSystem implements SlottedSystem
     private final ContactSolver solver = new ContactSolver();
     /** The contact events and their listeners. */
     private final ContactEvents events = new ContactEvents();
-    /** The time of impact of the bullets. */
-    private final BulletSweep bullets;
+    /** The time of impact of the swept bodies. */
+    private final BodySweep sweep;
     /** The joints. */
     private final Joints joints;
+    /** The ray cast of the bodies. */
+    private final BodyRayCaster caster;
     /** The contacts of the step. */
     private ContactSet contacts;
     /** The contacts of the previous step. */
@@ -194,18 +198,16 @@ public final class DynamicsSystem implements SlottedSystem
      */
     public DynamicsSystem(World world, double cellSize, TraitStorage<?>[] excluded)
     {
-        if (world == null)
-        {
-            throw new IllegalArgumentException("World is null");
-        }
+        Checks.notNull(world, "World");
         this.world = world;
         transformables = world.getStorage(Transformable.TYPE);
         bodies = world.getStorage(RigidBody.TYPE);
         stepped = Bodies.createQuery(world, transformables, bodies, excluded);
         final int capacity = Math.max(1, bodies.getCapacity());
         narrowPhase = new NarrowPhase(cellSize, capacity);
-        bullets = new BulletSweep(capacity);
+        sweep = new BodySweep(capacity);
         state = new Bodies(capacity);
+        caster = BodyRayCaster.create(state);
         contacts = new ContactSet(capacity);
         previous = new ContactSet(capacity);
         joints = Joints.create(world, transformables, bodies);
@@ -263,7 +265,7 @@ public final class DynamicsSystem implements SlottedSystem
      * layer and mask, the friction and restitution of the solid tiles, moving from their previous position to their
      * current one over the step; a platform object is one-way, met only by a body above it at the start of the step
      * (ADR-0132); their contacts go to the {@link RigidContactListener}s with the ID of the object;</li>
-     * <li>the bodies that are not sensors, whose object is not already a solid, platform or pushable object of the
+     * <li>the bodies that are not triggers, whose object is not already a solid, platform or pushable object of the
      * collision, are solid objects for its movers at their bounding boxes at the end of the step
      * ({@link CollisionSystem#setSolidBodies(com.b3dgs.lionengine.traits.SolidBodies)}): the movers stand on them, are
      * carried, pushed, stopped and crushed by them (ADR-0210);</li>
@@ -293,10 +295,7 @@ public final class DynamicsSystem implements SlottedSystem
      */
     public void attach(CollisionSystem collision)
     {
-        if (collision == null)
-        {
-            throw new IllegalArgumentException("Collision system is null");
-        }
+        Checks.notNull(collision, "Collision system");
         if (coupling != null)
         {
             throw new IllegalStateException("Dynamics system already attached");
@@ -311,6 +310,43 @@ public final class DynamicsSystem implements SlottedSystem
         collision.setSolidBodies(created);
         world.addTraitListener(created);
         coupling = created;
+    }
+
+    /**
+     * Casts a ray against the bodies of the last step of the system and finds the nearest one it meets: the line of
+     * sight, or the shot, that {@link CollisionSystem#castRay(double, double, double, double, int, RayHit)} gives for
+     * the objects having a {@link Collidable} (ADR-0476).
+     *
+     * <p>
+     * The ray covers the points {@code (x + t * dx, y + t * dy)} for {@code t} in [0, 1]. The bodies are met where the
+     * last step left them, by their real shape, a circle, a turned box or a polygon: one moved or turned since is met
+     * as it was, and one added, given another shape or removed since is not met. Triggers are never met, and a body
+     * only if its layer is in the mask; its own mask is not read. The hit is that of {@link
+     * com.b3dgs.lionengine.physics.Ray}: the fraction of the ray, the contact point and the normal out of the shape; a
+     * body strictly containing the origin is met at {@code 0} with a normal of {@code (0, 0)}, and a ray that only
+     * grazes a shape does not meet it. On a tie, the lower ID.
+     * </p>
+     *
+     * <p>
+     * Neither the solid tiles nor the objects of an attached collision system are met: a game that needs them casts the
+     * same ray by {@link com.b3dgs.lionengine.physics.RayCaster} and by the collision system, and keeps the lowest
+     * fraction. The time of a cast grows with the number of bodies. Allocates nothing once its arrays fit the bodies (a
+     * warm-up cost). Runtime thread only.
+     * </p>
+     *
+     * @param x The origin horizontal coordinate, in meters, finite.
+     * @param y The origin vertical coordinate, in meters, finite.
+     * @param dx The displacement horizontal component, in meters, finite.
+     * @param dy The displacement vertical component, in meters, finite.
+     * @param mask The layers the ray meets, {@link Collidable#ALL_LAYERS} for every layer.
+     * @param hit The hit receiving the nearest contact, unchanged if none.
+     * @return The ID of the nearest body met, {@link World#NO_OBJECT} if none, before the first step included.
+     * @throws IllegalArgumentException If a value is not finite or the hit is {@code null}.
+     * @since 11.0.0
+     */
+    public long castRay(double x, double y, double dx, double dy, int mask, RayHit hit)
+    {
+        return caster.cast(x, y, dx, dy, mask, hit);
     }
 
     /**
@@ -443,7 +479,7 @@ public final class DynamicsSystem implements SlottedSystem
     /**
      * Returns the number of contacts the last step solved.
      *
-     * @return The contacts solved, those without a sensor and with an awake dynamic body.
+     * @return The contacts solved, those without a trigger and with an awake dynamic body.
      */
     int getSolvedCount()
     {
@@ -485,7 +521,7 @@ public final class DynamicsSystem implements SlottedSystem
             joints.solveVelocities(state);
             solver.solveVelocities(state, contacts);
         }
-        bullets.sweep(state, narrowPhase.getBroadPhase(), tiles, joints, settings, stepSeconds);
+        sweep.sweep(state, narrowPhase.getBroadPhase(), tiles, joints, settings, stepSeconds);
         state.integratePositions(stepSeconds);
         for (int i = 0; i < settings.getPositionIterations(); i++)
         {
@@ -494,6 +530,7 @@ public final class DynamicsSystem implements SlottedSystem
         }
         Islands.sleep(state, contacts, joints, settings, stepSeconds);
         state.writeBack();
+        caster.invalidate();
         if (coupling != null)
         {
             coupling.end();

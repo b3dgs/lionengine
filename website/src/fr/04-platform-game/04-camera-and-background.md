@@ -1,7 +1,7 @@
 ---
 title: Caméra et arrière-plan
 description: Suivre le renard avec une caméra fluide qui reste dans le niveau, et ajouter des plans d'arrière-plan qui défilent plus lentement.
-source: 0e2a897072cd
+source: 6dba42a32fc8
 examples:
   - PlatformerCamera
   - PlatformerAssets
@@ -31,7 +31,7 @@ Remarquez les deux dernières lignes du constructeur. `snap` centre la caméra s
 
 ## Les plans d'arrière-plan
 
-Un objet lointain semble bouger plus lentement qu'un objet proche quand on marche. La parallaxe dessine l'arrière-plan ainsi : chaque plan bouge d'un **facteur** du défilement de la caméra. Un `ParallaxLayer` prend une image et un facteur.
+Un objet lointain semble bouger plus lentement qu'un objet proche quand on marche. La parallaxe dessine l'arrière-plan ainsi : chaque plan bouge d'un **facteur** du défilement de la caméra. Un `ParallaxLayer`, du module `lionengine-scenery`, prend une image et un facteur.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/tutorial/platformer/PlatformerAssets.java#background{java}
 

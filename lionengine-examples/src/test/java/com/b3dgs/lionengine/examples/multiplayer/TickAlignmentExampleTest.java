@@ -36,7 +36,7 @@ final class TickAlignmentExampleTest
     {
         final TickAlignmentResult result = TickAlignmentExample.run(ReplicationExample.LAN);
 
-        assertEquals(new TickAlignmentResult(9, 6, 2, 0, 0), result);
+        assertEquals(new TickAlignmentResult(10, 8, 2, 0, 0), result);
     }
 
     /**

@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.network;
 
 import java.nio.charset.StandardCharsets;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Reads the wire values written by {@link NetWriter} from a byte array allocated once at creation (REQ-NET-015,
  * REQ-NET-003, ADR-0039 section 9, ADR-0100, ADR-0466).
@@ -75,14 +77,8 @@ public final class NetReader
     private static final int SECOND_F4_MAX = 0x8F;
     /** String returned after a failure. */
     private static final String EMPTY = "";
-    /** Error message of an invalid capacity. */
-    private static final String ERROR_CAPACITY = "Invalid capacity: ";
     /** Error message of an invalid range. */
     private static final String ERROR_RANGE = "Invalid range: ";
-    /** Error message of a missing writer. */
-    private static final String ERROR_WRITER = "Missing writer";
-    /** Error message of an invalid maximum length. */
-    private static final String ERROR_MAX_LENGTH = "Invalid maximum length: ";
 
     /**
      * Returns the bytes of a UTF-8 sequence from its lead byte.
@@ -190,10 +186,7 @@ public final class NetReader
      */
     public NetReader(int capacity)
     {
-        if (capacity < 1)
-        {
-            throw new IllegalArgumentException(ERROR_CAPACITY + capacity);
-        }
+        Checks.positive(capacity, "Capacity");
         buffer = new byte[capacity];
     }
 
@@ -228,10 +221,7 @@ public final class NetReader
      */
     public void load(NetWriter writer)
     {
-        if (writer == null)
-        {
-            throw new IllegalArgumentException(ERROR_WRITER);
-        }
+        Checks.notNull(writer, "Writer");
         load(writer.getBuffer(), 0, writer.getSize());
     }
 
@@ -435,10 +425,7 @@ public final class NetReader
      */
     public String readString(int maxLength)
     {
-        if (maxLength < 0)
-        {
-            throw new IllegalArgumentException(ERROR_MAX_LENGTH + maxLength);
-        }
+        Checks.notNegative(maxLength, "Maximum length");
         String value = EMPTY;
         final int bytes = readVarInt();
         if (failed || bytes < 0 || bytes > size - position || bytes > (long) maxLength * NetWriter.UTF8_THREE)

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Schema;
@@ -113,8 +114,8 @@ public final class ParticleLoader
     {
         super();
 
-        ImageCache.checkNotNull(resources, "Resources");
-        ImageCache.checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
     }
@@ -131,7 +132,7 @@ public final class ParticleLoader
      */
     public ParticleDefinition load(ResourceKey key)
     {
-        ImageCache.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         return ParticleDefinitionFile.read(resources.readJson(key, reader).asObject());
     }
 }

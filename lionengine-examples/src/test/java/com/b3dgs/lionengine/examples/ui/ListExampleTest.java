@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -89,28 +90,37 @@ final class ListExampleTest
         final int rows = "SLOT2EMPTY".length() + "SLOT3LEVEL7".length() + "SLOT4LEVEL1".length();
         final int texts = LIST + rows + "SLOT5LEVEL12".length() + "RETURN".length();
         assertEquals(2 + 2 + texts, commands.size());
-        assertEquals(LIST, commands.getEntry(0));
-        assertEquals(0x40FFFFFF, commands.getTint(LIST));
-        assertEquals(58.0F, commands.getY(LIST));
-        assertEquals(56.0F, commands.getScaleY(LIST));
-        assertEquals(ListExample.LAYER, commands.getLayer(LIST));
+        final RenderCommand command = new RenderCommand();
+        // The background of the list, added after its first texts, is drawn first.
+        commands.read(0, command);
+        assertEquals(58.0F, command.getY());
+        assertEquals(56.0F, command.getScaleY());
+        commands.readEntry(LIST, command);
+        assertEquals(0x40FFFFFF, command.getTint());
+        assertEquals(58.0F, command.getY());
+        assertEquals(56.0F, command.getScaleY());
+        assertEquals(ListExample.LAYER, command.getLayer());
         final int selection = LIST + 1 + rows;
-        assertEquals(0x40FFFFFF, commands.getTint(selection));
-        assertEquals(100.0F, commands.getY(selection));
-        assertEquals(14.0F, commands.getScaleY(selection));
-        assertEquals(ListExample.LAYER, commands.getLayer(selection));
+        commands.readEntry(selection, command);
+        assertEquals(0x40FFFFFF, command.getTint());
+        assertEquals(100.0F, command.getY());
+        assertEquals(14.0F, command.getScaleY());
+        assertEquals(ListExample.LAYER, command.getLayer());
 
         final int second = LIST + 1 + "SLOT2EMPTY".length();
-        assertEquals(0xFFFFFFFF, commands.getTint(second));
-        assertEquals(62.0F, commands.getX(second));
-        assertEquals(75.0F, commands.getY(second));
+        commands.readEntry(second, command);
+        assertEquals(0xFFFFFFFF, command.getTint());
+        assertEquals(62.0F, command.getX());
+        assertEquals(75.0F, command.getY());
         final int selected = LIST + 2 + rows;
-        assertEquals(GOLD, commands.getTint(selected));
-        assertEquals(103.0F, commands.getY(selected));
-        assertEquals(ListExample.LAYER + 1, commands.getLayer(selected));
+        commands.readEntry(selected, command);
+        assertEquals(GOLD, command.getTint());
+        assertEquals(103.0F, command.getY());
+        assertEquals(ListExample.LAYER + 1, command.getLayer());
         for (int i = 0; i < commands.size(); i++)
         {
-            assertFalse(backend.isAlive(commands.getTexture(i)));
+            commands.readEntry(i, command);
+            assertFalse(backend.isAlive(command.getTexture()));
         }
     }
 }

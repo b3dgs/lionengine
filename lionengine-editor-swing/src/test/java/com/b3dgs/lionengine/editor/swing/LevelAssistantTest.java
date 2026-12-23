@@ -32,9 +32,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelBrush;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
+import com.b3dgs.lionengine.editor.view.level.TileCell;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.tilemap.TileAdjacency;
@@ -133,7 +135,7 @@ final class LevelAssistantTest
     void testOffer(@TempDir Path temp) throws IOException
     {
         final LevelTab tab = open(temp);
-        final BrushAssistant assistant = tab.getSides().getMarkers().getAssistant();
+        final BrushAssistant assistant = tab.getSides().getAssistant();
         assertEquals(BrushAssistant.NO_CELL, assistant.getCellText());
         final int tile = ground().getTile(0, 0);
         assertTrue(tab.post(edits -> edits.setCells(GROUND, List.of(new LevelEdits.Cell(0, 0, -1, 0)))));
@@ -141,7 +143,7 @@ final class LevelAssistantTest
         assertTrue(assistant.getCellText().startsWith(BrushAssistant.TILES_FOR), assistant::getCellText);
 
         final Level level = tab.getPreview().getLevel();
-        final LevelBrush brush = tab.getSides().getMarkers().getBrush().getLearnt();
+        final LevelBrush brush = tab.getSides().getTools().getBrush().getLearnt();
         final List<LevelBrush.TileChoice> expected = brush.suggest(level, GROUND, 0, 0);
         assertEquals(expected, assistant.getChoices());
         assertEquals(expected.size(), assistant.getLabels().size());
@@ -158,7 +160,7 @@ final class LevelAssistantTest
         assertFalse(assistant.put(), "nothing selected");
 
         tab.getLayers().select(THINGS);
-        assistant.follow(THINGS, new Point(0, 0));
+        assistant.follow(THINGS, new TileCell(0, 0));
         assertEquals(BrushAssistant.NO_CELL, assistant.getCellText());
         assertTrue(assistant.getChoices().isEmpty());
         assertFalse(assistant.accept());
@@ -175,7 +177,7 @@ final class LevelAssistantTest
     void testUnseen(@TempDir Path temp) throws IOException
     {
         final LevelTab tab = open(temp);
-        final BrushAssistant assistant = tab.getSides().getMarkers().getAssistant();
+        final BrushAssistant assistant = tab.getSides().getAssistant();
         final int tile = ground().getTile(0, 0);
         assertTrue(tab.post(edits -> edits.setCells(GROUND,
                                                      List.of(new LevelEdits.Cell(EMPTY_COLUMN,

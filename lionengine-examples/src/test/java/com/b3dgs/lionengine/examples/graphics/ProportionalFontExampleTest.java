@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -45,23 +46,31 @@ final class ProportionalFontExampleTest
         // Tomb of VALOR: advances 6 5 6 5 4 5 4 4 6 6 6 6 6, kerning To and VA -1, at scale 2
         assertEquals(134, titleWidth);
         assertEquals(11 + 32 + 5 + 4, commands.size());
-        assertEquals(93.0F, commands.getX(0));
-        assertEquals(42.0F, commands.getY(0));
-        assertEquals(5, commands.getSourceWidth(0));
-        assertEquals(7, commands.getSourceHeight(0));
-        assertEquals(2.0F, commands.getScaleX(0));
-        assertEquals(0xFFFFD34D, commands.getTint(0));
-        assertEquals(ProportionalFontExample.LAYER, commands.getLayer(0));
-        assertEquals(103.0F, commands.getX(1));
-        assertEquals(4.0F, commands.getX(11));
-        assertEquals(81.0F, commands.getY(11));
-        assertEquals(10.0F, commands.getX(12));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(93.0F, command.getX());
+        assertEquals(42.0F, command.getY());
+        assertEquals(5, command.getSourceWidth());
+        assertEquals(7, command.getSourceHeight());
+        assertEquals(2.0F, command.getScaleX());
+        assertEquals(0xFFFFD34D, command.getTint());
+        assertEquals(ProportionalFontExample.LAYER, command.getLayer());
+        commands.readEntry(1, command);
+        assertEquals(103.0F, command.getX());
+        commands.readEntry(11, command);
+        assertEquals(4.0F, command.getX());
+        assertEquals(81.0F, command.getY());
+        commands.readEntry(12, command);
+        assertEquals(10.0F, command.getX());
         // g of glyph, below the base line
-        assertEquals(9, commands.getSourceHeight(15));
-        assertEquals(4.0F, commands.getX(43));
-        assertEquals(5.0F, commands.getY(43));
+        commands.readEntry(15, command);
+        assertEquals(9, command.getSourceHeight());
+        commands.readEntry(43, command);
+        assertEquals(4.0F, command.getX());
+        assertEquals(5.0F, command.getY());
         // 1250: advances 4, 6, 6 and 6, the last digit ending at the margin
-        assertEquals(ProportionalFontExample.WIDTH - 4.0F - 22, commands.getX(48));
-        assertEquals(3, commands.getSourceWidth(48));
+        commands.readEntry(48, command);
+        assertEquals(ProportionalFontExample.WIDTH - 4.0F - 22, command.getX());
+        assertEquals(3, command.getSourceWidth());
     }
 }

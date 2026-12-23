@@ -20,6 +20,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
+
 /**
  * Finds servers and reads their information before joining one: on the local network by broadcast, or at known
  * addresses (REQ-NET-013, ADR-0039 section 11, ADR-0110).
@@ -53,7 +56,7 @@ import java.util.List;
  * search once its duration elapsed, otherwise sends the requests due. Nothing blocks and no thread is started. Received
  * packets that are not an answer to the running search are dropped and counted ({@link #getDrops(DropCause)}). Each
  * answer kept creates its {@link ServerInfo}; an idle discovery allocates nothing. Time comes from the
- * {@link NetworkTime} given at construction. Not thread-safe.
+ * {@link Clock} given at construction. Not thread-safe.
  * </p>
  *
  * @since 11.0.0
@@ -79,8 +82,6 @@ public final class Discovery implements AutoCloseable
 
     /** Interval between two requests to a target, in nanoseconds: the one of a join attempt. */
     private static final long RESEND = Protocol.nanos(Protocol.RESEND_INTERVAL);
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing argument";
 
     /** Targets of the search. */
     private final List<NetAddress> targets = new ArrayList<>();
@@ -99,7 +100,7 @@ public final class Discovery implements AutoCloseable
     /** Transport. */
     private final Transport transport;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
     /** Source of the nonces. */
     private final TokenSource tokens;
     /** Nonce of the search. */
@@ -125,7 +126,7 @@ public final class Discovery implements AutoCloseable
      * @param time The time source (never {@code null}), for example {@code System::nanoTime}.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public Discovery(Transport transport, NetworkTime time)
+    public Discovery(Transport transport, Clock time)
     {
         this(transport, time, TokenSource.secure());
     }
@@ -138,12 +139,11 @@ public final class Discovery implements AutoCloseable
      * @param tokens The source of the nonces (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    Discovery(Transport transport, NetworkTime time, TokenSource tokens)
+    Discovery(Transport transport, Clock time, TokenSource tokens)
     {
-        if (transport == null || time == null || tokens == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(transport, "Transport");
+        Checks.notNull(time, "Time");
+        Checks.notNull(tokens, "Tokens");
         this.transport = transport;
         this.time = time;
         this.tokens = tokens;
@@ -303,10 +303,7 @@ public final class Discovery implements AutoCloseable
      */
     public int getDrops(DropCause cause)
     {
-        if (cause == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(cause, "Drop cause");
         return drops[cause.ordinal()];
     }
 

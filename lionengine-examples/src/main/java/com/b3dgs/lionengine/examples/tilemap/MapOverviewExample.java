@@ -18,10 +18,12 @@ package com.b3dgs.lionengine.examples.tilemap;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.examples.DrawnEntries;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -133,7 +135,7 @@ public final class MapOverviewExample
         final CommandBuffer commands = new CommandBuffer(FRAME_WIDTH, FRAME_HEIGHT, CAPACITY);
         commands.clear();
         overview.render(commands, 0, TOP, SCALE);
-        final int first = commands.getTexture(0);
+        final int first = DrawnEntries.added(commands, 0).getTexture();
 
         // Update phase: a row of trees felled, then the overview updated, a new texture made; again, nothing to do.
         for (int tx = FELLED_FIRST; tx < FELLED_FIRST + FELLED; tx++)
@@ -152,11 +154,12 @@ public final class MapOverviewExample
         final int cellX = overview.getCellX(pointX, 0, SCALE);
         final int cellY = overview.getCellY(pointY, TOP, SCALE);
 
+        final RenderCommand command = DrawnEntries.added(commands, 0);
         final Result result = new Result(commands.size(),
-                                         commands.getSourceWidth(0),
-                                         commands.getScaleX(0),
+                                         command.getSourceWidth(),
+                                         command.getScaleX(),
                                          first != updated,
-                                         commands.getTexture(0) == updated,
+                                         command.getTexture() == updated,
                                          cellX,
                                          cellY,
                                          forest.isEmpty(cellX, cellY));

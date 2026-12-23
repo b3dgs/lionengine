@@ -22,13 +22,12 @@ import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
-import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.MenuInput;
-import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
@@ -131,24 +130,12 @@ final class Controls
 
     /** Input of the keyboard, the pointer and the gamepad. */
     private final MenuInput input = new MenuInput(bindings());
-    /** Rumble of the devices of the player. */
-    private final Rumbles rumbles = new Rumbles();
     /** Virtual buttons, enabled when played by touch. */
-    private final TouchButtons touch = new TouchButtons(LABELS.length);
+    private final TouchButtons touch = new TouchButtons(input.getState());
     /** {@code true} for each finger on the frame at the last step. */
     private final boolean[] fingers = new boolean[InputState.POINTERS];
-    /** Button steering left. */
-    private final int touchLeft;
-    /** Button steering right. */
-    private final int touchRight;
-    /** Button braking. */
-    private final int touchBrake;
-    /** Button firing the turbo. */
-    private final int touchTurbo;
-    /** Button pausing. */
-    private final int touchPause;
-    /** Gamepad of the first slot, {@code null} without gamepads. */
-    private InputDevice gamepad;
+    /** {@code true} once the game is played on a touch screen. */
+    private boolean touchScreen;
     /** {@code true} if a finger touched down beside the buttons at this step. */
     private boolean tapped;
     /** Revision of the texts the labels were written from. */
@@ -164,41 +151,11 @@ final class Controls
         final double bottom = (double) Game.HEIGHT - BUTTON_HEIGHT;
         final double brake = (double) Game.WIDTH - MARGIN - BUTTON_WIDTH;
         final double pause = (double) Game.WIDTH - MARGIN - PAUSE_WIDTH;
-        touchLeft = touch.add(NO_LABEL, MARGIN, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
-        touchRight = touch.add(NO_LABEL, 2.0 * MARGIN + BUTTON_WIDTH, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
-        touchBrake = touch.add(NO_LABEL, brake, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
-        touchTurbo = touch.add(NO_LABEL, brake - MARGIN - BUTTON_WIDTH, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
-        touchPause = touch.add(NO_LABEL, pause, MARGIN, PAUSE_WIDTH, PAUSE_HEIGHT);
-    }
-
-    /**
-     * Sets the gamepad that plays.
-     *
-     * @param gamepad The gamepad of the first slot.
-     */
-    void setGamepad(InputDevice gamepad)
-    {
-        this.gamepad = gamepad;
-    }
-
-    /**
-     * Tells whether a gamepad slot can play, connected or not: none where the platform has no gamepads.
-     *
-     * @return {@code true} once a gamepad is set.
-     */
-    boolean hasGamepad()
-    {
-        return gamepad != null;
-    }
-
-    /**
-     * Tells whether the gamepad that plays is connected.
-     *
-     * @return {@code true} if a gamepad is set and connected.
-     */
-    boolean isGamepadConnected()
-    {
-        return hasGamepad() && gamepad.isConnected();
+        touch.addNegative(NO_LABEL, STEER, MARGIN, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
+        touch.add(NO_LABEL, STEER, 2.0 * MARGIN + BUTTON_WIDTH, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
+        touch.add(NO_LABEL, BRAKE, brake, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
+        touch.add(NO_LABEL, TURBO, brake - MARGIN - BUTTON_WIDTH, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
+        touch.add(NO_LABEL, PAUSE, pause, MARGIN, PAUSE_WIDTH, PAUSE_HEIGHT);
     }
 
     /**
@@ -206,7 +163,8 @@ final class Controls
      */
     void enableTouch()
     {
-        touch.enable();
+        touchScreen = true;
+        showButtons();
     }
 
     /**
@@ -216,49 +174,25 @@ final class Controls
      */
     boolean isTouch()
     {
-        return touch.isEnabled();
+        return touchScreen;
     }
 
     /**
-     * Tells whether the virtual buttons play: on a touch screen, while no gamepad is connected.
-     *
-     * @return {@code true} while the buttons are drawn and read.
+     * Enables the virtual buttons on a touch screen while no gamepad is connected.
      */
-    private boolean hasButtons()
+    private void showButtons()
     {
-        return touch.isEnabled() && !isGamepadConnected();
+        touch.setEnabled(touchScreen && !input.getPlayer().isGamepadConnected());
     }
 
     /**
-     * Tells whether a virtual button is held.
-     *
-     * @param button The button.
-     * @return {@code true} while a finger is on it and the buttons play.
-     */
-    private boolean isHeld(int button)
-    {
-        return touch.isDown(button) && hasButtons();
-    }
-
-    /**
-     * Tells whether a virtual button was pressed at this step.
-     *
-     * @param button The button.
-     * @return {@code true} if pressed while the buttons play.
-     */
-    private boolean wasTouched(int button)
-    {
-        return touch.wasPressed(button) && hasButtons();
-    }
-
-    /**
-     * Advances the input state and reads the virtual buttons, once per update step.
+     * Advances the input state, the virtual buttons included, and reads the taps, once per update step.
      */
     void advance()
     {
+        showButtons();
         input.advance();
         final InputState state = input.getState();
-        touch.update(state);
         tapped = false;
         for (int pointer = 0; pointer < fingers.length; pointer++)
         {
@@ -282,7 +216,7 @@ final class Controls
     private boolean isBeside(int pointer)
     {
         final InputState state = input.getState();
-        return !hasButtons() || !touch.isOnButton(state.getPointerX(pointer), state.getPointerY(pointer));
+        return !touch.isOnButton(state.getPointerX(pointer), state.getPointerY(pointer));
     }
 
     /**
@@ -292,9 +226,7 @@ final class Controls
      */
     double getSteer()
     {
-        final int left = isHeld(touchLeft) ? -1 : 0;
-        final int right = isHeld(touchRight) ? 1 : 0;
-        return Math.clamp(input.getState().getValue(STEER) + left + right, -1.0, 1.0);
+        return input.getState().getValue(STEER);
     }
 
     /**
@@ -305,7 +237,7 @@ final class Controls
      */
     boolean isGas()
     {
-        return input.getState().getValue(GAS) > 0.0 || hasButtons() && !isBrake();
+        return input.getState().getValue(GAS) > 0.0 || touch.isEnabled() && !isBrake();
     }
 
     /**
@@ -315,7 +247,7 @@ final class Controls
      */
     boolean isBrake()
     {
-        return input.getState().getValue(BRAKE) > 0.0 || isHeld(touchBrake);
+        return input.getState().getValue(BRAKE) > 0.0;
     }
 
     /**
@@ -325,7 +257,7 @@ final class Controls
      */
     boolean wasTurbo()
     {
-        return input.wasPressed(TURBO) || wasTouched(touchTurbo);
+        return input.wasPressed(TURBO);
     }
 
     /**
@@ -335,7 +267,7 @@ final class Controls
      */
     boolean wasPause()
     {
-        return input.wasPressed(PAUSE) || wasTouched(touchPause);
+        return input.wasPressed(PAUSE);
     }
 
     /**
@@ -368,7 +300,7 @@ final class Controls
      */
     void renderTouch(Game game)
     {
-        if (hasButtons())
+        if (touch.isEnabled())
         {
             final GameStrings strings = game.getStrings();
             if (revision != strings.getRevision())
@@ -384,13 +316,13 @@ final class Controls
     }
 
     /**
-     * Returns the rumble of the devices of the player.
+     * Returns the player, for its rumble and its devices.
      *
-     * @return The rumble.
+     * @return The player.
      */
-    Rumbles getRumbles()
+    Player getPlayer()
     {
-        return rumbles;
+        return input.getPlayer();
     }
 
     /**

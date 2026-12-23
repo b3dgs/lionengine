@@ -22,9 +22,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
-import com.b3dgs.lionengine.composition.LevelObjects;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -102,10 +103,7 @@ public final class LevelData
      */
     public void setProperties(Schema properties)
     {
-        if (properties == null)
-        {
-            throw new IllegalArgumentException("Level properties schema must not be null");
-        }
+        Checks.notNull(properties, "Level properties schema");
         properties.close();
         this.properties = properties;
     }
@@ -133,10 +131,7 @@ public final class LevelData
      */
     public void setObjects(Registry<?> objects)
     {
-        if (objects == null)
-        {
-            throw new IllegalArgumentException("Level object kinds must not be null");
-        }
+        Checks.notNull(objects, "Level object kinds");
         this.objects = objects;
     }
 
@@ -186,10 +181,7 @@ public final class LevelData
      */
     public void addImport(LevelImport entry)
     {
-        if (entry == null)
-        {
-            throw new IllegalArgumentException("Import must not be null");
-        }
+        Checks.notNull(entry, "Import");
         final int count = importList.size();
         for (int i = 0; i < count; i++)
         {
@@ -295,10 +287,7 @@ public final class LevelData
      */
     public void setStartLevels(List<ResourceKey> keys)
     {
-        if (keys == null)
-        {
-            throw new IllegalArgumentException("Start levels must not be null");
-        }
+        Checks.notNull(keys, "Start levels");
         for (int i = 0; i < keys.size(); i++)
         {
             if (keys.get(i) == null)
@@ -330,10 +319,7 @@ public final class LevelData
      */
     public void addDrawing(LevelDrawing drawing)
     {
-        if (drawing == null)
-        {
-            throw new IllegalArgumentException("Drawing must not be null");
-        }
+        Checks.notNull(drawing, "Drawing");
         drawingList.add(drawing);
     }
 
@@ -357,10 +343,7 @@ public final class LevelData
      */
     public void setPlayFrom(PlayFrom hook)
     {
-        if (hook == null)
-        {
-            throw new IllegalArgumentException("Play from must not be null");
-        }
+        Checks.notNull(hook, "Play from");
         playFrom = hook;
     }
 

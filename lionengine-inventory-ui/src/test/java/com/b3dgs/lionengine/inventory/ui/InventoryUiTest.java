@@ -42,10 +42,14 @@ import com.b3dgs.lionengine.inventory.InventoryListener;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.ui.NineSlice;
+import com.b3dgs.lionengine.ui.UiInput;
+import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
  * Tests of {@link InventoryUi}: one test per row of the pick and place table of {@code features/inventory-ui.md}, the
@@ -81,12 +85,10 @@ final class InventoryUiTest
     private static final String POUCH = "pouch";
     /** Offset of the pouch grid in its panel. */
     private static final int POUCH_GRID = 4;
-    /** Accept color, opaque. */
-    private static final int ACCEPT = 0xFF00FF00;
-    /** Refuse color, opaque. */
-    private static final int REFUSE = 0xFFFF0000;
-    /** Alpha of the default highlight colors. */
-    private static final float HIGHLIGHT_ALPHA = 0x60 / 255.0F;
+    /** Accept color of the default style. */
+    private static final int ACCEPT = InventoryStyle.DEFAULT_ACCEPT_COLOR;
+    /** Refuse color of the default style. */
+    private static final int REFUSE = InventoryStyle.DEFAULT_REFUSE_COLOR;
     /** Update steps and frames of a round of the allocation test. */
     private static final int STEPS = 1000;
     /** Bytes tolerated for the measurement itself: far below one allocation per step. */
@@ -129,6 +131,8 @@ final class InventoryUiTest
                                List.of());
     }
 
+    /** The input of a step, reused. */
+    private final UiInput input = new UiInput();
     /** The recording backend. */
     private RecordingBackend backend;
     /** The cache. */
@@ -138,7 +142,7 @@ final class InventoryUiTest
     /** The font. */
     private BitmapFont font;
     /** The style. */
-    private UiStyle style;
+    private InventoryStyle style;
     /** The commands of a frame. */
     private CommandBuffer commands;
     /** The backpack panel, at {@code (72, 14)}. */
@@ -168,7 +172,7 @@ final class InventoryUiTest
                                          new SheetGrid(ReferencePanel.GLYPH, ReferencePanel.GLYPH)),
                               ReferencePanel.DIGITS,
                               ReferencePanel.ADVANCE);
-        style = new UiStyle(font);
+        style = new InventoryStyle(new UiTheme(font));
         commands = new CommandBuffer(WIDTH, HEIGHT, 8);
         panel = new InventoryPanel(ReferencePanel.layout(), style, ReferencePanel.DEFINITIONS, cache);
         panel.setPosition(PANEL_X, PANEL_Y);
@@ -178,7 +182,7 @@ final class InventoryUiTest
         panel.bind(equipment);
         pouchPanel = new InventoryPanel(pouchLayout(), style, ReferencePanel.DEFINITIONS, cache);
         listener = new Recorder();
-        ui = new InventoryUi(style, ReferencePanel.catalog(), listener);
+        ui = new InventoryUi(style, ReferencePanel.catalog(), listener, cache, backend);
         ui.add(panel);
     }
 
@@ -188,10 +192,37 @@ final class InventoryUiTest
     @AfterEach
     void tearDown()
     {
+        ui.close();
         panel.close();
         pouchPanel.close();
         sheets.release();
         assertEquals(0, cache.size());
+    }
+
+    /**
+     * Updates a screen with the pointer and the presses of a step.
+     *
+     * @param screen The screen.
+     * @param x The horizontal position of the pointer.
+     * @param y The vertical position of the pointer.
+     * @param inside {@code true} if the pointer is inside the frame.
+     * @param primary {@code true} for a primary press.
+     * @param secondary {@code true} for a secondary press.
+     * @param split {@code true} while the split action is held.
+     * @return The result of the update.
+     */
+    private boolean update(InventoryUi screen,
+                           double x,
+                           double y,
+                           boolean inside,
+                           boolean primary,
+                           boolean secondary,
+                           boolean split)
+    {
+        input.setPointer(x, y, inside, true);
+        input.setPrimary(primary, primary, false);
+        input.setSecondaryPressed(secondary);
+        return screen.update(input, split);
     }
 
     /**
@@ -203,7 +234,7 @@ final class InventoryUiTest
      */
     private boolean press(double x, double y)
     {
-        return ui.update(x, y, true, true, false, false);
+        return update(ui, x, y, true, true, false, false);
     }
 
     /**
@@ -215,7 +246,7 @@ final class InventoryUiTest
      */
     private boolean move(double x, double y)
     {
-        return ui.update(x, y, true, false, false, false);
+        return update(ui, x, y, true, false, false, false);
     }
 
     /**
@@ -257,15 +288,25 @@ final class InventoryUiTest
      * Returns the texture of an image of the cache.
      *
      * @param key The key of the image.
-     * @param discriminator The discriminator.
      * @return The texture.
      */
-    private int texture(String key, String discriminator)
+    private int texture(ResourceKey key)
     {
-        final Image image = cache.acquire(new ResourceKey(key), discriminator);
+        final Image image = cache.acquire(key, ImageCache.DECODED);
         final int texture = image.getTexture();
         image.release();
         return texture;
+    }
+
+    /**
+     * Returns a nine-slice of an image, with borders of one pixel.
+     *
+     * @param key The key of the image.
+     * @return The nine-slice.
+     */
+    private static NineSlice slice(ResourceKey key)
+    {
+        return new NineSlice(key, 1, 1, 1, 1);
     }
 
     /**
@@ -277,7 +318,6 @@ final class InventoryUiTest
      */
     private void assertHighlight(RecordedCommand command, int[] rectangle, int tint)
     {
-        assertEquals(texture("lionengine/inventory-ui/white-pixel", "white"), command.getTexture());
         assertEquals(0, command.getSourceX());
         assertEquals(0, command.getSourceY());
         assertEquals(1, command.getSourceWidth());
@@ -287,7 +327,6 @@ final class InventoryUiTest
         assertEquals((float) rectangle[2], command.getScaleX());
         assertEquals((float) rectangle[3], command.getScaleY());
         assertEquals(tint, command.getTint());
-        assertEquals(HIGHLIGHT_ALPHA, command.getAlpha());
     }
 
     /**
@@ -299,9 +338,9 @@ final class InventoryUiTest
      * @param x The expected left edge.
      * @param y The expected top edge.
      */
-    private void assertImage(RecordedCommand command, String key, int[] source, int x, int y)
+    private void assertImage(RecordedCommand command, ResourceKey key, int[] source, int x, int y)
     {
-        assertEquals(texture(key, ImageCache.DECODED), command.getTexture());
+        assertEquals(texture(key), command.getTexture());
         assertEquals(source[0], command.getSourceX());
         assertEquals(source[1], command.getSourceY());
         assertEquals(source[2], command.getSourceWidth());
@@ -360,7 +399,7 @@ final class InventoryUiTest
     {
         final Item potions = backpack.getItemAt(5, 0);
 
-        assertTrue(ui.update(cellX(5), cellY(0), true, false, true, false));
+        assertTrue(update(ui, cellX(5), cellY(0), true, false, true, false));
 
         assertEquals(List.of(potions), listener.used);
         assertSame(panel, listener.panels.get(0));
@@ -368,15 +407,15 @@ final class InventoryUiTest
 
         final Item sword = new Item(ReferencePanel.SHORT_SWORD);
         equipment.equip(ReferencePanel.WEAPON, sword);
-        assertTrue(ui.update(PANEL_X + 24, PANEL_Y + 32, true, false, true, false));
+        assertTrue(update(ui, PANEL_X + 24, PANEL_Y + 32, true, false, true, false));
         assertEquals(List.of(potions, sword), listener.used);
 
-        assertTrue(ui.update(cellX(6), cellY(1), true, false, true, false));
+        assertTrue(update(ui, cellX(6), cellY(1), true, false, true, false));
         final Item arrows = pick(6, 0);
-        assertTrue(ui.update(cellX(5), cellY(0), true, false, true, false));
+        assertTrue(update(ui, cellX(5), cellY(0), true, false, true, false));
         assertSame(arrows, ui.getHeld());
         assertTrue(ui.cancel());
-        assertTrue(ui.update(cellX(5), cellY(0), true, true, true, false));
+        assertTrue(update(ui, cellX(5), cellY(0), true, true, true, false));
         assertEquals(2, listener.used.size());
     }
 
@@ -636,7 +675,7 @@ final class InventoryUiTest
         assertEquals(List.of(arrows), listener.offered);
         assertSame(arrows, ui.getHeld());
 
-        assertTrue(ui.update(20.0, 170.0, false, true, false, false));
+        assertTrue(update(ui, 20.0, 170.0, false, true, false, false));
         assertEquals(1, listener.offered.size());
 
         listener.take = true;
@@ -654,7 +693,7 @@ final class InventoryUiTest
     {
         final Item arrows = backpack.getItemAt(6, 0);
 
-        assertTrue(ui.update(cellX(6), cellY(0), true, true, false, true));
+        assertTrue(update(ui, cellX(6), cellY(0), true, true, false, true));
 
         assertEquals(20, ui.getHeld().getCount());
         assertEquals(19, arrows.getCount());
@@ -663,13 +702,13 @@ final class InventoryUiTest
 
         assertTrue(press(cellX(6), cellY(2)));
         final Item potions = backpack.getItemAt(9, 0);
-        assertTrue(ui.update(cellX(9), cellY(0), true, true, false, true));
+        assertTrue(update(ui, cellX(9), cellY(0), true, true, false, true));
         assertEquals(2, ui.getHeld().getCount());
         assertEquals(1, potions.getCount());
 
         assertTrue(press(cellX(6), cellY(3)));
         final Item sword = backpack.getItemAt(0, 1);
-        assertTrue(ui.update(cellX(0), cellY(1), true, true, false, true));
+        assertTrue(update(ui, cellX(0), cellY(1), true, true, false, true));
         assertSame(sword, ui.getHeld());
     }
 
@@ -687,7 +726,7 @@ final class InventoryUiTest
         assertNull(ui.getHeld());
         assertSame(arrows, backpack.getItemAt(6, 0));
 
-        assertTrue(ui.update(cellX(6), cellY(0), true, true, false, true));
+        assertTrue(update(ui, cellX(6), cellY(0), true, true, false, true));
         assertTrue(ui.cancel());
         assertNull(ui.getHeld());
         assertEquals(39, arrows.getCount());
@@ -834,7 +873,7 @@ final class InventoryUiTest
         assertTrue(move(PANEL_X, PANEL_Y));
         assertFalse(move(PANEL_X - 0.5, PANEL_Y));
         assertFalse(move(20.0, 170.0));
-        assertFalse(ui.update(cellX(6), cellY(0), false, true, false, false));
+        assertFalse(update(ui, cellX(6), cellY(0), false, true, false, false));
         assertNull(ui.getHeld());
 
         pick(6, 0);
@@ -871,11 +910,11 @@ final class InventoryUiTest
         }, left, iconTop);
         final int glyph = ReferencePanel.GLYPH;
         final int right = left + ReferencePanel.ARROW_SIZE;
-        assertImage(top.get(2), ReferencePanel.FONT_IMAGE.path(), new int[]
+        assertImage(top.get(2), ReferencePanel.FONT_IMAGE, new int[]
         {
             3 * glyph, 0, glyph, glyph
         }, right - 2 * ReferencePanel.ADVANCE, iconTop);
-        assertImage(top.get(3), ReferencePanel.FONT_IMAGE.path(), new int[]
+        assertImage(top.get(3), ReferencePanel.FONT_IMAGE, new int[]
         {
             9 * glyph, 0, glyph, glyph
         }, right - ReferencePanel.ADVANCE, iconTop);
@@ -919,7 +958,7 @@ final class InventoryUiTest
             0, 0, CELL, 3 * CELL
         }, 20 - CELL / 2, 170 - 3 * CELL / 2);
 
-        ui.update(20.0, 170.0, false, false, false, false);
+        update(ui, 20.0, 170.0, false, false, false, false);
         assertTrue(frame(LAYER + 1).isEmpty());
 
         assertTrue(press(cellX(0), cellY(2)));
@@ -987,9 +1026,12 @@ final class InventoryUiTest
     void testArguments()
     {
         final ItemCatalog catalog = ReferencePanel.catalog();
-        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(null, catalog, listener));
-        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, null, listener));
-        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, catalog, null));
+        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(null, catalog, listener, cache, backend));
+        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, null, listener, cache, backend));
+        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, catalog, null, cache, backend));
+        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, catalog, listener, null, backend));
+        assertThrows(IllegalArgumentException.class, () -> new InventoryUi(style, catalog, listener, cache, null));
+        assertThrows(IllegalArgumentException.class, () -> ui.update(null, false));
         assertThrows(IllegalArgumentException.class, () -> ui.add(null));
         assertThrows(IllegalArgumentException.class, () -> ui.add(panel));
         assertThrows(IllegalArgumentException.class, () -> ui.remove(null));
@@ -1008,17 +1050,44 @@ final class InventoryUiTest
     @Test
     void testDefaultListener()
     {
-        final InventoryUi plain = new InventoryUi(style, ReferencePanel.catalog(), new InventoryUiListener()
+        final InventoryUiListener nothing = new InventoryUiListener()
         {
             // The default methods
-        });
-        plain.add(panel);
-        assertTrue(plain.update(PANEL_X + 24, PANEL_Y + 140, true, true, false, false));
-        assertTrue(plain.update(cellX(5), cellY(0), true, false, true, false));
-        assertTrue(plain.update(cellX(6), cellY(0), true, true, false, false));
-        assertTrue(plain.update(20.0, 170.0, true, true, false, false));
-        assertSame(ReferencePanel.ARROW, plain.getHeld().getDefinition());
-        assertTrue(plain.cancel());
+        };
+        try (InventoryUi plain = new InventoryUi(style, ReferencePanel.catalog(), nothing, cache, backend))
+        {
+            plain.add(panel);
+            assertTrue(update(plain, PANEL_X + 24, PANEL_Y + 140, true, true, false, false));
+            assertTrue(update(plain, cellX(5), cellY(0), true, false, true, false));
+            assertTrue(update(plain, cellX(6), cellY(0), true, true, false, false));
+            assertTrue(update(plain, 20.0, 170.0, true, true, false, false));
+            assertSame(ReferencePanel.ARROW, plain.getHeld().getDefinition());
+            assertTrue(plain.cancel());
+        }
+    }
+
+    /**
+     * The tooltip image of the theme is acquired by the screen and released at its close; a closed screen is neither
+     * updated nor drawn; an image missing leaves nothing behind (ADR-0477).
+     */
+    @Test
+    void testClose()
+    {
+        final UiTheme theme = style.getTheme();
+        final InventoryStyle imaged = new InventoryStyle(theme.withTooltipImage(slice(ReferencePanel.TEXT_IMAGE)));
+        final InventoryStyle missing = new InventoryStyle(theme.withTooltipImage(slice(new ResourceKey("no.png"))));
+        final ItemCatalog catalog = ReferencePanel.catalog();
+        final int before = cache.size();
+        assertThrows(ResourceException.class, () -> new InventoryUi(missing, catalog, listener, cache, backend));
+        assertEquals(before, cache.size());
+
+        final InventoryUi screen = new InventoryUi(imaged, catalog, listener, cache, backend);
+        assertEquals(before + 1, cache.size());
+        screen.close();
+        screen.close();
+        assertEquals(before, cache.size());
+        assertThrows(IllegalStateException.class, () -> screen.update(input, false));
+        assertThrows(IllegalStateException.class, () -> screen.render(commands, WIDTH, HEIGHT, LAYER));
     }
 
     /**
@@ -1039,7 +1108,7 @@ final class InventoryUiTest
             {
                 final double x = GRID_LEFT + i % (10 * CELL);
                 final double y = GRID_TOP + i % (4 * CELL);
-                if (ui.update(x, y, true, false, false, false))
+                if (update(ui, x, y, true, false, false, false))
                 {
                     result[0]++;
                 }

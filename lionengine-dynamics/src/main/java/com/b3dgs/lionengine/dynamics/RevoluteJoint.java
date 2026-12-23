@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A revolute joint: two bodies share an anchor point and turn about it, with optional lower and upper angles and a
  * motor (REQ-DYN-004, ADR-0016, ADR-0221, ADR-0239).
@@ -208,7 +210,7 @@ public final class RevoluteJoint extends Joint
     public void setMotor(double speed, double maxTorque)
     {
         final double checkedSpeed = Checks.finite(speed, "Motor speed");
-        this.maxTorque = Checks.positive(maxTorque, "Motor torque");
+        this.maxTorque = Checks.notNegative(maxTorque, "Motor torque");
         motorSpeed = checkedSpeed;
         motor = true;
         changed();
@@ -282,8 +284,8 @@ public final class RevoluteJoint extends Joint
         if (limited && inverseInertia(bodies) > 0.0)
         {
             final double current = relativeAngle(bodies);
-            final double low = Math.toRadians(lower);
-            final double high = Math.toRadians(upper);
+            final double low = Radians.fromDegrees(lower);
+            final double high = Radians.fromDegrees(upper);
             double error = 0.0;
             if (current < low)
             {
@@ -318,7 +320,7 @@ public final class RevoluteJoint extends Joint
     @Override
     void store(Bodies bodies)
     {
-        angle = Math.toDegrees(relativeAngle(bodies));
+        angle = Radians.toDegrees(relativeAngle(bodies));
     }
 
     /**
@@ -328,7 +330,7 @@ public final class RevoluteJoint extends Joint
      */
     private void solveMotor(Bodies bodies)
     {
-        final double speed = bodies.spin[indexB] - bodies.spin[indexA] - Math.toRadians(motorSpeed);
+        final double speed = bodies.spin[indexB] - bodies.spin[indexA] - Radians.fromDegrees(motorSpeed);
         final double most = maxTorque * step;
         final double old = motorImpulse;
         motorImpulse = Math.clamp(old - axialMass * speed, -most, most);
@@ -344,13 +346,13 @@ public final class RevoluteJoint extends Joint
     private void solveLimits(Bodies bodies)
     {
         final double relative = bodies.spin[indexB] - bodies.spin[indexA];
-        final double toLower = Math.max(0.0, stepAngle - Math.toRadians(lower)) / step;
+        final double toLower = Math.max(0.0, stepAngle - Radians.fromDegrees(lower)) / step;
         final double oldLower = lowerImpulse;
         lowerImpulse = Math.max(0.0, oldLower - axialMass * (relative + toLower));
         applyImpulse(bodies, 0.0, 0.0, lowerImpulse - oldLower);
 
         final double reversed = bodies.spin[indexA] - bodies.spin[indexB];
-        final double toUpper = Math.max(0.0, Math.toRadians(upper) - stepAngle) / step;
+        final double toUpper = Math.max(0.0, Radians.fromDegrees(upper) - stepAngle) / step;
         final double oldUpper = upperImpulse;
         upperImpulse = Math.max(0.0, oldUpper - axialMass * (reversed + toUpper));
         applyImpulse(bodies, 0.0, 0.0, -(upperImpulse - oldUpper));

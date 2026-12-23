@@ -30,6 +30,8 @@ package com.b3dgs.lionengine.multiplayer;
  */
 final class ClientSnapshots
 {
+    /** The measurements of the client world. */
+    private final ClientWorldStats stats = new ClientWorldStats();
     /** The newest snapshot received. */
     private final SnapshotInbox inbox;
     /** The snapshots applied, in complete form. */
@@ -40,8 +42,6 @@ final class ClientSnapshots
     private SnapshotMessage rebuilt = new SnapshotMessage();
     /** The snapshot given by {@link #next()}, {@code null} if none. */
     private SnapshotMessage taken;
-    /** The deltas dropped because their baseline is not kept. */
-    private int dropped;
     /** {@code true} once the rebuilder refused a delta. */
     private boolean invalid;
     /** The tick acknowledged, {@link PlayerBaseline#NONE} for a reset. */
@@ -55,8 +55,18 @@ final class ClientSnapshots
      */
     ClientSnapshots(ReplicationSchema schema, int epoch)
     {
-        inbox = new SnapshotInbox(epoch);
+        inbox = new SnapshotInbox(epoch, stats);
         rebuilder = new DeltaRebuilder(schema);
+    }
+
+    /**
+     * Returns the measurements of the client world, those of its snapshots counted here.
+     *
+     * @return The measurements, the same instance each time.
+     */
+    ClientWorldStats getStats()
+    {
+        return stats;
     }
 
     /**
@@ -167,16 +177,6 @@ final class ClientSnapshots
     }
 
     /**
-     * Returns the input lead of the newest snapshot received that carried one.
-     *
-     * @return The lead, or {@link SnapshotMessage#NO_LEAD} if none arrived yet.
-     */
-    int getLead()
-    {
-        return inbox.getLead();
-    }
-
-    /**
      * Takes the input lead arrived since the previous call.
      *
      * @return The lead, or {@link SnapshotMessage#NO_LEAD} if none arrived since the previous call.
@@ -184,16 +184,6 @@ final class ClientSnapshots
     int takeLead()
     {
         return inbox.takeLead();
-    }
-
-    /**
-     * Returns the deltas dropped because their baseline is not kept.
-     *
-     * @return The count.
-     */
-    int getDropped()
-    {
-        return dropped;
     }
 
     /**
@@ -208,7 +198,7 @@ final class ClientSnapshots
         SnapshotMessage complete = null;
         if (baseline == null)
         {
-            dropped++;
+            stats.dropSnapshot();
             ack = PlayerBaseline.NONE;
             inbox.dropped();
         }

@@ -16,32 +16,31 @@
  */
 package com.b3dgs.lionengine.examples.render;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
+import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Shows {@link MovingRectangle} in a desktop window and saves a screenshot of the window on {@code F12} (REQ-FE-004,
  * REQ-SAVE-002, REQ-DOC-001, ADR-0199).
  *
  * <p>
- * The update step reads the key, and the render callback, right after {@code present}, calls
- * {@link ScreenshotExample#save()}: the files {@code screenshot-N.png} go to the per-user folder of the game id
- * {@value #GAME_ID}, {@code FileStorageProvider.forUserData}. Resize the window before the key to see that the capture
- * is the surface as presented, bars included.
+ * The {@link LoopHook} of the loop wiring reads the key after each step, and calls {@link ScreenshotExample#save()}
+ * after the render, right after {@code present}: the files {@code screenshot-N.png} go to the per-user folder of the
+ * game id {@value #GAME_ID}, {@code FileStorageProvider.forUserData}. Resize the window before the key to see that the
+ * capture is the surface as presented, bars included.
  * </p>
  *
  * @since 11.0.0
@@ -78,7 +77,6 @@ public final class ScreenshotDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         ExampleWindow.apply(platform);
         final Resources resources = new Resources(FileStorageProvider.forUserData(GAME_ID));
         return Game.wire(platform, backend, resources, System::nanoTime, log);
@@ -99,16 +97,16 @@ public final class ScreenshotDesktop
      * The game of the example, ready to run.
      *
      * @param platform The platform, with the {@link com.b3dgs.lionengine.platform.awt.AwtSurface} capability.
-     * @param loop The game loop.
-     * @param scenes The scenes.
+     * @param wiring The loop wiring, which runs the scene.
+     * @param square The scene of the square.
      * @param input The state of the keyboard, to press {@code F12} on in a test.
      * @since 11.0.0
      */
-    public record Game(Platform platform, GameLoop loop, SceneManager scenes, InputState input)
+    public record Game(Platform platform, GameWiring wiring, MovingRectangle square, InputState input)
     {
         /**
-         * Wires the game: the scene, the keyboard, and a render callback that saves after the present when the key
-         * was pressed.
+         * Wires the game: the scene, the keyboard, and a loop hook that saves after the present when the key was
+         * pressed.
          *
          * @param platform The platform, not started, with an AWT surface.
          * @param backend The renderer attached to the platform.
@@ -119,44 +117,66 @@ public final class ScreenshotDesktop
          */
         static Game wire(Platform platform, RenderBackend backend, Resources resources, Clock clock, Log log)
         {
-            final CommandBuffer commands = new CommandBuffer(MovingRectangleDesktop.WIDTH,
-                                                             MovingRectangleDesktop.HEIGHT,
-                                                             COMMANDS);
-            final SceneManager scenes = new SceneManager();
-            scenes.switchTo(new MovingRectangle(backend.getTextureStore(),
-                                                commands,
-                                                MovingRectangleDesktop.WIDTH,
-                                                MovingRectangleDesktop.HEIGHT));
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
+            final MovingRectangle square = new MovingRectangle(backend.getTextureStore(),
+                                                               wiring.getCommands(),
+                                                               MovingRectangleDesktop.WIDTH,
+                                                               MovingRectangleDesktop.HEIGHT);
             final InputState input = ScreenshotKeys.createInput();
-            final ScreenshotExample shots = new ScreenshotExample(resources, backend, platform);
-            final boolean[] requested = new boolean[1];
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
-            {
-                input.advance();
-                requested[0] |= input.wasPressed(SCREENSHOT);
-                scenes.update(step);
-            }, (alpha, delta) ->
-            {
-                commands.clear();
-                scenes.render(alpha, delta);
-                backend.present(commands);
-                if (requested[0])
-                {
-                    requested[0] = false;
-                    shots.save();
-                }
-            });
-            ScreenshotKeys.attach(platform, loop.getInbox(), input);
-            return new Game(platform, loop, scenes, input);
+            wiring.addInput(input);
+            wiring.setLoopHook(new ScreenshotHook(input, new ScreenshotExample(resources, backend, platform)));
+            ScreenshotKeys.attach(platform, wiring.getInbox(), input);
+            return new Game(platform, wiring, square, input);
         }
 
         /**
-         * Opens the window, runs the loop until the window is closed, then clears the scenes.
+         * Opens the window, runs the loop until the window is closed, then exits the scene.
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
+            wiring.start(square);
+            wiring.close();
+        }
+    }
+
+    /**
+     * Saves a screenshot after the render that follows a press of the key.
+     */
+    private static final class ScreenshotHook implements LoopHook
+    {
+        /** The state of the keyboard. */
+        private final InputState input;
+        /** The screenshots. */
+        private final ScreenshotExample shots;
+        /** {@code true} from the press to the next render. */
+        private boolean requested;
+
+        /**
+         * Creates the hook.
+         *
+         * @param input The state of the keyboard.
+         * @param shots The screenshots.
+         */
+        ScreenshotHook(InputState input, ScreenshotExample shots)
+        {
+            this.input = input;
+            this.shots = shots;
+        }
+
+        @Override
+        public void afterStep()
+        {
+            requested |= input.wasPressed(SCREENSHOT);
+        }
+
+        @Override
+        public void afterRender()
+        {
+            if (requested)
+            {
+                requested = false;
+                shots.save();
+            }
         }
     }
 }

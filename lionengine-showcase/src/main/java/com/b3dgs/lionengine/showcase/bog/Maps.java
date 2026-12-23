@@ -93,7 +93,7 @@ public final class Maps
         final AutoTileRules[] rules = new AutoTileRules[RULES.size()];
         for (int layer = 0; layer < RULES.size(); layer++)
         {
-            tilesets[layer] = crossingLayers.getMap(Level.NAMES.get(layer)).getTileset();
+            tilesets[layer] = crossingLayers.layers().getMap(Level.NAMES.get(layer)).getTileset();
             rules[layer] = rulesLoader.load(new ResourceKey(RULES.get(layer)), tilesets[layer].getTileCount());
         }
         played = layers(group, tilesets, rules);
@@ -257,8 +257,8 @@ public final class Maps
      */
     public void close()
     {
-        crossingLayers.close();
-        barrowsLayers.close();
+        crossingLayers.layers().close();
+        barrowsLayers.layers().close();
         for (final TileMap map : played)
         {
             map.close();

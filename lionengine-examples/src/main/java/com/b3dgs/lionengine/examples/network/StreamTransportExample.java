@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.ConnectionState;
@@ -32,7 +33,6 @@ import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.network.NetworkClient;
 import com.b3dgs.lionengine.network.NetworkServer;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.StreamTransport;
 import com.b3dgs.lionengine.network.UdpTransport;
 
@@ -81,7 +81,7 @@ public final class StreamTransportExample
      */
     public static List<String> run()
     {
-        final NetworkTime time = System::nanoTime;
+        final Clock time = System::nanoTime;
         final List<String> greetings = new ArrayList<>();
         final UdpTransport udpTransport = UdpTransport.open(NetAddress.parse(LOOPBACK, 0),
                                                             UdpTransport.DEFAULT_MAX_PAYLOAD);

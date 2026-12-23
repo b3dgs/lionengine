@@ -1,0 +1,180 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.edit.level;
+
+import com.b3dgs.lionengine.JsonArray;
+import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.edit.JsonPointer;
+import com.b3dgs.lionengine.edit.JsonValues;
+import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelCheckpoint;
+import com.b3dgs.lionengine.level.LevelEntry;
+
+/**
+ * The groups of the entries, the checkpoints and the exits of an object layer (REQ-EDIT-015, ADR-0436): an element
+ * added at the end of its list, the list added with its first element; an element replaced; an element removed, the
+ * list removed with its last element, as the writer of {@code level} leaves out an empty list. Each group carries the
+ * {@code test} of the old value it replaces or removes, or of the name of the layer it adds to.
+ */
+final class PlaceEdits
+{
+    /** Member of the entries of an object layer. */
+    static final String ENTRIES = "entries";
+    /** Member of the checkpoints of an object layer. */
+    static final String CHECKPOINTS = "checkpoints";
+    /** Member of the exits of an object layer. */
+    static final String EXITS = "exits";
+    /** Error of an entry name another entry has. */
+    static final String ERROR_ENTRY = "Entry name given twice: ";
+    /** Error of a checkpoint order another checkpoint has. */
+    static final String ERROR_ORDER = "Checkpoint order given twice: ";
+
+    /** Member of the name of a layer. */
+    private static final String NAME = "name";
+
+    /**
+     * Returns the group adding an element at the end of a list of a layer.
+     *
+     * @param root The root of the document.
+     * @param layer The index of the object layer.
+     * @param member The member of the list.
+     * @param written The list holding the one element, as written.
+     * @param label The label of the group.
+     * @return The group: the test of the name of the layer then the {@code add} of the element; for a layer without
+     *         the list, the test of the layer then the {@code add} of the list holding the element.
+     */
+    static OperationGroup add(JsonObject root, int layer, String member, JsonArray written, String label)
+    {
+        final GroupBuilder builder = new GroupBuilder(root);
+        final JsonPointer list = GroupBuilder.layer(layer, member);
+        if (builder.find(list) == null)
+        {
+            builder.test(GroupBuilder.layer(layer));
+            builder.add(list, written);
+        }
+        else
+        {
+            builder.test(GroupBuilder.layer(layer, NAME));
+            builder.add(list.child(JsonPointer.END), written.get(0));
+        }
+        return builder.build(label);
+    }
+
+    /**
+     * Returns the group replacing an element of a list of a layer.
+     *
+     * @param root The root of the document.
+     * @param layer The index of the object layer.
+     * @param member The member of the list.
+     * @param index The index of the element, checked.
+     * @param old The list holding the element replaced, as the writer of {@code level} writes it.
+     * @param written The list holding the new element, as written.
+     * @param label The label of the group.
+     * @return The group: the test then the {@code replace} of the element, or its test alone when it is the same.
+     */
+    static OperationGroup set(JsonObject root,
+                              int layer,
+                              String member,
+                              int index,
+                              JsonArray old,
+                              JsonArray written,
+                              String label)
+    {
+        final GroupBuilder builder = new GroupBuilder(root);
+        final JsonPointer pointer = GroupBuilder.layer(layer, member).child(index);
+        if (JsonValues.same(old, written))
+        {
+            builder.test(pointer);
+        }
+        else
+        {
+            builder.replace(pointer, written.get(0));
+        }
+        return builder.build(label);
+    }
+
+    /**
+     * Returns the group removing an element of a list of a layer.
+     *
+     * @param root The root of the document.
+     * @param layer The index of the object layer.
+     * @param member The member of the list.
+     * @param index The index of the element, checked.
+     * @param count The number of elements of the list.
+     * @param label The label of the group.
+     * @return The group: the test then the {@code remove} of the element, or of the list for its last element.
+     */
+    static OperationGroup remove(JsonObject root, int layer, String member, int index, int count, String label)
+    {
+        final GroupBuilder builder = new GroupBuilder(root);
+        final JsonPointer list = GroupBuilder.layer(layer, member);
+        if (count == 1)
+        {
+            builder.remove(list);
+        }
+        else
+        {
+            builder.remove(list.child(index));
+        }
+        return builder.build(label);
+    }
+
+    /**
+     * Checks that no other entry of a level has a name.
+     *
+     * @param level The level.
+     * @param name The name.
+     * @param replaced The entry the name is for, {@code null} for a new one.
+     * @throws IllegalArgumentException If another entry has the name.
+     */
+    static void checkEntry(Level level, String name, LevelEntry replaced)
+    {
+        final LevelEntry found = level.findEntry(name);
+        if (found != null && (replaced == null || !name.equals(replaced.name())))
+        {
+            throw new IllegalArgumentException(ERROR_ENTRY + name);
+        }
+    }
+
+    /**
+     * Checks that no other checkpoint of a level has an order.
+     *
+     * @param level The level.
+     * @param order The order.
+     * @param replaced The checkpoint the order is for, {@code null} for a new one.
+     * @throws IllegalArgumentException If another checkpoint has the order.
+     */
+    static void checkOrder(Level level, int order, LevelCheckpoint replaced)
+    {
+        for (final LevelCheckpoint checkpoint : level.getCheckpoints())
+        {
+            if (checkpoint.order() == order && (replaced == null || replaced.order() != order))
+            {
+                throw new IllegalArgumentException(ERROR_ORDER + order);
+            }
+        }
+    }
+
+    /**
+     * Private constructor.
+     */
+    private PlaceEdits()
+    {
+        throw new UnsupportedOperationException();
+    }
+}

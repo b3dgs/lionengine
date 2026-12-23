@@ -79,5 +79,5 @@ Playing returns at once: the game never waits for a sound.
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/tutorial/platformer/PlatformerSounds.java#sounds-play{java}
 
 ::: tip Going further
-Add a counter of the times the fox was hurt with the text of `LevelView`, or a seventh sound. A new sound is a new file in the resources, a key, and one more call in `Level`.
+Add a counter of the times the fox was hurt with the text of `LevelView`, or a fifth sound. A new sound is a new file in the resources, a key, and one more call in `Level`.
 :::

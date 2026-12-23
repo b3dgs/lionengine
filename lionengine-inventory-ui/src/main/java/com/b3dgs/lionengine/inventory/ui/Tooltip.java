@@ -19,36 +19,30 @@ package com.b3dgs.lionengine.inventory.ui;
 import java.util.Collections;
 import java.util.List;
 
-import com.b3dgs.lionengine.graphics.BitmapFont;
-import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.inventory.DescriptionLine;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemDescriber;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.ui.TooltipBox;
+import com.b3dgs.lionengine.ui.TooltipLines;
 
 /**
  * The tooltip of the screen: the description lines of one item, kept until the item or its content changes, and their
- * drawing on a plain background beside a position, inside the frame (REQ-INV-014, ADR-0171 decision 8, ADR-0179).
+ * place beside a position, inside the frame, in the {@link TooltipBox} of the theme (REQ-INV-014, ADR-0171 decision 8,
+ * ADR-0179, ADR-0477).
  *
  * <p>
- * The content of an item is its count and the value of each attribute of its definition: the lines are described
- * again when one of them changes, or when another describer is given; checking it allocates nothing. The box is the
- * widest line and the lines one per row, with the padding of the style around them; its left edge is {@link #GAP}
- * pixels right of the position and its top edge on the position, moved to the left of the position when it would
- * cross the right edge of the frame, then moved inside the frame. Drawing allocates nothing.
+ * The content of an item is its count and the value of each attribute of its definition: the lines are described again
+ * when one of them changes, or when another describer is given; checking it allocates nothing. The left edge of the box
+ * is {@link #GAP} pixels right of the position and its top edge on the position, moved to the left of the position when
+ * it would cross the right edge of the frame, then moved inside the frame. Drawing allocates nothing.
  * </p>
  */
-final class Tooltip
+final class Tooltip implements TooltipLines
 {
     /** Horizontal gap between the position and the box, in pixels. */
     static final int GAP = 4;
 
-    /** Opaque bits of a color. */
-    private static final int OPAQUE = 0xFF000000;
-    /** Shift of the alpha of a packed color. */
-    private static final int ALPHA_SHIFT = 24;
-    /** Largest alpha of a packed color. */
-    private static final double ALPHA_MAX = 255.0;
     /** No attribute values. */
     private static final double[] NO_NUMBERS = new double[0];
     /** No attribute texts. */
@@ -91,7 +85,7 @@ final class Tooltip
     private List<DescriptionLine> lines = Collections.emptyList();
     /** The item described, {@code null} for none. */
     private Item item;
-    /** The panel of the item, whose white pixel draws the background. */
+    /** The panel of the item. */
     private InventoryPanel panel;
     /** The describer that gave the lines. */
     private ItemDescriber describer;
@@ -101,8 +95,6 @@ final class Tooltip
     private double[] numbers = NO_NUMBERS;
     /** The text of each attribute when the item was described, {@code null} for a number. */
     private String[] texts = NO_TEXTS;
-    /** The style of the text. */
-    private final TextStyle textStyle = new TextStyle();
     /** The horizontal position, in pixels of the frame. */
     private double x;
     /** The vertical position, in pixels of the frame. */
@@ -189,49 +181,40 @@ final class Tooltip
         return y;
     }
 
+    @Override
+    public int size()
+    {
+        return lines.size();
+    }
+
+    @Override
+    public CharSequence getText(int index)
+    {
+        return lines.get(index).text();
+    }
+
+    @Override
+    public int getColor(int index)
+    {
+        return lines.get(index).color();
+    }
+
     /**
-     * Adds the background and the lines, if an item with at least one line is shown.
+     * Adds the box and the lines, if an item with at least one line is shown.
      *
      * @param commands The command buffer.
-     * @param style The style: font, scale, background color and padding.
+     * @param box The box of the theme.
      * @param width The width of the frame.
      * @param height The height of the frame.
-     * @param layer The layer.
+     * @param layer The layer of the box and of the lines.
      */
-    void render(CommandBuffer commands, UiStyle style, int width, int height, int layer)
+    void render(CommandBuffer commands, TooltipBox box, int width, int height, int layer)
     {
-        final int size = lines.size();
-        if (size > 0)
+        if (!lines.isEmpty())
         {
-            final BitmapFont font = style.getFont();
-            final int scale = style.getScale();
-            final int padding = style.getTooltipPadding();
-            final int lineHeight = font.getLineHeight() * scale;
-            int textWidth = 0;
-            for (int i = 0; i < size; i++)
-            {
-                textWidth = Math.max(textWidth, font.getWidth(lines.get(i).text(), scale));
-            }
-            final int boxWidth = textWidth + 2 * padding;
-            final int boxHeight = size * lineHeight + 2 * padding;
-            final int left = left((int) Math.floor(x), boxWidth, width);
-            final int top = top((int) Math.floor(y), boxHeight, height);
-            final int color = style.getTooltipBackground();
-            final double alpha = (color >>> ALPHA_SHIFT) / ALPHA_MAX;
-            commands.add(panel.getWhiteTexture(), 0, 0, 1, 1)
-                    .position((float) left, (float) top)
-                    .scale((float) boxWidth, (float) boxHeight)
-                    .tint(color | OPAQUE)
-                    .alpha((float) alpha)
-                    .layer(layer);
-            textStyle.scale(scale).layer(layer);
-            final int textLeft = left + padding;
-            for (int i = 0; i < size; i++)
-            {
-                final DescriptionLine line = lines.get(i);
-                final int lineTop = top + padding + i * lineHeight;
-                font.draw(commands, line.text(), textLeft, lineTop, textStyle.tint(line.color()));
-            }
+            final int left = left((int) Math.floor(x), box.getWidth(this), width);
+            final int top = top((int) Math.floor(y), box.getHeight(this), height);
+            box.draw(commands, this, left, top, layer, layer);
         }
     }
 

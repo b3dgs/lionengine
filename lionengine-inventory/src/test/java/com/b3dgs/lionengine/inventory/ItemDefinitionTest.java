@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,6 +29,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Tests of {@link ItemDefinition} and its builder: the defaults, the reference definitions, the container, the
@@ -87,14 +90,9 @@ final class ItemDefinitionTest
         assertNull(definition.getContainerAccepts());
         assertTrue(definition.getAttributeIds().isEmpty());
         assertTrue(definition.getDescription().isEmpty());
-        assertEquals(ReferenceItems.ICON, definition.getIcon());
-        assertFalse(definition.hasIconArea());
+        assertEquals(new ItemIcon(ReferenceItems.ICON), definition.getIcon());
         assertThrows(IllegalStateException.class, definition::getContainerColumns);
         assertThrows(IllegalStateException.class, definition::getContainerRows);
-        assertThrows(IllegalStateException.class, definition::getIconX);
-        assertThrows(IllegalStateException.class, definition::getIconY);
-        assertThrows(IllegalStateException.class, definition::getIconWidth);
-        assertThrows(IllegalStateException.class, definition::getIconHeight);
     }
 
     /**
@@ -218,16 +216,17 @@ final class ItemDefinitionTest
     @Test
     void testRequired()
     {
-        final ItemDefinitionBuilder noName = new ItemDefinitionBuilder("a").category("c").quality("q").icon("i");
-        final ItemDefinitionBuilder noCategory = new ItemDefinitionBuilder("a").name("n").quality("q").icon("i");
-        final ItemDefinitionBuilder noQuality = new ItemDefinitionBuilder("a").name("n").category("c").icon("i");
+        final ResourceKey key = ReferenceItems.ICON;
+        final ItemDefinitionBuilder noName = new ItemDefinitionBuilder("a").icon(key).category("c").quality("q");
+        final ItemDefinitionBuilder noCategory = new ItemDefinitionBuilder("a").icon(key).name("n").quality("q");
+        final ItemDefinitionBuilder noQuality = new ItemDefinitionBuilder("a").icon(key).name("n").category("c");
         final ItemDefinitionBuilder noIcon = new ItemDefinitionBuilder("a").name("n").category("c").quality("q");
 
         assertThrows(IllegalStateException.class, noName::build);
         assertThrows(IllegalStateException.class, noCategory::build);
         assertThrows(IllegalStateException.class, noQuality::build);
         assertThrows(IllegalStateException.class, noIcon::build);
-        assertEquals("a", noIcon.icon("i").build().getId());
+        assertEquals("a", noIcon.icon(key).build().getId());
     }
 
     /**
@@ -247,9 +246,8 @@ final class ItemDefinitionTest
         assertThrows(IllegalArgumentException.class, () -> builder.category(""));
         assertThrows(IllegalArgumentException.class, () -> builder.quality(null));
         assertThrows(IllegalArgumentException.class, () -> builder.quality(""));
-        assertThrows(IllegalArgumentException.class, () -> builder.icon(null));
-        assertThrows(IllegalArgumentException.class, () -> builder.icon(""));
-        assertThrows(IllegalArgumentException.class, () -> builder.icon(null, 0, 0, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> builder.icon((ResourceKey) null));
+        assertThrows(IllegalArgumentException.class, () -> builder.icon((ItemIcon) null));
         assertThrows(IllegalArgumentException.class, () -> builder.attribute(null, 1.0));
         assertThrows(IllegalArgumentException.class, () -> builder.attribute("", 1.0));
         assertThrows(IllegalArgumentException.class, () -> builder.attribute(null, "text"));
@@ -347,38 +345,32 @@ final class ItemDefinitionTest
     @Test
     void testIcon()
     {
-        final ItemDefinitionBuilder builder = minimal().icon("sheet.png", 32, 0, 16, 48);
-        final ItemDefinition area = builder.build();
+        final ItemIcon icon = new ItemIcon(new ResourceKey("sheet.png"), 32, 0, 16, 48);
+        final ItemDefinitionBuilder builder = minimal().icon(icon);
 
-        assertEquals("sheet.png", area.getIcon());
-        assertTrue(area.hasIconArea());
-        assertEquals(32, area.getIconX());
-        assertEquals(0, area.getIconY());
-        assertEquals(16, area.getIconWidth());
-        assertEquals(48, area.getIconHeight());
+        assertSame(icon, builder.build().getIcon());
+        assertTrue(icon.hasArea());
 
-        final ItemDefinition whole = builder.icon("stone.png").build();
-        assertEquals("stone.png", whole.getIcon());
-        assertFalse(whole.hasIconArea());
+        final ItemIcon whole = builder.icon(ReferenceItems.ICON).build().getIcon();
+        assertEquals(ReferenceItems.ICON, whole.key());
+        assertFalse(whole.hasArea());
+        assertEquals(0, whole.width());
     }
 
     /**
-     * A rectangle with a negative corner or an empty size is refused and changes nothing.
+     * A rectangle with a negative corner or an empty size is refused, as is an icon without key.
      */
     @Test
     void testIconRefusals()
     {
-        final ItemDefinitionBuilder builder = minimal();
-
-        assertThrows(IllegalArgumentException.class, () -> builder.icon("a.png", -1, 0, 1, 1));
-        assertThrows(IllegalArgumentException.class, () -> builder.icon("a.png", 0, -1, 1, 1));
-        assertThrows(IllegalArgumentException.class, () -> builder.icon("a.png", 0, 0, 0, 1));
-        assertThrows(IllegalArgumentException.class, () -> builder.icon("a.png", 0, 0, 1, 0));
-        assertThrows(IllegalArgumentException.class, () -> builder.icon("", 0, 0, 1, 1));
-
-        final ItemDefinition definition = builder.build();
-        assertEquals(ReferenceItems.ICON, definition.getIcon());
-        assertFalse(definition.hasIconArea());
+        final ResourceKey key = ReferenceItems.ICON;
+        assertThrows(IllegalArgumentException.class, () -> new ItemIcon(null));
+        assertThrows(IllegalArgumentException.class, () -> new ItemIcon(null, 0, 0, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new ItemIcon(key, -1, 0, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new ItemIcon(key, 0, -1, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new ItemIcon(key, 0, 0, 0, 1));
+        assertThrows(IllegalArgumentException.class, () -> new ItemIcon(key, 0, 0, 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> new ItemIcon(key, 1, 0, 0, 0));
     }
 
     /**

@@ -1,0 +1,369 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.composition;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.PlatformEvent;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.resources.MemoryProvider;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.ResourceProvider;
+import com.b3dgs.lionengine.resources.SaveCodec;
+import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.runtime.GameLoop;
+import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+
+/**
+ * Tests {@link SavedDocument}: the file read once or its defaults, written only when its bytes changed, saved when the
+ * application goes to the background, and its failures logged without stopping the game (ADR-0481, REQ-SAVE-005,
+ * REQ-SAVE-006).
+ */
+final class SavedDocumentTest
+{
+    /** Logical frame size of the test. */
+    private static final int SIZE = 64;
+    /** Key of the file. */
+    private static final ResourceKey KEY = new ResourceKey("options.txt");
+    /** Key of its backup. */
+    private static final ResourceKey BACKUP = new ResourceKey(KEY.path() + SaveStore.BACKUP_SUFFIX);
+    /** Value of a first start. */
+    private static final String DEFAULTS = "none";
+
+    /** The provider of the saves. */
+    private final CountingProvider provider = new CountingProvider();
+    /** The store of the saves. */
+    private final SaveStore store = new SaveStore(provider);
+    /** The warnings logged. */
+    private final List<String> warnings = new ArrayList<>();
+    /** The log. */
+    private final Log log = new Log((level, message, error) ->
+    {
+        assertEquals(LogLevel.WARNING, level);
+        warnings.add(message.toString());
+    });
+    /** Game loop of the platform. */
+    private final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+    {
+        // Nothing updates.
+    }, (alpha, delta) ->
+    {
+        // Nothing renders.
+    });
+    /** Platform of the game, started. */
+    private final HeadlessPlatform platform = new HeadlessPlatform(SIZE,
+                                                                   SIZE,
+                                                                   new DisplayRequest(ScreenMode.WINDOWED,
+                                                                                      null,
+                                                                                      null,
+                                                                                      ScalingPolicy.FIT,
+                                                                                      Collections.emptyList()),
+                                                                   new Log().getSink());
+
+    /**
+     * Creates the test.
+     */
+    SavedDocumentTest()
+    {
+        platform.start(loop, loop.getInbox());
+    }
+
+    /**
+     * Opens the document of the tests.
+     *
+     * @param from The store.
+     * @return The document.
+     */
+    private SavedDocument<String> open(SaveStore from)
+    {
+        return new SavedDocument<>(from, KEY, new TextCodec(), DEFAULTS, log);
+    }
+
+    /**
+     * Posts a lifecycle event and runs the frame that delivers it.
+     *
+     * @param kind The background or the foreground.
+     */
+    private void deliver(PlatformEvent.Kind kind)
+    {
+        platform.post(kind);
+        platform.iterate();
+    }
+
+    /**
+     * Without a file the defaults are given with one warning, and they are not written as long as nothing changes.
+     */
+    @Test
+    void testMissing()
+    {
+        final SavedDocument<String> document = open(store);
+
+        assertEquals(DEFAULTS, document.get());
+        assertEquals(List.of(SavedDocument.NOT_READ + KEY.path()), warnings);
+        assertTrue(document.save());
+        assertEquals(0, provider.writes);
+    }
+
+    /**
+     * A value set is written by the next save, once, and read by the next start.
+     */
+    @Test
+    void testSetThenRead()
+    {
+        final SavedDocument<String> document = open(store);
+        document.set("loud");
+        assertEquals("loud", document.get());
+        assertEquals(0, provider.writes);
+
+        assertTrue(document.save());
+        assertTrue(document.save());
+        document.set("loud");
+        assertTrue(document.save());
+
+        assertEquals(1, provider.writes);
+        assertEquals("loud", open(store).get());
+        assertEquals(1, warnings.size());
+    }
+
+    /**
+     * A refused file is read from its backup, which is logged; with both copies refused, or decoded to nothing, the
+     * defaults are given.
+     */
+    @Test
+    void testRefused()
+    {
+        store.write(KEY, new TextCodec().encode("old"));
+        store.write(KEY, "damaged".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals("old", open(store).get());
+        assertEquals(List.of(SavedDocument.FROM_BACKUP + KEY.path()), warnings);
+
+        final SaveStore broken = new SaveStore(new MemoryProvider());
+        broken.write(KEY, new byte[0]);
+        assertEquals(DEFAULTS, open(broken).get());
+        assertEquals(SavedDocument.NOT_READ + KEY.path(), warnings.get(1));
+    }
+
+    /**
+     * An attached document is saved when the application goes to the background, when it changed; not when it comes
+     * back, nor once detached.
+     */
+    @Test
+    void testBackground()
+    {
+        final SavedDocument<String> document = open(store);
+        document.detach();
+        document.attach(platform);
+        assertThrows(IllegalStateException.class, () -> document.attach(platform));
+
+        deliver(PlatformEvent.Kind.BACKGROUND);
+        assertEquals(0, provider.writes);
+        document.set("a");
+        deliver(PlatformEvent.Kind.FOREGROUND);
+        assertEquals(0, provider.writes);
+        deliver(PlatformEvent.Kind.BACKGROUND);
+        assertEquals(1, provider.writes);
+
+        document.detach();
+        document.set("b");
+        deliver(PlatformEvent.Kind.FOREGROUND);
+        deliver(PlatformEvent.Kind.BACKGROUND);
+        assertEquals(1, provider.writes);
+        document.attach(platform);
+        deliver(PlatformEvent.Kind.BACKGROUND);
+        assertEquals(2, provider.writes);
+    }
+
+    /**
+     * A write that fails is told by the save, logged once until a save succeeds, and tried again.
+     */
+    @Test
+    void testFailingWrite()
+    {
+        final SavedDocument<String> document = open(store);
+        warnings.clear();
+        provider.failing = true;
+        document.set("a");
+
+        assertFalse(document.save());
+        assertFalse(document.save());
+        assertEquals(List.of(SavedDocument.NOT_SAVED + KEY.path()), warnings);
+
+        provider.failing = false;
+        assertTrue(document.save());
+        assertEquals("a", open(store).get());
+        provider.failing = true;
+        document.set("b");
+        assertFalse(document.save());
+        assertEquals(2, warnings.size());
+        document.set("a");
+        assertTrue(document.save());
+    }
+
+    /**
+     * Without a folder to save in, the game gets its defaults with the one warning of the store, and what it saves is
+     * kept until it ends.
+     *
+     * @param folder The folder of the test.
+     * @throws IOException If the file in place of the folder cannot be created.
+     */
+    @Test
+    void testOff(@TempDir Path folder) throws IOException
+    {
+        final Path file = Files.createFile(folder.resolve("file"));
+        final SaveStore off = SaveStore.openOrOff(file.toFile(), log);
+        assertTrue(off.isOff());
+
+        final SavedDocument<String> document = open(off);
+
+        assertEquals(DEFAULTS, document.get());
+        assertEquals(1, warnings.size());
+        document.set("a");
+        assertTrue(document.save());
+        assertEquals("a", open(off).get());
+        assertEquals(1, warnings.size());
+    }
+
+    /**
+     * Missing arguments, a missing value and the key of a backup are refused.
+     */
+    @Test
+    void testArguments()
+    {
+        final TextCodec codec = new TextCodec();
+        final SavedDocument<String> document = open(store);
+
+        assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(null, KEY, codec, DEFAULTS, log));
+        assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, null, codec, DEFAULTS, log));
+        assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, KEY, null, DEFAULTS, log));
+        assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, KEY, codec, null, log));
+        assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, KEY, codec, DEFAULTS, null));
+        assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, BACKUP, codec, DEFAULTS, log));
+        assertThrows(IllegalArgumentException.class, () -> document.set(null));
+        assertThrows(IllegalArgumentException.class, () -> document.attach(null));
+    }
+
+    /**
+     * The codec of the tests: {@code =} then the text; an empty content decodes to nothing.
+     */
+    private static final class TextCodec implements SaveCodec<String>
+    {
+        /**
+         * Creates the codec.
+         */
+        TextCodec()
+        {
+            super();
+        }
+
+        @Override
+        public String decode(ResourceKey key, byte[] data)
+        {
+            final String text = new String(data, StandardCharsets.UTF_8);
+            if (text.isEmpty())
+            {
+                return null;
+            }
+            if (text.charAt(0) != '=')
+            {
+                throw new IllegalArgumentException("Damaged: " + key.path());
+            }
+            return text.substring(1);
+        }
+
+        @Override
+        public byte[] encode(String value)
+        {
+            return ('=' + value).getBytes(StandardCharsets.UTF_8);
+        }
+    }
+
+    /**
+     * A provider in memory that counts the writes of the file and fails on demand.
+     */
+    private static final class CountingProvider implements ResourceProvider
+    {
+        /** The memory behind. */
+        private final MemoryProvider memory = new MemoryProvider();
+        /** The writes of the file. */
+        private int writes;
+        /** Whether a write fails. */
+        private boolean failing;
+
+        /**
+         * Creates the provider.
+         */
+        CountingProvider()
+        {
+            super();
+        }
+
+        @Override
+        public boolean has(ResourceKey key)
+        {
+            return memory.has(key);
+        }
+
+        @Override
+        public InputStream open(ResourceKey key)
+        {
+            return memory.open(key);
+        }
+
+        @Override
+        public boolean isWritable()
+        {
+            return true;
+        }
+
+        @Override
+        public OutputStream openWrite(ResourceKey key)
+        {
+            if (failing)
+            {
+                throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, null);
+            }
+            if (KEY.equals(key))
+            {
+                writes++;
+            }
+            return memory.openWrite(key);
+        }
+    }
+}

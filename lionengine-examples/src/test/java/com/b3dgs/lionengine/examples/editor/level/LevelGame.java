@@ -27,11 +27,11 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.composition.LevelObjectKind;
-import com.b3dgs.lionengine.composition.LevelObjects;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.composition.level.LevelObjectKind;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -40,8 +40,6 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.view.ParticlePreview;
 import com.b3dgs.lionengine.examples.editor.ObjectPreviewExample;
 import com.b3dgs.lionengine.graphics.AnimatedSprite;
-import com.b3dgs.lionengine.graphics.Background;
-import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
@@ -61,6 +59,8 @@ import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.scenery.Background;
+import com.b3dgs.lionengine.scenery.BackgroundLoader;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -73,7 +73,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * example at its position, then the debug drawing of the shapes of the world ({@link CollisionBoxes},
  * {@link BodyOutlines}), through a {@link Camera} of the default logical frame of the editor at the scale of the
  * example, centered on the center of the level. The tile map and the backgrounds draw the whole-pixel rectangle of the
- * camera, the rest goes through its view transform, as {@code composition.View} gives them to a game. The textures are
+ * camera, the rest goes through its conversions, as {@code composition.View} gives them to a game. The textures are
  * created in the order the view creates them: the shapes, the tileset, the backgrounds, the emitters, the sheet.
  */
 final class LevelGame
@@ -115,6 +115,8 @@ final class LevelGame
     private final Level level;
     /** The camera. */
     private final Camera camera;
+    /** The reader of the camera. */
+    private final CameraView view = new CameraView();
     /** The shapes of the debug drawing. */
     private final Shapes shapes;
     /** The group of the tileset and the sheet. */
@@ -169,8 +171,8 @@ final class LevelGame
             sprite.play(sheet.getAnimation(crate ? ObjectPreviewExample.WALK : LevelPreviewExample.COIN_ANIMATION));
             sprites.add(sprite);
         }
-        boxes = new CollisionBoxes(world, transformables, collidables);
-        outlines = new BodyOutlines(world, transformables, bodies);
+        boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+        outlines = new BodyOutlines(world, transformables, bodies, shapes);
     }
 
     /**
@@ -242,7 +244,7 @@ final class LevelGame
      */
     void run(CommandBuffer buffer, Consumer<CommandBuffer> presenter, int steps)
     {
-        final TileMap map = maps.getMaps().get(0);
+        final TileMap map = maps.getLayers().getMaps().get(0);
         for (int step = 1; step <= steps; step++)
         {
             update(LoopConfig.DEFAULT.stepSeconds());
@@ -268,7 +270,7 @@ final class LevelGame
      */
     private void update(double seconds)
     {
-        for (final TileMap map : maps.getMaps())
+        for (final TileMap map : maps.getLayers().getMaps())
         {
             map.update(seconds);
         }
@@ -293,14 +295,14 @@ final class LevelGame
      */
     private void render(CommandBuffer buffer)
     {
-        final int x = camera.getPixelX(ALPHA);
-        final int y = camera.getPixelY(ALPHA);
-        final ViewTransform view = camera.getViewTransform(ALPHA);
+        view.sample(camera, ALPHA);
+        final int x = view.getPixelX();
+        final int y = view.getPixelY();
         for (final Background background : backgrounds)
         {
             background.render(buffer, x, y, width, height);
         }
-        maps.getMaps().get(0).render(buffer, x, y, width, height);
+        maps.getLayers().getMaps().get(0).render(buffer, x, y, width, height);
         for (int i = 0; i < objects.length; i++)
         {
             if (world.isAlive(objects[i]))
@@ -311,10 +313,10 @@ final class LevelGame
         }
         for (final ParticleEmitter emitter : emitters)
         {
-            emitter.render(buffer, view.scale(), view.offsetX(), view.offsetY(), ALPHA);
+            emitter.render(buffer, view.getScale(), view.getOffsetX(), view.getOffsetY(), ALPHA);
         }
-        boxes.draw(buffer, shapes, view, ALPHA);
-        outlines.draw(buffer, shapes, view, ALPHA);
+        boxes.draw(buffer, view, width, height, ALPHA);
+        outlines.draw(buffer, view, width, height, ALPHA);
     }
 
     /**
@@ -330,7 +332,7 @@ final class LevelGame
         {
             background.close();
         }
-        maps.close();
+        maps.getLayers().close();
         group.release();
         shapes.close();
     }

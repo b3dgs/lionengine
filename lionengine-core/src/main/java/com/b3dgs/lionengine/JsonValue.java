@@ -102,10 +102,7 @@ public abstract class JsonValue
      */
     public static JsonValue of(String value)
     {
-        if (value == null)
-        {
-            throw new IllegalArgumentException("Text must not be null");
-        }
+        Checks.notNull(value, "Text");
         JsonWriter.encodedLength(value);
         return new JsonString(MADE, 1, 1, null, value);
     }

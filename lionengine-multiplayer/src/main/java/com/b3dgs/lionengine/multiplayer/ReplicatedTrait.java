@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RegistryIds;
 import com.b3dgs.lionengine.ecs.TraitType;
 
@@ -52,10 +53,8 @@ public record ReplicatedTrait<T>(String id, TraitType<T> type, TraitCodec<T> cod
         {
             throw new IllegalArgumentException("Replicated trait id not a registry id namespace:name: " + id);
         }
-        if (type == null || codec == null)
-        {
-            throw new IllegalArgumentException("Missing trait type or codec");
-        }
+        Checks.notNull(type, "Trait type");
+        Checks.notNull(codec, "Codec");
     }
 
     @Override

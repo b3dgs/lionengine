@@ -36,8 +36,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
-import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -49,9 +47,11 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
+import com.b3dgs.lionengine.scenery.PerspectiveLayer;
 
 /**
- * The perspective floor of {@code graphics} on the OpenGL ES 2.0 context of a device (ADR-0256, REQ-FLOOR-001,
+ * The perspective floor of {@code scenery} on the OpenGL ES 2.0 context of a device (ADR-0256, REQ-FLOOR-001,
  * REQ-FLOOR-002): the scene of {@code PerspectiveFloorExample}, whose classes are not compiled into this application,
  * rebuilt here from the classes a game uses, {@link PerspectiveLayer} and {@link ParallaxLayer}. A ceiling that drifts,
  * mountains that follow the scroll at half its distance and a floor, both planes of the same far scale, near scale and

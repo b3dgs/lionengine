@@ -140,8 +140,7 @@ final class NestedRowsTest
         selectDust();
         final List<Widget> first = fixture.widgets();
 
-        assertEquals(new PageBuilder(fixture.editor, fixture.panel(), null, false, LiveEditor.MOUSE_ROW).getCapacity(),
-                     first.size());
+        assertEquals(MORE + 1, first.size());
         assertEquals("area.shape", first.get(2).getLabel().toString());
         assertEquals("POINT", first.get(2).getValueText().toString());
         assertEquals("gravity.1", first.get(12).getLabel().toString());

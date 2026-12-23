@@ -31,9 +31,9 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LogSink;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.LogConsole;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -98,6 +98,20 @@ final class DebugOverlayExampleTest
     }
 
     /**
+     * Presents a frame of the example, as the loop wiring does.
+     *
+     * @param example The example.
+     * @param commands The commands of the frame.
+     * @param backend The renderer.
+     */
+    private static void present(DebugOverlayExample example, CommandBuffer commands, RecordingBackend backend)
+    {
+        commands.clear();
+        example.render(0.5, STEP);
+        backend.present(commands);
+    }
+
+    /**
      * The crates bounce and log it to the console, the boxes are outlined above the crates, the ball as a circle and
      * the turning plank at its angle, the overlay is drawn last on its layer, and closing puts the sink of the log
      * back.
@@ -110,14 +124,16 @@ final class DebugOverlayExampleTest
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);
         final LogSink sink = log.getSink();
-        final DebugOverlayExample example = new DebugOverlayExample(backend, font.font(), log);
+        final CommandBuffer commands = new CommandBuffer(DebugOverlayExample.WIDTH, DebugOverlayExample.HEIGHT, 1);
+        final DebugOverlayExample example = new DebugOverlayExample(backend, commands, font.font(), log);
+        example.enter();
         final LogConsole console = example.getConsole();
         assertSame(console, log.getSink());
 
         for (int i = 0; i < FRAMES; i++)
         {
             example.update(STEP);
-            example.render(0.5, STEP);
+            present(example, commands, backend);
         }
 
         assertTrue(example.getBounces() > 0);
@@ -137,10 +153,10 @@ final class DebugOverlayExampleTest
         assertEquals(1L, count(frame, DebugOverlay.BACKGROUND));
 
         example.getOverlay().setVisible(false);
-        example.render(0.0, STEP);
+        present(example, commands, backend);
         assertTrue(backend.getLastFrame().stream().noneMatch(c -> c.getLayer() == DebugOverlay.DEFAULT_LAYER));
 
-        example.close();
+        example.exit();
         font.release();
         assertSame(sink, log.getSink());
     }
@@ -166,7 +182,7 @@ final class DebugOverlayExampleTest
         platform.attach(backend);
         final ControllableClock clock = new ControllableClock();
         final DebugOverlayDesktop.Game game = DebugOverlayDesktop.Game.wire(platform, backend, clock, new Log());
-        platform.start(game.loop(), game.loop().getInbox());
+        game.wiring().start(game.example());
         platform.iterate();
         clock.advance(FRAME_NANOS);
         platform.iterate();

@@ -21,6 +21,7 @@ import java.io.UncheckedIOException;
 
 import com.b3dgs.lionengine.audio.AudioDecoder;
 import com.b3dgs.lionengine.audio.AudioDecoderContract;
+import com.b3dgs.lionengine.audio.DecoderSettings;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 
 /**
@@ -64,8 +65,7 @@ final class AdPlugDecoderContractTest extends AudioDecoderContract
         return new AdPlugDecoder("dro",
                                  AdPlugTestMusic.ksmCompanions(),
                                  AdPlugEmulator.NUKED,
-                                 AdPlugDecoder.DEFAULT_SAMPLE_RATE,
-                                 maxFrames);
+                                 new DecoderSettings(DecoderSettings.DEFAULT_SAMPLE_RATE, maxFrames));
     }
 
     @Override

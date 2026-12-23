@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Registry;
@@ -56,8 +57,8 @@ import com.b3dgs.lionengine.Schema;
  */
 public final class TraitFactoryRegistry
 {
-    /** The message of a missing world. */
-    private static final String ERROR_WORLD = "World must not be null";
+    /** Name of the argument in the message of a check. */
+    private static final String WORLD_NAME = "World";
 
     /** The world of the storages. */
     private final World world;
@@ -74,10 +75,7 @@ public final class TraitFactoryRegistry
      */
     public TraitFactoryRegistry(World world)
     {
-        if (world == null)
-        {
-            throw new IllegalArgumentException(ERROR_WORLD);
-        }
+        Checks.notNull(world, WORLD_NAME);
         this.world = world;
     }
 
@@ -98,10 +96,7 @@ public final class TraitFactoryRegistry
         {
             throw new IllegalArgumentException("Trait storage is null or of another world");
         }
-        if (factory == null)
-        {
-            throw new IllegalArgumentException("Trait factory must not be null");
-        }
+        Checks.notNull(factory, "Trait factory");
         final Schema schema = factory.getSchema();
         if (schema == null)
         {
@@ -142,10 +137,7 @@ public final class TraitFactoryRegistry
      */
     public TraitFactoryRegistry copy(World target)
     {
-        if (target == null)
-        {
-            throw new IllegalArgumentException(ERROR_WORLD);
-        }
+        Checks.notNull(target, WORLD_NAME);
         for (int i = 0; i < registrations.size(); i++)
         {
             target.checkRegistrable(registrations.get(i).storage.getType());
@@ -180,10 +172,7 @@ public final class TraitFactoryRegistry
     @SuppressWarnings("unchecked")
     public <T> TraitStorage<T> getStorage(TraitType<T> type)
     {
-        if (type == null)
-        {
-            throw new IllegalArgumentException("Trait type must not be null");
-        }
+        Checks.notNull(type, "Trait type");
         TraitStorage<T> found = null;
         for (int i = 0; found == null && i < registrations.size(); i++)
         {

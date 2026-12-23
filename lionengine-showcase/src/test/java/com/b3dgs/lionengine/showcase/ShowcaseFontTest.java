@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -70,9 +71,12 @@ final class ShowcaseFontTest
         final CommandBuffer commands = new CommandBuffer(64, 64, 4);
         font.draw(commands, "E" + (char) 0xC9, 10, 20, new TextStyle());
         assertEquals(2, commands.size());
-        assertEquals(7, commands.getSourceHeight(0));
-        assertEquals(21.0F, commands.getY(0));
-        assertEquals(9, commands.getSourceHeight(1));
-        assertEquals(19.0F, commands.getY(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(7, command.getSourceHeight());
+        assertEquals(21.0F, command.getY());
+        commands.readEntry(1, command);
+        assertEquals(9, command.getSourceHeight());
+        assertEquals(19.0F, command.getY());
     }
 }

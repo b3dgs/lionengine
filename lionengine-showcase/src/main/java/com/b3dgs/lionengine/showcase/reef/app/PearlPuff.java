@@ -51,14 +51,7 @@ public final class PearlPuff
     public static void main(String... arguments)
     {
         DesktopLauncher.launch(arguments,
-                               Game.WIDTH,
-                               Game.HEIGHT,
-                               TITLE,
-                               GameIcon.load(Game.class),
-                               (platform, renderer, log) -> Game.create(platform,
-                                                                        renderer,
-                                                                        System::nanoTime,
-                                                                        log,
-                                                                        System.nanoTime()));
+                               DesktopLauncher.createOptions(TITLE, Game.WIDTH, Game.HEIGHT, GameIcon.load(Game.class)),
+                               context -> Game.create(context, context.getClock().nanoTime()));
     }
 }

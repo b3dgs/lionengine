@@ -90,6 +90,10 @@ public final class InspectorRow
     private int index = -1;
     /** Whether the row is a member of an object, which a reset removes. */
     private boolean member;
+    /** {@code true} for a value of the definition of an object, not written in the object. */
+    private boolean inherited;
+    /** {@code true} if the definition of an object gives a value. */
+    private boolean defined;
     /** The name of the inspector of an extension, {@code null} if generated. */
     private String inspector;
     /** The step of a number, {@code null} for another kind. */
@@ -221,14 +225,15 @@ public final class InspectorRow
     }
 
     /**
-     * Tells whether the value is not written, its default applying.
+     * Tells whether the value is not written, its default applying; for the values of an object placed in a level, the
+     * value of its definition, which {@link #getValue()} then gives.
      *
      * @return {@code true} if not written.
      * @since 11.0.0
      */
     public boolean isDefault()
     {
-        return value == null;
+        return value == null || inherited;
     }
 
     /**
@@ -472,14 +477,16 @@ public final class InspectorRow
     }
 
     /**
-     * Tells whether the value can be reset: an optional member written, which a reset removes.
+     * Tells whether the value can be reset: an optional member written, which a reset removes; for the values of an
+     * object placed in a level, a member its definition gives too, required or not.
      *
      * @return {@code true} if a reset removes it.
      * @since 11.0.0
      */
     public boolean canReset()
     {
-        return member && value != null && !parameter.isRequired();
+        final boolean written = value != null && !inherited;
+        return member && written && (defined || !parameter.isRequired());
     }
 
     /**
@@ -558,6 +565,18 @@ public final class InspectorRow
     void setMember()
     {
         member = true;
+    }
+
+    /**
+     * Sets where the value of an object placed in a level comes from.
+     *
+     * @param written {@code true} if the object writes it.
+     * @param given {@code true} if its definition gives one.
+     */
+    void setWritten(boolean written, boolean given)
+    {
+        inherited = !written;
+        defined = given;
     }
 
     /**

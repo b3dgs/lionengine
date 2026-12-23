@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.physics.TileSides;
 
 /**
@@ -82,10 +83,7 @@ public final class TileFill
     {
         super();
 
-        if (adjacency == null)
-        {
-            throw new IllegalArgumentException("Adjacency is null");
-        }
+        Checks.notNull(adjacency, "Adjacency");
         this.adjacency = adjacency;
         classes = adjacency.getClasses();
     }
@@ -213,10 +211,7 @@ public final class TileFill
      */
     static void checkRectangle(TileMap map, int tx, int ty, int width, int height)
     {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Rectangle size not positive: " + width + TIMES + height);
-        }
+        Checks.positive(width, height, "Rectangle size");
         final boolean insideX = tx >= 0 && (long) tx + width <= map.getWidth();
         final boolean insideY = ty >= 0 && (long) ty + height <= map.getHeight();
         if (!insideX || !insideY)

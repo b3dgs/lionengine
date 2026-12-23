@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `camera`, `core`, `test-support`, `examples`; the follow adapter over the world lives in `composition` (ADR-0031)
 - Requirements: `REQ-CAM-001` to `REQ-CAM-010`
-- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md), [`ADR-0093`](../decisions/0093-camera-zoom-animation.md), [`ADR-0094`](../decisions/0094-camera-shake.md), [`ADR-0095`](../decisions/0095-camera-bounds-dead-zone-follow-offset-and-camera-follow.md), [`ADR-0351`](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md) (the zoomed world view drawn from the camera, no camera change)
+- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md), [`ADR-0093`](../decisions/0093-camera-zoom-animation.md), [`ADR-0094`](../decisions/0094-camera-shake.md), [`ADR-0095`](../decisions/0095-camera-bounds-dead-zone-follow-offset-and-camera-follow.md), [`ADR-0351`](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md) (the zoomed world view drawn from the camera, no camera change), [`ADR-0484`](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md) (one reader sampled per frame, the parts of `Camera`)
 - Open questions involved: none
 
 ## Objective
@@ -21,17 +21,17 @@ Rotation (deferred); parallax (a background-layer feature reading the camera pos
 
 - **Scale:** the game sets the view width in meters; `pixelsPerMeter = logical frame width in pixels / view width in meters × zoom` (ADR-0014). For pixel art, 1 tile = 1 m and `pixelsPerMeter` equals the tile size.
 - **View rectangle** in meters: the logical frame size converted with `pixelsPerMeter` (zoom included).
-- **View transform** per frame, immutable, from the state interpolated with `alpha`: `scale`, `offsetX`, `offsetY`; `screenX = x * scale + offsetX`, `screenY = offsetY - y * scale`. Rendering receives only this value or the derived pixel rectangle (for `tilemap`).
+- **View transform** per frame, from the state interpolated with `alpha`: `scale`, `offsetX`, `offsetY`; `screenX = x * scale + offsetX`, `screenY = offsetY - y * scale`. The reader `CameraView` samples the camera once per frame and keeps these numbers until its next sample; rendering receives only this reader or the derived pixel rectangle (for `tilemap`), never the camera (ADR-0484).
 - **Zoom:** multiplier, default 1.0, clamped to `[0.25, 4.0]` by default (configurable); animated over a duration with an `Easing` curve that stays in its range (`SMOOTHSTEP` default, `LINEAR`, `QUAD_IN`, `QUAD_OUT`, ...; `BACK_OUT` and `BOUNCE_OUT` refused, ADR-0194); immediate requests apply at the next frame; pivot on the center or on a world anchor, ignored while following.
 - **Translation:** absolute and relative, in meters.
 - **Follow:** a lookup contract `long key → position` (or "absent"); the key is the ECS object ID; an absent target stops the follow and the camera keeps its last position, never an exception. Smoothing: exponential, time constant in seconds, default 0 (rigid), frame-rate independent; target switch moves smoothly; explicit `snap`; optional snap distance, off by default. The target is sampled at the end of the update step, after the world's systems and flush.
 - **Bounds, dead zone, offset:** optional bounds rectangle in meters applied after follow and smoothing, before shake, centering the view on an axis where it is larger than the bounds; dead zone as a fraction of the view (default 0); follow offset in meters (default 0).
 - **Shake:** amplitude in meters, frequency in Hz, duration in seconds, linear decay; fixed-point value noise from the MurmurHash3 finalizer (ADR-0034), bit-exact; per-camera seed (default `0x4C494F4E`) and `reseed`; the strongest of overlapping shakes wins; the logical position never changes.
-- **Conversions:** world to screen includes shake; screen to world (picking) ignores it unless `includeShake`.
+- **Conversions:** `toScreenX/Y` and `toWorldX/Y` include the shake, as drawn; those of a pointer, `toPickingX/Y`, ignore it (ADR-0484).
 
 ## Envisaged APIs / contracts
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Camera); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: camera, view transform value, view rectangle value, follow lookup contract, zoom curve enum.
+Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Camera); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); the public types: `Camera` with its parts `CameraZoom`, `CameraBounds`, `CameraShake` and `CameraFollow`, the reader `CameraView`, `FollowLookup`, and `Projection` ([`two-and-a-half-d.md`](two-and-a-half-d.md)); the zoom curves are `Easing` of `core`.
 
 ## Batches (order)
 
@@ -42,9 +42,11 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 5. Bounds clamp, then dead zone and follow offset (`REQ-CAM-010`).
 6. Primitive reads of the view (`REQ-CAM-001`, `REQ-CAM-007`, [ADR-0156](../decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md)).
 
-## State (2026-11-30)
+## State (2026-12-23)
 
 Batches 1 to 6 are done; the feature is complete. Rotation stays deferred (ADR-0029).
+
+**Names since 2026-12-23** ([ADR-0484](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md)): the notes of the batches below keep the calls of their date. The zoom, the bounds and the shake are now on `camera.getZoom()`, `getBounds()` and `getShake()`, and the frame is read with a `CameraView` sampled once; `ViewTransform`, `ViewRectangle`, `Camera.getView()` and every frame read with an `alpha` are removed. The two tables of ADR-0484 give the new call of each old one; the rules and the values below are unchanged, except that a view that overflows `double` is now refused.
 
 Batch 1 (2026-11-29), view rectangle, view transform, translation and zoom clamp, with the example `CameraExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md) (owner answers and delegation of the batch):
 
@@ -103,9 +105,13 @@ Batch 6 (2026-12-02), primitive reads of the view, from the owner's answer to `O
 - The records keep their contract. `composition` still hands a `ViewTransform` to the render code of a view (ADR-0149).
 - Tests: `CameraTest` (`testPrimitiveReads` at five `alpha` values while scrolling, zooming and shaking, with and without the shake; the refused `alpha`), `CameraAllocationTest` (the primitive reads in the 10,000 steps and frames), `CameraExampleTest`.
 
-The zoomed world view (2026-12-10, [ADR-0351](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md), with [`platform-and-rendering.md`](platform-and-rendering.md) batch 11), without a change to `camera`: a game drawing its world in the pixels of its map (the tile map, ADR-0087) draws it zoomed under a `Viewport` with a zoom, which the renderers apply from the top-left corner of the viewport, and its heads-up display after `resetViewport()` at its own size. The example `ZoomedViewExample` (`examples/camera`) shows the pattern: with `ppm` the pixels per meter of zoom `1` (the frame width over `getViewWidth()`), the render zoom is `getView().getScale(alpha) / ppm`; the scroll is the whole map pixel at the top-left corner of the view, `floor(getLeft(alpha) × ppm)` and `floor((getBottom(alpha) + getHeight(alpha)) × ppm)`; the map is drawn for `ceil(frame / zoom)` map pixels from it, sprites are placed in map pixels from it, and a pointer at the frame pixel `(fx, fy)` is at `((fx − x) / zoom + left) / ppm` and `(top − (fy − y) / zoom) / ppm` meters. The scroll moves by steps of `zoom` frame pixels. The zoom commands are the game's (the example binds the wheel and the zoom keys of [`input.md`](input.md) batch 11, its own choice). No helper was added to `Camera`, which has the 50 methods the quality gate allows.
+The zoomed world view (2026-12-10, [ADR-0351](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md), with [`platform-and-rendering.md`](platform-and-rendering.md) batch 11), without a change to `camera`: a game drawing its world in the pixels of its map (the tile map, ADR-0087) draws it zoomed under a `Viewport` with a zoom, which the renderers apply from the top-left corner of the viewport, and its heads-up display after `resetViewport()` at its own size. The example `ZoomedViewExample` (`examples/camera`) shows the pattern: with `ppm` the pixels per meter of zoom `1` (the frame width over `getViewWidth()`), the render zoom is `view.getScale() / ppm`, `view` the `CameraView` sampled for the frame; the scroll is the whole map pixel at the top-left corner of the view, `floor(view.getLeft() × ppm)` and `floor((view.getBottom() + view.getHeight()) × ppm)`; the map is drawn for `ceil(frame / zoom)` map pixels from it, sprites are placed in map pixels from it, and a pointer at the frame pixel `(fx, fy)` is at `((fx − x) / zoom + left) / ppm` and `(top − (fy − y) / zoom) / ppm` meters. The scroll moves by steps of `zoom` frame pixels. The zoom commands are the game's (the example binds the wheel and the zoom keys of [`input.md`](input.md) batch 11, its own choice). No helper was added to `Camera`.
 
 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `CameraView` converts without allocation, with the presentation factor: `toScreenX`, `toScreenY`, `toWorldX`, `toWorldY` with the shake, `toPickingX`, `toPickingY` without it; `getViewTransform` is for tools and tests; `CameraFollow.setTarget(x, y)` follows a point given at each step, without a lookup.
+
+2026-12-23, follow-up of the review ([ADR-0482](../decisions/0482-one-public-class-of-argument-checks.md)): the argument checks of `camera` are those of `Checks` of `core`, the package-private `CameraMath` keeping the interpolation; the refusals are the same, their messages have the form `Zoom duration must be finite and not negative: -0.5`.
+
+2026-12-23, follow-up of the review ([ADR-0484](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md), owner answer to `OQ-288`): **a camera is read in one way.** The code that draws keeps a `new CameraView()`, calls `view.sample(camera, alpha)` once per frame, then reads the scale, the offsets, the area, the pixel rectangle and the conversions without an `alpha`; `toPickingX` and `toPickingY` ignore the shake. A read before the first sample is an `IllegalStateException`, and `sample` refuses a view that overflows `double`, the previous values kept. The zoom, the bounds and the shake are objects of the camera, `CameraZoom`, `CameraBounds` and `CameraShake`, as the follow is. Nothing allocates. Tests: `CameraViewTest`, `CameraTest.testParts`, `CameraAllocationTest`; examples `CameraExample`, `CameraZoomExample`, `CameraShakeExample`, `CameraBoundsExample`. Editor impact: none for a file; the views of the editor read the camera through the same reader.
 
 ## Lifecycle and concurrency
 
@@ -117,7 +123,7 @@ Meters, seconds, Hz, dimensionless zoom; `double` everywhere, `float` only when 
 
 ## Dependencies
 
-`core` only. The adapter implementing the lookup over a `World` lives in `composition` and in examples.
+`core` only. The adapter implementing the lookup over a `World` is `WorldFollowLookup` of `composition` (ADR-0150).
 
 ## Tests
 

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.BorderLayout;
-import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.IntSupplier;
@@ -27,6 +26,11 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.editor.view.level.LevelPress;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
+import com.b3dgs.lionengine.editor.view.level.LevelTools;
+import com.b3dgs.lionengine.editor.view.level.TileCell;
+import com.b3dgs.lionengine.editor.view.level.TilePainter;
 import com.b3dgs.lionengine.level.Level;
 
 /**
@@ -55,6 +59,8 @@ final class LevelCanvas
     private final LevelPreview preview;
     /** The tools. */
     private final LevelTools tools;
+    /** The assistant of the brush. */
+    private final BrushAssistant assistant;
     /** The overlay. */
     private final LevelOverlay overlay;
     /** The navigation. */
@@ -66,7 +72,7 @@ final class LevelCanvas
     /** The view under its overlay. */
     private final JComponent layered;
     /** The last cell of the level under the pointer, kept when the pointer leaves the view, {@code null} if none. */
-    private Point cursor;
+    private TileCell cursor;
 
     /**
      * Creates the view of the tab; {@link #bind()} binds the pointer.
@@ -83,7 +89,8 @@ final class LevelCanvas
         this.view = view;
         this.controls = controls;
         this.layer = layer;
-        tools = sides.getMarkers();
+        tools = sides.getTools();
+        assistant = sides.getAssistant();
         preview = (LevelPreview) view.getView().getScene();
         overlay = new LevelOverlay(preview, sides, controls, layer);
         navigation = new LevelNavigation(preview, view);
@@ -101,7 +108,7 @@ final class LevelCanvas
         view.addMouseListener(pointer);
         view.addMouseMotionListener(pointer);
         LevelKeys.bind(view, this::remove, this::cancel);
-        tools.getAssistant().bind(layered::repaint);
+        assistant.bind(layered::repaint);
         navigation.bind();
         return this;
     }
@@ -261,15 +268,15 @@ final class LevelCanvas
         {
             tools.point(press);
         }
-        final Point cell = press == null ? null : press.cell();
-        final boolean inside = cell != null && cell.x >= 0 && cell.y >= 0 && isBelow(cell, preview.getLevel());
+        final TileCell cell = press == null ? null : press.cell();
+        final boolean inside = cell != null && cell.tx() >= 0 && cell.ty() >= 0 && isBelow(cell, preview.getLevel());
         overlay.setHover(inside ? cell : null);
         if (inside)
         {
             cursor = cell;
             if (controls.getTool() == LevelTool.BRUSH)
             {
-                tools.getAssistant().follow(layer.getAsInt(), cell);
+                assistant.follow(layer.getAsInt(), cell);
             }
         }
         layered.repaint();
@@ -281,7 +288,7 @@ final class LevelCanvas
      *
      * @return The column and the row of the cell, {@code null} if the pointer has never been over the level.
      */
-    Point getCursor()
+    TileCell getCursor()
     {
         return cursor;
     }
@@ -440,8 +447,8 @@ final class LevelCanvas
             final double my = toMetersY(y);
             final double tx = Math.floor(mx / level.tileSize());
             final double ty = Math.floor(my / level.tileSize());
-            final Point cell = new Point((int) Math.clamp(tx, -level.width(), 2.0 * level.width()),
-                                         (int) Math.clamp(ty, -level.height(), 2.0 * level.height()));
+            final TileCell cell = new TileCell((int) Math.clamp(tx, -level.width(), 2.0 * level.width()),
+                                               (int) Math.clamp(ty, -level.height(), 2.0 * level.height()));
             press = new LevelPress(controls.getTool(), layer.getAsInt(), cell, mx, my, getTolerance(x), clicks, free);
         }
         return press;
@@ -454,9 +461,9 @@ final class LevelCanvas
      * @param level The level.
      * @return {@code true} if its column and row are below the width and the height.
      */
-    private static boolean isBelow(Point cell, Level level)
+    private static boolean isBelow(TileCell cell, Level level)
     {
-        return cell.x < level.width() && cell.y < level.height();
+        return cell.tx() < level.width() && cell.ty() < level.height();
     }
 
     /**

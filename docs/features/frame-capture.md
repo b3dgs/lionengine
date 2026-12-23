@@ -11,7 +11,7 @@
 
 ## Objective
 
-Give a game one call that reads the frame it has just presented, to save a screenshot of what the player sees, and give the tests of every renderer the same call instead of their private helpers. Today a game cannot read a frame at all, and the tests read frames five different ways:
+Give a game one call that reads the frame it has just presented, to save a screenshot of what the player sees, and give the tests of every renderer the same call instead of their private helpers. Before this feature a game could not read a frame at all, and the tests read frames five different ways:
 
 - `RenderBackendContract.readFrame`, a hook overridden by `AwtRenderBackendContractTest` through the package-private `AwtRenderBackend.getLogicalFrame()`; the OpenGL suite, over a fake binding, cannot read;
 - two copies of `FrameRecorder`, a buffer strategy that records the frames of `render-awt`: one in the tests of `render-awt` (`AwtRenderBackendWindowTest`), one in `DesktopRendererParityTest` of `examples`;
@@ -43,7 +43,7 @@ Video or animated captures (one frame per call); a capture every frame or from a
 
 ## Envisaged APIs / contracts
 
-An enum of the two sources and one method of `RenderBackend` in `render-api` (`FrameSource` and, as a starting point, `void capture(FrameSource source, int[] target)`, a default method refusing with `UnsupportedOperationException`); `glReadPixels` on the package-private binding `Gl` of `render-opengl`; `PngEncoder` in `graphics`. No AWT, OpenGL or Android type in `render-api` (`REQ-DISPLAY-006`). Signatures are proposed by the batches under [`../conventions.md`](../conventions.md) and reviewed in their pull requests.
+An enum of the two sources and one method of `RenderBackend` in `render-api` (`FrameSource` and, as a starting point, `void capture(FrameSource source, int[] target)`, a default method refusing with `UnsupportedOperationException`); `glReadPixels` on the binding `Gl` of `render-opengl`; `PngEncoder` in `graphics`. No AWT, OpenGL or Android type in `render-api` (`REQ-DISPLAY-006`). Signatures are proposed by the batches under [`../conventions.md`](../conventions.md) and reviewed in their pull requests.
 
 ## Batches (order)
 
@@ -83,13 +83,13 @@ Proposal written on 2026-12-06 and decided the same day (`OQ-212`, [ADR-0199](..
 
 ## Acceptance criteria
 
-- [ ] Requirements covered.
+- [x] Requirements covered.
 - [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example (`ScreenshotExample`), `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
+- [x] No forbidden coupling.
+- [x] Android/DEX compatibility verified (the Android verification tests read through the capture, `BitmapFactoryDecoderTest.testPngEncoderFile`).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 310

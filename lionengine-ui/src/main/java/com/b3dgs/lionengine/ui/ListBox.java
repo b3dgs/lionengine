@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.TextAlign;
 
 /**
@@ -117,11 +118,8 @@ public final class ListBox extends Widget
     {
         super(id, EMPTY);
 
-        checkNotNull(rows, "Rows");
-        if (rowHeight < 1)
-        {
-            throw new IllegalArgumentException("Row height below 1: " + rowHeight);
-        }
+        Checks.notNull(rows, "Rows");
+        Checks.positive(rowHeight, "Row height");
         this.rows = rows;
         this.rowHeight = rowHeight;
         sync();

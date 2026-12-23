@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.ConvexShape;
@@ -34,6 +35,21 @@ import com.b3dgs.lionengine.physics.OrientedBox;
  */
 final class BodyShape
 {
+    /**
+     * Checks that a dynamic body has a positive density, which gives its shape a mass.
+     *
+     * @param type The type of the body.
+     * @param density The density, in kilograms per square meter.
+     * @throws IllegalArgumentException If the type is dynamic and the density {@code 0}.
+     */
+    static void checkDensity(BodyType type, double density)
+    {
+        if (type == BodyType.DYNAMIC && density <= 0.0)
+        {
+            throw new IllegalArgumentException("Dynamic body of zero density");
+        }
+    }
+
     /** The circle, placed at the pose of the body. */
     private final Circle circle = new Circle();
     /** The box, placed at the pose of the body. */
@@ -46,6 +62,8 @@ final class BodyShape
     private ConvexShape convex;
     /** Whether the shape is the circle. */
     private boolean round;
+    /** Whether the shape is at the pose of the body, placed since it was set. */
+    private boolean placed;
     /** The mass, in kilograms. */
     private double mass;
     /** The moment of inertia about the center of mass, in kilogram square meters. */
@@ -69,6 +87,7 @@ final class BodyShape
         circle.set(0.0, 0.0, radius);
         round = true;
         convex = null;
+        placed = false;
     }
 
     /**
@@ -94,6 +113,7 @@ final class BodyShape
             case null, default -> throw new IllegalArgumentException("Convex shape is null");
         }
         round = false;
+        placed = false;
     }
 
     /**
@@ -103,6 +123,7 @@ final class BodyShape
     {
         round = false;
         convex = null;
+        placed = false;
         mass = 0.0;
         inertia = 0.0;
     }
@@ -125,6 +146,16 @@ final class BodyShape
     boolean isCircle()
     {
         return round;
+    }
+
+    /**
+     * Tells whether the shape is at the pose a step gave it.
+     *
+     * @return {@code true} once placed, {@code false} for a shape set or cleared since.
+     */
+    boolean isPlaced()
+    {
+        return placed;
     }
 
     /**
@@ -178,7 +209,7 @@ final class BodyShape
     }
 
     /**
-     * Computes the mass and the inertia of the shape at the origin.
+     * Computes the mass and the inertia of the shape at the origin, then puts it back at its pose.
      *
      * @param density The density, in kilograms per square meter.
      */
@@ -186,21 +217,40 @@ final class BodyShape
     {
         if (round)
         {
+            final double x = circle.getX();
+            final double y = circle.getY();
             circle.set(0.0, 0.0, circle.getRadius());
             massData.compute(circle, density);
-        }
-        else if (convex == box)
-        {
-            box.setPose(0.0, 0.0, 0.0);
-            massData.compute(box, density);
+            circle.set(x, y, circle.getRadius());
         }
         else if (convex != null)
         {
-            polygon.setPose(0.0, 0.0, 0.0);
-            massData.compute(polygon, density);
+            final double x = convex.getX();
+            final double y = convex.getY();
+            final double degrees = convex.getAngle();
+            convex.setPose(0.0, 0.0, 0.0);
+            computeConvex(density);
+            convex.setPose(x, y, degrees);
         }
         mass = isSet() ? massData.getMass() : 0.0;
         inertia = isSet() ? massData.getInertia() : 0.0;
+    }
+
+    /**
+     * Computes the mass properties of the box or the polygon at its pose.
+     *
+     * @param density The density, in kilograms per square meter.
+     */
+    private void computeConvex(double density)
+    {
+        if (convex == box)
+        {
+            massData.compute(box, density);
+        }
+        else
+        {
+            massData.compute(polygon, density);
+        }
     }
 
     /**
@@ -220,6 +270,7 @@ final class BodyShape
         {
             convex.setPose(x, y, degrees);
         }
+        placed = true;
     }
 
     /**
@@ -231,9 +282,8 @@ final class BodyShape
     {
         final int count = other.getVertexCount();
         final double[] coordinates = new double[count * 2];
-        final double radians = Math.toRadians(other.getAngle());
-        final double cos = Math.cos(radians);
-        final double sin = Math.sin(radians);
+        final double cos = Angles.cos(other.getAngle());
+        final double sin = Angles.sin(other.getAngle());
         for (int i = 0; i < count; i++)
         {
             final double dx = other.getVertexX(i) - other.getX();

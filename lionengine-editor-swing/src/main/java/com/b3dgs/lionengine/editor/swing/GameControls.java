@@ -24,6 +24,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.Timer;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.session.SessionHello;
 import com.b3dgs.lionengine.edit.session.SessionProtocol;
@@ -35,7 +36,6 @@ import com.b3dgs.lionengine.editor.session.GameAttachment;
 import com.b3dgs.lionengine.network.Discovery;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkException;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerInfo;
 import com.b3dgs.lionengine.network.Transport;
 
@@ -90,7 +90,7 @@ final class GameControls implements AttachmentListener
     /** The groups skipped or refused. */
     private final List<Problem> problems = new ArrayList<>();
     /** The time of the network. */
-    private NetworkTime time = System::nanoTime;
+    private Clock time = System::nanoTime;
     /** The address offered by the attach dialog: the last one used. */
     private GameAddress address = GameAddress.DEFAULT;
     /** The attachment, {@code null} when detached. */
@@ -122,7 +122,7 @@ final class GameControls implements AttachmentListener
      *
      * @param time The time.
      */
-    void setTime(NetworkTime time)
+    void setTime(Clock time)
     {
         this.time = time;
     }

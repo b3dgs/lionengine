@@ -20,6 +20,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The pairs of neighbor values learnt from maps of one tileset, and their counts (REQ-MAP-024, ADR-0434).
  *
@@ -88,10 +90,7 @@ public final class TileAdjacency
     {
         super();
 
-        if (classes == null)
-        {
-            throw new IllegalArgumentException("Classes are null");
-        }
+        Checks.notNull(classes, "Classes");
         this.classes = classes;
         seen = new int[classes.getValueCount() + 1];
     }

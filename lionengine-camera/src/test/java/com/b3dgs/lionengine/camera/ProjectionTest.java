@@ -730,16 +730,16 @@ final class ProjectionTest
     {
         final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
         camera.setPosition(5.0, 3.0);
-        camera.setZoom(2.0);
+        camera.getZoom().set(2.0);
         camera.capture();
         camera.translate(1.5, -0.5);
         final Projection projection = create();
 
         projection.setCamera(camera, alpha, -7.0);
 
-        final CameraView view = camera.getView();
-        assertEquals(view.getLeft(alpha) + view.getWidth(alpha) / 2.0, projection.getCameraX(), TOLERANCE);
-        assertEquals(view.getBottom(alpha) + view.getHeight(alpha) / 2.0, projection.getCameraY(), TOLERANCE);
+        final CameraView view = CameraSamples.view(camera, alpha);
+        assertEquals(view.getLeft() + view.getWidth() / 2.0, projection.getCameraX(), TOLERANCE);
+        assertEquals(view.getBottom() + view.getHeight() / 2.0, projection.getCameraY(), TOLERANCE);
         assertEquals(5.0 + 1.5 * alpha, projection.getCameraX(), TOLERANCE);
         assertEquals(3.0 - 0.5 * alpha, projection.getCameraY(), TOLERANCE);
         assertEquals(-7.0, projection.getCameraZ());
@@ -748,8 +748,7 @@ final class ProjectionTest
     }
 
     /**
-     * Asserts that the points of the plane at the reference depth are drawn where the view transform of a camera draws
-     * them.
+     * Asserts that the points of the plane at the reference depth are drawn where the view of a camera draws them.
      *
      * @param camera The camera.
      * @param projection The projection that took its camera from it.
@@ -757,28 +756,28 @@ final class ProjectionTest
      */
     private static void assertReferencePlane(Camera camera, Projection projection, double alpha)
     {
-        final ViewTransform transform = camera.getViewTransform(alpha);
+        final CameraView view = CameraSamples.view(camera, alpha);
         final double z = projection.getCameraZ() + projection.getReferenceDepth();
         for (double x = -30.0; x <= 30.0; x += 7.3)
         {
             for (double y = -20.0; y <= 20.0; y += 6.1)
             {
-                assertEquals(transform.toScreenX(x), projection.toScreenX(x, z), TOLERANCE);
-                assertEquals(transform.toScreenY(y), projection.toScreenY(y, z), TOLERANCE);
+                assertEquals(view.toScreenX(x), projection.toScreenX(x, z), TOLERANCE);
+                assertEquals(view.toScreenY(y), projection.toScreenY(y, z), TOLERANCE);
             }
         }
     }
 
     /**
-     * The shake of the camera and a zoom in progress are followed, each frame, as its view transform shows them.
+     * The shake of the camera and a zoom in progress are followed, each frame, as its view shows them.
      */
     @Test
     void testCameraOfCameraShakeAndZoom()
     {
         final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
         camera.setPosition(-2.0, 1.0);
-        camera.shake(0.5, 12.0, 2.0);
-        camera.zoomTo(3.0, 1.0);
+        camera.getShake().start(0.5, 12.0, 2.0);
+        camera.getZoom().animate(3.0, 1.0);
         final Projection projection = create();
         boolean shaken = false;
 
@@ -789,7 +788,7 @@ final class ProjectionTest
             projection.setCamera(camera, 0.5, 0.0);
 
             shaken |= Math.abs(projection.getCameraX() - -2.0) > 1.0E-3;
-            assertEquals(camera.getView().getScale(0.5) / 16.0, projection.getZoom());
+            assertEquals(CameraSamples.view(camera, 0.5).getScale() / 16.0, projection.getZoom());
             assertReferencePlane(camera, projection, 0.5);
         }
 
@@ -878,7 +877,7 @@ final class ProjectionTest
     {
         final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
         camera.setPosition(4.0, 2.0);
-        camera.setZoom(2.0);
+        camera.getZoom().set(2.0);
         final Projection projection = create();
         projection.setVanishingPoint(100.0, 40.0);
         projection.setReferenceDepth(30.0);

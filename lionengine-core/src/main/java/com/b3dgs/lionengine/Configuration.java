@@ -122,10 +122,7 @@ public final class Configuration
      */
     private Configuration(JsonObject object, String id)
     {
-        if (object == null)
-        {
-            throw new IllegalArgumentException("Object must not be null");
-        }
+        Checks.notNull(object, "Object");
         this.object = object;
         this.id = id;
         read = new boolean[object.size()];

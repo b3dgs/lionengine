@@ -18,6 +18,11 @@ package com.b3dgs.lionengine.audio;
 
 import java.io.IOException;
 
+import com.b3dgs.lionengine.AsyncHandle;
+import com.b3dgs.lionengine.AsyncLoading;
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -29,7 +34,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * Lifecycle: a new handle reads nothing. {@link #prepare()} makes it ready for direct use: a streamed sound opens its
  * resource, reads its header and decodes its buffer ahead; a fully decoded sound decodes all its samples. Preparing
- * raises the errors of the resource, so a scene prepares its music on entry and the play starts at once. {@link
+ * raises the errors of the resource, so a scene prepares its music on entry and the play starts at once; {@link
+ * #prepareAsync(WorkerPool, Inbox)} does the same on a loading worker, without holding the runtime thread. {@link
  * Audio#play(LongSound)} plays it, preparing it first if needed, and {@link #stop()} stops it; a long sound plays on
  * one voice at a time, which the handle keeps, so that the game keeps the handle only. A streamed sound reads its
  * resource while it plays and closes it once it ends or is stopped, so it is prepared again for its next play; a fully
@@ -52,17 +58,17 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * play and never ends by itself: a fully decoded sound loops on its voice, a streamed sound goes on at the loop start
  * of its source when the source ends, if its format states one ({@link PcmSource#continueLoop()}, ADR-0453), else opens
  * its resource again, and goes on decoding in the same chunk, so the loop has no gap and its memory stays the same
- * buffer. A streamed loop that opens its resource again opens a new resource stream for each pass, on the backend's
- * thread.
+ * buffer. A streamed loop that opens its resource again opens a new resource stream for each pass, ahead, on the
+ * decoder thread of its loader (ADR-0473).
  * </p>
  *
  * <p>
  * Threads: runtime thread only (ADR-0018); {@link #prepare()} and {@link #release()} throw an {@link
- * IllegalStateException} on another thread than the owner of the loader (ADR-0055). While it plays, the backend's
- * thread pulls its buffer, which reads and decodes the resource and touches nothing else; a failure of the stream, or
- * to close it at the end, ends the voice and is reported on the runtime thread, to the {@link LongSoundListener} of the
- * sound ({@link #setListener(LongSoundListener)}) and to the {@link Playlist} that plays it. Without either, it only
- * ends the sound: set a listener to log it.
+ * IllegalStateException} on another thread than the owner of the loader (ADR-0055). While it plays, the decoder
+ * thread of the loader reads and decodes the resource into its buffer, and the backend's thread pulls it (ADR-0473). A
+ * failure of the stream, or to close it at the end, ends the voice and is reported on the runtime thread, to the {@link
+ * LongSoundListener} of the sound ({@link #setListener(LongSoundListener)}) and to the {@link Playlist} that plays it.
+ * Without either, it only ends the sound: set a listener to log it.
  * </p>
  *
  * @since 11.0.0
@@ -417,8 +423,8 @@ public final class LongSound
     }
 
     /**
-     * Prepares the sound for direct use; no effect if it is prepared. A streamed sound opens its resource and decodes
-     * its buffer ahead, a fully decoded sound decodes all its samples.
+     * Prepares the sound for direct use, on the calling thread; no effect if it is prepared. A streamed sound opens its
+     * resource and decodes its buffer ahead, a fully decoded sound decodes all its samples.
      *
      * @throws IllegalStateException If the handle is released, or if called on another thread than the owner of the
      *             loader.
@@ -430,34 +436,127 @@ public final class LongSound
     public void prepare()
     {
         loader.checkThread();
-        if (released)
-        {
-            throw new IllegalStateException("Long sound released: " + key);
-        }
+        checkNotReleased();
         if (isPrepared())
         {
             return;
         }
-        if (isStreamed())
+        take(load());
+    }
+
+    /**
+     * Prepares the sound without holding the runtime thread (ADR-0473): a loading worker opens the resource and decodes
+     * the buffer of a streamed sound, or all the samples of a fully decoded one, and the sound is prepared when the
+     * inbox delivers the result, on the runtime thread. {@link #isPrepared()} is {@code false} until then.
+     *
+     * <p>
+     * A sound already prepared gives a handle ready at once. A sound prepared or played meanwhile keeps what it has,
+     * and the result is freed. A cancelled request prepares nothing and its result is freed, its resource closed; so is
+     * the result of a sound released meanwhile, whose handle fails. The value of a ready handle is this sound, not a
+     * new one: it is released once, by its owner.
+     * </p>
+     *
+     * @param workers The loading worker pool of the platform (never {@code null}).
+     * @param inbox The inbox of the game loop, delivered on the runtime thread (never {@code null}).
+     * @return The handle of this sound, prepared once ready; failed with the exceptions of {@link #prepare()}.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the sound is released, if the pool is closed, or if called on another thread
+     *             than the owner of the loader.
+     */
+    public AsyncHandle<LongSound> prepareAsync(WorkerPool workers, Inbox inbox)
+    {
+        loader.checkThread();
+        Checks.notNull(workers, "Workers");
+        Checks.notNull(inbox, "Inbox");
+        checkNotReleased();
+        final AsyncHandle<LongSound> handle;
+        if (isPrepared())
         {
-            final LongSoundLoader.Opened opened = loader.open(key, decoder, track);
-            final StreamBuffer prepared = new StreamBuffer(opened.input(),
-                                                           opened.source(),
-                                                           chunks,
-                                                           chunkFrames,
-                                                           () -> loader.reopen(key, decoder, track));
-            prepared.fill();
-            final Exception failure = prepared.getFailure();
-            if (failure != null)
-            {
-                throw closing(prepared, AudioDecoders.report(key, failure));
-            }
-            stream = prepared;
+            handle = AsyncLoading.ready(this);
         }
         else
         {
-            buffer = loader.read(key, decoder, track);
+            handle = AsyncLoading.submit(workers, inbox, this::load, this::prepared, Loaded::close);
         }
+        return handle;
+    }
+
+    /**
+     * Completes an asynchronous preparation, on the runtime thread.
+     *
+     * @param loaded What the worker loaded.
+     * @return This sound, prepared.
+     * @throws IllegalStateException If the sound was released meanwhile; what was loaded is closed.
+     */
+    private LongSound prepared(Loaded loaded)
+    {
+        if (released || isPrepared())
+        {
+            loaded.close();
+        }
+        else
+        {
+            take(loaded);
+        }
+        checkNotReleased();
+        return this;
+    }
+
+    /**
+     * Checks that the sound is not released.
+     *
+     * @throws IllegalStateException If it is released.
+     */
+    private void checkNotReleased()
+    {
+        if (released)
+        {
+            throw new IllegalStateException("Long sound released: " + key);
+        }
+    }
+
+    /**
+     * Opens the resource and decodes the buffer ahead, or every sample of a fully decoded sound, on the runtime thread
+     * or on a loading worker: it changes nothing in the sound.
+     *
+     * @return What is loaded, to give to {@link #take(Loaded)} or to close.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the resource is missing or cannot be read.
+     * @throws AudioDecodingException If the content is invalid.
+     */
+    private Loaded load()
+    {
+        final Loaded loaded;
+        if (isStreamed())
+        {
+            final StreamBuffer ahead = new StreamBuffer(loader.getFeeder(),
+                                                        loader.open(key, decoder, track),
+                                                        chunks,
+                                                        chunkFrames,
+                                                        () -> loader.reopen(key, decoder, track));
+            ahead.fill();
+            final Exception failure = ahead.getFailure();
+            if (failure != null)
+            {
+                throw closing(ahead, AudioDecoders.report(key, failure));
+            }
+            loaded = new Loaded(ahead, null);
+        }
+        else
+        {
+            loaded = new Loaded(null, loader.read(key, decoder, track));
+        }
+        return loaded;
+    }
+
+    /**
+     * Makes the sound prepared, on the runtime thread.
+     *
+     * @param loaded What was loaded, owned by the sound from now on.
+     */
+    private void take(Loaded loaded)
+    {
+        stream = loaded.stream();
+        buffer = loaded.buffer();
     }
 
     /**
@@ -515,6 +614,10 @@ public final class LongSound
         {
             stream.setLooping(loop);
             started = backend.play(stream, effectiveGain, pan, pitch, lowPass);
+            if (started != AudioBackend.NO_VOICE)
+            {
+                stream.start();
+            }
         }
         else
         {
@@ -641,5 +744,26 @@ public final class LongSound
             reported = AudioDecoders.report(key, failure);
         }
         return reported;
+    }
+
+    /**
+     * What a preparation loads: one of the two, the other {@code null}.
+     *
+     * @param stream The buffer of a streamed sound, filled.
+     * @param buffer The samples of a fully decoded sound.
+     */
+    private record Loaded(StreamBuffer stream, PcmBuffer buffer)
+    {
+        /**
+         * Closes what no sound took: the source and the resource of a streamed sound. A failure to close is dropped,
+         * since nothing reads them any more.
+         */
+        void close()
+        {
+            if (stream != null)
+            {
+                stream.close();
+            }
+        }
     }
 }

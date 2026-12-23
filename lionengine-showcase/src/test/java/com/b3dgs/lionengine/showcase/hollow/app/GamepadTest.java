@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -76,7 +77,9 @@ final class GamepadTest
                                         new Log().getSink());
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), 1L);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           1L);
         game.attach(new FakeAudioBackend(game.getInbox()));
         pad = new FakeDevice(game.getInbox(), new InputState(new BindingsBuilder().build()), 1, true);
         game.attachGamepads(List.of(pad));

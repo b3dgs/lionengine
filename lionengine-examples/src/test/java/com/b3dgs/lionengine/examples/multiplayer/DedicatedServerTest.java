@@ -24,9 +24,9 @@ import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
-import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -96,7 +96,7 @@ final class DedicatedServerTest
     @Test
     void testDedicatedServer()
     {
-        final NetworkTime time = clock::nanoTime;
+        final Clock time = clock;
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport transport = network.open(UdpTransport.DEFAULT_PORT);
         final Garrison garrison = new Garrison(new Barracks(transport, time));

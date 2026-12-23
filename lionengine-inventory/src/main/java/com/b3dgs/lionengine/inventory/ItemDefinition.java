@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The immutable definition of a kind of item: what every item of that kind shares (REQ-INV-001, ADR-0170).
  *
@@ -28,8 +30,8 @@ import java.util.List;
  * filters), a size in cells ({@link #getWidth()} columns by {@link #getHeight()} rows, {@value #DEFAULT_WIDTH} by
  * {@value #DEFAULT_HEIGHT} by default), a maximum stack ({@value #DEFAULT_MAX_STACK} by default: not stackable), an
  * optional container grid with the categories it accepts, a quality id, attribute values (a number or a text per
- * attribute id), description lines and an icon (the resource key of an image, with an optional source rectangle in
- * pixels; the model holds the key and the four numbers and loads nothing). A definition that is both stackable and a
+ * attribute id), description lines and an icon ({@link ItemIcon}: the resource key of an image, with an optional
+ * source rectangle in pixels; the model loads nothing). A definition that is both stackable and a
  * container does not exist: {@link ItemDefinitionBuilder#build()} refuses it.
  * </p>
  *
@@ -106,16 +108,8 @@ public final class ItemDefinition
     private final String[] texts;
     /** Description lines. */
     private final List<String> description;
-    /** Resource key of the icon image. */
-    private final String icon;
-    /** Left of the icon source rectangle, in pixels. */
-    private final int iconX;
-    /** Top of the icon source rectangle, in pixels. */
-    private final int iconY;
-    /** Width of the icon source rectangle in pixels, {@code 0} for the whole image. */
-    private final int iconWidth;
-    /** Height of the icon source rectangle in pixels, {@code 0} for the whole image. */
-    private final int iconHeight;
+    /** Icon. */
+    private final ItemIcon icon;
 
     /**
      * Creates a definition from a checked builder.
@@ -147,10 +141,6 @@ public final class ItemDefinition
         }
         description = Collections.unmodifiableList(new ArrayList<>(builder.description));
         icon = builder.icon;
-        iconX = builder.iconX;
-        iconY = builder.iconY;
-        iconWidth = builder.iconWidth;
-        iconHeight = builder.iconHeight;
     }
 
     /**
@@ -371,71 +361,13 @@ public final class ItemDefinition
     }
 
     /**
-     * Returns the resource key of the icon image.
+     * Returns the icon.
      *
-     * @return The key (never {@code null}, never empty).
+     * @return The icon: its image and its optional rectangle (never {@code null}).
      */
-    public String getIcon()
+    public ItemIcon getIcon()
     {
         return icon;
-    }
-
-    /**
-     * Tells whether the icon is a source rectangle of its image.
-     *
-     * @return {@code true} if the icon has a source rectangle, {@code false} if it is the whole image.
-     */
-    public boolean hasIconArea()
-    {
-        return iconWidth > 0;
-    }
-
-    /**
-     * Returns the left of the icon source rectangle.
-     *
-     * @return The left, in pixels of the image, at least {@code 0}.
-     * @throws IllegalStateException If the icon is the whole image ({@link #hasIconArea()}).
-     */
-    public int getIconX()
-    {
-        checkIconArea();
-        return iconX;
-    }
-
-    /**
-     * Returns the top of the icon source rectangle.
-     *
-     * @return The top, in pixels of the image (rows downward), at least {@code 0}.
-     * @throws IllegalStateException If the icon is the whole image ({@link #hasIconArea()}).
-     */
-    public int getIconY()
-    {
-        checkIconArea();
-        return iconY;
-    }
-
-    /**
-     * Returns the width of the icon source rectangle.
-     *
-     * @return The width, in pixels, at least {@code 1}.
-     * @throws IllegalStateException If the icon is the whole image ({@link #hasIconArea()}).
-     */
-    public int getIconWidth()
-    {
-        checkIconArea();
-        return iconWidth;
-    }
-
-    /**
-     * Returns the height of the icon source rectangle.
-     *
-     * @return The height, in pixels, at least {@code 1}.
-     * @throws IllegalStateException If the icon is the whole image ({@link #hasIconArea()}).
-     */
-    public int getIconHeight()
-    {
-        checkIconArea();
-        return iconHeight;
     }
 
     /**
@@ -447,10 +379,7 @@ public final class ItemDefinition
      */
     int indexOf(String attribute)
     {
-        if (attribute == null)
-        {
-            throw new IllegalArgumentException("Attribute id must not be null");
-        }
+        Checks.notNull(attribute, "Attribute id");
         final int count = attributeIds.size();
         int found = NONE;
         for (int i = 0; i < count && found == NONE; i++)
@@ -490,19 +419,6 @@ public final class ItemDefinition
         if (!isContainer())
         {
             throw new IllegalStateException(ITEM + id + " is not a container");
-        }
-    }
-
-    /**
-     * Checks that the icon has a source rectangle.
-     *
-     * @throws IllegalStateException If it is the whole image.
-     */
-    private void checkIconArea()
-    {
-        if (!hasIconArea())
-        {
-            throw new IllegalStateException("Icon" + OF_ITEM + id + " is the whole image");
         }
     }
 }

@@ -244,6 +244,35 @@ public final class AudioTest
     }
 
     /**
+     * Reads the frames of a mono long sound without silent sample, skipping the silence of a stream read faster than
+     * its decoder thread decodes it (ADR-0473).
+     *
+     * @param stream The stream.
+     * @param target The array receiving the frames.
+     * @return The frames read, fewer than the array holds at the end of the sound.
+     */
+    private static int readDecoded(PcmStream stream, short[] target)
+    {
+        final short[] frame = new short[1];
+        int count = 0;
+        boolean ended = false;
+        while (count < target.length && !ended)
+        {
+            ended = stream.read(frame, 0, 1) == 0;
+            if (!ended && frame[0] != 0)
+            {
+                target[count] = frame[0];
+                count++;
+            }
+            else if (!ended)
+            {
+                Thread.yield();
+            }
+        }
+        return count;
+    }
+
+    /**
      * The WAV decoder streams a file in pieces; a long sound streams through its bounded buffer, which the backend
      * pulls to its end; the end of its voice starts the next track of a playlist, which stops after its last track.
      *
@@ -255,7 +284,7 @@ public final class AudioTest
         final short[] ramp = new short[10_000];
         for (int i = 0; i < ramp.length; i++)
         {
-            ramp[i] = (short) i;
+            ramp[i] = (short) (i + 1);
         }
         final byte[] bytes = wav(ramp);
         final PcmSource source = new WavDecoder(1).open(new ByteArrayInputStream(bytes));
@@ -263,7 +292,7 @@ public final class AudioTest
         assertEquals(3, source.read(piece, 0, 3));
         assertArrayEquals(new short[]
         {
-            0, 1, 2
+            1, 2, 3
         }, piece);
 
         final StreamProvider provider = new StreamProvider();
@@ -286,10 +315,10 @@ public final class AudioTest
         int read;
         do
         {
-            read = backend.stream.read(target, 0, target.length);
+            read = readDecoded(backend.stream, target);
             for (int i = 0; i < read; i++)
             {
-                assertEquals((short) (frames + i), target[i]);
+                assertEquals((short) (frames + i + 1), target[i]);
             }
             frames += read;
         }
@@ -317,7 +346,7 @@ public final class AudioTest
         final short[] ramp = new short[3_000];
         for (int i = 0; i < ramp.length; i++)
         {
-            ramp[i] = (short) i;
+            ramp[i] = (short) (i + 1);
         }
         final byte[] bytes = wav(ramp);
         final StreamProvider provider = new StreamProvider();
@@ -356,10 +385,10 @@ public final class AudioTest
         final short[] target = new short[1_000];
         for (int frames = 0; frames < 10_000; frames += target.length)
         {
-            assertEquals(target.length, backend.stream.read(target, 0, target.length));
+            assertEquals(target.length, readDecoded(backend.stream, target));
             for (int i = 0; i < target.length; i++)
             {
-                assertEquals((short) ((frames + i) % ramp.length), target[i]);
+                assertEquals((short) ((frames + i) % ramp.length + 1), target[i]);
             }
         }
         wind.release();

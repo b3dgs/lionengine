@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.tilemap.MapLayers;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
@@ -173,13 +174,13 @@ final class LevelTest
         final SheetGroup group = new SheetGroup(new ImageCache(resources, new RecordingBackend().getTextureStore()));
         try
         {
-            final TiledLayers layers = new TiledMapLoader(resources).loadLayers(group, Level.MAP);
+            final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(group, Level.MAP);
             final List<TileMap> maps = new ArrayList<>();
             for (final String name : names)
             {
-                maps.add(layers.getMap(name));
+                maps.add(loaded.layers().getMap(name));
             }
-            return new Level(new TiledLayers(names, maps, objects));
+            return new Level(new TiledLayers(new MapLayers(names, maps), objects));
         }
         finally
         {

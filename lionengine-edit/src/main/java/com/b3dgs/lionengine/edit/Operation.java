@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.edit;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
@@ -406,10 +407,7 @@ public final class Operation
      */
     public static Operation read(JsonValue value)
     {
-        if (value == null)
-        {
-            throw new IllegalArgumentException("Operation value must not be null");
-        }
+        Checks.notNull(value, "Operation value");
         final JsonObject object = value.asObject();
         final Configuration members = new Configuration(object);
         final String name = members.getString(OP);
@@ -622,10 +620,7 @@ public final class Operation
      */
     public void write(JsonWriter writer)
     {
-        if (writer == null)
-        {
-            throw new IllegalArgumentException("Writer must not be null");
-        }
+        Checks.notNull(writer, "Writer");
         writer.beginObject().name(OP).value(kind.getName()).name(PATH).value(target.getText());
         if (source != null)
         {

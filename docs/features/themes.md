@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md)) for batch 1; editor phase E3 for batch 2
-- Affected modules: batch 1 `graphics`, `editor` (the format registered), `examples`; batch 2 `graphics` (the generator only), `editor`, `editor-swing`
+- Affected modules: batch 1 `scenery` (`graphics` until [ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)), `editor` (the format registered), `examples`; batch 2 `editor` (the generator, in `graphics` until ADR-0483), `editor-swing`
 - Requirements: `REQ-RASTER-006` (the theme file and the fade), `REQ-RASTER-007` (the generator and the editor of themes) (new); kept: `REQ-RASTER-001` to `REQ-RASTER-005`, `REQ-DEF-001`, `REQ-DEF-002`, `REQ-DEF-004`, `REQ-DEF-005`, `REQ-EDIT-002`, `REQ-EDIT-003`, `REQ-SPRITE-012`, `REQ-FLOOR-001`, `REQ-PERF-001`
 - Applicable ADRs: [ADR-0245](../decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md) to [ADR-0249](../decisions/0249-raster-effects-batch-4-the-opt-in-of-sprites-and-tile-maps-and-the-example.md) (raster palettes, line programs, line palettes, the opt-in of tile maps), [ADR-0355](../decisions/0355-background-file-format-loader-and-background.md) (the background file), [ADR-0357](../decisions/0357-water-file-format-loader-and-water.md) (the water file), [ADR-0256](../decisions/0256-perspective-floor-a-line-table-with-two-sources-an-exact-walk-and-a-perspective-layer.md) (the floor in perspective), [ADR-0136](../decisions/0136-tile-contacts-contact-side-parallax-layers-and-tiled-objects.md) (parallax layers), [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) (decision 9: a format with its schema, its files round trip through the editor), [ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md) (schemas)
 - Open questions involved: none
@@ -70,12 +70,12 @@ A parallax group of `lionengine.background` gains an optional list `bands` of `{
 
 ### The generator (batch 2)
 
-- The generator (a starting point: `ThemeGenerator` of `graphics`) makes a theme definition from key colors: `skyTop`, `skyHorizon`, `light` (the color of the highest band of the gradation), `shade` (the color of the lowest), a `contrast` in `[0, 1]` (default `0.5`) and the `colorDepth`. The sky goes from `skyTop` to `skyHorizon`; each source color of the given palette is moved toward `light` at the top of the level and toward `shade` at the bottom, by an amount that grows with `contrast`; the tints are none. The same key colors give the same definition. Its result is a definition the editor writes as a file.
+- The generator (a starting point: `ThemeGenerator` of `editor`) makes a theme definition from key colors: `skyTop`, `skyHorizon`, `light` (the color of the highest band of the gradation), `shade` (the color of the lowest), a `contrast` in `[0, 1]` (default `0.5`) and the `colorDepth`. The sky goes from `skyTop` to `skyHorizon`; each source color of the given palette is moved toward `light` at the top of the level and toward `shade` at the bottom, by an amount that grows with `contrast`; the tints are none. The same key colors give the same definition. Its result is a definition the editor writes as a file.
 - The editor (batch 2) opens a theme file in a tab with its inspector (the generic one of the schema), a grid of its colors (the sky stops, the colors by band, quantized at 4 bits when so set), a preview of the engine drawing the theme over a level chosen by the user, a slider of a fade with a second theme, and a dialog of the generator whose result is one undoable change of the document.
 
 ## Envisaged APIs / contracts
 
-Starting points, names proposed and settled in the ADR of each batch: in `graphics`, `ThemeDefinition`, `ThemeLoader` (`FORMAT = "lionengine.theme"`, `VERSION = 1`, `getSchema()`, `load(...)`), `ThemeSchema`, `Theme`, `ThemeFade`, `ColorDepth` (or an `int` member), the `bands` of `BackgroundParallax`, and `ThemeGenerator` (batch 2); in `editor`, the format registered in `EngineExtension`; in `editor-swing`, the theme tab with its preview. No frontend type in `graphics`.
+Starting points, names proposed and settled in the ADR of each batch: in `scenery`, `ThemeDefinition`, `ThemeLoader` (`FORMAT = "lionengine.theme"`, `VERSION = 1`, `getSchema()`, `load(...)`), `ThemeSchema`, `Theme`, `ThemeFade`, `ColorDepth` (or an `int` member), the `bands` of `BackgroundParallax`; in `editor`, the format registered in `EngineExtension` and `ThemeGenerator` (batch 2); in `editor-swing`, the theme tab with its preview. No frontend type in `scenery`.
 
 ## Batches (order)
 
@@ -88,11 +88,11 @@ Themes and fades are made, advanced, drawn and closed on the runtime thread; the
 
 ## Units and Android/DEX compatibility
 
-Pixels, lines, seconds; integers and doubles only; the classes of `graphics` already on Android. No new Java API.
+Pixels, lines, seconds; integers and doubles only; the classes of `graphics` and `scenery` already on Android. No new Java API.
 
 ## Dependencies
 
-None new: `graphics` has the raster palettes, the background and the water; `editor` and `editor-swing` have `graphics`.
+`scenery` has the background and the water, over the raster palettes of `graphics`; `editor` depends on both, and `editor-swing` has them through it (ADR-0483).
 
 ## Tests
 
@@ -115,6 +115,10 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done (2026-12-17,
 
 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `new ThemeLoader(resources[, reader]).load(key)` replaces the static `load`; `update(seconds)` replaces `advance`; `ThemeView` is the common type of `Theme` and `ThemeFade`, so a game keeps one field, the fade during the change and the next theme after it; a theme that cannot be built keeps nothing loaded, whatever the failure; its water draws through the shapes of its sky.
 
+2026-12-23, follow-up of the review ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)): **a change of behavior** of the theme tab of the editor: it follows the files that its theme, its level and its second theme name, such as a background or a tileset, read as edited; it followed the level and the second theme alone before (`LevelThemeTabTest.testFollow`).
+
+2026-12-23, follow-up of the review ([ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md), owner answers to `OQ-287` and `OQ-314`): the theme types are in the module `scenery`; `ThemeGenerator` is in `editor`, desktop only, so a game ships the theme file it generated, on Android too; `ThemeColors` is public for it, to round as the loader does. The theme tab refuses a color with a wrong digit with its own message, and shows a wrong color of the previewed document as black. Tests: `ThemeColorsTest`, `ThemeGeneratorTest` (now of `editor`), the device test `ThemesTest.testGenerated` in place of `testGenerator`.
+
 ## Acceptance criteria
 
 - [x] Requirements covered (`REQ-RASTER-006`, `REQ-RASTER-007`).
@@ -128,7 +132,7 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done (2026-12-17,
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 535
 phase: 6, E3
-modules: batch 1 `graphics`, `editor`, `examples`; batch 2 `graphics`, `editor`, `editor-swing`
+modules: batch 1 `scenery`, `editor`, `examples`; batch 2 `editor`, `editor-swing`
 requirements: REQ-RASTER-006, REQ-RASTER-007
 batches: 2
 done: 1, 2 (2026-12-17, ADR-0439, ADR-0441)

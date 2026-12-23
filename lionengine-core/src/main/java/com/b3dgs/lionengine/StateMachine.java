@@ -63,6 +63,10 @@ public final class StateMachine<S extends Enum<S>, C>
     private static final String ERROR_TRANSITION = "Transition not allowed: ";
     /** Separator of the two states of a transition in a message. */
     private static final String ARROW = " -> ";
+    /** Name of the argument in the message of a check. */
+    private static final String TRACK_NAME = "Track";
+    /** Name of the argument in the message of a check. */
+    private static final String CONTEXT_NAME = "Context";
 
     /** Number of states. */
     private final int count;
@@ -88,20 +92,6 @@ public final class StateMachine<S extends Enum<S>, C>
     }
 
     /**
-     * Checks a track given to a call.
-     *
-     * @param track The track.
-     * @throws IllegalArgumentException If the track is {@code null}.
-     */
-    private static void checkTrack(StateTrack<?> track)
-    {
-        if (track == null)
-        {
-            throw new IllegalArgumentException("Track must not be null");
-        }
-    }
-
-    /**
      * Checks that a track is started.
      *
      * @param track The track.
@@ -110,24 +100,10 @@ public final class StateMachine<S extends Enum<S>, C>
      */
     private static void checkStarted(StateTrack<?> track)
     {
-        checkTrack(track);
+        Checks.notNull(track, TRACK_NAME);
         if (!track.isStarted())
         {
             throw new IllegalStateException("Track is not started");
-        }
-    }
-
-    /**
-     * Checks the context given to a call.
-     *
-     * @param context The context.
-     * @throws IllegalArgumentException If the context is {@code null}.
-     */
-    private static void checkContext(Object context)
-    {
-        if (context == null)
-        {
-            throw new IllegalArgumentException("Context must not be null");
         }
     }
 
@@ -143,12 +119,9 @@ public final class StateMachine<S extends Enum<S>, C>
      */
     public void start(StateTrack<S> track, C context, S initial)
     {
-        checkTrack(track);
-        checkContext(context);
-        if (initial == null)
-        {
-            throw new IllegalArgumentException("Initial state must not be null");
-        }
+        Checks.notNull(track, TRACK_NAME);
+        Checks.notNull(context, CONTEXT_NAME);
+        Checks.notNull(initial, "Initial state");
         track.begin(initial);
         final StateHandler<S, C> handler = handlers.get(initial);
         if (handler != null)
@@ -172,11 +145,8 @@ public final class StateMachine<S extends Enum<S>, C>
     public void update(StateTrack<S> track, C context, double stepSeconds)
     {
         checkStarted(track);
-        checkContext(context);
-        if (!Double.isFinite(stepSeconds) || stepSeconds < 0.0)
-        {
-            throw new IllegalArgumentException("Step must be finite and not negative: " + stepSeconds);
-        }
+        Checks.notNull(context, CONTEXT_NAME);
+        Checks.notNegative(stepSeconds, "Step");
         final S request = track.getRequest();
         if (request == null)
         {
@@ -203,10 +173,7 @@ public final class StateMachine<S extends Enum<S>, C>
     public void request(StateTrack<S> track, S next)
     {
         checkStarted(track);
-        if (next == null)
-        {
-            throw new IllegalArgumentException("Requested state must not be null");
-        }
+        Checks.notNull(next, "Requested state");
         checkAllowed(track.getState(), next);
         track.setRequest(next);
     }

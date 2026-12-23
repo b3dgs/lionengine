@@ -2,8 +2,8 @@
 | REQ-LOOP-002 | Must | VALIDATED | ADR-0017, ADR-0018 | — | `LoopDriverContract` run on two implementations (`GameLoop`, `ManualLoopDriver`) | verified by tests |
 | REQ-LOOP-003 | Should | VALIDATED | ADR-0017 | — | `GameLoopTest` (call order: inbox, updates, render) | verified by tests |
 | REQ-LOOP-004 | Must | VALIDATED | ADR-0001, ADR-0017 | — | `GameLoopTest.testIndependentOfCadence` | verified by tests |
-| REQ-LOOP-005 | Must | VALIDATED | ADR-0001, ADR-0017 | — | `GameLoopTest` (several updates, one render; `alpha` given to the render) | partial: extrapolation itself is presentation code of the traits batch |
-| REQ-LOOP-006 | Must | VALIDATED | ADR-0001, ADR-0017 | — | by design: the render receives `alpha` only and never feeds the simulation | partial: the state-level test comes with `Transformable` |
+| REQ-LOOP-005 | Must | VALIDATED | ADR-0001, ADR-0017 | — | `GameLoopTest` (several updates, one render; `alpha` given to the render) | verified by tests for the updates, the skipped renders and `alpha`; extrapolation is presentation code of a game (opt-in, ADR-0017), without an engine test |
+| REQ-LOOP-006 | Must | VALIDATED | ADR-0001, ADR-0017 | — | by design: the render receives `alpha` only and never feeds the simulation; `TransformableTest` (`testCaptureAndTranslate`, `testInterpolated`: the state drawn is computed from two steps) | verified by tests |
 | REQ-LOOP-007 | Must | VALIDATED | ADR-0017 | — | `GameLoopTest` (exact update counts, `alpha` bounds, cadence independence), `GameLoopExampleTest` | verified by tests |
 | REQ-LOOP-008 | Must | VALIDATED | ADR-0017, ADR-0031 | — | `GameLoopTest.testLagCap`, `LoopConfigTest` | verified by tests |
 | REQ-LOOP-009 | Must | VALIDATED | ADR-0017 | — | `GameLoopTest.testPauseResume`, `testTimeScale` | verified by tests |
@@ -16,3 +16,4 @@
 + REQ-LOOP-011 | ADR | ADR-0458
 + REQ-LOOP-009 | Tests | `LoopDriverContract` and `GameLoopTest` on `dropLag` (no step, no dropped lag, the pause kept, ADR-0458)
 + REQ-LOOP-011 | Tests | `LoopConfigTest` on `withUpdateRate` (ADR-0458)
++ REQ-LOOP-007 | ADR | ADR-0485

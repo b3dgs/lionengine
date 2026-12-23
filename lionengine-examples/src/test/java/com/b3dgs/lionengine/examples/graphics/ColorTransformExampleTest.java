@@ -28,7 +28,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.PngWriter;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
@@ -37,7 +36,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Runs {@link ColorTransformExample} on an image written in memory, on the recording backend of {@code test-support}
- * with and without the per-frame color effects (REQ-DOC-001, REQ-SPRITE-004).
+ * (REQ-DOC-001, REQ-SPRITE-004).
  */
 final class ColorTransformExampleTest
 {
@@ -60,7 +59,7 @@ final class ColorTransformExampleTest
     }
 
     /**
-     * With tint and alpha applied per frame, the ghost draws the hero texture with the tint and the alpha in its
+     * The ghost draws the hero texture with the tint and the alpha in its
      * command; the hit flash and the stone are two baked variants; everything is released at the end.
      *
      * @throws IOException If the image cannot be written.
@@ -87,28 +86,5 @@ final class ColorTransformExampleTest
         {
             assertFalse(backend.isAlive(command.getTexture()));
         }
-    }
-
-    /**
-     * On a backend applying neither tint nor alpha per frame, the ghost is baked too: its command draws a variant of
-     * its own without tint and opaque, and the scene caches one more image.
-     *
-     * @throws IOException If the image cannot be written.
-     */
-    @Test
-    void testCpuFallback() throws IOException
-    {
-        final RecordingBackend backend = new RecordingBackend();
-        backend.setSupported(ColorEffect.TINT, false);
-        backend.setSupported(ColorEffect.ALPHA, false);
-
-        final ColorTransformExample.Result result = ColorTransformExample.run(resources(), backend);
-        final List<RecordedCommand> frame = backend.getLastFrame();
-
-        assertNotEquals(frame.get(0).getTexture(), frame.get(1).getTexture());
-        assertEquals(CommandBuffer.NO_TINT, frame.get(1).getTint());
-        assertEquals(1.0F, frame.get(1).getAlpha());
-        assertEquals(4, result.cachedInScene());
-        assertEquals(0, result.cachedAtEnd());
     }
 }

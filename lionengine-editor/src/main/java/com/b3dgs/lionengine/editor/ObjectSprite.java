@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -50,10 +51,7 @@ public record ObjectSprite(ResourceKey sheet, String animation)
      */
     public ObjectSprite
     {
-        if (sheet == null)
-        {
-            throw new IllegalArgumentException("Sheet key must not be null");
-        }
+        Checks.notNull(sheet, "Sheet key");
         if (animation == null || animation.isEmpty())
         {
             throw new IllegalArgumentException("Animation name must not be empty: " + sheet);

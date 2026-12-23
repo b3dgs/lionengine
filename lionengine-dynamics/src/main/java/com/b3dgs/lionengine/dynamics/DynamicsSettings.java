@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The gravity, the solver, the sleep and the push values of a {@link DynamicsSystem} (REQ-DYN-001, REQ-DYN-002,
  * REQ-DYN-003, REQ-DYN-005, ADR-0221, ADR-0227, ADR-0233, ADR-0257).
@@ -117,10 +119,7 @@ public final class DynamicsSettings
      */
     public void setGravity(double x, double y)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Gravity is not finite: " + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Gravity");
         gravityX = x;
         gravityY = y;
     }
@@ -190,7 +189,7 @@ public final class DynamicsSettings
      */
     public void setSlop(double slop)
     {
-        this.slop = Checks.positive(slop, "Slop");
+        this.slop = Checks.notNegative(slop, "Slop");
     }
 
     /**
@@ -236,7 +235,7 @@ public final class DynamicsSettings
      */
     public void setRestitutionThreshold(double threshold)
     {
-        restitutionThreshold = Checks.positive(threshold, "Restitution threshold");
+        restitutionThreshold = Checks.notNegative(threshold, "Restitution threshold");
     }
 
     /**
@@ -257,7 +256,7 @@ public final class DynamicsSettings
      */
     public void setTileFriction(double friction)
     {
-        tileFriction = Checks.positive(friction, "Tile friction");
+        tileFriction = Checks.notNegative(friction, "Tile friction");
     }
 
     /**
@@ -278,7 +277,7 @@ public final class DynamicsSettings
      */
     public void setTileRestitution(double restitution)
     {
-        tileRestitution = Checks.positive(restitution, "Tile restitution");
+        tileRestitution = Checks.notNegative(restitution, "Tile restitution");
     }
 
     /**
@@ -301,9 +300,9 @@ public final class DynamicsSettings
      */
     public void setSleep(double time, double speed, double spin)
     {
-        Checks.positive(time, "Sleep time");
-        Checks.positive(speed, "Sleep speed");
-        sleepSpin = Checks.positive(spin, "Sleep spin");
+        Checks.notNegative(time, "Sleep time");
+        Checks.notNegative(speed, "Sleep speed");
+        sleepSpin = Checks.notNegative(spin, "Sleep spin");
         sleepTime = time;
         sleepSpeed = speed;
     }
@@ -367,7 +366,7 @@ public final class DynamicsSettings
      */
     public void setPushForce(double force)
     {
-        pushForce = Checks.positive(force, "Push force");
+        pushForce = Checks.notNegative(force, "Push force");
     }
 
     /**

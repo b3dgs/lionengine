@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.composition;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
@@ -23,7 +25,6 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -42,8 +43,14 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * {@link LoopHook} set with {@link #setLoopHook(LoopHook)} is called at the start of each step, before the input states
  * advance, at its end, once the scenes updated, and around each render (ADR-0153, ADR-0467). The game creates its input
  * adapters, audio backend and loaders with {@link #getInbox()} (step 4), adds its input states, attaches its audio
- * system with {@link #attachAudio(Audio)}, then calls {@link #start(Scene)} with its first scene, {@link #stop()} to
- * quit and {@link #close()} once the loop has stopped.
+ * system with {@link #attachAudio(Audio)}, then calls {@link #start(Scene)} with its first scene, or {@link #start()}
+ * when a scene flow gives it, {@link #stop()} to quit and {@link #close()} once the loop has stopped.
+ * </p>
+ *
+ * <p>
+ * A game that needs nothing special of its front-end leaves the platform, the renderer, the devices, the saves and the
+ * close to the launcher of that front-end, which creates this wiring and gives it to the game in a {@link GameContext}
+ * (ADR-0487).
  * </p>
  *
  * <p>
@@ -64,6 +71,10 @@ public final class GameWiring
 {
     /** Error of a call after the start. */
     private static final String ERROR_STARTED = "The game is already started";
+    /** Error of a start with a scene when the scene manager already has one. */
+    private static final String ERROR_GIVEN = "The scene manager already has a first scene";
+    /** Error of a start without a scene. */
+    private static final String ERROR_NO_SCENE = "The scene manager has no first scene";
 
     /**
      * Runs one step: calls the hook, advances the input states, updates the scenes, then calls the same hook again.
@@ -179,10 +190,8 @@ public final class GameWiring
                       Clock clock,
                       Log log)
     {
-        if (platform == null || backend == null)
-        {
-            throw new IllegalArgumentException("Platform and backend must not be null");
-        }
+        Checks.notNull(platform, "Platform");
+        Checks.notNull(backend, "Backend");
         final CommandBuffer buffer = new CommandBuffer(platform.getLogicalWidth(),
                                                        platform.getLogicalHeight(),
                                                        commandCapacity);
@@ -260,26 +269,41 @@ public final class GameWiring
     }
 
     /**
-     * Sets the first scene, then starts the platform with the loop and its inbox (step 6). Whether this call returns at
-     * once or when the loop stops depends on the platform ({@link Platform#start(com.b3dgs.lionengine.LoopDriver,
-     * Inbox)}).
+     * Sets the first scene, then starts the platform with the loop and its inbox (step 6), as {@link #start()}.
      *
      * @param first The first scene, entered at the first frame boundary (never {@code null}).
      * @throws IllegalArgumentException If {@code first} is {@code null}.
-     * @throws IllegalStateException If already started.
+     * @throws IllegalStateException If already started, or if the scene manager already has a first scene, given to it
+     *             directly or by a scene flow: {@link #start()} starts with that one.
      */
     public void start(Scene first)
     {
-        if (first == null)
+        Checks.notNull(first, "First scene");
+        checkNotStarted();
+        if (!scenes.switchTo(first))
         {
-            throw new IllegalArgumentException("First scene must not be null");
+            throw new IllegalStateException(ERROR_GIVEN);
         }
-        if (started)
+        start();
+    }
+
+    /**
+     * Starts the platform with the loop and its inbox (step 6), the first scene already given to the scene manager: by
+     * a scene flow started on it ({@link com.b3dgs.lionengine.runtime.SceneFlow#start(Object, SceneManager,
+     * com.b3dgs.lionengine.LoopControl)} with {@link #getScenes()} and {@link #getLoop()}), or by
+     * {@link SceneManager#switchTo(Scene)} (ADR-0487). Whether this call returns at once or when the loop stops depends
+     * on the platform ({@link Platform#start(com.b3dgs.lionengine.LoopDriver, Inbox)}).
+     *
+     * @throws IllegalStateException If already started, or if the scene manager has no scene to enter.
+     */
+    public void start()
+    {
+        checkNotStarted();
+        if (!scenes.isChangePending())
         {
-            throw new IllegalStateException(ERROR_STARTED);
+            throw new IllegalStateException(ERROR_NO_SCENE);
         }
         started = true;
-        scenes.switchTo(first);
         platform.start(loop, loop.getInbox());
     }
 
@@ -347,5 +371,18 @@ public final class GameWiring
     public CommandBuffer getCommands()
     {
         return commands;
+    }
+
+    /**
+     * Checks that the game is not started.
+     *
+     * @throws IllegalStateException If already started.
+     */
+    private void checkNotStarted()
+    {
+        if (started)
+        {
+            throw new IllegalStateException(ERROR_STARTED);
+        }
     }
 }

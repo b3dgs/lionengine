@@ -66,24 +66,24 @@ final class ScreenPadExampleTest
     }
 
     /**
-     * The button is pressed at the step after the finger touches it, stays held while the finger is on it, and is
-     * released once the finger is lifted or leaves it.
+     * The button is pressed at the step of the touch, stays held while the finger is on it, and is released once the
+     * finger is lifted.
      */
     @Test
     void testButton()
     {
         input.setPointer(1, BUTTON_X, BUTTON_Y, true);
         step();
-        assertFalse(input.isDown(PlayersExample.JUMP));
-        step();
+        assertTrue(input.wasPressed(PlayersExample.JUMP));
         step();
         assertTrue(input.isDown(PlayersExample.JUMP));
+        assertTrue(pad.isButtonHeld());
         assertEquals(1, runner.getJumps());
 
         input.setPointer(1, BUTTON_X, BUTTON_Y, false);
         step();
-        step();
         assertFalse(input.isDown(PlayersExample.JUMP));
+        assertFalse(pad.isButtonHeld());
         assertEquals(1, runner.getJumps());
     }
 

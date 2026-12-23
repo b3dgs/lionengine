@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -41,9 +42,9 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link ParticleEmitter}: the pool and the dropped particles, the bursts and the rate with its carry, the
- * motion, the life, the order, the drawing through the view transform with the interpolation, the curves of the size,
- * the color and the opacity, the frames of a sheet, the areas, the same particles for the same seed, the refusals,
- * the close and no allocation (REQ-PART-001 to REQ-PART-003, ADR-0211).
+ * motion, the life, the order, the drawing through the scale and the offsets of a view with the interpolation, the
+ * curves of the size, the color and the opacity, the frames of a sheet, the areas, the same particles for the same
+ * seed, the refusals, the close and no allocation (REQ-PART-001 to REQ-PART-003, ADR-0211).
  */
 final class ParticleEmitterTest
 {
@@ -120,8 +121,8 @@ final class ParticleEmitterTest
 
     /**
      * A burst adds its particles at the position of the emitter, an update moves them by their velocity, and they are
-     * drawn through the view transform: {@code x * scale + offsetX} and {@code offsetY - y * scale}, about the center
-     * of the white pixel, scaled to their size in pixels.
+     * drawn through the scale and the offsets of a view: {@code x * scale + offsetX} and {@code offsetY - y * scale},
+     * about the center of the white pixel, scaled to their size in pixels.
      */
     @Test
     void testBurstMoveAndDraw()
@@ -135,18 +136,20 @@ final class ParticleEmitterTest
 
             assertEquals(2, emitter.getCount());
             assertEquals(2, commands.size());
-            assertEquals(25.0F, commands.getX(0), FLOAT_EPSILON);
-            assertEquals(80.0F, commands.getY(0), FLOAT_EPSILON);
-            assertEquals(2.5F, commands.getScaleX(0), FLOAT_EPSILON);
-            assertEquals(2.5F, commands.getScaleY(0), FLOAT_EPSILON);
-            assertEquals(0.5F, commands.getPivotX(0));
-            assertEquals(0.5F, commands.getPivotY(0));
-            assertEquals(1, commands.getSourceWidth(0));
-            assertEquals(1, commands.getTexture(0));
-            assertEquals(0xFFFFFFFF, commands.getTint(0));
-            assertEquals(1.0F, commands.getAlpha(0));
-            assertEquals(BlendMode.NORMAL, commands.getBlend(0));
-            assertEquals(0, commands.getLayer(0));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(25.0F, command.getX(), FLOAT_EPSILON);
+            assertEquals(80.0F, command.getY(), FLOAT_EPSILON);
+            assertEquals(2.5F, command.getScaleX(), FLOAT_EPSILON);
+            assertEquals(2.5F, command.getScaleY(), FLOAT_EPSILON);
+            assertEquals(0.5F, command.getPivotX());
+            assertEquals(0.5F, command.getPivotY());
+            assertEquals(1, command.getSourceWidth());
+            assertEquals(1, command.getTexture());
+            assertEquals(0xFFFFFFFF, command.getTint());
+            assertEquals(1.0F, command.getAlpha());
+            assertEquals(BlendMode.NORMAL, command.getBlend());
+            assertEquals(0, command.getLayer());
         }
     }
 
@@ -165,8 +168,10 @@ final class ParticleEmitterTest
             emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
 
             final double slow = 1.0 / 1.1;
-            assertEquals((float) ((2.0 + 0.1) * slow * 0.1), commands.getX(0), FLOAT_EPSILON);
-            assertEquals((float) (1.0 * slow * 0.1), commands.getY(0), FLOAT_EPSILON);
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals((float) ((2.0 + 0.1) * slow * 0.1), command.getX(), FLOAT_EPSILON);
+            assertEquals((float) (1.0 * slow * 0.1), command.getY(), FLOAT_EPSILON);
         }
     }
 
@@ -193,8 +198,11 @@ final class ParticleEmitterTest
 
             assertEquals(2, emitter.getCount());
             emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
-            assertEquals(1.0F, commands.getX(0));
-            assertEquals(2.0F, commands.getX(1));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(1.0F, command.getX());
+            commands.readEntry(1, command);
+            assertEquals(2.0F, command.getX());
 
             emitter.update(0.5);
             assertEquals(1, emitter.getCount());
@@ -275,15 +283,19 @@ final class ParticleEmitterTest
             emitter.burst(1);
             emitter.render(commands, 1.0, 0.0, 0.0, 0.25);
 
-            assertEquals(0.25F, commands.getX(0), FLOAT_EPSILON);
-            assertEquals(41.25F, commands.getRotation(0), FLOAT_EPSILON);
-            assertEquals(0.0F, commands.getX(1));
-            assertEquals(30.0F, commands.getRotation(1));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(0.25F, command.getX(), FLOAT_EPSILON);
+            assertEquals(41.25F, command.getRotation(), FLOAT_EPSILON);
+            commands.readEntry(1, command);
+            assertEquals(0.0F, command.getX());
+            assertEquals(30.0F, command.getRotation());
 
             commands.clear();
             emitter.render(commands, 1.0, 0.0, 0.0, 0.0);
-            assertEquals(0.0F, commands.getX(0));
-            assertEquals(30.0F, commands.getRotation(0));
+            commands.readEntry(0, command);
+            assertEquals(0.0F, command.getX());
+            assertEquals(30.0F, command.getRotation());
         }
     }
 
@@ -307,11 +319,13 @@ final class ParticleEmitterTest
             emitter.update(0.5);
             emitter.render(commands, 4.0, 0.0, 0.0, 1.0);
 
-            assertEquals(8.0F, commands.getScaleX(0), FLOAT_EPSILON);
-            assertEquals(0xFF800040, commands.getTint(0));
-            assertEquals(0.5F, commands.getAlpha(0), FLOAT_EPSILON);
-            assertEquals(BlendMode.ADDITIVE, commands.getBlend(0));
-            assertEquals(7, commands.getLayer(0));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(8.0F, command.getScaleX(), FLOAT_EPSILON);
+            assertEquals(0xFF800040, command.getTint());
+            assertEquals(0.5F, command.getAlpha(), FLOAT_EPSILON);
+            assertEquals(BlendMode.ADDITIVE, command.getBlend());
+            assertEquals(7, command.getLayer());
             assertEquals(7, emitter.getLayer());
         }
     }
@@ -333,8 +347,10 @@ final class ParticleEmitterTest
             emitter.burst(1);
             emitter.update(0.7);
             emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
-            assertEquals(1.0F, commands.getAlpha(0));
-            assertEquals(0xFFFFFFFF, commands.getTint(0));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(1.0F, command.getAlpha());
+            assertEquals(0xFFFFFFFF, command.getTint());
         }
         commands.clear();
         final ParticleDefinition shrink = still().life(ParticleRange.of(1.0))
@@ -382,15 +398,20 @@ final class ParticleEmitterTest
             emitter.update(0.5);
             emitter.render(commands, 8.0, 0.0, 0.0, 1.0);
 
-            assertEquals(8, commands.getSourceX(0));
-            assertEquals(16, commands.getSourceX(1));
-            assertEquals(24, commands.getSourceX(2));
-            assertEquals(8, commands.getSourceWidth(0));
-            assertEquals(4, commands.getSourceHeight(0));
-            assertEquals(2.0F, commands.getScaleX(0));
-            assertEquals(4.0F, commands.getPivotX(0));
-            assertEquals(2.0F, commands.getPivotY(0));
-            assertEquals(sheet.getImage().getTexture(), commands.getTexture(0));
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(8, command.getSourceX());
+            commands.readEntry(1, command);
+            assertEquals(16, command.getSourceX());
+            commands.readEntry(2, command);
+            assertEquals(24, command.getSourceX());
+            commands.readEntry(0, command);
+            assertEquals(8, command.getSourceWidth());
+            assertEquals(4, command.getSourceHeight());
+            assertEquals(2.0F, command.getScaleX());
+            assertEquals(4.0F, command.getPivotX());
+            assertEquals(2.0F, command.getPivotY());
+            assertEquals(sheet.getImage().getTexture(), command.getTexture());
         }
         final ParticleDefinition beyond = still().frames(0, 4, ParticleFrames.LIFE).build();
         final RandomSource source = new RandomSource(SEED);
@@ -401,16 +422,20 @@ final class ParticleEmitterTest
         {
             emitter.burst(8);
             emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
-            final int first = commands.getSourceX(0);
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            final int first = command.getSourceX();
             emitter.update(0.5);
             commands.clear();
             emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
-            assertEquals(first, commands.getSourceX(0));
+            commands.readEntry(0, command);
+            assertEquals(first, command.getSourceX());
             boolean second = false;
             boolean third = false;
             for (int i = 0; i < commands.size(); i++)
             {
-                final int x = commands.getSourceX(i);
+                commands.readEntry(i, command);
+                final int x = command.getSourceX();
                 assertTrue(x == 8 || x == 16, () -> "Cell " + x);
                 second |= x == 8;
                 third |= x == 16;
@@ -441,10 +466,12 @@ final class ParticleEmitterTest
                 emitter.setPosition(10.0, 20.0);
                 emitter.burst(64);
                 emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
+                final RenderCommand command = new RenderCommand();
                 for (int i = 0; i < commands.size(); i++)
                 {
-                    final double dx = (commands.getX(i) - 10.0) / 2.0;
-                    final double dy = (-commands.getY(i) - 20.0) / 1.0;
+                    commands.readEntry(i, command);
+                    final double dx = (command.getX() - 10.0) / 2.0;
+                    final double dy = (-command.getY() - 20.0) / 1.0;
                     assertTrue(Math.abs(dx) <= 1.0 + EPSILON && Math.abs(dy) <= 1.0 + EPSILON);
                     if (definition == circle)
                     {
@@ -490,12 +517,18 @@ final class ParticleEmitterTest
             different.render(third, 16.0, 0.0, 0.0, 0.5);
 
             assertEquals(commands.size(), other.size());
+            final RenderCommand command = new RenderCommand();
+            final RenderCommand otherCommand = new RenderCommand();
             for (int i = 0; i < commands.size(); i++)
             {
-                assertEquals(commands.getX(i), other.getX(i));
-                assertEquals(commands.getY(i), other.getY(i));
+                commands.readEntry(i, command);
+                other.readEntry(i, otherCommand);
+                assertEquals(command.getX(), otherCommand.getX());
+                assertEquals(command.getY(), otherCommand.getY());
             }
-            assertNotEquals(commands.getX(0), third.getX(0));
+            commands.readEntry(0, command);
+            third.readEntry(0, otherCommand);
+            assertNotEquals(command.getX(), otherCommand.getX());
         }
         assertFalse(backend.isAlive(2));
         assertFalse(backend.isAlive(3));
@@ -515,8 +548,10 @@ final class ParticleEmitterTest
             emitter.update(1.0);
             emitter.render(commands, 1.0, 0.0, 50.0, 1.0);
 
-            assertEquals(0.0F, commands.getX(0), FLOAT_EPSILON);
-            assertEquals(48.0F, commands.getY(0), FLOAT_EPSILON);
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(0.0F, command.getX(), FLOAT_EPSILON);
+            assertEquals(48.0F, command.getY(), FLOAT_EPSILON);
         }
     }
 
@@ -651,7 +686,9 @@ final class ParticleEmitterTest
             assertEquals(5, emitter.getCount());
             emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
             assertEquals(5, commands.size());
-            assertEquals(0.0F, commands.getX(2), FLOAT_EPSILON);
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(2, command);
+            assertEquals(0.0F, command.getX(), FLOAT_EPSILON);
         }
     }
 
@@ -673,7 +710,9 @@ final class ParticleEmitterTest
             emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
 
             assertEquals(1, emitter.getCount());
-            assertEquals(2.5F, commands.getX(0), FLOAT_EPSILON);
+            final RenderCommand command = new RenderCommand();
+            commands.readEntry(0, command);
+            assertEquals(2.5F, command.getX(), FLOAT_EPSILON);
         }
     }
 

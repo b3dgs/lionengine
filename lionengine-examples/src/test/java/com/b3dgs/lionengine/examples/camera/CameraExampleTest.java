@@ -23,7 +23,6 @@ import java.io.OutputStream;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.camera.ViewRectangle;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
@@ -68,6 +67,9 @@ final class CameraExampleTest
         assertEquals(216.0, result.heroScreenY());
         assertEquals(CameraExample.HERO_X, result.pickedX());
         assertEquals(CameraExample.HERO_Y, result.pickedY());
-        assertEquals(new ViewRectangle(9.0, 5.625, 5.0, 3.75), result.zoomedView());
+        assertEquals(9.0, result.zoomedView().getLeft());
+        assertEquals(5.625, result.zoomedView().getBottom());
+        assertEquals(5.0, result.zoomedView().getWidth());
+        assertEquals(3.75, result.zoomedView().getHeight());
     }
 }

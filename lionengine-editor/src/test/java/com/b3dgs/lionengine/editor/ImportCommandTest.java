@@ -291,7 +291,7 @@ final class ImportCommandTest
         }
         assertEquals(CommandLine.USAGE, run(map).code());
         assertEquals(refused("Not a tile size: big"), run(map, ImportCommand.TILE_SIZE, "big", out).err());
-        assertEquals(refused("Tile size must be positive and finite: -1.0"),
+        assertEquals(refused("Tile size must be finite and positive: -1.0"),
                      run(map, ImportCommand.TILE_SIZE, "-1", out).err());
         assertEquals(refused("A Tiled map has no level to choose: " + map), run(map, ImportCommand.LEVEL, "A", out).err());
         assertEquals(refused("No such file or folder: " + root.resolve("none")),

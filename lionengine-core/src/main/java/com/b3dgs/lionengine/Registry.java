@@ -87,10 +87,7 @@ public final class Registry<T>
      */
     public void register(String id, RegistryFactory<? extends T> factory)
     {
-        if (factory == null)
-        {
-            throw new IllegalArgumentException("Factory must not be null");
-        }
+        Checks.notNull(factory, "Factory");
         checkNew(id);
         factories.put(id, factory);
         order.add(id);
@@ -109,10 +106,7 @@ public final class Registry<T>
      */
     public void register(String id, Schema schema, RegistryFactory<? extends T> factory)
     {
-        if (schema == null)
-        {
-            throw new IllegalArgumentException("Schema must not be null");
-        }
+        Checks.notNull(schema, "Schema");
         register(id, factory);
         schema.close();
         schemas.put(id, schema);
@@ -174,10 +168,7 @@ public final class Registry<T>
      */
     public T create(String id, Configuration configuration)
     {
-        if (configuration == null)
-        {
-            throw new IllegalArgumentException("Configuration must not be null");
-        }
+        Checks.notNull(configuration, "Configuration");
         if (!RegistryIds.isValid(id))
         {
             throw new DefinitionException(ERROR_INVALID_ID, configuration.getJson(), id, null);

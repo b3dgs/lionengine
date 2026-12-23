@@ -16,29 +16,49 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
- * View of a {@link Camera} read as primitives: the scale, the offsets and the rectangle of a frame, each a
- * {@code double}, without a value per call (REQ-CAM-001, REQ-CAM-007, ADR-0156).
+ * The reader of a {@link Camera} for one frame: it samples the camera once, at the {@code alpha} of the frame, then
+ * gives the scale, the offsets, the area shown and the conversions between meters and pixels of the logical frame
+ * (REQ-CAM-001, REQ-CAM-007, REQ-CAM-009, ADR-0029, ADR-0156, ADR-0484).
  *
  * <p>
- * {@link Camera#getViewTransform(double)} and {@link Camera#getViewRectangle(double)} create a record at each call,
- * which a runtime without escape analysis (Android) allocates. Code that runs every frame reads the same numbers here:
- * each method returns the same bits as the matching component of the record and allocates nothing.
+ * <b>Use.</b> The code that draws creates one and keeps it; {@link #sample(Camera, double)}, called once at the start
+ * of each frame, replaces its values with those of the camera interpolated with {@code alpha} (ADR-0017). Every read
+ * that follows is then of the same instant, whatever happens to the camera, until the next sample. Code that receives
+ * one reads it during the call and does not keep it, since its values change. A read before the first sample is refused
+ * with an {@link IllegalStateException}. Code that picks in the update phase samples a reader of its own, with
+ * {@code alpha} {@code 1} for the current state of the camera.
+ * </p>
+ *
+ * <pre>
+ * private final CameraView view = new CameraView();
+ *
+ * void render(CommandBuffer commands, double alpha)
+ * {
+ *     view.sample(camera, alpha);
+ *     map.render(commands, view.getPixelX(), view.getPixelY(), camera.getFrameWidth(), camera.getFrameHeight());
+ *     sprite.render(commands, view.toScreenX(x), view.toScreenY(y));
+ * }
+ * </pre>
+ *
+ * <p>
+ * <b>World and screen.</b> World to screen is {@code screenX = worldX * scale + offsetX} and {@code screenY = offsetY -
+ * worldY * scale}: the minus sign is the Y flip between the world, Y up (ADR-0013), and the screen, origin at the top
+ * left of the logical frame and Y down (ADR-0014). Screen to world is the inverse, exact up to the rounding of
+ * {@code double} arithmetic. Values are converted to {@code float} only when written into render commands (ADR-0014).
  * </p>
  *
  * <p>
- * Conversions, in pixels of the logical frame, Y down on screen and Y up in the world (ADR-0461): a frame is drawn at
- * {@link #toScreenX(double, double)} and {@link #toScreenY(double, double)}, shake included, and
- * {@link #toWorldX(double, double)} and {@link #toWorldY(double, double)} are their inverse: what a pixel shows. A
- * pointer aims with {@link #toPickingX(double, double)} and {@link #toPickingY(double, double)}, which ignore the shake
- * so that the aim does not jitter with it (REQ-CAM-007, ADR-0029).
+ * <b>Shake and picking.</b> What a frame shows includes the shake: the offsets, the area, the pixel rectangle,
+ * {@link #toScreenX(double)}, {@link #toScreenY(double)}, {@link #toWorldX(double)} and {@link #toWorldY(double)}. A
+ * pointer aims with {@link #toPickingX(double)} and {@link #toPickingY(double)}, which ignore the shake so that the aim
+ * does not jitter with it (REQ-CAM-007, ADR-0029).
  * </p>
  *
  * <p>
- * Every method takes the presentation factor of the loop, {@code alpha} in [0, 1] ({@code 0} the step start,
- * {@code 1} the current state), and refuses another one. Unlike the records, nothing refuses a view that overflows
- * {@code double}: the value is then infinite or NaN. The methods read only. Obtained with {@link Camera#getView()},
- * the same instance for the life of the camera. Not thread-safe: runtime thread only, as its camera.
+ * Nothing allocates except the message of a refusal. Not thread-safe: runtime thread only, as its camera.
  * </p>
  *
  * @since 11.0.0
@@ -47,193 +67,310 @@ public final class CameraView
 {
     /** Half of a size. */
     private static final double HALF = 0.5;
+    /** Name of the argument in the message of a check. */
+    private static final String VIEW_SIZE_NAME = "View size";
+    /** Name of the argument in the message of a check. */
+    private static final String VIEW_OFFSET_NAME = "View offset";
 
-    /** The camera. */
-    private final Camera camera;
+    /** {@code true} once a camera is sampled. */
+    private boolean sampled;
+    /** Pixels of the logical frame per meter, positive and finite once sampled. */
+    private double scale;
+    /** Horizontal coordinate of the center shown, shake included, in meters. */
+    private double centerX;
+    /** Vertical coordinate of the center shown, shake included, in meters, Y up. */
+    private double centerY;
+    /** Horizontal screen position of the world origin, shake included, in pixels. */
+    private double offsetX;
+    /** Vertical screen position of the world origin, shake included, in pixels, Y down. */
+    private double offsetY;
+    /** Horizontal screen position of the world origin, shake ignored, in pixels. */
+    private double pickingOffsetX;
+    /** Vertical screen position of the world origin, shake ignored, in pixels, Y down. */
+    private double pickingOffsetY;
+    /** Left edge of the area shown, in meters. */
+    private double left;
+    /** Bottom edge of the area shown, in meters, Y up. */
+    private double bottom;
+    /** Width of the area shown, in meters. */
+    private double width;
+    /** Height of the area shown, in meters. */
+    private double height;
+    /** Left edge of the pixel rectangle, in whole pixels. */
+    private int pixelX;
+    /** Bottom edge of the pixel rectangle, in whole pixels, Y up. */
+    private int pixelY;
 
     /**
-     * Creates the view of a camera.
-     *
-     * @param camera The camera.
+     * Creates a reader without values: {@link #sample(Camera, double)} gives them.
      */
-    CameraView(Camera camera)
+    public CameraView()
     {
         super();
-
-        this.camera = camera;
     }
 
     /**
-     * Returns the scale of a frame, {@link ViewTransform#scale()}: the frame width divided by the view width,
-     * multiplied by the zoom interpolated with {@code alpha}.
+     * Takes the values of a frame from a camera: its position, its zoom and its shake offset interpolated with
+     * {@code alpha}. Replaces the values of the previous sample; the camera is read during the call, neither changed
+     * nor kept.
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The pixels of the logical frame per meter.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @param camera The camera, not {@code null}.
+     * @param alpha The presentation factor of the loop, in [0, 1]: {@code 0} the step start, {@code 1} the current
+     *            state.
+     * @throws IllegalArgumentException If the camera is {@code null}, {@code alpha} is outside [0, 1], or the view
+     *             overflows {@code double}; the values of the previous sample are kept.
      */
-    public double getScale(double alpha)
+    public void sample(Camera camera, double alpha)
     {
-        CameraMath.checkAlpha(alpha);
-        return camera.getFrameScale(alpha);
+        Checks.notNull(camera, "Camera");
+        Checks.unit(alpha, "Alpha");
+
+        final double newScale = Checks.positive(camera.getFrameScale(alpha), "View scale");
+        final double newWidth = Checks.positive(camera.getFrameWidth() / newScale, VIEW_SIZE_NAME);
+        final double newHeight = Checks.positive(camera.getFrameHeight() / newScale, VIEW_SIZE_NAME);
+        final double stillX = camera.getFrameCenterX(alpha);
+        final double stillY = camera.getFrameCenterY(alpha);
+        final double shownX = stillX + camera.getShake().getOffsetX(alpha);
+        final double shownY = stillY + camera.getShake().getOffsetY(alpha);
+        final double middleX = camera.getFrameWidth() * HALF;
+        final double middleY = camera.getFrameHeight() * HALF;
+        Checks.finite(shownX * newScale, shownY * newScale, VIEW_OFFSET_NAME);
+        Checks.finite(stillX * newScale, stillY * newScale, VIEW_OFFSET_NAME);
+        Checks.finite(shownX - newWidth * HALF, shownY - newHeight * HALF, "View edge");
+
+        scale = newScale;
+        width = newWidth;
+        height = newHeight;
+        centerX = shownX;
+        centerY = shownY;
+        offsetX = middleX - shownX * newScale;
+        offsetY = middleY + shownY * newScale;
+        pickingOffsetX = middleX - stillX * newScale;
+        pickingOffsetY = middleY + stillY * newScale;
+        left = shownX - newWidth * HALF;
+        bottom = shownY - newHeight * HALF;
+        pixelX = (int) Math.floor(shownX * newScale - middleX);
+        pixelY = (int) Math.floor(shownY * newScale - middleY);
+        sampled = true;
     }
 
     /**
-     * Returns the horizontal offset of a frame for the rendering, shake included, {@link ViewTransform#offsetX()} of
-     * {@link Camera#getViewTransform(double)}: the horizontal screen position of the world origin.
+     * Checks that a camera was sampled.
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The horizontal offset, in pixels of the logical frame.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double getOffsetX(double alpha)
+    private void checkSampled()
     {
-        CameraMath.checkAlpha(alpha);
-        return camera.getFrameWidth() * HALF - camera.getFrameCenterX(alpha, true) * camera.getFrameScale(alpha);
+        if (!sampled)
+        {
+            throw new IllegalStateException("Camera view not sampled");
+        }
     }
 
     /**
-     * Returns the vertical offset of a frame for the rendering, shake included, {@link ViewTransform#offsetY()} of
-     * {@link Camera#getViewTransform(double)}: the vertical screen position of the world origin, from the top.
+     * Returns the horizontal coordinate of the center of the frame, shake included.
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The vertical offset, in pixels of the logical frame, Y down.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The coordinate, in meters, finite.
      */
-    public double getOffsetY(double alpha)
+    double getCenterX()
     {
-        CameraMath.checkAlpha(alpha);
-        return camera.getFrameHeight() * HALF + camera.getFrameCenterY(alpha, true) * camera.getFrameScale(alpha);
+        return centerX;
     }
 
     /**
-     * Returns the horizontal offset of a frame for picking, shake ignored, {@link ViewTransform#offsetX()} of
-     * {@link Camera#getViewTransform(double, boolean)} without the shake: a screen position converted with it does not
-     * jitter while the camera shakes. Without a shake, the same as {@link #getOffsetX(double)}.
+     * Returns the vertical coordinate of the center of the frame, shake included.
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The horizontal offset, in pixels of the logical frame.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The coordinate, in meters, Y up, finite.
      */
-    public double getPickingOffsetX(double alpha)
+    double getCenterY()
     {
-        CameraMath.checkAlpha(alpha);
-        return camera.getFrameWidth() * HALF - camera.getFrameCenterX(alpha, false) * camera.getFrameScale(alpha);
+        return centerY;
     }
 
     /**
-     * Returns the vertical offset of a frame for picking, shake ignored, {@link ViewTransform#offsetY()} of
-     * {@link Camera#getViewTransform(double, boolean)} without the shake. Without a shake, the same as
-     * {@link #getOffsetY(double)}.
+     * Returns the scale of the frame: the frame width divided by the view width, multiplied by the zoom interpolated
+     * with {@code alpha} (ADR-0014).
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The vertical offset, in pixels of the logical frame, Y down.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The pixels of the logical frame per meter, zoom included, positive and finite.
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double getPickingOffsetY(double alpha)
+    public double getScale()
     {
-        CameraMath.checkAlpha(alpha);
-        return camera.getFrameHeight() * HALF + camera.getFrameCenterY(alpha, false) * camera.getFrameScale(alpha);
+        checkSampled();
+        return scale;
     }
 
     /**
-     * Returns the left edge of the area a frame shows, shake included, {@link ViewRectangle#x()} of
-     * {@link Camera#getViewRectangle(double)}.
+     * Returns the horizontal offset of the frame, shake included: the horizontal screen position of the world origin,
+     * {@code frameWidth / 2 - centerX * scale}.
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The left edge, in meters.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The horizontal offset, in pixels of the logical frame, finite.
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double getLeft(double alpha)
+    public double getOffsetX()
     {
-        CameraMath.checkAlpha(alpha);
-        final double width = camera.getFrameWidth() / camera.getFrameScale(alpha);
-        return camera.getFrameCenterX(alpha, true) - width * HALF;
+        checkSampled();
+        return offsetX;
     }
 
     /**
-     * Returns the bottom edge of the area a frame shows, shake included, {@link ViewRectangle#y()} of
-     * {@link Camera#getViewRectangle(double)}.
+     * Returns the vertical offset of the frame, shake included: the vertical screen position of the world origin from
+     * the top, {@code frameHeight / 2 + centerY * scale}.
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The bottom edge, in meters, Y up.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The vertical offset, in pixels of the logical frame, Y down, finite.
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double getBottom(double alpha)
+    public double getOffsetY()
     {
-        CameraMath.checkAlpha(alpha);
-        final double height = camera.getFrameHeight() / camera.getFrameScale(alpha);
-        return camera.getFrameCenterY(alpha, true) - height * HALF;
+        checkSampled();
+        return offsetY;
     }
 
     /**
-     * Returns the width of the area a frame shows, {@link ViewRectangle#width()} of
-     * {@link Camera#getViewRectangle(double)}: the frame width divided by the scale of the frame. It differs from
+     * Returns the horizontal offset of the frame for picking, shake ignored: a screen position converted with it does
+     * not jitter while the camera shakes. Without a shake, the same as {@link #getOffsetX()}.
+     *
+     * @return The horizontal offset, in pixels of the logical frame, finite.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double getPickingOffsetX()
+    {
+        checkSampled();
+        return pickingOffsetX;
+    }
+
+    /**
+     * Returns the vertical offset of the frame for picking, shake ignored. Without a shake, the same as
+     * {@link #getOffsetY()}.
+     *
+     * @return The vertical offset, in pixels of the logical frame, Y down, finite.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double getPickingOffsetY()
+    {
+        checkSampled();
+        return pickingOffsetY;
+    }
+
+    /**
+     * Returns the left edge of the area the frame shows, shake included.
+     *
+     * @return The left edge, in meters, finite.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double getLeft()
+    {
+        checkSampled();
+        return left;
+    }
+
+    /**
+     * Returns the bottom edge of the area the frame shows, shake included.
+     *
+     * @return The bottom edge, in meters, Y up, finite.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double getBottom()
+    {
+        checkSampled();
+        return bottom;
+    }
+
+    /**
+     * Returns the width of the area the frame shows: the frame width divided by the scale of the frame. It differs from
      * {@link Camera#getViewWidth()}, the width shown at zoom 1.
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The width, in meters.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The width, in meters, positive and finite.
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double getWidth(double alpha)
+    public double getWidth()
     {
-        CameraMath.checkAlpha(alpha);
-        return camera.getFrameWidth() / camera.getFrameScale(alpha);
+        checkSampled();
+        return width;
     }
 
     /**
-     * Returns the height of the area a frame shows, {@link ViewRectangle#height()} of
-     * {@link Camera#getViewRectangle(double)}: the frame height divided by the scale of the frame.
+     * Returns the height of the area the frame shows: the frame height divided by the scale of the frame.
      *
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The height, in meters.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The height, in meters, positive and finite.
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double getHeight(double alpha)
+    public double getHeight()
     {
-        CameraMath.checkAlpha(alpha);
-        return camera.getFrameHeight() / camera.getFrameScale(alpha);
+        checkSampled();
+        return height;
     }
 
     /**
-     * Converts a horizontal world coordinate to the screen, shake included,
-     * {@link ViewTransform#toScreenX(double)} of {@link Camera#getViewTransform(double)}.
+     * Returns the left edge of the pixel rectangle of the frame: the left edge of the view in pixels at the scale of
+     * the frame from the world origin, shake included, rounded down, {@code floor(centerX * scale - frameWidth / 2)},
+     * saturated to the {@code int} range. With the bottom edge {@link #getPixelY()} and the frame size of the camera,
+     * it is the whole-pixel rectangle that {@code TileMap.render} takes in map pixels (ADR-0087) when the map is at the
+     * world origin and its tiles are drawn at the scale of the camera; a scene subtracts the origin of a map placed
+     * elsewhere.
+     *
+     * @return The left edge, in whole pixels.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public int getPixelX()
+    {
+        checkSampled();
+        return pixelX;
+    }
+
+    /**
+     * Returns the bottom edge of the pixel rectangle of the frame: the bottom edge of the view in pixels at the scale
+     * of the frame from the world origin, Y up, shake included, rounded down, {@code floor(centerY * scale -
+     * frameHeight / 2)}, saturated to the {@code int} range. See {@link #getPixelX()}.
+     *
+     * @return The bottom edge, in whole pixels, Y up.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public int getPixelY()
+    {
+        checkSampled();
+        return pixelY;
+    }
+
+    /**
+     * Converts a horizontal world coordinate to the screen, shake included.
      *
      * @param worldX The horizontal world coordinate, in meters.
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The horizontal screen coordinate, in pixels of the logical frame.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The horizontal screen coordinate, in pixels of the logical frame: {@code worldX * scale + offsetX}.
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double toScreenX(double worldX, double alpha)
+    public double toScreenX(double worldX)
     {
-        return worldX * getScale(alpha) + getOffsetX(alpha);
+        checkSampled();
+        return worldX * scale + offsetX;
     }
 
     /**
-     * Converts a vertical world coordinate, Y up, to the screen, Y down, shake included,
-     * {@link ViewTransform#toScreenY(double)} of {@link Camera#getViewTransform(double)}.
+     * Converts a vertical world coordinate, Y up, to the screen, Y down, shake included.
      *
      * @param worldY The vertical world coordinate, in meters, Y up.
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The vertical screen coordinate, in pixels of the logical frame from the top, Y down.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @return The vertical screen coordinate, in pixels of the logical frame from the top, Y down:
+     *         {@code offsetY - worldY * scale}.
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double toScreenY(double worldY, double alpha)
+    public double toScreenY(double worldY)
     {
-        return getOffsetY(alpha) - worldY * getScale(alpha);
+        checkSampled();
+        return offsetY - worldY * scale;
     }
 
     /**
      * Converts a horizontal screen coordinate to the world, shake included: the point the frame shows there.
      *
      * @param screenX The horizontal screen coordinate, in pixels of the logical frame.
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The horizontal world coordinate, in meters.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     * @see #toPickingX(double, double)
+     * @return The horizontal world coordinate, in meters: {@code (screenX - offsetX) / scale}.
+     * @throws IllegalStateException If no camera was sampled yet.
+     * @see #toPickingX(double)
      */
-    public double toWorldX(double screenX, double alpha)
+    public double toWorldX(double screenX)
     {
-        return (screenX - getOffsetX(alpha)) / getScale(alpha);
+        checkSampled();
+        return (screenX - offsetX) / scale;
     }
 
     /**
@@ -241,41 +378,41 @@ public final class CameraView
      * there.
      *
      * @param screenY The vertical screen coordinate, in pixels of the logical frame from the top, Y down.
-     * @param alpha The presentation factor of the loop, in [0, 1].
-     * @return The vertical world coordinate, in meters, Y up.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
-     * @see #toPickingY(double, double)
+     * @return The vertical world coordinate, in meters, Y up: {@code (offsetY - screenY) / scale}.
+     * @throws IllegalStateException If no camera was sampled yet.
+     * @see #toPickingY(double)
      */
-    public double toWorldY(double screenY, double alpha)
+    public double toWorldY(double screenY)
     {
-        return (getOffsetY(alpha) - screenY) / getScale(alpha);
+        checkSampled();
+        return (offsetY - screenY) / scale;
     }
 
     /**
      * Converts the horizontal screen coordinate of a pointer to the world, shake ignored, so that the aim does not
-     * jitter while the camera shakes. Without a shake, the same as {@link #toWorldX(double, double)}.
+     * jitter while the camera shakes. Without a shake, the same as {@link #toWorldX(double)}.
      *
      * @param screenX The horizontal screen coordinate, in pixels of the logical frame.
-     * @param alpha The presentation factor of the loop, in [0, 1].
      * @return The horizontal world coordinate, in meters.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double toPickingX(double screenX, double alpha)
+    public double toPickingX(double screenX)
     {
-        return (screenX - getPickingOffsetX(alpha)) / getScale(alpha);
+        checkSampled();
+        return (screenX - pickingOffsetX) / scale;
     }
 
     /**
      * Converts the vertical screen coordinate of a pointer, Y down, to the world, Y up, shake ignored, so that the aim
-     * does not jitter while the camera shakes. Without a shake, the same as {@link #toWorldY(double, double)}.
+     * does not jitter while the camera shakes. Without a shake, the same as {@link #toWorldY(double)}.
      *
      * @param screenY The vertical screen coordinate, in pixels of the logical frame from the top, Y down.
-     * @param alpha The presentation factor of the loop, in [0, 1].
      * @return The vertical world coordinate, in meters, Y up.
-     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1].
+     * @throws IllegalStateException If no camera was sampled yet.
      */
-    public double toPickingY(double screenY, double alpha)
+    public double toPickingY(double screenY)
     {
-        return (getPickingOffsetY(alpha) - screenY) / getScale(alpha);
+        checkSampled();
+        return (pickingOffsetY - screenY) / scale;
     }
 }

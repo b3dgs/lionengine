@@ -90,7 +90,8 @@ final class TicTacToeSceneTest
                                                                log.getSink());
         platform.setCapability(AwtSurface.class, () -> canvas);
         game = TicTacToeDesktop.Game.wire(platform, backend, clock, log, FakeAudioBackend::new);
-        game.loop().iterate();
+        game.wiring().start(game.scene());
+        game.wiring().getLoop().iterate();
     }
 
     /**
@@ -99,7 +100,7 @@ final class TicTacToeSceneTest
     @AfterEach
     void close()
     {
-        game.scenes().clear();
+        game.wiring().getScenes().clear();
         game.audio().close();
     }
 
@@ -109,7 +110,7 @@ final class TicTacToeSceneTest
     private void step()
     {
         clock.advance(STEP_NANOS);
-        game.loop().iterate();
+        game.wiring().getLoop().iterate();
     }
 
     /**
@@ -264,9 +265,9 @@ final class TicTacToeSceneTest
         click(0, 3, 1, 4, 2);
         assertEquals(Mark.X, game.scene().getBoard().getWinner());
 
-        game.scenes().clear();
+        game.wiring().getScenes().clear();
 
-        assertNull(game.scenes().getActive());
+        assertNull(game.wiring().getScenes().getActive());
         assertFalse(backend.isAlive(background));
     }
 }

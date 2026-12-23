@@ -28,6 +28,8 @@ import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 
 import com.b3dgs.lionengine.editor.view.EngineView;
+import com.b3dgs.lionengine.editor.view.level.LevelEdit;
+import com.b3dgs.lionengine.editor.view.level.LevelTool;
 import com.b3dgs.lionengine.level.Level;
 
 /**

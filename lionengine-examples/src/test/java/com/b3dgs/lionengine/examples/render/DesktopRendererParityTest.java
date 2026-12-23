@@ -39,8 +39,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.LineScroll;
-import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
@@ -70,6 +68,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.scenery.LineScroll;
+import com.b3dgs.lionengine.scenery.PerspectiveLayer;
 
 /**
  * The two desktop renderers draw the same pixels: the same commands presented by {@code render-awt} in an AWT window

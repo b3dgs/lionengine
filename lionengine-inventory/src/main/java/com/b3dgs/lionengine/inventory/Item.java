@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.inventory;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * One entry of an inventory: a definition, a count, the attribute values this entry overrides, and the content of a
  * container (REQ-INV-001, REQ-INV-004, REQ-INV-006, ADR-0170).
@@ -113,10 +115,7 @@ public final class Item
     {
         super();
 
-        if (definition == null)
-        {
-            throw new IllegalArgumentException("Definition must not be null");
-        }
+        Checks.notNull(definition, "Definition");
         if (count < 1 || count > definition.getMaxStack())
         {
             throw new IllegalArgumentException("Count of item " + definition.getId() + " outside [1, "

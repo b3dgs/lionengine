@@ -79,10 +79,7 @@ public final class ThreadConfinement
     {
         super();
 
-        if (name == null)
-        {
-            throw new IllegalArgumentException("Name must not be null");
-        }
+        Checks.notNull(name, "Name");
         this.name = name;
     }
 

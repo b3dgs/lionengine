@@ -25,6 +25,7 @@ import java.awt.image.BufferedImage;
 import java.awt.image.Raster;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
@@ -144,10 +145,8 @@ final class AwtCapture
      */
     void capture(FrameSource source, int[] target, BufferedImage frame)
     {
-        if (source == null || target == null)
-        {
-            throw new IllegalArgumentException("Source and target must not be null");
-        }
+        Checks.notNull(source, "Source");
+        Checks.notNull(target, "Target");
         if (geometry == null)
         {
             throw new IllegalStateException(ERROR_NOT_PRESENTED);

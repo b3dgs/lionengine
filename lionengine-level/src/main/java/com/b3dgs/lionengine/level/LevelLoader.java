@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Schema;
@@ -75,8 +76,8 @@ public final class LevelLoader
      */
     public LevelLoader(Resources resources, JsonReader reader)
     {
-        this(LevelChecks.checkNotNull(resources, "Resources"),
-             LevelChecks.checkNotNull(reader, "Reader"),
+        this(Checks.notNull(resources, "Resources"),
+             Checks.notNull(reader, "Reader"),
              null,
              null);
     }
@@ -110,7 +111,7 @@ public final class LevelLoader
      */
     public LevelLoader withProperties(Schema schema)
     {
-        return new LevelLoader(resources, reader, LevelChecks.checkNotNull(schema, "Properties"), check);
+        return new LevelLoader(resources, reader, Checks.notNull(schema, "Properties"), check);
     }
 
     /**
@@ -124,7 +125,7 @@ public final class LevelLoader
      */
     public LevelLoader withCheck(ValuesCheck values)
     {
-        return new LevelLoader(resources, reader, properties, LevelChecks.checkNotNull(values, "Check"));
+        return new LevelLoader(resources, reader, properties, Checks.notNull(values, "Check"));
     }
 
     /**
@@ -147,7 +148,7 @@ public final class LevelLoader
      */
     public Level load(ResourceKey key)
     {
-        LevelChecks.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         return load(key, new LevelTilesets(createTilesetLoader()));
     }
 

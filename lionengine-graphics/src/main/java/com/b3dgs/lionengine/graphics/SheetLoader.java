@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Schema;
@@ -121,8 +122,8 @@ public final class SheetLoader
     {
         super();
 
-        ImageCache.checkNotNull(resources, "Resources");
-        ImageCache.checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
     }
@@ -141,7 +142,7 @@ public final class SheetLoader
      */
     public SheetDefinition read(ResourceKey key)
     {
-        ImageCache.checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         return new SheetDefinition(resources.readJson(key, reader).asObject());
     }
 
@@ -163,8 +164,8 @@ public final class SheetLoader
      */
     public SpriteSheet load(SheetGroup group, ResourceKey key)
     {
-        ImageCache.checkNotNull(group, "Group");
-        ImageCache.checkNotNull(key, NAME_KEY);
+        Checks.notNull(group, "Group");
+        Checks.notNull(key, NAME_KEY);
         group.checkUsable();
         final SheetDefinition definition = read(key);
         return group.add(key,
@@ -193,8 +194,8 @@ public final class SheetLoader
      */
     public Map<String, Animation> loadAnimations(SpriteSheet sheet, ResourceKey key)
     {
-        ImageCache.checkNotNull(sheet, "Sheet");
-        ImageCache.checkNotNull(key, NAME_KEY);
+        Checks.notNull(sheet, "Sheet");
+        Checks.notNull(key, NAME_KEY);
         if (!sheet.isGrid())
         {
             throw new IllegalArgumentException("Sheet is not a grid sheet: " + sheet.getId());

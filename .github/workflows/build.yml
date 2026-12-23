@@ -735,6 +735,7 @@ jobs:
             android/input-android/build/test-results/
             android/audio-android/build/reports/
             android/audio-android/build/test-results/
+            android/launcher-android/build/reports/
             android/examples/build/reports/
             android/verification/build/reports/
             android/verification/build/outputs/androidTest-results/

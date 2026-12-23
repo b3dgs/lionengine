@@ -21,10 +21,14 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ItemCatalogLoader;
 import com.b3dgs.lionengine.inventory.ui.InventoryPanel;
+import com.b3dgs.lionengine.inventory.ui.InventoryStyle;
+import com.b3dgs.lionengine.inventory.ui.InventoryUi;
+import com.b3dgs.lionengine.inventory.ui.InventoryUiListener;
 import com.b3dgs.lionengine.inventory.ui.PanelLayoutLoader;
-import com.b3dgs.lionengine.inventory.ui.UiStyle;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
  * The catalog of the items and the panels of the inventory screen, loaded with the images of the game and released
@@ -49,37 +53,50 @@ final class Wares
         new ResourceKey("inventory/bag_panel.json")
     };
 
+    /** Color of the tooltip box: translucent black. */
+    private static final int TOOLTIP_COLOR = 0xC0000000;
+
     /**
      * Loads the catalog and creates the panels.
      *
      * @param resources The resources.
      * @param cache The image cache.
+     * @param textures The texture store of the render backend.
      * @param font The font of the counts and of the tooltips.
      * @return The wares.
      */
-    static Wares load(Resources resources, ImageCache cache, BitmapFont font)
+    static Wares load(Resources resources, ImageCache cache, TextureStore textures, BitmapFont font)
     {
-        return new Wares(resources, cache, font);
+        return new Wares(resources, cache, textures, font);
     }
 
     /** The catalog of the items. */
     private final ItemCatalog catalog;
     /** The style of the inventory screen. */
-    private final UiStyle style;
+    private final InventoryStyle style;
+    /** The image cache, for the screen. */
+    private final ImageCache cache;
+    /** The texture store, for the screen. */
+    private final TextureStore textures;
     /** The panels: the backpack, the belt and the bag button. */
     private final InventoryPanel[] panels = new InventoryPanel[LAYOUTS.length];
+    /** The screen of the current hunt, {@code null} before the first one. */
+    private InventoryUi ui;
 
     /**
      * Loads the catalog and creates the panels.
      *
      * @param resources The resources.
      * @param cache The image cache.
+     * @param textures The texture store of the render backend.
      * @param font The font of the counts and of the tooltips.
      */
-    private Wares(Resources resources, ImageCache cache, BitmapFont font)
+    private Wares(Resources resources, ImageCache cache, TextureStore textures, BitmapFont font)
     {
+        this.cache = cache;
+        this.textures = textures;
         catalog = new ItemCatalogLoader(resources).load(ITEMS);
-        style = new UiStyle(font);
+        style = new InventoryStyle(new UiTheme(font).withTooltipColor(TOOLTIP_COLOR));
         final PanelLayoutLoader layouts = new PanelLayoutLoader(resources);
         for (int i = 0; i < LAYOUTS.length; i++)
         {
@@ -88,10 +105,35 @@ final class Wares
     }
 
     /**
-     * Closes the panels, which releases their images.
+     * Creates the inventory screen, without panel, in place of the previous one, which is closed.
+     *
+     * @param listener What the screen asks of the game.
+     * @return The screen, closed with the wares.
+     */
+    InventoryUi createScreen(InventoryUiListener listener)
+    {
+        closeScreen();
+        ui = new InventoryUi(style, catalog, listener, cache, textures);
+        return ui;
+    }
+
+    /**
+     * Closes the inventory screen, if any.
+     */
+    private void closeScreen()
+    {
+        if (ui != null)
+        {
+            ui.close();
+        }
+    }
+
+    /**
+     * Closes the inventory screen and the panels, which releases their images.
      */
     void release()
     {
+        closeScreen();
         for (final InventoryPanel panel : panels)
         {
             panel.close();
@@ -106,16 +148,6 @@ final class Wares
     ItemCatalog getCatalog()
     {
         return catalog;
-    }
-
-    /**
-     * Returns the style of the inventory screen.
-     *
-     * @return The style.
-     */
-    UiStyle getStyle()
-    {
-        return style;
     }
 
     /**

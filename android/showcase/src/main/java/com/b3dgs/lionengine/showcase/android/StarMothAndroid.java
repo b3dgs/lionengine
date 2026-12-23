@@ -16,9 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.android;
 
-import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.nebula.app.Game;
@@ -41,8 +39,8 @@ public final class StarMothAndroid extends ShowcaseActivity
     }
 
     @Override
-    protected Showcase create(Platform platform, RenderBackend renderer, Resources resources, Log log)
+    protected Showcase createGame(GameContext context, Resources resources)
     {
-        return Game.create(platform, renderer, resources, System::nanoTime, log);
+        return Game.create(context, resources);
     }
 }

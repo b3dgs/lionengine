@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.io.File;
 import java.util.Map;
@@ -24,23 +23,22 @@ import java.util.Set;
 import java.util.function.Function;
 
 import javax.swing.JComponent;
-import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.text.BadLocationException;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
  * The contents of the tabs of the documents: the inspector of a document, the tab of a document whose format has a
@@ -60,7 +58,8 @@ import com.b3dgs.lionengine.runtime.Clock;
  * The tabs with a preview are chosen by the format of their document in one table (object-editors.md "Reuse of phase
  * E3"): {@value ParticleLoader#FORMAT} gives a {@link ParticleTab}, {@value SheetLoader#FORMAT} a {@link SheetTab},
  * {@value ObjectDefinition#FORMAT} an {@link ObjectTab}, {@value LevelReader#FORMAT} a {@link LevelTab},
- * {@value ThemeLoader#FORMAT} a {@link LevelThemeTab}.
+ * {@value ThemeLoader#FORMAT} a {@link LevelThemeTab}; a format of the game that registered its view a
+ * {@link GameTab} (ADR-0480).
  * </p>
  */
 final class TabContents
@@ -69,10 +68,6 @@ final class TabContents
     static final String INSPECTOR = InspectorPanel.INSPECTOR;
     /** The name of a file shown as text. */
     static final String TEXT = "text";
-    /** The width of the inspector beside the view when a tab with a preview opens, in AWT units. */
-    private static final int INSPECTOR_WIDTH = 420;
-    /** The share of a growth of a tab with a preview that goes to the inspector. */
-    private static final double RESIZE_WEIGHT = 0.3;
     /** The client property holding the tab with a preview on its content. */
     private static final String TAB = "lionengine.editor.preview";
     /** The tabs with a preview, by format of their document. */
@@ -135,16 +130,39 @@ final class TabContents
     }
 
     /**
+     * Returns the factory of the tab of a format.
+     *
+     * @param registry The registry of the editor.
+     * @param format The format.
+     * @return The tab of the format, that of a view of the game for a format it registered one for, {@code null} if the
+     *         format has no view.
+     */
+    private static TabFactory getFactory(EditorRegistry registry, String format)
+    {
+        TabFactory factory = TABS.get(format);
+        if (factory == null && registry.getPreview(format) != null)
+        {
+            factory = (inspector, workspace, file, dialogs, clock, state) -> GameTab.open(inspector,
+                                                                                          workspace,
+                                                                                          file,
+                                                                                          dialogs,
+                                                                                          clock);
+        }
+        return factory;
+    }
+
+    /**
      * Tells whether a document has a tab with a preview.
      *
+     * @param registry The registry of the editor (never {@code null}).
      * @param document The document, {@code null} for none.
      * @return {@code true} for a format of the table of the tabs: {@value ParticleLoader#FORMAT},
      *         {@value SheetLoader#FORMAT}, {@value ObjectDefinition#FORMAT}, {@value LevelReader#FORMAT},
      *         {@value ThemeLoader#FORMAT}.
      */
-    static boolean hasPreview(EditDocument document)
+    static boolean hasPreview(EditorRegistry registry, EditDocument document)
     {
-        return document != null && TABS.containsKey(document.getFormat());
+        return document != null && getFactory(registry, document.getFormat()) != null;
     }
 
     /**
@@ -154,7 +172,7 @@ final class TabContents
      * @param inspector The inspector of the document.
      * @param workspace The workspace, giving the document, the registry and the resources of the file.
      * @param file The file of a document opened in the workspace, of a format with a preview
-     *            ({@link #hasPreview(EditDocument)}).
+     *            ({@link #hasPreview(EditorRegistry, EditDocument)}).
      * @param dialogs The questions of the controls.
      * @param clock The clock of the loop of the view, {@code System::nanoTime} in the editor.
      * @param state The editor's state: the sprite chosen for an object file.
@@ -171,7 +189,7 @@ final class TabContents
                                     EditorState state)
     {
         final EditDocument document = workspace.getDocument(file);
-        final TabFactory factory = document == null ? null : TABS.get(document.getFormat());
+        final TabFactory factory = document == null ? null : getFactory(workspace.getRegistry(), document.getFormat());
         if (factory == null)
         {
             throw new IllegalArgumentException("No preview for " + file);
@@ -263,37 +281,6 @@ final class TabContents
                 timer.stop();
             }
         }
-    }
-
-    /**
-     * Creates the content of a tab with a preview: the inspector on the left; on the right the bar of the controls
-     * above the view, the list of the preview at its left if any, and the label of the refusal below it.
-     *
-     * @param inspector The inspector of the document.
-     * @param controls The bar of the controls.
-     * @param list The list beside the view, {@code null} for none.
-     * @param view The view, with its overlay if any.
-     * @param refusal The label of the refusal.
-     * @return The split of the inspector and the preview.
-     */
-    static JSplitPane createSplit(JComponent inspector,
-                                  JComponent controls,
-                                  JComponent list,
-                                  JComponent view,
-                                  JComponent refusal)
-    {
-        final JPanel side = new JPanel(new BorderLayout());
-        side.add(controls, BorderLayout.NORTH);
-        if (list != null)
-        {
-            side.add(list, BorderLayout.WEST);
-        }
-        side.add(view, BorderLayout.CENTER);
-        side.add(refusal, BorderLayout.SOUTH);
-        final JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, inspector, side);
-        split.setResizeWeight(RESIZE_WEIGHT);
-        split.setDividerLocation(INSPECTOR_WIDTH);
-        return split;
     }
 
     /**

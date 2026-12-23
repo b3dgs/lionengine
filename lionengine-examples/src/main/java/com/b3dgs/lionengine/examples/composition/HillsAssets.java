@@ -18,11 +18,12 @@ package com.b3dgs.lionengine.examples.composition;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
+import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 
 /**
@@ -41,7 +42,7 @@ final class HillsAssets
     /** The tile sheets of the level. */
     private final SheetGroup sheets;
     /** The level: its tile map and its objects. */
-    private final TiledLevel level;
+    private final TiledLayers level;
     /** The sky image. */
     private final Image sky;
     /** The ridge image. */
@@ -61,8 +62,8 @@ final class HillsAssets
 
         images = new ImageCache(resources, textures);
         sheets = new SheetGroup(images);
-        level = new TiledMapLoader(resources).loadLevel(sheets, HillsFiles.LEVEL);
-        level.map().setPlacement(0.0, 0.0, 1.0);
+        level = new TiledMapLoader(resources).loadLayers(sheets, HillsFiles.LEVEL);
+        getGround().setPlacement(0.0, 0.0, 1.0);
         sky = images.load(HillsFiles.SKY);
         ridge = images.load(HillsFiles.RIDGE);
         hero = images.load(HillsFiles.HERO);
@@ -99,9 +100,19 @@ final class HillsAssets
      *
      * @return The level.
      */
-    TiledLevel getLevel()
+    TiledLayers getLevel()
     {
         return level;
+    }
+
+    /**
+     * Returns the tile map of the level.
+     *
+     * @return The map of its one tile layer.
+     */
+    TileMap getGround()
+    {
+        return level.layers().getMap(LevelSceneAssets.GROUND);
     }
 
     /**
@@ -119,7 +130,7 @@ final class HillsAssets
      */
     void release()
     {
-        level.map().close();
+        level.layers().close();
         sheets.release();
         hero.release();
         ridge.release();

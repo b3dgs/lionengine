@@ -323,8 +323,8 @@ final class DynamicsJointLifecycleTest
         final long jointed = scene.addCircle(BodyType.DYNAMIC, -1.0, 0.0, 0.05);
         final long free = scene.addCircle(BodyType.DYNAMIC, -1.0, 0.5, 0.05);
         scene.world.flush();
-        scene.body(jointed).setBullet(true);
-        scene.body(free).setBullet(true);
+        scene.body(jointed).setSwept(true);
+        scene.body(free).setSwept(true);
         final DistanceJoint rope = scene.system.createDistanceJoint(wall, jointed, -1.0, 100.0, -1.0, 0.0);
         rope.setSpring(0.01, 0.0);
         scene.body(jointed).setVelocity(120.0, 0.0);

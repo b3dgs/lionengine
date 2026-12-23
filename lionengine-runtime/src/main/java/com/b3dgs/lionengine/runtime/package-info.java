@@ -16,6 +16,6 @@
  */
 
 /**
- * Runtime: fixed-step game loop, clock, loop callbacks, scene lifecycle contract, scene manager and scene flow.
+ * Runtime: fixed-step game loop, loop callbacks, scene lifecycle contract, scene manager and scene flow.
  */
 package com.b3dgs.lionengine.runtime;

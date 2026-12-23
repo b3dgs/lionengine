@@ -20,6 +20,7 @@ package com.b3dgs.lionengine.examples.physics;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BoxBuffer;
 import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.physics.Ray;
 import com.b3dgs.lionengine.physics.RayCaster;
 import com.b3dgs.lionengine.physics.RayHit;
@@ -27,16 +28,18 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * A line of sight and a fast ball against the walls of a room, with the rays and sweeps of {@code physics}
- * (REQ-PHYS-002, ADR-0210).
+ * (REQ-PHYS-002, ADR-0210, ADR-0476).
  *
  * <p>
  * The room is {@value #WIDTH} by {@value #HEIGHT} cells of one meter, written as text, the first line being row 0:
  * {@code #} is a wall. The game adapts its walls to a {@link ShapeQuery} with a few lines, here the text; a tile map
  * is one already. A guard sees a target when a {@link RayCaster} cast from the guard to the target meets no wall; the
- * wall met and the point where the view stops are kept. A ball of radius {@value #BALL_RADIUS} m thrown far in one step
- * is swept against the walls around its path with {@link Ray#sweepCircle(Circle, double, double, Box, RayHit)}, so it
- * stops at the first wall instead of passing through it; the walls around its path are asked through a
- * {@link BoxBuffer}, which grows to hold them all. Everything is reused: no allocation once the buffer fits. Headless.
+ * wall met and the point where the view stops are kept. A door turned on its hinge, an oriented box, stops the view by
+ * {@link Ray#shape(double, double, double, double, ConvexShape, RayHit)}. A ball of radius {@value #BALL_RADIUS} m
+ * thrown far in one step is swept against the walls around its path with {@link Ray#sweepCircle(Circle, double, double,
+ * Box, RayHit)}, so it stops at the first wall instead of passing through it; the walls around its path are asked
+ * through a {@link BoxBuffer}, which grows to hold them all. Everything is reused: no allocation once the buffer fits.
+ * Headless.
  * </p>
  *
  * @since 11.0.0
@@ -101,6 +104,22 @@ public final class LineOfSightExample
     public boolean sees(double x, double y, double targetX, double targetY)
     {
         return !caster.cast(walls, x, y, targetX - x, targetY - y, hit, wall);
+    }
+
+    /**
+     * Tells whether a guard sees a target past a door: whether the segment between them meets no wall and not the door,
+     * at whatever angle it is open.
+     *
+     * @param x The guard horizontal coordinate, in meters.
+     * @param y The guard vertical coordinate, in meters.
+     * @param targetX The target horizontal coordinate, in meters.
+     * @param targetY The target vertical coordinate, in meters.
+     * @param door The door, at its angle.
+     * @return {@code true} if neither a wall nor the door stands between them.
+     */
+    public boolean seesPast(double x, double y, double targetX, double targetY, ConvexShape door)
+    {
+        return sees(x, y, targetX, targetY) && !Ray.shape(x, y, targetX - x, targetY - y, door, hit);
     }
 
     /**

@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.network;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
+
 /**
  * A transport recording the type, the time and the first content byte of each packet sent through it, delegating
  * everything to another transport (ADR-0103).
@@ -33,7 +35,7 @@ final class RecordingTransport implements Transport
     /** Wrapped transport. */
     private final Transport transport;
     /** Time source. */
-    private final NetworkTime time;
+    private final Clock time;
 
     /**
      * Creates a recording wrapper.
@@ -41,7 +43,7 @@ final class RecordingTransport implements Transport
      * @param transport The wrapped transport, owned.
      * @param time The time source.
      */
-    RecordingTransport(Transport transport, NetworkTime time)
+    RecordingTransport(Transport transport, Clock time)
     {
         this.transport = transport;
         this.time = time;

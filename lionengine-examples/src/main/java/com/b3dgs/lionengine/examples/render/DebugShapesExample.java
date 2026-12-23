@@ -73,6 +73,8 @@ public final class DebugShapesExample
     private static final double VELOCITY_SCALE = 0.1;
     /** Center of an object from its left or top edge, in pixels. */
     private static final double HALF_SIDE = SIDE / 2.0;
+    /** Height of a gauge, in pixels. */
+    private static final float GAUGE_HEIGHT = 4.0F;
     /** Initial capacity of the command buffer. */
     private static final int CAPACITY = 64;
 
@@ -92,6 +94,23 @@ public final class DebugShapesExample
     public static int getObjects()
     {
         return OBJECTS_X.length;
+    }
+
+    /**
+     * Draws a gauge that fades: a filled rectangle of the box color whose opacity is set apart, on the commands that
+     * {@link Shapes#fillRectangle(CommandBuffer, float, float, float, float)} returns. An empty gauge draws nothing.
+     *
+     * @param commands The render commands of the frame.
+     * @param shapes The shapes to draw with.
+     * @param length The length of the gauge, in whole pixels.
+     * @param opacity The opacity, in {@code [0, 1]}.
+     */
+    public static void gauge(CommandBuffer commands, Shapes shapes, int length, float opacity)
+    {
+        if (length > 0)
+        {
+            shapes.color(BOX).fillRectangle(commands, 0.0F, 0.0F, (float) length, GAUGE_HEIGHT).alpha(opacity);
+        }
     }
 
     /**

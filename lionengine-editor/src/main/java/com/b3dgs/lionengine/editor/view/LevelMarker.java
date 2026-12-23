@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.level.LevelObject;
  *
  * <p>
  * Its layer and its index name the object as the operations of a level document do
- * ({@code com.b3dgs.lionengine.edit.live.LevelEdits}); its position, its id and its name are those of its record.
+ * ({@code com.b3dgs.lionengine.edit.level.LevelEdits}); its position, its id and its name are those of its record.
  * </p>
  *
  * @param layer The index of its object layer in the level, from the bottom.

@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Custom filters registered on a render backend, with the values of their parameters and those of the standard CRT
  * (ADR-0064, ADR-0131, ADR-0460, REQ-FILTER-003, REQ-FILTER-005): the rules of
@@ -39,19 +41,8 @@ import java.util.Set;
  */
 public final class FilterRegistry
 {
-    /**
-     * Checks a filter argument.
-     *
-     * @param filter The filter.
-     * @throws IllegalArgumentException If {@code filter} is {@code null}.
-     */
-    private static void checkFilter(OutputFilter filter)
-    {
-        if (filter == null)
-        {
-            throw new IllegalArgumentException("Filter must not be null");
-        }
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String FILTER_NAME = "Filter";
 
     /** Identifiers registered, whatever their kind. */
     private final Set<String> identifiers = new HashSet<>();
@@ -120,7 +111,7 @@ public final class FilterRegistry
      */
     public boolean isRegistered(OutputFilter filter)
     {
-        checkFilter(filter);
+        Checks.notNull(filter, FILTER_NAME);
         return !filter.isStandard() && values.containsKey(filter);
     }
 
@@ -134,7 +125,7 @@ public final class FilterRegistry
      */
     public FilterValues getValues(OutputFilter filter)
     {
-        checkFilter(filter);
+        Checks.notNull(filter, FILTER_NAME);
         return values.getOrDefault(filter, FilterValues.NONE);
     }
 }

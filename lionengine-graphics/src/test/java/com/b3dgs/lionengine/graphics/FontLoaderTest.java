@@ -34,6 +34,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -324,18 +325,22 @@ final class FontLoaderTest
         assertEquals(32, sheet.getCellWidth());
         assertEquals(16, sheet.getCellHeight());
         assertEquals(3, commands.size());
-        assertEquals(0, commands.getSourceX(0));
-        assertEquals(10.0F, commands.getX(0));
-        assertEquals(22.0F, commands.getY(0));
-        assertEquals(5, commands.getSourceX(1));
-        assertEquals(18.0F, commands.getX(1));
-        assertEquals(10, commands.getSourceX(2));
-        assertEquals(2, commands.getSourceY(2));
-        assertEquals(4, commands.getSourceWidth(2));
-        assertEquals(7, commands.getSourceHeight(2));
-        assertEquals(40.0F, commands.getX(2));
-        assertEquals(24.0F, commands.getY(2));
-        assertEquals(TINT, commands.getTint(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0, command.getSourceX());
+        assertEquals(10.0F, command.getX());
+        assertEquals(22.0F, command.getY());
+        commands.readEntry(1, command);
+        assertEquals(5, command.getSourceX());
+        assertEquals(18.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(10, command.getSourceX());
+        assertEquals(2, command.getSourceY());
+        assertEquals(4, command.getSourceWidth());
+        assertEquals(7, command.getSourceHeight());
+        assertEquals(40.0F, command.getX());
+        assertEquals(24.0F, command.getY());
+        assertEquals(TINT, command.getTint());
     }
 
     /**

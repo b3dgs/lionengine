@@ -16,21 +16,23 @@
  */
 package com.b3dgs.lionengine.composition;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
  * The values of one view for one frame, given to its {@link ViewRenderer}: the rank of the view, the {@code alpha} of
- * the frame, the viewport, the camera's {@link ViewTransform} and its whole-pixel rectangle (REQ-CAM-009, ADR-0029,
- * ADR-0091, ADR-0149).
+ * the frame, the viewport, the {@link CameraView} that sampled the camera and its whole-pixel rectangle (REQ-CAM-009,
+ * ADR-0029, ADR-0091, ADR-0149, ADR-0484).
  *
  * <p>
  * Read-only for the game: each {@link View} owns one frame and rewrites it before each call to its renderer, so a
- * renderer reads it during the call and keeps no reference to it. The transform converts world positions in meters,
- * Y up, to pixels of the view, origin at the top-left of the viewport, Y down: the camera's frame size is the
- * viewport's size, so the positions it gives are relative to the viewport, as the command buffer expects. The
- * whole-pixel rectangle ({@link #getPixelX()}, {@link #getPixelY()}, {@link #getWidth()}, {@link #getHeight()}) is the
- * one {@code TileMap.render} takes for a map at the world origin (ADR-0087). Runtime thread only; allocates nothing.
+ * renderer reads it and its camera view during the call and keeps no reference to them. The camera view converts world
+ * positions in meters, Y up, to pixels of the view, origin at the top-left of the viewport, Y down: the camera's frame
+ * size is the viewport's size, so the positions it gives are relative to the viewport, as the command buffer expects.
+ * The whole-pixel rectangle ({@link #getPixelX()}, {@link #getPixelY()}, {@link #getWidth()}, {@link #getHeight()}) is
+ * the one {@code TileMap.render} takes for a map at the world origin (ADR-0087). Runtime thread only; allocates
+ * nothing.
  * </p>
  *
  * @since 11.0.0
@@ -43,12 +45,8 @@ public final class ViewFrame
     private double alpha;
     /** Viewport of the view. */
     private Viewport viewport;
-    /** View transform of the frame. */
-    private ViewTransform transform;
-    /** Left edge of the pixel rectangle. */
-    private int pixelX;
-    /** Bottom edge of the pixel rectangle, Y up. */
-    private int pixelY;
+    /** Reader of the camera of the view. */
+    private final CameraView cameraView = new CameraView();
 
     /**
      * Creates an empty frame, filled by its view before each call to a renderer.
@@ -64,18 +62,16 @@ public final class ViewFrame
      * @param index The rank of the view.
      * @param alpha The presentation factor.
      * @param viewport The viewport of the view.
-     * @param transform The view transform.
-     * @param pixelX The left edge of the pixel rectangle.
-     * @param pixelY The bottom edge of the pixel rectangle.
+     * @param camera The camera of the view, sampled here and not kept.
+     * @throws IllegalArgumentException If {@code alpha} is outside [0, 1] or the view of the camera overflows
+     *             {@code double}; the frame is left unchanged.
      */
-    void set(int index, double alpha, Viewport viewport, ViewTransform transform, int pixelX, int pixelY)
+    void set(int index, double alpha, Viewport viewport, Camera camera)
     {
+        cameraView.sample(camera, alpha);
         this.index = index;
         this.alpha = alpha;
         this.viewport = viewport;
-        this.transform = transform;
-        this.pixelX = pixelX;
-        this.pixelY = pixelY;
     }
 
     /**
@@ -111,34 +107,35 @@ public final class ViewFrame
     }
 
     /**
-     * Returns the view transform of the frame, the camera state interpolated with {@link #getAlpha()}, shake
-     * included ({@code Camera.getViewTransform(double)}).
+     * Returns the reader of the camera of the view, sampled at {@link #getAlpha()}: the scale, the offsets, the area
+     * shown and the conversions between world meters and pixels relative to the viewport, shake included. The same
+     * instance at each frame of the view: read during the call of the renderer, neither kept nor sampled again.
      *
-     * @return The view transform: world meters to pixels relative to the viewport.
+     * @return The camera view of the frame.
      */
-    public ViewTransform getTransform()
+    public CameraView getCameraView()
     {
-        return transform;
+        return cameraView;
     }
 
     /**
-     * Returns the left edge of the whole-pixel rectangle of the frame ({@code Camera.getPixelX(double)}).
+     * Returns the left edge of the whole-pixel rectangle of the frame ({@link CameraView#getPixelX()}).
      *
      * @return The left edge, in whole pixels from the world origin.
      */
     public int getPixelX()
     {
-        return pixelX;
+        return cameraView.getPixelX();
     }
 
     /**
-     * Returns the bottom edge of the whole-pixel rectangle of the frame ({@code Camera.getPixelY(double)}).
+     * Returns the bottom edge of the whole-pixel rectangle of the frame ({@link CameraView#getPixelY()}).
      *
      * @return The bottom edge, in whole pixels from the world origin, Y up.
      */
     public int getPixelY()
     {
-        return pixelY;
+        return cameraView.getPixelY();
     }
 
     /**

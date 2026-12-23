@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -170,22 +171,26 @@ final class BitmapFontMetricsTest
         font.draw(commands, "AV o", 10.0, 20.0, new TextStyle().scale(2).tint(TINT).layer(3));
 
         assertEquals(3, commands.size());
-        assertEquals(0, commands.getSourceX(0));
-        assertEquals(5, commands.getSourceWidth(0));
-        assertEquals(7, commands.getSourceHeight(0));
-        assertEquals(10.0F, commands.getX(0));
-        assertEquals(22.0F, commands.getY(0));
-        assertEquals(2.0F, commands.getScaleX(0));
-        assertEquals(TINT, commands.getTint(0));
-        assertEquals(3, commands.getLayer(0));
-        assertEquals(5, commands.getSourceX(1));
-        assertEquals(20.0F, commands.getX(1));
-        assertEquals(15, commands.getSourceX(2));
-        assertEquals(4, commands.getSourceWidth(2));
-        assertEquals(5, commands.getSourceHeight(2));
-        assertEquals(40.0F, commands.getX(2));
-        assertEquals(26.0F, commands.getY(2));
-        assertEquals(sheet.getImage().getTexture(), commands.getTexture(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(0, command.getSourceX());
+        assertEquals(5, command.getSourceWidth());
+        assertEquals(7, command.getSourceHeight());
+        assertEquals(10.0F, command.getX());
+        assertEquals(22.0F, command.getY());
+        assertEquals(2.0F, command.getScaleX());
+        assertEquals(TINT, command.getTint());
+        assertEquals(3, command.getLayer());
+        commands.readEntry(1, command);
+        assertEquals(5, command.getSourceX());
+        assertEquals(20.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(15, command.getSourceX());
+        assertEquals(4, command.getSourceWidth());
+        assertEquals(5, command.getSourceHeight());
+        assertEquals(40.0F, command.getX());
+        assertEquals(26.0F, command.getY());
+        assertEquals(sheet.getImage().getTexture(), command.getTexture());
     }
 
     /**
@@ -197,8 +202,11 @@ final class BitmapFontMetricsTest
         font.draw(commands, "Ai-A", 0.0, 0.0, new TextStyle().tint(TINT));
 
         assertEquals(3, commands.size());
-        assertEquals(5.0F, commands.getX(1));
-        assertEquals(10.0F, commands.getX(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(5.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(10.0F, command.getX());
     }
 
     /**
@@ -210,8 +218,11 @@ final class BitmapFontMetricsTest
         font.draw(commands, "AV", 100.0, 0.0, new TextStyle().align(TextAlign.CENTER).tint(TINT));
         font.draw(commands, "AV", 100.0, 0.0, new TextStyle().align(TextAlign.RIGHT).tint(TINT));
 
-        assertEquals(95.0F, commands.getX(0));
-        assertEquals(89.0F, commands.getX(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(95.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(89.0F, command.getX());
     }
 
     /**
@@ -221,7 +232,9 @@ final class BitmapFontMetricsTest
     void testKerningAndFallbacks()
     {
         font.draw(commands, "aV", 0.0, 0.0, new TextStyle().tint(TINT));
-        assertEquals(5.0F, commands.getX(1));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(5.0F, command.getX());
 
         final BitmapFont noQuestion = new BitmapFont(sheet, LINE_HEIGHT, " AV", new int[]
         {
@@ -235,7 +248,8 @@ final class BitmapFontMetricsTest
 
         assertEquals(15, noQuestion.getWidth("AzV", 1));
         assertEquals(2, commands.size());
-        assertEquals(9.0F, commands.getX(1));
+        commands.readEntry(1, command);
+        assertEquals(9.0F, command.getX());
     }
 
     /**
@@ -250,9 +264,12 @@ final class BitmapFontMetricsTest
 
         assertEquals(17, font.getWidth(text, 1));
         assertEquals(3, commands.size());
-        assertEquals(19, commands.getSourceX(1));
-        assertEquals(6.0F, commands.getX(1));
-        assertEquals(11.0F, commands.getX(2));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(1, command);
+        assertEquals(19, command.getSourceX());
+        assertEquals(6.0F, command.getX());
+        commands.readEntry(2, command);
+        assertEquals(11.0F, command.getX());
 
         final String lone = supplementary().substring(0, 1) + "A";
         assertEquals(11, font.getWidth(lone, 1));

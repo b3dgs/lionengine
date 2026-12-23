@@ -29,3 +29,7 @@
 + REQ-UI-004 | Tests | `UiScreenTest.testFingerLifted` and `ValueWidgetsTest.testSliderFingerLifted` (a finger outside the frame at its release, ADR-0467)
 + REQ-UI-005 | Tests | `CustomWidgetTest` and `CustomWidgetExampleTest` (a widget of a game, by the keys and the pointer), `ValueWidgetsTest.testSliderPressOnLabel` and `testChoiceUncounted` (ADR-0467)
 + REQ-UI-007 | Tests | `ImageButtonRenderTest.testAcquiredAtOpening`, `UiInputTest.testShortcuts` (the ninth code ignored, ADR-0467)
++ REQ-UI-005 | ADR | ADR-0477
++ REQ-UI-005 | Tests | `ButtonActionTest` (the action after the page is opened and before the listener, an action that closes the screen, ADR-0477)
++ REQ-UI-007 | ADR | ADR-0477
++ REQ-UI-007 | Tests | `TooltipBoxTest`, `TooltipBoxExampleTest` (the box shared by the screen, the inventory and a game, ADR-0477)

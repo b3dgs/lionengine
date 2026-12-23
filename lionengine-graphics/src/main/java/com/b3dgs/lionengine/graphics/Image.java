@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -219,7 +220,7 @@ public final class Image
     public CommandBuffer draw(CommandBuffer commands)
     {
         checkAlive();
-        ImageCache.checkNotNull(commands, NAME_COMMANDS);
+        Checks.notNull(commands, NAME_COMMANDS);
         return commands.add(entry.getTexture(),
                             entry.getTextureX(),
                             entry.getTextureY(),
@@ -244,7 +245,7 @@ public final class Image
     public CommandBuffer draw(CommandBuffer commands, int x, int y, int width, int height)
     {
         checkAlive();
-        ImageCache.checkNotNull(commands, NAME_COMMANDS);
+        Checks.notNull(commands, NAME_COMMANDS);
         if (!isInside(x, width, entry.getWidth()) || !isInside(y, height, entry.getHeight()))
         {
             throw new IllegalArgumentException("Rectangle outside the image "

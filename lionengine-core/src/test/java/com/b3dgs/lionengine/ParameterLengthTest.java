@@ -98,8 +98,8 @@ final class ParameterLengthTest
         assertEquals(3, name.getMaxLength());
         assertEquals("a", name.read(parameters("{\"name\": \"a\"}")));
         assertEquals("abc", name.read(parameters("{\"name\": \"abc\"}")));
-        assertEquals(Parameter.ERROR_MIN_LENGTH + "1: 0", refused(name, "{\"name\": \"\"}", "\"\"", "$.name", NAME));
-        assertEquals(Parameter.ERROR_MAX_LENGTH + "3: 4",
+        assertEquals(ValueChecks.ERROR_MIN_LENGTH + "1: 0", refused(name, "{\"name\": \"\"}", "\"\"", "$.name", NAME));
+        assertEquals(ValueChecks.ERROR_MAX_LENGTH + "3: 4",
                      refused(name, "{\"name\": \"abcd\"}", "\"abcd\"", "$.name", NAME));
     }
 
@@ -130,7 +130,7 @@ final class ParameterLengthTest
         assertEquals(Integer.MAX_VALUE, free.getMaxLength());
         assertEquals("", free.read(parameters("{\"free\": \"\"}")));
         assertNull(image.read(parameters("{}")));
-        assertEquals(Parameter.ERROR_MIN_LENGTH + "1: 0",
+        assertEquals(ValueChecks.ERROR_MIN_LENGTH + "1: 0",
                      refused(image, "{\"image\": \"\"}", "\"\"", "$.image", "image"));
     }
 
@@ -143,7 +143,7 @@ final class ParameterLengthTest
         final Parameter<String> id = new Schema().registryId("id").maxLength(8).description(DESCRIPTION).required();
 
         assertEquals("game:orc", id.read(parameters("{\"id\": \"game:orc\"}")));
-        assertEquals(Parameter.ERROR_MAX_LENGTH + "8: 9",
+        assertEquals(ValueChecks.ERROR_MAX_LENGTH + "8: 9",
                      refused(id, "{\"id\": \"game:orcs\"}", "\"game:orcs\"", "$.id", "id"));
     }
 
@@ -170,10 +170,10 @@ final class ParameterLengthTest
         assertEquals(0, tags.getMinLength());
         assertEquals(List.of("a", "b"), tags.read(parameters("{\"tags\": [\"a\", \"b\"]}")));
         final String element = refused(tags, "{\"tags\": [\"a\", \"\"]}", "\"\"]", "$.tags[1]", "tags");
-        assertTrue(element.startsWith(Parameter.ERROR_MIN_LENGTH), element);
+        assertTrue(element.startsWith(ValueChecks.ERROR_MIN_LENGTH), element);
         assertEquals(Map.of("x", "ab"), labels.read(parameters("{\"labels\": {\"x\": \"ab\"}}")));
         final String entry = refused(labels, "{\"labels\": {\"x\": \"a\"}}", "\"a\"", "$.labels.x", "x");
-        assertTrue(entry.startsWith(Parameter.ERROR_MIN_LENGTH), entry);
+        assertTrue(entry.startsWith(ValueChecks.ERROR_MIN_LENGTH), entry);
     }
 
     /**

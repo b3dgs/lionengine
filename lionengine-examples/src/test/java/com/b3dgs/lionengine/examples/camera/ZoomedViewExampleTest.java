@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
-import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
@@ -143,7 +143,8 @@ final class ZoomedViewExampleTest
     {
         example.render(commands, 1.0);
 
-        final ViewTransform view = example.getCamera().getViewTransform(1.0);
+        final CameraView view = new CameraView();
+        view.sample(example.getCamera(), 1.0);
         final int entries = commands.size();
         assertEquals(21 + 2, entries);
         commands.read(entries - 2, command);
@@ -168,8 +169,9 @@ final class ZoomedViewExampleTest
         step(PointerButton.WHEEL_UP);
         example.render(commands, 1.0);
 
-        assertEquals(ZoomedViewExample.ZOOM_STEP, example.getCamera().getZoom());
-        final ViewTransform view = example.getCamera().getViewTransform(1.0);
+        assertEquals(ZoomedViewExample.ZOOM_STEP, example.getCamera().getZoom().getValue());
+        final CameraView view = new CameraView();
+        view.sample(example.getCamera(), 1.0);
         final int entries = commands.size();
         assertEquals(18 + 2, entries);
         commands.read(0, command);
@@ -204,17 +206,17 @@ final class ZoomedViewExampleTest
     void testKeys()
     {
         step(Key.EQUAL);
-        assertEquals(1.25, example.getCamera().getZoom());
+        assertEquals(1.25, example.getCamera().getZoom().getValue());
         step(Key.NUMPAD_ADD);
-        assertEquals(1.5625, example.getCamera().getZoom());
+        assertEquals(1.5625, example.getCamera().getZoom().getValue());
         step(Key.MINUS);
-        assertEquals(1.25, example.getCamera().getZoom());
+        assertEquals(1.25, example.getCamera().getZoom().getValue());
         step(PointerButton.WHEEL_DOWN);
-        assertEquals(1.0, example.getCamera().getZoom());
+        assertEquals(1.0, example.getCamera().getZoom().getValue());
         step(Key.NUMPAD_SUBTRACT);
-        assertEquals(0.8, example.getCamera().getZoom());
+        assertEquals(0.8, example.getCamera().getZoom().getValue());
         step(Key.SPACE);
-        assertEquals(0.8, example.getCamera().getZoom());
+        assertEquals(0.8, example.getCamera().getZoom().getValue());
     }
 
     /**

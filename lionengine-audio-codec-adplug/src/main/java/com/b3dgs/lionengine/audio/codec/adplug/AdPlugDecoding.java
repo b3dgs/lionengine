@@ -29,26 +29,6 @@ import com.b3dgs.adplug.AdPlug;
 final class AdPlugDecoding
 {
     /**
-     * Checks the sample rate and frame limit of a decoder.
-     *
-     * @param sampleRate The output rate in Hz.
-     * @param maxFrames The frame limit.
-     * @throws IllegalArgumentException If the rate is outside the range of AdPlug, or the limit is not positive.
-     */
-    static void checkSettings(int sampleRate, int maxFrames)
-    {
-        if (sampleRate < AdPlug.RATE_MIN || sampleRate > AdPlug.RATE_MAX)
-        {
-            throw new IllegalArgumentException("Sample rate out of [" + AdPlug.RATE_MIN + ", " + AdPlug.RATE_MAX + "]: "
-                                               + sampleRate);
-        }
-        if (maxFrames <= 0)
-        {
-            throw new IllegalArgumentException("Frame limit not positive: " + maxFrames);
-        }
-    }
-
-    /**
      * Checks an extension against those of AdPlug.
      *
      * @param extension The extension, without dot, case ignored.

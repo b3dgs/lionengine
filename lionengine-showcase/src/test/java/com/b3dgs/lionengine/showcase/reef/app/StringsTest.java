@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.MenuOption;
@@ -63,7 +64,7 @@ final class StringsTest
                                                                new Log().getSink());
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> 0L, new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> 0L, new Log()), SEED);
     }
 
     /**

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.graphics;
 import java.io.IOException;
 import java.io.InputStream;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -58,7 +59,7 @@ public final class RasterPaletteLoader
     {
         super();
 
-        ImageCache.checkNotNull(resources, "Resources");
+        Checks.notNull(resources, "Resources");
         this.resources = resources;
     }
 
@@ -76,7 +77,7 @@ public final class RasterPaletteLoader
      */
     public RasterPalette load(ResourceKey key)
     {
-        ImageCache.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         final PixelBuffer pixels;
         try (InputStream input = resources.open(key))
         {

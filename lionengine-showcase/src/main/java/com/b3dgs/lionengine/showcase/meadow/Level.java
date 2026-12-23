@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.showcase.meadow;
 import java.util.List;
 
 import com.b3dgs.lionengine.Registry;
-import com.b3dgs.lionengine.composition.LevelObjectKind;
-import com.b3dgs.lionengine.composition.LevelObjects;
+import com.b3dgs.lionengine.composition.level.LevelObjectKind;
+import com.b3dgs.lionengine.composition.level.LevelObjects;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.SheetGroup;
@@ -87,7 +87,7 @@ public final class Level
         final com.b3dgs.lionengine.level.Level level = new LevelLoader(resources).withCheck(Physics.check(resources))
                                                                                     .load(MEADOW);
         final LevelMaps maps = LevelMaps.create(level, group, resources);
-        return new Level(level, maps.getMap(TILES), resources);
+        return new Level(level, maps.getLayers().getMap(TILES), resources);
     }
 
     /** The resources of the definition files of the bodies. */

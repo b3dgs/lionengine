@@ -4,6 +4,8 @@ description: Create the window, wire the game loop, run the game, and test the w
 examples:
   - TicTacToeDesktop
   - TicTacToeScene
+  - MovingRectangleDesktop
+  - LaunchExample
 ---
 
 # Open the window and play
@@ -28,10 +30,14 @@ The window of the desktop is an `AwtPlatform`: it is created with the size of th
 
 The order matters:
 
-1. a `CommandBuffer` collects the draw commands of a frame, and a `SceneManager` holds the current scene;
-2. the `GameLoop` runs the updates at a fixed rate, and renders after them: it clears the buffer, asks the scene to render, and presents the buffer;
-3. the `InputState` uses the bindings of the game, and `AwtInput` connects the window to it, for the keyboard and the mouse;
-4. the scene is created with all of this and made the current one.
+1. a `GameWiring` comes first, on the platform and its renderer: it creates the game loop, which updates the scene at a fixed rate and renders after the updates, and the buffer where the scene puts the draw commands of each frame;
+2. the `InputState` uses the bindings of the game, and `AwtInput` connects the window to it, for the keyboard and the mouse, through the inbox of the loop;
+3. the audio backend opens on the same inbox, and the wiring pauses the sounds while the game is in the background;
+4. the scene is created with all of this. The method `run` then gives it to the wiring, which starts the platform with it, and closes everything once the window is closed.
+
+::: tip The short way
+Tic Tac Toe creates its window itself, to show each part. A game that needs nothing special gives its options and a factory of its first scene to `AwtLauncher`, which does the rest: the example `MovingRectangleDesktop` is a whole game launched this way, and `LaunchExample` adds input, sounds and saves.
+:::
 
 ## Run it
 

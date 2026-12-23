@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A checkpoint of a level: an area that, once crossed, is where a character comes back after a loss, the farthest
  * crossed kept (REQ-EDIT-014, ADR-0428).
@@ -49,12 +51,9 @@ public record LevelCheckpoint(String name, LevelArea area, double restartX, doub
     public LevelCheckpoint
     {
         LevelChecks.checkName(name, "Name");
-        LevelChecks.checkNotNull(area, "Area");
-        LevelChecks.checkFinite(restartX, "Restart X");
-        LevelChecks.checkFinite(restartY, "Restart Y");
-        if (order < 0)
-        {
-            throw new IllegalArgumentException("Order of a checkpoint negative: " + order);
-        }
+        Checks.notNull(area, "Area");
+        Checks.finite(restartX, "Restart X");
+        Checks.finite(restartY, "Restart Y");
+        Checks.notNegative(order, "Order of a checkpoint");
     }
 }

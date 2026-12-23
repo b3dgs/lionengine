@@ -80,7 +80,7 @@ final class ContactRecorder implements RigidContactListener
      * @param pointX The point horizontal coordinate.
      * @param pointY The point vertical coordinate.
      * @param impulse The normal impulse.
-     * @param sensor The sensor flag.
+     * @param trigger The trigger flag.
      */
     record Event(boolean begin,
                  long objectA,
@@ -93,7 +93,7 @@ final class ContactRecorder implements RigidContactListener
                  double pointX,
                  double pointY,
                  double impulse,
-                 boolean sensor)
+                 boolean trigger)
     {
         /**
          * Copies a contact.
@@ -114,7 +114,7 @@ final class ContactRecorder implements RigidContactListener
                  contact.getPointX(),
                  contact.getPointY(),
                  contact.getNormalImpulse(),
-                 contact.isSensor());
+                 contact.isTrigger());
         }
     }
 }

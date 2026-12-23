@@ -110,6 +110,8 @@ final class Board
     private final Backdrop backdrop;
     /** Walls of the maze shown. */
     private final TileMap map;
+    /** The reader of the camera, sampled once per frame. */
+    private final CameraView view = new CameraView();
     /** Maze shown, {@code null} before the first. */
     private Maze shown;
 
@@ -142,17 +144,17 @@ final class Board
         {
             build(round.getMaze());
         }
-        final CameraView view = camera.getView();
+        view.sample(camera, alpha);
         final Image floor = assets.getFloor();
         final boolean blink = round.getState() == RoundState.CLEARED && isBlinking();
         floor.draw(commands)
-             .position((float) view.toScreenX(0.0, alpha), (float) view.toScreenY(Maze.HEIGHT, alpha))
+             .position((float) view.toScreenX(0.0), (float) view.toScreenY(Maze.HEIGHT))
              .tint(blink ? CLEARED : CommandBuffer.NO_TINT)
              .layer(Layers.FLOOR);
-        map.render(commands, camera.getPixelX(alpha), camera.getPixelY(alpha), Game.WIDTH, Game.HEIGHT);
-        renderItems(round, view, alpha);
-        renderHunters(round, view, alpha);
-        renderEaters(round, view, alpha);
+        map.render(commands, view.getPixelX(), view.getPixelY(), Game.WIDTH, Game.HEIGHT);
+        renderItems(round);
+        renderHunters(round, alpha);
+        renderEaters(round, alpha);
         final Popups popups = round.getPopups();
         for (int i = 0; i < Popups.COUNT; i++)
         {
@@ -161,8 +163,8 @@ final class Board
             {
                 final double rise = POPUP_RISE + (1.0 - life / Tuning.POPUP_TIME) * POPUP_FLOAT;
                 text.drawNumber(popups.getPoints(i),
-                                view.toScreenX(popups.getX(i), alpha),
-                                view.toScreenY(popups.getY(i), alpha) - rise,
+                                view.toScreenX(popups.getX(i)),
+                                view.toScreenY(popups.getY(i)) - rise,
                                 1,
                                 Palette.WHITE);
             }
@@ -227,10 +229,8 @@ final class Board
      * Draws the pearls and the sea stars.
      *
      * @param round The round.
-     * @param view The view of the frame.
-     * @param alpha The presentation factor of the loop, in {@code [0, 1]}.
      */
-    private void renderItems(Round round, CameraView view, double alpha)
+    private void renderItems(Round round)
     {
         final SpriteSheet items = assets.getItems();
         final boolean[] pearls = round.getPearls();
@@ -240,8 +240,8 @@ final class Board
             if (pearls[tile] || stars[tile])
             {
                 final int cell = stars[tile] ? STAR_ROW * FRAMES + backdrop.getFrame(0) : backdrop.getFrame(tile);
-                final double x = view.toScreenX(Maze.getCenterX(tile), alpha);
-                final double y = view.toScreenY(Maze.getCenterY(tile), alpha);
+                final double x = view.toScreenX(Maze.getCenterX(tile));
+                final double y = view.toScreenY(Maze.getCenterY(tile));
                 drawCell(items, cell, x, y).layer(Layers.ITEMS);
             }
         }
@@ -251,10 +251,9 @@ final class Board
      * Draws the jellies.
      *
      * @param round The round.
-     * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderHunters(Round round, CameraView view, double alpha)
+    private void renderHunters(Round round, double alpha)
     {
         final Cast cast = round.getCast();
         final Query query = cast.getHunterQuery();
@@ -264,8 +263,8 @@ final class Board
             final Transformable position = cast.getTransformables().get(id);
             final boolean home = cast.getHunters().get(id).getMode() == HunterMode.HOME;
             final double bob = home ? Math.sin(backdrop.getTime() * BOB_SPEED + i) * BOB : 0.0;
-            final double x = view.toScreenX(position.getX(alpha), alpha);
-            final double y = view.toScreenY(position.getY(alpha) + bob, alpha);
+            final double x = view.toScreenX(position.getX(alpha));
+            final double y = view.toScreenY(position.getY(alpha) + bob);
             drawJelly(round, id, backdrop.getFrame(i), x, y);
             final int player = cast.getPlayer(id);
             if (player != Cast.COMPUTER)
@@ -313,10 +312,9 @@ final class Board
      * Draws the puffers.
      *
      * @param round The round.
-     * @param view The view of the frame.
      * @param alpha The presentation factor of the loop.
      */
-    private void renderEaters(Round round, CameraView view, double alpha)
+    private void renderEaters(Round round, double alpha)
     {
         final Cast cast = round.getCast();
         final SpriteSheet puffs = assets.getPuffs();
@@ -338,8 +336,8 @@ final class Board
             }
             drawCell(puffs,
                      cell,
-                     view.toScreenX(position.getX(alpha), alpha),
-                     view.toScreenY(position.getY(alpha), alpha));
+                     view.toScreenX(position.getX(alpha)),
+                     view.toScreenY(position.getY(alpha)));
             face(cast.getWalkers().get(id).getDirection());
         }
     }

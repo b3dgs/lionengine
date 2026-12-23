@@ -129,7 +129,8 @@ final class TouchTargetsDesktopTest
         final ControllableClock clock = new ControllableClock();
         final TouchTargetsDesktop.Game game = TouchTargetsDesktop.Game.wire(platform, backend, clock, log);
         assertTrue(game.input().isAttached());
-        game.loop().iterate();
+        game.wiring().start(game.targets());
+        game.wiring().getLoop().iterate();
 
         canvas.getMouseMotionListeners()[0].mouseMoved(new MouseEvent(canvas,
                                                                       MouseEvent.MOUSE_MOVED,
@@ -142,13 +143,13 @@ final class TouchTargetsDesktopTest
         button(canvas, MouseEvent.MOUSE_PRESSED, 40, 50);
         button(canvas, MouseEvent.MOUSE_RELEASED, 40, 50);
         clock.advance(STEP_NANOS);
-        game.loop().iterate();
+        game.wiring().getLoop().iterate();
 
         assertEquals(1, game.targets().getScore());
         assertEquals(40.0, game.targets().getCursorX());
         assertEquals(50.0, game.targets().getCursorY());
         final int texture = backend.getLastFrame().get(0).getTexture();
-        game.scenes().clear();
+        game.wiring().getScenes().clear();
         assertFalse(backend.isAlive(texture));
     }
 
@@ -208,8 +209,8 @@ final class TouchTargetsDesktopTest
         }
 
         assertFalse(thread.isAlive());
-        assertEquals(LoopState.STOPPED, game.loop().getState());
-        assertNull(game.scenes().getActive());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
+        assertNull(game.wiring().getScenes().getActive());
     }
 
     /**

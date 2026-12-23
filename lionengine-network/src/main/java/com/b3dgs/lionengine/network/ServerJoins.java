@@ -22,21 +22,23 @@ import java.util.Map;
  * Joins of a server: the connect requests checked by {@link Admission}, the acceptances with their player
  * ids and session tokens, the answers to repeated requests, the requests of another protocol version, and the
  * information requests answered by {@link ServerInfos} (REQ-NET-005, REQ-NET-006, REQ-NET-013, REQ-NET-014, ADR-0039
- * sections 4, 5 and 11, ADR-0103, ADR-0108, ADR-0110, ADR-0466).
+ * sections 4, 5 and 11, ADR-0103, ADR-0108, ADR-0110, ADR-0466, ADR-0474).
  *
  * <p>
- * A request from an address without connection is answered by the kept refusal of its nonce or checked; an accepted
- * one creates its connection (player id from {@code 1}, never reused; a token from the {@link TokenSource}, never
- * {@code 0} nor the token of another connection), answered by {@code CONNECT_ACCEPT}. A request from the address of a
- * connection receives the same acceptance for the same nonce, and is dropped otherwise.
+ * A request from an address without connection must carry the cookie of this server for its address and nonce
+ * ({@link JoinCookies}); otherwise it is answered by a {@code CONNECT_CHALLENGE} with that cookie, smaller than the
+ * request, and nothing is kept: a request whose sender address is spoofed takes no player slot, no refusal and no call
+ * of the {@link Authenticator}. With its cookie, it is answered by the kept refusal of its nonce or checked; an
+ * accepted one creates its connection (player id from {@code 1}, never reused; a token from the {@link TokenSource},
+ * never {@code 0} nor the token of another connection), answered by {@code CONNECT_ACCEPT}. A request from the address
+ * of a connection receives the same acceptance for the same nonce, and is dropped otherwise.
  * </p>
  *
  * <p>
- * The acceptance is a challenge: until the client answers with a packet carrying its token
- * ({@link #confirm(Connection)}), the address of the request may be another one than its sender's. Nothing but the
- * acceptance, once per request, is sent to it, no larger than the request, and its player has not joined; without
- * answer for {@value Protocol#ANSWER_TIMEOUT} s (or the timeout of the server if shorter), whatever is received
- * meanwhile, the server ends the connection and frees its player slot.
+ * The acceptance is answered too: until the client sends a packet carrying its token ({@link #confirm(Connection)}),
+ * nothing but the acceptance, once per request, is sent to it, no larger than the request, and its player has not
+ * joined; without answer for {@value Protocol#ANSWER_TIMEOUT} s (or the timeout of the server if shorter), whatever is
+ * received meanwhile, the server ends the connection and frees its player slot.
  * </p>
  */
 final class ServerJoins
@@ -51,6 +53,8 @@ final class ServerJoins
     private final ServerPlayers players;
     /** Source of the session tokens. */
     private TokenSource tokens;
+    /** Cookies of the challenges. */
+    private JoinCookies cookies;
     /** Join decisions. */
     private final Admission admission;
     /** Information answers. */
@@ -69,7 +73,7 @@ final class ServerJoins
      * @param buffers The buffers of the packets.
      * @param connections The connections.
      * @param players The players.
-     * @param tokens The source of the session tokens.
+     * @param tokens The source of the session tokens and of the secret of the cookies.
      */
     ServerJoins(ServerConfig config,
                 PacketBuffers buffers,
@@ -82,19 +86,22 @@ final class ServerJoins
         this.connections = connections;
         this.players = players;
         this.tokens = tokens;
+        cookies = new JoinCookies(tokens);
         admission = new Admission(config);
         infos = new ServerInfos(config, buffers, connections, players, admission);
         answerTimeout = Protocol.nanos(Math.min(config.getTimeout(), Protocol.ANSWER_TIMEOUT));
     }
 
     /**
-     * Replaces the source of the session tokens, for the tests of the package (a seeded source).
+     * Replaces the source of the session tokens and draws another secret of the cookies from it, for the tests of the
+     * package (a seeded source).
      *
      * @param value The source (never {@code null}).
      */
     void setTokens(TokenSource value)
     {
         tokens = value;
+        cookies = new JoinCookies(value);
     }
 
     /**
@@ -220,7 +227,8 @@ final class ServerJoins
     }
 
     /**
-     * Answers the request of an address without connection: the kept refusal for the same nonce, otherwise the checks.
+     * Answers the request of an address without connection: a challenge without its cookie, the kept refusal for the
+     * same nonce, otherwise the checks.
      *
      * @param transport The transport it came from.
      * @param addresses The connections by address of this transport.
@@ -234,7 +242,15 @@ final class ServerJoins
                       boolean host,
                       long now)
     {
-        if (admission.admit(sender, connections, now))
+        final long nonce = admission.getNonce();
+        if (!cookies.isValid(admission.getCookie(), sender, nonce, now))
+        {
+            final NetWriter writer = buffers.beginJoin(PacketType.CONNECT_CHALLENGE);
+            SessionPacket.writeChallenge(writer, nonce, cookies.create(sender, nonce, now));
+            buffers.seal();
+            transport.send(writer, sender);
+        }
+        else if (admission.admit(sender, connections, now))
         {
             accept(transport, addresses, sender, host, now);
         }

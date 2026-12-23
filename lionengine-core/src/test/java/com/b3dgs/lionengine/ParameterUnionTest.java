@@ -142,8 +142,8 @@ final class ParameterUnionTest
                      refused(value, "{\"value\": true}", "true", "$.value", VALUE));
         assertEquals("Expected a number or a string, found an array",
                      refused(value, "{\"value\": [1]}", "[1]", "$.value", VALUE));
-        assertEquals(Parameter.ERROR_MIN + "0: -1", refused(value, "{\"value\": -1}", "-1", "$.value", VALUE));
-        assertEquals(Parameter.ERROR_MIN_LENGTH + "1: 0",
+        assertEquals(ValueChecks.ERROR_MIN + "0: -1", refused(value, "{\"value\": -1}", "-1", "$.value", VALUE));
+        assertEquals(ValueChecks.ERROR_MIN_LENGTH + "1: 0",
                      refused(value, "{\"value\": \"\"}", "\"\"", "$.value", VALUE));
         final String real = refused(value, "{\"value\": 1.5}", "1.5", "$.value", VALUE);
         assertTrue(real.startsWith("Expected an integer"), real);
@@ -239,7 +239,7 @@ final class ParameterUnionTest
         assertEquals("Expected an object or an array, found a string",
                      refused(value, "{\"value\": \"a\"}", "\"a\"", "$.value", VALUE));
         final String key = refused(value, "{\"value\": {\"b\": 1}}", "1", "$.value.b", "b");
-        assertTrue(key.startsWith(Parameter.ERROR_KEY), key);
+        assertTrue(key.startsWith(ValueChecks.ERROR_KEY), key);
     }
 
     /**

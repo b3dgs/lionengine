@@ -16,9 +16,10 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
-import com.b3dgs.lionengine.camera.ViewTransform;
-import com.b3dgs.lionengine.debug.BodyOutlines;
-import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
+import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
+import com.b3dgs.lionengine.debug.drawing.WorldDrawing;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
@@ -69,10 +70,14 @@ final class ObjectContent
     private final TraitFactoryRegistry traits;
     /** Positions of the objects of the world. */
     private final TraitStorage<Transformable> transformables;
-    /** Outlines of the collision shapes. */
-    private final CollisionBoxes boxes;
-    /** Outlines of the rigid bodies. */
-    private final BodyOutlines outlines;
+    /** Collision shapes of the objects of the world. */
+    private final TraitStorage<Collidable> collidables;
+    /** Rigid bodies of the objects of the world. */
+    private final TraitStorage<RigidBody> bodies;
+    /** Outlines of the collision shapes, {@code null} until the shapes are given. */
+    private WorldDrawing boxes;
+    /** Outlines of the rigid bodies, {@code null} until the shapes are given. */
+    private WorldDrawing outlines;
     /** The object, {@link World#NO_OBJECT} before the first creation and after the close. */
     private long object = World.NO_OBJECT;
 
@@ -88,10 +93,19 @@ final class ObjectContent
         world = new World(new WorldConfig(OBJECTS, POOL));
         traits = source.copy(world);
         transformables = getStorage(world, traits, Transformable.TYPE);
-        final TraitStorage<Collidable> collidables = getStorage(world, traits, Collidable.TYPE);
-        final TraitStorage<RigidBody> bodies = getStorage(world, traits, RigidBody.TYPE);
-        boxes = new CollisionBoxes(world, transformables, collidables);
-        outlines = new BodyOutlines(world, transformables, bodies);
+        collidables = getStorage(world, traits, Collidable.TYPE);
+        bodies = getStorage(world, traits, RigidBody.TYPE);
+    }
+
+    /**
+     * Gives the shapes that draw the outlines, once, before the first frame.
+     *
+     * @param shapes The shapes of the preview, which closes them.
+     */
+    void setShapes(Shapes shapes)
+    {
+        boxes = new CollisionBoxes(world, transformables, collidables, shapes);
+        outlines = new BodyOutlines(world, transformables, bodies, shapes);
     }
 
     /**
@@ -185,14 +199,15 @@ final class ObjectContent
      * Draws the outlines of the collision shapes of the object: its {@link Collidable}, then its {@link RigidBody}.
      *
      * @param buffer The buffer of the frame.
-     * @param shapes The shapes of the preview.
      * @param view The view of the camera of the preview.
+     * @param width The width of the logical frame, in pixels.
+     * @param height The height of the logical frame, in pixels.
      * @param alpha The presentation factor.
      */
-    void drawShapes(CommandBuffer buffer, Shapes shapes, ViewTransform view, double alpha)
+    void drawShapes(CommandBuffer buffer, CameraView view, int width, int height, double alpha)
     {
-        boxes.draw(buffer, shapes, view, alpha);
-        outlines.draw(buffer, shapes, view, alpha);
+        boxes.draw(buffer, view, width, height, alpha);
+        outlines.draw(buffer, view, width, height, alpha);
     }
 
     /**

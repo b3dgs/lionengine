@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -46,11 +47,11 @@ public record Icon(ResourceKey key, int x, int y, int width, int height)
      */
     public Icon
     {
-        Widget.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         if (x < 0 || y < 0)
         {
             throw new IllegalArgumentException("Icon edge negative: " + x + ", " + y);
         }
-        Widget.checkSize(width, height);
+        Checks.positive(width, height, "Size");
     }
 }

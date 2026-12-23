@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -229,12 +230,14 @@ final class SpriteNormalMapTest
     private long frames(Sprite sprite)
     {
         long checksum = 0L;
+        final RenderCommand command = new RenderCommand();
         for (int frame = 0; frame < FRAMES; frame++)
         {
             commands.clear();
             sprite.setPosition(frame, frame);
             sprite.render(commands);
-            checksum += commands.getNormalMap(commands.getEntry(0));
+            commands.read(0, command);
+            checksum += command.getNormalMap();
         }
         return checksum;
     }

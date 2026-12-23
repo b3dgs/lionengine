@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -44,8 +45,8 @@ public record LevelEmitter(ResourceKey file, double x, double y)
      */
     public LevelEmitter
     {
-        LevelChecks.checkNotNull(file, "File");
-        LevelChecks.checkFinite(x, "x");
-        LevelChecks.checkFinite(y, "y");
+        Checks.notNull(file, "File");
+        Checks.finite(x, "X");
+        Checks.finite(y, "Y");
     }
 }

@@ -25,11 +25,11 @@ import java.awt.image.BufferStrategy;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
-import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
@@ -57,7 +57,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * was switched since the last present ({@link Platform#setLogicalSize(com.b3dgs.lionengine.platform.LogicalSize)}),
  * the next present makes the image of the logical frame, its blending and stage buffers and the buffers of its filters
  * for the new size first, keeping the registered filters and the values of their parameters (ADR-0451). With a guard
- * band in the buffer ({@link CommandBuffer#getGuardBand()}, ADR-0452), the entries are drawn on an image wider by the
+ * band in the buffer ({@link CommandBuffer#getGuard()}, ADR-0452), the entries are drawn on an image wider by the
  * guard on each side, and only the logical frame is presented and captured; the image is made again when the guard
  * changes.
  * </p>
@@ -110,10 +110,7 @@ public final class AwtRenderBackend implements RenderBackend
      */
     public AwtRenderBackend(Platform platform)
     {
-        if (platform == null)
-        {
-            throw new IllegalArgumentException("Platform must not be null");
-        }
+        Checks.notNull(platform, "Platform");
         final AwtSurface surface = platform.getCapability(AwtSurface.class);
         if (surface == null)
         {
@@ -191,6 +188,19 @@ public final class AwtRenderBackend implements RenderBackend
         filters.register(filter);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A CPU backend: every filter it implements runs, with nothing to make ready.
+     * </p>
+     */
+    @Override
+    public boolean prepare(OutputFilter filter)
+    {
+        return isSupported(filter);
+    }
+
     @Override
     public List<FilterParameter> getParameters(OutputFilter filter)
     {
@@ -217,30 +227,13 @@ public final class AwtRenderBackend implements RenderBackend
         return filters.getValues(filter).getValue(name);
     }
 
-    /**
-     * Both effects are applied per frame: the tint on a CPU copy of the source rectangle, the alpha with the opacity
-     * of the composite (ADR-0056).
-     */
-    @Override
-    public boolean isSupported(ColorEffect effect)
-    {
-        if (effect == null)
-        {
-            throw new IllegalArgumentException("Effect must not be null");
-        }
-        return true;
-    }
-
     @Override
     public void present(CommandBuffer commands)
     {
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands must not be null");
-        }
+        Checks.notNull(commands, "Commands");
         final int width = platform.getLogicalWidth();
         final int height = platform.getLogicalHeight();
-        final int guard = commands.getGuardBand().getColumns();
+        final int guard = commands.getGuard();
         final boolean resized = !frame.hasSize(width, height);
         if (resized || !frame.hasGuard(guard))
         {

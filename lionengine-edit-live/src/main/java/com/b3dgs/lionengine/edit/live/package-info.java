@@ -21,7 +21,6 @@
  * that update what the game built from a changed file, the provider of the edited files for what it builds later
  * (ADR-0468), the pause, one step and slow time of the simulation, and the journal of the run kept in the writable
  * storage of the game. The profile of a player: the scope the game declares and the patches kept in the same storage
- * (ADR-0410, ADR-0411). Created by the game only, in the profile it chooses; no engine module depends on it. The groups
- * of the gestures on a level document, shared with the desktop editor (ADR-0382).
+ * (ADR-0410, ADR-0411). Created by the game only, in the profile it chooses; no engine module depends on it.
  */
 package com.b3dgs.lionengine.edit.live;

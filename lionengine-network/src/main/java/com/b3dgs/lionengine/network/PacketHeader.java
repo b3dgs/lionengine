@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Header of a packet, 21 bytes, big-endian (REQ-NET-003, ADR-0039 section 2, ADR-0100): checksum (4 bytes, written
  * last by {@link PacketCodec}), type (1), session token (8), sequence (2), ack (2), ack bits (4).
@@ -32,8 +34,6 @@ final class PacketHeader
     /** Bytes of the checksum, the first field. */
     static final int CHECKSUM_BYTES = 4;
 
-    /** Error message of a missing type. */
-    private static final String ERROR_TYPE = "Missing packet type";
     /** Error message of a sequence number out of range. */
     private static final String ERROR_SEQUENCE = "Sequence number out of [0, 65535]: ";
 
@@ -82,10 +82,7 @@ final class PacketHeader
      */
     void set(PacketType type, long token, int sequence, int ack, int ackBits)
     {
-        if (type == null)
-        {
-            throw new IllegalArgumentException(ERROR_TYPE);
-        }
+        Checks.notNull(type, "Packet type");
         checkSequence(sequence);
         checkSequence(ack);
         this.type = type;

@@ -179,11 +179,9 @@ final class Controls
     /** Direction each gamepad pressed at this step, {@link Direction#NONE} if none. */
     private final Direction[] padPressed = {Direction.NONE, Direction.NONE};
     /** The pause button, enabled when played by touch. */
-    private final TouchButtons touch = new TouchButtons(1);
+    private final TouchButtons touch;
     /** The swipes of player 1. */
     private final Swipe swipe = new Swipe();
-    /** Index of the pause button. */
-    private final int touchPause;
 
     /**
      * Creates the input of the game.
@@ -194,7 +192,8 @@ final class Controls
     {
         input = new MenuInput(bindings(settings));
         seats = new GamepadSeats(input.getState(), secondBindings());
-        touchPause = touch.add("II", PAUSE_LEFT, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
+        touch = new TouchButtons(input.getState());
+        touch.add("II", PAUSE, PAUSE_LEFT, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
     }
 
     /**
@@ -202,7 +201,7 @@ final class Controls
      */
     void enableTouch()
     {
-        touch.enable();
+        touch.setEnabled(true);
     }
 
     /**
@@ -228,7 +227,6 @@ final class Controls
             padPressed[seat] = direction == padHeld[seat] ? Direction.NONE : direction;
             padHeld[seat] = direction;
         }
-        touch.update(input.getState());
         swipe.update(input.getState(), touch.isEnabled());
         if (swipe.getPressed() != Direction.NONE)
         {
@@ -243,7 +241,7 @@ final class Controls
      */
     boolean wasPause()
     {
-        return input.wasPressed(PAUSE) || touch.wasPressed(touchPause);
+        return input.wasPressed(PAUSE);
     }
 
     /**

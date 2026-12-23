@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -86,7 +87,7 @@ final class GamepadGameTest
                                         saves.getLog().getSink());
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], saves.getLog());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()));
         game.keepSettings(saves.getStore());
         game.attach(new FakeAudioBackend(game.getInbox()));
         builtIn = device(0, true);
@@ -212,7 +213,7 @@ final class GamepadGameTest
         first.connect();
         second.connect();
         frames(1);
-        game.getRumbles().rumble(0.5, 0.25, 1.0);
+        game.getPlayer().rumble(0.5, 0.25, 1.0);
         assertEquals(1, builtIn.getRumbleCount());
         assertEquals(0.5, first.getRumbleLow());
         assertEquals(0, second.getRumbleCount());
@@ -220,13 +221,13 @@ final class GamepadGameTest
         game.getSettings().toggleRumble();
         game.applyRumble();
         assertEquals(0.0, first.getRumbleLow());
-        game.getRumbles().rumble(0.5, 0.25, 1.0);
+        game.getPlayer().rumble(0.5, 0.25, 1.0);
         assertEquals(1, first.getRumbleCount());
         game.saveSettings();
         assertTrue(saves.get(NAME).contains("\"rumble\""));
         game.close();
 
         start();
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
     }
 }

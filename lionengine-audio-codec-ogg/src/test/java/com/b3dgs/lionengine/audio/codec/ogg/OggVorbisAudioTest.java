@@ -45,6 +45,7 @@ import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.PcmStream;
 import com.b3dgs.lionengine.audio.Playlist;
+import com.b3dgs.lionengine.audio.StreamPump;
 import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
@@ -170,7 +171,7 @@ final class OggVorbisAudioTest
         int read;
         do
         {
-            read = stream.read(samples, frames, Math.min(PIECE, samples.length - frames));
+            read = StreamPump.read(stream, samples, frames, Math.min(PIECE, samples.length - frames));
             frames += read;
         }
         while (read > 0);
@@ -202,7 +203,7 @@ final class OggVorbisAudioTest
         int frames = 0;
         while (frames < pass.length * passes)
         {
-            assertEquals(PIECE, stream.read(samples, frames, PIECE));
+            assertEquals(PIECE, StreamPump.read(stream, samples, frames, PIECE));
             frames += PIECE;
         }
 
@@ -270,8 +271,8 @@ final class OggVorbisAudioTest
     }
 
     /**
-     * Streaming the music through its bounded buffer allocates nothing once the buffer is filled: the reads of the
-     * backend and the chunks decoded again from the OGG source, on the backend's thread.
+     * The reads of the backend allocate nothing once the buffer is filled, on the backend's thread; the decoding of the
+     * chunks, on the decoder thread, is measured by {@code OggVorbisSourceTest} (ADR-0473).
      */
     @Test
     void testSteadyStreamingAllocation()

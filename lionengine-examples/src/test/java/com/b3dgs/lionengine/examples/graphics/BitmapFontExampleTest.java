@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -54,13 +55,18 @@ final class BitmapFontExampleTest
 
         assertEquals(9 * 6 * 3, titleWidth);
         assertEquals(8 + 5 + 4, commands.size());
-        assertEquals(160.0F - titleWidth / 2.0F, commands.getX(0));
-        assertEquals(8 * ('P' - 'A' + 1) % 128, commands.getSourceX(0));
-        assertEquals(3.0F, commands.getScaleX(0));
-        assertEquals(0xFFFFD34D, commands.getTint(0));
-        assertEquals(BitmapFontExample.LAYER, commands.getLayer(0));
-        assertEquals(8 * ('E' - 'A' + 1), commands.getSourceX(1));
-        assertEquals(4.0F, commands.getX(8));
-        assertEquals(BitmapFontExample.WIDTH - 4.0F - 4 * 6 * 2, commands.getX(13));
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(160.0F - titleWidth / 2.0F, command.getX());
+        assertEquals(8 * ('P' - 'A' + 1) % 128, command.getSourceX());
+        assertEquals(3.0F, command.getScaleX());
+        assertEquals(0xFFFFD34D, command.getTint());
+        assertEquals(BitmapFontExample.LAYER, command.getLayer());
+        commands.readEntry(1, command);
+        assertEquals(8 * ('E' - 'A' + 1), command.getSourceX());
+        commands.readEntry(8, command);
+        assertEquals(4.0F, command.getX());
+        commands.readEntry(13, command);
+        assertEquals(BitmapFontExample.WIDTH - 4.0F - 4 * 6 * 2, command.getX());
     }
 }

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.input;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Pointer positions of an {@link InputState}: those set since the last step, and those of the current step (REQ-IN-003,
  * REQ-IN-004, ADR-0098).
@@ -60,13 +62,31 @@ final class PointerPositions
     void set(int pointer, double x, double y, boolean inside)
     {
         InputState.checkPointer(pointer);
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Pointer position must be finite");
-        }
+        Checks.finite(x, y, "Pointer position");
         pendingX[pointer] = x;
         pendingY[pointer] = y;
         pendingInside[pointer] = inside;
+    }
+
+    /**
+     * Tells whether a pointer inside the presented frame is in a rectangle (pending state).
+     *
+     * @param left The left edge, included.
+     * @param top The top edge, included.
+     * @param right The right edge, excluded.
+     * @param bottom The bottom edge, excluded.
+     * @return {@code true} if a pointer is in it.
+     */
+    boolean isTouched(double left, double top, double right, double bottom)
+    {
+        boolean touched = false;
+        for (int pointer = 0; pointer < InputState.POINTERS && !touched; pointer++)
+        {
+            final boolean column = pendingX[pointer] >= left && pendingX[pointer] < right;
+            final boolean row = pendingY[pointer] >= top && pendingY[pointer] < bottom;
+            touched = pendingInside[pointer] && column && row;
+        }
+        return touched;
     }
 
     /**
