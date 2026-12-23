@@ -66,7 +66,7 @@ The object `animations` of a sheet definition ([`sprite-sheet.md`](sprite-sheet.
 
 | Member | Value |
 |---|---|
-| `frames` | required; at least one cell number of the sheet, zero or positive |
+| `frames` | required; at least one cell number, each one a cell of the sheet |
 | `frameDuration` | required; the duration of every frame, positive |
 | `frameDurations` | optional; one positive duration per frame, in place of `frameDuration` |
 | `loop` | required; `once`, `loop` or `ping-pong` |

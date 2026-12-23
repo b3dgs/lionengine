@@ -31,6 +31,7 @@ The layers themselves are in [`sprite.md`](sprite.md) and [`perspective-floor.md
 ### Water
 
 - `new WaterLoader(resources[, reader]).load(key)` gives an immutable `WaterDefinition`; `new Water(definition, lines, shapes)` draws a frame of `lines` lines through the `Shapes` of the game.
+- Until the first `resolve`, the surface is `line` and the water is under the frame: nothing is drawn.
 - `resolve(cameraLine, time)` computes the surface, `line + round(tide.lines * sin(360° * time / tide.seconds))` in lines of the level, and the water line in the frame, clamped to `[0, lines]`. The phase of the wave is `floor(time * ripple.speed)`. A time that gives no finite value is refused.
 - `apply(program, deepRow, firstRow, count)` writes the water in the `LineProgram` of the game: the split at the surface to the row `deepRow`, then `count` bands of `band` lines from the row `firstRow`. The rows and their colors belong to the game.
 - `render(commands, width)` adds, while the surface is in the frame, the shift of the lines under it after `layer`, then the tint over what is under it, then the line that marks it.
@@ -46,7 +47,7 @@ The layers themselves are in [`sprite.md`](sprite.md) and [`perspective-floor.md
 
 ### Live editing
 
-- `BackgroundReloader` and `WaterReloader` of `edit-live` know which object was built from which file: `add`, `remove`, `getCount`, `reload(document)`. A definition refused by the reader or by one background changes none. A closed object still added is skipped, and the reload is reported as refused, `Closed background skipped for <key>`.
+- `BackgroundReloader` and `WaterReloader` of `edit-live` know which object was built from which file: `add`, `remove`, `getCount`, `reload(document)`. A definition refused by the reader or by one background changes none. A closed object still added is skipped, the others are changed, and the reload is reported as refused, `Closed background skipped for <key>` or `Closed water skipped for <key>`.
 - The objects stay those of the game: a reloader closes none.
 - The in-game editor shows a list of groups as one button per element, labeled by its `name`, else `<list>.<index>`; the button opens a page of its members, each change posted at its own pointer, such as `/perspective/1/scale/near` (ADR-0356). On touch, the `basic` lists and members only. It neither adds, removes nor moves an element.
 
@@ -91,7 +92,7 @@ A group of `parallax`:
 | `align` | `TOP` (default) or `BOTTOM`: the edge of the image `y` places |
 | `drift.x`, `drift.y` | pixels per second, positive to the right and up; default `0` |
 | `repeat.x`, `repeat.y` | default `true` and `false` |
-| `bands` | list of `{lines, factor}`, both required, `lines` at least `1`, `factor` in `[0, 2]`: bands of the image from its top, each with its own horizontal factor; the rows under the last one follow the layer |
+| `bands` | list of `{lines, factor}`, both required, `lines` at least `1`, `factor` in `[0, 2]`: bands of the image from its top, each with its own horizontal factor; the rows under the last one follow the layer, and what passes the bottom of the image is cut. The vertical factor stays that of the layer |
 | `layer` | render layer; default `0` |
 
 A group of `perspective`: `name`, `image`, `x`, `y`, `anchor` and `layer` as above, and:
@@ -114,8 +115,8 @@ A group of `perspective`: `name`, `image`, `x`, `y`, `anchor` and `layer` as abo
 | `tide.lines`, `tide.seconds` | at least `0`, default `0`; above `0`, default `6` |
 | `ripple.amplitude` | pixels, at least `0`; default `0` |
 | `ripple.length`, `ripple.speed`, `ripple.strip` | lines of a wave, above `0`, default `14`; lines per second, negative down, default `20`; lines that share a shift, at least `1`, default `2` |
-| `tint.color`, `tint.opacity` | default `#FFFFFF`; `[0, 1]`, default `0` |
-| `surface.color`, `surface.opacity` | default `#FFFFFF`; `[0, 1]`, default `0` |
+| `tint.color`, `tint.opacity` | opaque color, default `#FFFFFF`; `[0, 1]`, default `0` |
+| `surface.color`, `surface.opacity` | opaque color, default `#FFFFFF`; `[0, 1]`, default `0` |
 | `layer` | render layer; default `0` |
 
 ## Lifecycle and threads
@@ -127,6 +128,7 @@ A group of `perspective`: `name`, `image`, `x`, `y`, `anchor` and `layer` as abo
 ## Editor impact
 
 - Both formats declare their schema (`getSchema()`), with ranges, steps, units and the `basic` flag, and are registered in `EngineExtension`: `schema`, `validate` and `apply` of the command line handle them, and their files round trip.
+- Steps: `0.01` for a factor and an opacity, `0.05` for a scale, `0.5` for `tide.seconds` and `ripple.amplitude`, `1` for the rest. The drifts are in `Unit.PIXELS_PER_SECOND`; `ripple.speed` has no unit, its description says lines per second.
 - `basic` members: `horizon`, the two lists, `factor`, `scale`, `y`, the drift of a plane; for the water, `line`, `tide`, `ripple`, `tint` and `surface`.
 
 ## Tests

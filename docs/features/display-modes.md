@@ -36,6 +36,7 @@ The reasons, in their order:
 | window size | `Window size 4000x3000 larger than the screen, 1920x1040 used`, or `Window size 640x480 not available, 2274x1080 used` where the system sizes the window |
 | why the display mode is not in effect | `Display mode change needs FULL_SCREEN, the desktop mode is kept` (`the current mode` on Android); `Display mode change refused by the system, the current mode is kept`; `Display mode <mode> not applied by the system, <mode> in effect` (Android) |
 | scaling | `INTEGER scaling falls back to FIT: the surface is smaller than the logical frame` |
+| filters | those of [`output-filtering.md`](output-filtering.md) |
 
 ### Screen modes
 
@@ -51,7 +52,8 @@ The reasons, in their order:
 ### Window size
 
 - `withWindowSize(size)`: the content of the window in device pixels; without one, the logical size given at the creation. It applies in `WINDOWED` and is kept by the other modes for the return.
-- Each side is reduced to what the monitor holds, less its bars and the decorations.
+- Each side of a size asked is reduced to what the monitor holds, less its bars and the decorations. The logical size used without one is not reduced.
+- The window opens centered on the default monitor, and is centered again when its size changes.
 - The window is resized only when the effective size changes in `WINDOWED`, or on the return to it: a window the player resized stays as it is.
 
 ### Scaling

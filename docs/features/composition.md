@@ -25,13 +25,14 @@ Elsewhere: the objects of a level, its progress and its change ([`level-format.m
 - A `GameFactory` creates the first scene from the `GameContext`, or returns `null` when a scene flow gave it to the scene manager.
 - `AwtLauncher.launch`, `LwjglLauncher.launch` and `GameActivity` of Android create the platform, the renderer, the devices, the sound, silent without a device, and the saves of their front-end, then share `GameLaunch`. A headless test uses `GameLaunch` itself. The renderer that runs shaders reads those of the options; AWT ignores them.
 - `GameContext`: `addInput` adds an input state to the loop and attaches the device and every gamepad to it; `getAudio()` makes the one `Audio` at its first call, with its background pause; `getSaves()`, in memory without a name; `onClose` adds a release task.
-- `GameLaunch.close()` leaves the scenes, stops the sounds, then runs the release tasks, the last added first. A failure does not stop the next ones; the first is thrown, the others joined to it. The launcher closes the sound and the gamepads after it.
+- The launch gives the title and the icon to the window of the platform; without one, an information line is logged.
+- `GameLaunch.close()` leaves the scenes, stops the short sounds, then runs the release tasks, the last added first. A long sound is stopped by its scene, or by the launcher with the backend. A failure does not stop the next ones; the first is thrown, the others joined to it. The launcher closes the sound and the gamepads after it.
 
 ### Wiring
 
 - `GameWiring(platform, backend, commandCapacity[, config, clock], log)` attaches the backend, and holds the loop, the scene manager and the command buffer.
 - A step: `LoopHook.beforeStep`, the input states advance, the scenes update, `afterStep`. A frame: the buffer takes the logical size of the platform, `beforeRender`, the buffer is cleared, the scenes render, the backend presents, `afterRender`.
-- `start(scene)` or `start()` with a scene already asked for; a second start, or a start without a scene, is an `IllegalStateException`. `stop()` asks the loop to end. `close()` empties the scenes and detaches the sound.
+- `start(scene)` or `start()` with a scene already asked for; a second start, a start without a scene, or `start(scene)` when a scene was already asked for, is an `IllegalStateException`. `stop()` asks the loop to end. `close()` empties the scenes and detaches the sound.
 - The hook is for what is not a scene, such as a measure of the frames.
 
 ### Background and sound

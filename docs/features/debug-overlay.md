@@ -20,12 +20,12 @@ The drawings of the tiles and of the level markers are in [`debug-tiles-and-mark
 ### Statistics
 
 - `FrameStats` keeps the last frames, 60 by default, 1 to 3,600. The game calls `step()` at each update step and `frame(elapsedSeconds)` at each frame. It gives the mean and the longest time, the frames and the steps per second, and the values of a frame by its age, `0` the last. `clear()` empties it.
-- `RenderBackend.getDrawCalls()`: the draw calls of the last present, `0` before the first one, `-1` from a backend that does not count. `render-awt` counts one per entry whose texture is alive, `render-opengl` one per batch.
+- `RenderBackend.getDrawCalls()`: the draw calls of the last present, `0` before the first one, `-1` from a backend that does not count. `render-awt` counts one per entry whose texture is alive, `render-opengl` one per batch, `0` for a frame without a context.
 
 ### Overlay
 
 - `DebugOverlay(font, shapes, stats, console)`, the console optional. `draw(commands, backend)` comes last in the frame. It is visible at its creation; the game binds a key to `setVisible`.
-- Four lines, in English: `FPS` and `steps/s`; the mean time and the longest one in milliseconds; `entries` of the frame and `draw calls` (`-` when not counted); `heap` in use in MiB and `alloc` in bytes per frame (`-` without a counter).
+- Four lines, in English: `FPS` and `steps/s`; the mean time and the longest one in milliseconds; `entries` of the frame and `draw calls` (`-` when not counted); `heap` in use in MiB and `alloc` in bytes per frame (`-` without a counter, and in the first frame after the overlay is shown or the counter set).
 - `addLine(DebugLine)` adds a line of the game under them.
 - The graph shows one bar per frame, at most 120, 24 pixels high, the budget at half its height: 1/60 s by default (`setBudget`), a longer frame in red.
 - The console lines come last, warnings in yellow, errors in red.

@@ -22,7 +22,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 
 - A game extends `GameActivity`, gives its `LaunchOptions` in `createOptions()` and its first scene in `create(context)`. `onCreate` creates the platform, `GlRenderBackend` over the shader files of the options, `AndroidInput`, the audio backend and the save store of the files folder of the application, then starts the game. The volume keys change the music volume.
 - The title and the icon of the options are not used: Android takes both from the manifest. `platform-android` gives the icon of the engine to an application that names none (ADR-0187).
-- `onDestroy` leaves the scenes, stops the sounds, runs the release tasks of the game, then closes the audio backend, whether the activity finishes or is created again. An activity created again starts a new game.
+- `onDestroy` leaves the scenes, stops the short sounds, runs the release tasks of the game, then closes the audio backend, whether the activity finishes or is created again. An activity created again starts a new game.
 - The manifest of the game declares the configuration changes the platform handles, at least `orientation|screenSize|screenLayout|keyboardHidden`, so that a rotation resizes the surface.
 - A game may instead keep an activity of its own and wire the parts itself, as `DisplayModesAndroid` does. It then releases what it holds in `onDestroy`, after `super.onDestroy()`.
 
@@ -70,7 +70,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 ### Assets, saves and images (`resources-android`, `graphics-android`)
 
 - `AssetProvider(assets, root)` serves the key `a/b.png` from the asset `root/a/b.png`. The root is a folder that follows the rules of a key, or `""` for the asset root; it is never escaped.
-- `has` opens and closes the asset: a folder, a missing asset and a key of another case are absent.
+- `has` opens and closes the asset: a folder, a missing asset and a key of another case are absent; an asset that cannot be read is present.
 - A missing asset is a `ResourceException` `MISSING`, another failure `INACCESSIBLE`. The caller closes the stream. The provider is thread-safe.
 - At the asset root, the assets of the framework (`images/`, `webkit/`) may be visible too: a game gives a folder.
 - `ApplicationStorage.forFilesFolder(context)` is the `FileStorageProvider` of the private files folder of the application ([`resources.md`](resources.md)).

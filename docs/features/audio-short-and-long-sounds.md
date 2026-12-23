@@ -26,7 +26,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 - `play(sound[, priority][, emitter])` returns the voice, a positive number never used again, or `NO_VOICE` (`0`). The priority is in `[0, 100]`, `50` by default.
 - When every short voice is busy, `STEAL` stops the oldest voice of the lowest priority, if that priority is not above the one asked; `DROP_NEW` returns `NO_VOICE`; `REFUSE` throws an `IllegalStateException`.
 - The long sounds play outside this limit, on the other voices of the backend (32 on the desktop and on Android).
-- `stop`, `pause`, `resume`, `isPlaying` and `isPaused` serve the two families. They do nothing on a voice that ended. `stopAll` stops the short sounds.
+- `stop`, `pause`, `resume`, `isPlaying` and `isPaused` serve the two families. They do nothing on a voice that ended. `stopAll` stops the short sounds only.
 - A paused voice keeps its place: it counts in the limit and may be stolen.
 - `setMasterPaused` pauses the whole output, independently of the pause of each voice; a sound played meanwhile starts when it ends. `BackgroundAudioPause` of [`composition.md`](composition.md) calls it when the game goes to the background (ADR-0117).
 
@@ -34,7 +34,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 
 - Effective gain: master × group × sound (× distance factor). A change reaches the voices that play at once; it is a step at their next audio buffer.
 - Groups: `music`, `effects` and `ui` exist in every `Audio`; `addGroup(id)` adds one, a used id refused. A short sound is in `effects` by default, a long one in `music`. A voice keeps the group it started in. A group the `Audio` does not have is refused at the play with an `IllegalStateException`, before any voice is taken.
-- `fade(gain, seconds)` of a sound or of a group sets its gain to the target at once and ramps the voices that play, linearly, buffer by buffer, over at least one buffer. A new fade starts from the gain reached; `setGain` during a fade changes its target and keeps its time; a pause holds it.
+- `fade(gain, seconds)` of a sound or of a group sets its gain to the target at once and ramps the voices that play, linearly, buffer by buffer, over at least one buffer. A sound played during the fade starts at the target. A new fade starts from the gain reached; `setGain` during a fade changes its target and keeps its time; a pause holds it.
 - A fade to `0` does not stop the voice. `LongSound.fadeOut(seconds)` and `Playlist.fadeOut(seconds)` do: silence, then the stop, the gain of the handle unchanged.
 - The end of a fade is told to the listener of `Audio.setFadeListener`, for a voice that still plays, never for a fade that another one replaced.
 
@@ -42,6 +42,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 
 - `ShortSoundCache` shares one decoded sound per key: `load` at once, `loadLazily` at the first play, `loadAsync` on a worker. Each handle is released by its owner; the last release frees the sound, and nothing is evicted by itself.
 - A sound longer than 10 s (`MAX_SECONDS`) is refused with an `AudioDecodingException` that says to play it as a long sound.
+- `reload(key)` reads the file of a cached sound again: every handle plays the new samples from its next play, a voice that plays keeps the old ones. A key not cached is an `IllegalStateException`.
 - A limit in bytes is optional, 2 bytes per sample; a sound that would pass it is refused with an `IllegalStateException`.
 - A voice that already plays a released sound goes to its end; a looping one stops. A released sound is refused at the play.
 
@@ -55,7 +56,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 ### Long sounds
 
 - `LongSoundLoader.stream(key[, track])` streams from the file, `decode(key[, track])` decodes it whole. The track counts from 1, `1` by default. Handles are not shared.
-- Nothing is read until `prepare()`, or `prepareAsync(workers, inbox)` on a worker: it opens, checks and fills the buffer, and raises the errors. `play` prepares what is not.
+- Nothing is read until `prepare()`, or `prepareAsync(workers, inbox)` on a worker: it opens, checks and fills the buffer, and raises the errors. `play` prepares what is not. A sound released before its asynchronous preparation is delivered fails it, and what was opened is closed.
 - The buffer of a stream has 4 chunks of 4,096 frames by default, at least 2 chunks (`setStreamBuffer`). One daemon thread of the loader fills them, alive only while a streamed sound of the loader plays. A chunk not decoded in time is silence, and the sound goes on where it was (ADR-0473).
 - A sound plays on one voice at a time: a second play is an `IllegalStateException`. Without a free voice, `play` returns `NO_VOICE` and the sound stays prepared.
 - A streamed sound closes its file at its end or stop, and its next play prepares it again. A decoded one keeps its samples until its release. `release()` stops it first.
@@ -68,6 +69,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 - `Playlist(audio, tracks...)` plays the handles in order and releases none. The next track is prepared ahead and starts when the end of the current one is delivered, on the runtime thread.
 - At its end it stops, or starts again with `setLooping(true)`; one track that loops has no gap. A track that loops by itself holds the playlist until it is stopped.
 - A track that cannot be prepared or played is told to the `PlaylistListener` at its turn, then skipped, or ends the playlist with `setAbortOnFailure(true)`. When every track fails in a row, it stops, even when it loops.
+- `pause()` and `resume()` act on the voice of the track. A track stopped by its voice or its handle stops the playlist.
 - Over a silent backend a playlist does not start.
 
 ### Decoders

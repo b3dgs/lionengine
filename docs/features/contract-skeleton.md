@@ -18,7 +18,7 @@ A type not said to be thread-safe belongs to the runtime thread. An invalid argu
 ### `core`: the threads and the loop ([`game-loop.md`](game-loop.md))
 
 - `Inbox`: a bounded queue of `InboxEvent`, 1,024 by default, the only way of another thread to the runtime thread. `post`, from any thread, allocates nothing and returns whether the event was accepted. A full inbox refuses it, counts it, and logs the drop once at the next delivery. The events are delivered in their order, at the start of an iteration; one posted meanwhile waits for the next.
-- `AsyncHandle<T>`: `PENDING`, `READY`, `FAILED` or `CANCELLED`, changed only at the delivery. `get()` before `READY` is an `IllegalStateException`. The progress is `0`, then `1` at the end. `cancel()` is best effort: a late result is discarded and released.
+- `AsyncHandle<T>`: `PENDING`, `READY`, `FAILED` or `CANCELLED`, changed only at the delivery. `get()` before `READY` is an `IllegalStateException`; `getFailure()` keeps the exception of a failed one. The progress is `0`, then `1` at the end. `cancel()` is best effort: a late result is discarded and released.
 - `WorkerPool`: a `WorkerTask` reads and decodes only, without engine state nor cache. With `0` workers it runs on the caller. The platform gives 2 workers on the desktop, 1 on Android.
 - `LoopControl`: `pause`, `resume`, `dropLag`, `stop` and `setTimeScale` (`[0.1, 4]`), from any thread, read at the next frame boundary and never dropped. `stop` never cuts a step.
 - `LoopDriver`: `iterate()` runs one iteration on the calling thread, the first call starting the loop; `isRunning()` tells when to end. The platform calls it on the thread it needs.

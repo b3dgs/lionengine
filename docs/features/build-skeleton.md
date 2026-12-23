@@ -33,6 +33,7 @@ The commands are in [`AGENTS.md`](../../AGENTS.md), section 7; those of Android 
 ### The Android build
 
 - `android/` reads the shared modules from the aggregator: every one that is not `desktop.only`, but `test-support`.
+- The core library desugaring is on; what it does not cover above API 26 is an error, never suppressed.
 - `api-lint` compiles their sources for the lint, `NewApi` being an error; `verification` runs D8 and R8 on the Maven artifacts, checks the content of its APKs and holds the device tests, JUnit 4 on an API 26 emulator.
 
 ### The checks
