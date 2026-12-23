@@ -1,131 +1,93 @@
-# Feature: LWJGL desktop platform
+# LWJGL desktop platform
 
-**Status: VALIDATED ([ADR-0124](../decisions/0124-lwjgl-desktop-platform-glfw-window-and-opengl-binding.md), [ADR-0127](../decisions/0127-lwjgl-full-screen-display-modes-and-crt-filter.md), [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md), owner answers of 2026-12-01).**
+A desktop platform beside the AWT one: a GLFW window with an OpenGL context, through LWJGL, on which `render-opengl` draws the same pixels as `render-awt`, with the filters on the GPU. `input-glfw` gives its keyboard and mouse.
 
-- Owner: project owner
-- Roadmap phase: Phase 4
-- Affected modules: `platform-lwjgl` (new), `render-opengl`, `platform-android` (the shading language version of its context), `render-awt` (the CRT on the CPU, batch 2), `examples`, `input-glfw` (new, batch 3), `showcase` (ADR-0138)
-- Requirements: `REQ-FE-001`, `REQ-FE-002`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`, `REQ-RT-008`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-FILTER-001` to `REQ-FILTER-004`, `REQ-IN-002` to `REQ-IN-005` (batch 3), `REQ-TECH-006`, `REQ-DOC-001`, `REQ-DOC-002`
-- Applicable ADRs: [`ADR-0008`](../decisions/0008-awt-desktop-implementer-of-platform-api.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0043`](../decisions/0043-display-v11-scope-default-monitor-device-pixels.md), [`ADR-0044`](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0052`](../decisions/0052-background-frame-rate-and-disposal-after-a-failed-scene-call.md), [`ADR-0060`](../decisions/0060-screen-mode-capability-fallback-display-listener-awt-modes.md), [`ADR-0061`](../decisions/0061-display-mode-list-nearest-selection-awt-full-screen-only.md), [`ADR-0102`](../decisions/0102-window-size-of-the-windowed-screen-mode.md), [`ADR-0114`](../decisions/0114-android-platform-opengl-es-renderer-and-examples.md), [`ADR-0121`](../decisions/0121-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md), [`ADR-0124`](../decisions/0124-lwjgl-desktop-platform-glfw-window-and-opengl-binding.md), [`ADR-0127`](../decisions/0127-lwjgl-full-screen-display-modes-and-crt-filter.md), [`ADR-0138`](../decisions/0138-showcase-on-the-lwjgl-platform-with-gamepads-and-crt.md) (the showcase games on this platform), [`ADR-0129`](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md) (batch 3, with the input ADRs [`ADR-0097`](../decisions/0097-input-device-contract-and-awt-keyboard-and-mouse.md), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) and the hook shape of [`ADR-0122`](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md))
-- Open questions involved: `OQ-174` (display mode sizes on a scaled macOS screen, for the GLFW video modes too since batch 2), `OQ-189` (gamepads on macOS), `OQ-190` (the LWJGL platform on macOS, raised by batch 1, `input-glfw` included since batch 3)
+- State: Available
+- Modules: `platform-lwjgl`, `input-glfw`, with `render-opengl` and `launcher-lwjgl`
+- Requirements: `REQ-FE-001`, `REQ-FE-002`, `REQ-PLATFORM-002` to `REQ-PLATFORM-004`, `REQ-RT-008`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-FILTER-001` to `REQ-FILTER-004`, `REQ-IN-002` to `REQ-IN-005`
+- Decision records (the reasons, opened by number): ADR-0022, ADR-0043, ADR-0052, ADR-0061, ADR-0102, ADR-0124, ADR-0127, ADR-0129, ADR-0138, ADR-0164, ADR-0205, ADR-0277, ADR-0306, ADR-0351, ADR-0393, ADR-0448, ADR-0459, ADR-0465, ADR-0472, ADR-0487, ADR-0490
 
-## Objective
+## What it does
 
-A second desktop platform, next to the AWT one: a GLFW window with an OpenGL context, through LWJGL, on which the `render-opengl` renderer of Android draws with the same pixels as `render-awt`, so that the GPU filters (CRT, the GPU `HQ2X`, [`output-filtering.md`](output-filtering.md) batch 4) run on the desktop too. A game moves between the AWT and LWJGL platforms by changing its wiring only.
+- A game goes from the AWT platform to this one by its launcher only: `LwjglLauncher` in place of `AwtLauncher`, with the same `LaunchOptions`.
+- `WINDOWED`, `FULL_WINDOW` and exclusive `FULL_SCREEN`, with the video modes of the primary monitor.
+- The window appearance, the system cursor and the pointer capture, the same as on AWT ([`platform-and-rendering.md`](platform-and-rendering.md)).
+- Gamepads come from `input-sdl`, which works beside it.
 
-## Out of scope
+## Rules
 
-Monitor selection; audio (an OpenAL backend is another module, ADR-0022); gamepads (`input-sdl`, which works beside this platform, ADR-0121); several monitors (ADR-0043); Vulkan; Android.
+### Creation and loop
 
-## Expected behavior
+- `new LwjglPlatform(logicalWidth, logicalHeight, request, logSink)` is called on the main thread; on macOS that is the first thread of the process, with the JVM option `-XstartOnFirstThread`. It reads the primary monitor.
+- It is an `IllegalStateException` with the reason when there is no display, when the natives are missing, on the wrong thread of macOS, or while another LWJGL platform is alive: there is one at a time in a process.
+- `start` is called on the thread that created the platform; another one is refused. The window opens with an OpenGL 2.1 context with framebuffer objects, the loop runs on that thread, and `start` returns when it stops, after it closed the window, GLFW and the workers. A failure of the loop is thrown as it is; an interrupted thread stops the loop after the frame in progress.
+- Each frame, in order: the events of the window, a close request, the pending display request, the window capabilities, one iteration of the loop, the swap of the buffers.
+- The swap waits for the screen. A frame also lasts at least one refresh period of the mode in effect (60 Hz when unknown), and is limited to 10 Hz while the window is iconified. A maximum frame rate below the refresh rate paces the loop instead, without waiting for the screen.
+- Events: a resize of the framebuffer, the focus, iconify and restore as background and foreground, the close. The context is never lost while the window lives.
 
-### Platform (`platform-lwjgl`, batch 1, ADR-0124)
+### Window and display modes
 
-- `new LwjglPlatform(logicalWidth, logicalHeight, request, logSink)` on the main thread (on macOS the first thread of the process, JVM option `-XstartOnFirstThread`): GLFW is initialized to read the primary monitor (video mode, position, work area), then terminated until the start. A missing display, missing natives, the wrong thread on macOS or another LWJGL platform alive make it throw `IllegalStateException` with the reason; one LWJGL platform exists at a time in a process.
-- The application attaches `new GlRenderBackend(platform)`, or `new GlRenderBackend(platform, resources)` for a game with shaders of its own (ADR-0460), then calls `start(driver, inbox)` on the same thread (another thread is an `IllegalStateException`): the window opens with an OpenGL 2.1 context current on that thread (framebuffer objects from OpenGL 3.0 or `ARB_framebuffer_object`, swap interval `1`), the loop runs there, and `start` returns when the loop stops, after closing the window, GLFW and the worker pool; a loop failure is rethrown as it was thrown; an interrupted thread asks the loop to stop and `start` returns after its last frame with the interrupt flag set.
-- Window: hidden while it is placed, decorated, resizable, with no title and the engine icon until the game sets its own through the `WindowAppearance` capability (ADR-0139, ADR-0187: set at the opening and at each frame boundary, on the loop thread; GLFW ignores the icon on macOS and Wayland); its content at the effective window size (ADR-0102), sizes in device pixels: the framebuffer of GLFW, a size in device pixels divided by the ratio of the framebuffer to the window size in screen coordinates (`2` on a Retina screen), rounded (ADR-0043). The largest `WINDOWED` content is the work area of the primary monitor less the decorations; a `WINDOWED` window is centered in the work area, decorations included; `FULL_WINDOW` is undecorated and covers the primary monitor. Then it is shown with the focus and its framebuffer size is posted as the first resize.
-- Each frame: the window events, a close request if the close flag of the window is set (cleared, the window stays open until the loop stops), the pending display request at the frame boundary, one iteration of the loop, the buffers swapped. A frame lasts at least one refresh period of the video mode (`60` Hz when unknown), at most `10` Hz while iconified (ADR-0052), measured from its start; a frame rate cap of the loop below the refresh rate paces it instead, the swap interval off meanwhile ([ADR-0448](../decisions/0448-frame-rate-cap-of-the-loop.md)).
-- Events: framebuffer resize → `SURFACE_RESIZED` (device pixels, the logical frame unchanged); focus → `FOCUS_GAINED` / `FOCUS_LOST`, told to the focus listeners (ADR-0121); iconify / restore → `BACKGROUND` / `FOREGROUND`, pausing and resuming the loop; close → `CLOSE_REQUESTED`, asked to the close listeners in order until the first veto. A GLFW context is never lost while its window lives: no context event.
-- Display: `WINDOWED` and `FULL_WINDOW` (batch 1), `FULL_SCREEN` (batch 2, below); a video mode is converted with its size in screen coordinates, its refresh rate, its bit depth the sum of the red, green and blue bits, `0` when unknown.
-- Capability `GlContext`: the binding `LwjglGl` (the OpenGL 2.1 functions of `Gl`), generation `1` on the loop thread while the window exists and `0` otherwise, shading language version `120`, the log sink given to the platform (ADR-0490). Worker pool: 2 daemon workers. No input of its own: the keys, mouse buttons, cursor and focus of the window go to the input listeners (batch 3, below). The window capabilities `WindowAppearance` (ADR-0139), `SystemCursor` ([ADR-0277](../decisions/0277-platform-and-rendering-batch-9-the-system-cursor-capability.md)) and `PointerCapture` ([ADR-0306](../decisions/0306-the-pointer-capture-capability.md)) are applied when the window opens and at each frame boundary.
+- Sizes are in device pixels: the framebuffer of GLFW. A size asked is divided by the ratio of the framebuffer to the window, `2` on a Retina screen.
+- `WINDOWED`: a resizable window with decorations, centered in the work area of the primary monitor, at most as large as this area. `FULL_WINDOW`: without decorations, over the whole monitor.
+- `FULL_SCREEN` is exclusive, at the listed video mode nearest to the request, else at the mode in effect. It is entered again only when the target changes. Leaving it, or closing the window, gives the monitor its mode back. GLFW iconifies the window when it loses the focus.
+- The display modes are the video modes of the primary monitor, in the order of GLFW, or the desktop mode alone when GLFW lists none. The mode changes in `FULL_SCREEN` only. The mode reported is the one the monitor has after the change; the reasons are those of [`display-modes.md`](display-modes.md).
 
-### Renderer on the desktop (`render-opengl`, batch 1)
+### Renderer
 
-- `GlContext.getShadingLanguageVersion()` gives `100` (OpenGL ES 2.0, Android) or `120` (desktop OpenGL 2.1); `GlRenderBackend` refuses another value and compiles every shader with its header: `#version 100` with the highest fragment precision, or `#version 120` alone (ADR-0033). A custom filter shader is written in the subset of GLSL ES 1.00 that both accept (no `#version`, no precision qualifier, `texture2D`, `gl_FragColor`, `varying`).
-- The same pixels as `render-awt` within 2 units per channel, checked by every Linux CI build (`DesktopRendererParityTest`); `render-awt` draws a rotated entry by its pixel loop ([ADR-0302](../decisions/0302-render-awt-rotated-entries-and-scaled-blended-entries-drawn-without-java2d.md)); a pixel center within rounding of a texel boundary or an edge of a rotated entry may take either texel in each renderer.
+- The platform gives the `GlContext` capability: the OpenGL functions, the shading language version `120`, a generation of `1` on the thread of the loop while the window exists and `0` otherwise, and the log of the platform.
+- A game that wires its platform itself attaches `new GlRenderBackend(platform)`, or `new GlRenderBackend(platform, resources)` when it has shaders of its own.
+- `GlRenderBackend` accepts the versions `100` (OpenGL ES 2.0) and `120` only, and compiles each shader with the header of its version ([`output-filtering.md`](output-filtering.md)).
+- It draws the pixels of `render-awt` within 2 units per channel. A pixel center within rounding of an edge or of a texel boundary of a rotated entry may take either side.
 
-### Full screen, display modes and the CRT filter (batch 2, ADR-0127)
+### Keyboard and mouse
 
-- `FULL_SCREEN` is exclusive: `glfwSetWindowMonitor` on the primary monitor at the target video mode, the listed mode nearest to the request (`DisplayState.getTarget()`, ADR-0061, ADR-0459), the mode in effect when none is requested (its refresh rate given to GLFW, `GLFW_DONT_CARE` when unknown); entered again only when the target changes. Leaving it for `WINDOWED` or `FULL_WINDOW` takes the window back from the monitor at the bounds of the new screen mode, and GLFW gives the monitor its previous mode back; closing the window in `FULL_SCREEN` takes it back first. GLFW iconifies a full-screen window that loses the focus (desktop mode back until it is restored): `BACKGROUND` then `FOREGROUND` (ADR-0052). The window size of `WINDOWED` is kept for the return; the full-screen surface arrives as a framebuffer resize.
-- Display modes: every video mode GLFW lists for the primary monitor (`glfwGetVideoModes`), in its order (ascending color depth, area, width, refresh rate), read at the creation; the desktop mode alone if GLFW lists none. The mode changes only in `FULL_SCREEN`; the other screen modes keep the desktop mode ("Display mode change needs FULL_SCREEN, the desktop mode is kept"). After each realization the window reads the video mode of the monitor, reported as the mode in effect; a target the system did not set is "Display mode change refused by the system, the current mode is kept" (ADR-0061). The loop is paced at the refresh rate of the mode in effect.
-- The standard CRT post filter on `render-opengl` ([`output-filtering.md`](output-filtering.md) batch 4, Android and desktop) and on `render-awt` (CPU version), the same computation: on the frame scaled to the geometry, a barrel curvature of `0.03` (black outside), the source read nearest-neighbor, scanlines on the rows of the logical frame (`1 - 0.3 * (0.5 - 0.5 * sin(2 * pi * p))` at the position `p` in a row from its top), a vignette `1 - 0.2 * 0.5 * (x * x + y * y)`; fixed, no parameter (tunable since [`output-filtering.md`](output-filtering.md) batch 5, these values being the defaults, ADR-0131). Both desktop renderers give the same pixels within 2 units.
-- `ScreenModeExample`, `DisplayModeExample` and `WindowSizeExample` run unchanged on this platform (`DisplayExamplesLwjglTest`).
+- `LwjglPlatform.addInputListener` and `removeInputListener`: the hook of an input adapter, called on the thread of the loop while the events are read, in the order of addition. A `LwjglInputListener` receives plain numbers: the GLFW token of a key without its repeats, the character typed, the button, the cursor in device pixels and its exit, the focus, the wheel.
+- `GlfwInput(platform, inbox)` is the `InputDevice`. The keys are read by position, as on `input-awt`: letters, digits, `F1` to `F24`, the arrows, the edition and navigation keys, the left and right modifiers, the numeric keypad, the punctuation, caps lock, print screen, pause, menu and the super keys; another key is dropped. The buttons are `LEFT`, `RIGHT` and `MIDDLE`, the wheel `WHEEL_UP` and `WHEEL_DOWN`.
+- The mouse is the pointer `0`, converted with the presentation geometry when it is delivered. A loss of the focus releases everything held and keeps the position.
+- The input of a frame reaches the steps of that frame. `getKeyCharacter(code)` gives the character of a key on the keyboard of the player, or `null`.
 
-### Keyboard and mouse (`input-glfw`, batch 3, ADR-0129)
+## API
 
-- Hook: `LwjglPlatform.addInputListener(LwjglInputListener)` on the thread that created the platform, usually before the start; `removeInputListener` removes it ([ADR-0459](../decisions/0459-the-display-state-owns-the-request.md)). GLFW calls the key, character, mouse button, cursor position, cursor enter, scroll and focus callbacks of the window during the poll at the start of each frame, on the loop thread; the platform gives them to every listener in the order they were added, through the six methods of the listener and its default seventh: `onKey(key, pressed)` with the GLFW key token (a position on a US keyboard), without the repeats nor the keys without a token; `onCharacter(codePoint)` with the character typed (ADR-0205); `onMouseButton(button, pressed)` with the GLFW button number from `0` (left, right, middle); `onCursorMoved(x, y)` in device pixels of the surface (the screen coordinates of GLFW times the scale of the window), the entry of the cursor given by its position; `onCursorExited()`; `onFocusChanged(focused)`, besides the focus events of the platform; and `onScroll(xOffset, yOffset)`, a default method that does nothing, with the offsets of GLFW (ADR-0351). Plain numbers, no LWJGL type. The cursor is the system one, unless the game hides or captures it.
-- `GlfwInput(platform, inbox)` (`input-glfw`): an `InputDevice` over `DeviceEvents` (ADR-0097), index `0`, always connected. Keys by position as `input-awt`: `A` to `Z`, the digits of the main row, `F1` to `F12`, the arrows, `SPACE`, `ENTER`, `ESCAPE`, `TAB`, `BACKSPACE`, `INSERT`, `DELETE`, `HOME`, `END`, `PAGE_UP`, `PAGE_DOWN`, the left and right `SHIFT`, `CONTROL` and `ALT` by their own tokens; since [ADR-0465](../decisions/0465-several-devices-on-one-input-state.md) also `F13` to `F24`, the numeric keypad, the punctuation, caps lock, print screen, pause, menu and the super keys; the other keys dropped. Mouse buttons 1 to 3 of GLFW as `LEFT`, `RIGHT`, `MIDDLE`, the others dropped; the wheel as `WHEEL_UP` and `WHEEL_DOWN` (ADR-0351). The mouse is pointer `0`, posted in device pixels and converted at delivery with the presentation geometry (ADR-0098), its exit flagging it outside. A focus loss releases everything held at the next step, positions kept (ADR-0099). The input of a frame reaches the steps of that frame (posted during the poll, delivered at the start of its iteration); nothing allocated per event.
+Signatures: [`lionengine-platform-lwjgl.txt`](../agent-pack/api/lionengine-platform-lwjgl.txt), [`lionengine-input-glfw.txt`](../agent-pack/api/lionengine-input-glfw.txt), [`lionengine-render-opengl.txt`](../agent-pack/api/lionengine-render-opengl.txt).
 
-## Envisaged APIs / contracts
+| Type | Module | Example |
+|---|---|---|
+| `LwjglLauncher` | `launcher-lwjgl` | `MovingRectangleLwjgl`, `CrtLwjgl` |
+| `LwjglPlatform`, `LwjglInputListener` | `platform-lwjgl` | `GamepadLwjgl` |
+| `GlfwInput` | `input-glfw` | `InputLwjgl` |
+| `GlRenderBackend`, `GlContext` | `render-opengl` | `CrtLwjgl` |
 
-Canonical names (ADR-0037, ADR-0124 and ADR-0129): `LwjglPlatform`, `LwjglInputListener` and `LwjglPlatform.addInputListener` (`platform-lwjgl`); `GlContext.getShadingLanguageVersion()` (`render-opengl`); `GlfwInput` (`input-glfw`).
+The launch options are in [`composition.md`](composition.md). The showcase games run on this platform with the launch argument `--lwjgl`.
 
-## Batches (order)
+## Lifecycle and threads
 
-1. `platform-lwjgl` with `LwjglPlatform` (window, loop on the main thread, events, `WINDOWED` and `FULL_WINDOW`, one display mode, `GlContext` with the OpenGL 2.1 binding), the shading language version of `render-opengl`, the examples `MovingRectangleLwjgl` and `GamepadLwjgl`, the parity test with `render-awt` (`REQ-FE-001`, `REQ-FE-002`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`, `REQ-RT-008`, `REQ-DISPLAY-001`, `REQ-DISPLAY-002`, `REQ-DISPLAY-007`, `REQ-DISPLAY-008`, `REQ-FILTER-002`, `REQ-FILTER-003`, `REQ-DOC-001`).
-2. `FULL_SCREEN` and the display modes of the primary monitor, with the CRT filter on the GPU of [`output-filtering.md`](output-filtering.md) batch 4 (`REQ-DISPLAY-002`, `REQ-DISPLAY-003`, `REQ-DISPLAY-005`, `REQ-FILTER-001`, `REQ-FILTER-002`).
-3. `input-glfw`: keyboard and mouse on the LWJGL platform (`REQ-IN-002` to `REQ-IN-005` on this platform).
+- One thread creates the platform, starts it and runs the loop, GLFW, the context, the events and the renderer. Other threads use the inbox, the control of the loop and the 2 workers only.
+- The platform owns its window, its context and its workers, closed when `start` returns. A game that fails before the start leaves GLFW started until the process ends.
+- Nothing is allocated per frame nor per input event.
+- No LWJGL type is in a public signature. Only `input-glfw`, `launcher-lwjgl`, the examples and the showcase depend on `platform-lwjgl`.
 
-The CRT of [`output-filtering.md`](output-filtering.md) batch 4 runs on this platform since batch 2; the GPU `HQ2X` and `HQ3X` since output-filtering batch 4 (2026-12-03, ADR-0169).
+## Platforms
 
-## Lifecycle and concurrency
+- Desktop only, left out of the Android builds; the version, the natives and the license of LWJGL are in [`../dependencies.md`](../dependencies.md).
+- From JDK 24, LWJGL needs `-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`; the build sets them for its tests. JDK 21 needs no option.
+- On Wayland the compositor places the window, and GLFW cannot change the video mode: another target is reported as refused. GLFW ignores the icon on Wayland and macOS.
 
-One thread, the main thread, creates the platform, starts it and runs the loop: GLFW, the OpenGL context, the window events, the scenes and the renderer all run there (ADR-0018); the window events are still posted to the inbox and delivered at the next iteration, and the input listeners are called there during the poll (batch 3), so an input adapter posts the input of a frame before its iteration. Other threads only use the thread-safe entry points: the inbox, `LoopControl` (a game or a test may stop the loop from another thread), the worker pool. The platform owns its window, its context and its worker pool, all closed when `start` returns; textures released after that only forget their GL objects, which died with the context (ADR-0047, ADR-0119).
+## Editor impact
 
-## Units and Android/DEX compatibility
-
-Logical-frame pixels for the commands; device pixels for the surface, the window size, the geometry and the cursor positions given to the input listeners; screen coordinates of GLFW inside the module only; seconds and hertz for the pacing. `platform-lwjgl` is desktop only (left out of the Android builds, ADR-0044; Java 21 class files like every module, ADR-0393). The new `GlContext` method in `render-opengl` is shared code with no new JDK API (lint, D8 and R8 with the module).
-
-## Dependencies
-
-`platform-lwjgl` on `platform-api`, `render-opengl` (the capability it implements) and LWJGL (`lwjgl`, `lwjgl-glfw`, `lwjgl-opengl` and their natives, [`../dependencies.md`](../dependencies.md)). `input-glfw` (batch 3) on `input-api`, `platform-api`, `platform-lwjgl` (the input listener hook) and `lwjgl-glfw` for its key and mouse button tokens (compile-time constants) and the names of the keys (`glfwGetKeyName`, ADR-0472). Forbidden: an LWJGL type in a public API; any engine module depending on `platform-lwjgl` but `input-glfw` (its hook), `launcher-lwjgl` (ADR-0487), `examples` and `showcase` (ADR-0138).
+None: no data file and no parameter.
 
 ## Tests
 
-- Unit and contract tests (normal build, no natives): `LwjglPlatformContractTest` (the `PlatformContract` suite over a fake GLFW, `FULL_SCREEN` included), `LwjglPlatformTest`, `LwjglFullScreenTest` (batch 2: the list, the nearest mode set once, the reasons, a refusal, the desktop mode back at the close, the pacing at the mode in effect); `GlRenderBackendTest` in `render-opengl` (`testShadingLanguageVersion`; batch 2: `testCrt`, `testCrtChainOrder`, `testCrtShader`); `AwtCrtTest` and `AwtFiltersTest.testCrt` in `render-awt` (batch 2); `GamepadLwjglTest.testHeadless` in `examples`; batch 3: `LwjglInputTest` (the hook over the fake GLFW: no repeat, the order of the listeners, the cursor at a scale of 2, the focus), `GlfwCodesTest`, `GlfwInputTest` (the pointer at a scale of 2, focus loss, no allocation) and `GlfwInputContractTest` (the `InputDeviceContract` suite over a fake of the hook) in `input-glfw`.
-- Platform tests (tag `platform`, a real window, Mesa llvmpipe under `xvfb-run` in the Linux CI job, which installs `libgl1`, `libglx-mesa0` and `libgl1-mesa-dri` before the build): `LwjglPlatformWindowTest` (the `PlatformContract` suite in a GLFW window), `LwjglRenderWindowTest` (pixels read back from the OpenGL 2.1 context, the CRT since batch 2), `LwjglFullScreenWindowTest` (batch 2: full screen at the desktop mode, back to the window, the desktop mode after the close), `DesktopRendererParityTest` (the same commands on `render-awt` and `render-opengl`, every pixel within 2 units, the CRT since batch 2; the `render-awt` frame read from an accelerated image its buffer strategy draws into, not from the screen, since 2026-12-01), `DisplayExamplesLwjglTest` (batch 2), `MovingRectangleLwjglTest`, `GamepadLwjglTest.testWindow`; batch 3, with an AWT robot posting X events: `LwjglInputWindowTest` (the hook in a real window), `GlfwInputWindowTest` (from the display to the input state, a key released by a focus loss), `InputLwjglTest`. The change to a video mode other than the desktop one is checked over the fake only, so that the monitor of a machine keeps its mode (ADR-0061).
-- Not run by the CI: a window on macOS and Windows (the desktop jobs run without the `platform-tests` profile, `OQ-190`).
+- Without natives, over a fake GLFW: `LwjglPlatformContractTest` (the `PlatformContract` suite), `LwjglPlatformTest`, `LwjglFullScreenTest`, `LwjglInputTest`, `LwjglAppearanceTest`, `LwjglCursorTest`, `LwjglPointerCaptureTest`, `LwjglFrameAllocationTest`; `GlfwInputContractTest`, `GlfwInputTest`, `GlfwInputWheelTest` and `GlfwCodesTest` in `input-glfw`.
+- In a window (`xvfb-run -a mvn -B verify -Pplatform-tests`, Mesa llvmpipe in the CI): `LwjglPlatformWindowTest`, `LwjglRenderWindowTest`, `LwjglFullScreenWindowTest`, `LwjglInputWindowTest`, `GlfwInputWindowTest`, the contract suites of the renderer on desktop OpenGL, `LwjglLauncherTest`, and in the examples `DesktopRendererParityTest`, `DisplayExamplesLwjglTest` and `InputLwjglTest`.
+- A video mode other than the desktop one is changed over the fake only, so that a machine keeps its mode.
 
-## State (2026-12-01)
+## Not done
 
-Batches 1 to 3 are done ([ADR-0124](../decisions/0124-lwjgl-desktop-platform-glfw-window-and-opengl-binding.md), [ADR-0127](../decisions/0127-lwjgl-full-screen-display-modes-and-crt-filter.md), [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md)); the GPU `HQ2X` and `HQ3X` run since [`output-filtering.md`](output-filtering.md) batch 4 (ADR-0169), macOS is unverified (`OQ-190`, postponed by the owner on 2026-12-03).
+- A window on macOS (`OQ-190`), and on Windows, is not run by the CI.
+- The sizes of the video modes on a scaled macOS screen are in points and not checked (`OQ-174`); a physical gamepad on macOS is not checked either (`OQ-189`).
+- The choice of a monitor: the primary one is used.
 
-Batch 1, names and details chosen within ADR-0124:
-
-- `platform-lwjgl` (`com.b3dgs.lionengine.platform.lwjgl`): `LwjglPlatform` (public); package-private `Glfw` (the seam of the GLFW calls), `LwjglGlfw`, `LwjglGl` (its shader and program functions in its base `LwjglProgramGl` since frame-capture batch 1, so that no class passes 50 methods), `LwjglWindow`, `LwjglDisplay`, `LwjglEvents`, `LwjglContext` (the event, the listener lists and the worker pool are the shared types of `platform-api` since ADR-0154); test fixtures `FakeGlfw` and `LwjglFixtures`.
-- Checked in the cloud container: Linux x64 under Xvfb, Mesa 25.2.8 llvmpipe (OpenGL 4.5 compatibility context, GLSL 4.50, the `#version 120` shaders compiled), GLFW 3.5.1 (bundled by LWJGL 3.4.3); the AWT and OpenGL renderers equal within 2 units per channel on every pixel of the parity frame, sharp, bilinear and with a custom post filter.
-- The module's Surefire configuration passes `-XstartOnFirstThread` through the profile `macos-first-thread` of the aggregator, active on macOS only, and the property `lwjgl.jvmArgs`: empty on JDK 21, where LWJGL needs no option, and from JDK 24 `-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`, set by the profile `lwjgl-later-jdk` ([ADR-0393](../decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md): the first option keeps the JNI bindings of LWJGL, which allocate nothing); since ADR-0164 the LWJGL tests of `examples` and `showcase` (tag `lwjgl`) run there in a JVM of their own with that option, the AWT tests keeping a JVM without it ([`../testing.md`](../testing.md)).
-- Gaps found: no keyboard or mouse on this platform yet (done by batch 3); `FULL_SCREEN` fell back to `FULL_WINDOW` and one display mode was offered (done by batch 2); on Wayland, which GLFW 3.5 prefers when available, the compositor places the window (GLFW reports the position it cannot set as an error, kept for diagnosis); a window on macOS and Windows is not run by the CI (`OQ-190`).
-
-Batch 2, names and details chosen within ADR-0127:
-
-- `platform-lwjgl`: the seam `Glfw` gains `getVideoModes`, `setFullScreen` and `setWindowed`; `LwjglDisplay` holds the list, the desktop mode, the mode in effect and the reasons of ADR-0061; `LwjglWindow` enters, changes and leaves full screen and reads the mode back after each realization; `FakeGlfw` lists modes, switches them unless refused and restores the previous one. No public signature changes.
-- `render-opengl`: `GlShaders.CRT_FRAGMENT` (with `FRAME_SIZE`, a uniform of the CRT program only, and the constants `CRT_CURVATURE`, `CRT_SCANLINE`, `CRT_VIGNETTE`), the CRT program in `GlFilters`, post filters through the render targets in `GlChain`. `render-awt`: package-private `AwtCrt` (the sine of the scanline from a table of 1,024 steps), registered by `AwtFilters`, run by the CPU chain.
-- Checked in the cloud container: under Xvfb GLFW lists one video mode (1280 by 1024, unknown refresh rate), entered in full screen and left; the CRT shader compiles as `#version 100` (with the precision header) and `#version 120` with `glslangValidator` 15.1, and as `#version 120` on Mesa 25.2.8 llvmpipe; the AWT and OpenGL renderers equal within 2 units on every pixel with the CRT.
-- Gaps found: the sizes of the GLFW video modes on a scaled macOS screen are in points, as the window (`OQ-174`); the full screen on macOS and Windows is not run by the CI (`OQ-190`); on Wayland GLFW cannot change the video mode, so another target is reported as refused.
-
-Batch 3, names and details chosen within ADR-0129:
-
-- `platform-lwjgl`: public `LwjglInputListener` and `LwjglPlatform.addInputListener`; `Glfw.Receiver` gains `onKey`, `onMouseButton`, `onCursorPosition` and `onCursorEnter` with the values of GLFW, registered by `LwjglGlfw` (`glfwSetKeyCallback`, `glfwSetMouseButtonCallback`, `glfwSetCursorPosCallback`, `glfwSetCursorEnterCallback`); package-private `LwjglInput`, held by `LwjglWindow` and given its scale when it opens, filters the repeats and the keys without a token and converts the cursor to device pixels.
-- `input-glfw` (`com.b3dgs.lionengine.input.glfw`): `GlfwInput` (public); package-private `GlfwCodes`, `GlfwListener`, `GlfwPointer`; test fixtures `GlfwInputFixtures` (a headless platform and a fake of the hook). `lwjgl-glfw` gives the GLFW tokens as compile-time constants, and the names of the keys by one call since ADR-0472 (package-private `KeyNames`); the module's Surefire configuration passes the LWJGL options and `-XstartOnFirstThread` on macOS, for its window test.
-- `examples`: `InputLwjgl`, the game of `InputDesktop` on this platform; its scene `HeroReporter` shared, package-private.
-- Checked in the cloud container: under Xvfb an AWT robot (XTest) reaches the GLFW window: keys, buttons 1 to 3, the cursor in device pixels at the scale 1, its exit, and the focus taken by a second GLFW window, with the release of a held key.
-- Gaps found: the AWT robot presses the left modifiers only, the right ones are checked by the tables; text input and a captured cursor are left out (owner answers); `input-glfw` on macOS is not run (`OQ-190`).
-
-Showcase (outside the three batches, [ADR-0138](../decisions/0138-showcase-on-the-lwjgl-platform-with-gamepads-and-crt.md)):
-
-- Neon Rally and Pearl Puff (and Fox Hop, which shares the launcher) run on this platform with the launch argument `--lwjgl` (the AWT platform stays the default): `lionengine-showcase` depends on `platform-lwjgl`, `render-opengl`, `input-glfw` and `input-sdl`, the keyboard and mouse come from `GlfwInput`, the gamepads from `SdlGamepads` (slot `n` plays for player `n`, with hot-plug), and the settings menus offer the standard CRT with its four parameters (`CrtOptions`, `DisplayOptions.enableCrt`).
-- Checked in the cloud container: under Xvfb on Mesa llvmpipe, `LaunchTest` of each game launches the game once per platform through `DesktopLauncher`; on LWJGL an SDL virtual gamepad takes the first seat, moves the menu to `PLAY` and starts a game with its `A` button.
-- Since ADR-0143 the CRT setting is offered on the AWT platform too (the CPU CRT) and in Fox Hop, and since ADR-0487 the gamepads too.
-- 2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md)): `LwjglLauncher` of `launcher-lwjgl` launches a game on this platform, with GLFW input, SDL gamepads, Java Sound and its saves; `MovingRectangleLwjgl` and the showcase use it, `LwjglDesktop` is removed. A game that fails before the start leaves GLFW started until the process ends, as before. Test: `LwjglLauncherTest` (platform). Editor impact: none.
-- 2026-12-23, answer to the open questions of the review ([ADR-0490](../decisions/0490-the-driver-text-of-a-refused-filter-in-the-log-and-the-shaders-of-a-launch.md)): `LwjglLauncher` gives the renderer the shader files of the options (`LaunchOptions.withShaders`), so a game with shaders of its own launches like any other (`CrtLwjgl`, `LibretroLwjgl`). `GlContext.getLogSink()` gives the renderer the log of the platform. Tests: `LwjglLauncherTest.testShaders`, `LwjglPlatformTest.testContext` (platform). Editor impact: none.
-- Gaps found: Fox Hop has no gamepads (added on 2026-12-06 with [`input.md`](input.md) batch 9, ADR-0202); a physical gamepad and macOS are not run (`OQ-189`, `OQ-190`).
-
-## Acceptance criteria
-
-- [x] Batch 1: requirements covered, complete Javadoc, examples `MovingRectangleLwjgl` and `GamepadLwjgl`, API-index entries, the `PlatformContract` suite bound headless and in a real window, the parity with `render-awt` checked by the CI.
-- [x] Batch 2: `FULL_SCREEN` and the display modes with the reasons of ADR-0061, the CRT on the GPU and the CPU with their tests and the parity, the display examples on this platform, complete Javadoc, no public signature changed.
-- [x] Batch 3: `REQ-IN-002` to `REQ-IN-005` on this platform through `input-glfw` and the input listener hook, the `InputDeviceContract` suite over a fake of the hook, the input in a real window, the example `InputLwjgl`, complete Javadoc, API-index entries.
-- [x] No forbidden coupling: no LWJGL type in a public API, no engine module depending on `platform-lwjgl` but `input-glfw` (the hook), `launcher-lwjgl` (ADR-0487), `examples` and `showcase` (ADR-0138).
-- [x] The showcase games run on this platform with gamepads and the CRT setting, `LaunchTest` on both desktop platforms (ADR-0138).
-- [x] Android/DEX compatibility verified for batches 1 to 3 (`platform-lwjgl` and `input-glfw` left out of the Android builds; the `GlContext` method and the CRT shader checked with `render-opengl`).
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 200
-phase: 4
-modules: `platform-lwjgl`, `render-opengl`, `input-glfw`
-requirements: REQ-FE-001, REQ-FE-002, REQ-PLATFORM-001, REQ-PLATFORM-002, REQ-RT-008, REQ-DISPLAY-*, REQ-FILTER-002, REQ-FILTER-003, REQ-IN-002 to REQ-IN-005 on the LWJGL platform
-batches: 3
-done: 1 (2026-12-01, ADR-0124), 2 (2026-12-01, ADR-0127), 3 (2026-12-01, ADR-0129); the showcase on it (2026-12-01, ADR-0138, ADR-0143)
-remaining: none; macOS unverified (`OQ-190`, postponed by the owner on 2026-12-03)
 -->
