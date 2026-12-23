@@ -22,7 +22,7 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 
 - `width` and `height` in tiles, at least `1`, required; `tileSize`, the side of a tile in meters, positive, `1.0` by default (`TileMap.DEFAULT_TILE_SIZE`). The level covers `[0, width * tileSize]` by `[0, height * tileSize]`.
 - `layers` is one list in drawing order, from the bottom. Each layer has a unique name and is a tile layer or an object layer.
-- Every tile layer has the size of the level, and the tilesets of a level have one cell size in pixels.
+- Every tile layer has the size of the level, and the tilesets of a level have one cell size in pixels, that of the first one read; another is refused at the `tileset` of its layer.
 - The format has no limit of its own. Those of the engine apply and are named by the error: a document of 16 MiB, a text of 1 MiB and a depth of 64 (`JsonReader`), `TileMap.MAX_CELLS` cells in a layer, `TileMap.MAX_TILES` tiles in a tileset.
 
 ### Rows of a tile layer
@@ -38,6 +38,7 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 - For a file, `values` holds, by trait id, only what differs: objects are merged member by member at any depth, any other value, a list included, replaces the one of the file. A trait the file does not name is refused. An alternative of a schema cannot be switched by the values.
 - For an id, `values` are the parameters of the factory of the kind, with the defaults of its schema.
 - The caller gives the reader the check of the values, a `ValuesCheck`; the one of the engine is `LevelObjects.check`. It creates nothing and refuses an unknown kind, a value that the schema refuses and a missing one, at their place in the level. Without a check the values are kept as they are. What a factory checks in its own code is checked when the object is built.
+- The check reads each object file again at each call and keeps none. The values of a kind registered without a schema are checked only when the object is built.
 
 ### Shapes, places, properties and references
 
@@ -57,6 +58,7 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 
 - `LevelMaps.create(level, group, resources)` checks the whole model, then loads each tileset once into the `SheetGroup`, under the key of its file, and creates a `TileMap` per tile layer, placed at the origin with the tile size of the level. The model is checked before any sheet enters the group; an image that fails to decode after another tileset entered leaves that one in the group, released with it.
 - `getLayers()` gives the maps as `MapLayers`, by the name of their layer. `getMarks(name)` gives the marks of a layer, created empty when the file has none. `TileLayer.of(name, tileset, map)` makes a layer from a map.
+- What the check of the model refuses is an `IllegalArgumentException` with the layer, the row and the column. No render layer is set: the game sets that of each map.
 
 ### Tileset file
 
@@ -74,47 +76,51 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 
 - `LevelEdits`, over the root of an edit document at one revision, gives one group of operations per gesture: cells and marks set, the level resized from its bottom-left corner, objects, shapes, places and layers added, removed, moved and changed, a layer renamed, a value set or reset.
 - Each group carries the `test` of what it replaces, so a journal applies to a changed level only where it still holds the same. A reset removes the member and the enclosing objects it leaves empty; an element of a list is set whole.
+- Cells set to what they are, and a resize to the same size, give a group of tests only. A rectangle has two points to move, its bottom-left and top-right corners.
+- The tile size, the properties and the references of a level are not changed by `LevelEdits`, but through the fields of the document.
 
 ### In a running game
 
 - `LevelReloader`, registered for `lionengine.level` on the `LiveEditor`, runs at the start of a turn, and tells the `LevelGame` of the game what to change.
-  - A change of the size, the tile size, the layers or a tileset is refused, with nothing changed: `Level size, layers or tilesets changed, load the scene again: ` and the key.
-  - Else each cell and mark changed is given to the game. When the records of the objects changed, the game builds them again, then the former ones are removed; no other object is touched. Then the game gets the new level and its IDs.
+  - A change of the size, the tile size, the layers or a tileset, or a layer that gains or loses its `marks`, is refused, with nothing changed: `Level size, layers or tilesets changed, load the scene again: ` and the key.
+  - Else each cell and mark changed is given to the game. When the records of the objects changed, the game builds them again, then the former ones are removed, so that a refused build keeps them; no other object is touched. Then the game gets the new level and its IDs.
 - `LiveObjects.setLevel(key, definitions)` lists the level and what may be placed in the in-game editor. A press selects an object; a drag of more than 4 pixels moves it; a press on nothing marks the point where a definition is placed, at the end of the last object layer; `REMOVE` removes. Each is one group of the document, with a mouse or by touch.
+- The game sets the level before it opens the interface. A position is not snapped there, and a definition is a `LevelObject` placed with its name and its values. A level without an object layer refuses a placement: `No object layer in the level: ` and the key.
 
 ### Level view
 
 - `LevelPreview` draws the backgrounds, then the layers in order (the tile maps, the objects by the sprite the launcher gives for their file or kind), then the particles, then the outlines of the collision shapes, through a camera at the scale of the game and a whole zoom from 1 to 8. The objects of files are built by `LevelObjects` in a world of the view; the factory of a kind is never called, its object is a marker.
 - No system runs: play, pause, step and time scale drive the tile animations, the sprites and the particles only. The music is not played.
 - After a group, an undo or a redo, the changed cells are set in the maps kept and the objects built again; a change of the size, the tile layers or a tileset builds the maps again. A file that cannot be loaded leaves the view as it is and gives a refusal.
+- The view reads the tilesets, the sheets and the object files as edited, and follows their changes (`LevelPreview.refresh`). It opens centered on the level.
 - The view and a game that draws the same level through the same camera give the same render commands.
 - The level has no render layer, so a background whose own layers are above that of the maps covers the tiles, as in a game that sets none.
 
 ### Level tab
 
 - At the left the layers, from the top one (add, remove, rename, up, down, hide in the view only, its collision outlines still drawn), and the inspector: the level, or the selected object with its position and its values, in the fields of the inspector of a document. The default of a field is the value of the definition, and only what differs is written.
-- At the right the palette of the selected tool. A new layer goes above the selected one. In the middle the view, with a grid, on at first, scroll bars, a drag of the middle button and the zoom.
+- At the right the palette of the selected tool. A new layer goes above the selected one, with the name `layer ` and a number, and is selected. In the middle the view, with a grid, on at first and hidden while a cell is under 4 pixels, scroll bars, a drag of the middle button and the zoom.
 - Each gesture is one group, undone as one; a refused one shows `Not applied: ` and the reason.
-- Tiles: paint, erase, fill a rectangle, pick, with an orientation. Auto-tiling is a toggle, off at first: a painted or erased cell goes through `place` and `destroy` of the map, and the group carries every cell they change; the orientation is then ignored.
+- Tiles: paint, erase, fill a rectangle, pick, with an orientation. Auto-tiling is a toggle, off at first: a painted or erased cell goes through `place` and `destroy` of the map, and the group carries every cell they change; the orientation is then ignored. A pick on an empty cell does nothing.
 - Select picks the object, else the shape, under the pointer, the top layer first, an object within half a tile at least; a drag moves it, or the point of a shape. `Delete` removes the selection, `Escape` drops the gesture.
-- Place puts the definition chosen in the palette (the object files of the project, then the kinds of the game) in the selected object layer. The shape tools draw a point, a rectangle by a drag, a polygon or a polyline by clicks ended by a double click, then ask a name.
+- Place puts the definition chosen in the palette (the object files of the project, then the kinds of the game) in the selected object layer. The shape tools draw a point, a rectangle by a drag, a polygon or a polyline by clicks ended by a double click, then ask a name; a cancel adds nothing. What is added is selected.
 - Positions snap to half a tile, unless the modifier of the system is held. Resize asks `width x height` and keeps the bottom-left corner.
 - The brush, the blocks, the marks, the places, the stage map and the hooks of a game: [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md).
 
 ### Game data of the editor
 
-A launcher gives with `EditorRegistry.getLevels()`: `setProperties(schema)`, the properties of its levels; `setObjects(registry)`, its object kinds, read for their ids and schemas only; `addSprite(id, sheet, animation)`, what a kind looks like; `addImport(entry)`, the import table. A group and a save of a level are checked against its tilesets as edited (ADR-0491). A file that a level or a tileset names and that is missing is an error at the member that names it.
+A launcher gives with `EditorRegistry.getLevels()`: `setProperties(schema)`, the properties of its levels; `setObjects(registry)`, its object kinds, read for their ids and schemas only; `addSprite(id, sheet, animation)`, what a kind looks like; `addImport(entry)`, the import table. A second sprite of a kind and a second import entry of the same type, property and value are refused; the two others replace what was set. A group and a save of a level are checked against its tilesets as edited (ADR-0491). A file that a level or a tileset names and that is missing is an error at the member that names it.
 
 ### Import of Tiled and LDtk
 
-- `LevelImporter.importLevel(source, level, tileSize, folder)` reads a Tiled map (`.tmj`) or one level of an LDtk project (`.ldtk`) with the loaders of the engine, and writes the level and a tileset file `<sheet>-tiles.json` per sheet into a folder. What the loaders refuse stays refused.
+- `LevelImporter.importLevel(source, level, tileSize, folder)` reads a Tiled map (`.tmj`) or one level of an LDtk project (`.ldtk`) with the loaders of the engine, and writes the level, named after the map or the LDtk level, and a tileset file `<sheet>-tiles.json` per sheet into a folder. The level of an LDtk project must be given, and a Tiled map takes none. What the loaders refuse stays refused.
 - The tile layers keep their names; the objects go to one layer `objects` above them. Tiles become meters with the tile size, `1.0` by default.
-- A `LevelImport` maps a Tiled type or an LDtk identifier, alone or with the value of one of its properties, to an object file or an id. The entry with a property wins over the one without, then the first registered. The object is placed at its center, with its name, and its properties become values by the type of the parameter that has their name.
+- A `LevelImport` maps a Tiled type or an LDtk identifier, alone or with the value of one of its properties, to an object file or an id. The entry with a property wins over the one without, then the first registered. The object is placed at its center, with its name, and its properties become values by the type of the parameter that has their name, that of the first trait of the file that has one; the property that chose the entry is not a value. A boolean is exactly `true` or `false`, an array of LDtk a list.
 - An object without an entry becomes a shape named after its type, else after its name: a rectangle when it has a size, else a point. One without a type nor a name is left out.
-- To review, one line each: a property no parameter reads, a value its parameter refuses, a reference to another entity, the rules of a Tiled wang set. Those of an object are also kept in its `comment`, after `To review: `.
+- To review, one line each: a property no parameter reads, a value its parameter refuses, a reference to another entity, the name of an object that became a shape named after its type, an object left out, the rules of a Tiled wang set. Those of an object are also kept in its `comment`, after `To review: `.
 - Refused: tile layers of different sizes, tilesets of different cell sizes, a layer without a name or with the name of another.
 - Every file is checked by the readers of the editor before one is written. A file that exists with the same bytes is kept, one with other bytes refuses the import.
-- `import <file> [--level <name>] [--tile-size <meters>] <folder>`: exit code `0`, `1` with lines to review, `2` refused, nothing written. The window offers it as `File > Import level...`, then opens the level.
+- `import <file> [--level <name>] [--tile-size <meters>] <folder>`: exit code `0`, `1` with lines to review, `2` refused, nothing written. The window offers it as `File > Import level...`, lists the files written in the project, keeps the opened documents and opens the level.
 
 ## API
 
@@ -168,7 +174,8 @@ Required: `width`, `height`, the `name` of a layer, `tileset` and `rows` of a ti
 ### `lionengine.tileset`, version 1
 
 - Required: `image`, `cellWidth`, `cellHeight`, `columns`, `rows`. Defaults: `margin` and `spacing` `0`, no `autoTileRules` (the key of a `lionengine.autotile` file), an empty list of `tiles`.
-- An entry of `tiles`: `tile`, its index; `collision`, `empty` by default, `solid`, `one-way` or `slope` with `slopeLeft` and `slopeRight`; `sides` and `marks` ([`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md)); `animation` with `frames`, `frameDuration` in seconds, optional `frameDurations` and `loop`.
+- An entry of `tiles`: `tile`, its index, required; `collision`, `empty` by default, `solid`, `one-way` or `slope` with `slopeLeft` and `slopeRight`, its two heights in `[-1, 2]`; `sides`, a list of `left`, `right`, `top` and `bottom`, and `marks`, a list of numbers in `[0, 31]`, both empty by default ([`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md)); `animation` with `frames`, tiles of the tileset, `frameDuration` in seconds, `loop` (`once`, `loop` or `ping-pong`), all three required, and optionally `frameDurations`, one per frame, over `frameDuration`.
+- The tile `0` is the top-left cell of the image, the next one is at its right. `TilesetWriter` leaves out what has its default value and the tiles that are empty and still.
 
 ## Lifecycle and threads
 

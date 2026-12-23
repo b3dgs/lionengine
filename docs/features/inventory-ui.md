@@ -20,7 +20,7 @@ Positions and sizes are in pixels of the logical frame, origin at the top left, 
 
 ### Layout
 
-- `PanelLayout` is immutable: a size, an optional background image, and areas placed from the top left of the panel. An id is unique among all the areas of the panel, and an area lies inside it.
+- `PanelLayout` is immutable: a size, an optional background image, and areas placed from the top left of the panel. An id is unique among all the areas of the panel, and an area lies inside it, a grid by its first cell.
 - A `GridArea` has the size of a cell and an optional cell image; its columns and rows are those of the inventory bound to it. A `PanelArea` is a slot or a button.
 
 ### Panel
@@ -60,7 +60,7 @@ Positions and sizes are in pixels of the logical frame, origin at the top left, 
 
 - `render(commands, width, height, layer)` draws the panels in order, each on one layer from `layer` on; the layer above them holds the highlight of the aimed rectangle, the held item and the box of the description.
 - A panel draws its background and cell images stretched to their areas, the icons scaled to their cells, the counts above `1` at the bottom right in the font of the theme, then the equipped items, centered in their slots at the size of their icon and without a count. A grid without an inventory draws nothing.
-- The held item is drawn at the size of its icon, centered on the pointer.
+- The held item is drawn at the size of its icon, centered on the pointer, with its count above `1`.
 - `InventoryStyle` is a `UiTheme` (font, scale `1`, padding, `#E0181818` for the box) with two colors: accept `#6000FF00`, refuse `#60FF0000`.
 
 ## API

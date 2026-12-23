@@ -24,7 +24,7 @@ Durations are in seconds. Everything runs on the runtime thread: the game calls 
 - `UdpTransport`: a non-blocking `DatagramChannel`, IPv4 and IPv6 literals only, without a lookup of names. Default port 19880, `[1024, 65535]`; a client binds an ephemeral port. A datagram has at most 1,200 bytes by default, `[512, 1472]`.
 - `LoopbackNetwork` links transports in the process, delivered at the next poll in the order sent.
 - `StreamTransport` carries the same datagrams over TCP, each framed by its length on two bytes, for a link that forwards TCP only (`adb forward`). The opening side announces the port it listens on; an answer uses the connection the peer opened. At most 64 connections, the oldest that never sent a datagram giving its place, and one connection per announced address. A server takes it beside UDP with `addTransport`.
-- `ConditionedTransport` applies `NetworkConditions` to what another transport receives: latency, jitter, and the ratios of loss, duplication and reordering, the same for the same seed and times. `NetworkConditions.PERFECT` changes nothing.
+- `ConditionedTransport` applies `NetworkConditions` to what another transport receives: latency, jitter, and the ratios of loss, duplication and reordering, the same for the same seed and times. The jitter alone never reorders. `NetworkConditions.PERFECT` changes nothing.
 - `send` refuses an oversized datagram; one received is dropped and counted (`getOversizedDrops`), as is one the system refuses to send (`getSendFailures`). A socket that cannot open or fails is a `NetworkException`. An update handles at most 2,048 datagrams per transport; a datagram from the port 0 is dropped.
 - `NetAddress.parse(literal, port)` refuses a host name, a leading zero in IPv4, and brackets or a zone in IPv6. An IPv4-mapped address becomes IPv4.
 
@@ -39,10 +39,11 @@ Durations are in seconds. Everything runs on the runtime thread: the game calls 
 ### Channels
 
 - Unreliable: sent once; a message older than the last delivered one of its type is dropped.
-- Reliable: delivered once and in order; sent again at most every 0.1 s until acknowledged. At most 256 are in flight and 1,024 waiting; beyond, the connection ends with `OVERFLOW`. Each fragment of a message counts as one.
+- Reliable: delivered once and in order; sent again at most every 0.1 s until acknowledged. At most 1,024 wait for their acknowledgement, 256 of them in flight; beyond, the connection ends with `OVERFLOW` at the next update. Each fragment of a message counts as one.
 - A message longer than a datagram is cut into fragments. A connection keeps at most 4 partial unreliable messages, for 1 s.
 - The size of the datagrams of a connection is that of the transport of the client.
 - An empty packet is sent after 0.1 s without traffic.
+- Messages leave at the end of the next `update()`, the unreliable ones first, in at most 32 packets that carry reliable messages per update and peer.
 
 ### Join
 
@@ -82,15 +83,15 @@ sequenceDiagram
 - `PlayerInfo`: an id from `1`, never reused in a session (`0` is the server), a name, a host flag, the round trip and properties. `PlayerList` is the same on every peer, ordered by id, and updated in place.
 - A name has 1 to 24 characters once trimmed, no control character, and is unique whatever the case.
 - A server takes 16 players by default, the host included, `withMaxPlayers` in `[1, 64]`. The host is who joins through `addHostTransport`.
-- A player has at most 16 properties: a key `[a-z][a-z0-9_-]*` of at most 32 characters, a value of at most 128. The server sets them with `setProperty`; a client asks with `requestProperty`, which the `PropertyValidator` may refuse with a text.
-- `requestName` is checked like the name of a join. The requests of a player are limited to 32 in a row, then 16 per second (`withRequestLimit`); beyond, the request is refused to its sender alone, with `RATE_LIMITED` for a name.
-- A `PlayerListener` hears a player joined, left with its reason, renamed, a property changed, and on a client its own request refused. A client that joins hears a joined event for each player there, itself last.
+- A player has at most 16 properties: a key `[a-z][a-z0-9_-]*` of at most 32 characters, a value of at most 128. The server sets them with `setProperty`; a client asks with `requestProperty`, which the `PropertyValidator` may refuse with a text of at most 128 characters; a request that changes nothing is ignored, one above the 16 properties is refused with an empty text.
+- `requestName` is checked like the name of a join. The requests of a player are limited to 32 in a row, then 16 per second (`withRequestLimit`, `[1, 256]` and `[1, 100]`); beyond, the request is refused to its sender alone, with `RATE_LIMITED` for a name.
+- A `PlayerListener` hears a player joined, left with its reason, renamed, a property changed, and on a client its own request refused. A client that joins hears a joined event for each player there, itself last; one whose connection ends hears a left event for each player, then `onDisconnected`.
 - The round trips reach every peer once per second.
 - The server kicks with a text of at most 128 characters, opens and closes the join (`setJoinable`), and changes its name. Its `close()` tells every player `SERVER_SHUTDOWN`.
 
 ### Chat
 
-- `sendChat(targetId, text)` to everyone (`ChatMessage.EVERYONE`) or to one player, a text of 1 to 256 characters without a control character. The server relays it with the id and the name of its sender; the sender receives its own message.
+- `sendChat(targetId, text)` to everyone (`ChatMessage.EVERYONE`) or to one player, a text of 1 to 256 characters without a control character. The server relays it with the id and the name of its sender; the sender receives its own message, and the listeners of the server hear every message relayed, a private one included. The request of a client to a player who is not there is dropped without notice; the same call on the server is an `IllegalArgumentException`.
 - A `ChatFilter` may change the text, or drop it with `null`. A text it returns that is not valid is an `IllegalStateException`.
 - A player may send 5 messages in a row, then one per second; an excess is dropped and its sender hears `onChatLimited`. The messages of the server have the sender `0`, no limit and no filter.
 
@@ -109,7 +110,7 @@ sequenceDiagram
 
 - `Discovery.start()` searches for 1 s by default, `[0.1, 10]` s; `broadcast(port)` asks the local network, `query(address)` a known server. A request goes at once, then every 0.5 s; at most 64 targets and 256 servers.
 - `getServers()` gives a `ServerInfo` per address: name, game, versions, content hash, players, maximum, joinable, round trip; `isCompatible(config)` tells whether a join would pass these checks.
-- A server answers any sender, at most once every 0.1 s per address.
+- A server answers any sender, at most once every 0.1 s per address, over 256 addresses at a time; the rest is dropped as `DropCause.LIMIT`.
 - Only `UdpTransport.openBroadcast()` may broadcast.
 
 ## API

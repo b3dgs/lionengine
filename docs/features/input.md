@@ -40,7 +40,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 - A digital action is down while one of its codes, axes or touch areas, or the game itself, holds it. `wasPressed` and `wasReleased` belong to exactly one step: the first one after the event. With no step in an iteration they wait. A press and a release before the same step give both edges with `isDown` false.
 - Key repeat, and the release of a code that is not held, are ignored.
 - `getPressedCode()`: the first button pressed since the step before, in order of delivery, bound or not (a key, a pointer button, a gamepad button, never an axis), else `InputState.NO_CODE`. It belongs to one step, so the press that opens a capture is not the one captured (ADR-0111).
-- `getPushedAxis()` and `getPushedSign()`: in the same way, the first half of an axis pushed as far as `0.5`.
+- `getPushedAxis()` and `getPushedSign()`: in the same way, the first half of an axis pushed as far as `0.5`, counted again only after it fell under `0.4`.
 - `setHeld(action, down)` and `setValue(action, value)` are the controls of the game itself, seen at the next step beside the bindings; a value is clamped to `[-1, 1]` (`REQ-IN-014`).
 
 ### Axes and analog values
@@ -66,7 +66,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - `InputState.getTypedText()`: the characters typed since the step before, as code points, once, in order, with the layout and the modifiers applied and the repeats of a held key included. They wait when no step runs.
 - At most 64 characters wait (`TypedText.CAPACITY`); the others are dropped and counted.
-- A control character (backspace, enter, tab) or half a surrogate pair is never typed text: `TypedText.isTypable`. Backspace and enter are read as `Key` codes. A focus loss keeps the characters that wait.
+- A control character (backspace, enter, tab) or half a surrogate pair is never typed text: `TypedText.isTypable`. AWT, GLFW and the hardware keyboard of Android give typed text, a gamepad never does. Backspace and enter are read as `Key` codes. A focus loss keeps the characters that wait.
 
 ### Devices
 
@@ -84,7 +84,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 ### Touch areas and pinch
 
-- `InputState.getTouchAreas()` holds rectangles in pixels of the logical frame. An area holds its digital action, or gives `1` or `-1` (`add`, `addNegative`) to its analog action, while a pointer inside the frame is on it, from the step of the touch. The areas of one analog action add up, clamped to `[-1, 1]`.
+- `InputState.getTouchAreas()` holds rectangles in pixels of the logical frame. An area holds its digital action, or gives `1` or `-1` (`add`, `addNegative`) to its analog action, while a pointer inside the frame is on it, from the step of the touch. The areas of one analog action add up, clamped to `[-1, 1]`. An area holds nothing while the bindings do not declare its action.
 - The areas are off until `setEnabled(true)`; one area is hidden with `setEnabled(area, false)`. The left and top edges belong to a rectangle, the right and bottom ones do not. `find(x, y)` gives the first usable area, or `TouchAreas.NONE`.
 - `PinchGesture.update(state, eligible)` runs once per step, after `advance()`. A pinch starts when exactly two pointers inside the frame pass the filter, the lower index first; the filter is asked only while no pinch runs. A third finger is ignored. When one of the two leaves the frame or is lifted the pinch ends, and no other starts in that step.
 - `getScale()` is the distance over the distance of the last scale given, once the change reaches the dead zone, `2` pixels by default (`PinchGesture.DEFAULT_DEAD_ZONE`), and `1` otherwise. A distance under `1` pixel counts as `1`. `getCenterX()` and `getCenterY()` are the middle of the fingers. It knows no zoom and has no code (ADR-0353).

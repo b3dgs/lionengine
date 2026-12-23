@@ -51,7 +51,7 @@ The tools of the level tab that draw a level by shape rather than by tile, put b
 
 ### Places
 
-- An entry is a click; a checkpoint, a drag for its area then a click for its restart point; an exit, a drag for its area. A name is asked. A new exit leads to the first entry of the level itself, with the transition `FADE`, so a level without an entry refuses it.
+- An entry is a click; a checkpoint, a drag for its area then a click for its restart point; an exit, a drag for its area. A name is asked. A new checkpoint takes the order after the highest one. A new exit leads to the first entry of the level itself, with the transition `FADE`, so a level without an entry refuses it.
 - The select tool picks and moves a place. The inspector edits its name; the order of a checkpoint; the target level of an exit, among the levels of the project, its entry, among those of the target, and its transition. An order or a name already used is refused at its field.
 
 ### View
@@ -76,7 +76,7 @@ Given by the launcher with `EditorRegistry.getLevels()` (`LevelData`):
 ### Stage map
 
 - `StageMap.of(workspace)`: a node per level file, each as edited, and an edge per exit, with its name, its target, its entry and its transition. A level that the reader refuses is a node with its message.
-- Its problems: `No exit leads to this level and it is not a start level`, `No exit`, `Exit leads to a level that is refused or missing: ` with the exit and its target.
+- Its problems, where an exit of a level to itself does not reach it: `No exit leads to this level and it is not a start level`, `No exit`, `Exit leads to a level that is refused or missing: ` with the exit and its target.
 - The layout is computed, never stored: a column per number of exits from a start level, the levels that no start reaches in a last column, and the order of the keys in a column. Without a start level, the first level in the order of the keys is the start.
 - `View > Stage map` opens a tab with the boxes, the arrows and the list of the problems. A double click on a box opens its level; on an arrow, the level of the exit with the exit selected. It follows the workspace.
 

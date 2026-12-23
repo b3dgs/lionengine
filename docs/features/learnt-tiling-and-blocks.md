@@ -45,6 +45,7 @@ The engine learns from finished maps which tiles stand side by side, fills a dra
 - `TileBlock.cut` reads a rectangle of a map, with the marks of a `TileMarks` when one is given. `withSide(side, name)` gives a copy with a side named, or cleared by `null`.
 - `meets(side, other)` is true when the side and the facing one of the other block have the same name: right meets left, top meets bottom.
 - `put(map, marks, tx, ty)` checks every tile and orientation first, then writes every cell of the rectangle, the empty ones included, through `TileMap.set`. With a `TileMarks` it writes the own marks too, none for a block without marks.
+- A cut and a put refuse a rectangle that is not inside the map (`IndexOutOfBoundsException`), marks of another map (`IllegalArgumentException`) and a closed map (`IllegalStateException`), with nothing changed.
 - `TileBlocks` holds the blocks of one tileset in order; a name given twice is refused, `find` gives `null` for an unknown name.
 
 ## API

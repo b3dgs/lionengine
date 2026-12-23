@@ -37,7 +37,7 @@ sequenceDiagram
 
 - `ReplicationSchemaBuilder` registers, in the same order on both sides:
   - the replicated traits, a `ReplicatedTrait` each: a registry id, the trait type and its `TraitCodec`; at most 64;
-  - the types of objects, a registry id and a `ReplicatedTypeFactory`, which adds what its side needs (sprites on a client, the mind of a unit on the server); predicted or not;
+  - the types of objects, a registry id and a `ReplicatedTypeFactory`, which adds what its side needs (sprites on a client, the mind of a unit on the server), on a client before the traits of the snapshot are written; predicted or not;
   - the actions of the input, at most 64 digital and 16 analog.
 - `hash()` covers these registrations. `configure(config, gameTypes...)` puts it into the `ServerConfig` or the `ClientConfig` and registers the two message types of the module before those of the game; a world refuses a session without them.
 - A `TraitCodec` is stateless and writes the same bytes for the same values. It refuses a value with `NetReader.fail()`. `interpolate` returns `false` by default: the older value is shown.
@@ -54,7 +54,7 @@ sequenceDiagram
 ### Client
 
 - `ClientWorld.update(stepSeconds)`, once per step: the session; the newest snapshot; one world tick, or zero or two while it aligns; then the proxies are set to the values to show.
-- Applying a snapshot flushes the pending changes of the game, creates and removes the objects, then writes every replicated trait. A `Replicated` trait tells the network id, the type and the owner. `findObject(networkId)` finds an object.
+- Applying a snapshot flushes the pending changes of the game, creates and removes the objects, then writes every replicated trait. An object whose type changed is removed and made again. A `Replicated` trait tells the network id, the type and the owner. `findObject(networkId)` finds an object.
 - Every object that is not predicted carries `NetProxy`. The systems of a client exclude `getProxies()`: the standard systems take it as an excluded storage (`REQ-STD-011`), and those of the game do the same.
 - A game that adds or removes `Replicated` or `NetProxy`, removes a replicated object or one of its replicated traits on a client fails at the flush with an `IllegalStateException`. The traits and objects of the client alone are free.
 - An invalid snapshot is dropped before the world changes, and the client leaves with `PROTOCOL_ERROR`, its world kept. A codec that reads back a wrong length is an `IllegalStateException`.
@@ -62,8 +62,9 @@ sequenceDiagram
 ### Interpolation
 
 - The tick shown is the newest snapshot applied, plus the updates since, less the delay: 2 snapshot intervals by default, 0.1 s at the defaults, `setInterpolationDelay` in `[0, 1]` s. It never goes back and stays within the 32 newest snapshots.
-- A trait is read from the snapshot at or before this tick, then interpolated toward the next one when both hold it. A trait the older one lacks takes the value of the first later one that holds it. Without a newer snapshot, the last values are held.
+- A trait is read from the snapshot at or before this tick, then interpolated toward the next one when both hold it. A trait the older one lacks takes the value of the first later one that holds it. Without a newer snapshot, the last values are held. A delay of `0` shows the newest snapshot exactly.
 - An object removed leaves at once, a new one is there at once.
+- The systems of the update that applies a snapshot see its values; those of the other updates, and the rendering, see the values shown.
 
 ### Inputs
 
@@ -76,14 +77,14 @@ sequenceDiagram
 ### Alignment of the ticks
 
 - Each snapshot carries the lead of the inputs: the smallest margin, in ticks, with which the frames of this player arrived. The client aims at 2 ticks (`setTargetInputLead`, `[0, 10]`).
-- A lead below 1 makes the next update run two ticks, the extra one with the held states and no edge; a lead above the target plus 3 makes it run none. At most one such update in 10.
-- The client tick starts, and jumps when it is more than 60 ticks away, at the tick of the snapshot, plus one, plus the round trip rounded up, plus the target. A jump clears the prediction history.
+- A lead below 1 makes the next update run two ticks, the extra one first, with the held states and no edge; a lead above the target plus 3 makes it run none: the world does not advance, and the edges of the input go to the next frame. At most one such update in 10.
+- The client tick starts once a round trip is measured, and jumps when it is more than 60 ticks away, at the tick of the snapshot, plus one, plus the round trip rounded up, plus the target. A jump clears the prediction history, and the leads of the next round trip plus two snapshot intervals are ignored.
 - `hasStepRateMismatch()`, with one warning in the log per connection, tells a client whose loop runs more than 1 % away from the step rate of its server.
 
 ### Prediction
 
 - An object of a predicted type owned by the local player has no `NetProxy`: the systems of the client simulate it with `getInput()`. The marker follows a change of owner.
-- The client keeps 64 ticks of frames and of the encoded state of these objects. At the snapshot of a tick it holds, equal bytes change nothing. Different ones write the state of the server, then replay every later tick with its frame; `isReplaying()` is then `true`, and the systems of a game skip their sounds and effects.
+- The client keeps 64 ticks of frames and of the encoded state of these objects. At the snapshot of a tick it holds, equal bytes change nothing. The predicted objects are compared together: one difference writes the state of the server into all of them, then replay every later tick with its frame; `isReplaying()` is then `true`, and the systems of a game skip their sounds and effects.
 - For a tick that is not kept, the state of the server is written without a replay.
 - `getStats()` gives `ClientWorldStats`: corrections, snaps, lead, updates of two ticks and of none, jumps, snapshots dropped for lack of a baseline, snapshots of another epoch.
 

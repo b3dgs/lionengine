@@ -19,7 +19,7 @@ Positions, radii and heights are in pixels of the logical frame; colors are `0xR
 
 ### Stages
 
-- An effect and a lighting are stages of the `CommandBuffer`, added at a layer in the current viewport and removed by `clear()`. The line scroll of [`raster-effects.md`](raster-effects.md) is another one.
+- An effect and a lighting are stages of the `CommandBuffer`, added at a layer in the current viewport, the whole frame by default, and removed by `clear()`. The line scroll of [`raster-effects.md`](raster-effects.md) is another one.
 - A stage runs after every entry of a layer lower than or equal to its own, and before every entry of a higher one. The stages of one layer run in the order they were added, whatever their kind. The output filters run on the final frame, after them all.
 - A stage reads the whole frame and writes inside its viewport only, clipped to the frame: each view of a split screen has its own effects and lights.
 - Every renderer presents every stage. The recording backend of `test-support` records them and draws nothing.
@@ -27,7 +27,7 @@ Positions, radii and heights are in pixels of the logical frame; colors are `0xR
 ### Effect
 
 - `effect(layer, filter)` takes a custom filter of the kind `FilterKind.POST`; another one is refused: `Not a custom post filter: <filter>`.
-- The filter runs at the logical size, on its input and its output. On the GPU it is its shader or its passes with the standard uniforms, a scale of a pass being relative to the logical size; on `render-awt` its `CpuFilter`, called once per use.
+- The filter runs at the logical size, on its input and its output. On the GPU it is its shader or its passes with the standard uniforms, a scale of a pass being relative to the logical size; on `render-awt` its `CpuFilter`, called once per use. `u_time` and `u_frameCount` have the values the output chain gets in the same frame.
 - A filter that the renderer does not support (`RenderBackend.isSupported`) is skipped without an error.
 - A filter has one set of parameters, those of `RenderBackend.setParameter`, shared with its use in the output chain.
 
