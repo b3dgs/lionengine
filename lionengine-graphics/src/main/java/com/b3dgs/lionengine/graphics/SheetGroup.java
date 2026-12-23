@@ -282,7 +282,7 @@ public final class SheetGroup
 
     /**
      * Creates another group, empty, over the image cache of this one, for a loader that adds several sheets in one call
-     * and must leave this group unchanged when one of them fails (REQ-MAP-015, REQ-MAP-019).
+     * and must leave this group unchanged when one of them fails (REQ-MAP-011, REQ-MAP-015).
      *
      * <p>
      * The loader adds its sheets to the new group first: an image that is missing, cannot be read or decoded, does not

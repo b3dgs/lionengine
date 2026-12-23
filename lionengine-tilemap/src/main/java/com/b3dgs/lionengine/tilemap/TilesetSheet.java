@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * A loader checks every tileset with {@link #check(SheetGroup, Resources)}, then adds them together with
  * {@link #addAll(List, SheetGroup)}, so that a file that is refused, or an image that fails, adds nothing to the group
- * (REQ-MAP-015, REQ-MAP-019). A group may hold a sheet under the id already, which is then shared: it must be a grid,
+ * (REQ-MAP-011, REQ-MAP-015). A group may hold a sheet under the id already, which is then shared: it must be a grid,
  * never a frame sheet, whose cells have the size of the tiles and are enough for them.
  * </p>
  *

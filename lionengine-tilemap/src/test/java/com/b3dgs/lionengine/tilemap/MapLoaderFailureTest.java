@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of a load of {@link TiledMapLoader} and {@link LdtkMapLoader} that fails late: on the image of its last
  * tileset, found only when the image is read (not an image, unreadable, smaller than its grid, above the limit of the
- * cache), or on the name of a Tiled layer (REQ-MAP-015, REQ-MAP-019, tile-map-extensions.md, "Files and formats").
+ * cache), or on the name of a Tiled layer (REQ-MAP-011, REQ-MAP-015, tile-map-extensions.md, "Files and formats").
  *
  * <p>
  * The map uses three tilesets, from the bottom layer: a new valid one, one whose sheet is in the group before the load,
