@@ -37,7 +37,7 @@ Each factory and reader of a definition file declares its parameters once, as da
 - `list()`, `map(keys, choices)` and `orRange()` turn a declaration into a list, a map or a number-or-range of that type.
 - A parameter also has a description in English, which is required; a `Unit` (`NONE` by default); a minimum and a maximum, inclusive; a `step`, the increment an editor offers, which refuses nothing; and two flags: `basic()`, shown first, and `playerEditable(labelKey)`, a value a game may let its players change, with the key of its label in the strings files.
 - Unit, range and step are for a number only. A unit is declared for the reader and never converts a value.
-- A default is not checked against its constraints at the declaration: the completeness suite does it. An object has no default, nor has a free value; a list or a map of them has an empty default or none.
+- A default is not checked against its constraints at the declaration: the completeness suite does it. A `null`, or a range that is not two ordered numbers, is refused there. An object has no default, nor has a free value; a list or a map of them has an empty default or none.
 - A name declared twice is refused. A schema is closed when a registry registers it, with its nested schemas, or by `close()`; a later declaration is an `IllegalStateException`.
 
 ### Reading
@@ -54,6 +54,7 @@ Each factory and reader of a definition file declares its parameters once, as da
 - **Lists**: `minCount`, `maxCount`, and `sameCount(list)`, as many elements as another list of the same object when both are present. The error is at the list.
 - **Number or range**: `orRange()` accepts a number or `[min, max]`, read as a list of two numbers, a single number twice. Unit and bounds apply to both. An array of another size, or a minimum above the maximum, is refused at the array.
 - **Not below another number**: `notBelow(number)`, of the same schema and type. The value is compared with the other as written, else with its default, and refused at its own place.
+- `sameCount` and `notBelow` are for a member of a schema, not for the elements of a list or a map.
 - **Lengths**: `minLength` and `maxLength` of a text, a resource key or a registry id, in Unicode code points; before a list or a map they apply to each element. The keys of a map have no length.
 - **Opaque colors**: `opaque()` accepts `#RRGGBB` only.
 - **Dotted names**: `dottedNames()` on an object makes the errors of its members name them with their path, such as `size.start`.
@@ -64,7 +65,7 @@ Each factory and reader of a definition file declares its parameters once, as da
 - A map is an object whose keys are data. The kind of its keys is `TEXT`, `REGISTRY_ID`, `CHOICE` with the accepted keys, or `COLOR`. Its values have one type. It is read as an unmodifiable map in the order of the file.
 - Every member is an entry, `comment` included, unless the map declares `skipComment()`.
 - A color key is read as `#AARRGGBB` in capitals; the same color written twice in two forms is refused at the second entry.
-- An invalid key or value is refused at the value of the entry, the key named as the parameter.
+- An invalid key or value is refused at the value of the entry, the key named as the parameter; a color key is named as it is written.
 - The values of a map of registry ids may be registered objects: the schema of each is the one its registry gives, as the `traits` of an object file.
 - A map has no minimum nor maximum count.
 
@@ -77,7 +78,7 @@ Each factory and reader of a definition file declares its parameters once, as da
 ### Alternatives
 
 - `Schema.alternatives(name)` groups parameters that exclude each other, such as a radius, or a width and a height: a description and at least two named alternatives of at least one member, each member in one alternative only. It ends with `required()` or `optional()`.
-- `read(configuration)` gives the index of the alternative present, `-1` when there is none and the group is optional. Members of two alternatives are refused at the first member of the second one, named as the parameter; a required group without member is refused at the object, the group named.
+- An alternative is present when one of its members is. `read(configuration)` gives the index of the alternative present, `-1` when there is none and the group is optional. Members of two alternatives are refused at the first member of the second one, named as the parameter; a required group without member is refused at the object, the group named.
 - The factory reads the members of the alternative present only, so a required member is required in its alternative.
 
 ### Registries and formats
@@ -122,7 +123,7 @@ The JSON Schemas (draft 2020-12) made from the schemas are in [`editor-command-l
 
 ## Files and formats
 
-The members of a format are in the page of its feature, and in its schema. Those of two traits of an object file, which no other page lists:
+The members of a format are in the page of its feature, and in its schema. Those of two traits of an object file, whose rules are in [`rigid-bodies.md`](rigid-bodies.md) and [`collision.md`](collision.md):
 
 | Trait | Member | Accepted, default |
 |---|---|---|

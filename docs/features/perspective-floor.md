@@ -19,7 +19,7 @@ Units: pixels of the logical frame, X to the right, Y down on the screen; the sc
 
 ### Model
 
-- The row `i`, `0` at the far edge, has the scale `scale_i = scaleTop + (scaleBottom - scaleTop) * (i + 0.5) / H`. The ratio `scaleBottom / scaleTop` is the depth: `1` is flat.
+- The row `i`, `0` at the far edge, has the scale `scale_i = scaleTop + (scaleBottom - scaleTop) * (i + 0.5) / H`. The ratio `scaleBottom / scaleTop` is the depth: `1` is flat. The horizon of a plane that is not flat is `scaleTop * H / (scaleBottom - scaleTop)` rows beyond the far edge.
 - The phase, in texels, is `frac((scrollX * nearFactor + drift) / (W * scaleBottom)) * W`, computed from the scroll at each frame. The drift term is what the plane moved by itself and what keeps it in place after a change at a scroll, wrapped modulo `W * scaleBottom`.
 - The pixel `x` of a row, from the left edge of the plane, is at `u = ((x + 0.5 - cx) / scale_i + phase) mod W` and shows the texel `floor(u)`; `cx` is the vanishing point.
 - The row `i` moves at `nearFactor * scale_i / scaleBottom` times the scroll, so the near edge moves at `nearFactor` times the scroll. All rows come back together after `W * scaleBottom / nearFactor` pixels of scroll.
@@ -35,7 +35,7 @@ Units: pixels of the logical frame, X to the right, Y down on the screen; the sc
 | `setFactor(near, y)` | `1`, `1` | finite |
 | `setOffset(x, y)` | `0`, `0` | finite |
 | `setDrift(pixelsPerSecond)`, positive to the right | `0` | finite |
-| `setVanishingX(x)`, from the left edge of the plane | the center of its width (`isCentered()`) | finite |
+| `setVanishingX(x)`, from the left edge of the plane | the center of its width (`isCentered()`, `getVanishingX()` then giving `0`) | finite |
 | `setOrientation` | `FLOOR` | `FLOOR`, `CEILING` |
 | `setWidth(pixels)` | the width of the frame | positive |
 | `setLayer(layer)` | `0` | any |
@@ -48,9 +48,9 @@ Units: pixels of the logical frame, X to the right, Y down on the screen; the sc
 ### Line table
 
 - `LineTable(lines)` holds, per line, a source row, a start and a step, the last two in `1/4096` of a texel (`LineTable.ONE`). A new table shows each line as it is. A shift to the right by `o` pixels is the start `-o * ONE` with the step `ONE`.
-- The pixel `x` of a line shows the column `floor((start + x * step) / 4096)`, computed in whole numbers by every renderer. A plane writes the start `floor(u_0 * 4096)` and the step `round(4096 / scale_i)`.
-- `lines(table, width, wrap)` draws the last entry of the buffer `width` pixels wide and one row per line of the table, from its position rounded down. `WrapMode.REPEAT` takes the column modulo the width of the source rectangle, `CLAMP` repeats its ends. A line whose source row is outside the source rectangle draws nothing.
-- The entry is ordered, clipped, tinted, faded and blended as every entry; its scale, rotation, pivot, normal map and raster are not used. Under a lighting, it hides the normals below it as an entry without normal map. Sampling is nearest neighbor.
+- The pixel `x` of a line shows the column `floor((start + x * step) / 4096)`, computed in whole numbers by every renderer. A plane writes the start `floor(u_0 * 4096)` and the step `round(4096 / scale_i)`: the rounding moves the far end of a row by at most its width divided by 8192, in texels.
+- `lines(table, width, wrap)` draws the last entry of the buffer `width` pixels wide and one row per line of the table, from its position rounded down. `WrapMode.REPEAT` takes the column modulo the width of the source rectangle, `CLAMP` repeats its ends. A line whose source row is outside the source rectangle draws nothing, nor does a texel outside the texture.
+- The entry is ordered, clipped, tinted, faded and blended as every entry; its scale, rotation, pivot, normal map and raster are not used. Under a lighting, it hides the normals below it, where it covers the frame at half its opacity or more, as an entry without normal map. Sampling is nearest neighbor.
 - Every renderer draws both sources; there is no capability query.
 - `render-awt` and `render-opengl` draw the same pixels: exactly for an opaque texel of an untinted entry and for a line scroll, within 2 units per channel for a tinted, faded or blended one.
 
@@ -64,7 +64,7 @@ Under a camera at the height `h` above the floor, with the horizon at the screen
 
 ### Budgets
 
-- `render-awt`: a plane of 96 rows at 640 by 360 pixels costs at most 0.2 ms as a median, and no more than the same image drawn unscaled. The benchmark reports a miss of the comparison beyond 20 %.
+- `render-awt`: a plane of 96 rows at 640 by 360 pixels costs at most 0.2 ms as a median, and no more than the same image drawn unscaled. `AwtLinesBenchmarkTest` holds both: it runs in the trend job, not in the build of a pull request, and reports a miss of the comparison beyond 20 %. A plane with a tint is measured without a budget.
 - `render-opengl`: one draw call for that plane, no texture uploaded, no shader of its own. A plane whose lines give more than 1,024 strips, such as a narrow image at small scales, takes more calls.
 - Memory: the image and a table, never a resized row.
 
@@ -93,7 +93,7 @@ A background file (`lionengine.background`) describes planes and parallax layers
 
 ## Platforms
 
-- `render-opengl` cuts each line into strips read near the centers of their texels, on the desktop and on Android. On a device whose fragment stage has only medium precision, a pixel may show a neighboring texel.
+- `render-opengl` cuts each line into strips read near the centers of their texels, on the desktop and on Android. On a device whose fragment stage has only medium precision, a pixel may show a neighboring texel: no test runs on such a device.
 - The parity of the renderers is checked on Mesa llvmpipe and on the Android emulator, not on a hardware GPU.
 
 ## Editor impact

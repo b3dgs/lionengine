@@ -25,7 +25,7 @@ The in-game editor in the hands of a player: in any build, release included, a p
   - `MOVE`: its `x` and `y` replaced;
   - `REMOVE`: an object removed, alone in its group;
   - `VALUES`: its `player-editable` values, read in the schema its id has in the registry `kinds`. An object placed with values needs it too.
-- `addPlayerLevel(key, template)`: a level of the player served under a key that no packaged file holds, made from a shipped level. Its operations are given by `allowLevel` for its key.
+- `addPlayerLevel(key, template)`: a level of the player served under a key that no packaged file holds, made from a shipped level, not from another level of the player. Its operations are given by `allowLevel` for its key, without which the level is not served.
 - `check(document, group)` refuses a group with one operation out of the scope, `Not allowed for a player: <op> <path>`. The `test` operations are always accepted.
 - The scope is checked when the player makes a change and when a patch is read, so a patch file written by hand reaches nothing more.
 
@@ -33,7 +33,7 @@ The in-game editor in the hands of a player: in any build, release included, a p
 
 - The patch of the document `<key>` is a `lionengine.journal` file ([`edit-documents.md`](edit-documents.md)) at `edit/player/<key>` in the save store of the game (`PATCH_FOLDER`, `getPatchKey`), written whole with its backup.
 - `getProvider()` is placed first in the `Resources` the game reads its data with. It serves the documents that have a patch and the levels of the player, with the patch applied over the shipped document at each opening, and leaves every other key to the next providers. The readers of the game change nothing.
-- Each group applies in order when its base is the hash of the document before it, or else when its `test` operations pass. Else it is skipped. A group that the reader of the format refuses, or that is out of the scope on its own base, is refused; out of the scope on a changed document, it is skipped.
+- Each group applies in order when its base is the hash of the document before it, or else when its `test` operations pass. Else it is skipped. A group that the reader of the format refuses, that is of another document, or that is out of the scope on its own base, is refused; out of the scope on a changed document, it is skipped.
 - `getReport(key)` gives the outcome of the last opening of a document, `null` before it: applied, skipped and refused groups with their reasons. The game tells the player. `getError(key)` gives the reason of a patch unreadable in both copies: the shipped data is then served.
 - A save writes the groups that applied, then the new ones: a group that does not apply is dropped at the next save of its document, not before.
 - `reset(key)` deletes the patch: the next load gives the shipped data.
@@ -51,7 +51,7 @@ The in-game editor in the hands of a player: in any build, release included, a p
 
 ### Fox Hop
 
-- The menu offers to play, to edit and to reset "my meadow", a level of the player made from the shipped meadow, on the desktop and on Android. The monsters, the posts and the light crates of the level are its definitions, with every operation.
+- The menu offers to play, to edit and to reset "my meadow", a level of the player made from the shipped meadow, on the desktop and on Android. The monsters, the posts and the light crates of the level are its definitions, with every operation; the kind of a monster is flagged `player-editable`.
 - When the level loads, one line counts the changes that do not apply.
 - The game links `edit-live` in every build and `edit-session` in none that is released, which `scripts/package-showcase.sh` and the Gradle build of the Android showcase check.
 
@@ -77,7 +77,7 @@ Shared code. On Android the store is the private storage of the application ([`s
 
 ## Editor impact
 
-This is the editor. It adds no format; a game flags the parameters of its own schemas `player-editable`. No parameter of the engine is flagged.
+This is the editor. It adds no format; a game flags the parameters of its own schemas `player-editable`. No parameter of an engine schema is flagged.
 
 ## Tests
 

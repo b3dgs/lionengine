@@ -40,6 +40,7 @@ Units: meters, seconds, degrees counter-clockwise, Y up.
 
 - `render(commands, scale, offsetX, offsetY, factor)` takes `getScale()`, `getOffsetX()` and `getOffsetY()` of the `CameraView` of the frame and the presentation factor of the loop, in `[0, 1]`. A particle is at `x * scale + offsetX`, `offsetY - y * scale`; its position and its rotation are interpolated.
 - The size, the color and the opacity go from their start to their end along the easing over `age / life`. The size is the width of the image in meters, never below `0`; the opacity is clamped to `[0, 1]`. A particle of size or opacity `0` adds no entry.
+- A scale that is not finite and positive, an offset that is not finite or a factor outside `[0, 1]` is an `IllegalArgumentException`.
 - The image is a white pixel of the emitter, tinted by the color, or the cells of a `SpriteSheet` from the first to the last frame of the definition: one drawn at random and kept (`ParticleFrames.RANDOM`), or in order over the life (`LIFE`). The particle turns around the center of its cell.
 - The entries take the blend mode of the definition and the layer of the emitter (`setLayer`, `0` by default).
 

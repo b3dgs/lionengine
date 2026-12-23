@@ -30,7 +30,7 @@ The workspace, the inspector, the views and the shell are those of [`desktop-edi
 
 - `SheetPreview` loads the document with `SheetLoader`, its image with the resources of the file into the textures of the view. A document of another format is refused: `Not a sheet file: <format>`.
 - Two modes. `SHEET`, the initial one: the whole image, centered in the logical frame, at its left or top edge when it is larger than the frame. `ANIMATION`: the selected animation, the pivot of the sheet at the center of the logical frame.
-- The first animation is selected at the opening. `selectAnimation(name)` plays another from its start and refuses an unknown name.
+- The first animation is selected at the opening, none when the sheet has no animation. `selectAnimation(name)` plays another from its start and refuses an unknown name.
 - `getCellAt(frameX, frameY)` gives the index of the cell under a point of the logical frame, or `NO_CELL`.
 - `reload(document)` follows a change. The `SheetReloader` of `edit-live` gives the sheet its new animations: the sprite keeps its frame and the time spent in it. When it refuses (the cells or the pivot changed), or when the document names another image, the sheet is built again and the selected animation plays from its start, the first one if its name is gone.
 - A sheet that cannot be built, such as one whose image cannot be read, leaves the view as it is: `reload` returns `false` and `getRefusal()` says why; the document keeps the change. At the opening, the exception of the reader goes out of the constructor.
@@ -39,11 +39,11 @@ The workspace, the inspector, the views and the shell are those of [`desktop-edi
 
 - `ObjectPreview` owns a world of its own, over `TraitFactoryRegistry.copy(world)` of the registry of the editor: the same ids, schemas and factories, shared. The world of the registry never creates an object.
 - `copy(world)` registers the trait types of the registry in the other world, once each, and changes neither the source nor its world. It refuses a world that already holds one of the types, before it registers any. It is a snapshot of the registrations at the call. `getStorage(type)` gives the storage of a type in the world of a registry, or `null`.
-- The preview reads the document with `ObjectDefinition.read` and creates one object. When the file names no `lionengine:transformable`, the preview adds one at the origin to its object, never to the file.
+- The preview reads the document with `ObjectDefinition.read` and creates one object. A document of another format is refused, `Not an object file: <format>`, and at the opening the exception of the reader goes out of the constructor. When the file names no `lionengine:transformable`, the preview adds one at the origin to its object, never to the file.
 - No system runs: the object stands where it is created. Play and pause drive the animation of its sprite only.
 - The camera is centered on the origin, at the scale of the game multiplied by the zoom.
 - `reload(document)` removes the object and creates it again from the new definition, so a trait removed from the file is gone at the next frame. A definition the reader refuses leaves the object, with `getRefusal()`.
-- The sprite stands with the pivot of its sheet on the position of the object. `setSprite(sprite, document)` chooses another one, or none with `null`; it reads the sheet from the document when one is given, else from the resources. A sprite that cannot be loaded, or whose sheet has no such animation (`No animation <name> in <sheet>`), leaves the one shown and is told by `getSpriteRefusal()`, apart from the refusal of the definition.
+- The sprite stands with the pivot of its sheet on the position of the object. `setSprite(sprite, document)` chooses another one, or none with `null`; it reads the sheet from the document when one is given, else from the resources. A document that is not the sheet file of the sprite is an `IllegalArgumentException`. A sprite that cannot be loaded, or whose sheet has no such animation (`No animation <name> in <sheet>`), leaves the one shown and is told by `getSpriteRefusal()`, apart from the refusal of the definition.
 - A frame is, in order: the background, the sprite, the shapes by `CollisionBoxes` then `BodyOutlines` of `debug`, in their default colors. `setSpriteVisible` and `setShapesVisible` hide them; both are shown at first.
 - The shapes are those of the debug overlay of a game ([`debug-overlay.md`](debug-overlay.md)): the box or the circle of a `Collidable` at its offset, and the circle, box or polygon of a `RigidBody` around its center of mass at its angle, also before any step of the dynamics.
 
@@ -73,7 +73,7 @@ The workspace, the inspector, the views and the shell are those of [`desktop-edi
 - The list beside the view holds the traits of the file in their order. "Add" asks an id among those the file does not name and adds the entry with its required members, asking for a value that cannot be built; "Remove" removes the selected one. Each is one group; a refusal is shown under the list as `Not applied: <reason>`.
 - Two toggles, "Shapes" and "Sprite", hide what the view draws.
 - The sprite is the one the launcher gives, and the button "Choose sprite" is then disabled. Else it is the one chosen in the tab: "None" or a sheet file without problem under the resource folder of the object file, then one of its animations. A sprite not drawn is shown as `Sprite not shown: <reason>`.
-- The choice is kept in the state file of the editor, never in the project, and restored when the tab opens again, in this window or the next.
+- The choice, when its sprite can be loaded, is kept in the state file of the editor, never in the project, and restored when the tab opens again, in this window or the next.
 - The shell tells the other tabs each change, reload or closing of a file (`PreviewTab.follow`): the object tab reads the sheet of its sprite again when it changes.
 
 ## API

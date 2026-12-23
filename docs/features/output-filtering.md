@@ -29,7 +29,7 @@ How the logical frame is filtered when it is presented on the output surface: st
   - no backend: `Output filters not applied: no render backend attached`.
 - A change applies at a frame boundary and is announced through the effective result.
 - `RenderBackend.prepare(filter)` tells, before the request, whether a filter can run on the current graphics context. A GPU backend compiles and links its shaders then; it answers `false` where the first present would end the loop with an `IllegalStateException`. A settings menu keeps the filters of the player on `false`. The answer does not cover the size of the render targets. A CPU backend, or a GPU backend without a current context, answers as `isSupported`.
-- When the driver refuses a shader, `render-opengl` writes its error to the log of the platform at `WARNING`: `Output filter <id> refused by the graphics driver, pass <n>: <error>`, the pass named only for a filter of several, a message not repeated while it is the same. The line numbers count the header the renderer adds.
+- When the driver refuses a shader, `render-opengl` writes its error to the log of the platform at `WARNING`: `Output filter <id> refused by the graphics driver, pass <n>: <error>`, the pass named only for a filter of several, the error naming the stage, a message not repeated while it is the same. The line numbers count the header the renderer adds.
 
 ### HQ2X and HQ3X
 
@@ -71,8 +71,10 @@ How the logical frame is filtered when it is presented on the output surface: st
 
 - The GLSL ES 1.00 feature set. A file has no `#version` line nor precision qualifier: the renderer adds `#version 100` with the highest precision for `float` and `int` on OpenGL ES, or `#version 120` on the desktop. A file larger than 1 MiB is refused at the registration.
 - A shader file is read through the `Resources` given to the renderer: a game gives them to its launcher with `LaunchOptions.withShaders`.
-- Uniforms: `u_source` and `u_sourceSize`, the input; `u_outputSize`, in pixels; `u_original` and `u_originalSize`, the frame before the first pass; `u_time`, the seconds since the first presentation; `int u_frameCount`, the frames presented before, `0` at the first, back to `0` after `Integer.MAX_VALUE`. A CPU filter counts its own calls.
-- The fragment shader reads `varying vec2 v_texCoord`. A vertex shader reads the attributes `a_position` (clip coordinates) and `a_texCoord`.
+- Uniforms: `u_source` and `u_sourceSize`, the input and its size in pixels; `u_outputSize`, the size the pass draws, in pixels; `u_original` and `u_originalSize`, the input of the filter, before its first pass; `u_time`, the seconds since the first presentation; `int u_frameCount`, the frames presented before, `0` at the first, back to `0` after `Integer.MAX_VALUE`. A CPU filter counts its own calls.
+- In the chain, the input of a scaling filter has the size of the logical frame, the one of a post filter the size of the geometry. No uniform gives the size of the logical frame to a post filter: a game declares a parameter for it.
+- The fragment shader reads `varying vec2 v_texCoord`. A vertex shader reads the attributes `a_position` (clip coordinates) and `a_texCoord`, and writes `v_texCoord`. `(0, 0)` is the bottom-left corner of the images.
+- A filter of one shader draws one pass of the size of the output and reads its input nearest neighbor.
 
 ### Passes
 
@@ -85,10 +87,11 @@ How the logical frame is filtered when it is presented on the output surface: st
 
 - `LibretroShaders.loadPreset(resources, preset, filter)` loads a `.glslp` preset and `loadShader` a `.glsl` file, as a custom filter of passes in the libretro format. Its `#pragma parameter` lines are its parameters, and the values of the preset their defaults.
 - A file that is not accepted is a `LibretroException` with the file and the line; a file larger than 1 MiB is refused on line 1.
-- Preset keys: `shaders`, `shaderN` (a relative path resolved in the resources), `filter_linearN`, `scale_typeN`, `scale_type_xN`, `scale_type_yN`, `scaleN`, `scale_xN`, `scale_yN`, `frame_count_modN`, `aliasN`, `parameters` and their values. Accepted with one meaning only: `wrap_modeN` as `clamp_to_edge` or `clamp_to_border`, `float_framebufferN`, `srgb_framebufferN` and `mipmap_inputN` false, `textures` empty. Every other key is refused, `#reference` included.
+- Preset keys: `shaders`, `shaderN` (a relative path resolved in the resources), `filter_linearN`, `scale_typeN`, `scale_type_xN`, `scale_type_yN` (`source`, `viewport` or `absolute`), `scaleN`, `scale_xN`, `scale_yN`, `frame_count_modN`, `aliasN`, `parameters` (names separated by `;`) and their values. Accepted with one meaning only: `wrap_modeN` as `clamp_to_edge` or `clamp_to_border`, `float_framebufferN`, `srgb_framebufferN` and `mipmap_inputN` false, `textures` empty. Every other key is refused, `#reference` included.
+- A shader path that is absolute, holds `\` or `:`, or leaves the resources is refused, and so is an `absolute` scale without its size. A scale is `1` by default.
 - An alias given twice, a parameter declared again with other values, and a value of the preset for a parameter that no shader declares or outside its range are refused.
 - Without a scale type, the last pass has the size of the output and the others the size of their source.
-- A shader file tests the stages `VERTEX` and `FRAGMENT`; its `#version`, if any, is `100`, `110`, `120` or `130` alone; `#include` is refused.
+- A shader file tests the stages `VERTEX` and `FRAGMENT`; its `#version`, if any, is `100`, `110`, `120` or `130` alone; `#include` and a malformed `#pragma parameter` line are refused.
 - Inputs: the source (`Texture`, `TextureSize`, `InputSize`), the previous pass (`PassPrev1`, `Pass<n-1>` or its alias) and the original frame (`Orig`, `PassPrev<n>`); another pass or a former frame is refused. Also given: `MVPMatrix`, `VertexCoord`, `TexCoord`, `COLOR`, `OutputSize`, `FrameCount`, `FrameDirection` (`1`) and the parameters. `TexCoord` `(0, 0)` is the top-left corner of the image.
 - The engine ships no libretro file. A game records the source and the license of each one as an asset: `scripts/check-provenance.py` counts `.glsl` and `.glslp` files.
 
@@ -117,7 +120,8 @@ Signatures: [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-ap
 - `render-awt` runs the standard filters on the CPU, `NONE` and `BILINEAR` with Java2D. For `BILINEAR` it draws the frame bordered by its edge pixels and clipped to the geometry, so an edge never mixes with other pixels, as a clamped texture.
 - `render-opengl` runs the same shaders on Android and on the desktop.
 - `render-libretro` is shared code; its filters run on the GPU backends only.
-- The GPU computes YUV in 32-bit floats: a color at the exact edge of a threshold of hqx may give another pattern than the CPU. When the enlarged frame has no whole ratio with the geometry, the two renderers may take the other pixel on a line that falls exactly between two.
+- The GPU computes YUV in 32-bit floats: a color at the exact edge of a threshold of hqx may give another pattern than the CPU. No test checks such a color.
+- When the enlarged frame has no whole ratio with the geometry, the two renderers may take the other pixel on a line that falls exactly between two: `DesktopRendererParityTest` leaves these lines out.
 
 ## Editor impact
 

@@ -19,17 +19,17 @@ A desktop platform beside the AWT one: a GLFW window with an OpenGL context, thr
 ### Creation and loop
 
 - `new LwjglPlatform(logicalWidth, logicalHeight, request, logSink)` is called on the main thread; on macOS that is the first thread of the process, with the JVM option `-XstartOnFirstThread`. It reads the primary monitor.
-- It is an `IllegalStateException` with the reason when there is no display, when the natives are missing, on the wrong thread of macOS, or while another LWJGL platform is alive: there is one at a time in a process.
+- It is an `IllegalStateException` with the reason when there is no display, when the natives are missing, on the wrong thread of macOS, or while another LWJGL platform is alive: there is one at a time in a process. `start` throws one too when the driver gives no OpenGL 2.1 context with framebuffer objects.
 - `start` is called on the thread that created the platform; another one is refused. The window opens with an OpenGL 2.1 context with framebuffer objects, the loop runs on that thread, and `start` returns when it stops, after it closed the window, GLFW and the workers. A failure of the loop is thrown as it is; an interrupted thread stops the loop after the frame in progress.
 - Each frame, in order: the events of the window, a close request, the pending display request, the window capabilities, one iteration of the loop, the swap of the buffers.
 - The swap waits for the screen. A frame also lasts at least one refresh period of the mode in effect (60 Hz when unknown), and is limited to 10 Hz while the window is iconified. A maximum frame rate below the refresh rate paces the loop instead, without waiting for the screen.
-- Events: a resize of the framebuffer, the focus, iconify and restore as background and foreground, the close. The context is never lost while the window lives.
+- Events: the size of the framebuffer when the window opens and at each resize, the focus, iconify and restore as background and foreground, the close. The context is never lost while the window lives.
 
 ### Window and display modes
 
 - Sizes are in device pixels: the framebuffer of GLFW. A size asked is divided by the ratio of the framebuffer to the window, `2` on a Retina screen.
-- `WINDOWED`: a resizable window with decorations, centered in the work area of the primary monitor, at most as large as this area. `FULL_WINDOW`: without decorations, over the whole monitor.
-- `FULL_SCREEN` is exclusive, at the listed video mode nearest to the request, else at the mode in effect. It is entered again only when the target changes. Leaving it, or closing the window, gives the monitor its mode back. GLFW iconifies the window when it loses the focus.
+- `WINDOWED`: a resizable window with decorations, centered in the work area of the primary monitor, its content at most as large as this area less the decorations. `FULL_WINDOW`: without decorations, over the whole monitor.
+- `FULL_SCREEN` is exclusive, at the listed video mode nearest to the request, else at the mode in effect. It is entered again only when the target changes. Leaving it, or closing the window, gives the monitor its mode back. GLFW iconifies the window when it loses the focus, which is a background until it is restored.
 - The display modes are the video modes of the primary monitor, in the order of GLFW, or the desktop mode alone when GLFW lists none. The mode changes in `FULL_SCREEN` only. The mode reported is the one the monitor has after the change; the reasons are those of [`display-modes.md`](display-modes.md).
 
 ### Renderer
@@ -37,7 +37,7 @@ A desktop platform beside the AWT one: a GLFW window with an OpenGL context, thr
 - The platform gives the `GlContext` capability: the OpenGL functions, the shading language version `120`, a generation of `1` on the thread of the loop while the window exists and `0` otherwise, and the log of the platform.
 - A game that wires its platform itself attaches `new GlRenderBackend(platform)`, or `new GlRenderBackend(platform, resources)` when it has shaders of its own.
 - `GlRenderBackend` accepts the versions `100` (OpenGL ES 2.0) and `120` only, and compiles each shader with the header of its version ([`output-filtering.md`](output-filtering.md)).
-- It draws the pixels of `render-awt` within 2 units per channel. A pixel center within rounding of an edge or of a texel boundary of a rotated entry may take either side.
+- It draws the pixels of `render-awt` within 2 units per channel (`DesktopRendererParityTest`). A pixel center within rounding of an edge or of a texel boundary of a rotated entry may take either side: that test keeps its rotated entries off these boundaries, so no test checks them.
 
 ### Keyboard and mouse
 
@@ -70,7 +70,7 @@ The launch options are in [`composition.md`](composition.md). The showcase games
 
 - Desktop only, left out of the Android builds; the version, the natives and the license of LWJGL are in [`../dependencies.md`](../dependencies.md).
 - From JDK 24, LWJGL needs `-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`; the build sets them for its tests. JDK 21 needs no option.
-- On Wayland the compositor places the window, and GLFW cannot change the video mode: another target is reported as refused. GLFW ignores the icon on Wayland and macOS.
+- On Wayland the compositor places the window, and GLFW cannot change the video mode: another target is reported as refused. GLFW ignores the icon on Wayland and macOS. These are limits of GLFW that no test checks: the CI of a pull request opens no window on Wayland nor on macOS, where `scripts/mac-run.sh` is run by hand. Only the report of a refused mode is tested, over the fake GLFW.
 
 ## Editor impact
 

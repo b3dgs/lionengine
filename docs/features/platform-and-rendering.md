@@ -53,14 +53,14 @@ Screen modes and scaling: [`display-modes.md`](display-modes.md); filters: [`out
 - An entry is scaled, rotated, then moved, about its pivot. Entries are presented by ascending layer, then in the order of submission. Sampling is nearest neighbor.
 - Normal maps, lights and effect stages are in [`lights-and-layer-effects.md`](lights-and-layer-effects.md), rasters, line scrolls and the guard band (`setGuard`) in [`raster-effects.md`](raster-effects.md), line tables in [`perspective-floor.md`](perspective-floor.md).
 - `clear()` starts a frame. When it is full the buffer doubles its capacity at the next `add`, never while a backend reads it.
-- A backend reads an entry whole with `read(rank, command)` in the order of drawing, a test or a tool with `readEntry(entry, command)` in the order of submission, into a `RenderCommand` it keeps.
+- A backend reads an entry whole with `read(rank, command)` in the order of drawing, a test or a tool with `readEntry(entry, command)` in the order of submission, into a `RenderCommand` it keeps. The left edge of the viewport it gives includes the guard band.
 
 ### Blend modes
 
 With `d` a channel of the frame, `s` the texel times the tint and `a` the opacity (alpha of the texel, of the tint and of the entry multiplied):
 
 - `NORMAL`: `d' = s * a + d * (1 - a)`; `ADDITIVE`: `d' = min(255, d + s * a)`; `MULTIPLY`: `d' = d * (1 - a + a * s / 255)`.
-- The logical frame stays opaque. Every backend draws every mode, and the renderers agree within 2 units per channel.
+- The logical frame stays opaque. Every backend draws every mode, and the renderers agree within 2 units per channel (`DesktopRendererParityTest`, `AndroidRenderParityTest`).
 
 ### Viewport and zoom
 
@@ -85,14 +85,15 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 ### AWT
 
 - `AwtPlatform` opens a resizable window centered on the default monitor, runs the loop on the thread `lionengine-runtime`, and returns from `start` when the loop stops, after it closed the window and its workers. A failure of the loop is thrown by `start`; an interrupted `start` stops the loop. A start on the AWT event thread is refused.
-- Sizes are in device pixels: the AWT size multiplied by the scale of the screen.
+- Iconifying and restoring the window are background and foreground, closing it a close request. AWT has no context event.
+- Sizes are in device pixels: the AWT size multiplied by the scale of the screen, rounded.
 - The loop is paced at the refresh rate of the display mode, 60 Hz when it is unknown, or at the maximum frame rate of the loop when it is lower, and at 10 Hz at most while the window is iconified. A frame late by more than a period starts a new schedule.
 - On Windows, Java2D presents without Direct3D, unless the application sets `sun.java2d.d3d` (ADR-0165).
 - `AwtRenderBackend` is created for a platform that has the `AwtSurface` capability. It draws every entry of a finite scale and rotation by its own pixel loops, without Java2D.
 
 ### Headless front-end
 
-- `HeadlessPlatform` is driven by the test: `iterate()` applies a pending request then runs one iteration, `post(kind)` and `resize(width, height)` inject the events, `setCapability(type, capability)` sets or removes a capability. Every screen mode is accepted unless the test says otherwise. Its workers are the `FakeWorkerPool` of `core`.
+- `HeadlessPlatform` is driven by the test: `iterate()` applies a pending request then runs one iteration, `post(kind)` and `resize(width, height)` inject the events, its surface has the size of the logical frame until the request or the test gives another, `setCapability(type, capability)` sets or removes a capability. Every screen mode is accepted unless the test says otherwise. Its workers are the `FakeWorkerPool` of `core`.
 - `HeadlessGame` wires the platform, a `RecordingBackend` and a loop on a controllable clock: `run(n)` runs exactly `n` updates and `n` renders.
 - `RecordingBackend` keeps each frame as its commands in the order of drawing, its stages, and the textures with their pixels. It draws no pixel, so a capture is refused. `keepLastFrames(count)` bounds the frames kept; a frame keeps its index, and a dropped one is refused.
 
@@ -101,7 +102,7 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 - `WindowAppearance` (AWT, LWJGL): the title, empty until set, and a `WindowIcon` of straight-alpha pixels, copied, the icon of the engine until set. A `null` is refused.
 - `SystemCursor` (AWT, LWJGL): `setVisible(false)` hides the cursor of the system over the content of the window; it is visible until then, and the pointer is reported as before. `PointerCapture`, which holds the pointer, is in [`input.md`](input.md).
 - Both are applied when the window opens or without blocking the loop, and kept when the screen mode changes.
-- `HardwareKeyboard` (Android): `isAttached()` tells whether a typing keyboard is attached and not hidden, followed when it is plugged in or out. A game takes an absent capability as a keyboard being there. It shows no on-screen keyboard.
+- `HardwareKeyboard` (Android): `isAttached()` tells whether a typing keyboard is attached and not hidden, followed when it is plugged in or out; the keypad of a phone is not one. A game takes an absent capability as a keyboard being there. It shows no on-screen keyboard.
 
 ## API
 
@@ -127,7 +128,7 @@ Signatures: [`lionengine-platform-api.txt`](../agent-pack/api/lionengine-platfor
 ## Platforms
 
 - `platform-awt` and `render-awt` are desktop only. The other modules of this page are shared code.
-- The icon of the window is ignored by GLFW on macOS and on Wayland.
+- GLFW has no icon per window on macOS and on Wayland: the icon is ignored there, which is not an error. No test checks it.
 
 ## Editor impact
 
