@@ -81,7 +81,7 @@ final class BodyOutlines implements WorldDrawing
   int getFamilies()
   void setColor(int family, int argb)
   int getColor(int family)
-  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+  int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
 final class CollisionBoxes implements WorldDrawing
   static final int SOLIDS
   static final int TRIGGERS
@@ -93,7 +93,7 @@ final class CollisionBoxes implements WorldDrawing
   int getFamilies()
   void setColor(int family, int argb)
   int getColor(int family)
-  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+  int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
 final class LevelMarkersDrawing implements WorldDrawing
   static final int AREAS
   static final int PATHS
@@ -115,7 +115,7 @@ final class LevelMarkersDrawing implements WorldDrawing
   int getFamilies()
   void setColor(int family, int argb)
   int getColor(int family)
-  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+  int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
 final class TileCollisionDrawing implements WorldDrawing
   static final int SIDES
   static final int FLOORS
@@ -137,10 +137,10 @@ final class TileCollisionDrawing implements WorldDrawing
   void setMarkColor(int mark, int argb)
   int getMarkColor(int mark)
   void setMarkNames(String[] names)
-  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+  int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)
 interface WorldDrawing
   void setFamilies(int mask)
   int getFamilies()
   void setColor(int family, int argb)
   int getColor(int family)
-  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
+  int draw(CommandBuffer commands, CameraView view, int frameWidth, int frameHeight, double alpha)

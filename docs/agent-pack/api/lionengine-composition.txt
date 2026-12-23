@@ -124,7 +124,7 @@ final class ViewFrame
   int getIndex()
   double getAlpha()
   Viewport getViewport()
-  ViewTransform getTransform()
+  CameraView getCameraView()
   int getPixelX()
   int getPixelY()
   int getWidth()
