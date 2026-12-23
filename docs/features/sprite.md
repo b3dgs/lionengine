@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: Phase 2, see `roadmap.md` (batch order: sprite sheet, sprite, animated sprite)
-- Affected modules: `graphics`, `render-api`, `resources`, `test-support`, `examples`
+- Affected modules: `graphics`, `scenery` (`ParallaxLayer`, in `graphics` until [ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)), `render-api`, `resources`, `test-support`, `examples`
 - Requirements: `REQ-SPRITE-001` to `REQ-SPRITE-013`, `REQ-SPR-001`
 - Applicable ADRs: [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 5), [`ADR-0003`](../decisions/0003-sprite-animation-and-sprite-sheet-contracts-in-graphics.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0056`](../decisions/0056-sprite-color-transforms-mask-grading-capability-and-bake.md), [`ADR-0057`](../decisions/0057-template-color-mapping-exact-argb-keys-first-in-the-transform.md)
 - Open questions involved: none
@@ -22,20 +22,20 @@ Animation (see [`animated-sprite.md`](animated-sprite.md)); actual batching (a l
 - Load from a resource key through `resources`; a missing resource raises the resource exception, invalid data the `graphics` decoding exception.
 - Shared immutable source (image + region) and a lightweight mutable instance (transform, color transform, pivot, alpha), changed in the update phase only, allocating nothing.
 - Transform: scale, then rotation, then translation, all about the pivot. The pivot is in pixels from the frame top-left, default the frame center. Rotation in degrees, counter-clockwise as seen on screen (the sprite handles the screen Y flip). Position in pixels of the logical frame, given by the caller (usually from the camera view transform).
-- Color transformation: a backend-independent description. Tint (multiplied color) and alpha are per-frame command parameters when the backend's typed capability says so; otherwise, and for palette swap, grading and mask bake, the effect is baked on the CPU once and cached.
+- Color transformation: a backend-independent description. Tint (multiplied color) and alpha are per-frame command parameters, which every backend applies ([ADR-0479](../decisions/0479-tint-and-alpha-required-and-a-filter-prepared-before-its-request.md)); palette swap, grading and mask are baked on the CPU once and cached. A game that wants the tint and the alpha in the pixels bakes the whole transform.
 - Template color variants: exact key colors mapped to target colors in the sheet definition's `templates`; each variant is cached by (source image, mapping).
 - Rendering writes one entry in the command buffer: texture handle, source rectangle, position, scale, rotation, pivot, tint, alpha, layer; its blend mode stays `NORMAL` (ADR-0196). Commands are presented by ascending layer, then submission order. Texture sampling is nearest-neighbor.
 - Modifiable pixels: a caller-owned copy of a source; turning it into a source copies it into a new cache entry; the cached source is never mutated.
 
 ## Envisaged APIs / contracts
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Render commands; Images, sprites and animations); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: sprite source, sprite instance, color transform description, color-transform capability, command buffer.
+Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Render commands; Images, sprites and animations); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: sprite source, sprite instance, color transform description, command buffer.
 
 ## Batches (order)
 
 1. Source, instance, transform and pivot, command emission (`REQ-SPRITE-001`, `REQ-SPRITE-003`, `REQ-SPRITE-006`, `REQ-SPRITE-007`, `REQ-SPRITE-010`).
 2. Cache sharing (`REQ-SPRITE-002`).
-3. Color transforms: capability query, per-frame tint and alpha, CPU bake (`REQ-SPRITE-004`).
+3. Color transforms: capability query (removed by ADR-0479), per-frame tint and alpha, CPU bake (`REQ-SPRITE-004`).
 4. Template color variants (`REQ-SPRITE-005`). The sheet loader of [`sprite-sheet.md`](sprite-sheet.md) batch 4 already checks the `templates` of a definition and keeps nothing; this batch builds the color mappings from them.
 5. Bitmap font: text drawn from the cells of a sheet (`REQ-SPRITE-011`, ADR-0111), added at the owner's request of 2026-11-30 for the showcase games.
 6. Parallax layer: an image scrolled at a fraction of the view, repeated and drifting (`REQ-SPRITE-012`, ADR-0136), added at the owner's request of 2026-12-01 for the platform game of the showcase.
@@ -86,7 +86,7 @@ Batch 7 (2026-12-01), the screen flash of [ADR-0142](../decisions/0142-screen-fl
 - `ScreenFlash(TextureStore)` creates a texture of one opaque white pixel and implements `AutoCloseable` (`close()` releases it, idempotent; every other call then throws `IllegalStateException`). `start(rgb, seconds, fromOpacity, toOpacity, curve)` replaces the running effect (duration finite and positive, opacities in `[0, 1]`, curve not null, otherwise `IllegalArgumentException` and nothing changes); the alpha byte of the color is ignored. `update(seconds)` (finite, at least `0`) advances it: the opacity is `from + (to - from) * curve(elapsed / duration)`, and at the end it stays at `to` while `isActive()` turns `false`. `clear()` removes the effect. `render(commands, width, height, layer)` adds one entry scaled to the frame, tinted, with the opacity as its alpha, and nothing at an opacity of `0`; no allocation (checked). `FlashCurve` is `LINEAR`, `EASE_IN` (`t * t`) and `EASE_OUT` (`1 - (1 - t) * (1 - t)`), a type of `graphics`, not shared with the `camera` zoom curves.
 - The three showcase games draw their flashes with it (`Assets.getFlash()`, closed with the assets), advancing it in their render with the unscaled frame time so that a pause does not freeze it; Neon Rally no longer loads a white image and its asset script no longer writes one, the other two keep theirs for their bands. The flash of Fox Hop's game over (2 s) replaces a hit flash still running instead of being combined with it.
 - Tests: `ScreenFlashTest` (opacity per curve, end and hold, tint, entry, refusals, close, no allocation), `ScreenFlashExampleTest`, and the showcase tests. Not run: the device test on API 21 (no emulator in the cloud container); the class uses only `CommandBuffer`, `TextureStore` and `Math`.
-- 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `Image.draw(commands)` and `Image.draw(commands, x, y, width, height)` draw an image or a part of it, packed or not, without a `Sprite`. `ParallaxLayer.update(seconds)` replaces `advance`, `render(commands, projection, distance)` replaces `setDepth`, and `setBands(lines, factors)` is public. `ScreenFlash` takes an `Easing` (`FlashCurve` is removed: `EASE_IN` is `QUAD_IN`, `EASE_OUT` is `QUAD_OUT`; a curve that is not monotone is refused) and gains `flash(rgb, seconds, peak)` and `fade(rgb, seconds, from, to)`.
+- 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `Image.draw(commands)` and `Image.draw(commands, x, y, width, height)` draw an image or a part of it, packed or not, without a `Sprite`. `ParallaxLayer.update(seconds)` replaces `advance`, `render(commands, projection, distance)` replaces `setDepth`, and `setBands(lines, factors)` is public. `ScreenFlash` takes an `Easing` (`FlashCurve` is removed: `EASE_IN` is `QUAD_IN`, `EASE_OUT` is `QUAD_OUT`; a curve that is not monotone is refused) and gains `flash(rgb, seconds, peak)` and `fade(rgb, seconds, from, to)`. A `BitmapFont` never changes: `draw(commands, text, x, y, style)` takes a `TextStyle` in place of `setLayer` and the three last arguments of batch 5 ([`text.md`](text.md)).
 - 2026-12-23, follow-up of the review ([ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)): `ParallaxLayer` is in the optional module `scenery`, package `com.b3dgs.lionengine.scenery`, and has a getter for each value of its setters; `graphics` no longer depends on `camera`; `Argb`, the text of a color for the author of a tool, is public. Tests: `ParallaxLayerTest.testGetters`, `ArgbTest`.
 - 2026-12-23, follow-up of the review ([ADR-0479](../decisions/0479-tint-and-alpha-required-and-a-filter-prepared-before-its-request.md)): every render backend applies the tint and the alpha, so `ColorCapability`, `ColorEffect` and `RenderBackend.isSupported(ColorEffect)` are removed; `ColorTransform.getFramePart()` and `getBakedPart()` take no argument, and `cache.bake(image, transform)` bakes the whole transform. Tests: `RenderBackendContract.testTintAndAlpha`, `ColorTransformTest.testSplit`, `SpriteTest.testTransformParts`.
 
@@ -105,13 +105,13 @@ Pixels for images, positions and pivots; degrees for rotation; `float` only insi
 ## Tests
 
 - Unit tests: transform order and pivot, rotation sign, palette mapping, color-transform description, CPU bake, command ordering, zero allocation per frame.
-- Contract tests: sprite render on the recording backend of `test-support` with and without the tint/alpha capability; cache hit and release with the cache convention suite of the `resources` test JAR (ADR-0045).
+- Contract tests: sprite render on the recording backend of `test-support`; the tint and the alpha of every backend (`RenderBackendContract.testTintAndAlpha`); cache hit and release with the cache convention suite of the `resources` test JAR (ADR-0045).
 - Integration tests: headless load, cache, render of two color variants.
 - Platform tests: AWT, OpenGL and Android color-transform parity.
 
 ## Acceptance criteria
 
-- [ ] Requirements covered: every batch is done; `REQ-SPRITE-004` stays partial until the OpenGL and Android backends bring their color parity tests ([`android-frontend.md`](android-frontend.md) batch 5; batch 1 checked the tint and alpha of `render-opengl` against `render-awt` once, on Mesa).
+- [x] Requirements covered: every batch is done; the color parity of `REQ-SPRITE-004` on OpenGL and Android came with [`android-frontend.md`](android-frontend.md) batch 5 (ADR-0144).
 - [x] API reviewed in the pull request.
 - [x] Automated tests added and passing.
 - [x] Complete Javadoc.
@@ -122,7 +122,7 @@ Pixels for images, positions and pivots; degrees for rotation; `float` only insi
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 90
 phase: 2
-modules: `graphics`
+modules: `graphics`, `scenery`
 requirements: REQ-SPRITE-*
 batches: 7
 done: 1 to 3 (2026-11-26), 4 (2026-11-26, #931), 5 (2026-11-30, ADR-0111), 6 (2026-12-01, ADR-0136), 7 (2026-12-01, ADR-0142)

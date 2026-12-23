@@ -25,7 +25,7 @@ Today a game that wants this computes a scale and a position per object with its
 
 ## Out of scope
 
-3D meshes and textured polygons; a depth buffer (the order is the order of drawing); rotation of the view about its X or Y axis (looking up, down or sideways: the view always looks along +Z); roll of the view about its Z axis (point 12: later, with the camera rotation that ADR-0029 defers); the perspective floor itself (a ground plane drawn line by line: its own feature page, which does not exist yet; the mapping it needs is in "Perspective floor and raster effects" below); sprites that intersect or sort by parts (one depth per object); interleaving the objects of two depth layers by depth (objects that must sort against each other belong to one depth layer); collision along Z (a game compares depths itself); a velocity along Z in the standard movement (a game system or a tween moves `z`); resized copies of images (never made, at any scale); filtered scaling (nearest-neighbor sampling only, `REQ-SPRITE-010`).
+3D meshes and textured polygons; a depth buffer (the order is the order of drawing); rotation of the view about its X or Y axis (looking up, down or sideways: the view always looks along +Z); roll of the view about its Z axis (point 12: later, with the camera rotation that ADR-0029 defers); the perspective floor itself (a ground plane drawn line by line: [`perspective-floor.md`](perspective-floor.md); the mapping it needs is in "Perspective floor and raster effects" below); sprites that intersect or sort by parts (one depth per object); interleaving the objects of two depth layers by depth (objects that must sort against each other belong to one depth layer); collision along Z (a game compares depths itself); a velocity along Z in the standard movement (a game system or a tween moves `z`); resized copies of images (never made, at any scale); filtered scaling (nearest-neighbor sampling only, `REQ-SPRITE-010`).
 
 ## Target usage
 
@@ -140,7 +140,7 @@ Recorded here so that the features agree (point 10); nothing of it is implemente
 
 - A ground plane at the world height `floorY`, seen by a camera at the height `h = cameraY - floorY` above it (`h > 0`), is drawn below the line `y = vy`, the horizon. The row `r` pixels below the horizon shows the points of the floor at the distance `d = h * zoom * zRef * pixelsPerUnit / r`, at the scale `s = r / (h * pixelsPerUnit)`; rows below `r = h * zoom * zRef * pixelsPerUnit / near` are nearer than the near limit.
 - A sprite of a depth layer standing on that floor (its anchor at `y = floorY`) is drawn with its anchor on the row of its distance: objects and floor agree without any other setting when they share one projection.
-- A future perspective floor takes a `Projection` (its page does not exist yet; a floor drawn line by line is a natural use of the line scroll of [`raster-effects.md`](raster-effects.md): the horizontal shift of the row `r` for a road whose center is at the world X `roadX(d)` is `(roadX(d) - cameraX) * s * pixelsPerUnit`).
+- The perspective floor of the engine, `PerspectiveLayer` of `scenery`, keeps its own parameters and takes no `Projection`: [`perspective-floor.md`](perspective-floor.md), "Agreement with the projection of 2.5D depth", gives the values that make it agree with one. For a road drawn by the line scroll of [`raster-effects.md`](raster-effects.md), the horizontal shift of the row `r` for a road whose center is at the world X `roadX(d)` is `(roadX(d) - cameraX) * s * pixelsPerUnit`.
 
 ### Examples (batch 4)
 
@@ -223,7 +223,7 @@ Proposal written and decided on 2026-12-07 (`OQ-238`, [ADR-0250](../decisions/02
 
 2026-12-23, follow-up of the review ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `Projection.setCamera(camera, alpha, z)` stays and has its compiled example, `DepthCameraExample`: a hero in 2D followed by the camera of its game, with a shake and a zoom, before the pillars and the mountains of `DepthSceneExample`. Tests: `DepthCameraExampleTest`.
 
-2026-12-23, follow-up of the review ([ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)), owner answer to `OQ-287`): `DepthLayer` and `ParallaxLayer` are in the module `scenery`, and `graphics` no longer depends on `camera`; no behavior changed. The benchmark `DepthLayerBenchmarkTest` runs from `lionengine-scenery`.
+2026-12-23, follow-up of the review ([ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md), owner answer to `OQ-287`): `DepthLayer` and `ParallaxLayer` are in the module `scenery`, and `graphics` no longer depends on `camera`; no behavior changed. The benchmark `DepthLayerBenchmarkTest` runs from `lionengine-scenery`.
 
 2026-12-23, follow-up of the review ([ADR-0484](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md)): `Projection.setCamera(camera, alpha, z)` keeps its signature and reads the camera through a `CameraView` of its own; it refuses a camera whose view overflows `double`, its offsets and edges included.
 

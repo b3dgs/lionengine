@@ -138,12 +138,12 @@ Meters, seconds, kilograms, degrees in the public API (radians inside), m/s, deg
 - [x] Complete Javadoc.
 - [x] Headless example, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+- [x] Android/DEX compatibility verified (the device test `DynamicsTest`; job `android` of the full build of pull request #1412, 2026-12-22).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 345
 phase: after 5
-modules: `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase`
+modules: `physics`, `dynamics` (optional), `traits`, `multiplayer`, `examples`; optional: `showcase`
 requirements: REQ-PHYS-003, REQ-DYN-*
 batches: 6
 done: 1 (2026-12-07, ADR-0224), 2 (2026-12-07, ADR-0227), 3 (2026-12-07, ADR-0233), 4 (2026-12-07, ADR-0239), 5 (2026-12-07, ADR-0257), 6 (2026-12-08, ADR-0266)

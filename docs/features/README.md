@@ -15,10 +15,10 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 1 | [`core-foundation.md`](core-foundation.md) | `core` | REQ-CORE-006, REQ-DEF-*, REQ-RT-007, REQ-DET-003 |
 | 1–2 | [`game-loop.md`](game-loop.md) | `runtime` | REQ-LOOP-*, REQ-RT-001 to REQ-RT-004, REQ-RT-009, REQ-RT-010 |
 | 1–2 | [`scenes.md`](scenes.md) | `runtime` | REQ-SCENE-* |
-| 1 | [`resources.md`](resources.md) | `resources`, `resources-*` | REQ-RES-* |
+| 1 | [`resources.md`](resources.md) | `resources`, `resources-android` | REQ-RES-* |
 | 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`; `platform-lwjgl` (batch 9); `platform-android` (batch 10); `render-opengl` (batch 11) | REQ-FE-*, REQ-PLATFORM-*, REQ-RT-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015, REQ-SPRITE-018 |
-| 2 | [`sprite-sheet.md`](sprite-sheet.md) | `graphics` | REQ-SHEET-*, REQ-SPRITE-009 |
-| 2 | [`sprite.md`](sprite.md) | `graphics` | REQ-SPRITE-* |
+| 2 | [`sprite-sheet.md`](sprite-sheet.md) | `graphics`, `graphics-imageio`, `graphics-android` | REQ-SHEET-*, REQ-SPRITE-009 |
+| 2 | [`sprite.md`](sprite.md) | `graphics`, `scenery` | REQ-SPRITE-* |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | `graphics` | REQ-ANIM-* |
 | 2 | [`display-modes.md`](display-modes.md) | `platform-api`, `platform-awt`, `render-api`, `render-awt`, `render-opengl` | REQ-DISPLAY-* |
 | 2 | [`output-filtering.md`](output-filtering.md) | `render-api`, `render-awt`, `render-opengl`, `render-libretro` | REQ-FILTER-* |
@@ -37,14 +37,14 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5 | [`inventory.md`](inventory.md) | `inventory` (new) | REQ-INV-001 to REQ-INV-010, REQ-INV-016 |
 | 5 | [`inventory-ui.md`](inventory-ui.md) | `inventory-ui` (new) | REQ-INV-011 to REQ-INV-015 |
 | 5–6 | [`save-data.md`](save-data.md) | `core`, `resources`, `resources-android`, `composition`, `showcase` | REQ-SAVE-* |
-| 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | `core` (proposed), `camera` | REQ-TWEEN-001 to REQ-TWEEN-003 |
+| 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | `core`, `camera` | REQ-TWEEN-001 to REQ-TWEEN-003 |
 | 5–6 | [`text.md`](text.md) | `graphics`, `examples` | REQ-TEXT-001 to REQ-TEXT-003 |
-| 5–6 | [`ui-widgets.md`](ui-widgets.md) | `ui` (new), `examples`, `showcase` | REQ-UI-001 to REQ-UI-008 |
+| 5–6 | [`ui-widgets.md`](ui-widgets.md) | `ui`, `examples`, `showcase` | REQ-UI-001 to REQ-UI-008 |
 | 5–6 | [`frame-capture.md`](frame-capture.md) | `render-api`, `render-awt`, `render-opengl`, `platform-lwjgl`, `platform-android`, `test-support`, `graphics`, `examples` | REQ-FE-004 |
 | 5–6 | [`localization.md`](localization.md) | `core`, `resources`, `examples` | REQ-L10N-001 to REQ-L10N-003 |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | `render-api`, `render-awt`, `render-opengl`, `test-support`, `graphics`, `tilemap`, `examples` | REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017 |
 | 5–6 | [`collision.md`](collision.md) | `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-002, REQ-STD-014 to REQ-STD-017, REQ-STD-022 |
-| after 5 | [`rigid-bodies.md`](rigid-bodies.md) | `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-003, REQ-DYN-* |
+| after 5 | [`rigid-bodies.md`](rigid-bodies.md) | `physics`, `dynamics` (optional), `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-003, REQ-DYN-* |
 | 5–6 | [`particles.md`](particles.md) | `graphics`, `examples`, `showcase` | REQ-PART-001 to REQ-PART-004 |
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | `graphics`, `tilemap`, `ui`, `inventory-ui`, `examples`; optional: `showcase` | REQ-ATLAS-001 to REQ-ATLAS-004 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `examples` | REQ-AUDIO-014 to REQ-AUDIO-016 |

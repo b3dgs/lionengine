@@ -78,7 +78,7 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-1
 - [x] Complete Javadoc.
 - [x] Headless example `FrameComparisonExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Frame capture" and "Editor" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified (the full build runs the Android job of `graphics`).
+- [x] Android/DEX compatibility verified: `graphics` built by the Android verification job (job `android` of the full build of pull request #1412, 2026-12-22), no new Java API; no device test runs the comparison.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 520

@@ -168,10 +168,10 @@ Validated on 2026-12-16. Each batch records here what it delivered, with its dat
 
 - [x] `REQ-EDIT-013` covered (batches 1 to 3).
 - [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example `PlaytestExample`, its rows in `docs/api-index/` and `docs/traceability/`, the `batch-status` block of this page, the area of `docs/engine-features.md` and `docs/agent-workflow.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling (`scripts/check-modules.py`).
+- [x] Automated tests added and passing (`PlaytestCommandTest`, `PlaytestProbeTest`, `PlaytestValuesTest`, `AgentPlaytestTest`, `PlaytestExampleTest`, `ScriptedPlayTest`, `FoxHopPlaytestTest`; full build of pull request #1412, 2026-12-22).
+- [x] Complete Javadoc (doclint `all` of the aggregator `pom.xml`, which fails the build).
+- [x] Headless example `PlaytestExample`, its rows in `docs/api-index/` and `docs/traceability/`, the `batch-status` block of this page, the area of `docs/engine-features.md` and `docs/agent-workflow.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling (`scripts/check-modules.py`).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 498

@@ -21,10 +21,10 @@ Decoding and decoded caches (they belong to `graphics`, audio, `tilemap`); file 
 
 - **`ResourceKey`:** created from a string and normalized: `/` separator (a `\` is rejected, not converted), case-sensitive, no leading `/`, no empty segment, no `.` or `..` segment, not empty. Invalid input throws `IllegalArgumentException`. Two keys are equal when their normalized strings are equal.
 - **`Resources`:** the application builds it with an ordered list of `ResourceProvider`s. `open(key)` asks each provider in order and returns an `InputStream` from the first that has the key; the caller owns and closes the stream. `exists(key)` never throws for a missing key. `readBytes(key, limit)` reads a whole resource and closes its stream: the resource whole when it has at most `limit` bytes, otherwise its first `limit + 1` bytes, so that the caller refuses it with the error of its format (ADR-0163); every whole-file reader of the engine uses it. `ResourceKey.getExtension()` is the end of the last segment after its last dot, case kept, empty without one (ADR-0163).
-- **Writing:** `openWrite(key)` is allowed only on a provider declared writable (`MemoryProvider`, or an application storage provider); otherwise it throws `IllegalStateException`. Writing happens on the runtime thread only.
+- **Writing:** `openWrite(key)` is allowed only on a provider declared writable (`MemoryProvider`, `FileStorageProvider`, [`save-data.md`](save-data.md)); otherwise it throws `IllegalStateException`. Writing happens on the runtime thread only.
 - **Application streams:** the application can register a stream supplier under a key in `resources` (for example downloaded content); it behaves like a provider placed where the application inserts it.
 - **Errors:** missing everywhere → `ResourceException` with reason `MISSING`; present but unreadable (I/O error, permission) → reason `INACCESSIBLE`; both carry the key and the cause. Decoding errors are the consuming module's exceptions (`ImageDecodingException`, `AudioDecodingException`); invalid definition files, tile maps included, raise the `core` `DefinitionException` (ADR-0088).
-- **Providers:** in `resources` (ADR-0457), `FileProvider` maps keys under a configured root directory and never escapes it, `ArchiveProvider` reads a ZIP archive through `java.util.zip`, `MemoryProvider` stores byte arrays (writable); in `resources-android`, `AssetProvider` reads Android assets. A read-only provider writes `has` and `open`: every other method refuses by default.
+- **Providers:** in `resources` (ADR-0457), `FileProvider` maps keys under a configured root directory and never escapes it, `ArchiveProvider` reads a ZIP archive through `java.util.zip`, `MemoryProvider` stores byte arrays (writable), `FileStorageProvider` holds the files a game writes (writable, [`save-data.md`](save-data.md)), `ClassPathProvider` reads the class path and `StreamProvider` the application streams; in `resources-android`, `AssetProvider` reads Android assets. A read-only provider writes `has` and `open`: every other method refuses by default.
 - **Consuming modules' caches** (the cache convention suite of the `resources` test JAR, ADR-0045): key = (resource key, module discriminator); reference counted; `release` idempotent; no automatic eviction; development reload of a cached key; operations on the runtime thread only, checked: the thread of the first operation owns the cache (ADR-0055); decoded data immutable.
 
 ## Envisaged APIs / contracts
@@ -77,7 +77,7 @@ All batches are implemented. Batch 4 for the ZIP archives (2026-12-06, [ADR-0212
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 60
 phase: 1
-modules: `resources`, `resources-*`
+modules: `resources`, `resources-android`
 requirements: REQ-RES-*
 batches: 5
 done: 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0116: `resources-android`; 2026-12-06, ADR-0212: `ArchiveProvider`), 5 (2026-12-01, ADR-0140)

@@ -5,7 +5,7 @@
 - Owner: project owner
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `tilemap`, `graphics` (sprite sheet), `render-api`, `resources`, `physics`, `core` (JSON reader), `test-support`, `examples`
-- Requirements: `REQ-MAP-001` to `REQ-MAP-010`, `REQ-DEF-001`, `REQ-DEF-002`
+- Requirements: `REQ-MAP-001` to `REQ-MAP-011`, `REQ-DEF-001`, `REQ-DEF-002`
 - Applicable ADRs: [`ADR-0009`](../decisions/0009-tile-map-contracts-in-tilemap.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0021`](../decisions/0021-scene-world-viewport-and-object-model.md), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md), [`ADR-0028`](../decisions/0028-tile-map-collision-json-definitions-and-storage.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0086`](../decisions/0086-tile-map-grid-tileset-handle-and-close.md), [`ADR-0087`](../decisions/0087-tile-map-viewport-rendering.md), [`ADR-0088`](../decisions/0088-tile-map-loader-contract-and-tiled-json-loader.md), [`ADR-0089`](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md), [`ADR-0090`](../decisions/0090-tile-map-collision-shape-query-and-placement.md)
 - Open questions involved: none
 
@@ -15,21 +15,21 @@ Single-layer tile maps built on the sprite sheet: manual editing, loading from a
 
 ## Out of scope
 
-Several layers in one grid (one tile map per layer instead, batch 9); flipped, rotated and animated tiles, slopes and LDtk levels ([`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229); chunked storage and render caches (only after a benchmark shows a need, ADR-0028); the camera (the caller passes a pixel rectangle).
+Several layers in one grid (one tile map per layer instead, batch 9); flipped, rotated and animated tiles, slopes and LDtk levels ([`tile-map-extensions.md`](tile-map-extensions.md), ADR-0229); chunked storage (only after a benchmark shows a need, ADR-0028; the cached chunks of the rendering are batch 8); the camera (the caller passes a pixel rectangle).
 
 ## Expected behavior
 
 - Grid of `width × height` cells stored as a flat row-major `int[]`; each cell is empty or a tileset cell index. Tile coordinates are `int`, origin at the bottom-left, Y up. `set`, `get`, `clear` check bounds and throw `IndexOutOfBoundsException` outside the map.
 - The tileset is a sprite sheet referenced by its string id (for Tiled, the resource key of the `.tsj` file, or of the map for an embedded tileset); the map holds a reference count on the sheet group and releases it at `close`; the scene that loaded the map closes it.
-- Loading through an abstract loader contract over `resources`; missing data raises the resource exception, invalid data the definition exception. The Tiled JSON loader accepts orthogonal, finite maps with one tile layer and one tileset (embedded or `.tsj`), layer data as a JSON array or base64 (uncompressed, zlib or gzip), and flips Tiled's top-down rows. It rejects flip and rotation flags (read since [`tile-map-extensions.md`](tile-map-extensions.md) batch 1, ADR-0231, bit 28 excepted), infinite maps, other orientations and several tile layers (read by `loadLayers` since batch 9, ADR-0182); it ignores object, image and group layers.
-- Tile collision property: `empty` or `solid`, from the Tiled tile property `collision` (or given in code); the map implements the `physics` shape-query contract (which solid tile boxes overlap a box) with a world placement: origin and tile size in meters, default 1 m per tile.
+- Loading through `resources` by a loader of the format (`TiledMapLoader`; no common loader type, ADR-0462); missing data raises the resource exception, invalid data the definition exception. The Tiled JSON loader accepts orthogonal, finite maps with one tile layer and one or more tilesets, embedded or `.tsj`, each layer using one of them ([`tile-map-extensions.md`](tile-map-extensions.md) batch 10), layer data as a JSON array or base64 (uncompressed, zlib or gzip), and flips Tiled's top-down rows. It rejects flip and rotation flags (read since [`tile-map-extensions.md`](tile-map-extensions.md) batch 1, ADR-0231, bit 28 excepted), infinite maps, other orientations and several tile layers (read by `loadLayers` since batch 9, ADR-0182); it ignores image and group layers, and `load` the object layers too (read by `loadLayers`).
+- Tile collision property: `empty`, `solid`, `one-way` (batch 6) or `slope` ([`tile-map-extensions.md`](tile-map-extensions.md)), from the Tiled tile property `collision` (or given in code); the map implements `TileShapes` of `physics` (which solid, one-way, sloped and sided tiles overlap a box, ADR-0463) with a world placement: origin and tile size in meters, default 1 m per tile.
 - Rendering takes a viewport rectangle in pixels of the logical frame and emits `render-api` commands only for the intersecting tiles plus a margin (default one tile, configurable); it never mutates the map; cost independent of the map size.
 - Auto-tiling rules come from a `lionengine.autotile` file named by the Tiled tileset property `autotile` (or are given in code): an ordered list of `neighbors`, `care` and `tile`, bit 0 north then clockwise, a cell outside the map counting as not empty (ADR-0032). A Tiled tileset without that property gets the terrain rules of its wang set instead, the first or the one named by its property `autotile.wangset` ([`tile-map-extensions.md`](tile-map-extensions.md) batch 12, ADR-0319, REQ-MAP-019).
-- Destroying a tile clears it and re-evaluates its non-empty neighbors among the 8: the first rule with `(mask & care) == (neighbors & care)` gives the new tile, otherwise the tile is unchanged; every change (set, clear, destroy, neighbor update) updates collision at once and notifies the synchronous tile-changed listener with cell, old and new tile.
+- Destroying a tile clears it and re-evaluates its non-empty neighbors among the 8: the first rule with `(mask & care) == (neighbors & care)` gives the new tile, otherwise the tile is unchanged; every change (set, clear, destroy, neighbor update) updates collision at once and notifies the synchronous tile-changed listeners with cell, old and new tile.
 
 ## Envisaged APIs / contracts
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Tile map); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: tile map, tileset reference, loader contract, Tiled loader, auto-tiling rule set, tile-changed listener, collision shape query implementation.
+Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Tile map); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: tile map, tileset reference, Tiled loader, auto-tiling rule set, tile-changed listener, collision shape query implementation.
 
 ## Batches (order)
 
@@ -130,7 +130,7 @@ Changes run in the update phase only (`REQ-LOOP-003`) on the runtime thread; ren
 
 ## Units and Android/DEX compatibility
 
-Tile indices `int`; tile size, viewport and positions in pixels of the logical frame for rendering; meters for collision only. Base64 is decoded by project code (`java.util.Base64` needs API 26 and is not used in shared code); zlib and gzip use `java.util.zip`, to verify on API 21 (`android-compatibility.md`).
+Tile indices `int`; tile size, viewport and positions in pixels of the logical frame for rendering; meters for collision only. Base64 is decoded by project code (`Base64Decoder`); zlib and gzip use `java.util.zip`, checked on the device by `TileMapTest.testLoadTiled` ([`../android-compatibility.md`](../android-compatibility.md)).
 
 ## Dependencies
 
@@ -139,14 +139,14 @@ Tile indices `int`; tile size, viewport and positions in pixels of the logical f
 ## Tests
 
 - Unit tests: bounds, set/get/clear, row flip, viewport-to-tile-range math, neighbor rules, shape query, collision after set and destroy, Tiled subset (each accepted and rejected feature).
-- Contract tests (`tilemap` test JAR, ADR-0045): map loader suite with an in-memory test format.
+- Contract tests: the shape-query suites of the `physics` test JAR bound to the map; the loaders have their own tests, no shared suite (ADR-0462).
 - Integration tests: headless load, render commands only for visible tiles, destroy then render.
 - Performance tests: a 1000 × 1000 map renders a viewport in constant time.
 
 ## Acceptance criteria
 
 - [x] Requirements covered (`REQ-MAP-001` and `REQ-MAP-003` by batch 1, `REQ-MAP-005` by batch 2, `REQ-MAP-004` by batch 3, `REQ-MAP-006` and `REQ-MAP-007` by batch 4, `REQ-MAP-002` by batches 4 and 5, `REQ-MAP-008` by batch 5, `REQ-MAP-009` by batch 6, `REQ-MAP-010` by batch 7, `REQ-MAP-011` by batch 9).
-- [x] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TileMapLoader`, `TiledMapLoader`; batch 4: `AutoTileRules`, `AutoTileRulesLoader`, `TileChangedListener`, `TileMap.destroy`; batch 5: `TileCollision`, `Tileset.getCollision` and `setCollision`, `TileMap.query`, the placement; batch 6: `TileCollision.ONE_WAY`, `TileMap.queryPlatforms`, `CollisionSystem.setPlatformQuery`; batch 7: `TiledObject` (with `loadLevel` and `TiledLevel`, removed by ADR-0475); batch 9: `TiledMapLoader.loadLayers`, `TiledLayers`).
+- [x] API reviewed in the pull request (batch 1: `TileMap`, `Tileset`; batch 2: `TileMap.render`, the render margin and layer; batch 3: `TiledMapLoader` (with `TileMapLoader`, removed by ADR-0462); batch 4: `AutoTileRules`, `AutoTileRulesLoader`, `TileChangedListener`, `TileMap.destroy`; batch 5: `TileCollision`, `Tileset.getCollision` and `setCollision`, `TileMap.query`, the placement; batch 6: `TileCollision.ONE_WAY`, `TileMap.queryPlatforms` (with `CollisionSystem.setPlatformQuery`, now `setTiles`, ADR-0463); batch 7: `TiledObject` (with `loadLevel` and `TiledLevel`, removed by ADR-0475); batch 9: `TiledMapLoader.loadLayers`, `TiledLayers`).
 - [x] Automated tests added and passing (batches 1 to 9).
 - [x] Complete Javadoc (batches 1 to 9).
 - [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002) (batch 1: `TileMapExample`; batch 2: `TileMapRenderExample`; batch 3: `TileMapLoadExample`; batch 4: `TileMapDestroyExample`; batch 5: `TileCollisionExample`; batch 6: `OneWayPlatformExample`; batch 7: `TiledObjectsExample`; batch 8: `TileMapChunksExample`; batch 9: `TiledLayersExample`).
