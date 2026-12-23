@@ -281,6 +281,28 @@ public final class SheetGroup
     }
 
     /**
+     * Creates another group, empty, over the image cache of this one, for a loader that adds several sheets in one call
+     * and must leave this group unchanged when one of them fails (REQ-MAP-015, REQ-MAP-019).
+     *
+     * <p>
+     * The loader adds its sheets to the new group first: an image that is missing, cannot be read or decoded, does not
+     * hold its grid or exceeds the limit of the cache fails there. When all are in, it adds them to this group, which
+     * shares the images already in the cache, so nothing is read again and none of these failures can happen. It
+     * releases the new group in both cases. The two groups are independent: neither sees the ids of the other, and the
+     * release of one releases nothing of the other.
+     * </p>
+     *
+     * @return The first handle of the new group, released by the caller.
+     * @throws IllegalStateException If this handle is released, or if called on another thread than the owner of the
+     *             cache.
+     */
+    public SheetGroup createEmpty()
+    {
+        checkUsable();
+        return new SheetGroup(entry.createEmpty());
+    }
+
+    /**
      * Tells whether the handle is released.
      *
      * @return {@code true} once {@link #release()} was called.

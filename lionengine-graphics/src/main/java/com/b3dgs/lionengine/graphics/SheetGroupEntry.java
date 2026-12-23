@@ -172,6 +172,16 @@ final class SheetGroupEntry
     }
 
     /**
+     * Creates an empty group with one handle over the same cache.
+     *
+     * @return The new group.
+     */
+    SheetGroupEntry createEmpty()
+    {
+        return new SheetGroupEntry(cache);
+    }
+
+    /**
      * Adds a handle.
      */
     void acquire()

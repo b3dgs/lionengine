@@ -150,11 +150,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@link com.b3dgs.lionengine.resources.ResourceException} of its key; invalid content raises a
  * {@link DefinitionException} giving the key of the file, the line, the column and the JSON path of the faulty value.
  * The map, its tilesets and its objects are read and checked, the cells decoded, a sheet already in the group
- * compared and the existence of every new image checked, before a sheet enters the group: such a failed load adds
- * nothing to the group and holds no handle. An image that exists but cannot be read or decoded, or whose grid does
- * not fit, fails while the sheets enter the group: the sheets of the tilesets before it stay in the group, released
- * with it (ADR-0295). Each file is read whole, up to the document limit of the JSON
- * reader. Threads: runtime thread only, like the group; the loader keeps no state between loads.
+ * compared, then every new image read, decoded and cut into its grid, before a sheet enters the group: a load that
+ * throws one of its exceptions leaves the group as it was before the call, holds no handle and leaves in the cache no
+ * image it read (tile-map-extensions.md, "Files and formats"). Each file is read whole, up to the document limit of the
+ * JSON reader. Threads: runtime thread only, like the group; the loader keeps no state between loads.
  * </p>
  *
  * @since 11.0.0
@@ -220,11 +219,13 @@ public final class TiledMapLoader
      * @return The new map, open, holding its own handle on the group; the caller closes it.
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws IllegalStateException If the group is released or used on another thread than its owner, or the image
-     *             would exceed the limit of the cache.
-     * @throws DefinitionException If the map, its tileset or its rules file is not valid.
+     *             would exceed the limit of the cache; the group is unchanged then.
+     * @throws DefinitionException If the map, its tileset or its rules file is not valid, or the grid of the tileset
+     *             does not fit in its image; the group is unchanged then.
      * @throws com.b3dgs.lionengine.resources.ResourceException If the map, its tileset or its image is missing or
-     *             cannot be read.
-     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the tileset image cannot be decoded.
+     *             cannot be read; the group is unchanged then.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the tileset image cannot be decoded; the group
+     *             is unchanged then.
      */
     public TileMap load(SheetGroup group, ResourceKey key)
     {
@@ -248,8 +249,8 @@ public final class TiledMapLoader
      * layer is its field {@code name}, empty when absent; names may repeat. The fields {@code visible},
      * {@code opacity}, {@code tintcolor}, the offsets, the parallax factors and the properties of a layer are
      * ignored: the game draws each map on the layer and with the scroll it chooses. Every layer, object and tileset is
-     * read and checked before a sheet enters the group, so a failed load leaves the group unchanged, but for an image
-     * that cannot be decoded (see the class).
+     * read and checked, and every new image decoded, before a sheet enters the group, so a failed load leaves the group
+     * unchanged (see the class).
      * </p>
      *
      * @param group The sheet group of the caller, receiving the tileset sheet.
@@ -257,10 +258,15 @@ public final class TiledMapLoader
      * @return The tile maps of the tile layers, at least one, with their names, and the objects; the caller closes the
      *         maps ({@link MapLayers#close()}).
      * @throws IllegalArgumentException If an argument is {@code null}.
-     * @throws IllegalStateException If the group is released or used on another thread than its owner.
+     * @throws IllegalStateException If the group is released or used on another thread than its owner, or an image
+     *             would exceed the limit of the cache; the group is unchanged then.
      * @throws DefinitionException If the map, a layer, its tileset or an object is not valid (polygons, polylines,
-     *             texts and rotated objects are refused).
-     * @throws com.b3dgs.lionengine.resources.ResourceException If the map, its tileset or its image is missing.
+     *             texts and rotated objects are refused), or the grid of a tileset does not fit in its image; the group
+     *             is unchanged then.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the map, a tileset or an image is missing or cannot
+     *             be read; the group is unchanged then.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If an image cannot be decoded; the group is
+     *             unchanged then.
      * @since 11.0.0
      */
     public TiledLayers loadLayers(SheetGroup group, ResourceKey key)
@@ -269,7 +275,9 @@ public final class TiledMapLoader
         final TiledMap map = new TiledMap(read(key), true);
         final List<TiledObject> objects = TiledObjects.read(map.getObjectLayers(), map);
         final Prepared prepared = prepare(group, key, map);
-        return TiledObjects.layers(map.getTileLayers(), build(group, prepared, map), objects);
+        // Read before the sheets enter the group and the maps are open: a name that is not a text is refused.
+        final List<String> names = TiledObjects.readNames(map.getTileLayers());
+        return TiledObjects.layers(names, build(group, prepared, map), objects);
     }
 
     /**
@@ -399,20 +407,18 @@ public final class TiledMapLoader
     }
 
     /**
-     * Puts the sheets of the used tilesets in the group and creates the tile map of each tile layer over the sheet of
-     * its tileset.
+     * Puts the sheets of the used tilesets in the group, all or none, and creates the tile map of each tile layer over
+     * the sheet of its tileset.
      *
      * @param group The sheet group.
      * @param prepared The sheets of the tilesets, the tile layers and the sheets they use.
      * @param map The read map.
      * @return The tile maps, in the order of the layers, at least one.
+     * @throws DefinitionException If the grid of a tileset does not fit in its image; the group is unchanged then.
      */
     private static List<TileMap> build(SheetGroup group, Prepared prepared, TiledMap map)
     {
-        for (final TilesetSheet sheet : prepared.used())
-        {
-            sheet.addTo(group);
-        }
+        TilesetSheet.addAll(prepared.used(), group);
         final List<TileMap> maps = new ArrayList<>();
         for (final TiledLayer layer : prepared.layers())
         {

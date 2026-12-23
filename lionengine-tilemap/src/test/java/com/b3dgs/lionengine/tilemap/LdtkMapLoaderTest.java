@@ -837,9 +837,8 @@ final class LdtkMapLoaderTest
     }
 
     /**
-     * An image that exists but cannot be read, or whose grid does not fit, fails while the sheets enter the group: the
-     * sheet of the tileset before it stays in the group (the limit of ADR-0264), released with it; no map is created
-     * and every stream is closed.
+     * An image that exists but cannot be read, or whose grid does not fit: the sheet of the tileset before it does not
+     * stay in the group, nor its image in the cache; no map is created and every stream is closed.
      */
     @Test
     void testImageFailureAfterAnotherSheet()
@@ -855,12 +854,10 @@ final class LdtkMapLoaderTest
                                                          () -> loader.load(group, PROJECT, LdtkJson.LEVEL));
 
         assertEquals(ResourceException.Reason.INACCESSIBLE, exception.getReason());
-        assertEquals(1, group.size());
-        assertTrue(group.has(IMAGE));
+        assertEquals(0, group.size());
+        assertEquals(0, cache.size());
         assertEquals(0, provider.getUnclosed());
 
-        group.release();
-        assertEquals(0, cache.size());
         final FakeResourceProvider readable = new FakeResourceProvider(false);
         readable.put(IMAGE, png(3 * TILE, 2 * TILE));
         readable.put(PROPS, png(TILE, TILE));
@@ -874,11 +871,9 @@ final class LdtkMapLoaderTest
                                                        () -> reader.load(sheets, PROJECT, LdtkJson.LEVEL));
 
         assertEquals("$.defs.tilesets[1].relPath", small.getPath());
-        assertEquals(1, sheets.size());
-        assertTrue(sheets.has(IMAGE));
-        assertEquals(0, readable.getUnclosed());
-        sheets.release();
+        assertEquals(0, sheets.size());
         assertEquals(0, other.size());
+        assertEquals(0, readable.getUnclosed());
     }
 
     /**
