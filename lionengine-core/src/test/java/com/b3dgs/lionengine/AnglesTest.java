@@ -29,7 +29,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests of {@link Angles}: the agreement with the {@link Math} functions and the bits of {@link StrictMath}, the exact
- * quarter turns, the period of a turn, the reduction to one turn and no allocation (REQ-DET-003, ADR-0292, ADR-0461).
+ * quarter turns, the period of a turn, the reduction to one turn and no allocation (REQ-DET-003, ADR-0292, ADR-0461,
+ * ADR-0488).
  */
 final class AnglesTest
 {
@@ -176,8 +177,8 @@ final class AnglesTest
     }
 
     /**
-     * Over the whole turn and past it, the sine and the cosine have the bits of {@link StrictMath} for the angle
-     * within an eighth of a turn that the symmetries of the circle give, counted from its nearest quarter turn.
+     * Over the whole turn and past it, the sine, the cosine and the angle in one turn have the bits that the full
+     * reduction gives: the angles already in one turn, which skip it, change no result (ADR-0488).
      */
     @Test
     void testBitsOfTurn()
@@ -185,23 +186,55 @@ final class AnglesTest
         final SplittableRandom random = new SplittableRandom(1L);
         for (int i = 0; i < SWEEP; i++)
         {
-            final double degrees = i % 2 == 0 ? i % 1441 * 0.5 - TURN : random.nextDouble(-2.0 * TURN, 2.0 * TURN);
-            final double remainder = degrees % TURN;
-            final double angle = remainder < 0.0 ? remainder + TURN : remainder;
-            final int quarter = (int) Math.min(3.0, Math.floor(angle / 90.0));
-            final double rest = angle - quarter * 90.0;
-            final double other = (90.0 - rest) * (Math.PI / 180.0);
-            final double radians = rest * (Math.PI / 180.0);
-            final double sin = rest <= 45.0 ? StrictMath.sin(radians) : StrictMath.cos(other);
-            final double cos = rest <= 45.0 ? StrictMath.cos(radians) : StrictMath.sin(other);
-            final double[] sines =
-            {
-                sin, cos, -sin, -cos
-            };
-
-            assertEquals(sines[quarter], Angles.sin(degrees), () -> "sin " + degrees);
-            assertEquals(sines[(quarter + 1) % 4], Angles.cos(degrees), () -> "cos " + degrees);
+            assertBits(i % 2 == 0 ? i % 1441 * 0.5 - TURN : random.nextDouble(-2.0 * TURN, 2.0 * TURN));
         }
+    }
+
+    /**
+     * The bits are those of the full reduction at the ends of the angles that skip it, on both sides of each eighth of
+     * a turn, and for the zeros, the smallest and the largest angles (ADR-0488).
+     */
+    @Test
+    void testBitsOfEdges()
+    {
+        for (int eighth = -16; eighth <= 16; eighth++)
+        {
+            final double degrees = eighth * 45.0;
+
+            assertBits(Math.nextDown(degrees));
+            assertBits(degrees);
+            assertBits(Math.nextUp(degrees));
+        }
+        final double[] magnitudes =
+        {
+            0.0, Double.MIN_VALUE, Double.MIN_NORMAL, 1.0e-20, 1.0e-6, 1.0e6, 1.0e15, 1.0e300, Double.MAX_VALUE
+        };
+        for (final double degrees : magnitudes)
+        {
+            assertBits(degrees);
+            assertBits(-degrees);
+        }
+    }
+
+    /**
+     * An angle that is not finite takes the full reduction, which makes it not a number, and is refused as before.
+     *
+     * @param degrees The angle.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY
+    })
+    void testRefusalOfNotFinite(double degrees)
+    {
+        final String expected = assertThrows(IllegalArgumentException.class,
+                                             () -> EighthTurn.sin(Double.NaN)).getMessage();
+
+        assertEquals(expected,
+                     assertThrows(IllegalArgumentException.class, () -> Angles.sin(degrees)).getMessage());
+        assertEquals(expected,
+                     assertThrows(IllegalArgumentException.class, () -> Angles.cos(degrees)).getMessage());
     }
 
     /**
@@ -242,5 +275,34 @@ final class AnglesTest
 
         assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
         assertTrue(Double.isFinite(large + sum[0]));
+    }
+
+    /**
+     * Checks the bits of an angle against the full reduction, computed here without the shortcut of {@link Angles}, and
+     * {@link StrictMath} for the angle within an eighth of a turn that the symmetries of the circle give, counted from
+     * its nearest quarter turn. The comparison is the one of {@link Double#equals(Object)}: a zero has its sign.
+     *
+     * @param degrees The angle, in degrees, finite.
+     */
+    private static void assertBits(double degrees)
+    {
+        final double remainder = degrees % TURN;
+        final double angle = remainder < 0.0 ? remainder + TURN : remainder;
+        final int quarter = (int) Math.min(3.0, Math.floor(angle / 90.0));
+        final double rest = angle - quarter * 90.0;
+        final double other = (90.0 - rest) * (Math.PI / 180.0);
+        final double radians = rest * (Math.PI / 180.0);
+        final double sin = rest <= 45.0 ? StrictMath.sin(radians) : StrictMath.cos(other);
+        final double cos = rest <= 45.0 ? StrictMath.cos(radians) : StrictMath.sin(other);
+        final double[] sines =
+        {
+            sin, cos, -sin, -cos
+        };
+
+        assertEquals(sines[quarter], Angles.sin(degrees), () -> "sin " + degrees);
+        assertEquals(sines[(quarter + 1) % 4], Angles.cos(degrees), () -> "cos " + degrees);
+        assertEquals(angle > 0.0 && angle < TURN ? angle : 0.0,
+                     Angles.normalize(degrees),
+                     () -> "normalize " + degrees);
     }
 }

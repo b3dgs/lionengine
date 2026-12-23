@@ -112,6 +112,11 @@ public final class Angles
      */
     private static double reduce(double degrees)
     {
+        // An angle already in one turn is its own remainder, bit for bit: the division is spared (ADR-0488).
+        if (degrees >= 0.0 && degrees < TURN)
+        {
+            return degrees;
+        }
         final double angle = degrees % TURN;
         return angle < 0.0 ? angle + TURN : angle;
     }
