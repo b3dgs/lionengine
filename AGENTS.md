@@ -70,6 +70,7 @@ For an already scoped task, implement only the requested scope. Use the default 
 - Avoid public classes without a clear responsibility.
 - Prefer explicit contracts over implicit behavior.
 - Follow [`docs/conventions.md`](docs/conventions.md) and the conventions of the existing code; do not massively reorganize code in a functional task.
+- Split code into packages by responsibility, each with its `package-info.java`: never write a module, a game or a tool as one package ([`docs/conventions.md`](docs/conventions.md), "Packages, names and callbacks"). A new class goes to the package of its subject; a package that mixes subjects is split in the change that adds to it.
 - For shared code, favor the APIs available on the targeted Android versions; isolate Android-specific adaptations.
 
 ## 5. Mandatory tests
@@ -133,6 +134,7 @@ These rules apply when writing code that uses the engine (examples, demonstrator
 
 - Use **only** classes and methods found in this repository's code, Javadoc or [`docs/api-index.md`](docs/api-index.md). Never rely on knowledge of other engines or of earlier LionEngine versions: their APIs differ.
 - Start from [`docs/game-development-guide.md`](docs/game-development-guide.md) and the closest example in `examples`; copy its structure.
+- Write a game in several packages named after what the code does (for example `scene`, `world`, `view`, `input`, `audio`, `save`), each with its `package-info.java`, never in one package: an example is small and may hold one, a game grows.
 - Compile and run the tests after each change. A method that does not compile does not exist: search for the right one instead of inventing it.
 - A public API change is not complete without its compiled example, its API-index entry (REQ-DOC-001, REQ-DOC-002) and the regenerated agent pack (`python3 -I scripts/generate-docs.py`; [`docs/agent-pack/`](docs/agent-pack/SKILL.md) is what the agents of a game repository read instead of this repository, [ADR-0405](docs/decisions/0405-agent-pack-for-game-repositories.md)).
 - If the engine lacks a needed capability, raise an engine change request instead of working around it inside the game.
