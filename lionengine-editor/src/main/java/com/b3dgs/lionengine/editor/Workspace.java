@@ -75,7 +75,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * a group undone back to that content is no longer a change. The save checks a document with the other documents as
  * edited, and writes no other file (ADR-0491); the saved file is then checked again as {@code validate} does, from the
  * disk: saved before a file it needs, it has a problem until that file is saved too, which
- * {@link #findUnsavedCauses(File)} names (ADR-0495). A save never drops a change
+ * {@link #findUnsavedCauses(File)} names (ADR-0495). The file on the disk of another changed document that the save
+ * breaks is found by a {@link SaveCheck} (ADR-0496). A save never drops a change
  * made on the disk since the file was read: it is refused once ({@link SaveConflictException}). {@link #checkDisk()}
  * compares each opened file with the bytes last read or written: a file changed on the disk is checked again, and its
  * document opened again when it is not changed, or closed when the file can no longer be opened; when it is changed,
@@ -335,7 +336,7 @@ public final class Workspace
      * @return The folder.
      * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
      */
-    private File getFolder(File file)
+    File getFolder(File file)
     {
         final File path = normalize(file);
         final Integer index = indexes.get(path);
@@ -909,7 +910,7 @@ public final class Workspace
      * @param edited Gives the bytes of a file of the same resources as edited, {@code null} to read the file.
      * @return The file checked; a file that cannot be read has a problem without location.
      */
-    private ProjectFile read(File file, File folder, Function<ResourceKey, byte[]> edited)
+    ProjectFile read(File file, File folder, Function<ResourceKey, byte[]> edited)
     {
         ProjectFile checked;
         try
@@ -933,7 +934,7 @@ public final class Workspace
      * @param edited Gives the bytes of a file of the same resources as edited, {@code null} to read the file.
      * @return The file checked; a reader that cannot read a resource gives a problem without location.
      */
-    private ProjectFile check(File file, File folder, byte[] bytes, Function<ResourceKey, byte[]> edited)
+    ProjectFile check(File file, File folder, byte[] bytes, Function<ResourceKey, byte[]> edited)
     {
         ProjectFile checked;
         try
@@ -1066,7 +1067,7 @@ public final class Workspace
      * @throws IllegalArgumentException If the file is {@code null}.
      * @throws IllegalStateException If the file is not opened.
      */
-    private OpenedFile require(File file)
+    OpenedFile require(File file)
     {
         final OpenedFile document = opened.get(normalize(file));
         if (document == null)

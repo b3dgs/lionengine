@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.JsonReader;
 /**
  * Test of the agent server on a level painted with a tile that only the edited, unsaved tileset has (ADR-0495,
  * OQ-334): the tool {@code save} names the problem the level is left with and the files it comes from, the tool
- * {@code validate} reads every file as edited, the command {@code validate} the disk.
+ * {@code validate} reads every file as edited, the command {@code validate} the disk. And on a tileset that lost a tile
+ * of the level (ADR-0496, OQ-335): the tool {@code save} names the level it breaks on the disk.
  */
 final class AgentUnsavedTest
 {
@@ -181,6 +182,93 @@ final class AgentUnsavedTest
         replace(AgentProject.DUST, "/drag", "6");
         replace(AgentProject.LEVEL, "/layers/1/objects/0/x", "2.5");
         assertEquals("{\"saved\":[\"" + AgentProject.LEVEL + "\"],\"journal\":null}", call(AgentTools.SAVE, LEVEL));
+    }
+
+    /**
+     * Saves the level painted with a tile of the last row of its tileset, both files valid on the disk, then changes
+     * the tileset to lose that row; nothing is saved since.
+     */
+    private void reduce()
+    {
+        paint();
+        call(AgentTools.SAVE, ALL);
+        replace(AgentProject.TILESET, "/rows", "3");
+    }
+
+    /**
+     * Saves the tileset, which breaks the level on the disk.
+     *
+     * @return The problem of the level, the only one of the result.
+     */
+    private JsonObject breakLevel()
+    {
+        final JsonObject saved = READER.read(call(AgentTools.SAVE, TILESET), AgentTools.SAVE).asObject();
+        assertEquals(1, saved.get("saved").asArray().size());
+        assertEquals(AgentProject.TILESET, saved.get("saved").asArray().get(0).asString());
+        assertTrue(saved.has(PROBLEMS), "the result names the level broken");
+        assertEquals(1, saved.get(PROBLEMS).asArray().size());
+        final JsonObject problem = saved.get(PROBLEMS).asArray().get(0).asObject();
+        assertEquals(AgentProject.LEVEL, problem.get("path").asString());
+        final String line = problem.get("problem").asString();
+        assertTrue(line.startsWith(AgentProject.LEVEL + ':') && line.contains(OUTSIDE), line);
+        return problem;
+    }
+
+    /**
+     * Test the save of a tileset that lost a tile before the level changed to stop using it (OQ-335): the result names
+     * the level, which is not written, as the file to save too; its save then leaves no problem.
+     *
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testSaveNamesBroken() throws IOException
+    {
+        reduce();
+        replace(AgentProject.LEVEL, "/layers/0/rows/0", "\"0 0 1 1 2 . . 3\"");
+        final File level = folder.resolve(AgentProject.LEVEL).toFile();
+        final byte[] before = Files.readAllBytes(level.toPath());
+
+        final JsonArray unsaved = breakLevel().get("unsaved").asArray();
+
+        assertEquals(1, unsaved.size());
+        assertEquals(AgentProject.LEVEL, unsaved.get(0).asString());
+        assertArrayEquals(before, Files.readAllBytes(level.toPath()));
+
+        assertEquals("{\"saved\":[\"" + AgentProject.LEVEL + "\"],\"journal\":null}", call(AgentTools.SAVE, LEVEL));
+    }
+
+    /**
+     * Test the save of a tileset that lost a tile the level still uses in its changes: the level is named, with no file
+     * to save since none would repair it.
+     */
+    @Test
+    void testSaveNamesNotRepaired()
+    {
+        paint();
+        call(AgentTools.SAVE, ALL);
+        replace(AgentProject.LEVEL, "/layers/1/objects/0/x", "2.5");
+        replace(AgentProject.TILESET, "/rows", "3");
+
+        assertEquals(0, breakLevel().get("unsaved").asArray().size());
+    }
+
+    /**
+     * Test the saves that break nothing: the level saved before its tileset, and a level without unsaved changes, which
+     * no save can repair.
+     */
+    @Test
+    void testSaveBreaksNothing()
+    {
+        final String expected = "{\"saved\":[\"" + AgentProject.TILESET + "\"],\"journal\":null}";
+        reduce();
+        assertEquals(expected, call(AgentTools.SAVE, TILESET));
+
+        replace(AgentProject.TILESET, "/rows", "4");
+        call(AgentTools.SAVE, TILESET);
+        replace(AgentProject.LEVEL, "/layers/0/rows/0", "\"0 0 1 1 2 . . 3\"");
+        call(AgentTools.SAVE, LEVEL);
+        replace(AgentProject.TILESET, "/rows", "3");
+        assertEquals(expected, call(AgentTools.SAVE, TILESET));
     }
 
     /**

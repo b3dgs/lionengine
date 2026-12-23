@@ -27,16 +27,17 @@ import java.util.function.Predicate;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Finds the changed documents the problem of a file comes from (ADR-0495): the file is checked again with the content
- * of the changed documents in the place of their files, all of them, then without each in turn. The documents kept are
- * those without which the file is refused: saving them, and them alone, leaves the file without problem.
+ * Finds the changed documents the problem of a file comes from (ADR-0495, ADR-0496): the file is checked again with the
+ * content of the changed documents in the place of their files, all of them, then without each in turn. The documents
+ * kept are those without which the file is refused: saving them, and them alone, leaves the file without problem.
  */
 final class UnsavedCauses
 {
     /**
      * Finds the documents the problem comes from; one check, then one per document, none without document.
      *
-     * @param changed The changed documents, of the same resources as the file with the problem, itself left out.
+     * @param changed The changed documents, of the same resources as the file with the problem; itself among them only
+     *            when its own changes are not saved.
      * @param accepted Checks the file with the documents given by key as edited, the other files read from the disk;
      *            {@code true} if it has no problem.
      * @return The files of the documents, in the order given; a new list, empty if the problem stays with every

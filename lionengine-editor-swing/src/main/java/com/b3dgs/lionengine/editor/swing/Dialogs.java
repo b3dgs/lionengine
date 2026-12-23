@@ -44,9 +44,10 @@ interface Dialogs
     boolean askReload(String name);
 
     /**
-     * Offers to save the changed files a file just saved needs (ADR-0495): asked after the save, which stays done.
+     * Offers to save the changed files a file just saved needs (ADR-0495), or those whose files on the disk it broke
+     * (ADR-0496): asked after the save, which stays done.
      *
-     * @param question The question, naming the file saved, its problem and the files offered.
+     * @param question The question, naming the file saved, the problem and the files offered.
      * @return {@code true} to save them, {@code false} to leave them changed.
      */
     boolean askSaveOthers(String question);
