@@ -39,12 +39,13 @@ import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.bog.Board;
 import com.b3dgs.lionengine.showcase.bog.Building;
 import com.b3dgs.lionengine.showcase.bog.Faction;
+import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.Load;
 import com.b3dgs.lionengine.showcase.bog.Match;
-import com.b3dgs.lionengine.showcase.bog.Mind;
-import com.b3dgs.lionengine.showcase.bog.MineSpot;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
+import com.b3dgs.lionengine.showcase.bog.Samples;
 import com.b3dgs.lionengine.showcase.bog.Side;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -210,8 +211,7 @@ final class PanelTest
             {
                 if (match.canBuild(Kind.WAR_CAMP, 1, x, y))
                 {
-                    id = match.getBoard().addBuilding(Kind.WAR_CAMP, Match.PLAYER, x, y);
-                    match.getGround().occupy(x, y, Kind.WAR_CAMP.getSize());
+                    id = MatchProbe.addBuilding(match, Kind.WAR_CAMP, Match.PLAYER, x, y);
                 }
             }
         }
@@ -276,7 +276,7 @@ final class PanelTest
         click(button(8));
         assertFalse(scene.getPanel().getDeck().isBuildPage());
 
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, 20.5, 20.5);
+        final long raider = MatchProbe.addUnit(match, Kind.GOBLIN_RAIDER, Match.PLAYER, 20.5, 20.5);
         harness.frames(1);
         scene.getSelection().only(match, raider);
         harness.frames(1);
@@ -331,7 +331,7 @@ final class PanelTest
         harness.click(PointerButton.LEFT, x, y);
         harness.frames(2);
         final Side side = match.getSide(Match.PLAYER);
-        assertEquals(Side.START_GOLD - Kind.MUSHROOM_FARM.getGold(), side.getGold());
+        assertEquals(Fixtures.START_GOLD - Kind.MUSHROOM_FARM.getGold(), side.getGold());
         final Query buildings = match.getBoard().getBuildings();
         long farm = Board.NONE;
         for (int i = 0; i < buildings.getCount(); i++)
@@ -356,7 +356,7 @@ final class PanelTest
         assertTrue(scene.getPanel().getCard().getProgress().toString().startsWith("BUILDING "));
         harness.tap(Key.ESCAPE);
         harness.frames(2);
-        assertEquals(Side.START_GOLD - Kind.MUSHROOM_FARM.getGold() + Kind.MUSHROOM_FARM.getGold() * 3 / 4,
+        assertEquals(Fixtures.START_GOLD - Kind.MUSHROOM_FARM.getGold() + Kind.MUSHROOM_FARM.getGold() * 3 / 4,
                      side.getGold());
         assertFalse(scene.isPaused());
     }
@@ -410,7 +410,7 @@ final class PanelTest
                                            && entry.getTint() == UiTheme.DEFAULT_DISABLED_ICON_TINT));
         harness.tap(Key.R);
         harness.frames(1);
-        assertEquals(Mind.IDLE, match.getMind(units()[0]));
+        assertEquals(MatchProbe.IDLE, MatchProbe.mindOf(match, units()[0]));
         harness.tap(Key.A);
         assertEquals(Commands.ATTACK, scene.getCommands().getMode());
         harness.tap(Key.ESCAPE);
@@ -450,16 +450,16 @@ final class PanelTest
         final double[] at = place(worker);
         harness.click(PointerButton.RIGHT, at[0] + Lens.SCALE * 4.0, at[1] - Lens.SCALE * 2.0);
         harness.frames(Harness.SECOND / 2);
-        assertEquals(Mind.MOVE, match.getMind(worker));
+        assertEquals(MatchProbe.MOVE, MatchProbe.mindOf(match, worker));
         harness.tap(Key.S);
         harness.frames(2);
-        assertEquals(Mind.IDLE, match.getMind(worker));
+        assertEquals(MatchProbe.IDLE, MatchProbe.mindOf(match, worker));
         harness.click(PointerButton.RIGHT, at[0] - Lens.SCALE * 4.0, at[1] - Lens.SCALE * 2.0);
         harness.frames(Harness.SECOND / 2);
-        assertEquals(Mind.MOVE, match.getMind(worker));
+        assertEquals(MatchProbe.MOVE, MatchProbe.mindOf(match, worker));
         click(button(1));
         harness.frames(2);
-        assertEquals(Mind.IDLE, match.getMind(worker));
+        assertEquals(MatchProbe.IDLE, MatchProbe.mindOf(match, worker));
 
         click(button(0));
         assertEquals(Commands.MOVE, scene.getCommands().getMode());
@@ -540,16 +540,16 @@ final class PanelTest
         assertEquals("GOBLIN DIGGER", card.getName().toString());
         assertEquals("30 / 30", card.getHealth().toString());
         assertEquals("", card.getDetail().toString());
-        match.getBoard().getUnit(worker).getChore().carry(Load.WOOD, 7);
+        Samples.carry(match.getBoard().getUnit(worker), Load.WOOD, 7);
         harness.frames(1);
         assertEquals("CARRIES 7 WOOD", card.getDetail().toString());
 
         scene.getSelection().clear();
-        final MineSpot spot = match.getLevel().getMines().get(0);
+        final int[] spot = Fixtures.firstMine(match.getLevel());
         final Lens lens = scene.getView().getLens();
         harness.click(PointerButton.LEFT,
-                      Lens.X + lens.toViewX(spot.x() + 1.5) + 0.5,
-                      Lens.Y + lens.toViewY(spot.y() + 1.5) + 0.5);
+                      Lens.X + lens.toViewX(spot[0] + 1.5) + 0.5,
+                      Lens.Y + lens.toViewY(spot[1] + 1.5) + 0.5);
         assertEquals("GOLD MINE", card.getName().toString());
         assertEquals("GOLD LEFT: 4000", card.getDetail().toString());
         assertEquals("", card.getHealth().toString());
@@ -559,7 +559,9 @@ final class PanelTest
         final Transformable first = match.getBoard().getPosition(worker);
         for (int i = 0; i < Card.GRID + 2; i++)
         {
-            match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, first.getX() + i % 4 * 0.1, first.getY() + i / 4 * 0.1);
+            final double x = first.getX() + i % 4 * 0.1;
+            final double y = first.getY() + i / 4 * 0.1;
+            MatchProbe.addUnit(match, Kind.GOBLIN_RAIDER, Match.PLAYER, x, y);
         }
         harness.frames(1);
         final double[] at = place(worker);
@@ -595,7 +597,7 @@ final class PanelTest
         assertTrue(tally.isShown(0));
         assertFalse(tally.isShown(1));
         scene.getPanel().setDemo(true);
-        match.getSide(Match.COMPUTER).addGold(25);
+        MatchProbe.addGold(match, Match.COMPUTER, 25);
         harness.frames(1);
         assertTrue(tally.isShown(1));
         assertEquals(String.valueOf(match.getSide(Match.COMPUTER).getGold()), tally.getText(1, Tally.GOLD).toString());
@@ -646,7 +648,7 @@ final class PanelTest
         harness.click(PointerButton.RIGHT, Card.LEFT + 60.0, Card.TOP + 90.0);
         harness.click(PointerButton.RIGHT, Lens.X + 200.0, 4.0);
         harness.frames(2);
-        assertEquals(Mind.IDLE, match.getMind(worker));
+        assertEquals(MatchProbe.IDLE, MatchProbe.mindOf(match, worker));
         harness.click(PointerButton.LEFT, Card.LEFT + 60.0, Card.TOP + 90.0);
         harness.click(PointerButton.LEFT, Lens.X + 200.0, 4.0);
         assertEquals(1, scene.getSelection().size());

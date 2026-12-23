@@ -313,7 +313,7 @@ public final class Board
      * @param y The row of the bottom-left cell of its footprint.
      * @return Its id.
      */
-    public long addBuilding(Kind kind, int side, int x, int y)
+    long addBuilding(Kind kind, int side, int x, int y)
     {
         final long id = world.create();
         final double half = kind.getSize() * HALF;
@@ -414,7 +414,7 @@ public final class Board
     /**
      * Adds the objects created since the last flush to the queries.
      */
-    public void flush()
+    void flush()
     {
         world.flush();
     }

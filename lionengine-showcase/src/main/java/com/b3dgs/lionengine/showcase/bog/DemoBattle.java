@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.ecs.Query;
 public final class DemoBattle
 {
     /** Least units of an army. */
-    public static final int LEAST = 30;
+    static final int LEAST = 30;
     /** Most units of an army. */
     static final int MOST = 40;
     /** Least value of an army, in gold and wood. */
@@ -61,7 +61,7 @@ public final class DemoBattle
     /** Share of the value of an army in close combat units, in percent. */
     static final int CLOSE_SHARE = 60;
     /** Distance of the front of each army from the middle of the map, in meters. */
-    public static final double FRONT = 7.0;
+    static final double FRONT = 7.0;
     /** Units in a row of an army. */
     static final int ROW = 10;
     /** Space between two units of an army, in meters. */
@@ -75,7 +75,7 @@ public final class DemoBattle
     /** Longest battle, in seconds. */
     static final double LONGEST = 180.0;
     /** Time from the fall of the last soldier of a side to the end of the battle, in seconds. */
-    public static final double AFTER = 4.0;
+    static final double AFTER = 4.0;
     /** Time between two attack-moves of the soldiers at rest, in seconds. */
     static final double PRESS = 3.0;
     /** Most soldiers of a side sent by an attack-move. */
@@ -485,7 +485,7 @@ public final class DemoBattle
      * @param side The side.
      * @return The count.
      */
-    public static int countSoldiers(Board board, int side)
+    static int countSoldiers(Board board, int side)
     {
         int count = 0;
         final Query units = board.getUnits();
@@ -505,7 +505,7 @@ public final class DemoBattle
      * @param side The side.
      * @return The count.
      */
-    public int getArmy(int side)
+    int getArmy(int side)
     {
         return armies[side - 1];
     }

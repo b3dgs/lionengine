@@ -863,7 +863,7 @@ public final class Rival
      *
      * @return The count.
      */
-    public int getGiven()
+    int getGiven()
     {
         return given + army.getGiven();
     }
@@ -873,7 +873,7 @@ public final class Rival
      *
      * @return The count.
      */
-    public int getDecisions()
+    int getDecisions()
     {
         return decisions;
     }

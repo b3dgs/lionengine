@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.platform.FakeHardwareKeyboard;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.showcase.bog.Mirror;
+import com.b3dgs.lionengine.showcase.bog.NetworkProbe;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -202,8 +203,8 @@ final class LobbyTest
         host.tap(Key.ENTER);
         until(() -> host.getGame().getScenes().getActive() instanceof PlayScene
                     && guest.getGame().getScenes().getActive() instanceof PlayScene
-                    && joined.getMirror().isShown()
-                    && !hosting.getHosting().getReferee().isHeld());
+                    && NetworkProbe.isShown(joined.getMirror())
+                    && !NetworkProbe.isHeld(hosting.getHosting().getReferee()));
     }
 
     /**
@@ -220,7 +221,7 @@ final class LobbyTest
         assertEquals(2, guestScene.getMatch().getPlayer());
         final long unit = Duel.units(guestScene.getMatch(), 2)[0];
         final Mirror hostView = host.getGame().getSession().getMirror();
-        final int networkId = guest.getGame().getSession().getMirror().networkIdOf(unit);
+        final int networkId = NetworkProbe.networkIdOf(guest.getGame().getSession().getMirror(), unit);
         final long shown = hostView.getClientWorld().findObject(networkId);
         final double startX = hostScene.getMatch().getBoard().getPosition(shown).getX();
         final double[] at = place(guestScene, unit);
@@ -229,7 +230,7 @@ final class LobbyTest
         guest.click(PointerButton.RIGHT, at[0] - Lens.SCALE * 3.0, at[1]);
         until(() -> Math.abs(hostScene.getMatch().getBoard().getPosition(shown).getX() - startX) > 1.0
                     && Math.abs(guestScene.getMatch().getBoard().getPosition(unit).getX() - startX) > 1.0);
-        assertEquals(1, host.getGame().getSession().getHosting().getReferee().getReceived());
+        assertEquals(1, NetworkProbe.receivedBy(host.getGame().getSession().getHosting().getReferee()));
 
         guest.tap(Key.ENTER);
         guest.type("HELLO");

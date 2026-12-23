@@ -85,7 +85,7 @@ public final class Rivals implements GameSystem
      * @param side The side, {@code 1} or {@code 2}.
      * @return The computer player, {@code null} for none.
      */
-    public Rival get(int side)
+    Rival get(int side)
     {
         return players[side];
     }

@@ -24,8 +24,8 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.bog.Arena;
+import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Match;
-import com.b3dgs.lionengine.showcase.bog.Side;
 
 /**
  * Tests of the end of a match in the game (real-time-strategy.md, "End of a match"; ADR-0286): the banner of a victory
@@ -66,12 +66,12 @@ final class BannerTest
         final Banner banner = scene.getBanner();
         assertTrue(banner.isShown());
         assertEquals("VICTORY", banner.getTitle());
-        assertEquals(Integer.toString(Match.WORKERS), banner.getValue(1, Side.LOST));
-        assertEquals(Integer.toString(Match.WORKERS), banner.getValue(0, Side.SLAIN));
+        assertEquals(Integer.toString(Fixtures.WORKERS), banner.getValue(1, Fixtures.LOST));
+        assertEquals(Integer.toString(Fixtures.WORKERS), banner.getValue(0, Fixtures.SLAIN));
         harness.tap(Key.SPACE);
         assertEquals(scene, harness.play());
         harness.frames(WAIT);
-        assertEquals(Integer.toString(Match.WORKERS), banner.getValue(1, Side.LOST));
+        assertEquals(Integer.toString(Fixtures.WORKERS), banner.getValue(1, Fixtures.LOST));
         harness.tap(Key.SPACE);
         harness.frames(1);
         assertEquals(MenuScene.MAIN, harness.menu().getPage());

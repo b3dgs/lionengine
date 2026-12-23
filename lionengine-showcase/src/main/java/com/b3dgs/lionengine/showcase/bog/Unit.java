@@ -108,7 +108,7 @@ public final class Unit
     /**
      * Creates a unit trait in its reset state.
      */
-    public Unit()
+    Unit()
     {
         super();
     }
@@ -119,7 +119,7 @@ public final class Unit
      * @param kind The kind.
      * @param side The side, {@code 1} or {@code 2}.
      */
-    public void spawn(Kind kind, int side)
+    void spawn(Kind kind, int side)
     {
         this.kind = kind;
         this.side = side;
@@ -306,7 +306,7 @@ public final class Unit
      * @param face The side it faces.
      * @param stepSeconds The step, in seconds.
      */
-    public void show(boolean walk, Facing face, double stepSeconds)
+    void show(boolean walk, Facing face, double stepSeconds)
     {
         if (walk != walking || chore.getAction() != shown)
         {
@@ -409,7 +409,7 @@ public final class Unit
      *
      * @return The coordinate, in meters.
      */
-    public double getDestinationX()
+    double getDestinationX()
     {
         return destinationX;
     }
@@ -419,7 +419,7 @@ public final class Unit
      *
      * @return The coordinate, in meters.
      */
-    public double getDestinationY()
+    double getDestinationY()
     {
         return destinationY;
     }
@@ -520,7 +520,7 @@ public final class Unit
      * @param amount The health taken, positive.
      * @return The health left, {@code 0} or less when dead.
      */
-    public int hurt(int amount)
+    int hurt(int amount)
     {
         health -= amount;
         return health;

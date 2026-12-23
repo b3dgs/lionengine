@@ -40,6 +40,8 @@ import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.MapChoice;
 import com.b3dgs.lionengine.showcase.bog.Match;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
+import com.b3dgs.lionengine.showcase.bog.NetworkProbe;
 import com.b3dgs.lionengine.showcase.bog.Order;
 import com.b3dgs.lionengine.showcase.bog.OrderType;
 import com.b3dgs.lionengine.showcase.bog.Realm;
@@ -166,7 +168,7 @@ final class NetworkTest
             {
                 final Match view = players[side - 1].getMirror().getMatch();
                 final long[] workers = Duel.units(view, side);
-                assertEquals(Match.WORKERS, workers.length);
+                assertEquals(Fixtures.WORKERS, workers.length);
                 final int[] tree = tree(view, side);
                 view.give(new Order(OrderType.GATHER, side, Arrays.copyOf(workers, 3), tree[0] + 0.5, tree[1] + 0.5));
                 final double x = view.getLevel().getStartX(side) + 1.5;
@@ -176,15 +178,15 @@ final class NetworkTest
             }
             duel.steps(60 * Duel.SECOND);
             final Referee referee = duel.getHost().getHosting().getReferee();
-            final Match rules = referee.getMatch();
-            assertEquals(Side.COUNT * 3, referee.getReceived());
+            final Match rules = NetworkProbe.rulesOf(referee);
+            assertEquals(Side.COUNT * 3, NetworkProbe.receivedBy(referee));
             for (int side = 1; side <= Side.COUNT; side++)
             {
-                assertEquals(1, rules.getSide(side).getCount(Side.TRAINED));
-                assertEquals(Match.WORKERS + 1, Duel.units(rules, side).length);
+                assertEquals(1, rules.getSide(side).getCount(Fixtures.TRAINED));
+                assertEquals(Fixtures.WORKERS + 1, Duel.units(rules, side).length);
             }
             final int standing = Fixtures.countTrees(rules);
-            assertTrue(standing < rules.getRealm().getWoods().getCount(), "No tree felled");
+            assertTrue(standing < MatchProbe.countTreesAtStart(rules), "No tree felled");
             for (final Session player : players)
             {
                 final Level shown = player.getMirror().getMatch().getLevel();
@@ -194,9 +196,9 @@ final class NetworkTest
             }
             return new Run(duel.getHostStats(),
                            duel.getGuestStats(),
-                           referee.getTold(),
-                           duel.getHost().getMirror().getHeard(),
-                           duel.getGuest().getMirror().getHeard());
+                           NetworkProbe.toldBy(referee),
+                           NetworkProbe.heardBy(duel.getHost().getMirror()),
+                           NetworkProbe.heardBy(duel.getGuest().getMirror()));
         }
     }
 
@@ -297,7 +299,7 @@ final class NetworkTest
             duel.meet(SEED);
             assertEquals(MapChoice.RANDOM, duel.getGuest().getSetup().map());
             duel.start();
-            final Level rules = duel.getHost().getHosting().getReferee().getMatch().getLevel();
+            final Level rules = NetworkProbe.rulesOf(duel.getHost().getHosting().getReferee()).getLevel();
             for (final Session player : new Session[]
             {
                 duel.getHost(), duel.getGuest()

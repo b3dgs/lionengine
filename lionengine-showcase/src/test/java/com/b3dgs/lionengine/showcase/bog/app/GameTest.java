@@ -40,12 +40,10 @@ import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.Match;
-import com.b3dgs.lionengine.showcase.bog.Mind;
-import com.b3dgs.lionengine.showcase.bog.MineSpot;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
 import com.b3dgs.lionengine.showcase.bog.Order;
 import com.b3dgs.lionengine.showcase.bog.OrderType;
 import com.b3dgs.lionengine.showcase.bog.Side;
-import com.b3dgs.lionengine.showcase.bog.Sight;
 import com.b3dgs.lionengine.showcase.bog.Skill;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -213,14 +211,14 @@ final class GameTest
         harness = new Harness(false);
         final PlayScene scene = harness.startMatch();
         final Match match = scene.getMatch();
-        assertSameMap(harness.getGame().getAssets().getMaps().getCrossing(), match.getLevel());
+        assertSameMap(Fixtures.crossing(harness.getGame().getAssets().getMaps()), match.getLevel());
         assertEquals(2, match.getBoard().getBuildings().getCount());
-        assertEquals(Match.WORKERS * Side.COUNT, match.getBoard().getUnits().getCount());
+        assertEquals(Fixtures.WORKERS * Side.COUNT, match.getBoard().getUnits().getCount());
         assertEquals(Side.COUNT * 2, match.getBoard().getMines().getCount());
         assertEquals(Faction.GOBLINS, match.getSide(Match.PLAYER).getFaction());
         assertEquals(Faction.SKELETONS, match.getSide(Match.COMPUTER).getFaction());
-        assertEquals(Side.START_GOLD, match.getSide(Match.PLAYER).getGold());
-        assertEquals(Side.START_WOOD, match.getSide(Match.PLAYER).getWood());
+        assertEquals(Fixtures.START_GOLD, match.getSide(Match.PLAYER).getGold());
+        assertEquals(Fixtures.START_WOOD, match.getSide(Match.PLAYER).getWood());
         assertEquals(2, harness.getGame().getSounds().getMusic().getPlaying());
         final double time = match.getTime();
         harness.frames(Harness.SECOND);
@@ -249,11 +247,11 @@ final class GameTest
         final double x = position.getX();
         harness.click(PointerButton.RIGHT, at[0] + Lens.SCALE * 4.0, at[1] - Lens.SCALE * 2.0);
         harness.frames(Harness.SECOND);
-        assertEquals(Mind.MOVE, match.getMind(worker));
+        assertEquals(MatchProbe.MOVE, MatchProbe.mindOf(match, worker));
         assertNotEquals(x, position.getX());
         harness.tap(Key.S);
         harness.frames(2);
-        assertEquals(Mind.IDLE, match.getMind(worker));
+        assertEquals(MatchProbe.IDLE, MatchProbe.mindOf(match, worker));
     }
 
     /**
@@ -304,8 +302,8 @@ final class GameTest
         assertEquals(Pointer.AXE, scene.getCursor());
         harness.click(PointerButton.RIGHT, wood[0], wood[1]);
         harness.frames(2);
-        assertEquals(Mind.GATHER, match.getMind(worker));
-        assertEquals(tree, match.getBoard().getUnit(worker).getChore().getCell());
+        assertEquals(MatchProbe.GATHER, MatchProbe.mindOf(match, worker));
+        assertEquals(tree, MatchProbe.treeOf(match, worker));
 
         harness.tap(Key.B);
         assertTrue(scene.getPanel().getDeck().isBuildPage());
@@ -316,8 +314,8 @@ final class GameTest
         harness.frames(2);
         assertEquals("CANNOT BUILD THERE", scene.getHud().getMessage());
 
-        final MineSpot mine = match.getLevel().getMines().get(0);
-        final double[] gold = cell(scene, mine.x() + 1, mine.y() + 1);
+        final int[] mine = Fixtures.firstMine(match.getLevel());
+        final double[] gold = cell(scene, mine[0] + 1, mine[1] + 1);
         harness.tap(Key.G);
         harness.point(gold[0], gold[1]);
         assertEquals(Pointer.PICK, scene.getCursor());
@@ -331,7 +329,7 @@ final class GameTest
         harness.tap(Key.W);
         harness.frames(2);
         assertEquals(1, hall.getQueueSize());
-        assertEquals(Side.START_GOLD - Kind.GOBLIN_DIGGER.getGold(), match.getSide(Match.PLAYER).getGold());
+        assertEquals(Fixtures.START_GOLD - Kind.GOBLIN_DIGGER.getGold(), match.getSide(Match.PLAYER).getGold());
         final List<RecordedCommand> frame = harness.getRenderer().getLastFrame();
         assertTrue(frame.stream().anyMatch(command -> command.getLayer() == Panel.CARD_LAYER));
     }
@@ -357,7 +355,7 @@ final class GameTest
         assertFalse(scene.getCommands().isTargeting());
         assertEquals(1, scene.getSelection().size());
         harness.frames(2);
-        assertEquals(Mind.MOVE, match.getMind(worker));
+        assertEquals(MatchProbe.MOVE, MatchProbe.mindOf(match, worker));
         harness.tap(Key.M);
         harness.tap(Key.ESCAPE);
         assertFalse(scene.getCommands().isTargeting());
@@ -416,8 +414,12 @@ final class GameTest
         final Match match = scene.getMatch();
         final long worker = worker(match);
         final Transformable position = match.getBoard().getPosition(worker);
-        final long enemy = match.addUnit(Kind.BONE_THRALL, Match.COMPUTER, position.getX() + 2.0, position.getY());
-        harness.frames(Sight.PERIOD + 1);
+        final long enemy = MatchProbe.addUnit(match,
+                                              Kind.BONE_THRALL,
+                                              Match.COMPUTER,
+                                              position.getX() + 2.0,
+                                              position.getY());
+        harness.frames(Fixtures.SIGHT_PERIOD + 1);
         final double[] at = place(scene, worker);
         harness.click(PointerButton.LEFT, at[0], at[1]);
         final double[] foe = place(scene, enemy);
@@ -425,8 +427,8 @@ final class GameTest
         assertEquals(Pointer.TARGET, scene.getCursor());
         harness.click(PointerButton.RIGHT, foe[0], foe[1]);
         harness.frames(2);
-        assertEquals(Mind.ATTACK, match.getMind(worker));
-        assertEquals(enemy, match.getBoard().getUnit(worker).getFight().getTarget());
+        assertEquals(MatchProbe.ATTACK, MatchProbe.mindOf(match, worker));
+        assertEquals(enemy, MatchProbe.targetOf(match, worker));
 
         harness.tap(Key.A);
         assertEquals(Commands.ATTACK, scene.getCommands().getMode());
@@ -434,7 +436,11 @@ final class GameTest
         assertEquals(Pointer.FORBIDDEN, scene.getCursor());
         harness.tap(Key.ESCAPE);
         harness.tap(Key.ESCAPE);
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, position.getX(), position.getY() + 3.0);
+        final long raider = MatchProbe.addUnit(match,
+                                               Kind.GOBLIN_RAIDER,
+                                               Match.PLAYER,
+                                               position.getX(),
+                                               position.getY() + 3.0);
         harness.frames(1);
         final double[] soldier = place(scene, raider);
         harness.click(PointerButton.LEFT, soldier[0], soldier[1]);
@@ -445,8 +451,8 @@ final class GameTest
         assertEquals(Pointer.TARGET, scene.getCursor());
         harness.tap(PointerButton.LEFT);
         harness.frames(2);
-        assertEquals(Mind.ATTACK, match.getMind(raider));
-        assertTrue(match.getBoard().getUnit(raider).getFight().isAdvancing());
+        assertEquals(MatchProbe.ATTACK, MatchProbe.mindOf(match, raider));
+        assertTrue(MatchProbe.isAdvancing(match, raider));
     }
 
     /**
@@ -462,8 +468,8 @@ final class GameTest
         final Building hall = match.getBoard().getBuilding(match.getBoard().getBuildings().getId(0));
         final double x = hall.getCellX() + 6.5;
         final double y = hall.getCellY() + 1.5;
-        final long archer = match.addUnit(Kind.SKELETON_ARCHER, Match.COMPUTER, x + 4.0, y);
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, x, y);
+        final long archer = MatchProbe.addUnit(match, Kind.SKELETON_ARCHER, Match.COMPUTER, x + 4.0, y);
+        final long raider = MatchProbe.addUnit(match, Kind.GOBLIN_RAIDER, Match.PLAYER, x, y);
         harness.frames(1);
         match.give(Order.toward(OrderType.ATTACK, Match.COMPUTER, new long[]
         {
@@ -485,7 +491,7 @@ final class GameTest
                                              && entry.getLayer() == Paint.ACTOR_LAYER
                                              && isInFrame(entry.getX(), entry.getY()))
                             .count());
-        match.getRealm().getGraves().kill(raider, Match.COMPUTER);
+        MatchProbe.kill(match, raider, Match.COMPUTER);
         harness.frames(Harness.SECOND);
         assertEquals(1, match.getBoard().getBodies().getCount());
         assertFalse(match.getBoard().isUnit(raider));
@@ -516,7 +522,7 @@ final class GameTest
         assertNotSame(drawn, played);
         assertEquals(drawn.getStartX(1), played.getStartX(1));
         assertEquals(drawn.getStartY(2), played.getStartY(2));
-        assertEquals(drawn.getMines(), played.getMines());
+        assertEquals(Fixtures.mines(drawn), Fixtures.mines(played));
         for (int layer = 0; layer < Level.NAMES.size(); layer++)
         {
             assertNotSame(drawn.getMap(layer), played.getMap(layer));
@@ -539,7 +545,7 @@ final class GameTest
         final Settings settings = harness.getGame().getSettings();
         settings.changeMap(1);
         PlayScene scene = harness.startMatch();
-        assertSameMap(harness.getGame().getAssets().getMaps().getBarrows(), scene.getMatch().getLevel());
+        assertSameMap(Fixtures.barrows(harness.getGame().getAssets().getMaps()), scene.getMatch().getLevel());
         harness.tap(Key.P);
         harness.tap(Key.DOWN, 2);
         harness.tap(Key.ENTER);
@@ -547,8 +553,8 @@ final class GameTest
         settings.changeMap(1);
         scene = harness.startMatch();
         final Level random = scene.getMatch().getLevel();
-        assertNotSame(harness.getGame().getAssets().getMaps().getCrossing(), random);
-        assertNotSame(harness.getGame().getAssets().getMaps().getBarrows(), random);
+        assertNotSame(Fixtures.crossing(harness.getGame().getAssets().getMaps()), random);
+        assertNotSame(Fixtures.barrows(harness.getGame().getAssets().getMaps()), random);
         assertNotNull(Fixtures.check(random));
         harness.frames(Harness.SECOND);
         assertTrue(scene.getMatch().getTime() > 0.0);

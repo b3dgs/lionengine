@@ -65,7 +65,7 @@ public final class Mine
     /**
      * Creates a mine trait in its reset state.
      */
-    public Mine()
+    Mine()
     {
         super();
     }
@@ -77,7 +77,7 @@ public final class Mine
      * @param y The row of the bottom-left cell of its footprint.
      * @param amount The gold in it.
      */
-    public void open(int x, int y, int amount)
+    void open(int x, int y, int amount)
     {
         cellX = x;
         cellY = y;
@@ -110,7 +110,7 @@ public final class Mine
     /**
      * Counts a worker going in.
      */
-    public void enter()
+    void enter()
     {
         enter(true);
     }
@@ -131,7 +131,7 @@ public final class Mine
      * @param most The most gold taken.
      * @return The gold taken, what was left when less.
      */
-    public int take(int most)
+    int take(int most)
     {
         final int taken = Math.min(most, gold);
         gold -= taken;

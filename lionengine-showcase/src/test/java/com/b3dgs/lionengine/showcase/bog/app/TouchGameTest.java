@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.showcase.bog.Building;
 import com.b3dgs.lionengine.showcase.bog.Kind;
 import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.Match;
-import com.b3dgs.lionengine.showcase.bog.Mind;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
+import com.b3dgs.lionengine.showcase.bog.NetworkProbe;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.traits.Transformable;
 import com.b3dgs.lionengine.ui.Widget;
@@ -375,7 +376,7 @@ final class TouchGameTest
             worker[0] + Lens.SCALE * 4.0, worker[1] - Lens.SCALE * 2.0
         });
         harness.frames(Harness.SECOND);
-        assertEquals(Mind.MOVE, match.getMind(unit));
+        assertEquals(MatchProbe.MOVE, MatchProbe.mindOf(match, unit));
         assertNotEquals(x, position.getX());
         assertEquals(1, scene.getSelection().size());
 
@@ -570,13 +571,17 @@ final class TouchGameTest
         tap(at(scene, cellX + size, cellY + size));
         assertFalse(scene.getCommands().isTargeting());
         harness.frames(2);
-        assertEquals(Mind.BUILD, match.getMind(digger));
+        assertEquals(MatchProbe.BUILD, MatchProbe.mindOf(match, digger));
         harness.frames(Harness.SECOND * 4);
         assertTrue(match.getBoard().getBuildings().getCount() > buildings);
 
         harness.tap(Key.BACK);
         final Transformable position = match.getBoard().getPosition(digger);
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, position.getX(), position.getY() - 3.0);
+        final long raider = MatchProbe.addUnit(match,
+                                               Kind.GOBLIN_RAIDER,
+                                               Match.PLAYER,
+                                               position.getX(),
+                                               position.getY() - 3.0);
         harness.frames(2);
         tap(place(scene, raider));
         assertTrue(scene.getSelection().contains(raider));
@@ -625,7 +630,7 @@ final class TouchGameTest
         assertTrue(tree >= 0);
         tap(at(scene, tree % Level.SIZE + 0.5, tree / Level.SIZE + 0.5));
         harness.frames(2);
-        assertEquals(Mind.GATHER, match.getMind(own(match)[0]));
+        assertEquals(MatchProbe.GATHER, MatchProbe.mindOf(match, own(match)[0]));
         final int wood = match.getSide(Match.PLAYER).getWood();
         harness.steps(Harness.SECOND * 60);
         assertTrue(match.getSide(Match.PLAYER).getWood() > wood);
@@ -699,14 +704,14 @@ final class TouchGameTest
         host.tap(Key.ENTER);
         until(() -> host.getGame().getScenes().getActive() instanceof PlayScene
                     && harness.getGame().getScenes().getActive() instanceof PlayScene
-                    && joined.getMirror().isShown()
-                    && !hosting.getHosting().getReferee().isHeld());
+                    && NetworkProbe.isShown(joined.getMirror())
+                    && !NetworkProbe.isHeld(hosting.getHosting().getReferee()));
 
         final PlayScene hostScene = host.play();
         final PlayScene scene = harness.play();
         assertTrue(scene.isNetworked());
         final long unit = Duel.units(scene.getMatch(), 2)[0];
-        final int networkId = joined.getMirror().networkIdOf(unit);
+        final int networkId = NetworkProbe.networkIdOf(joined.getMirror(), unit);
         final long shown = hosting.getMirror().getClientWorld().findObject(networkId);
         final double startX = hostScene.getMatch().getBoard().getPosition(shown).getX();
         final double[] at = place(scene, unit);
@@ -718,6 +723,6 @@ final class TouchGameTest
         });
         until(() -> Math.abs(hostScene.getMatch().getBoard().getPosition(shown).getX() - startX) > 1.0
                     && Math.abs(scene.getMatch().getBoard().getPosition(unit).getX() - startX) > 1.0);
-        assertEquals(1, hosting.getHosting().getReferee().getReceived());
+        assertEquals(1, NetworkProbe.receivedBy(hosting.getHosting().getReferee()));
     }
 }

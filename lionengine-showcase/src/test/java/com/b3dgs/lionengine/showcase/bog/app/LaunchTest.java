@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
+import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Maps;
 
 /**
@@ -136,8 +137,8 @@ final class LaunchTest
         final boolean entered = await(() -> played.getScenes().getActive() instanceof PlayScene);
         final Maps maps = played.getAssets().getMaps();
         return entered && await(() -> played.getScenes().getActive() instanceof final PlayScene scene
-                                     && scene.getMatch().getLevel() != maps.getCrossing()
-                                     && scene.getMatch().getLevel() != maps.getBarrows()
+                                     && scene.getMatch().getLevel() != Fixtures.crossing(maps)
+                                     && scene.getMatch().getLevel() != Fixtures.barrows(maps)
                                      && scene.getMatch().getTime() > 0.0);
     }
 

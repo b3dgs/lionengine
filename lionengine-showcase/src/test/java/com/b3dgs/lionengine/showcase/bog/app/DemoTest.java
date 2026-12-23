@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.bog.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,10 +33,13 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.bog.Board;
 import com.b3dgs.lionengine.showcase.bog.Building;
 import com.b3dgs.lionengine.showcase.bog.DemoBattle;
+import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Fog;
 import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.Match;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
 import com.b3dgs.lionengine.showcase.bog.Order;
+import com.b3dgs.lionengine.showcase.bog.Samples;
 import com.b3dgs.lionengine.showcase.bog.Side;
 import com.b3dgs.lionengine.showcase.bog.Unit;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -100,7 +102,7 @@ final class DemoTest
         {
             final Side side = match.getSide(number);
             state.append(side.getFaction()).append(' ').append(side.getGold()).append(' ').append(side.getWood());
-            for (int statistic = 0; statistic < Side.STATISTICS; statistic++)
+            for (int statistic = 0; statistic < Fixtures.STATISTICS; statistic++)
             {
                 state.append(' ').append(side.getCount(statistic));
             }
@@ -149,13 +151,14 @@ final class DemoTest
             final PlayScene scene = start(game);
             final Match match = scene.getMatch();
             assertEquals(Fog.OFF, match.getSight().getFog());
-            assertNotNull(match.getRivals().get(1));
-            assertNotNull(match.getRivals().get(2));
+            assertTrue(MatchProbe.hasComputer(match, 1));
+            assertTrue(MatchProbe.hasComputer(match, 2));
             final DemoBattle battle = scene.getDemo().getBattle();
-            assertTrue(battle.getArmy(1) >= DemoBattle.LEAST && battle.getArmy(2) >= DemoBattle.LEAST);
+            assertTrue(MatchProbe.armyOf(battle, 1) >= Fixtures.DEMO_LEAST
+                       && MatchProbe.armyOf(battle, 2) >= Fixtures.DEMO_LEAST);
             game.steps(Harness.SECOND);
-            assertTrue(match.getRivals().get(1).getDecisions() > 0);
-            assertTrue(match.getRivals().get(2).getDecisions() > 0);
+            assertTrue(MatchProbe.decisionsOf(match, 1) > 0);
+            assertTrue(MatchProbe.decisionsOf(match, 2) > 0);
             game.steps(FIVE_MINUTES - Harness.SECOND);
             assertNotSame(match, scene.getMatch());
             assertTrue(scene.getDemo().isOn());
@@ -197,7 +200,8 @@ final class DemoTest
         final Director director = scene.getDemo().getDirector();
         assertTrue(director.isChosen());
         harness.steps(10 * Harness.SECOND);
-        assertTrue(Math.hypot(director.getPointX() - middleX, director.getPointY() - middleY) < DemoBattle.FRONT * 2.0);
+        assertTrue(Math.hypot(director.getPointX() - middleX,
+                              director.getPointY() - middleY) < Fixtures.DEMO_FRONT * 2.0);
         boolean settled = false;
         for (int i = 0; i < TRIES && !settled; i++)
         {
@@ -214,7 +218,7 @@ final class DemoTest
     }
 
     /**
-     * The next battle starts {@value DemoBattle#AFTER} s after the last soldier of a side fell, the demo still on.
+     * The next battle starts {@value Fixtures#DEMO_AFTER} s after the last soldier of a side fell, the demo still on.
      */
     @Test
     void testBattleOver()
@@ -229,16 +233,16 @@ final class DemoTest
             final Unit unit = match.getBoard().getUnit(units.getId(i));
             if (unit.getSide() == 1 && !unit.getKind().isWorker())
             {
-                unit.hurt(unit.getHealth());
+                Samples.strikeDown(unit);
             }
         }
-        harness.steps((int) (DemoBattle.AFTER - 1.0) * Harness.SECOND);
+        harness.steps((int) (Fixtures.DEMO_AFTER - 1.0) * Harness.SECOND);
         assertSame(match, scene.getMatch());
         harness.steps(2 * Harness.SECOND);
         assertNotSame(match, scene.getMatch());
         assertTrue(scene.getDemo().isOn());
         assertFalse(scene.getBanner().isShown());
-        assertTrue(DemoBattle.countSoldiers(scene.getMatch().getBoard(), 1) >= DemoBattle.LEAST);
+        assertTrue(MatchProbe.countSoldiers(scene.getMatch(), 1) >= Fixtures.DEMO_LEAST);
     }
 
     /**

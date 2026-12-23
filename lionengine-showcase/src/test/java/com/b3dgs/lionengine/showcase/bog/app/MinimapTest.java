@@ -30,10 +30,10 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.bog.Board;
+import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.Match;
-import com.b3dgs.lionengine.showcase.bog.Mind;
-import com.b3dgs.lionengine.showcase.bog.Unit;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.tilemap.TileMapOverview;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -201,8 +201,8 @@ final class MinimapTest
             own += match.getBoard().getUnit(id).getSide() == Match.PLAYER ? 1 : 0;
             other += match.getBoard().getUnit(id).getSide() == Match.COMPUTER ? 1 : 0;
         }
-        assertEquals(Match.WORKERS, own);
-        assertEquals(Match.WORKERS, other);
+        assertEquals(Fixtures.WORKERS, own);
+        assertEquals(Fixtures.WORKERS, other);
         assertTrue(count(Paint.MINIMAP_MARK_LAYER, Paint.CRIMSON) >= own + 1L);
         assertTrue(count(Paint.MINIMAP_MARK_LAYER, Paint.AZURE) >= other + 1L);
         assertEquals(match.getBoard().getMines().getCount(), count(Paint.MINIMAP_MARK_LAYER, Minimap.GOLD));
@@ -284,14 +284,13 @@ final class MinimapTest
                 worker = units.getId(i);
             }
         }
-        assertEquals(Mind.IDLE, match.getMind(worker));
+        assertEquals(MatchProbe.IDLE, MatchProbe.mindOf(match, worker));
         scene.getSelection().only(match, worker);
         harness.click(PointerButton.RIGHT, target[0], target[1]);
         harness.frames(2);
-        assertEquals(Mind.MOVE, match.getMind(worker));
-        final Unit unit = match.getBoard().getUnit(worker);
-        assertEquals(20.5, unit.getDestinationX(), EPSILON);
-        assertEquals(14.5, unit.getDestinationY(), EPSILON);
+        assertEquals(MatchProbe.MOVE, MatchProbe.mindOf(match, worker));
+        assertEquals(20.5, MatchProbe.destinationX(match, worker), EPSILON);
+        assertEquals(14.5, MatchProbe.destinationY(match, worker), EPSILON);
         assertEquals(1, scene.getSelection().size());
     }
 }

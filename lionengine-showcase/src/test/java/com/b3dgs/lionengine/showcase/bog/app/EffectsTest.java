@@ -26,16 +26,14 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.bog.Arena;
 import com.b3dgs.lionengine.showcase.bog.Building;
-import com.b3dgs.lionengine.showcase.bog.Chore;
 import com.b3dgs.lionengine.showcase.bog.Events;
-import com.b3dgs.lionengine.showcase.bog.Facing;
 import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.showcase.bog.Fog;
 import com.b3dgs.lionengine.showcase.bog.Kind;
-import com.b3dgs.lionengine.showcase.bog.Labor;
 import com.b3dgs.lionengine.showcase.bog.Load;
 import com.b3dgs.lionengine.showcase.bog.Match;
 import com.b3dgs.lionengine.showcase.bog.Mine;
+import com.b3dgs.lionengine.showcase.bog.Samples;
 import com.b3dgs.lionengine.showcase.bog.Unit;
 
 /**
@@ -58,18 +56,18 @@ final class EffectsTest
                                                    new ResourceKey("images/speck.png"),
                                                    new SheetGrid(1, 1, 1, 1, 0, 0));
             final Effects effects = Effects.create(fixtures.getResources(), speck);
-            final Events events = new Events();
-            events.add(Events.STROKE, 1, 10.0, 10.0);
-            events.add(Events.REFUSED, 1, 10.0, 10.0);
+            final Events events = Samples.events();
+            Samples.add(events, Events.STROKE, 1, 10.0, 10.0);
+            Samples.add(events, Events.REFUSED, 1, 10.0, 10.0);
             effects.hear(events);
             assertTrue(effects.getCount() >= Effects.CHIPS_LEAST && effects.getCount() <= Effects.CHIPS_MOST);
             effects.clear();
-            events.clear();
-            events.add(Events.FELLED, 1, 10.0, 10.0);
-            events.add(Events.GLINT, 1, 10.0, 10.0);
-            events.add(Events.HAMMER, 1, 10.0, 10.0);
-            events.add(Events.STARTED, 1, 10.0, 10.0);
-            events.add(Events.BUILT, 1, 10.0, 10.0);
+            Samples.clear(events);
+            Samples.add(events, Events.FELLED, 1, 10.0, 10.0);
+            Samples.add(events, Events.GLINT, 1, 10.0, 10.0);
+            Samples.add(events, Events.HAMMER, 1, 10.0, 10.0);
+            Samples.add(events, Events.STARTED, 1, 10.0, 10.0);
+            Samples.add(events, Events.BUILT, 1, 10.0, 10.0);
             effects.hear(events);
             assertEquals(Effects.LEAVES + Effects.GLINTS + Effects.PUFF + Effects.RING * 2, effects.getCount());
             effects.update(Fixtures.STEP);
@@ -95,14 +93,14 @@ final class EffectsTest
                                                    new ResourceKey("images/speck.png"),
                                                    new SheetGrid(1, 1, 1, 1, 0, 0));
             final Effects effects = Effects.create(fixtures.getResources(), speck);
-            final Events events = new Events();
-            events.add(Events.HIT_FLESH, 1, 10.0, 10.0);
-            events.add(Events.HIT_BONE, 2, 10.0, 10.0);
-            events.add(Events.GOBLIN_DEATH, 1, 10.0, 10.0);
-            events.add(Events.SKELETON_DEATH, 2, 10.0, 10.0);
-            events.add(Events.FALLEN, 2, 10.0, 10.0);
-            events.add(Events.PEBBLE, 1, 10.0, 10.0);
-            events.add(Events.CLEAVER, 1, 10.0, 10.0);
+            final Events events = Samples.events();
+            Samples.add(events, Events.HIT_FLESH, 1, 10.0, 10.0);
+            Samples.add(events, Events.HIT_BONE, 2, 10.0, 10.0);
+            Samples.add(events, Events.GOBLIN_DEATH, 1, 10.0, 10.0);
+            Samples.add(events, Events.SKELETON_DEATH, 2, 10.0, 10.0);
+            Samples.add(events, Events.FALLEN, 2, 10.0, 10.0);
+            Samples.add(events, Events.PEBBLE, 1, 10.0, 10.0);
+            Samples.add(events, Events.CLEAVER, 1, 10.0, 10.0);
             effects.hear(events);
             assertEquals(Effects.DROPS + Effects.SHARDS + Effects.REMAINS * 2 + Effects.RUBBLE + Effects.PUFF_STONE,
                          effects.getCount());
@@ -111,7 +109,7 @@ final class EffectsTest
             final Building hall = match.getBoard().getBuilding(match.getBoard().getBuildings().getId(0));
             effects.burn(match, Effects.BURN_PERIOD);
             assertEquals(0, effects.getCount());
-            hall.hurt((int) (hall.getKind().getHealth() * (1.0 - Effects.SMOKING)) + 1);
+            Samples.hurt(hall, (int) (hall.getKind().getHealth() * (1.0 - Effects.SMOKING)) + 1);
             effects.burn(match, Effects.BURN_PERIOD);
             assertEquals(Effects.FLAMES + 1, effects.getCount());
             effects.release();
@@ -147,7 +145,7 @@ final class EffectsTest
             sounds.ask(Events.FELLED, 10.0, 10.0);
             sounds.playWorld();
             assertEquals(before + Noises.PER_STEP + 1, harness.getAudio().getPlayed().size());
-            assertEquals(-1, Noises.of(Events.CONSTRUCTION_COMPLETE));
+            assertEquals(-1, Noises.of(Fixtures.CONSTRUCTION_COMPLETE));
         }
     }
 
@@ -157,24 +155,23 @@ final class EffectsTest
     @Test
     void testPoses()
     {
-        final Unit unit = new Unit();
-        unit.spawn(Kind.GOBLIN_DIGGER, 1);
+        final Unit unit = Samples.unit(Kind.GOBLIN_DIGGER, 1);
         assertEquals(Poses.IDLE, Poses.of(unit));
-        unit.show(true, Facing.DOWN, Fixtures.STEP);
+        Samples.walk(unit);
         assertEquals(Poses.WALK, Poses.of(unit));
-        unit.getChore().carry(Load.WOOD, 1);
+        Samples.carry(unit, Load.WOOD, 1);
         assertEquals(Poses.CARRY_WOOD, Poses.of(unit));
-        unit.getChore().drop();
-        unit.getChore().carry(Load.GOLD, 1);
+        Samples.drop(unit);
+        Samples.carry(unit, Load.GOLD, 1);
         assertEquals(Poses.CARRY_GOLD, Poses.of(unit));
-        unit.show(false, Facing.DOWN, Fixtures.STEP);
-        unit.getChore().startWork(Chore.WORK, Chore.STRIKE);
+        Samples.stand(unit);
+        Samples.strike(unit);
         assertEquals(Poses.STRIKE, Poses.of(unit));
-        unit.getChore().startWork(Chore.WORK, Chore.BUILD);
+        Samples.hammer(unit);
         assertEquals(Poses.HAMMER, Poses.of(unit));
-        unit.spawn(Kind.GOBLIN_RAIDER, 1);
+        Samples.spawn(unit, Kind.GOBLIN_RAIDER, 1);
         assertEquals(Poses.IDLE, Poses.of(unit));
-        unit.show(true, Facing.DOWN, Fixtures.STEP);
+        Samples.walk(unit);
         assertEquals(Poses.WALK, Poses.of(unit));
     }
 
@@ -184,26 +181,23 @@ final class EffectsTest
     @Test
     void testFrames()
     {
-        final Building building = new Building();
-        building.plan(Kind.WAR_CAMP, 1, 10, 10);
-        building.start();
+        final Building building = Samples.site(Kind.WAR_CAMP, 1, 10, 10);
         final int stages = 3;
         final int first = 3 + Kind.WAR_CAMP.getFrame() * stages;
         assertEquals(first, Actors.getFrame(building));
-        building.build(Kind.WAR_CAMP.getTime() / 2.0);
+        Samples.build(building, Kind.WAR_CAMP.getTime() / 2.0);
         assertEquals(first + 1, Actors.getFrame(building));
-        building.build(Kind.WAR_CAMP.getTime() * 0.4);
+        Samples.build(building, Kind.WAR_CAMP.getTime() * 0.4);
         assertEquals(first + 2, Actors.getFrame(building));
-        building.build(Kind.WAR_CAMP.getTime());
+        Samples.build(building, Kind.WAR_CAMP.getTime());
         assertEquals(Kind.WAR_CAMP.getFrame(), Actors.getFrame(building));
         assertEquals(Kind.WAR_CAMP.getHealth(), building.getHealth());
 
-        final Mine mine = new Mine();
-        mine.open(1, 1, Labor.LOAD);
+        final Mine mine = Samples.mine(1, 1, 1);
         assertEquals(0, Actors.getFrame(mine));
-        mine.enter();
+        Samples.enter(mine);
         assertEquals(1, Actors.getFrame(mine));
-        mine.take(Labor.LOAD * 2);
+        Samples.take(mine, 2);
         assertEquals(2, Actors.getFrame(mine));
     }
 }

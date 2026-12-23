@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.bog.Fixtures;
+import com.b3dgs.lionengine.showcase.bog.MatchProbe;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -102,7 +103,7 @@ final class DemoAllocationTest
                 round.run();
             }
             assertEquals(0L, AllocationMeasure.steadyState(round, NOTHING));
-            assertTrue(scene.getMatch().getRivals().get(1).getGiven() > 0);
+            assertTrue(MatchProbe.ordersOf(scene.getMatch(), 1) > 0);
         }
         finally
         {

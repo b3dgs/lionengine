@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.ecs.World;
 public final class Match
 {
     /** Workers of a side at the start. */
-    public static final int WORKERS = 4;
+    static final int WORKERS = 4;
     /** The side of the player of a local match, the host of a network match. */
     public static final int PLAYER = 1;
     /** The side of the computer in a local match. */
@@ -73,7 +73,7 @@ public final class Match
      * @param second The faction of side 2.
      * @param seed The seed of the match.
      */
-    public Match(Level level, Faction first, Faction second, long seed)
+    Match(Level level, Faction first, Faction second, long seed)
     {
         this(level, first, second, seed, Fog.OFF);
     }
@@ -222,7 +222,7 @@ public final class Match
      * @param y The vertical coordinate of its feet, in meters.
      * @return Its id.
      */
-    public long addUnit(Kind kind, int side, double x, double y)
+    long addUnit(Kind kind, int side, double x, double y)
     {
         return realm.getBoard().addUnit(kind, side, x, y);
     }
@@ -267,7 +267,7 @@ public final class Match
      * @param id The unit, alive.
      * @return Its mind.
      */
-    public Mind getMind(long id)
+    Mind getMind(long id)
     {
         return minds.getMind(id);
     }
@@ -287,7 +287,7 @@ public final class Match
      *
      * @return The passability.
      */
-    public Ground getGround()
+    Ground getGround()
     {
         return realm.getGround();
     }

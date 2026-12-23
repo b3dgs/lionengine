@@ -187,7 +187,7 @@ public final class Mirror
      * @param id The object.
      * @return Its network id, {@link OrderMessage#NONE} if it is not a replicated object alive.
      */
-    public int networkIdOf(long id)
+    int networkIdOf(long id)
     {
         final TraitStorage<Replicated> marks = clientWorld.getReplicated();
         int networkId = OrderMessage.NONE;
@@ -299,7 +299,7 @@ public final class Mirror
      *
      * @return {@code true} once the objects of the server are shown.
      */
-    public boolean isShown()
+    boolean isShown()
     {
         return board.getSides().getCount() > 0;
     }
@@ -309,7 +309,7 @@ public final class Mirror
      *
      * @return The count.
      */
-    public int getHeard()
+    int getHeard()
     {
         return heardSteps;
     }

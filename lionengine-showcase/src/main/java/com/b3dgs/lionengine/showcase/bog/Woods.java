@@ -159,7 +159,7 @@ public final class Woods implements TileChangedListener
      *
      * @return The count.
      */
-    public int getCount()
+    int getCount()
     {
         return count;
     }

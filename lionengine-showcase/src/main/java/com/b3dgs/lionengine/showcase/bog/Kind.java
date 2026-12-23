@@ -219,7 +219,7 @@ public enum Kind
      *
      * @return The sight, in cells.
      */
-    public int getSight()
+    int getSight()
     {
         return arms.sight();
     }
