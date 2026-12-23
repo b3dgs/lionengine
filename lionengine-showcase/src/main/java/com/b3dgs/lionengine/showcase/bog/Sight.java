@@ -320,7 +320,7 @@ public final class Sight implements GameSystem
      * @param across The side of the square, in cells.
      * @return {@code true} if every cell is explored.
      */
-    public boolean isExplored(int side, int x, int y, int across)
+    boolean isExplored(int side, int x, int y, int across)
     {
         boolean known = true;
         for (int row = y; row < y + across && known; row++)
@@ -412,7 +412,7 @@ public final class Sight implements GameSystem
      * @param mine The mine.
      * @return {@code true} if explored.
      */
-    public boolean isExplored(int side, Mine mine)
+    boolean isExplored(int side, Mine mine)
     {
         return isExplored(side, mine.getCellX() + 1, mine.getCellY() + 1);
     }

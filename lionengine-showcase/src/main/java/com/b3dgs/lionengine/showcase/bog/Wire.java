@@ -83,7 +83,7 @@ public final class Wire
      * @param units The factory of a unit, that adds the traits of its side.
      * @return The schema.
      */
-    public static ReplicationSchema schema(ReplicatedTypeFactory units)
+    static ReplicationSchema schema(ReplicatedTypeFactory units)
     {
         return new ReplicationSchemaBuilder().addTrait(StandardCodecs.TRANSFORMABLE)
                                              .addTrait(Codecs.UNIT)
