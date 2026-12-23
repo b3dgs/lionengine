@@ -78,8 +78,8 @@ final class PushableShove
     }
 
     /**
-     * Pushes the pushables a mover walks into, among the objects last found by {@link SolidPass#findWalls(Box,
-     * Collidable, int)}, which are to be found again after it: the pushables moved.
+     * Pushes the pushables a mover walks into, among the objects last found by {@link SolidPass#findSolids(Box,
+     * Box, Collidable, int, boolean)}, which are to be found again after it: the pushables moved.
      *
      * @param mover The mover, of role {@link CollisionRole#NONE}.
      * @param end The box of the mover at its end X and its vertical reference.
@@ -141,7 +141,7 @@ final class PushableShove
         final int position = solidPass.getPushablePosition(entry);
         final Transformable transformable = transformables.get(position);
         final Collidable collidable = collidables.get(position);
-        final int objects = solidPass.findWalls(box, collidable, position);
+        final int objects = solidPass.findSolids(box, rows, collidable, position, true);
         final double movers = findBlockers(pusher, collidable, right);
         double placed = target;
         if (solids.getCount() + objects > 0 || Double.isFinite(movers))
