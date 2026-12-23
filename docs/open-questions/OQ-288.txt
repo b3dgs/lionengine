@@ -1,1 +1,0 @@
-open: | `OQ-288` | One reader of the camera of a frame, and the parts of `Camera` | Open, recommendation in its row | Before the release of `camera` |

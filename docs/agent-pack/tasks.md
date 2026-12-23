@@ -10,7 +10,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw with render commands: textures, positions, layers, viewports | `render-api` | `CommandBuffer`, `RenderBackend`, `TextureStore`, `Viewport` | `MovingRectangle`
 - Capture the frame presented last, for a screenshot or a test | `render-api` (`render-awt`, `render-opengl`) | `RenderBackend`, `FrameSource` | `ScreenshotExample`, `ScreenshotDesktop`
 - Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines | `debug` (`render-api`, `render-awt`, `render-opengl`) | `DebugOverlay`, `FrameStats`, `LogConsole`, `DebugLine`, `WorldDrawing`, `CollisionBoxes`, `BodyOutlines`, `AllocationCounter`, `RenderBackend` | `DebugOverlayExample`, `DebugOverlayDesktop`
-- Draw over the game what the collision sees of a tile map and what a level holds: solid sides, floors, cell marks, areas, paths, entries, checkpoints, exits, with their names | `debug` (`tilemap`, `level`, `physics`, `render-api`, `camera`) | `WorldDrawing`, `TileCollisionDrawing`, `LevelMarkersDrawing`, `TileMap`, `TileMarks`, `Level`, `ViewTransform`, `Shapes`, `CommandBuffer` | `DebugTilesExample`
+- Draw over the game what the collision sees of a tile map and what a level holds: solid sides, floors, cell marks, areas, paths, entries, checkpoints, exits, with their names | `debug` (`tilemap`, `level`, `physics`, `render-api`, `camera`) | `WorldDrawing`, `TileCollisionDrawing`, `LevelMarkersDrawing`, `TileMap`, `TileMarks`, `Level`, `CameraView`, `Shapes`, `CommandBuffer` | `DebugTilesExample`
 - Add light or darken with an image: glows, fire, sparks, shadows, light maps | `render-api` | `BlendMode`, `CommandBuffer`, `RenderCommand` | `GlowExample`
 - Draw lines, rectangles and circles: debug boxes, ranges, paths, frames, bars | `render-api` | `Shapes`, `CommandBuffer` | `DebugShapesExample`
 - Draw the world zoomed under a heads-up display at its own size (a strategy or hack and slash view) | `render-api`, `camera` | `Viewport`, `CommandBuffer`, `RenderCommand`, `RenderStage`, `Camera` | `ZoomedViewExample`
@@ -231,13 +231,13 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Camera and composition ([`areas/150-camera-and-composition.md`](areas/150-camera-and-composition.md))
 
-- Translate and zoom a camera, and convert between world and screen positions | `camera` | `Camera`, `CameraView`, `ViewTransform`, `ViewRectangle` | `CameraExample`
+- Translate and zoom a camera, and convert between world and screen positions | `camera` | `Camera`, `CameraView`, `CameraZoom` | `CameraExample`
 - Show several views of the world, each with its own camera: split screen (two side by side, two stacked, four quarters) or a picture in picture | `composition`, `camera`, `render-api` | `View`, `Views`, `SplitLayout`, `ViewRenderer`, `ViewFrame` | `SplitScreenExample`
 - Follow an object with a camera, smoothly or rigidly, and snap on a teleport | `camera`, `composition` | `Camera`, `CameraFollow`, `FollowLookup`, `WorldFollowLookup` | `CameraFollowExample`
 - Build a level scene (a world, its views, a tile map with its collision, a scrolling background, music) and wire the game loop for it | `composition`, `runtime`, `ecs`, `traits`, `tilemap`, `graphics`, `audio-api` | `GameWiring`, `LoopHook`, `WorldScene`, `WorldSceneBuilder` | `PlatformGameExample`, `LevelSceneExample` (a level of the engine format)
-- Animate the zoom of a camera, on its center or towards a point | `camera` | `Camera`, `Easing` | `CameraZoomExample`
-- Shake a camera, and pick without the shake | `camera` | `Camera`, `ViewTransform` | `CameraShakeExample`
-- Keep a camera in bounds, with a dead zone and a follow offset | `camera` | `Camera`, `CameraFollow` | `CameraBoundsExample`
+- Animate the zoom of a camera, on its center or towards a point | `camera` | `Camera`, `CameraZoom`, `Easing` | `CameraZoomExample`
+- Shake a camera, and pick without the shake | `camera` | `Camera`, `CameraShake`, `CameraView` | `CameraShakeExample`
+- Keep a camera in bounds, with a dead zone and a follow offset | `camera` | `Camera`, `CameraBounds`, `CameraFollow` | `CameraBoundsExample`
 - Build the objects of a level in a world, as the game builds them: the object files it names with the values of each object over its file, the object kinds of the game by registry id, each placed at its position; and check their values when the level is read, a wrong value refused where the level file writes it | `composition`, `level`, `ecs`, `traits` | `LevelObjects`, `LevelObjectKind`, `Registry`, `ValuesCheck` | `LevelSceneExample`
 - Track the progress of a character through the checkpoints and the exits of a level: the farthest checkpoint kept, the restart point, the exit entered | `composition`, `level`, `physics` | `LevelProgress`, `LevelOffset`, `LevelCheckpoint`, `LevelExit`, `LevelEntry`, `Box` | `CheckpointExample`
 - Change to the level preloaded in one step, at an offset (seamless where the exit and the entry meet), the old level's objects removed and its maps closed one per step | `composition`, `level` | `LevelChange`, `LevelOffset`, `LevelObjects`, `LevelPreload`, `LevelExit`, `LevelMaps` | `LevelStreamingExample`

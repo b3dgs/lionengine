@@ -1,7 +1,7 @@
 ---
 title: Particules
 description: Faire des étincelles et de la fumée avec des émetteurs de particules, en code ou depuis un fichier de définition.
-source: 97411ffb6225
+source: bbef7a95661c
 examples:
   - ParticleExample
   - ParticleLoaderExample
@@ -44,7 +44,7 @@ Les particules avancent avec le pas de mise à jour, comme tout le reste : passe
 
 ## Les dessiner
 
-L'étape de rendu ajoute les particules au tampon de commandes, avec la transformation de vue de votre caméra et l'interpolation de la boucle. L'émetteur dessiné en premier est sous le suivant grâce à sa couche.
+L'étape de rendu ajoute les particules au tampon de commandes, avec l'échelle et les décalages de la vue de votre caméra (`CameraView`) et l'interpolation de la boucle. L'émetteur dessiné en premier est sous le suivant grâce à sa couche.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/graphics/ParticleExample.java#particle-render{java}
 
