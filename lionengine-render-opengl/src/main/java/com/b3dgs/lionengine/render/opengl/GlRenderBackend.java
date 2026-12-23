@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Render backend over OpenGL ES 2.0 or desktop OpenGL 2.1, for the platforms that give the {@link GlContext}
  * capability ({@code platform-android}, {@code platform-lwjgl}) (ADR-0006, ADR-0018, ADR-0026, ADR-0043, ADR-0046,
- * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, ADR-0199, ADR-0209, ADR-0479, REQ-FE-002,
- * REQ-FE-004, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003, REQ-FILTER-005,
- * REQ-FILTER-006, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
+ * ADR-0047, ADR-0064, ADR-0114, ADR-0124, ADR-0127, ADR-0131, ADR-0144, ADR-0199, ADR-0209, ADR-0479, ADR-0490,
+ * REQ-FE-002, REQ-FE-004, REQ-SPRITE-010, REQ-PLATFORM-002, REQ-FILTER-001, REQ-FILTER-002, REQ-FILTER-003,
+ * REQ-FILTER-005, REQ-FILTER-006, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017).
  *
  * <p>
  * Created for a platform with a {@link GlContext}, then attached to it before its start. Each {@link
@@ -235,13 +235,21 @@ public final class GlRenderBackend implements RenderBackend
      * where they stay ready until it is lost, those of {@link OutputFilter#HQ2X} too for {@link OutputFilter#HQ3X},
      * drawn as it below a scale of 3. The state of the context is kept.
      * </p>
+     *
+     * <p>
+     * When the driver refuses a shader, its error is written to the log of the platform
+     * ({@link GlContext#getLogSink()}) at {@link com.b3dgs.lionengine.LogLevel#WARNING}, with the filter, its pass when
+     * it has several, and the stage: {@code Output filter game:glow refused by the graphics driver, pass 2: Fragment
+     * shader not compiled: ...}, or {@code Vertex shader not compiled}, or {@code Program not linked}. The same error
+     * of the same filter is written once, however often it is prepared (ADR-0490).
+     * </p>
      */
     @Override
     public boolean prepare(OutputFilter filter)
     {
         final boolean supported = isSupported(filter);
         final int current = context.getGeneration();
-        return supported && (current <= 0 || filters.prepare(context.getGl(), filter, current));
+        return supported && (current <= 0 || filters.prepare(context.getGl(), context.getLogSink(), filter, current));
     }
 
     /**

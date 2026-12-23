@@ -16,10 +16,12 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
+import com.b3dgs.lionengine.LogSink;
+
 /**
  * GL context capability of a platform that renders with OpenGL ES 2.0 or desktop OpenGL 2.1, looked up with
- * {@code platform.getCapability(GlContext.class)} (ADR-0020, ADR-0022, ADR-0114, ADR-0124, REQ-FE-002,
- * REQ-PLATFORM-002).
+ * {@code platform.getCapability(GlContext.class)} (ADR-0020, ADR-0022, ADR-0114, ADR-0124, ADR-0490,
+ * REQ-FE-002, REQ-PLATFORM-002).
  *
  * <p>
  * The platform owns the context and runs the loop on the thread where it is current (ADR-0018): the renderer calls
@@ -63,4 +65,12 @@ public interface GlContext
      * @return {@code 100} for OpenGL ES 2.0 (GLSL ES 1.00), {@code 120} for desktop OpenGL 2.1 (GLSL 1.20).
      */
     int getShadingLanguageVersion();
+
+    /**
+     * Returns the log sink of the platform, the one given at its creation, where the renderer writes what the graphics
+     * driver refuses in a filter it prepares (ADR-0490). Called on the thread where the context is current.
+     *
+     * @return The log sink (never {@code null}).
+     */
+    LogSink getLogSink();
 }

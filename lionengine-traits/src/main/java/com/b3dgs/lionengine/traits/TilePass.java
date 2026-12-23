@@ -46,6 +46,8 @@ final class TilePass
     private final TileListeners listeners = new TileListeners();
     /** The rows of a mover in which a shape stops it on X. */
     private final Box rows = new Box();
+    /** The columns of a mover in which a shape stops it on Y. */
+    private final Box columns = new Box();
     /** The box of a slope reported to the listeners. */
     private final Box cell = new Box();
     /** The solid shapes, {@code null} for none. */
@@ -194,7 +196,9 @@ final class TilePass
 
     /**
      * Returns the highest floor a mover moving down lands on: the solid shapes, the platforms and the sided cells whose
-     * top it was not under. The slopes are apart ({@link SlopePass#floor(Box, double, double, boolean, double)}).
+     * top it was not under by more than {@value SolidPass#TOLERANCE} m, those in its columns only ({@link
+     * TilePushOut#toColumns(Box, Box)}). The slopes are apart ({@link SlopePass#floor(Box, double, double, boolean,
+     * double)}).
      *
      * @param end The box of the mover at its end position, extended down by its snap reach.
      * @param under The highest top of a solid shape accepted, in meters.
@@ -203,14 +207,17 @@ final class TilePass
      */
     double floor(Box end, double under, double bottom)
     {
-        solids.find(shapeQuery, end);
-        platforms.find(platformQuery, end);
-        final double floor = Math.max(solids.highest(true, under), platforms.highest(true, bottom));
-        return Math.max(floor, sides.block(end, TileSides.TOP, bottom).highest(true, bottom));
+        TilePushOut.toColumns(end, columns);
+        solids.find(shapeQuery, columns);
+        platforms.find(platformQuery, columns);
+        final double floor = Math.max(solids.highest(true, under),
+                                      platforms.highest(true, bottom + SolidPass.TOLERANCE));
+        return Math.max(floor, sides.block(columns, TileSides.TOP, bottom).highest(true, Double.POSITIVE_INFINITY));
     }
 
     /**
-     * Returns the lowest ceiling a mover moving up meets: the solid shapes and the sided cells it was under.
+     * Returns the lowest ceiling a mover moving up meets: the solid shapes and the sided cells it was under, those in
+     * its columns only ({@link TilePushOut#toColumns(Box, Box)}).
      *
      * @param end The box of the mover at its end position.
      * @param over The lowest bottom of a solid shape accepted, in meters.
@@ -219,8 +226,9 @@ final class TilePass
      */
     double ceiling(Box end, double over, double top)
     {
-        solids.find(shapeQuery, end);
-        final FoundBoxes cells = sides.block(end, TileSides.BOTTOM, top);
+        TilePushOut.toColumns(end, columns);
+        solids.find(shapeQuery, columns);
+        final FoundBoxes cells = sides.block(columns, TileSides.BOTTOM, top);
         return Math.min(solids.lowest(true, over), cells.lowest(true, Double.NEGATIVE_INFINITY));
     }
 
@@ -254,8 +262,8 @@ final class TilePass
     void reportFloor(long id, double top, double center, double under, double bottom)
     {
         final Box floor = listeners.find(solids, true, top, center, under);
-        final Box platform = listeners.find(platforms, true, top, center, bottom);
-        final Box sided = listeners.find(sides.getBlocking(), true, top, center, bottom);
+        final Box platform = listeners.find(platforms, true, top, center, bottom + SolidPass.TOLERANCE);
+        final Box sided = listeners.find(sides.getBlocking(), true, top, center, Double.POSITIVE_INFINITY);
         listeners.contact(id, MoverSide.FLOOR, closer(closer(floor, platform, true, center), sided, true, center));
     }
 

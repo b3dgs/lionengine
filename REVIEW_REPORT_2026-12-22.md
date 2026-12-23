@@ -4,7 +4,7 @@ Full review of the branch `main` asked by the owner on 2026-12-22: documentation
 
 Categories: **A** an API weakness, **B** complexity or duplication, **C** a defect, **D** expandability or a module boundary, **E** a document the code contradicts. Severity: **High** a defect, a misleading contract or an API that hurts every game; **Medium** a real cost in use or readability; **Low** polish. State: **Fixed** with its decision record, **Partly fixed** with what is left, **Open question** (a row of [`docs/open-questions.md`](docs/open-questions.md), a decision that is the owner's), **Not done** with the reason, **Noted**.
 
-**State after the follow-up of 2026-12-23.** The owner answered the 43 questions of this report with "Apply all recommended"; section 10 describes what was done the next night. Of the 294 findings, 287 are now fixed, 4 partly fixed, 1 is an open question and 2 were measured and left as they are; 7 questions are open, 6 of them new. The engine has 50 Maven modules and 6 Android library modules. Sections 1 to 9 are kept as written for the first pull request, but the states of section 4 and the note at the head of section 6.
+**State after the follow-up of 2026-12-23.** The owner answered the 43 questions of this report with "Apply all recommended"; section 10 describes what was done the next night. Of the 294 findings, 287 were then fixed, 4 partly fixed, 1 an open question and 2 measured and left as they are; 7 questions were open, 6 of them new. **After the third pull request (2026-12-23)** these seven are closed by ADR-0488 to ADR-0493 and two new ones are open, `OQ-333` and `OQ-334` (end of "Questions open after the follow-up", section 10), which brings the findings to 288 fixed, 4 partly fixed and 2 measured and left (section 4). The engine has 50 Maven modules and 6 Android library modules. Sections 1 to 9 are kept as written for the first pull request, but the states of section 4 and the note at the head of section 6.
 
 ## 1. Summary
 
@@ -92,7 +92,7 @@ The 50 Maven modules of `origin/main` (`40e6cb0`) and the 5 Android library modu
 
 One table per area, one row per finding of its reviewer. The evidence and the reasoning of a fixed finding are in the context of the decision record its state names, those of an open one in the row of its question; a remainder with neither is described in section 6. `Fixed (no ADR)` marks a correction of documents or Javadoc that needed no decision. A finding repeated by a row of "The engine seen from its users" is counted in both areas. No finding was found wrong as a whole; where a claim inside a finding did not hold, its batch left it and said why (for example MAP-22, EDITOR-7, USE-25, GFX-8). The documents are counted by group, not by sentence.
 
-A state that says "in the follow-up" was brought to the result of section 10 on 2026-12-23; the others are as the first pull request left them.
+A state that says "in the follow-up" or "the third pull request" was brought to the result of section 10 on 2026-12-23; the others are as the first pull request left them.
 
 ### Foundation (FOUND)
 
@@ -356,7 +356,7 @@ The widgets behave well and the modules are justified; the weak side was the edg
 | KIT-20 | C | Low | The log console kept its lock while another sink wrote, which could block the game. | **Fixed** (ADR-0467) |
 | KIT-21 | A | Low | Resource keys are plain strings in the inventory modules, so a wrong key is found late. | **Fixed** in the follow-up (ADR-0477, was `OQ-299`) |
 | KIT-22 | C | Low | The icons of a page were read and decoded during the drawing of a frame. | **Fixed** (ADR-0467): when the page opens; an icon set later still loads at its first drawing |
-| KIT-23 | D | Low | `composition` mixes five independent groups of classes in one package. | **Partly fixed** in the follow-up (ADR-0485, was `OQ-300`): the levels have their package; the views cannot leave the root while `WorldScene` stays there (`OQ-332`) |
+| KIT-23 | D | Low | `composition` mixes five independent groups of classes in one package. | **Fixed** in the follow-up and the third pull request (ADR-0485, was `OQ-300`; ADR-0492, was `OQ-332`): the levels have their package, then the views with `WorldScene` have theirs |
 | KIT-24 | E | Low | Several sentences about these modules contradicted the code, one of them because the code was wrong. | **Fixed** (ADR-0467): code and Javadoc by KIT, documents by DOCS-1 |
 | KIT-25 | A | Low | Some public members had no use, and `GameWiring` had no `stop`. | **Fixed** (ADR-0467): the harmless getters stay, as the review advised |
 
@@ -415,7 +415,7 @@ The registry, the workspace and the agent server rest on one sound path of chang
 | EDITOR-15 | B | Medium | The code that writes a JSON tree existed four times. | **Fixed** (ADR-0458, ADR-0469, then ADR-0480 in the follow-up): the copies are gone, then `JsonWriter.compact()` writes the agent messages |
 | EDITOR-16 | B | Medium | The option parser of the commands was written four times. | **Fixed** (ADR-0469): copies of one small helper stay in three packages |
 | EDITOR-17 | B | Medium | Each preview tab repeated the same parts and borrowed constants of its neighbours. | **Fixed** (ADR-0469, then ADR-0480 in the follow-up): the refusal line and the shortcut key are shared, then `PreviewPane` is the content of every tab with a preview |
-| EDITOR-18 | B | Medium | The window is one flat package of more than 100 classes, where a contributor cannot find a tab. | **Open question** (`OQ-307`): the option chosen breaks the package rule, the question is rewritten with three options (section 10) |
+| EDITOR-18 | B | Medium | The window is one flat package of more than 100 classes, where a contributor cannot find a tab. | **Partly fixed** (ADR-0480, then ADR-0493 in the third pull request, was `OQ-307`): the gestures of the level tab left the module and `package-info.java` maps its classes by feature; the owner chose to keep one package |
 | EDITOR-19 | B/A | Medium | Two inspectors with different abilities exist for the same schemas. | **Fixed** in the follow-up (ADR-0480, was `OQ-306`) |
 | EDITOR-20 | A | Medium | `EditorRegistry` mixed three styles for the level data of a game. | **Fixed** (ADR-0469): `addObjectSprite` keeps its three arguments |
 | EDITOR-21 | A | Low | A registry could not tell whether an identifier is registered, so callers scanned its list. | **Fixed** (ADR-0469, ADR-0471): `Registry.has` |
@@ -491,12 +491,12 @@ The links, names of types and commands hold, but counts, plans marked "later" an
 | Audio | 20 | 0 | 0 | 0 | 20 |
 | Input | 19 | 0 | 0 | 0 | 19 |
 | Network and multiplayer | 23 | 0 | 0 | 1 | 24 |
-| Interface, inventory, composition and debug | 24 | 1 | 0 | 0 | 25 |
+| Interface, inventory, composition and debug | 25 | 0 | 0 | 0 | 25 |
 | Edit modules | 24 | 1 | 0 | 0 | 25 |
-| Desktop editor | 25 | 0 | 1 | 0 | 26 |
+| Desktop editor | 25 | 1 | 0 | 0 | 26 |
 | The engine seen from its users | 28 | 0 | 0 | 0 | 28 |
 | Documents | 12 | 0 | 0 | 0 | 12 |
-| **Total** | **287** | **4** | **1** | **2** | **294** |
+| **Total** | **288** | **4** | **0** | **2** | **294** |
 
 ## 5. Decisions to check
 
@@ -808,8 +808,8 @@ Modules: the 47 Maven modules of the first pull request become 50 (`lionengine-s
 
 ### Where the chosen option could not be applied whole
 
-- **`OQ-307`, the packages of `editor-swing`.** A package may use itself and its ancestors only, so no class of the module could register the tabs of sibling packages. The question stays open, rewritten with three options.
-- **`OQ-300`, the views of `composition`.** The option keeps `WorldScene` in the root package, and `WorldScene` uses the views: the same rule refused 8 uses. The levels moved; the views are the new `OQ-332`.
+- **`OQ-307`, the packages of `editor-swing`.** A package may use itself and its ancestors only, so no class of the module could register the tabs of sibling packages. The question stayed open, rewritten with three options, until the owner chose to keep one package (ADR-0493, below).
+- **`OQ-300`, the views of `composition`.** The option keeps `WorldScene` in the root package, and `WorldScene` uses the views: the same rule refused 8 uses. The levels moved; the views were the new `OQ-332`, closed since by ADR-0492 (below).
 - **Measured and left as they are:** the three readers of a snapshot (NET-13: the parse does not show in a client step) and the step of a level preload (MAP-24).
 - **Not possible any more:** the overload of `ParticleEmitter.render` that takes the camera reader, since `graphics` no longer depends on `camera`.
 
@@ -826,6 +826,8 @@ Seven, each with its options in [`docs/open-questions.md`](docs/open-questions.m
 | `OQ-330` | Four readers of the editor that still read the other files from the disk | The provider of the edited state for the four |
 | `OQ-331` | The shader files of a game launched by a launcher | The launch options take the resources of the shaders |
 | `OQ-332` | The views of `composition` | `composition.view` also takes `WorldScene`, `WorldSceneBuilder` and `SceneMaps` |
+
+**State after the third pull request (2026-12-23).** The owner answered "Apply all recommended" to these seven questions, and all seven are closed: `OQ-307` by [ADR-0493](docs/decisions/0493-the-swing-editor-keeps-one-package-with-a-map-of-its-classes.md) (`editor-swing` keeps one package, with the map of its classes; no code changes), so finding EDITOR-18 ends without the split it asked for; `OQ-327` by [ADR-0488](docs/decisions/0488-an-angle-already-in-one-turn-returned-at-once.md) (the fast path, the same bits; the pile of bodies gains about 3 % with the sleeping off, and no gain is shown with it on); `OQ-328` by [ADR-0489](docs/decisions/0489-the-last-two-tests-of-the-push-out-given-their-tolerance.md) (the tolerance in the two tests, three narrower cases left as `OQ-333`); `OQ-329` and `OQ-331` by [ADR-0490](docs/decisions/0490-the-driver-text-of-a-refused-filter-in-the-log-and-the-shaders-of-a-launch.md) (the text of the driver in the log; `LaunchOptions.withShaders`); `OQ-330` by [ADR-0491](docs/decisions/0491-a-change-checked-against-the-other-files-as-edited.md) (the four readers take the edited state; the save of a file before one it needs is left as `OQ-334`); `OQ-332` by [ADR-0492](docs/decisions/0492-the-views-and-the-ready-made-scene-in-a-package-of-composition.md) (the views and `WorldScene` in `composition.view`), which completes finding KIT-23. Two questions of the review are open, both new and neither blocking a game: `OQ-333`, three narrow cases of a mover at most 1e-6 m inside a shape (recommended: leave them until a game meets one), and `OQ-334`, a save while a file it needs is not saved, and what the agent tool `validate` reads (recommended: keep the save as it is, tell the author at once, and let `validate` read every file as edited). The rest of this report keeps the state after the follow-up, the states of section 4 included.
 
 ### Details to check first
 

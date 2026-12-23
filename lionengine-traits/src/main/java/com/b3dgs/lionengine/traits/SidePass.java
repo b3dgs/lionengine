@@ -27,11 +27,11 @@ import com.b3dgs.lionengine.physics.TileSides;
  *
  * <p>
  * A side of a cell blocks a mover only when the box of the mover was beyond it at its previous position: at or left
- * of the left edge of the cell (within {@value #TOLERANCE} m) for {@link TileSides#LEFT}, at or right of its right
- * edge for {@link TileSides#RIGHT}, at or under its bottom edge for {@link TileSides#BOTTOM}, and with its bottom at or
- * above the top of the cell for {@link TileSides#TOP} (the one-way rule, without tolerance, as for a platform), and
- * when its box at the end position overlaps the cell strictly. A mover already inside a cell is not pushed by a side
- * it was not beyond.
+ * of the left edge of the cell for {@link TileSides#LEFT}, at or right of its right edge for {@link TileSides#RIGHT},
+ * at or under its bottom edge for {@link TileSides#BOTTOM}, and with its bottom at or above the top of the cell for
+ * {@link TileSides#TOP} (the one-way rule, as for a platform), each within {@value #TOLERANCE} m (ADR-0489), and when
+ * its box at the end position overlaps the cell strictly. A mover already inside a cell is not pushed by a side it was
+ * not beyond.
  * </p>
  *
  * <p>
@@ -95,7 +95,8 @@ final class SidePass
      * beyond at its previous position.
      *
      * @param end The box of the mover at its end position: its rows on X ({@link TilePushOut#toRows(Box, Box)}),
-     *            extended down by its snap reach for a floor.
+     *            its columns on Y ({@link TilePushOut#toColumns(Box, Box)}), extended down by its snap reach for a
+     *            floor.
      * @param side The side met, one of the sides of {@link TileSides}.
      * @param previous The bound of the box that meets this side, at its previous X or at its vertical reference, in
      *            meters: its right for {@link TileSides#LEFT}, its left for {@link TileSides#RIGHT}, its top for {@link
@@ -136,7 +137,7 @@ final class SidePass
      * @param cell The cell.
      * @param side The side, one of the sides of {@link TileSides}.
      * @param previous The bound of the mover that meets this side, in meters.
-     * @return {@code true} if the mover comes from outside, within {@value #TOLERANCE} m but for the top.
+     * @return {@code true} if the mover comes from outside, within {@value #TOLERANCE} m.
      */
     private static boolean isBeyond(SidedBox cell, int side, double previous)
     {
@@ -145,7 +146,7 @@ final class SidePass
             case TileSides.LEFT -> previous <= cell.getMinX() + TOLERANCE;
             case TileSides.RIGHT -> previous >= cell.getMaxX() - TOLERANCE;
             case TileSides.BOTTOM -> previous <= cell.getMinY() + TOLERANCE;
-            default -> cell.getMaxY() <= previous;
+            default -> previous >= cell.getMaxY() - TOLERANCE;
         };
     }
 

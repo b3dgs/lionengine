@@ -24,11 +24,12 @@ import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.resources.FileStorageProvider;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * The options a game gives the launcher of its front-end, written once for all of them: its window, its logical frame,
- * its display, its loop, the name of its saves and its log (ADR-0487).
+ * its display, its loop, the name of its saves, the files of its shaders and its log (ADR-0487, ADR-0490).
  *
  * <p>
  * A game starts from {@link #of(String, int, int)} and changes what it needs with the {@code with} methods, which
@@ -40,8 +41,10 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * </pre>
  *
  * <p>
- * Every option applies on every front-end but the title and the icon, which need a window: Android takes both from the
- * manifest of the application, and the launch then logs that they are not shown, at {@code INFO}. The display request
+ * Every option applies on every front-end but two. The title and the icon need a window: Android takes both from the
+ * manifest of the application, and the launch then logs that they are not shown, at {@code INFO}. The files of the
+ * shaders need a renderer that runs shaders: the AWT one does not use them, and a custom filter without a version for
+ * the CPU is skipped there and reported in the effective result, as always. The display request
  * is best effort, as always: what the platform applied is its effective result ({@code platform-api}). The name of the
  * saves is the name of a folder of the user on the desktop; on Android, the saves go to the private files folder of the
  * application, which is already that of the game. Immutable and thread-safe.
@@ -53,6 +56,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * @param display The first display request.
  * @param loop The loop configuration, which holds the update rate.
  * @param storage The name of the saves of the game, {@code null} to keep them in memory for the session.
+ * @param shaders The resources that hold the shader files of the custom output filters of the game, given to the
+ *            renderer; without any file for a game that has none.
  * @param log The log of the game, of its platform and of its loop.
  * @since 11.0.0
  */
@@ -62,12 +67,13 @@ public record LaunchOptions(String title,
                             DisplayRequest display,
                             LoopConfig loop,
                             String storage,
+                            Resources shaders,
                             Log log)
 {
     /**
      * Creates the usual options: the engine icon, a window of the size of the logical frame
-     * ({@link DisplayRequest#of(ScreenMode)} with {@link ScreenMode#WINDOWED}), {@link LoopConfig#DEFAULT}, no saves
-     * and a new {@link Log}.
+     * ({@link DisplayRequest#of(ScreenMode)} with {@link ScreenMode#WINDOWED}), {@link LoopConfig#DEFAULT}, no saves,
+     * no shader file and a new {@link Log}.
      *
      * @param title The title of the window, possibly empty (never {@code null}).
      * @param width The width of the logical frame, in logical pixels (positive).
@@ -83,6 +89,7 @@ public record LaunchOptions(String title,
                                  DisplayRequest.of(ScreenMode.WINDOWED),
                                  LoopConfig.DEFAULT,
                                  null,
+                                 new Resources(),
                                  new Log());
     }
 
@@ -113,6 +120,7 @@ public record LaunchOptions(String title,
      * @param storage The name of the saves of the game, {@code null} for none: a lower case letter, then lower case
      *            letters, digits, {@code _} and {@code -}, at most {@link FileStorageProvider#MAX_GAME_ID_LENGTH}
      *            characters.
+     * @param shaders The resources holding the shader files (never {@code null}, possibly without any file).
      * @param log The log (never {@code null}).
      * @throws IllegalArgumentException If a non-nullable argument is {@code null} or the name of the saves is not
      *             valid.
@@ -123,6 +131,7 @@ public record LaunchOptions(String title,
         Checks.notNull(size, "Logical size");
         Checks.notNull(display, "Display request");
         Checks.notNull(loop, "Loop configuration");
+        Checks.notNull(shaders, "Shader resources");
         Checks.notNull(log, "Log");
         checkStorage(storage);
     }
@@ -135,7 +144,7 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withIcon(WindowIcon image)
     {
-        return new LaunchOptions(title, image, size, display, loop, storage, log);
+        return new LaunchOptions(title, image, size, display, loop, storage, shaders, log);
     }
 
     /**
@@ -147,7 +156,7 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withDisplay(DisplayRequest request)
     {
-        return new LaunchOptions(title, icon, size, request, loop, storage, log);
+        return new LaunchOptions(title, icon, size, request, loop, storage, shaders, log);
     }
 
     /**
@@ -159,7 +168,7 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withLoop(LoopConfig config)
     {
-        return new LaunchOptions(title, icon, size, display, config, storage, log);
+        return new LaunchOptions(title, icon, size, display, config, storage, shaders, log);
     }
 
     /**
@@ -184,7 +193,23 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withStorage(String name)
     {
-        return new LaunchOptions(title, icon, size, display, loop, name, log);
+        return new LaunchOptions(title, icon, size, display, loop, name, shaders, log);
+    }
+
+    /**
+     * Returns these options with the resources of the shader files of the game: the launcher gives them to the renderer
+     * it creates, so that the game registers its custom output filters
+     * ({@link com.b3dgs.lionengine.render.RenderBackend#register(com.b3dgs.lionengine.render.CustomFilter)}) in its
+     * factory, where their shaders are read (ADR-0490). A front-end whose renderer runs no shader ignores them. They
+     * stay those of the game, which may read other files through them.
+     *
+     * @param resources The resources holding the shader files (never {@code null}).
+     * @return The changed copy.
+     * @throws IllegalArgumentException If {@code resources} is {@code null}.
+     */
+    public LaunchOptions withShaders(Resources resources)
+    {
+        return new LaunchOptions(title, icon, size, display, loop, storage, resources, log);
     }
 
     /**
@@ -196,6 +221,6 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withLog(Log target)
     {
-        return new LaunchOptions(title, icon, size, display, loop, storage, target);
+        return new LaunchOptions(title, icon, size, display, loop, storage, shaders, target);
     }
 }

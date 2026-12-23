@@ -19,6 +19,7 @@
  * Level of a ready-made scene: its objects built from the kinds of the game
  * ({@link com.b3dgs.lionengine.composition.level.LevelObjects}), the change of a level over several steps
  * ({@link com.b3dgs.lionengine.composition.level.LevelChange}), its offset in the world and the progress of the player
- * in it (ADR-0485). It uses nothing of the parent package, which does not depend on it.
+ * in it (ADR-0485). It uses nothing of the parent package, nor of its sibling
+ * {@code com.b3dgs.lionengine.composition.view}, and neither depends on it.
  */
 package com.b3dgs.lionengine.composition.level;

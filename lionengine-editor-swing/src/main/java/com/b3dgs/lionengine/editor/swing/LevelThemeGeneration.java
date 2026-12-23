@@ -115,7 +115,7 @@ final class LevelThemeGeneration
      *
      * @param document The document of the theme file.
      * @param preview The preview of the tab, which gives the sizes offered.
-     * @param resources The resources of the file, which serve the palette image.
+     * @param resources The resources of the file as edited, which serve the palette image (ADR-0491).
      * @param dialogs The questions.
      * @return The group, {@code null} if a question was cancelled.
      * @throws IllegalArgumentException If an answer is not valid (a color that is not {@code #rrggbb}, a number that is

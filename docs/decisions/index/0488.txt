@@ -1,0 +1,2 @@
+index: - [`ADR-0488`](0488-an-angle-already-in-one-turn-returned-at-once.md) — An angle already in one turn is returned at once by `Angles` (`OQ-327`): the same bits, about 3 % less on a pile of 1,000 awake bodies, no gain shown when it sleeps (ACCEPTED, 2026-12-23).
+resolution: | [ADR-0488](decisions/0488-an-angle-already-in-one-turn-returned-at-once.md) an angle in `[0, 360)` returned at once by `Angles` | OQ-327 | — | owner answer of 2026-12-23 ("Apply all recommended"): option A |

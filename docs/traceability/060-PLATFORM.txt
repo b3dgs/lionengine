@@ -10,3 +10,5 @@
 + REQ-PLATFORM-003 | Tests | `GameLaunchTest.testAppearance` and `testNoWindow` (the title and the icon of the options; ADR-0487)
 + REQ-PLATFORM-002 | ADR | ADR-0459
 + REQ-PLATFORM-002 | Tests | `PlatformEventsTest` (a refused event kept, replaced, annulled), `AbstractPlatformTest` (bound to `PlatformContract`), `testEventsRefusedByFullInbox` of `AwtPlatformWindowTest` and `LwjglPlatformTest`, `AwtPlatformWindowTest.testFailedStartClosesWindow` and `testInterruptedRuntimeThread` (ADR-0459)
++ REQ-PLATFORM-006 | ADR | ADR-0490
++ REQ-PLATFORM-006 | Tests | `CrtLwjglTest.testCreate` and `LibretroLwjglTest.testCreate` of `examples` (the options with their shader files), platform test `LwjglLauncherTest.testShaders` (ADR-0490)

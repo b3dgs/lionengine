@@ -72,7 +72,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * The tile maps of the level come from {@link com.b3dgs.lionengine.level.LevelMaps}; the game hands them to its
- * {@link com.b3dgs.lionengine.composition.WorldScene} and its collision, and loads the references of the level
+ * {@link com.b3dgs.lionengine.composition.view.WorldScene} and its collision, and loads the references of the level
  * (particles, backgrounds, music) itself.
  * Not thread-safe: used on the runtime thread with its world, outside an update and a flush (ADR-0018); the check is
  * used on the thread that reads the level.

@@ -1,1 +1,0 @@
-open: | `OQ-331` | The shader files of a game launched by a launcher | Open, recommendation in its row | The first game with shaders of its own that wants a launcher |

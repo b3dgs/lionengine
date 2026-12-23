@@ -22,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -31,18 +34,27 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.GameFactory;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.glfw.GlfwInput;
+import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
+import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.resources.MemoryProvider;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.LoopState;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
- * Tests {@link LwjglLauncher}: a game run in a real window from its options to its close, and the refusals (ADR-0487).
+ * Tests {@link LwjglLauncher}: a game run in a real window from its options to its close, the shaders of its options, and
+ * the refusals (ADR-0487, ADR-0490).
  *
  * <p>
  * Platform tests, but for the refusals: they need a display and OpenGL, as under {@code xvfb-run} in the Linux CI job.
@@ -58,6 +70,16 @@ final class LwjglLauncherTest
     private static final int HEIGHT = 16;
     /** Steps played before the game stops its loop. */
     private static final int STEPS = 5;
+    /** Filter of the game. */
+    private static final OutputFilter INVERT = new OutputFilter("game:invert", FilterKind.POST);
+    /** Shader of {@link #INVERT}. */
+    private static final ResourceKey SHADER = new ResourceKey("shaders/invert.frag");
+    /** Source of {@link #SHADER}. */
+    private static final String SOURCE = """
+        uniform sampler2D u_source;
+        varying vec2 v_texCoord;
+        void main() { gl_FragColor = vec4(vec3(1.0) - texture2D(u_source, v_texCoord).rgb, 1.0); }
+        """;
 
     /** What happened, in order. */
     private final List<String> events = new ArrayList<>();
@@ -90,6 +112,24 @@ final class LwjglLauncherTest
     }
 
     /**
+     * Launches the game, or skips the test where GLFW cannot start.
+     *
+     * @param launched The options.
+     * @param factory The factory of the game.
+     */
+    private static void launch(LaunchOptions launched, GameFactory factory)
+    {
+        try
+        {
+            LwjglLauncher.launch(launched, factory);
+        }
+        catch (final IllegalStateException exception)
+        {
+            PlatformRequirement.require(false, "GLFW cannot start here: " + exception.getMessage());
+        }
+    }
+
+    /**
      * The game gets the platform, the renderer and the devices of this front-end, its window has the title and the icon
      * of the options, and once it stops its loop, its scene is left before its task runs.
      */
@@ -99,14 +139,7 @@ final class LwjglLauncherTest
     void testLaunch()
     {
         final WindowIcon icon = new WindowIcon(1, 1, new int[1]);
-        try
-        {
-            LwjglLauncher.launch(options.withIcon(icon), this::create);
-        }
-        catch (final IllegalStateException exception)
-        {
-            PlatformRequirement.require(false, "GLFW cannot start here: " + exception.getMessage());
-        }
+        launch(options.withIcon(icon), this::create);
 
         final GameContext context = given.get();
         assertInstanceOf(LwjglPlatform.class, context.getPlatform());
@@ -120,6 +153,37 @@ final class LwjglLauncherTest
     }
 
     /**
+     * The renderer reads the shaders from the resources of the options: a filter the factory registers is in the first
+     * frames, compiled by the driver, and the chain is not degraded.
+     *
+     * @throws IOException If the shader cannot be written in memory.
+     */
+    @Test
+    @Tag("platform")
+    @Tag("lwjgl")
+    void testShaders() throws IOException
+    {
+        final MemoryProvider files = new MemoryProvider();
+        try (OutputStream output = files.openWrite(SHADER))
+        {
+            output.write(SOURCE.getBytes(StandardCharsets.UTF_8));
+        }
+        final List<OutputFilter> chain = List.of(INVERT);
+        final LaunchOptions shaded = options.withDisplay(options.display().withFilters(chain))
+                                            .withShaders(new Resources(files));
+
+        launch(shaded, context ->
+        {
+            context.getRenderer().register(new InvertFilter());
+            return create(context);
+        });
+
+        final EffectiveResult result = given.get().getPlatform().getEffectiveResult();
+        assertEquals(LoopState.STOPPED, given.get().getWiring().getLoop().getState());
+        assertEquals(chain, result.effective().filters(), result::reason);
+    }
+
+    /**
      * A missing argument is refused before any window opens.
      */
     @Test
@@ -128,6 +192,32 @@ final class LwjglLauncherTest
         assertThrows(IllegalArgumentException.class, () -> LwjglLauncher.launch(null, this::create));
         assertThrows(IllegalArgumentException.class, () -> LwjglLauncher.launch(options, null));
         assertTrue(events.isEmpty());
+    }
+
+    /**
+     * The filter of the game, with a shader only.
+     */
+    private static final class InvertFilter implements CustomFilter
+    {
+        /**
+         * Creates the filter.
+         */
+        InvertFilter()
+        {
+            super();
+        }
+
+        @Override
+        public OutputFilter getFilter()
+        {
+            return INVERT;
+        }
+
+        @Override
+        public ResourceKey getFragmentShader()
+        {
+            return SHADER;
+        }
     }
 
     /**

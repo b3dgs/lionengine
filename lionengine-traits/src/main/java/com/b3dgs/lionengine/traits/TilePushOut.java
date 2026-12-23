@@ -29,7 +29,8 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * The tile push-out of {@link CollisionSystem}: moves the objects out of the solid shapes of a {@link ShapeQuery}, one
  * axis after the other, lands the falling objects on the one-way platforms of another one and on the floor slopes of
  * a {@link SlopeQuery}, and writes their grounded flag (REQ-STD-010, REQ-MAP-008, REQ-MAP-009, REQ-STD-015,
- * REQ-STD-016, REQ-STD-018, ADR-0028, ADR-0030, decisions 6 and 7, ADR-0083, ADR-0132, ADR-0210, ADR-0263).
+ * REQ-STD-016, REQ-STD-018, ADR-0028, ADR-0030, decisions 6 and 7, ADR-0083, ADR-0132, ADR-0210, ADR-0263,
+ * ADR-0476, ADR-0489).
  *
  * <p>
  * For each non-trigger object of its query (a {@link Transformable}, a {@link Collidable} and a {@link Movable}, none
@@ -42,9 +43,10 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * <li>Y pass: the box at the resolved X and {@code y}; moving down, above the highest overlapping shape (the object is
  * then grounded), moving up, under the lowest one; no Y displacement, no Y pass;</li>
  * <li>platforms: moving down, a one-way platform overlapping the box of the Y pass whose top is at or under the bottom
- * of the box at the previous position, {@code (previousY + offsetY) - height / 2}, counts as a shape of the Y pass
- * (the object lands on the highest of all); a platform is never met on X, moving up or by an object already lower
- * than its top, so an object jumps through it from below and walks through it from the sides;</li>
+ * of the box at the previous position, {@code (previousY + offsetY) - height / 2}, within {@value SolidPass#TOLERANCE}
+ * m, counts as a shape of the Y pass (the object lands on the highest of all); a platform is never met on X, moving up
+ * or by an object already lower than its top, so an object jumps through it from below and walks through it from the
+ * sides;</li>
  * <li>a velocity component pointing into a shape that stopped the object is set to {@code 0};</li>
  * <li>the {@link Jumpable} of the object, if any, is grounded if and only if the Y pass pushed it up; with neither
  * shapes, platforms, slopes nor objects, nothing is pushed and the flags are not written;</li>
@@ -68,13 +70,21 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * </p>
  *
  * <p>
+ * On Y, a shape that enters the columns of a mover by at most the same tolerance at its left or at its right does not
+ * stop it either, whatever its kind but a slope: a mover placed against a wall by a sum that rounds into it falls and
+ * rises along this wall, and is not crushed by it (ADR-0489).
+ * </p>
+ *
+ * <p>
  * A swept object ({@link Collidable#isSwept()}) whose box at its previous position overlaps no solid shape is moved
  * along its path instead of the two passes (ADR-0210): its box is swept from its previous position along its
  * displacement by a {@link TileSweep}; at the first contact it is put touching the shape on the axis of the normal
  * (never overlapping it, as above), its velocity component into the shape is set to {@code 0}, the contact is reported
  * with the side of the normal (a contact below grounds it), and the rest of its displacement on the other axis is swept
  * again from there, so it slides along the shape; at most two contacts, one per axis. With no contact its position is
- * left as is. A swept object overlapping a solid shape at its previous position is resolved by the two passes.
+ * left as is. A swept object overlapping a solid shape at its previous position is resolved by the two passes. One that
+ * moves down from at most {@value SolidPass#TOLERANCE} m under the top of a platform or of a sided cell is swept from
+ * that top, so it lands on it (ADR-0489).
  * </p>
  *
  * <p>
@@ -153,8 +163,8 @@ final class TilePushOut
     private final Mover mover = new Mover();
     /** The queried box. */
     private final Box box = new Box();
-    /** The rows of the mover tested for a crush. */
-    private final Box rows = new Box();
+    /** The part of {@link #box} in which a shape stops the mover: its rows on X, its columns on Y. */
+    private final Box inner = new Box();
     /** The static shapes. */
     private final TilePass tiles = new TilePass();
     /** The bodies seen as solid objects, {@code null} for none. */
@@ -345,7 +355,8 @@ final class TilePushOut
 
     /**
      * Reports the mover crushed if pushed or carried during the step and still overlapping, at its resolved position, a
-     * solid shape or a solid object other than its carrier in its rows ({@link #toRows(Box, Box)}).
+     * solid shape or a solid object other than its carrier in its rows and its columns ({@link #toRows(Box, Box)},
+     * {@link #toColumns(Box, Box)}).
      */
     private void crush()
     {
@@ -353,8 +364,9 @@ final class TilePushOut
         if (solidPass.isPushed(position))
         {
             mover.toBox(box);
-            toRows(box, rows);
-            if (tiles.overlaps(rows) || solidPass.findWalls(box, mover.getCollidable(), position) > 0)
+            toRows(box, inner);
+            toColumns(inner, inner);
+            if (tiles.overlaps(inner) || solidPass.findSolids(box, inner, mover.getCollidable(), position, true) > 0)
             {
                 solidPass.crushed(mover.getId(), position);
             }
@@ -374,7 +386,7 @@ final class TilePushOut
                 transformable.getPreviousY() + collidable.getOffsetY(),
                 collidable.getWidth(),
                 collidable.getHeight());
-        return !tiles.overlaps(box) && solidPass.findSolids(box, collidable, mover.getPosition(), false) == 0;
+        return !tiles.overlaps(box) && solidPass.findSolids(box, box, collidable, mover.getPosition(), false) == 0;
     }
 
     /**
@@ -522,8 +534,8 @@ final class TilePushOut
 
     /**
      * Finds the solid objects that block the mover on X, its box at its end X and its vertical reference, written in
-     * {@link #box}; a mover of role {@link CollisionRole#NONE} first pushes the pushables it walks into
-     * ({@link PushableShove}).
+     * {@link #box}, its rows in {@link #inner}; a mover of role {@link CollisionRole#NONE} first pushes the pushables
+     * it walks into ({@link PushableShove}).
      *
      * @param right {@code true} for a mover moving right, {@code false} left.
      * @return The first pushable the mover ends touching, with no object blocking it, {@link SolidObjects#NONE} if
@@ -537,13 +549,14 @@ final class TilePushOut
                 mover.getReferenceY() + collidable.getOffsetY(),
                 collidable.getWidth(),
                 collidable.getHeight());
-        solidPass.findWalls(box, collidable, position);
+        toRows(box, inner);
+        solidPass.findSolids(box, inner, collidable, position, true);
         final int objects = solidPass.keepAhead(position, false, right);
         int pushable = SolidObjects.NONE;
         if (objects > 0 && collidable.getRole() == CollisionRole.NONE)
         {
             pushable = shove.push(mover, box, right);
-            solidPass.findWalls(box, collidable, position);
+            solidPass.findSolids(box, inner, collidable, position, true);
             if (solidPass.keepAhead(position, false, right) > 0)
             {
                 pushable = SolidObjects.NONE;
@@ -615,10 +628,10 @@ final class TilePushOut
 
     /**
      * Puts the mover, moving down, on the highest floor its box at the end position overlaps: the solid shapes and
-     * objects, the platforms whose top is at or under its previous bottom, and the slope surface under its point; a
-     * snap down to a slope extends the box down to the surface, so it stops on a solid shape or a platform on its way,
-     * and a mover that stood on a slope extends it down by its snap reach ({@link Mover#getReach()}), so it snaps down
-     * onto the floor at the low end of a slope too.
+     * objects and the platforms whose top is at or under its previous bottom, in its columns ({@link #toColumns(Box,
+     * Box)}), and the slope surface under its point; a snap down to a slope extends the box down to the surface, so it
+     * stops on a solid shape or a platform on its way, and a mover that stood on a slope extends it down by its snap
+     * reach ({@link Mover#getReach()}), so it snaps down onto the floor at the low end of a slope too.
      *
      * @return {@code true} if a floor was found (a contact below).
      */
@@ -629,12 +642,13 @@ final class TilePushOut
         mover.toBox(box);
         final double surface = slopes.floor(box, bottom, mover.getMoveX(), mover.isGrounded(), mover.getSteepness());
         extend(surface);
-        solidPass.findSolids(box, mover.getCollidable(), position, false);
+        toColumns(box, inner);
+        solidPass.findSolids(box, inner, mover.getCollidable(), position, false);
         solidPass.keepAhead(position, true, false);
         final double under = solidPass.isPushed(position)
                 ? bottom + solidPass.getLowered(position) + SolidPass.TOLERANCE
                 : Double.POSITIVE_INFINITY;
-        solidPass.addPlatforms(box, mover.getCollidable(), position, bottom);
+        solidPass.addPlatforms(inner, mover.getCollidable(), position, bottom);
         final double floor = Math.max(tiles.floor(box, under, bottom), solidPass.getSeen().highest(true, under));
         final double top = Math.max(floor, surface);
         final boolean grounded = top > Double.NEGATIVE_INFINITY;
@@ -672,8 +686,9 @@ final class TilePushOut
     }
 
     /**
-     * Puts the mover, moving up, under the lowest solid shape or object its box at the end position overlaps; with
-     * none, on the slope surface under its point that it met from above (its path shallower than the slope).
+     * Puts the mover, moving up, under the lowest solid shape or object its box at the end position overlaps in its
+     * columns ({@link #toColumns(Box, Box)}); with none, on the slope surface under its point that it met from above
+     * (its path shallower than the slope).
      *
      * @return {@code true} if a slope stopped it (a contact below).
      */
@@ -682,7 +697,8 @@ final class TilePushOut
         final int position = mover.getPosition();
         mover.toBox(box);
         final double surface = slopes.floor(box, mover.getStartMinY(), mover.getMoveX(), false, mover.getSteepness());
-        solidPass.findSolids(box, mover.getCollidable(), position, false);
+        toColumns(box, inner);
+        solidPass.findSolids(box, inner, mover.getCollidable(), position, false);
         solidPass.keepAhead(position, true, true);
         final double center = box.getX();
         final double start = mover.getStartMaxY();
@@ -759,6 +775,19 @@ final class TilePushOut
     {
         final double height = Math.max(box.getHeight() - 2.0 * SolidPass.TOLERANCE, 0.0);
         rows.set(box.getX(), box.getY(), box.getWidth(), height);
+    }
+
+    /**
+     * Writes the columns of a box in which a shape stops its move on Y: the box less {@value SolidPass#TOLERANCE} m at
+     * its left and at its right, without width for a box narrower than both (ADR-0489).
+     *
+     * @param box The box.
+     * @param columns The box written, possibly the same.
+     */
+    static void toColumns(Box box, Box columns)
+    {
+        final double width = Math.max(box.getWidth() - 2.0 * SolidPass.TOLERANCE, 0.0);
+        columns.set(box.getX(), box.getY(), width, box.getHeight());
     }
 
     /**

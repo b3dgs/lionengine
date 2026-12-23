@@ -17,7 +17,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Launch a game in a desktop window, AWT or OpenGL, from its options and the factory of its first scene, with its devices, its sounds and its saves | `launcher-awt`, `launcher-lwjgl` (desktop only), `composition` | `AwtLauncher`, `LwjglLauncher`, `LaunchOptions`, `GameFactory`, `GameContext`, `GameLaunch` | `MovingRectangleDesktop`, `MovingRectangleLwjgl`, `LaunchExample`
 - Launch a game on Android from its options and its first scene, with its devices, its sounds and its saves | `launcher-android`, `composition` | `GameActivity`, `LaunchOptions`, `GameContext` | `MovingRectangleAndroid`, `DesertRunAndroid`, `SoundCheckAndroid`, `TouchTargetsAndroid`
 - Create the platform of a desktop window without a launcher | `platform-awt`, `render-awt` | `AwtPlatform`, `AwtRenderBackend`, `AwtSurface` | `DesertRunDesktop`
-- Create the platform of a desktop window drawn with OpenGL without a launcher | `platform-lwjgl`, `render-opengl` | `LwjglPlatform`, `GlRenderBackend`, `GlContext` | `InputLwjgl`, `CrtLwjgl`
+- Create the platform of a desktop window drawn with OpenGL without a launcher | `platform-lwjgl`, `render-opengl` | `LwjglPlatform`, `GlRenderBackend`, `GlContext` | `InputLwjgl`, `DepthLwjgl`
 - Run the game on Android in an activity of its own, drawn with OpenGL ES 2.0 | `platform-android`, `render-opengl` | `AndroidPlatform`, `AndroidLogSink`, `GlRenderBackend`, `GlContext`, `Gl` | `DisplayModesAndroid`
 - Choose the screen mode, the refresh rate and the filters on Android | `platform-android`, `render-opengl`, `platform-api` | `AndroidPlatform`, `DisplayRequest`, `DisplayMode`, `DisplayListener`, `GlRenderBackend`, `OutputFilter` | `DisplayModesAndroid`
 
@@ -260,11 +260,11 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Light a scene with an ambient color and point lights after a layer | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `RenderBackend` | `LightsExample`
 - Give a drawn entry relief under the lights with a normal map, and a light its height | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `TextureStore` | `LightsExample`
 - Give a shader filter a vertex stage, the frame count and parameters the game tunes, and tune the CRT | `render-api` (desktop: `render-awt`, `render-opengl`; tests: `test-support`) | `FilterParameter`, `CustomFilter`, `CpuFilter`, `RenderBackend`, `OutputFilter` | `CrtExample`
-- Show the game through tuned shader filters in a desktop window drawn with OpenGL | `platform-lwjgl`, `render-opengl` | `LwjglPlatform`, `GlRenderBackend`, `FilterParameter`, `CustomFilter` | `CrtLwjgl`
+- Show the game through tuned shader filters in a desktop window drawn with OpenGL | `launcher-lwjgl`, `composition`, `render-api` | `LwjglLauncher`, `LaunchOptions`, `GameContext`, `FilterParameter`, `CustomFilter` | `CrtLwjgl`
 - Run a custom filter of several passes | `render-api` (GPU: `render-opengl`; tests: `test-support`) | `FilterPass`, `PassScale`, `CustomFilter`, `RenderBackend`, `OutputFilter` | `LibretroExample`
 - Load a libretro GLSL shader or `.glslp` preset as an output filter | `render-libretro`, `render-api` (GPU: `render-opengl`) | `LibretroShaders`, `LibretroException`, `CustomFilter`, `RenderBackend`, `FilterParameter` | `LibretroExample`
 - Offer an imported shader preset in a settings menu, and know first whether the graphics driver of the player accepts it | `render-api` (GPU: `render-opengl`; tests: `test-support`) | `RenderBackend`, `OutputFilter`, `Platform`, `RecordingBackend` | `LibretroExample`
-- Show the game through a libretro preset in a desktop window drawn with OpenGL | `platform-lwjgl`, `render-opengl`, `render-libretro` | `LwjglPlatform`, `GlRenderBackend`, `LibretroShaders` | `LibretroLwjgl`
+- Show the game through a libretro preset in a desktop window drawn with OpenGL | `launcher-lwjgl`, `composition`, `render-libretro` | `LwjglLauncher`, `LaunchOptions`, `GameContext`, `LibretroShaders` | `LibretroLwjgl`
 - Draw an entry with a palette per line: its few colors replaced, line by line of the screen, by those of a table | `render-api` (desktop: `render-awt`; `render-opengl` from raster-effects batch 3; tests: `test-support`) | `CommandBuffer`, `TextureStore` | *(the example of raster-effects batch 4)*
 
 ## Audio ([`areas/170-audio.md`](areas/170-audio.md))

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
+import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -153,13 +154,14 @@ final class LwjglWindow
      * @param glfw GLFW.
      * @param area The monitor position and work area, in screen coordinates (see {@link #AREA_LENGTH}).
      * @param monitor The video mode of the primary monitor.
+     * @param logSink The log sink of the platform, given by the context.
      */
-    LwjglWindow(Glfw glfw, int[] area, DisplayMode monitor)
+    LwjglWindow(Glfw glfw, int[] area, DisplayMode monitor, LogSink logSink)
     {
         this.glfw = glfw;
         this.area = area.clone();
         this.monitor = monitor;
-        context = new LwjglContext(glfw);
+        context = new LwjglContext(glfw, logSink);
     }
 
     /**

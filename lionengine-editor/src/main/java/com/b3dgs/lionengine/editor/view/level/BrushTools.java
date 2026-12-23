@@ -19,7 +19,9 @@ package com.b3dgs.lionengine.editor.view.level;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -36,14 +38,16 @@ import com.b3dgs.lionengine.tilemap.TileAdjacency;
 import com.b3dgs.lionengine.tilemap.TileClasses;
 import com.b3dgs.lionengine.tilemap.TileFillResult;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * The brush of the level tab (REQ-EDIT-015, ADR-0437): a drag paints the class of the palette on the cells it passes
  * (a rectangle with the menu shortcut key of the system); at the release the painted cells are filled by the
  * {@link LevelBrush}, one group of the cells it changed, the cells it reported kept for the overlay and listed in the
- * palette until the next gesture. The pairs are learnt from every tile layer of the levels of the project as they are
- * on the disk and of the document as edited, at the first use of the brush in the tab and again after each save of a
- * file of the workspace. Thread: the thread of the view.
+ * palette until the next gesture. The pairs are learnt from every tile layer of the levels of the project and of the
+ * document, their tilesets included as edited (ADR-0491), at the first use of the brush in the tab and again after each
+ * save of a file of the workspace and each change of an opened tileset. Nothing is learnt while the tilesets as edited
+ * refuse the document. Thread: the thread of the view.
  *
  * @since 11.0.0
  */
@@ -70,8 +74,12 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
     private final List<TileCell> reportedCells = new ArrayList<>();
     /** The brush, created at its first use, {@code null} before. */
     private LevelBrush brush;
+    /** The hash of each opened tileset the brush reads, by file. */
+    private Map<File, String> tilesets = Map.of();
     /** {@code true} while the pairs learnt follow the files. */
     private boolean learnt;
+    /** The hash of the document its tilesets refused at the last learning, {@code null} if they did not. */
+    private String refused;
     /** The layer of the gesture. */
     private int layer;
     /** The seed of the next fill. */
@@ -284,10 +292,7 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
     void close()
     {
         workspace.removeListener(this);
-        if (brush != null)
-        {
-            brush.close();
-        }
+        release();
     }
 
     @Override
@@ -348,16 +353,23 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
     }
 
     /**
-     * Learns the pairs of the levels of the project, unless they follow the files: each level as its open document
-     * holds it, else as its file holds it.
+     * Learns the pairs of the levels of the project, unless they follow the files: each level and each tileset as its
+     * open document holds it, else as its file holds it. The brush is created again when an opened tileset changed,
+     * since it keeps the sheets it loaded.
      */
     private void learn()
     {
-        if (brush == null)
+        final Map<File, String> edited = getTilesets();
+        if (brush == null || !edited.equals(tilesets))
         {
-            brush = new LevelBrush(workspace.getResources(file));
+            release();
+            brush = new LevelBrush(workspace.getLiveResources(file));
+            tilesets = edited;
+            learnt = false;
         }
-        if (!learnt)
+        final EditDocument own = workspace.getDocument(file);
+        final boolean corrected = refused != null && own != null && !refused.equals(own.getHash());
+        if (!learnt || corrected)
         {
             brush.clear();
             skipped = 0;
@@ -366,12 +378,59 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
             {
                 learn(links, key);
             }
-            final EditDocument own = workspace.getDocument(file);
+            refused = null;
             if (own != null)
             {
-                brush.learn(new LevelEdits(own.getRoot()).getLevel());
+                learn(own);
             }
             learnt = true;
+        }
+    }
+
+    /**
+     * Learns the pairs of the document; when its tilesets as edited refuse it, the view shows the refusal, and the
+     * pairs of the other levels are dropped, which may not know the tiles shown.
+     *
+     * @param own The document.
+     */
+    private void learn(EditDocument own)
+    {
+        final Refusals.Attempt<Level> read = Refusals.attempt(() -> learnt(new LevelEdits(own.getRoot())));
+        if (read.isRefused())
+        {
+            brush.clear();
+            skipped++;
+            refused = own.getHash();
+        }
+    }
+
+    /**
+     * Returns the state of the opened tilesets.
+     *
+     * @return The hash of the content of each, by file.
+     */
+    private Map<File, String> getTilesets()
+    {
+        final Map<File, String> hashes = new HashMap<>();
+        for (final File open : workspace.getOpened())
+        {
+            final EditDocument document = workspace.getDocument(open);
+            if (TilesetLoader.FORMAT.equals(document.getFormat()))
+            {
+                hashes.put(open, document.getHash());
+            }
+        }
+        return hashes;
+    }
+
+    /**
+     * Releases the images of the brush, if created.
+     */
+    private void release()
+    {
+        if (brush != null)
+        {
+            brush.close();
         }
     }
 
@@ -387,7 +446,8 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
         if (own == null || !key.equals(own.getKey().path()))
         {
             // A level that cannot be read is a problem of the workspace, shown there: it teaches no pair
-            final Refusals.Attempt<Level> read = Refusals.attempt(() -> learnt(links, key));
+            final Refusals.Attempt<Level> read = Refusals.attempt(() -> learnt(new LevelEdits(links.getRoot(key)
+                                                                                                   .asObject())));
             if (read.isRefused())
             {
                 skipped++;
@@ -396,15 +456,14 @@ public final class BrushTools implements LevelGesture, WorkspaceListener
     }
 
     /**
-     * Learns the pairs of a level file of the project.
+     * Learns the pairs of a level.
      *
-     * @param links The levels of the project.
-     * @param key The key of the level file.
+     * @param edits The level file.
      * @return The level learnt.
      */
-    private Level learnt(LevelLinks links, String key)
+    private Level learnt(LevelEdits edits)
     {
-        final Level level = new LevelEdits(links.getRoot(key).asObject()).getLevel();
+        final Level level = edits.getLevel();
         brush.learn(level);
         return level;
     }

@@ -228,8 +228,8 @@ final class SlopeCollisionTest
     }
 
     /**
-     * Returns the highest floor of the walks under a box: the floor, a plateau its box overlaps, the surface of a slope
-     * of the hills under its point.
+     * Returns the highest floor of the walks under a box: the floor, a plateau its box overlaps by more than the
+     * tolerance of the columns of the push-out (ADR-0489), the surface of a slope of the hills under its point.
      *
      * @param x The X of its point, in meters.
      * @param size The width of its box, in meters.
@@ -237,8 +237,8 @@ final class SlopeCollisionTest
      */
     private double expected(double x, double size)
     {
-        final double min = x - size * HALF_HEIGHT;
-        final double max = x + size * HALF_HEIGHT;
+        final double min = x - size * HALF_HEIGHT + SolidPass.TOLERANCE;
+        final double max = x + size * HALF_HEIGHT - SolidPass.TOLERANCE;
         double floor = FLOOR;
         final boolean first = min < PLATEAU_45_MAX && max > PLATEAU_45_MIN;
         final boolean second = min < PLATEAU_22_MAX && max > PLATEAU_22_MIN;

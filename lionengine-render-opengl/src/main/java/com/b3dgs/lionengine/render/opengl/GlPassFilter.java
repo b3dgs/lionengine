@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.render.opengl;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.PassScale;
 
@@ -45,6 +47,15 @@ import com.b3dgs.lionengine.render.PassScale;
  */
 final class GlPassFilter
 {
+    /** Start of the message of a filter the driver refuses, before its identifier. */
+    private static final String FILTER = "Output filter ";
+    /** Middle of the message of a filter the driver refuses, after its identifier. */
+    private static final String REFUSED = " refused by the graphics driver";
+    /** Pass in the message of a filter of several passes, before its number. */
+    private static final String PASS = ", pass ";
+    /** Separator before the error of the driver. */
+    private static final String SEPARATOR = ": ";
+
     /**
      * Creates the implementation of a filter of one pass of the engine format, of the output size, reading its source
      * nearest-neighbor.
@@ -121,6 +132,8 @@ final class GlPassFilter
     private final GlTarget flipped = new GlTarget();
     /** Whether the passes are of the libretro format. */
     private final boolean libretro;
+    /** Last message written to the log for this filter, empty before the first one. */
+    private String reported = "";
 
     /**
      * Creates the implementation of a filter.
@@ -197,18 +210,46 @@ final class GlPassFilter
     }
 
     /**
-     * Makes the programs of the passes in the current context, up to the first one the driver refuses (ADR-0479).
+     * Writes the error of the driver to the log, at {@link LogLevel#WARNING}, unless it is the last one written for
+     * this filter: a filter prepared again and again is told once (ADR-0490).
+     *
+     * @param sink The log sink of the platform.
+     * @param id The identifier of the filter.
+     * @param pass The number of the pass, from {@code 1}, given when the filter has several.
+     * @param error The error, with the stage and the log of the driver.
+     */
+    private void report(LogSink sink, String id, int pass, String error)
+    {
+        final String place = programs.length > 1 ? PASS + pass : "";
+        final String message = FILTER + id + REFUSED + place + SEPARATOR + error.trim();
+        if (!message.equals(reported))
+        {
+            reported = message;
+            sink.write(LogLevel.WARNING, message, null);
+        }
+    }
+
+    /**
+     * Makes the programs of the passes in the current context, up to the first one the driver refuses (ADR-0479),
+     * whose error is written to the log (ADR-0490).
      *
      * @param gl The binding.
+     * @param sink The log sink of the platform.
+     * @param id The identifier of the filter, for the log.
      * @param current The generation of the current context (positive).
      * @return {@code true} if every program is made.
      */
-    boolean prepare(Gl gl, int current)
+    boolean prepare(Gl gl, LogSink sink, String id, int current)
     {
         boolean made = true;
         for (int i = 0; i < programs.length && made; i++)
         {
-            made = programs[i].make(gl, current).isEmpty();
+            final String error = programs[i].make(gl, current);
+            made = error.isEmpty();
+            if (!made)
+            {
+                report(sink, id, i + 1, error);
+            }
         }
         return made;
     }

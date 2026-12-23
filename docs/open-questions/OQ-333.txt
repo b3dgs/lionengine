@@ -1,0 +1,1 @@
+open: | `OQ-333` | Three narrow cases of a mover at most 1e-6 m inside a shape | Open, recommendation in its row | The first game that meets one of the three cases |

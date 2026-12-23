@@ -59,13 +59,14 @@ final class GameWiring
   GameLoop getLoop()
   SceneManager getScenes()
   CommandBuffer getCommands()
-record LaunchOptions(String title, WindowIcon icon, LogicalSize size, DisplayRequest display, LoopConfig loop, String storage, Log log)
+record LaunchOptions(String title, WindowIcon icon, LogicalSize size, DisplayRequest display, LoopConfig loop, String storage, Resources shaders, Log log)
   static LaunchOptions of(String title, int width, int height)
   LaunchOptions withIcon(WindowIcon image)
   LaunchOptions withDisplay(DisplayRequest request)
   LaunchOptions withLoop(LoopConfig config)
   LaunchOptions withUpdateRate(int rate)
   LaunchOptions withStorage(String name)
+  LaunchOptions withShaders(Resources resources)
   LaunchOptions withLog(Log target)
 interface LoopHook
   default void beforeStep()
@@ -80,54 +81,9 @@ final class SavedDocument<T> implements LifecycleListener
   void attach(Platform target)
   void detach()
   void onForegroundChanged(boolean foreground)
-enum SplitLayout
-  SIDE_BY_SIDE, STACKED, QUARTERS
-  int getViewCount()
-  Viewport getViewport(int index, int frameWidth, int frameHeight)
-final class View
-  View(Camera camera, Viewport viewport)
-  Camera getCamera()
-  Viewport getViewport()
-  void setViewport(Viewport viewport)
-  void render(CommandBuffer commands, double alpha, ViewRenderer renderer)
-final class ViewFrame
-  int getIndex()
-  double getAlpha()
-  Viewport getViewport()
-  CameraView getCameraView()
-  int getPixelX()
-  int getPixelY()
-  int getWidth()
-  int getHeight()
-interface ViewRenderer
-  void render(CommandBuffer commands, ViewFrame frame)
-final class Views
-  static Views split(SplitLayout layout, int frameWidth, int frameHeight, List<Camera> cameras)
-  Views(List<View> views)
-  int getCount()
-  View get(int index)
-  void render(CommandBuffer commands, double alpha, ViewRenderer renderer)
 final class WorldFollowLookup implements FollowLookup
   WorldFollowLookup(World world, TraitStorage<Transformable> transformables)
   boolean locate(long key, double[] position)
-final class WorldScene implements Scene
-  static WorldSceneBuilder builder(CommandBuffer commands, World world, Views views)
-  World getWorld()
-  Views getViews()
-  void setLevel(LevelMaps level, String ground)
-  void enter()
-  void update(double stepSeconds)
-  void render(double alpha, double unscaledDeltaSeconds)
-  void exit()
-final class WorldSceneBuilder
-  WorldSceneBuilder tileMap(TileMap map)
-  WorldSceneBuilder tileMap(TileMap map, CollisionSystem collision)
-  WorldSceneBuilder level(LevelMaps maps, String groundLayer, CollisionSystem collision)
-  WorldSceneBuilder background(ParallaxLayer layer)
-  WorldSceneBuilder music(Audio audio, LongSound music)
-  WorldSceneBuilder onStep(UpdateCallback hook)
-  WorldSceneBuilder layers(ViewRenderer renderer)
-  WorldScene build()
 
 package com.b3dgs.lionengine.composition.level
 
@@ -161,3 +117,51 @@ final class LevelProgress
   LevelEntry getEntry()
   double getRestartX()
   double getRestartY()
+
+package com.b3dgs.lionengine.composition.view
+
+enum SplitLayout
+  SIDE_BY_SIDE, STACKED, QUARTERS
+  int getViewCount()
+  Viewport getViewport(int index, int frameWidth, int frameHeight)
+final class View
+  View(Camera camera, Viewport viewport)
+  Camera getCamera()
+  Viewport getViewport()
+  void setViewport(Viewport viewport)
+  void render(CommandBuffer commands, double alpha, ViewRenderer renderer)
+final class ViewFrame
+  int getIndex()
+  double getAlpha()
+  Viewport getViewport()
+  CameraView getCameraView()
+  int getPixelX()
+  int getPixelY()
+  int getWidth()
+  int getHeight()
+interface ViewRenderer
+  void render(CommandBuffer commands, ViewFrame frame)
+final class Views
+  static Views split(SplitLayout layout, int frameWidth, int frameHeight, List<Camera> cameras)
+  Views(List<View> views)
+  int getCount()
+  View get(int index)
+  void render(CommandBuffer commands, double alpha, ViewRenderer renderer)
+final class WorldScene implements Scene
+  static WorldSceneBuilder builder(CommandBuffer commands, World world, Views views)
+  World getWorld()
+  Views getViews()
+  void setLevel(LevelMaps level, String ground)
+  void enter()
+  void update(double stepSeconds)
+  void render(double alpha, double unscaledDeltaSeconds)
+  void exit()
+final class WorldSceneBuilder
+  WorldSceneBuilder tileMap(TileMap map)
+  WorldSceneBuilder tileMap(TileMap map, CollisionSystem collision)
+  WorldSceneBuilder level(LevelMaps maps, String groundLayer, CollisionSystem collision)
+  WorldSceneBuilder background(ParallaxLayer layer)
+  WorldSceneBuilder music(Audio audio, LongSound music)
+  WorldSceneBuilder onStep(UpdateCallback hook)
+  WorldSceneBuilder layers(ViewRenderer renderer)
+  WorldScene build()

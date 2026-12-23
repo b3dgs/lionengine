@@ -188,7 +188,7 @@ final class AgentQueries
 
     /**
      * Lists the objects of a level: layer, index and JSON Pointer of each, its definition file or registry id, name,
-     * position and values.
+     * position and values. The level and its tilesets are read as edited (ADR-0491).
      *
      * @param file The level file.
      * @return The result, refused for a file of another format.
@@ -203,7 +203,7 @@ final class AgentQueries
             final Level level = LevelReader.read(document.getRoot(),
                                                  registry.getLevels().getProperties(),
                                                  null,
-                                                 new TilesetLoader(workspace.getResources(file)));
+                                                 new TilesetLoader(workspace.getEditedResources(file)));
             final JsonWriter writer = JsonWriter.compact();
             writer.beginArray();
             final List<LevelLayer> layers = level.layers();

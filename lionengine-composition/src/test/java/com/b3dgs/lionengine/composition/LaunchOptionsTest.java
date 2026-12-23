@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.composition;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -30,6 +31,9 @@ import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.resources.FileStorageProvider;
+import com.b3dgs.lionengine.resources.MemoryProvider;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -56,7 +60,7 @@ final class LaunchOptionsTest
     }
 
     /**
-     * The usual options: a window of the logical size, the default loop, no saves.
+     * The usual options: a window of the logical size, the default loop, no saves, no shader file.
      */
     @Test
     void testUsual()
@@ -67,6 +71,7 @@ final class LaunchOptionsTest
         assertEquals(DisplayRequest.of(ScreenMode.WINDOWED), options.display());
         assertSame(LoopConfig.DEFAULT, options.loop());
         assertNull(options.storage());
+        assertFalse(options.shaders().exists(new ResourceKey("shaders/any.frag")));
         assertNotNull(options.log());
     }
 
@@ -79,12 +84,14 @@ final class LaunchOptionsTest
         final WindowIcon icon = WindowIcon.getEngineIcon();
         final DisplayRequest display = DisplayRequest.of(ScreenMode.FULL_WINDOW);
         final LoopConfig loop = LoopConfig.DEFAULT.withMaxFrameRate(50);
+        final Resources shaders = new Resources(new MemoryProvider());
         final Log log = new Log();
         final LaunchOptions changed = options.withIcon(icon)
                                              .withDisplay(display)
                                              .withLoop(loop)
                                              .withUpdateRate(50)
                                              .withStorage("my-game")
+                                             .withShaders(shaders)
                                              .withLog(log);
 
         assertEquals(new LaunchOptions(TITLE,
@@ -93,12 +100,14 @@ final class LaunchOptionsTest
                                        display,
                                        loop.withUpdateRate(50),
                                        "my-game",
+                                       shaders,
                                        log),
                      changed);
         assertEquals(options, changed.withIcon(null)
                                      .withDisplay(options.display())
                                      .withLoop(LoopConfig.DEFAULT)
                                      .withStorage(null)
+                                     .withShaders(options.shaders())
                                      .withLog(options.log()));
     }
 
@@ -109,17 +118,19 @@ final class LaunchOptionsTest
     void testMissing()
     {
         final Log log = new Log();
+        final Resources shaders = options.shaders();
         final LogicalSize size = options.size();
         final DisplayRequest display = options.display();
         assertThrows(IllegalArgumentException.class, () -> LaunchOptions.of(null, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> LaunchOptions.of(TITLE, 0, HEIGHT));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LaunchOptions(TITLE, null, null, display, LoopConfig.DEFAULT, null, log));
+                     () -> new LaunchOptions(TITLE, null, null, display, LoopConfig.DEFAULT, null, shaders, log));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LaunchOptions(TITLE, null, size, display, null, null, log));
+                     () -> new LaunchOptions(TITLE, null, size, display, null, null, shaders, log));
         assertThrows(IllegalArgumentException.class, () -> options.withDisplay(null));
         assertThrows(IllegalArgumentException.class, () -> options.withLoop(null));
         assertThrows(IllegalArgumentException.class, () -> options.withUpdateRate(0));
+        assertThrows(IllegalArgumentException.class, () -> options.withShaders(null));
         assertThrows(IllegalArgumentException.class, () -> options.withLog(null));
     }
 

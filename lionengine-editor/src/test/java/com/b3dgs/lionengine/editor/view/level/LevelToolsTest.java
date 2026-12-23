@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -31,10 +32,15 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.edit.Operation;
+import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.LevelBrush;
+import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.TileAdjacency;
+import com.b3dgs.lionengine.tilemap.TileClasses;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
@@ -174,6 +180,53 @@ final class LevelToolsTest
         bench.getTools().press(at(LevelTool.BRUSH, -0.5, 0.5));
         assertEquals("", bench.getClasses().report);
         bench.getTools().close();
+    }
+
+    /**
+     * The brush learns with the tileset as edited, its classes and its size, and learns nothing while the level is
+     * refused by it (OQ-330, ADR-0491).
+     *
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testBrushEditedTileset() throws IOException
+    {
+        final GestureBench bench = open();
+        final Workspace workspace = bench.getWorkspace();
+        final File tileset = folder.resolve(GestureBench.TILESET).toFile();
+        final ResourceKey key = new ResourceKey(GestureBench.TILESET);
+        final BrushTools brush = bench.getTools().getBrush();
+        workspace.open(tileset);
+        assertEquals(TileCollision.ONE_WAY, collision(brush.getLearnt().getAdjacency(key), 12));
+
+        workspace.apply(tileset, new OperationGroup(List.of(Operation.replace("/tiles/12/collision", "solid"))));
+        assertEquals(TileCollision.SOLID, collision(brush.getLearnt().getAdjacency(key), 12));
+
+        workspace.undo(tileset);
+        workspace.apply(tileset,
+                        new OperationGroup(List.of(Operation.remove("/tiles"),
+                                                   Operation.replace("/rows", 3L))));
+        assertEquals(TileCollision.EMPTY, collision(brush.getLearnt().getAdjacency(key), 12));
+        assertEquals(0, brush.getSkipped());
+
+        workspace.apply(tileset, new OperationGroup(List.of(Operation.replace("/columns", 1L))));
+        assertNull(brush.getLearnt().getAdjacency(key));
+        assertEquals(1, brush.getSkipped());
+        assertTrue(brush.show(GestureBench.GROUND));
+        bench.getTools().close();
+    }
+
+    /**
+     * Returns the collision of a tile in what the brush learnt.
+     *
+     * @param adjacency The pairs learnt.
+     * @param tile The tile.
+     * @return Its collision.
+     */
+    private static TileCollision collision(TileAdjacency adjacency, int tile)
+    {
+        final TileClasses learnt = adjacency.getClasses();
+        return learnt.getCollision(learnt.classOf(TileClasses.valueOf(tile, 0)));
     }
 
     /**

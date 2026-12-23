@@ -39,7 +39,9 @@ import com.b3dgs.lionengine.physics.TileSides;
  * ulps of their bounds, {@link #getArea()}); each one is tested by
  * {@link Ray#sweepBox(Box, double, double, Box, RayHit)}.
  * A shape the box already overlaps at the start is not met (its hit has the normal {@code (0, 0)}), and a platform is
- * met only moving down, by the top of the platform (a normal pointing up). The contact kept is the one at the smallest
+ * met only moving down, by the top of the platform (a normal pointing up). A box moving down from at most
+ * {@value SolidPass#TOLERANCE} m under the top of a platform or of a sided cell is swept from that top, so an object
+ * placed on it by a sum that rounds under it is held by it (ADR-0489). The contact kept is the one at the smallest
  * fraction; on a tie, a contact below or above before one on a side (a corner lands the object, ADR-0083), then the
  * shape whose center is the nearest to the center of the box on the other axis, as the two passes of the push-out
  * measure it (at the end of the displacement for a contact below or above, at its start for a contact on a side), then
@@ -52,6 +54,9 @@ import com.b3dgs.lionengine.physics.TileSides;
  */
 final class TileSweep
 {
+    /** Half of a size. */
+    private static final double HALF = 0.5;
+
     /** The path box queried. */
     private final Box area = new Box();
     /** The hit of the shape tested. */
@@ -62,6 +67,8 @@ final class TileSweep
     private final Box shape = new Box();
     /** The box at the start of the displacement. */
     private final Box moving = new Box();
+    /** The box at the start of the displacement, put on a top it is just under. */
+    private final Box raised = new Box();
     /** The box of the sided cell tested. */
     private final Box sided = new Box();
     /** The found shapes. */
@@ -417,7 +424,8 @@ final class TileSweep
      */
     private boolean keep(Box candidate, int faces)
     {
-        final boolean contact = Ray.sweepBox(moving, dx, dy, candidate, probe) && (faces & getFace(probe)) != 0;
+        final Box from = isJustUnder(candidate, faces) ? raise(candidate) : moving;
+        final boolean contact = Ray.sweepBox(from, dx, dy, candidate, probe) && (faces & getFace(probe)) != 0;
         final boolean kept = contact && isFirst(candidate);
         if (kept)
         {
@@ -426,6 +434,35 @@ final class TileSweep
             met = true;
         }
         return kept;
+    }
+
+    /**
+     * Tells whether the box moves down from just under a top it lands on, one it was placed on by a sum that rounds.
+     *
+     * @param candidate The shape.
+     * @param faces The faces of the shape that stop the box, a mask of {@link TileSides}.
+     * @return {@code true} if the bottom of the box at the start is under the top of the shape by at most {@value
+     *         SolidPass#TOLERANCE} m, and this top stops it.
+     */
+    private boolean isJustUnder(Box candidate, int faces)
+    {
+        final double depth = candidate.getMaxY() - moving.getMinY();
+        final boolean lands = dy < 0.0 && (faces & TileSides.TOP) != 0;
+        return lands && depth > 0.0 && depth <= SolidPass.TOLERANCE;
+    }
+
+    /**
+     * Returns the box at the start of the displacement, put on the top of a shape.
+     *
+     * @param candidate The shape.
+     * @return The box, its bottom never under the top of the shape.
+     */
+    private Box raise(Box candidate)
+    {
+        final double half = moving.getHeight() * HALF;
+        final double y = TilePushOut.above(candidate.getMaxY(), 0.0, half);
+        raised.set(moving.getX(), y, moving.getWidth(), moving.getHeight());
+        return raised;
     }
 
     /**

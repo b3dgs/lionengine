@@ -97,6 +97,12 @@ public interface RenderBackend
      * can be prepared again.
      * </p>
      *
+     * <p>
+     * The answer is yes or no, all a player needs. The error of the graphics driver, which an author of shaders needs,
+     * is written once to the log of the platform by a GPU backend, with the filter and the stage refused (ADR-0490); a
+     * CPU backend has no shader and writes nothing.
+     * </p>
+     *
      * @param filter The filter, standard or registered (never {@code null}).
      * @return {@code true} if the filter can be requested; {@code false} if this backend does not implement it or its
      *         graphics driver refuses one of its shaders.

@@ -1,0 +1,2 @@
+index: - [`ADR-0493`](0493-the-swing-editor-keeps-one-package-with-a-map-of-its-classes.md) — The Swing editor keeps one package, with a map of its classes by feature in its `package-info.java` (`OQ-307`): no launcher module, no exception to the package rule; no code changes (ACCEPTED, 2026-12-23).
+resolution: | [ADR-0493](decisions/0493-the-swing-editor-keeps-one-package-with-a-map-of-its-classes.md) `editor-swing` keeps one package with the map of its classes | OQ-307 | — | owner answer of 2026-12-23 ("Apply all recommended"): option A |

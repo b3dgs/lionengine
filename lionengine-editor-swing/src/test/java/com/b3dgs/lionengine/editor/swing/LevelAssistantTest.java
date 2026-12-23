@@ -32,6 +32,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.edit.Operation;
+import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelBrush;
@@ -201,5 +203,36 @@ final class LevelAssistantTest
         assistant.setUnseen(false);
         assertTrue(assistant.getUnseen(level, GROUND).isEmpty());
         assertTrue(assistant.getUnseen(level, THINGS).isEmpty());
+    }
+
+    /**
+     * Test the assistant while the tileset as edited refuses the level: the refusal shown, no tile offered, then the
+     * tiles offered again once the edit is undone (OQ-330, ADR-0491).
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testTilesetEdited(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp);
+        final BrushAssistant assistant = tab.getSides().getAssistant();
+        final File tileset = Projects.getFile(temp, LevelFiles.MEADOW_TILESET);
+        shell.getWorkspace().open(tileset);
+        hover(tab, 0, 0);
+        final List<LevelBrush.TileChoice> offered = assistant.getChoices();
+        assertFalse(offered.isEmpty());
+
+        shell.getWorkspace()
+             .apply(tileset,
+                    new OperationGroup(List.of(Operation.remove("/tiles"), Operation.replace("/columns", 1L))));
+        hover(tab, 0, 0);
+        assertTrue(tab.getRefusal().isVisible());
+        assertTrue(assistant.getChoices().isEmpty());
+
+        shell.getWorkspace().undo(tileset);
+        hover(tab, 0, 0);
+        assertFalse(tab.getRefusal().isVisible());
+        assertEquals(offered, assistant.getChoices());
     }
 }

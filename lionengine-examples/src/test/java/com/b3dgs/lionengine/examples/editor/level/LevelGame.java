@@ -73,8 +73,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * example at its position, then the debug drawing of the shapes of the world ({@link CollisionBoxes},
  * {@link BodyOutlines}), through a {@link Camera} of the default logical frame of the editor at the scale of the
  * example, centered on the center of the level. The tile map and the backgrounds draw the whole-pixel rectangle of the
- * camera, the rest goes through its conversions, as {@code composition.View} gives them to a game. The textures are
- * created in the order the view creates them: the shapes, the tileset, the backgrounds, the emitters, the sheet.
+ * camera, the rest goes through its conversions, as {@code composition.view.View} gives them to a game. The textures
+ * are created in the order the view creates them: the shapes, the tileset, the backgrounds, the emitters, the sheet.
  */
 final class LevelGame
 {

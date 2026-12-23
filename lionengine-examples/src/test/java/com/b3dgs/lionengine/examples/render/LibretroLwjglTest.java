@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.examples.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -25,16 +25,16 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogSink;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -45,91 +45,67 @@ import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.LoopState;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Runs {@link LibretroLwjgl} in a real GLFW window on the test thread until the square has moved, then stops the loop
- * from another thread: the two libretro passes of the glow preset compile and run on the OpenGL 2.1 context (platform
- * test, REQ-DOC-001, REQ-FILTER-007, REQ-FILTER-008, ADR-0135); and the driver tells whether it compiles a filter
- * before a game requests it (ADR-0479).
+ * Tests {@link LibretroLwjgl}: its options and its factory without a window, and the game launched in a real GLFW window
+ * on the test thread until the square has moved, where the two libretro passes of the glow preset compile and run on
+ * the OpenGL 2.1 context (REQ-DOC-001, REQ-FILTER-007, REQ-FILTER-008, ADR-0135, ADR-0490); and the driver tells
+ * whether it compiles a filter before a game requests it, its error in the log (ADR-0479, ADR-0490).
  */
-@Tag("platform")
-@Tag("lwjgl")
 final class LibretroLwjglTest
 {
-    /** Distance the square moves before the loop is stopped, in pixels. */
-    private static final double DISTANCE = 30.0;
-    /** Longest run of the game, in nanoseconds. */
-    private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(10L);
-    /** Wait between two reads of the square, in nanoseconds. */
-    private static final long RETRY_NANOS = TimeUnit.MILLISECONDS.toNanos(20L);
     /** Filter whose shader no driver compiles. */
     private static final OutputFilter BROKEN = new OutputFilter("game:broken", FilterKind.POST);
     /** Shader of {@link #BROKEN}. */
     private static final ResourceKey BROKEN_SHADER = new ResourceKey("shaders/broken.frag");
 
     /**
-     * Creates the game, or skips the test where GLFW cannot start.
-     *
-     * @return The game.
+     * The options ask for the chain and hold the files of the preset; the factory registers the glow.
      */
-    private static CrtLwjgl.Game create()
+    @Test
+    void testCreate()
     {
-        try
-        {
-            return LibretroLwjgl.create(new Log());
-        }
-        catch (final IllegalStateException exception)
-        {
-            return Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
-        }
+        final LaunchOptions options = LibretroLwjgl.createOptions();
+        assertEquals(LibretroExample.CHAIN, options.display().filters());
+        assertTrue(options.shaders().exists(LibretroExample.PRESET));
+
+        final RecordingBackend renderer = new RecordingBackend();
+        final HeadlessPlatform platform = new HeadlessPlatform(options.size().width(), options.size().height());
+        final GameContext context = new GameContext(options, platform, renderer, new ControllableClock());
+        assertInstanceOf(MovingRectangle.class, LibretroLwjgl.createScene(context));
+        assertTrue(renderer.isSupported(LibretroExample.GLOW));
     }
 
     /**
      * The game runs with the glow in the effective chain, not degraded, until it is stopped.
-     *
-     * @throws InterruptedException If interrupted.
      */
     @Test
-    void testRun() throws InterruptedException
+    @Tag("platform")
+    @Tag("lwjgl")
+    void testRun()
     {
-        final CrtLwjgl.Game game = create();
-        final Thread watcher = new Thread(() ->
-        {
-            final long end = System.nanoTime() + TIMEOUT;
-            while (game.square().getX() < DISTANCE && System.nanoTime() < end)
-            {
-                LockSupport.parkNanos(RETRY_NANOS);
-            }
-            game.wiring().getLoop().stop();
-        });
-        watcher.start();
-
-        game.run();
-        watcher.join();
-
-        final EffectiveResult result = game.platform().getEffectiveResult();
-        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
-        assertTrue(game.square().getX() >= DISTANCE);
-        assertEquals(LibretroExample.CHAIN, result.effective().filters());
-        assertFalse(result.degraded(), result::reason);
+        new SquareLaunch(LibretroLwjgl::createScene).check(LibretroLwjgl.createOptions(), LibretroExample.CHAIN);
     }
 
     /**
      * Opens a platform, or skips the test where GLFW cannot start.
      *
+     * @param sink The log sink of the platform.
      * @return The platform, not started.
      */
-    private static LwjglPlatform open()
+    private static LwjglPlatform open(LogSink sink)
     {
         try
         {
             return new LwjglPlatform(MovingRectangleDesktop.WIDTH,
                                      MovingRectangleDesktop.HEIGHT,
                                      DisplayRequest.of(ScreenMode.WINDOWED),
-                                     new Log().getSink());
+                                     sink);
         }
         catch (final IllegalStateException exception)
         {
@@ -171,14 +147,18 @@ final class LibretroLwjglTest
 
     /**
      * On the driver of the desktop, a shader that does not compile is told by the preparation, after which the frames
-     * go on; the two passes of the glow are accepted.
+     * go on, and its error is in the log once, with the name the shader does not declare; the two passes of the glow
+     * are accepted and write nothing.
      *
      * @throws IOException If the shader cannot be written in memory.
      */
     @Test
+    @Tag("platform")
+    @Tag("lwjgl")
     void testPrepare() throws IOException
     {
-        final LwjglPlatform platform = open();
+        final List<String> messages = new ArrayList<>();
+        final LwjglPlatform platform = open((level, message, error) -> messages.add(level + ": " + message));
         final GlRenderBackend renderer = createBroken(platform);
         platform.attach(renderer);
         final Resources resources = LibretroExample.createResources();
@@ -205,5 +185,11 @@ final class LibretroLwjglTest
 
         assertEquals(List.of(Boolean.FALSE, Boolean.TRUE, Boolean.FALSE, Boolean.TRUE), answers);
         assertTrue(renderer.isSupported(BROKEN));
+        assertEquals(1, messages.size(), messages::toString);
+        final String message = messages.get(0);
+        assertTrue(message.startsWith("WARNING: Output filter game:broken refused by the graphics driver: Fragment "
+                                      + "shader not compiled: "),
+                   message);
+        assertTrue(message.contains("undeclared"), message);
     }
 }
